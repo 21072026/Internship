@@ -47,7 +47,8 @@ export function followUpEventWrite(opts: {
  * A free note on the record (#3978): one NOTE line, its text in `toNote`. The
  * dedupe key (src/lib/leadNoteRule.ts) makes a double click one row.
  */
-export function followUpNoteWrite(opts: { relationId: string; text: string; actorId: string; dedupeKey: string }) {
+/** A note line (#3978); `toUserId` is the colleague it was sent to (#3996), if any. */
+export function followUpNoteWrite(opts: { relationId: string; text: string; actorId: string; dedupeKey: string; toUserId?: string | null }) {
   return prisma.followUpEvent.createMany({
     data: [
       {
@@ -57,6 +58,7 @@ export function followUpNoteWrite(opts: { relationId: string; text: string; acto
         toAt: null,
         fromNote: null,
         toNote: opts.text,
+        toUserId: opts.toUserId ?? null,
         actorId: opts.actorId,
         dedupeKey: opts.dedupeKey,
       },

@@ -4,7 +4,15 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { LEAD_NOTE_MAX, leadNoteDedupeKey, mayAddLeadNote, noteNotifiesOwner, parseLeadNote } from '../../src/lib/leadNoteRule.ts';
+import {
+  LEAD_NOTE_MAX,
+  leadNoteDedupeKey,
+  mayAddLeadNote,
+  noteNotifiesOwner,
+  noteRecipientEligible,
+  noteRingList,
+  parseLeadNote,
+} from '../../src/lib/leadNoteRule.ts';
 import { FOLLOW_UP_EVENT_KINDS } from '../../src/lib/followUpEventRule.ts';
 
 test('a note is 1…280 characters after trimming, line breaks kept', () => {
@@ -43,4 +51,19 @@ test('the dedupe key: one row per author, text and minute', () => {
 
 test('NOTE is a history kind', () => {
   assert.ok(FOLLOW_UP_EVENT_KINDS.includes('NOTE'));
+});
+
+test('a note can be sent to a colleague who can open the lead, never to the author (#3996)', () => {
+  assert.equal(noteRecipientEligible({ candidateId: 'owner', authorId: 'me', ownerId: 'owner', teamRead: false }), true);
+  assert.equal(noteRecipientEligible({ candidateId: 'admin', authorId: 'me', ownerId: 'owner', teamRead: true }), true);
+  assert.equal(noteRecipientEligible({ candidateId: 'rep', authorId: 'me', ownerId: 'owner', teamRead: false }), false, 'team read off: a rep cannot open it');
+  assert.equal(noteRecipientEligible({ candidateId: 'me', authorId: 'me', ownerId: 'owner', teamRead: true }), false);
+});
+
+test('a note rings the owner (not their own) and the named colleague, each once (#3996)', () => {
+  assert.deepEqual(noteRingList({ authorId: 'owner', ownerId: 'owner' }), []);
+  assert.deepEqual(noteRingList({ authorId: 'owner', ownerId: 'owner', namedId: 'admin' }), ['admin']);
+  assert.deepEqual(noteRingList({ authorId: 'rep', ownerId: 'owner', namedId: 'owner' }), ['owner']);
+  assert.deepEqual(noteRingList({ authorId: 'rep', ownerId: 'owner', namedId: 'admin' }), ['owner', 'admin']);
+  assert.deepEqual(noteRingList({ authorId: 'rep', ownerId: 'owner', namedId: 'rep' }), ['owner']);
 });

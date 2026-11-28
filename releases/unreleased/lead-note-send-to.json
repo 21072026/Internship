@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "Lead notes: the author may send a note to one colleague who can open the lead (`notifyUserId` on `POST /api/sales/leads/[id]/notes`, `noteRecipients()` — the form's list and the write's check; anyone else is `400 invalid_recipient`). The colleague gets the in-app bell and the `lead-note` mail; the history line shows who it went to (`FollowUpEvent.toUserId` on a NOTE line) (#3996).",
+  "notes": {
+    "en": ["When you add a note to a lead, you can now pick a colleague to notify — they get a notification and an e-mail with the note."],
+    "tr": ["Bir lead'e not eklerken artık bildirilecek bir ekip arkadaşı seçebilirsiniz — o kişiye notla birlikte bildirim ve e-posta gider."],
+    "de": ["Beim Hinzufügen einer Notiz zu einem Lead lässt sich jetzt eine Kollegin oder ein Kollege auswählen, die bzw. der mit der Notiz per Benachrichtigung und E-Mail informiert wird."]
+  }
+}

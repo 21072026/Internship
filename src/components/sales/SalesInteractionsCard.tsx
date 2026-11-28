@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { CalendarClock, ChevronRight, GitCommitHorizontal, MessageSquare, StickyNote, Video } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { Select } from '@/components/ui/Select';
 import { useToast } from '@/components/ui/Toast';
 import { LEAD_NOTE_MAX } from '@/lib/leadNoteRule';
 import { AddInteractionForm, type InteractionFormDraft } from '@/components/AddInteractionForm';
@@ -66,6 +67,12 @@ export interface LeadInteraction {
 }
 
 /** A follow-up history line (#3819), already worded by the page in the viewer's language. */
+/** A colleague a note may be sent to (#3996, src/lib/leadNotes.ts noteRecipients). */
+export interface NoteRecipientView {
+  id: string;
+  fullName: string;
+}
+
 export interface LeadSystemEvent {
   id: string;
   /** A follow-up line (#3819), a stage move read from StatusChange (#3820), a meeting read from Meeting (#3837) or a free note (#3978). */
@@ -172,12 +179,14 @@ function NoteRow({ row, label }: { row: LeadSystemEvent; label: string }) {
   );
 }
 
-function LeadNoteForm({ relationId, onAdded }: { relationId: string; onAdded: () => void }) {
+function LeadNoteForm({ relationId, recipients, onAdded }: { relationId: string; recipients: NoteRecipientView[]; onAdded: () => void }) {
   const t = useT();
   const n = t.sales.lead.note;
   const toast = useToast();
   const [open, setOpen] = useState(false);
   const [text, setText] = useState('');
+  // The colleague to send it to (#3996): optional, one of the server's list.
+  const [notifyUserId, setNotifyUserId] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const length = [...text.trim()].length;
@@ -196,16 +205,18 @@ function LeadNoteForm({ relationId, onAdded }: { relationId: string; onAdded: ()
       const res = await fetch(`/api/sales/leads/${relationId}/notes`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text }),
+        body: JSON.stringify({ text, notifyUserId: notifyUserId || null }),
       });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
-        setError(body.code === 'too_long' ? n.tooLong : body.code === 'empty' ? n.empty : n.failed);
+        setError(body.code === 'too_long' ? n.tooLong : body.code === 'empty' ? n.empty : body.code === 'invalid_recipient' ? n.invalidRecipient : n.failed);
         return;
       }
       const body = await res.json().catch(() => ({}));
-      toast(body.notified ? n.savedNotified : n.saved, 'success');
+      const named = recipients.find((r) => r.id === notifyUserId);
+      toast(named ? n.savedSentTo.replace('{name}', () => named.fullName) : body.notified ? n.savedNotified : n.saved, 'success');
       setText('');
+      setNotifyUserId('');
       setOpen(false);
       onAdded();
     } catch {
@@ -228,6 +239,16 @@ function LeadNoteForm({ relationId, onAdded }: { relationId: string; onAdded: ()
         className="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
         data-testid="sales-lead-note-input"
       />
+      {recipients.length > 0 && (
+        <Select
+          id={`lead-note-notify-${relationId}`}
+          label={n.notifyLabel}
+          value={notifyUserId}
+          onChange={(e) => setNotifyUserId(e.target.value)}
+          options={[{ value: '', label: n.notifyNobody }, ...recipients.map((r) => ({ value: r.id, label: r.fullName }))]}
+          data-testid="sales-lead-note-notify"
+        />
+      )}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className={`text-xs ${length > LEAD_NOTE_MAX ? 'text-red-600 dark:text-red-400' : 'text-gray-500 dark:text-gray-400'}`} data-testid="sales-lead-note-count">
           {length}/{LEAD_NOTE_MAX} · {n.hint}
@@ -305,6 +326,7 @@ export function SalesInteractionsCard({
   relationId,
   canLog,
   canNote = false,
+  noteRecipients = [],
   interactions,
   systemEvents = [],
   attemptCount = 0,
@@ -314,6 +336,8 @@ export function SalesInteractionsCard({
   canLog: boolean;
   /** May add a free note (#3978): the record's writer, or its previous owner. */
   canNote?: boolean;
+  /** Whom a note may be sent to (#3996); the form offers the choice only when there is one. */
+  noteRecipients?: NoteRecipientView[];
   interactions: LeadInteraction[];
   systemEvents?: LeadSystemEvent[];
   /** Every attempt on this record (#3902), counted by the page over all rows. */
@@ -414,7 +438,7 @@ export function SalesInteractionsCard({
           <AddInteractionForm relationId={relationId} onAdded={() => router.refresh()} draft={draft} />
         </div>
       )}
-      {canNote && <LeadNoteForm relationId={relationId} onAdded={() => router.refresh()} />}
+      {canNote && <LeadNoteForm relationId={relationId} recipients={noteRecipients} onAdded={() => router.refresh()} />}
       {shownFilters.length > 2 && (
         <div role="group" aria-label={f.label} className="mt-3 inline-flex rounded-md border border-gray-200 p-0.5 text-xs dark:border-gray-700" data-testid="sales-lead-interaction-filter">
           {shownFilters.map((key) => (
