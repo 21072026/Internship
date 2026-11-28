@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "Feedback form: \"May we contact you?\" starts with the person's own last answer (kept per account in this browser, `localStorage`), never a pre-ticked default; the first form still starts empty (#4001).",
+  "notes": {
+    "en": ["The feedback form remembers your last answer to \"May we contact you?\"."],
+    "tr": ["Geri bildirim formu \"İletişime geçebilir miyiz?\" sorusuna verdiğiniz son cevabı hatırlıyor."],
+    "de": ["Das Feedback-Formular merkt sich Ihre letzte Antwort auf „Dürfen wir Sie kontaktieren?“."]
+  }
+}
