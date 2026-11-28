@@ -528,7 +528,7 @@ export function MentorBoard({
               data-testid="board-handed-off-filter"
               className={`rounded-lg border px-3 py-1.5 text-sm ${
                 handedOff
-                  ? 'border-blue-500 bg-blue-600 text-white dark:!border-blue-400 dark:!bg-blue-500'
+                  ? 'border-blue-600 bg-blue-600 text-white'
                   : 'border-gray-300 text-gray-700 hover:bg-gray-100 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-800'
               }`}
             >
