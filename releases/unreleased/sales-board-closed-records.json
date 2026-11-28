@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "Sales board (\"Mine\"): lists open records only (`/api/mentorship?surface=sales&status=ACTIVE`), like the team view. A hand-off with history closes the old record (ENDED_REASSIGNED); that closed record no longer stays on the old owner's board with its overdue follow-up and a \"Hand over\" button that answered 409, and a lead handed back shows once (#4005).",
+  "notes": {
+    "en": ["A lead you handed on no longer stays on your board, and a lead handed back to you shows up once."],
+    "tr": ["Devrettiğiniz lead artık panonuzda kalmıyor; size geri devredilen lead de tek kez görünüyor."],
+    "de": ["Ein übergebener Lead bleibt nicht mehr auf Ihrem Board, und ein zurückgegebener Lead erscheint nur einmal."]
+  }
+}
