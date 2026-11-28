@@ -48,8 +48,34 @@ import {
 
 type Shot = { blob: Blob; url: string };
 
+// The person's own last answer to "may we contact you?" (#4001), kept in this
+// browser per account. Never a default of ours: a pre-ticked "yes" is not a
+// consent, so the first form starts empty; afterwards it starts with what this
+// person chose last time. Storage that cannot be read is simply no memory.
+const CONTACT_KEY = (userId: string) => `feedback.contact.${userId}`;
+
+function rememberedContact(userId: string | undefined): '' | 'true' | 'false' {
+  if (!userId) return '';
+  try {
+    const v = window.localStorage.getItem(CONTACT_KEY(userId));
+    return v === 'true' || v === 'false' ? v : '';
+  } catch {
+    return '';
+  }
+}
+
+function rememberContact(userId: string | undefined, value: 'true' | 'false') {
+  if (!userId) return;
+  try {
+    window.localStorage.setItem(CONTACT_KEY(userId), value);
+  } catch {
+    // Private window or blocked storage: nothing to remember, nothing broken.
+  }
+}
+
 export function FeedbackWidget({ replay }: { replay?: ReplayConfig }) {
-  const { status } = useSession();
+  const { status, data: session } = useSession();
+  const userId = session?.user?.id;
   const t = useT();
   const f = t.feedback;
   const toast = useToast();
@@ -95,7 +121,7 @@ export function FeedbackWidget({ replay }: { replay?: ReplayConfig }) {
     setType('BUG');
     setRating(null);
     setDescription('');
-    setContact('');
+    setContact(rememberedContact(userId));
     setError('');
     setCaptureError(false);
     setAttachReplay(true);
@@ -105,7 +131,7 @@ export function FeedbackWidget({ replay }: { replay?: ReplayConfig }) {
     setReplayNotice('');
     setShot((s) => { if (s) URL.revokeObjectURL(s.url); return null; });
     setFiles((list) => { list.forEach((a) => URL.revokeObjectURL(a.url)); return []; });
-  }, []);
+  }, [userId]);
 
   const close = useCallback(() => setOpen(false), []);
   const dialogRef = useModalFocus<HTMLDivElement>(open, close);
@@ -232,6 +258,7 @@ export function FeedbackWidget({ replay }: { replay?: ReplayConfig }) {
       }
       const res = await fetch('/api/support/reports', { method: 'POST', body: form });
       if (!res.ok) throw new Error(String(res.status));
+      rememberContact(userId, contact);
       setOpen(false);
       reset();
       toast(f.sent, 'success');
