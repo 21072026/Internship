@@ -43,7 +43,7 @@ export default async function MessagesInboxPage({ searchParams }: { searchParams
   }
 
   // One read of the inbox for the page and the native app (src/lib/inbox.ts).
-  const { threads: rows, candidates, supportUnread } = await loadInbox(
+  const { threads: rows, candidates, supportUnread, salesTeam } = await loadInbox(
     me,
     (name) => t.messages.projectGroup.replace('{name}', name),
     { orgId: session.user.orgId, roomName: t.messages.salesTeamRoom },
@@ -192,7 +192,7 @@ export default async function MessagesInboxPage({ searchParams }: { searchParams
             })}
           </div>
         )}
-        <StartConversationPicker candidates={candidates} />
+        <StartConversationPicker candidates={candidates} salesTeam={salesTeam} />
       </Card>
     </div>
   );

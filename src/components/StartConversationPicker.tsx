@@ -17,7 +17,10 @@ export interface MessageableUser {
 // conversation with yet. The candidate list is computed on the server (project
 // membership + canMessage) — this component only picks from it, and the
 // create-or-get endpoint re-checks permission anyway.
-export function StartConversationPicker({ candidates }: { candidates: MessageableUser[] }) {
+// On the sales surface (#4003) the list is the viewer's colleagues — there are
+// no projects there — so the hint says so instead of "people you share a
+// project with".
+export function StartConversationPicker({ candidates, salesTeam = false }: { candidates: MessageableUser[]; salesTeam?: boolean }) {
   const t = useT();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -73,7 +76,7 @@ export function StartConversationPicker({ candidates }: { candidates: Messageabl
 
       {open && (
         <div className="mt-2 px-2">
-          <p className="text-xs text-gray-400 mb-2">{t.messages.newChatHint}</p>
+          <p className="text-xs text-gray-400 mb-2" data-testid="new-chat-hint">{salesTeam ? t.messages.newChatHintSales : t.messages.newChatHint}</p>
           {candidates.length > 6 && (
             <div className="relative mb-2">
               <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" />

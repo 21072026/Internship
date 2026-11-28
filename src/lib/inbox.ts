@@ -29,6 +29,11 @@ export interface Inbox {
   /** Project co-members the viewer may start a DM with (server-derived, #771). */
   candidates: { id: string; fullName: string; projectName: string }[];
   supportUnread: number;
+  /**
+   * The viewer is sales staff with the org's team room (#4003): the "new chat"
+   * list holds their colleagues, not project co-members, and says so.
+   */
+  salesTeam: boolean;
 }
 
 /**
@@ -166,5 +171,5 @@ export async function loadInbox(
     candidates.sort((a, b) => a.fullName.localeCompare(b.fullName));
   }
 
-  return { threads, candidates, supportUnread };
+  return { threads, candidates, supportUnread, salesTeam: !!teamRoom };
 }

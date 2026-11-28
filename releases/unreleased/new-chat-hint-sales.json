@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "Messages: on the sales surface the \"New chat\" hint says the list is the viewer's colleagues instead of \"people you share a project with\" (`loadInbox().salesTeam`) (#4003).",
+  "notes": {
+    "en": ["In Messages, \"New chat\" on the sales screens now says it lists your colleagues."],
+    "tr": ["Mesajlar'da \"Yeni sohbet\" satış ekranlarında artık ekip arkadaşlarınızı listelediğini söylüyor."],
+    "de": ["In den Nachrichten sagt „Neuer Chat“ auf den Vertriebsseiten jetzt, dass dort Ihre Kolleg:innen stehen."]
+  }
+}

@@ -125,6 +125,8 @@ test('rep A starts a chat with rep B from the inbox picker, and B reads it', asy
   await page.getByTestId('new-chat-toggle').first().click();
   const candidate = page.getByTestId('new-chat-candidate').filter({ hasText: names.repB });
   await expect(candidate).toBeVisible({ timeout: 10_000 });
+  // The hint says who is listed here: colleagues, not project co-members (#4003).
+  await expect(page.getByTestId('new-chat-hint').first()).toHaveText(/colleagues/i);
   // The picker offers the sales team, never the lead or the customer.
   await expect(page.getByTestId('new-chat-candidate').filter({ hasText: `Lead Team ${STAMP}` })).toHaveCount(0);
   await expect(page.getByTestId('new-chat-candidate').filter({ hasText: `Customer Team ${STAMP}` })).toHaveCount(0);

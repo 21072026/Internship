@@ -57,6 +57,10 @@ test('project co-members can start a DM, and lose the composer when the project 
     await toggle.click();
     const candidate = page.getByTestId('new-chat-candidate').filter({ hasText: 'Peer Bravo' });
     await expect(candidate).toBeVisible({ timeout: 10_000 });
+    // Outside the sales surface the hint still speaks of projects, never of
+    // sales colleagues (#4003) — checked in every locale this suite may run in.
+    await expect(page.getByTestId('new-chat-hint').first()).not.toHaveText(/colleague|ekip arkada|Kolleg/i);
+    await expect(page.getByTestId('new-chat-hint').first()).toHaveText(/proje/i);
     await candidate.click();
 
     // Landing on the conversation route means create-or-get succeeded.
