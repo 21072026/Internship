@@ -150,7 +150,8 @@ function InteractionRow({ row, open, onToggle }: { row: LeadInteraction; open: b
 // A system line is muted and says so: it records what happened to the
 // follow-up, not a contact with the lead.
 // One line (#3820): icon, what happened, the detail and who, then when. The
-// whole text is the hover title, since a narrow card clips it.
+// whole text is the hover title, and a line with a detail opens on a click
+// (#3995), since a narrow card clips it.
 // A free note (#3978): the author's own words, so the whole text, wrapped —
 // never cut to one line like the system lines around it.
 function NoteRow({ row, label }: { row: LeadSystemEvent; label: string }) {
@@ -244,6 +245,11 @@ function LeadNoteForm({ relationId, onAdded }: { relationId: string; onAdded: ()
 function SystemRow({ row, badge }: { row: LeadSystemEvent; badge: string }) {
   const Icon = row.source === 'stage' ? GitCommitHorizontal : row.source === 'meeting' ? Video : CalendarClock;
   const text = [row.headline, row.detail, row.by].filter(Boolean).join(' · ');
+  // Every line opens on a click or a key, like an interaction's note (#3995):
+  // a follow-up's words sit in the headline itself (ASSIGNED / CHANGED) or in
+  // the detail (a hand-off's instruction), and the hover title alone left the
+  // rest unreadable on a touch screen.
+  const [open, setOpen] = useState(false);
   return (
     <li
       className="flex min-w-0 flex-wrap items-center gap-2 py-1.5 text-xs text-gray-500 first:pt-0 last:pb-0 dark:text-gray-400"
@@ -251,11 +257,18 @@ function SystemRow({ row, badge }: { row: LeadSystemEvent; badge: string }) {
       data-source={row.source}
     >
       <Icon className="h-3.5 w-3.5 shrink-0" aria-label={badge} />
-      <span className="min-w-0 flex-1 truncate" title={text} data-testid="sales-lead-system-headline">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        title={open ? undefined : text}
+        className={`min-w-0 flex-1 rounded text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${open ? 'whitespace-pre-line break-words' : 'truncate'}`}
+        data-testid="sales-lead-system-headline"
+      >
         {row.headline}
         {row.detail ? <span lang={contentLang(row.detail)}> · {row.detail}</span> : null}
         <span> · {row.by}</span>
-      </span>
+      </button>
       <RelativeTime date={row.at} className="shrink-0" />
       {row.imageIds && row.imageIds.length > 0 && (
         <div className="basis-full pl-5">
