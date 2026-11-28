@@ -30,6 +30,29 @@ export function mayAddLeadNote(facts: { writable: boolean; previousOwner: boolea
   return facts.writable || facts.previousOwner;
 }
 
+/**
+ * Who may be named to hear about a note (#3996): a colleague who can open the
+ * lead — its owner, or someone the team read lets in (an admin, the dispatcher,
+ * a rep while the org's team read is on; `canReadSalesTeamBook`, resolved by the
+ * caller) — and never the author themself.
+ */
+export function noteRecipientEligible(facts: { candidateId: string; authorId: string; ownerId: string; teamRead: boolean }): boolean {
+  if (facts.candidateId === facts.authorId) return false;
+  return facts.candidateId === facts.ownerId || facts.teamRead;
+}
+
+/**
+ * Who a saved note rings, each once: the owner when someone else wrote it
+ * (#3978), and the colleague the author named (#3996), unless that is the
+ * author or the owner already on the list.
+ */
+export function noteRingList(facts: { authorId: string; ownerId: string; namedId?: string | null }): string[] {
+  const out: string[] = [];
+  if (facts.authorId !== facts.ownerId) out.push(facts.ownerId);
+  if (facts.namedId && facts.namedId !== facts.authorId && !out.includes(facts.namedId)) out.push(facts.namedId);
+  return out;
+}
+
 /** Whether the record's current owner hears about the note: never about their own. */
 export function noteNotifiesOwner(facts: { authorId: string; ownerId: string }): boolean {
   return facts.authorId !== facts.ownerId;

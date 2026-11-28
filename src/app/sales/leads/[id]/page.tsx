@@ -34,7 +34,7 @@ import { shownEmail } from '@/lib/leadEmail';
 import { LeadPageHandoff } from '@/components/sales/LeadPageHandoff';
 import { earlierPeriods, currentSuccessor } from '@/lib/leadJourney';
 import { followUpEventsFor, type FollowUpEventView } from '@/lib/followUpEvents';
-import { mayNoteLead } from '@/lib/leadNotes';
+import { mayNoteLead, noteRecipients } from '@/lib/leadNotes';
 import { imagesByEvent } from '@/lib/followUpImageRule';
 import { markAssignmentSeen } from '@/lib/assignedToYou';
 import { RefreshRouterCache } from '@/components/RefreshRouterCache';
@@ -127,6 +127,8 @@ export default async function SalesLeadPage({ params }: { params: Promise<{ id: 
   // A free note (#3978): who may work the record, or who owned it before and
   // handed it on — they also read the notes, even where the follow-up is not theirs.
   const noting = await mayNoteLead(session, relation);
+  // Whom the note may be sent to (#3996) — the same list the write checks.
+  const recipients = noting.allowed && relation.orgId ? await noteRecipients(relation.orgId, relation, session.user.id) : [];
 
   const [company, lastContact, interactions, earlier, successor, followUpEvents, stageMoves, meetings, viewer, attemptCount] = await Promise.all([
     relation.companyId
@@ -233,7 +235,10 @@ export default async function SalesLeadPage({ params }: { params: Promise<{ id: 
             ? followUpText(e.fromAt, e.fromNote)
             : null
           : null;
-    return { id: e.id, source: e.kind === 'NOTE' ? 'note' : 'followUp', at: e.createdAt.toISOString(), headline, detail, by: e.actorName ?? someone, imageIds: images?.get(e.id) };
+    // A note sent to a colleague (#3996) says to whom.
+    const author = e.actorName ?? someone;
+    const by = e.kind === 'NOTE' && e.toName ? s.followUpEvent.noteSentTo.replace('{by}', () => author).replace('{to}', () => e.toName!) : author;
+    return { id: e.id, source: e.kind === 'NOTE' ? 'note' : 'followUp', at: e.createdAt.toISOString(), headline, detail, by, imageIds: images?.get(e.id) };
   };
   const systemEvents: LeadSystemEvent[] = followUpEvents.map((e) => followUpLine(e, currentImageMap));
   for (const m of stageMoves) {
@@ -409,6 +414,7 @@ export default async function SalesLeadPage({ params }: { params: Promise<{ id: 
             relationId={relation.id}
             canLog={canLog}
             canNote={noting.allowed}
+            noteRecipients={recipients}
             interactions={interactions.map((i) => ({ id: i.id, date: i.date.toISOString(), type: i.type, subject: i.subject, notes: i.notes, outcome: i.outcome }))}
             systemEvents={systemEvents}
             attemptCount={attemptCount}

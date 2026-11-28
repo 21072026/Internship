@@ -7,11 +7,13 @@ import { withTenantScope } from '@/lib/orgContext';
 import { salesPoolGate } from '@/lib/salesPoolGate';
 import { addLeadNote } from '@/lib/leadNotes';
 
-// POST { text } — a free note on a sales record (#3978, src/lib/leadNoteRule.ts).
-// Whoever may work the record, or owned it before and handed it on; anyone else
-// gets the same 404 as an id that does not exist. A colleague's note rings the
-// owner (in-app and e-mail). Never a contact, never a write to the record.
-const schema = z.object({ text: z.string().max(2000) });
+// POST { text, notifyUserId? } — a free note on a sales record (#3978,
+// src/lib/leadNoteRule.ts). Whoever may work the record, or owned it before and
+// handed it on; anyone else gets the same 404 as an id that does not exist. A
+// colleague's note rings the owner (in-app and e-mail), and the author may send
+// it to one colleague who can open the lead (#3996, noteRecipients; anyone else
+// is 400 invalid_recipient). Never a contact, never a write to the record.
+const schema = z.object({ text: z.string().max(2000), notifyUserId: z.string().min(1).max(64).nullable().optional() });
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   return withRequestScope(request, async () => {
@@ -23,9 +25,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const parsed = schema.safeParse(await request.json().catch(() => null));
     if (!parsed.success) return NextResponse.json({ error: 'Validation failed', code: 'invalid_body' }, { status: 400 });
     return withTenantScope(session, async () => {
-      const outcome = await addLeadNote({ session, orgId: g.orgId, relationId: id, text: parsed.data.text });
+      const outcome = await addLeadNote({ session, orgId: g.orgId, relationId: id, text: parsed.data.text, notifyUserId: parsed.data.notifyUserId });
       if (!outcome.ok) {
-        return NextResponse.json({ error: outcome.code === 'missing' ? 'Not found' : 'Invalid note', code: outcome.code }, { status: outcome.status });
+        return NextResponse.json({ error: outcome.code === 'missing' ? 'Not found' : outcome.code === 'invalid_recipient' ? 'Invalid recipient' : 'Invalid note', code: outcome.code }, { status: outcome.status });
       }
       return NextResponse.json({ ok: true, notified: outcome.notified }, { status: 201 });
     });

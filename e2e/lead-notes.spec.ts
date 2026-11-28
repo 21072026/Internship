@@ -5,6 +5,7 @@ import { signInViaApi, signInAndSettle, gotoSettled, asHost, MARKETING_HOST } fr
 import { freshIp } from './helpers/rateLimit';
 // Static import: Playwright resolves the `@/…` alias in the spec's import graph only.
 import { defaultTemplateForVertical, templateStagePayload } from '../src/lib/programTemplates';
+import { writeSetting } from '../src/lib/settingsWrite';
 
 /**
  * A free note on a sales record (#3978): POST /api/sales/leads/[id]/notes.
@@ -60,6 +61,7 @@ test.beforeAll(async () => {
   await person('earlier', 'MENTOR', orgId); // owned an earlier period of the chain
   await person('teammate', 'MENTOR', orgId); // reads the team book, never owned it
   await person('foreign', 'ADMIN', otherOrgId);
+  await person('admin', 'ADMIN', orgId); // a note may be sent to them (#3996)
   const lead = await prisma.user.create({
     data: { orgId, email: `ln-lead-${STAMP}@import.local`, password: 'x', role: 'MENTEE', fullName: `Contact LN ${STAMP}`, skills: [] },
   });
@@ -76,6 +78,7 @@ test.beforeAll(async () => {
 
 test.afterAll(async () => {
   for (const ctx of contexts) await ctx.dispose();
+  await writeSetting('salesTeamBookForReps', 'true', orgId).catch(() => {});
   for (const o of [orgId, otherOrgId]) {
     await prisma.followUpEvent.deleteMany({ where: { relation: { orgId: o } } }).catch(() => {});
     await prisma.mentorshipRelation.deleteMany({ where: { orgId: o } }).catch(() => {});
@@ -157,4 +160,65 @@ test('the previous owner adds a note on the lead page and reads it in the histor
   await gotoSettled(page, `/sales/leads/${ids.rel}`);
   await expect(page.getByTestId('sales-lead-interactions-card')).toBeVisible();
   await expect(page.getByTestId('sales-lead-note-open')).toHaveCount(0);
+});
+
+const sendNote = (ctx: APIRequestContext, relationId: string, text: string, notifyUserId: string | null) =>
+  ctx.post(`/api/sales/leads/${relationId}/notes`, { headers: host, data: { text, notifyUserId } });
+const bellsFor = (userId: string) => prisma.notification.count({ where: { userId, type: 'lead.noteAdded' } });
+
+test('the author may send a note to one colleague who can open the lead (#3996)', { tag: '@smoke' }, async ({ playwright, baseURL }) => {
+  const owner = await as(playwright, baseURL, 'owner');
+  const before = { teammate: await bellsFor(ids.teammate), admin: await bellsFor(ids.admin), owner: await bellsFor(ids.owner) };
+
+  // The owner's own note, sent to a teammate: the teammate hears it, the owner does not.
+  const sent = await sendNote(owner, ids.rel, `Customer wants an e-mail ${STAMP}`, ids.teammate);
+  expect(sent.status()).toBe(201);
+  expect((await sent.json()).notified).toBe(true);
+  await expect.poll(() => bellsFor(ids.teammate)).toBe(before.teammate + 1);
+  expect(await bellsFor(ids.owner)).toBe(before.owner);
+  const row = await prisma.followUpEvent.findFirstOrThrow({ where: { relationId: ids.rel, kind: 'NOTE', toNote: `Customer wants an e-mail ${STAMP}` } });
+  expect(row.toUserId).toBe(ids.teammate);
+
+  // Not to yourself, not to another org, not to an unknown id — and nothing is written.
+  for (const target of [ids.owner, ids.foreign, 'no-such-user']) {
+    const refused = await sendNote(owner, ids.rel, `Refused ${target} ${STAMP}`, target);
+    expect(refused.status(), target).toBe(400);
+    expect((await refused.json()).code).toBe('invalid_recipient');
+  }
+  expect(await prisma.followUpEvent.count({ where: { relationId: ids.rel, toNote: { startsWith: 'Refused' } } })).toBe(0);
+
+  // A colleague's note sent to the owner rings the owner once, not twice.
+  const handedFrom = await as(playwright, baseURL, 'handedFrom');
+  expect((await sendNote(handedFrom, ids.rel, `For the owner ${STAMP}`, ids.owner)).status()).toBe(201);
+  await expect.poll(() => bellsFor(ids.owner)).toBe(before.owner + 1);
+
+  // Team read off: a rep cannot open the lead, so cannot be sent it; an admin still can.
+  await writeSetting('salesTeamBookForReps', 'false', orgId);
+  try {
+    expect((await sendNote(owner, ids.rel, `Team read off ${STAMP}`, ids.teammate)).status()).toBe(400);
+    expect((await sendNote(owner, ids.rel, `To the admin ${STAMP}`, ids.admin)).status()).toBe(201);
+    await expect.poll(() => bellsFor(ids.admin)).toBe(before.admin + 1);
+  } finally {
+    await writeSetting('salesTeamBookForReps', 'true', orgId);
+  }
+  // Still never a contact.
+  expect(await prisma.interactionLog.count({ where: { relationId: ids.rel } })).toBe(0);
+});
+
+test('the owner picks a colleague on the lead page and the history says who it went to (#3996)', async ({ page }) => {
+  await page.context().setExtraHTTPHeaders(host);
+  await signInAndSettle(page, emails.owner, PW, '/sales');
+  await gotoSettled(page, `/sales/leads/${ids.rel}`);
+  await page.getByTestId('sales-lead-note-open').click();
+  const select = page.getByTestId('sales-lead-note-notify');
+  // The owner is not offered to themself; the other org never.
+  await expect(select.locator(`option[value="${ids.owner}"]`)).toHaveCount(0);
+  await expect(select.locator(`option[value="${ids.foreign}"]`)).toHaveCount(0);
+  const text = `Please send them the offer ${STAMP}`;
+  await page.getByTestId('sales-lead-note-input').fill(text);
+  await select.selectOption(ids.admin);
+  await page.getByTestId('sales-lead-note-save').click();
+  const row = page.getByTestId('sales-lead-note-row').filter({ hasText: text });
+  await expect(row).toBeVisible({ timeout: 15_000 });
+  await expect(row).toContainText(`LN owner ${STAMP} → LN admin ${STAMP}`);
 });

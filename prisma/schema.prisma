@@ -5878,8 +5878,9 @@ model FollowUpEvent {
   toAt       DateTime?
   fromNote   String?   @db.VarChar(280)
   toNote     String?   @db.VarChar(280)
-  // HANDED_OFF only: the owner before and after. Plain ids, no foreign key —
-  // an erased account simply no longer resolves and reads as "someone".
+  // HANDED_OFF: the owner before and after. NOTE (#3996): `toUserId` is the
+  // colleague the note was sent to, if any. Plain ids, no foreign key — an
+  // erased account simply no longer resolves and reads as "someone".
   fromUserId String?
   toUserId   String?
   // Who did it; null once that account is erased.
