@@ -182,7 +182,12 @@ function AffiliateCommissions() {
             data-testid={`affiliate-commissions-${s}`}
           >
             {L[`status${s}`]}
-            {data && <span className="ml-2 opacity-80">{interpolate(L.total, { count: String(data.totals[s].count), amount: money(data.totals[s].amountMinor) })}</span>}
+            {/* The amount, then what it counts in brackets (#4009) — no bare number beside an amount. */}
+            {data && (
+              <span className="ml-2 opacity-80" data-testid={`affiliate-commissions-${s}-total`}>
+                {`${money(data.totals[s].amountMinor)} (${data.totals[s].count === 1 ? L.countOne : interpolate(L.count, { n: new Intl.NumberFormat(locale).format(data.totals[s].count) })})`}
+              </span>
+            )}
           </Button>
         ))}
       </div>
