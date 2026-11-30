@@ -9718,6 +9718,10 @@ model AffiliateCustomer {
   // gets VAT added is the price list's `reverseChargeAddsVat`. Set by an admin.
   reverseCharge Boolean @default(false)
 
+  // Archived by an admin (#4013): off the admin's customer list, its payments and
+  // commissions kept. A customer with no payment is deleted instead. Null = listed.
+  archivedAt DateTime?
+
   @@unique([orgId, externalRef])
   @@index([partnerId])
 }

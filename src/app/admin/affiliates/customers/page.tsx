@@ -1,11 +1,14 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { Archive, ArchiveRestore, Trash2 } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { SkeletonRows } from '@/components/ui/Skeleton';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { useToast } from '@/components/ui/Toast';
 import { CustomerName } from '@/components/affiliate/CustomerName';
 import { useLocale, useT } from '@/i18n/client';
 import { formatMinorAmount } from '@/lib/money';
@@ -14,8 +17,9 @@ import { interpolate } from '@/lib/notificationText';
 import { AffiliateTabs } from '../AffiliateTabs';
 
 // The programme's referred customers, one row each (docs/affiliate-module.md
-// § Customers, #3538). Read-only: payments are recorded, and the partner-facing
-// label edited, on the customer payments screen.
+// § Customers, #3538). Payments are recorded, and the partner-facing label edited,
+// on the customer payments screen. A customer with no money on it is deleted; one
+// with payments is archived — off this list, its books kept (#4013).
 
 type Window = { kind: 'none' } | { kind: 'unlimited' } | { kind: 'ends'; endsAt: string; ended: boolean };
 interface Row {
@@ -28,6 +32,8 @@ interface Row {
   payments: number;
   window: Window;
   earnedMinor: number;
+  deletable: boolean;
+  archivedAt: string | null;
 }
 interface Data {
   rows: Row[];
@@ -46,21 +52,45 @@ export default function AffiliateCustomersPage() {
   const [page, setPage] = useState(1);
   const [failed, setFailed] = useState(false);
   const [forbidden, setForbidden] = useState(false);
+  const [archived, setArchived] = useState(false);
+  const [pending, setPending] = useState<{ row: Row; action: 'delete' | 'archive' | 'restore' } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const toast = useToast();
+
+  const load = useCallback(async () => {
+    const res = await fetch(`/api/admin/affiliate/customers?page=${page}${archived ? '&archived=1' : ''}`).catch(() => null);
+    if (!res) return setFailed(true);
+    if (res.status === 403) return setForbidden(true);
+    if (!res.ok) return setFailed(true);
+    setData(await res.json());
+  }, [page, archived]);
 
   useEffect(() => {
-    let live = true;
-    void fetch(`/api/admin/affiliate/customers?page=${page}`)
-      .then(async (res) => {
-        if (!live) return;
-        if (res.status === 403) return setForbidden(true);
-        if (!res.ok) return setFailed(true);
-        setData(await res.json());
-      })
-      .catch(() => live && setFailed(true));
-    return () => {
-      live = false;
-    };
-  }, [page]);
+    void load();
+  }, [load]);
+
+  async function apply() {
+    if (!pending) return;
+    const { row, action } = pending;
+    setBusy(true);
+    try {
+      const res =
+        action === 'delete'
+          ? await fetch(`/api/admin/affiliate/customers/${row.id}`, { method: 'DELETE' })
+          : await fetch(`/api/admin/affiliate/customers/${row.id}`, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ archived: action === 'archive' }),
+            });
+      const body = await res.json().catch(() => ({}));
+      if (res.ok) toast(action === 'delete' ? L.deleted : action === 'archive' ? L.archivedDone : L.restored);
+      else toast(body.code === 'has_payments' ? L.hasPayments : L.actionFailed, 'error');
+      setPending(null);
+      await load();
+    } finally {
+      setBusy(false);
+    }
+  }
 
   if (forbidden) return <p className="text-sm text-gray-600 dark:text-gray-400">{t.affiliateAdmin.noAccess}</p>;
   if (failed) return <p className="text-sm text-red-600" role="alert">{L.failed}</p>;
@@ -73,11 +103,27 @@ export default function AffiliateCustomersPage() {
       <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{t.affiliateAdmin.title}</h1>
       <AffiliateTabs />
       <p className="text-sm text-gray-600 dark:text-gray-400">{L.intro}</p>
+      <div className="flex justify-end">
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          data-testid="affiliate-customers-archived-toggle"
+          aria-pressed={archived}
+          onClick={() => {
+            setArchived(!archived);
+            setPage(1);
+            setData(null);
+          }}
+        >
+          {archived ? L.showActive : L.showArchived}
+        </Button>
+      </div>
 
       {!data ? (
         <SkeletonRows rows={5} />
       ) : data.rows.length === 0 ? (
-        <EmptyState testId="affiliate-customers" title={L.empty} />
+        <EmptyState testId="affiliate-customers" title={archived ? L.emptyArchived : L.empty} />
       ) : (
         <Card padding="none">
           <div className="overflow-x-auto">
@@ -91,6 +137,7 @@ export default function AffiliateCustomersPage() {
                   <th className="px-4 py-2 text-right">{L.colPayments}</th>
                   {data.showWindow && <th className="px-4 py-2">{L.colWindow}</th>}
                   <th className="px-4 py-2 text-right">{L.colEarned}</th>
+                  <th className="px-4 py-2 text-right"><span className="sr-only">{L.colActions}</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -119,6 +166,24 @@ export default function AffiliateCustomersPage() {
                       </td>
                     )}
                     <td className="px-4 py-2 text-right whitespace-nowrap">{formatMinorAmount(r.earnedMinor, data.currency, locale)}</td>
+                    <td className="px-4 py-2 text-right whitespace-nowrap">
+                      {r.archivedAt ? (
+                        <Button type="button" size="sm" variant="ghost" data-testid="affiliate-customer-restore" onClick={() => setPending({ row: r, action: 'restore' })}>
+                          <ArchiveRestore className="h-4 w-4 mr-1" aria-hidden />
+                          {L.restore}
+                        </Button>
+                      ) : r.deletable ? (
+                        <Button type="button" size="sm" variant="ghost" className="text-red-600" data-testid="affiliate-customer-delete" onClick={() => setPending({ row: r, action: 'delete' })}>
+                          <Trash2 className="h-4 w-4 mr-1" aria-hidden />
+                          {L.delete}
+                        </Button>
+                      ) : (
+                        <Button type="button" size="sm" variant="ghost" data-testid="affiliate-customer-archive" onClick={() => setPending({ row: r, action: 'archive' })}>
+                          <Archive className="h-4 w-4 mr-1" aria-hidden />
+                          {L.archive}
+                        </Button>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -133,6 +198,26 @@ export default function AffiliateCustomersPage() {
           )}
         </Card>
       )}
+      <ConfirmDialog
+        open={pending !== null}
+        title={pending ? (pending.action === 'delete' ? L.deleteTitle : pending.action === 'archive' ? L.archiveTitle : L.restoreTitle) : undefined}
+        message={
+          pending ? (
+            <div className="space-y-2">
+              <p className="font-medium" data-private>{pending.row.label ?? pending.row.ref}</p>
+              <p>{pending.action === 'delete' ? L.deleteBody : pending.action === 'archive' ? L.archiveBody : L.restoreBody}</p>
+            </div>
+          ) : (
+            ''
+          )
+        }
+        confirmLabel={pending?.action === 'delete' ? L.deleteConfirm : pending?.action === 'archive' ? L.archiveConfirm : L.restoreConfirm}
+        cancelLabel={t.common.cancel}
+        variant={pending?.action === 'delete' ? 'danger' : 'default'}
+        loading={busy}
+        onConfirm={() => void apply()}
+        onCancel={() => setPending(null)}
+      />
     </div>
   );
 }

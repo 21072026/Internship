@@ -10,9 +10,11 @@ import { customerWindowEndsAt } from '../src/lib/affiliateCommissionRule';
  *
  * One row per referred customer of the org — its partner, first and last payment,
  * payment count, the commission window's end (the engine's, the same date the
- * partner portal shows) and the commission earned. Read-only and org-scoped: another
+ * partner portal shows) and the commission earned. Org-scoped: another
  * organisation's customers never appear, and asking for another organisation's
- * partner is a 404. The tabs come in two groups, Customers and Partners.
+ * partner is a 404. The tabs come in two groups, Customers and Partners. A
+ * customer with no money on it is deleted; one with payments is archived and
+ * can be restored (#4013) — this runs last, it changes the list.
  *
  * SYNTHETIC ONLY: throwaway MARKETING orgs, example labels, XTS amounts.
  */
@@ -162,4 +164,52 @@ test('the tabs come in two groups; the open group shows its screens', async ({ p
   await expect(page).toHaveURL(/\/admin\/affiliates\/partners$/);
   await expect(page.getByTestId('affiliate-subtabs').getByRole('link', { name: 'Partner payouts' })).toBeVisible();
   await expect(page.getByTestId('affiliate-group-partners')).toHaveAttribute('aria-current', 'true');
+});
+
+test('a customer without payments is deleted, one with payments only archived (#4013)', { tag: '@smoke' }, async ({ page }) => {
+  test.slow();
+  const del = (who: string, id: string) => api[who].delete(`/api/admin/affiliate/customers/${id}`, { headers: host });
+  // Behind affiliate.write, and org-scoped.
+  expect((await del('observer', customers['CUST-BETA'])).status()).toBe(403);
+  expect((await del('otherAdmin', customers['CUST-BETA'])).status()).toBe(404);
+  // Money on it: never deleted.
+  const refused = await del('admin', customers['CUST-ALPHA']);
+  expect(refused.status()).toBe(409);
+  expect((await refused.json()).code).toBe('has_payments');
+  expect(await prisma.affiliateCustomer.count({ where: { id: customers['CUST-ALPHA'] } })).toBe(1);
+
+  await page.context().setExtraHTTPHeaders(host);
+  await signInAndSettle(page, emails.admin, PW, '/admin');
+  await gotoSettled(page, '/admin/affiliates/customers');
+  const row = (id: string) => page.locator(`[data-testid="affiliate-customer-row"][data-customer-id="${id}"]`);
+  await expect(row(customers['CUST-ALPHA']).getByTestId('affiliate-customer-delete')).toHaveCount(0);
+
+  // Delete the payment-less one, through the dialog.
+  await row(customers['CUST-BETA']).getByTestId('affiliate-customer-delete').click();
+  await expect(page.getByTestId('confirm-dialog')).toContainText('Acme Synthetic GmbH');
+  await page.getByTestId('confirm-dialog-confirm').click();
+  await expect(row(customers['CUST-BETA'])).toHaveCount(0);
+  expect(await prisma.affiliateCustomer.count({ where: { id: customers['CUST-BETA'] } })).toBe(0);
+  expect(await prisma.auditLog.count({ where: { orgId: orgs.mine, action: 'affiliate.customer.delete', targetId: customers['CUST-BETA'] } })).toBe(1);
+
+  // Archive the one with payments: off the list, its books kept.
+  await row(customers['CUST-ALPHA']).getByTestId('affiliate-customer-archive').click();
+  await page.getByTestId('confirm-dialog-confirm').click();
+  await expect(page.getByTestId('affiliate-customer-row')).toHaveCount(0);
+  const archived = await prisma.affiliateCustomer.findUniqueOrThrow({ where: { id: customers['CUST-ALPHA'] }, include: { _count: { select: { payments: true, commissions: true } } } });
+  expect(archived.archivedAt).not.toBeNull();
+  expect(archived._count.payments).toBe(2);
+  expect(archived._count.commissions).toBeGreaterThan(0);
+  expect((await (await list('admin')).json()).total).toBe(0);
+  expect((await (await list('admin', '?archived=1')).json()).rows.map((r: { ref: string }) => r.ref)).toEqual(['CUST-ALPHA']);
+
+  // The archived view restores it.
+  await page.getByTestId('affiliate-customers-archived-toggle').click();
+  await row(customers['CUST-ALPHA']).getByTestId('affiliate-customer-restore').click();
+  await page.getByTestId('confirm-dialog-confirm').click();
+  await expect(page.getByTestId('affiliate-customer-row')).toHaveCount(0);
+  await page.getByTestId('affiliate-customers-archived-toggle').click();
+  await expect(row(customers['CUST-ALPHA'])).toBeVisible();
+  expect((await prisma.affiliateCustomer.findUniqueOrThrow({ where: { id: customers['CUST-ALPHA'] } })).archivedAt).toBeNull();
+  expect(await prisma.auditLog.count({ where: { orgId: orgs.mine, action: { in: ['affiliate.customer.archive', 'affiliate.customer.unarchive'] }, targetId: customers['CUST-ALPHA'] } })).toBe(2);
 });
