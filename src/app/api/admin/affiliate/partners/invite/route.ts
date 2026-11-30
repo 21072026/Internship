@@ -6,7 +6,9 @@ import { EmailInviteError, invitePartnerByEmail, parseEmailInviteInput } from '@
 // POST { email, displayName? } — creates a partner with a placeholder random
 // code and invites it (docs/affiliate-module.md, #3963). `affiliate.write`; the
 // org is the session's. 409 `email_is_partner` when the address is a partner's
-// contact already, 409 `email_taken` when it has an account in this product.
+// contact already, 409 `email_taken` / `account_has_partner` when its account
+// cannot become a partner. An account of this org is invited and links when its
+// owner accepts signed in (#4015; `invitation.existingAccount`).
 // `registerUrl` comes back only when the mail could not be sent.
 export async function POST(request: Request) {
   const auth = await requirePermission('affiliate.write', { request });

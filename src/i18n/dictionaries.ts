@@ -738,6 +738,7 @@ const en = {
     alreadyGone: 'That record is no longer there — it may have been removed already.',
   },
   affiliatePortal: {
+    backToPanel: 'Back to my panel',
     title: 'Your partner account',
     noPartner: 'This account is not linked to a partner yet. Please contact the programme team.',
     viewContract: 'Read the contract',
@@ -1345,6 +1346,7 @@ const en = {
     invite: 'Send invitation',
     inviteHint: 'Sends a sign-up link to the contact e-mail. A new invitation withdraws the earlier one.',
     invited: 'Invitation sent.',
+    invitedExisting: 'Invitation sent. This address has an account already: the partner signs in with it and accepts, and the partner is linked to that account.',
     invitedAt: 'Invitation sent',
     inviteExpired: 'Invitation expired',
     reinvite: 'Send again',
@@ -1362,6 +1364,7 @@ const en = {
     },
     inviteErrors: {
       already_linked: 'This partner already has an account.',
+      account_has_partner: 'This address belongs to an account that is another partner already.',
       partner_inactive: 'Only an active partner can be invited.',
       no_contact_email: 'This partner has no contact e-mail.',
       email_taken: 'This address already has an account in this product, so it cannot be invited.',
@@ -4464,6 +4467,22 @@ const en = {
     partnerName: 'Partner name',
     partnerNameHint: 'How you appear in the programme — your name or your company.',
     partnerNameInvalid: 'The partner name can be at most 160 characters.',
+    partnerExistingTitle: 'You already have an account with this address',
+    partnerExistingBody: 'No new account is needed to become a partner. Sign in with your account and accept the invitation; your partner portal then opens from the same account.',
+    partnerExistingButton: 'Sign in and accept',
+    partnerAccept: {
+      title: 'Become a partner',
+      body: 'You have been invited to the partner programme as {name}. Accept to link the partner record to this account: your referral link, commissions and payouts will belong to it.',
+      signedInAs: 'Signed in as {email}',
+      confirm: 'Accept and link this account',
+      openPortal: 'Open the partner portal',
+      errors: {
+        invalid_invitation: 'This invitation is no longer valid. Ask for a new one.',
+        wrong_account: 'This invitation was sent to another address. Sign in with the account the invitation was sent to.',
+        account_has_partner: 'This account is linked to another partner already.',
+        already_linked: 'This account is already linked to this partner.',
+      },
+    },
     partnerCodeHint: 'Part of the link you share. Keep it or choose your own (letters, digits, . _ - @). It cannot be changed once your account exists.',
     partnerCodeLocked: 'Your referral code is already in use and stays as it is.',
     partnerCodeRandom: 'Suggest another',
@@ -12271,6 +12290,7 @@ const en = {
     },
   },
   account: {
+    partnerPortal: 'Partner portal',
     // The person's own Slack / Teams links (#1937).
     chat: {
       title: 'Chat apps',
@@ -13856,6 +13876,7 @@ const tr: Dict = {
     alreadyGone: 'Bu kayıt artık mevcut değil — daha önce kaldırılmış olabilir.',
   },
   affiliatePortal: {
+    backToPanel: 'Kendi panelime dön',
     title: 'Partner hesabın',
     noPartner: 'Bu hesap henüz bir partnere bağlı değil. Lütfen program ekibiyle iletişime geç.',
     viewContract: 'Sözleşmeyi oku',
@@ -14463,6 +14484,7 @@ const tr: Dict = {
     invite: 'Davet gönder',
     inviteHint: 'İletişim e-postasına kayıt bağlantısı gönderir. Yeni davet öncekini geçersiz kılar.',
     invited: 'Davet gönderildi.',
+    invitedExisting: 'Davet gönderildi. Bu adresin zaten bir hesabı var: kişi o hesapla giriş yapıp kabul edince partner bu hesaba bağlanır.',
     invitedAt: 'Davet gönderildi',
     inviteExpired: 'Davetin süresi doldu',
     reinvite: 'Tekrar gönder',
@@ -14480,6 +14502,7 @@ const tr: Dict = {
     },
     inviteErrors: {
       already_linked: 'Bu partnerin zaten bir hesabı var.',
+      account_has_partner: 'Bu adres, zaten başka bir partnere bağlı bir hesaba ait.',
       partner_inactive: 'Yalnızca aktif bir partner davet edilebilir.',
       no_contact_email: 'Bu partnerin iletişim e-postası yok.',
       email_taken: 'Bu adresin bu üründe zaten bir hesabı var; davet edilemez.',
@@ -17507,6 +17530,22 @@ const tr: Dict = {
     partnerName: 'Partner adı',
     partnerNameHint: 'Programda görünen adın — kendi adın ya da şirketin.',
     partnerNameInvalid: 'Partner adı en fazla 160 karakter olabilir.',
+    partnerExistingTitle: 'Bu adresle zaten bir hesabın var',
+    partnerExistingBody: 'Partner olmak için yeni hesap açman gerekmiyor. Hesabınla giriş yap ve daveti kabul et; partner portalın aynı hesaptan açılır.',
+    partnerExistingButton: 'Giriş yap ve kabul et',
+    partnerAccept: {
+      title: 'Partner ol',
+      body: 'Partner programına {name} olarak davet edildin. Kabul edersen partner kaydı bu hesaba bağlanır: referans bağlantın, komisyonların ve ödemelerin bu hesaba ait olur.',
+      signedInAs: 'Giriş yapılan hesap: {email}',
+      confirm: 'Kabul et ve bu hesaba bağla',
+      openPortal: 'Partner portalını aç',
+      errors: {
+        invalid_invitation: 'Bu davet artık geçerli değil. Yeni bir davet iste.',
+        wrong_account: 'Bu davet başka bir adrese gönderildi. Davetin gittiği hesapla giriş yap.',
+        account_has_partner: 'Bu hesap zaten başka bir partnere bağlı.',
+        already_linked: 'Bu hesap zaten bu partnere bağlı.',
+      },
+    },
     partnerCodeHint: 'Paylaştığın bağlantının parçası. Böyle bırakabilir ya da kendin belirleyebilirsin (harf, rakam, . _ - @). Hesabın açıldıktan sonra değiştirilemez.',
     partnerCodeLocked: 'Referans kodun zaten kullanımda ve olduğu gibi kalıyor.',
     partnerCodeRandom: 'Başka bir kod öner',
@@ -25175,6 +25214,7 @@ const tr: Dict = {
     },
   },
   account: {
+    partnerPortal: 'Partner portalı',
     chat: {
       title: 'Sohbet uygulamaları',
       intro: 'Organizasyonunuz bir sohbet çalışma alanı bağladı. Size ait hesabı onaylayın, bildirimler size orada da ulaşsın — e-posta ve zil her durumda çalışmaya devam eder.',
@@ -26738,6 +26778,7 @@ const de: Dict = {
     alreadyGone: 'Dieser Eintrag existiert nicht mehr – er wurde vermutlich bereits entfernt.',
   },
   affiliatePortal: {
+    backToPanel: 'Zurück zu meinem Bereich',
     title: 'Ihr Partnerkonto',
     noPartner: 'Dieses Konto ist noch mit keinem Partner verknüpft. Bitte wenden Sie sich an das Programmteam.',
     viewContract: 'Vertrag lesen',
@@ -27345,6 +27386,7 @@ const de: Dict = {
     invite: 'Einladung senden',
     inviteHint: 'Sendet einen Registrierungslink an die Kontakt-E-Mail. Eine neue Einladung zieht die vorherige zurück.',
     invited: 'Einladung gesendet.',
+    invitedExisting: 'Einladung gesendet. Diese Adresse hat bereits ein Konto: Die Person meldet sich damit an und nimmt an, dann wird der Partner mit diesem Konto verknüpft.',
     invitedAt: 'Einladung gesendet',
     inviteExpired: 'Einladung abgelaufen',
     reinvite: 'Erneut senden',
@@ -27362,6 +27404,7 @@ const de: Dict = {
     },
     inviteErrors: {
       already_linked: 'Dieser Partner hat bereits ein Konto.',
+      account_has_partner: 'Diese Adresse gehört zu einem Konto, das bereits mit einem anderen Partner verknüpft ist.',
       partner_inactive: 'Nur ein aktiver Partner kann eingeladen werden.',
       no_contact_email: 'Für diesen Partner ist keine Kontakt-E-Mail hinterlegt.',
       email_taken: 'Für diese Adresse gibt es in diesem Produkt bereits ein Konto; sie kann nicht eingeladen werden.',
@@ -30390,6 +30433,22 @@ const de: Dict = {
     partnerName: 'Partnername',
     partnerNameHint: 'So erscheinen Sie im Programm – Ihr Name oder Ihr Unternehmen.',
     partnerNameInvalid: 'Der Partnername darf höchstens 160 Zeichen lang sein.',
+    partnerExistingTitle: 'Du hast bereits ein Konto mit dieser Adresse',
+    partnerExistingBody: 'Für die Partnerschaft brauchst du kein neues Konto. Melde dich mit deinem Konto an und nimm die Einladung an; dein Partnerportal öffnet sich dann über dasselbe Konto.',
+    partnerExistingButton: 'Anmelden und annehmen',
+    partnerAccept: {
+      title: 'Partner werden',
+      body: 'Du wurdest als {name} zum Partnerprogramm eingeladen. Wenn du annimmst, wird der Partnereintrag mit diesem Konto verknüpft: Empfehlungslink, Provisionen und Auszahlungen gehören dann zu diesem Konto.',
+      signedInAs: 'Angemeldet als {email}',
+      confirm: 'Annehmen und dieses Konto verknüpfen',
+      openPortal: 'Partnerportal öffnen',
+      errors: {
+        invalid_invitation: 'Diese Einladung ist nicht mehr gültig. Bitte um eine neue.',
+        wrong_account: 'Diese Einladung ging an eine andere Adresse. Melde dich mit dem Konto an, an das die Einladung ging.',
+        account_has_partner: 'Dieses Konto ist bereits mit einem anderen Partner verknüpft.',
+        already_linked: 'Dieses Konto ist bereits mit diesem Partner verknüpft.',
+      },
+    },
     partnerCodeHint: 'Teil des Links, den Sie teilen. Behalten Sie ihn oder wählen Sie einen eigenen (Buchstaben, Ziffern, . _ - @). Nach dem Anlegen Ihres Kontos lässt er sich nicht mehr ändern.',
     partnerCodeLocked: 'Ihr Empfehlungscode wird bereits verwendet und bleibt unverändert.',
     partnerCodeRandom: 'Anderen vorschlagen',
@@ -38060,6 +38119,7 @@ const de: Dict = {
     },
   },
   account: {
+    partnerPortal: 'Partnerportal',
     chat: {
       title: 'Chat-Apps',
       intro: 'Ihre Organisation hat einen Chat-Workspace verbunden. Bestätigen Sie das Konto, das Ihnen gehört, und Benachrichtigungen erreichen Sie auch dort — E-Mail und Glocke funktionieren in jedem Fall weiter.',

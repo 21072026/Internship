@@ -1,6 +1,7 @@
 import { NO_INDEX } from '@/lib/pageMetadata';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
+import { offersPartnerPortal } from '@/lib/affiliatePortal';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { BetaBadge } from '@/components/BetaBadge';
@@ -136,6 +137,7 @@ async function CompanyLayout({ children }: { children: React.ReactNode }) {
             avatarClassName="bg-indigo-100 text-indigo-700"
             accountHref="/account"
             locale={locale}
+            partnerPortal={await offersPartnerPortal(session.user)}
             version={APP_VERSION}
           />
         </aside>

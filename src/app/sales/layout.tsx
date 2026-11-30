@@ -2,6 +2,7 @@ import { NO_INDEX } from '@/lib/pageMetadata';
 import { getServerSession } from 'next-auth';
 import { redirect } from 'next/navigation';
 import { authOptions } from '@/lib/auth';
+import { offersPartnerPortal } from '@/lib/affiliatePortal';
 import { prisma } from '@/lib/prisma';
 import { BetaBadge } from '@/components/BetaBadge';
 import { AccountMenu } from '@/components/AccountMenu';
@@ -99,6 +100,7 @@ async function SalesLayout({ children }: { children: React.ReactNode }) {
             avatarClassName="bg-green-100 text-green-700"
             accountHref="/account"
             locale={locale}
+            partnerPortal={await offersPartnerPortal(session.user)}
             version={APP_VERSION}
           />
         </aside>

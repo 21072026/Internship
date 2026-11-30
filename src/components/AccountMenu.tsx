@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
-import { LogOut, Settings, ChevronUp, MessageSquareWarning } from 'lucide-react';
+import { LogOut, Settings, ChevronUp, MessageSquareWarning, Handshake } from 'lucide-react';
 import { signOutEverywhere } from '@/lib/signOutClient';
 import { SidebarAvatar } from '@/components/SidebarAvatar';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
@@ -26,6 +26,7 @@ export function AccountMenu({
   accountHref,
   locale,
   version,
+  partnerPortal = false,
 }: {
   name?: string | null;
   email?: string | null;
@@ -35,6 +36,8 @@ export function AccountMenu({
   accountHref: string;
   locale: Locale;
   version: string;
+  /** The account is linked to an affiliate partner record (#4015): offer the way into the partner portal. */
+  partnerPortal?: boolean;
 }) {
   const t = useT();
   const [open, setOpen] = useState(false);
@@ -85,6 +88,18 @@ export function AccountMenu({
             <MessageSquareWarning className="h-4 w-4" />
             {t.myFeedback.link}
           </Link>
+          {partnerPortal && (
+            <Link
+              href="/affiliate"
+              role="menuitem"
+              onClick={() => setOpen(false)}
+              className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+              data-testid="account-menu-partner-portal"
+            >
+              <Handshake className="h-4 w-4" />
+              {t.account.partnerPortal}
+            </Link>
+          )}
           {/* A button rather than a link to /api/auth/signout: signing out has
               to give up the remembered device too, or the next page load would
               silently mint a new session and the sign-out would look broken

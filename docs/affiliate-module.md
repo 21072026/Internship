@@ -707,7 +707,8 @@ exactly as they are.
   `affiliate.referral_url.update`, `affiliate.partner.invite` and
   `affiliate.migration.run`; registration adds `affiliate.partner.account_linked`.
 - Every partner API goes through `affiliatePartnerGate()` (`src/lib/affiliateContract.ts`):
-  AFFILIATE only (403), inside a vertical with the `affiliate` module (403), the
+  an AFFILIATE account or any account LINKED to a partner record (#4015; anyone
+  else 403), inside a vertical with the `affiliate` module (403), the
   session's OWN partner record (404 without one — never taken from the request),
   and the current contract accepted (409 `contract_not_accepted`). Only
   `/api/affiliate/contract` (read the text, accept a version) skips the last check.
@@ -732,7 +733,9 @@ A partner exists before its account (the admin creates it, or a migration does).
   partner's **contact e-mail** (a named invitation is what proves the mailbox) and
   carrying `InvitationToken.partnerId`. Only an ACTIVE partner without an account
   is invited (409 `already_linked` / `partner_inactive`, 400 `no_contact_email`,
-  409 `email_taken` when the address already has an account in this product).
+  409 `email_taken` when the address's account is in another organisation of this
+  product, 409 `account_has_partner` when it is another partner's already —
+  `existingAccountFor()`).
   A new invitation withdraws the partner's open ones (`revokedAt`) under the
   partner's row lock, in the transaction that mints it, so the newest mail holds
   the only live link; a partner leaving ACTIVE (`changePartnerState`) withdraws
@@ -750,13 +753,29 @@ A partner exists before its account (the admin creates it, or a migration does).
   their own password under the org's policy — nothing is imported.
 - The invitation is world-bound like every other (`docs/worlds.md`): a token of a
   MARKETING organisation is unknown on any other host.
+- **An existing account becomes the partner (#4015).** An address that has an
+  account in the partner's own organisation (an admin, a sales rep…) is invited
+  like any other — the answer carries `existingAccount: true`. The register link
+  then shows "sign in and accept" instead of the form (`/api/invite/partner-code`
+  answers `existingAccount` to the holder of the token), and
+  `/auth/partner-accept` → `POST /api/invite/partner-accept` links the partner to
+  the SIGNED-IN account (`acceptPartnerInvitation()`): no new account, no role
+  change. The account must be the invited one — same address, same organisation,
+  active, read live; holding the token is not enough (403 `wrong_account`), and an
+  impersonating admin is refused. The invitation is spent with a guarded update in
+  the transaction of `linkPartnerAccount()` (same audit row), so a second accept
+  is 400. One partner per account (`AffiliatePartner.userId` is unique): 409
+  `account_has_partner`. The portal admits by the linked record, not the role
+  (`linkedPartner()`; the `/affiliate` layout, `portalPartner()`,
+  `affiliatePartnerGate()`), shows "Back to my panel" to such an account, and the
+  account menu of every other shell offers "Partner portal" (`offersPartnerPortal()`).
 - **Invite by address alone (#3963).** The partners page leads with "Invite a
   partner": an e-mail and an optional name. `POST /api/admin/affiliate/partners/invite`
   (`affiliate.write`, `src/lib/affiliateEmailInvite.ts`) creates the partner under
   `lockOrganization()` with a placeholder `randomPartnerCode()` (checked free under
   that lock) and the address's local part as a stand-in name, then sends the
   ordinary invitation. 409 `email_is_partner` when the address is a partner's
-  contact already, 409 `email_taken` when it has an account in this product — both
+  contact already, 409 `email_taken` / `account_has_partner` as above — both
   before anything is written. The partner sets its name (`partnerName`, ≤ 160,
   400 `name_invalid`) and code on the registration form. Creating a partner with a
   code of the admin's choosing — one carried over from an earlier system — sits

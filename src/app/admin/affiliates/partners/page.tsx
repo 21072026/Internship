@@ -149,16 +149,16 @@ function AffiliatePartners() {
           const code = body.inviteError as keyof typeof L.inviteErrors;
           toast(code in L.inviteErrors ? L.inviteErrors[code] : L.failed, 'error');
         } else if (body.invitation?.emailSent) {
-          toast(L.invited);
+          toast(body.invitation.existingAccount ? L.invitedExisting : L.invited);
           setInviting(false);
         } else if (body.invitation?.registerUrl) setEmailInviteLink(body.invitation.registerUrl);
         await load();
       } else if (body.code === 'email_is_partner') {
         setEmailIssues(new Set(['email']));
         toast(L.emailIsPartner, 'error');
-      } else if (body.code === 'email_taken') {
+      } else if (body.code === 'email_taken' || body.code === 'account_has_partner') {
         setEmailIssues(new Set(['email']));
-        toast(L.inviteErrors.email_taken, 'error');
+        toast(L.inviteErrors[body.code as 'email_taken' | 'account_has_partner'], 'error');
       } else if (body.code === 'invalid_input') {
         setEmailIssues(new Set(body.issues));
         toast(L.invalid, 'error');
@@ -194,7 +194,7 @@ function AffiliatePartners() {
       const res = await fetch(`/api/admin/affiliate/partners/${id}/invite`, { method: 'POST' });
       const body = await res.json().catch(() => ({}));
       if (res.ok) {
-        if (body.emailSent) toast(L.invited);
+        if (body.emailSent) toast(body.existingAccount ? L.invitedExisting : L.invited);
         else setInviteLinks({ ...inviteLinks, [id]: body.registerUrl });
         await load();
       } else {

@@ -113,26 +113,40 @@ export type PartnerGateResult =
   | { ok: false; response: NextResponse };
 
 /**
+ * The partner record linked to this account in its organisation, whatever the
+ * account's role (#4015) — the one question the portal's API and pages ask.
+ */
+export async function linkedPartner(userId: string, orgId: string): Promise<GatedPartner | null> {
+  return prisma.affiliatePartner.findFirst({
+    where: { orgId, userId },
+    select: { id: true, orgId: true, code: true, displayName: true, status: true },
+  });
+}
+
+/**
  * The gate in front of every partner API. The handler reads the session itself
  * (scripts/check-route-auth.mjs) and hands it here. It answers:
- * - 403 for anyone who is not an AFFILIATE, or outside a vertical with the module;
- * - 404 when the account has no partner record in its organisation;
+ * - 403 for an account that is neither an AFFILIATE nor linked to a partner
+ *   record (#4015), or outside a vertical with the module;
+ * - 404 for an AFFILIATE account without a partner record in its organisation;
  * - 409 `contract_not_accepted` while the current contract is not accepted —
  *   unless the handler IS the contract route (`contract: 'skip'`).
  * The partner is resolved from the session only, never from the request.
  */
 export async function affiliatePartnerGate(session: Session, opts: { contract: 'required' | 'skip' } = { contract: 'required' }): Promise<PartnerGateResult> {
   const orgId = session.user.orgId;
-  if (session.user.role !== 'AFFILIATE' || !orgId) {
+  if (!orgId) return { ok: false, response: NextResponse.json({ error: 'Forbidden' }, { status: 403 }) };
+  // The partner record linked to THIS account decides (#4015), not the role: an
+  // admin or a sales rep who accepted a partner invitation reaches the portal
+  // with their own account. Without a linked record an AFFILIATE account is 404
+  // (as before) and any other role 403 — the same answer it always had.
+  const partner = await linkedPartner(session.user.id, orgId);
+  if (!partner && session.user.role !== 'AFFILIATE') {
     return { ok: false, response: NextResponse.json({ error: 'Forbidden' }, { status: 403 }) };
   }
   if (!(await shellCapabilities(orgId)).includes('affiliate')) {
     return { ok: false, response: NextResponse.json({ code: 'capability_unavailable', capability: 'affiliate' }, { status: 403 }) };
   }
-  const partner = await prisma.affiliatePartner.findFirst({
-    where: { orgId, userId: session.user.id },
-    select: { id: true, orgId: true, code: true, displayName: true, status: true },
-  });
   if (!partner) return { ok: false, response: NextResponse.json({ error: 'Not found' }, { status: 404 }) };
 
   const contract = await contractState(orgId, partner.id);
