@@ -1,6 +1,7 @@
 import { NO_INDEX } from '@/lib/pageMetadata';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
+import { offersPartnerPortal } from '@/lib/affiliatePortal';
 import { redirect } from 'next/navigation';
 import { BetaBadge } from '@/components/BetaBadge';
 import { AccountMenu } from '@/components/AccountMenu';
@@ -114,6 +115,7 @@ async function MentorLayout({ children }: { children: React.ReactNode }) {
           avatarClassName="bg-green-100 text-green-700"
           accountHref="/account"
           locale={locale}
+          partnerPortal={await offersPartnerPortal(session.user)}
           version={APP_VERSION}
         />
         </aside>

@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "Affiliate: an address that already has an account in the organisation can be invited as a partner; the invitee signs in and accepts, the partner record is linked to that account (no new account, no role change) and the partner portal admits by the linked record (#4015).",
+  "notes": {
+    "en": [
+      "People who already have an account can now become partners: they sign in with it, accept the invitation and open the partner portal from the same account."
+    ],
+    "tr": [
+      "Zaten hesabı olan kişiler de artık partner olabiliyor: hesabıyla giriş yapıp daveti kabul ediyor ve partner portalını aynı hesaptan açıyor."
+    ],
+    "de": [
+      "Wer bereits ein Konto hat, kann jetzt Partner werden: mit dem Konto anmelden, die Einladung annehmen und das Partnerportal über dasselbe Konto öffnen."
+    ]
+  }
+}

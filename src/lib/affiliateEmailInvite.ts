@@ -8,15 +8,16 @@
 //   application: the free code found by the loop below cannot be taken between
 //   the check and the write, because every partner create takes the same lock.
 // - An address that is a partner's contact already is `email_is_partner` (the
-//   existing partner is invited from its own row), and one that has an account
-//   in this product is `email_taken` — both before anything is written.
+//   existing partner is invited from its own row), and one whose account cannot
+//   become a partner (another organisation, another partner's already) is
+//   `email_taken` / `account_has_partner` — both before anything is written. An
+//   account of this organisation is invited and links on acceptance (#4015).
 // - The invitation is the ordinary one (invitePartner), sent after the commit.
 
 import { prisma } from '@/lib/prisma';
 import { createPartnerLocked, lockOrganization } from '@/lib/affiliatePartners';
-import { PartnerInviteError, invitePartner } from '@/lib/affiliateInvite';
+import { PartnerInviteError, existingAccountFor, invitePartner } from '@/lib/affiliateInvite';
 import { randomPartnerCode } from '@/lib/affiliateCodeRule';
-import { emailTakenInOrgWorld } from '@/lib/userWorld';
 
 export type EmailInviteIssue = 'email' | 'displayName';
 
@@ -44,8 +45,8 @@ export function placeholderName(email: string): string {
 }
 
 export class EmailInviteError extends Error {
-  readonly code: 'email_is_partner' | 'email_taken';
-  constructor(code: 'email_is_partner' | 'email_taken') {
+  readonly code: 'email_is_partner' | 'email_taken' | 'account_has_partner';
+  constructor(code: 'email_is_partner' | 'email_taken' | 'account_has_partner') {
     super(code);
     this.name = 'EmailInviteError';
     this.code = code;
@@ -63,11 +64,12 @@ export async function invitePartnerByEmail(input: {
 }): Promise<{
   partnerId: string;
   code: string;
-  invitation: { emailSent: boolean; registerUrl: string | null } | null;
+  invitation: { emailSent: boolean; registerUrl: string | null; existingAccount: boolean } | null;
   inviteError: PartnerInviteError['code'] | null;
 }> {
   const { orgId, value, actor } = input;
-  if (await emailTakenInOrgWorld(value.email, orgId)) throw new EmailInviteError('email_taken');
+  const holder = await existingAccountFor(value.email, orgId);
+  if (holder.kind === 'refused') throw new EmailInviteError(holder.code);
 
   const partner = await prisma.$transaction(async (tx) => {
     await lockOrganization(tx, orgId);
@@ -93,7 +95,7 @@ export async function invitePartnerByEmail(input: {
   // and its own row offers the invitation again (the same as an approval).
   try {
     const sent = await invitePartner({ orgId, partnerId: partner.id, actor, request: input.request });
-    return { partnerId: partner.id, code: partner.code, invitation: { emailSent: sent.emailSent, registerUrl: sent.registerUrl }, inviteError: null };
+    return { partnerId: partner.id, code: partner.code, invitation: { emailSent: sent.emailSent, registerUrl: sent.registerUrl, existingAccount: sent.existingAccount }, inviteError: null };
   } catch (e) {
     if (e instanceof PartnerInviteError) return { partnerId: partner.id, code: partner.code, invitation: null, inviteError: e.code };
     throw e;

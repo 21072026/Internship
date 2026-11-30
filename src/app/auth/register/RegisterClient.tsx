@@ -94,6 +94,9 @@ function RegisterForm({ social }: { social: { id: string; label: string }[] }) {
   // the current code and whether it is fixed already; the server decides again
   // on submit, so this is guidance, not the check.
   const [partner, setPartner] = useState<{ code: string; lock: 'has_account' | 'in_use' | null } | null>(null);
+  // The invited address has an account here already (#4015): no registration —
+  // the holder signs in with it and accepts on /auth/partner-accept.
+  const [partnerHasAccount, setPartnerHasAccount] = useState(false);
   const [partnerCode, setPartnerCode] = useState('');
   // The name the partner shows under (#3963) — a stand-in when the admin invited
   // by address alone, so it is always the partner's to correct here.
@@ -107,8 +110,9 @@ function RegisterForm({ social }: { social: { id: string; label: string }[] }) {
       body: JSON.stringify({ token: inviteToken }),
     })
       .then((r) => (r.ok ? r.json() : null))
-      .then((d: { code?: string; displayName?: string; lock?: 'has_account' | 'in_use' | null } | null) => {
+      .then((d: { code?: string; displayName?: string; lock?: 'has_account' | 'in_use' | null; existingAccount?: boolean } | null) => {
         if (!d?.code) return;
+        if (d.existingAccount) setPartnerHasAccount(true);
         setPartner({ code: d.code, lock: d.lock ?? null });
         setPartnerCode(d.code);
         setPartnerName(d.displayName ?? '');
@@ -242,6 +246,19 @@ function RegisterForm({ social }: { social: { id: string; label: string }[] }) {
           <p className="text-gray-500 mt-2">{t.auth.registerSubtitle}</p>
         </div>
 
+        {partnerHasAccount && inviteToken ? (
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-8 space-y-4" data-testid="partner-existing-account">
+            <p className="font-medium text-gray-900">{t.auth.partnerExistingTitle}</p>
+            <p className="text-sm text-gray-600">{t.auth.partnerExistingBody}</p>
+            <Link
+              href={`/auth/partner-accept?token=${encodeURIComponent(inviteToken)}`}
+              className="block w-full text-center rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700"
+              data-testid="partner-existing-signin"
+            >
+              {t.auth.partnerExistingButton}
+            </Link>
+          </div>
+        ) : (
         <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-8">
           {error && (
             <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
@@ -388,6 +405,7 @@ function RegisterForm({ social }: { social: { id: string; label: string }[] }) {
             </Link>
           </p>
         </div>
+        )}
 
         <div className="flex items-center justify-center gap-4 mt-6">
           <Link href="/" className="text-sm text-gray-400 hover:text-gray-600">
