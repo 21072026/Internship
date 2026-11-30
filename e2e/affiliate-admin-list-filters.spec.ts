@@ -260,8 +260,11 @@ test('the partners page is a table: sort and filter from the headers, actions at
   // Row actions: the invite is a visible button; the rest behind "…".
   await expect(alpha.getByTestId(`affiliate-invite-flt-alpha-${stamp}`)).toBeVisible();
   await alpha.getByTestId(`affiliate-row-menu-flt-alpha-${stamp}`).click();
-  await expect(alpha.getByTestId(`affiliate-row-menu-flt-alpha-${stamp}-suspend`)).toBeVisible();
-  await alpha.getByTestId(`affiliate-row-menu-flt-alpha-${stamp}-terminate`).click();
+  // The menu lives in <body>, above every row (#4031): its items are visible and
+  // nothing covers them (a trial click fails on an obscured target).
+  await expect(page.getByTestId(`affiliate-row-menu-flt-alpha-${stamp}-suspend`)).toBeVisible();
+  await page.getByTestId(`affiliate-row-menu-flt-alpha-${stamp}-suspend`).click({ trial: true });
+  await page.getByTestId(`affiliate-row-menu-flt-alpha-${stamp}-terminate`).click();
   const dialog = page.getByTestId('confirm-dialog');
   await expect(dialog).toContainText('Terminate Alpha Partner');
   await expect(page.getByTestId('confirm-dialog-confirm')).toBeDisabled(); // no date yet
@@ -271,7 +274,10 @@ test('the partners page is a table: sort and filter from the headers, actions at
 
   // The suspended partner offers "Reactivate" in its menu.
   await beta.getByTestId(`affiliate-row-menu-flt-beta-${stamp}`).click();
-  await expect(beta.getByTestId(`affiliate-row-menu-flt-beta-${stamp}-reactivate`)).toBeVisible();
+  await expect(page.getByTestId(`affiliate-row-menu-flt-beta-${stamp}-reactivate`)).toBeVisible();
+  await page.getByTestId(`affiliate-row-menu-flt-beta-${stamp}-reactivate`).click({ trial: true });
+  // Its last item reaches over the row below (beta is the first row): still on top.
+  await page.getByTestId(`affiliate-row-menu-flt-beta-${stamp}-terminate`).click({ trial: true, timeout: 5_000 });
 });
 
 test('approved commissions are paid out from the list, one partner at a time (#4017)', async ({ page }) => {

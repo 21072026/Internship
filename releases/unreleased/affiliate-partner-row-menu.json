@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "Affiliate: the partners table's \"…\" row menu and the header filters render above the table, so the next row no longer covers their items (#4031).",
+  "notes": {
+    "en": ["The \"…\" menu on the partners table now shows all its options instead of being hidden behind the next row."],
+    "tr": ["Partnerler tablosundaki \"…\" menüsü artık alttaki satırın arkasında kalmıyor; tüm seçenekler görünüyor."],
+    "de": ["Das \"…\"-Menü in der Partnertabelle zeigt jetzt alle Optionen und wird nicht mehr von der nächsten Zeile verdeckt."]
+  }
+}
