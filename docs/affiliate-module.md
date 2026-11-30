@@ -346,8 +346,17 @@ so the table's scroll box cannot clip them.
   The window is the engine's, through `customerWindowsByPartner()`
   (`src/lib/affiliateCustomerWindows.ts`) — the reading the partner portal shares, so
   admin and partner see the same date; the column is hidden when the plan has no
-  percent phase. Read-only, `affiliate.read` (OBSERVER included). `?partnerId=` of
+  percent phase. `affiliate.read` (OBSERVER included). `?partnerId=` of
   another organisation answers 404. Five queries per page whatever its size.
+  **Delete or archive (#4013, `src/lib/affiliateCustomerRemoval.ts`):** a customer
+  with no payment and no commission is deleted (`DELETE
+  /api/admin/affiliate/customers/[id]`, under the customer's row lock with the
+  count, so a payment recorded meanwhile wins; 409 `has_payments` otherwise). One
+  with money on it is only archived (`PATCH … { archived: true|false }`,
+  `AffiliateCustomer.archivedAt`): off the list — `?archived=1` lists the archived
+  ones, from where they are restored — with its payments, commissions, window and
+  partner view unchanged; a later payment still lands on it. Both `affiliate.write`,
+  confirmed in a dialog, audited (`affiliate.customer.delete|archive|unarchive`).
 
 - **Overview** (`src/lib/affiliateOverview.ts`, `/api/admin/affiliate/overview`,
   #3173) — partners per state, referred customers, commission totals per status,
