@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { CalendarClock, ChevronRight, GitCommitHorizontal, MessageSquare, StickyNote, Video } from 'lucide-react';
+import { CalendarClock, ChevronDown, ChevronRight, GitCommitHorizontal, MessageSquare, StickyNote, Video } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
 import { useToast } from '@/components/ui/Toast';
@@ -116,15 +116,20 @@ function writeEarlierOpen(open: boolean) {
   }
 }
 
+// One interaction (#4034). Closed, the headline and the note are one line each,
+// and a click on either opens the row. Open, the whole text is plain, wrapping
+// and SELECTABLE — a button's text cannot be selected for copying — and only the
+// chevron closes it, so selecting a phrase never collapses the row.
 function InteractionRow({ row, open, onToggle }: { row: LeadInteraction; open: boolean; onToggle: () => void }) {
   const t = useT();
   const attempt = isAttempt(row);
   // Without a subject the note is the headline, and there is no second line.
   const headline = row.subject || row.notes;
   const detail = row.subject ? row.notes : '';
+  const headlineLang = row.subject ? undefined : contentLang(row.notes);
   return (
-    <li className="py-2 text-sm first:pt-0 last:pb-0" data-testid="sales-lead-interaction-row" data-outcome={attempt ? 'NOT_REACHED' : 'REACHED'}>
-      <div className="flex min-w-0 items-center gap-2">
+    <li className="py-2 text-sm first:pt-0 last:pb-0" data-testid="sales-lead-interaction-row" data-outcome={attempt ? 'NOT_REACHED' : 'REACHED'} data-open={open ? 'true' : undefined}>
+      <div className={`flex min-w-0 gap-2 ${open ? 'items-start' : 'items-center'}`}>
         <InteractionTypeBadge type={row.type} />
         {/* An attempt (#3902): logged, but nobody was reached — not a contact. */}
         {attempt && (
@@ -132,24 +137,53 @@ function InteractionRow({ row, open, onToggle }: { row: LeadInteraction; open: b
             {t.sales.lead.attemptBadge}
           </Badge>
         )}
-        <span lang={row.subject ? undefined : contentLang(row.notes)} className="min-w-0 flex-1 truncate font-medium text-gray-900 dark:text-gray-100" title={headline}>
-          {headline}
-        </span>
+        {open ? (
+          <span lang={headlineLang} className="min-w-0 flex-1 select-text whitespace-pre-line break-words font-medium text-gray-900 dark:text-gray-100" data-testid="sales-lead-interaction-headline">
+            {headline}
+          </span>
+        ) : (
+          <button
+            type="button"
+            lang={headlineLang}
+            onClick={onToggle}
+            aria-expanded={false}
+            title={headline}
+            className="min-w-0 flex-1 truncate rounded text-left font-medium text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-gray-100"
+            data-testid="sales-lead-interaction-headline"
+          >
+            {headline}
+          </button>
+        )}
         <RelativeTime date={row.date} granularity="day" withTime className="shrink-0 text-xs text-gray-500 dark:text-gray-400" />
-      </div>
-      {detail && (
         <button
           type="button"
-          lang={contentLang(detail)}
           onClick={onToggle}
           aria-expanded={open}
-          title={open ? undefined : detail}
-          className={`mt-0.5 block w-full text-left text-gray-600 dark:text-gray-300 ${open ? 'whitespace-pre-line break-words' : 'truncate'}`}
-          data-testid="sales-lead-interaction-note"
+          aria-label={open ? t.sales.lead.collapseInteraction : t.sales.lead.expandInteraction}
+          className="shrink-0 rounded p-0.5 text-gray-400 hover:text-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:hover:text-gray-200"
+          data-testid="sales-lead-interaction-toggle"
         >
-          {detail}
+          <ChevronDown className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden />
         </button>
-      )}
+      </div>
+      {detail &&
+        (open ? (
+          <p lang={contentLang(detail)} className="mt-0.5 select-text whitespace-pre-line break-words text-gray-600 dark:text-gray-300" data-testid="sales-lead-interaction-note">
+            {detail}
+          </p>
+        ) : (
+          <button
+            type="button"
+            lang={contentLang(detail)}
+            onClick={onToggle}
+            aria-expanded={false}
+            title={detail}
+            className="mt-0.5 block w-full truncate rounded text-left text-gray-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-gray-300"
+            data-testid="sales-lead-interaction-note"
+          >
+            {detail}
+          </button>
+        ))}
     </li>
   );
 }

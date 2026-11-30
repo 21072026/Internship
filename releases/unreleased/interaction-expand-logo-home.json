@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "Sales: an interaction on the lead page opens from its first line and its open text is selectable (a chevron folds it); the panel wordmark links to the panel's home in every shell (#4034, #4035).",
+  "notes": {
+    "en": ["Tap an interaction's first line on the lead page to read the whole text and copy from it.", "The logo now takes you back to your panel's home page."],
+    "tr": ["Lead sayfasında bir etkileşimin ilk satırına dokununca metnin tamamı açılıyor ve kopyalanabiliyor.", "Logoya tıklayınca artık panelinizin ana sayfasına dönüyorsunuz."],
+    "de": ["Ein Tipp auf die erste Zeile einer Interaktion zeigt den ganzen Text, der sich nun kopieren lässt.", "Das Logo führt jetzt zur Startseite deines Bereichs zurück."]
+  }
+}
