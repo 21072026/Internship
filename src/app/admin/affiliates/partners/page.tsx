@@ -1,6 +1,7 @@
 'use client';
 
 import { Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { Filter, MoreHorizontal, UserPlus } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
@@ -528,11 +529,13 @@ function PartnerRow({
 
 /**
  * A small menu anchored to its button, placed on the viewport (`position:
- * fixed`) so the table's horizontal scroll box cannot clip it; Escape, a click
- * elsewhere or a scroll closes it.
+ * fixed`) and rendered into <body> (#4031): inside the table it sat in a row's
+ * sticky actions cell, and the next row's sticky cell painted over it. Escape, a
+ * click outside both the button and the menu, or a scroll closes it.
  */
 function usePopover(align: 'left' | 'right') {
   const anchor = useRef<HTMLSpanElement>(null);
+  const menu = useRef<HTMLSpanElement>(null);
   const [pos, setPos] = useState<{ top: number; left?: number; right?: number } | null>(null);
   const close = useCallback(() => setPos(null), []);
   const toggle = useCallback(() => {
@@ -546,7 +549,9 @@ function usePopover(align: 'left' | 'right') {
   useEffect(() => {
     if (!pos) return;
     const onDown = (e: PointerEvent) => {
-      if (anchor.current && !anchor.current.contains(e.target as Node)) close();
+      const target = e.target as Node;
+      if (anchor.current?.contains(target) || menu.current?.contains(target)) return;
+      close();
     };
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close();
     document.addEventListener('pointerdown', onDown);
@@ -558,7 +563,7 @@ function usePopover(align: 'left' | 'right') {
       window.removeEventListener('scroll', close, true);
     };
   }, [pos, close]);
-  return { anchor, pos, toggle, close };
+  return { anchor, menu, pos, toggle, close };
 }
 
 const MENU_CLASS = 'fixed z-50 flex flex-col rounded-lg border border-gray-200 bg-white p-1 text-sm font-normal shadow-lg dark:border-gray-700 dark:bg-gray-900';
@@ -579,7 +584,7 @@ function ColumnFilter({
   onChange: (value: string | null) => void;
   testId: string;
 }) {
-  const { anchor, pos, toggle, close } = usePopover('left');
+  const { anchor, menu, pos, toggle, close } = usePopover('left');
   return (
     <span ref={anchor} className="relative ml-1 inline-flex align-middle">
       <button
@@ -594,8 +599,8 @@ function ColumnFilter({
       >
         <Filter className="h-3.5 w-3.5" aria-hidden />
       </button>
-      {pos && (
-        <span role="group" aria-label={label} style={{ top: pos.top, left: pos.left }} className={`${MENU_CLASS} min-w-[10rem]`}>
+      {pos && createPortal(
+        <span ref={menu} role="group" aria-label={label} style={{ top: pos.top, left: pos.left }} className={`${MENU_CLASS} min-w-[10rem]`}>
           {[{ value: '', label: allLabel }, ...options].map((o) => (
             <button
               key={o.value || 'all'}
@@ -611,7 +616,8 @@ function ColumnFilter({
               {o.label}
             </button>
           ))}
-        </span>
+        </span>,
+        document.body,
       )}
     </span>
   );
@@ -619,14 +625,14 @@ function ColumnFilter({
 
 /** The row's rarer actions behind "…". */
 function RowMenu({ label, items, testId, disabled }: { label: string; items: { key: string; label: string; danger?: boolean; onClick: () => void }[]; testId: string; disabled: boolean }) {
-  const { anchor, pos, toggle, close } = usePopover('right');
+  const { anchor, menu, pos, toggle, close } = usePopover('right');
   return (
     <span ref={anchor} className="relative inline-flex">
       <Button type="button" size="sm" variant="ghost" aria-label={label} aria-haspopup="true" aria-expanded={pos !== null} disabled={disabled} onClick={toggle} data-testid={testId}>
         <MoreHorizontal className="h-4 w-4" aria-hidden />
       </Button>
-      {pos && (
-        <span role="group" aria-label={label} style={{ top: pos.top, right: pos.right }} className={`${MENU_CLASS} min-w-[11rem]`}>
+      {pos && createPortal(
+        <span ref={menu} role="group" aria-label={label} style={{ top: pos.top, right: pos.right }} className={`${MENU_CLASS} min-w-[11rem]`}>
           {items.map((i) => (
             <button
               key={i.key}
@@ -641,7 +647,8 @@ function RowMenu({ label, items, testId, disabled }: { label: string; items: { k
               {i.label}
             </button>
           ))}
-        </span>
+        </span>,
+        document.body,
       )}
     </span>
   );
