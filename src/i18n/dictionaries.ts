@@ -2528,6 +2528,8 @@ const en = {
       },
       // The interaction list's filter (#3820); the choice is kept in this browser.
       attemptBadge: 'Not reached',
+      expandInteraction: 'Show the whole interaction',
+      collapseInteraction: 'Show less',
       attemptCount: '{n} not reached',
       interactionFilter: {
         label: 'Show',
@@ -15670,6 +15672,8 @@ const tr: Dict = {
         meetingCancelledNoTime: 'Toplantı iptal edildi',
       },
       attemptBadge: 'Ulaşılamadı',
+      expandInteraction: 'Etkileşimin tamamını göster',
+      collapseInteraction: 'Daha az göster',
       attemptCount: '{n} ulaşılamayan deneme',
       interactionFilter: {
         label: 'Göster',
@@ -28593,6 +28597,8 @@ const de: Dict = {
         meetingCancelledNoTime: 'Termin abgesagt',
       },
       attemptBadge: 'Nicht erreicht',
+      expandInteraction: 'Ganze Interaktion anzeigen',
+      collapseInteraction: 'Weniger anzeigen',
       attemptCount: '{n} nicht erreicht',
       interactionFilter: {
         label: 'Anzeigen',

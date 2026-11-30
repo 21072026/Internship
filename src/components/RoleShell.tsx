@@ -78,19 +78,21 @@ export async function RoleShell({
   // lead into /mentor pages that only bounce back to /sales. An ADMIN keeps the
   // admin shell here, as in every vertical.
   const isSalesRep = isMentor && hasSalesSurface(role, capabilities);
+  // Where the wordmark leads (#4035): this shell's own home.
+  const shellHome = isSalesRep ? '/sales' : roleHome(role);
 
   return (
     <>
       {!isSalesRep && <CommandPalette role={isAdmin ? 'ADMIN' : isMentor ? 'MENTOR' : 'MENTEE'} capabilities={capabilities} />}
       <ResponsiveShell
         mobileChrome={mobileChrome}
-        brand={<BrandWordmark oneLine />}
+        brand={<BrandWordmark oneLine href={shellHome} />}
         headerExtra={(isAdmin || isMentor) && !isSalesRep ? <GlobalSearch /> : undefined}
         sidebar={
           <aside className="w-64 h-full bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 flex flex-col">
             <div className="p-6 border-b border-gray-200 dark:border-gray-800">
               <div className="flex items-center gap-2">
-                <BrandWordmark />
+                <BrandWordmark href={shellHome} />
                 <BetaBadge />
               </div>
               <p className="text-xs text-gray-500 mt-1">

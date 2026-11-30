@@ -72,12 +72,12 @@ async function SalesLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <ResponsiveShell
-      brand={<BrandWordmark oneLine />}
+      brand={<BrandWordmark oneLine href={'/sales'} />}
       sidebar={
         <aside className="w-64 h-full bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 flex flex-col">
           <div className="p-6 border-b border-gray-200">
             <div className="flex items-center gap-2">
-              <BrandWordmark />
+              <BrandWordmark href={'/sales'} />
               <BetaBadge />
             </div>
             <p className="text-xs text-gray-500 mt-1" data-testid="sales-panel-label">

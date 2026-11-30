@@ -1,15 +1,21 @@
+import Link from 'next/link';
 import { getServerSession } from 'next-auth';
 import { BrandMark } from '@/components/BrandMark';
 import { authOptions } from '@/lib/auth';
 import { getOrgBranding } from '@/lib/orgBranding';
 import { brandProductName, hostBrand } from '@/lib/hostBrand';
+import { getServerDictionary } from '@/i18n/server';
 
 // White-label app wordmark (#546): shows the signed-in user's tenant brand — its
 // logo (if set) or the default graduation-cap icon, plus the brand name. Falls
 // back to the product default ("Internship CRM") when the org has no branding or
 // there's no org, so single-tenant chrome is unchanged. Self-resolving server
 // component so layouts can drop it in with no prop threading.
-export async function BrandWordmark({ className, oneLine = false }: { className?: string; oneLine?: boolean }) {
+//
+// `href` (#4035): in a panel's chrome the wordmark is the way back to that
+// panel's home — the link's name stays the brand's (WCAG 2.5.3), the hover title
+// says where it goes.
+export async function BrandWordmark({ className, oneLine = false, href }: { className?: string; oneLine?: boolean; href?: string }) {
   const session = await getServerSession(authOptions);
   const orgId = session?.user?.orgId;
   // Signed out (no org) on a marketing host, the wordmark should read the
@@ -19,7 +25,7 @@ export async function BrandWordmark({ className, oneLine = false }: { className?
   // so single-tenant chrome is unchanged.
   const noOrgFallbackName = orgId ? undefined : brandProductName(await hostBrand());
   const brand = await getOrgBranding(orgId, noOrgFallbackName);
-  return (
+  const content = (
     <span className={`flex items-center gap-2 ${oneLine ? 'min-w-0' : ''} ${className ?? ''}`}>
       {brand.logoUrl ? (
         // eslint-disable-next-line @next/next/no-img-element -- tenant logo is an arbitrary external/stored URL
@@ -35,5 +41,12 @@ export async function BrandWordmark({ className, oneLine = false }: { className?
           squeezed. */}
       <span className={`font-bold text-gray-900 dark:text-gray-100 ${oneLine ? 'min-w-0 truncate' : ''}`} title={oneLine ? brand.name : undefined}>{brand.name}</span>
     </span>
+  );
+  if (!href) return content;
+  const { t } = await getServerDictionary();
+  return (
+    <Link href={href} title={t.nav.dashboard} className="min-w-0 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500" data-testid="brand-home-link">
+      {content}
+    </Link>
   );
 }
