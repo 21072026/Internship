@@ -9545,6 +9545,9 @@ const en = {
     statusNoteLabel: 'Note to the reporter (optional)',
     saveStatus: 'Save status',
     reporterNotified: 'The reporter was told.',
+    reporterNoteTitle: 'Answer given to the reporter',
+    reporterNoteNone: 'No answer written yet.',
+    answered: 'Answered',
   },
   adminSupport: {
     title: 'Support queue',
@@ -22521,6 +22524,9 @@ const tr: Dict = {
     statusNoteLabel: 'Bildirene not (isteğe bağlı)',
     saveStatus: 'Durumu kaydet',
     reporterNotified: 'Bildirene haber verildi.',
+    reporterNoteTitle: 'Kişiye verilen cevap',
+    reporterNoteNone: 'Henüz cevap yazılmadı.',
+    answered: 'Cevaplandı',
   },
   adminSupport: {
     title: 'Destek kuyruğu',
@@ -35448,6 +35454,9 @@ const de: Dict = {
     statusNoteLabel: 'Notiz an die meldende Person (optional)',
     saveStatus: 'Status speichern',
     reporterNotified: 'Die meldende Person wurde informiert.',
+    reporterNoteTitle: 'Antwort an die meldende Person',
+    reporterNoteNone: 'Noch keine Antwort geschrieben.',
+    answered: 'Beantwortet',
   },
   adminSupport: {
     title: 'Support-Warteschlange',

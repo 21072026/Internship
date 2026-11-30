@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Bug, GitPullRequest, MessageSquareText, Paperclip, Star } from 'lucide-react';
+import { Bug, GitPullRequest, MessageSquareReply, MessageSquareText, Paperclip, Star } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { RelativeTime } from '@/components/ui/RelativeTime';
@@ -27,6 +27,9 @@ interface Row {
   _count: { files: number };
   /** The PRs it was worked in (#3928). */
   prLinks: { url: string; number: number }[];
+  /** The start of the answer the reporter reads (#4037); null = not answered yet. */
+  noteExcerpt: string | null;
+  reporterNoteAt: string | null;
 }
 
 const field = 'rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-900 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100';
@@ -137,6 +140,12 @@ export default function AdminSupportReportsPage() {
                   <div className="flex shrink-0 items-center gap-2 text-xs text-gray-500">
                     {r.rating ? <span className="flex items-center gap-0.5"><Star className="h-3.5 w-3.5 fill-current text-amber-600" aria-hidden="true" />{r.rating}</span> : null}
                     {r._count.files > 0 && <span className="flex items-center gap-0.5"><Paperclip className="h-3.5 w-3.5" aria-hidden="true" />{r._count.files}</span>}
+                    {r.noteExcerpt && (
+                      <span className="flex items-center gap-0.5 text-green-700 dark:text-green-400" title={r.noteExcerpt} data-testid={`report-row-answered-${r.id}`}>
+                        <MessageSquareReply className="h-3.5 w-3.5" aria-hidden="true" />
+                        {a.answered}
+                      </span>
+                    )}
                     {r.prLinks.length > 0 && (
                       <span className="flex items-center gap-0.5" title={r.prLinks.map((l) => `#${l.number}`).join(', ')} data-testid={`report-row-prs-${r.id}`}>
                         <GitPullRequest className="h-3.5 w-3.5" aria-hidden="true" />
