@@ -12,7 +12,8 @@ import { useLocale, useT } from '@/i18n/client';
 import { formatMinorAmount } from '@/lib/money';
 import { formatDate } from '@/lib/relativeTime';
 import { interpolate } from '@/lib/notificationText';
-import type { InvoiceColumns } from '@/lib/affiliateInvoiceImportRule';
+import { distinctColumnValues, importBlockedReason, transactionsLookLikeAmounts, type InvoiceColumns } from '@/lib/affiliateInvoiceImportRule';
+import { parseDelimited, type ParsedTable } from '@/lib/importPreview';
 import { AffiliateTabs } from '../AffiliateTabs';
 
 // The monthly invoice CSV (#3846, docs/affiliate-module.md § Monthly invoice
@@ -21,6 +22,11 @@ import { AffiliateTabs } from '../AffiliateTabs';
 // preview is the same run with a writer that does not write — and this page
 // only shows it. Import is offered only after a preview of exactly this file and
 // these columns.
+//
+// The page also reads the file itself, with the same parser (#4014), only to
+// help: it offers the payment-status column's values as the "paid" value,
+// warns when "Transactions" points at a column of amounts, and says why Import
+// is not offered yet. The server still decides every row.
 
 type Status = 'CREATE' | 'UPDATE' | 'UNCHANGED' | 'SKIP' | 'ERROR';
 interface Row {
@@ -70,6 +76,7 @@ export default function AffiliateInvoicesPage() {
   const locale = useLocale();
   const toast = useToast();
   const [file, setFile] = useState<{ name: string; text: string } | null>(null);
+  const [table, setTable] = useState<ParsedTable | null>(null);
   const [header, setHeader] = useState<string[]>([]);
   const [columns, setColumns] = useState<ColumnForm>(EMPTY);
   const [issues, setIssues] = useState<Set<string>>(new Set());
@@ -93,7 +100,10 @@ export default function AffiliateInvoicesPage() {
   const toColumns = (f: ColumnForm) =>
     Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v.trim() === '' ? null : v]));
 
-  async function run(dryRun: boolean, text = file?.text, chosen: ColumnForm | null = columns) {
+  // `name` comes with `text` on the first look at a new file: the state update
+  // of `file` has not landed yet, and reading it here left that first preview
+  // unrecognised, so Import stayed closed until a second preview (#4014).
+  async function run(dryRun: boolean, text = file?.text, chosen: ColumnForm | null = columns, name = file?.name) {
     if (text === undefined) return;
     setBusy(true);
     setIssues(new Set());
@@ -109,7 +119,7 @@ export default function AffiliateInvoicesPage() {
         const next = formFrom(body.columns);
         setColumns(next);
         setReport(body);
-        setPreviewOf(dryRun && file ? JSON.stringify([text.length, file.name, next]) : null);
+        setPreviewOf(dryRun && name ? JSON.stringify([text.length, name, next]) : null);
         if (!dryRun) toast(interpolate(L.imported, { n: String(body.counts.CREATE) }));
         return;
       }
@@ -133,16 +143,39 @@ export default function AffiliateInvoicesPage() {
     if (!f) return;
     const text = await f.text();
     setFile({ name: f.name, text });
+    try {
+      setTable(parseDelimited(text));
+    } catch {
+      setTable(null);
+    }
     setReport(null);
     // First preview with the saved choice (none sent): the server answers with the header either way.
-    await run(true, text, null);
+    await run(true, text, null, f.name);
   }
 
   if (forbidden) return <p className="text-sm text-gray-600 dark:text-gray-400">{t.affiliateAdmin.noAccess}</p>;
 
   const options = [{ value: '', label: L.columnNone }, ...header.map((h) => ({ value: h, label: h }))];
+  const statusValues = table ? distinctColumnValues(table, columns.status || null) : { values: [], more: false };
+  const paidOptions = [
+    { value: '', label: L.paidValueChoose },
+    ...statusValues.values.map((v) => ({ value: v, label: v })),
+    // A saved value this file does not hold stays selectable rather than vanishing.
+    ...(columns.paidValue && !statusValues.values.some((v) => v.toLowerCase() === columns.paidValue.trim().toLowerCase())
+      ? [{ value: columns.paidValue, label: columns.paidValue }]
+      : []),
+  ];
+  const amountsAsCount = !!table && transactionsLookLikeAmounts(table, columns.transactions || null);
   const err = (field: string) => (issues.has(field) ? L.columnInvalid : undefined);
-  const canImport = !!report && report.dryRun && previewOf !== null && previewOf === signature && report.counts.CREATE > 0 && !busy;
+  const blocked = importBlockedReason({
+    previewed: !!report && report.dryRun && previewOf !== null,
+    sameAsPreview: previewOf === signature,
+    columnIssues: issues.size > 0,
+    newPayments: report?.counts.CREATE ?? 0,
+  });
+  const canImport = blocked === null && !busy;
+  // Right after an import the result is on screen: nothing to explain then.
+  const showBlocked = blocked !== null && !busy && !(report && !report.dryRun);
 
   return (
     <div className="space-y-6">
@@ -181,17 +214,34 @@ export default function AffiliateInvoicesPage() {
                     data-testid={`invoice-column-${field}`}
                   />
                 ))}
-                {columns.status && (
-                  <Input
-                    label={L.column.paidValue}
-                    hint={L.paidValueHint}
-                    value={columns.paidValue}
-                    error={err('paidValue')}
-                    onChange={(e) => setColumns({ ...columns, paidValue: e.target.value })}
-                    data-testid="invoice-column-paidValue"
-                  />
-                )}
+                {columns.status &&
+                  (statusValues.values.length > 0 && !statusValues.more ? (
+                    // The column's own values (#4014): pick the one that means "paid".
+                    <Select
+                      label={`${L.column.paidValue} *`}
+                      hint={L.paidValueHint}
+                      value={columns.paidValue}
+                      error={err('paidValue')}
+                      onChange={(e) => setColumns({ ...columns, paidValue: e.target.value })}
+                      options={paidOptions}
+                      data-testid="invoice-column-paidValue"
+                    />
+                  ) : (
+                    <Input
+                      label={`${L.column.paidValue} *`}
+                      hint={L.paidValueHint}
+                      value={columns.paidValue}
+                      error={err('paidValue')}
+                      onChange={(e) => setColumns({ ...columns, paidValue: e.target.value })}
+                      data-testid="invoice-column-paidValue"
+                    />
+                  ))}
               </div>
+              {amountsAsCount && (
+                <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800" data-testid="invoice-transactions-warning">
+                  {interpolate(L.transactionsWarning, { column: columns.transactions })}
+                </p>
+              )}
               <div className="flex flex-wrap gap-2">
                 <Button type="button" variant="secondary" disabled={busy} onClick={() => void run(true)} data-testid="invoice-preview">
                   {L.preview}
@@ -200,6 +250,11 @@ export default function AffiliateInvoicesPage() {
                   {report && report.counts.CREATE > 0 ? interpolate(L.importN, { n: String(report.counts.CREATE) }) : L.import}
                 </Button>
               </div>
+              {showBlocked && (
+                <p className="text-xs text-gray-600 dark:text-gray-400" data-testid="invoice-import-blocked" data-reason={blocked ?? undefined}>
+                  {L.blocked[blocked!]}
+                </p>
+              )}
             </div>
           )}
         </div>

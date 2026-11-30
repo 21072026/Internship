@@ -1094,6 +1094,14 @@ offered only after a preview of exactly that file and those columns.
 - **Shown:** an invoice with a list price reads `250 transactions · list price
   €24.40` under its amount, in the admin's payments and on the partner's
   commissions.
+- **The form helps, the server decides (#4014):** the page reads the chosen file
+  with the same `parseDelimited()` only to help the mapping — the payment-status
+  column's values are offered as the "paid" value (`distinctColumnValues()`, at
+  most 20, else a text field), a Transactions column holding amounts (decimals
+  or a currency) is flagged before any preview (`transactionsLookLikeAmounts()`),
+  and a closed Import says why (`importBlockedReason()`: fix the fields, preview
+  first, changed since the preview, nothing new). Pure, in
+  `src/lib/affiliateInvoiceImportRule.ts`; every row is still judged on the server.
 
 ## Payments from the source system (#3355)
 

@@ -21,7 +21,7 @@
 //     which the price list turns into the list price the one-off commission is
 //     chosen by (#3845).
 
-import { headerIndex, type ParsedRow, type ValidatedRow } from './importPreview';
+import { headerIndex, type ParsedRow, type ParsedTable, type ValidatedRow } from './importPreview';
 import { parseMigrationAmount } from './affiliateMigrationRule';
 
 export const INVOICE_IMPORT_MAX_ROWS = 10_000;
@@ -180,4 +180,71 @@ export function validateInvoiceRow(row: ParsedRow, header: string[], columns: In
   }
 
   return { ok: true, row: row.row, key: invoiceRef, value: { invoiceRef, customerRef, receivedAt: day, paidMinor, currency, transactionCount } };
+}
+
+// ── Helping the form (#4014) ─────────────────────────────────────────────────
+// The page reads the chosen file with the same parser (parseDelimited) to help
+// the person map it; the server still judges every row on preview and import.
+
+/** At most this many values are offered for "the value meaning paid". */
+export const STATUS_VALUE_LIMIT = 20;
+
+/**
+ * The values a column holds, most frequent first — offered as the "paid" value
+ * of a payment-status column. Compared like the import compares them
+ * (case and surrounding space do not matter); the first spelling seen is kept.
+ * `more` says the column has more distinct values than the list shows.
+ */
+export function distinctColumnValues(table: ParsedTable, column: string | null, limit = STATUS_VALUE_LIMIT): { values: string[]; more: boolean } {
+  if (!column) return { values: [], more: false };
+  const at = headerIndex(table.header, column);
+  if (at < 0) return { values: [], more: false };
+  const seen = new Map<string, { text: string; count: number }>();
+  for (const row of table.rows) {
+    const text = (row.values[at] ?? '').trim();
+    if (!text) continue;
+    const key = text.toLowerCase();
+    const hit = seen.get(key);
+    if (hit) hit.count += 1;
+    else seen.set(key, { text, count: 1 });
+  }
+  const sorted = [...seen.values()].sort((a, b) => b.count - a.count || a.text.localeCompare(b.text));
+  return { values: sorted.slice(0, limit).map((v) => v.text), more: sorted.length > limit };
+}
+
+/**
+ * Whether a column mapped to "Transactions" reads like money instead of a
+ * count (a net or gross amount picked by mistake): some cell has decimals
+ * (`49,00`, `12.5`) or a currency sign. A count with a thousands separator
+ * (`1.234`) is a count. The price list turns this number into the month's list
+ * price, so an amount here would quietly produce the wrong commission.
+ */
+export function transactionsLookLikeAmounts(table: ParsedTable, column: string | null): boolean {
+  if (!column) return false;
+  const at = headerIndex(table.header, column);
+  if (at < 0) return false;
+  return table.rows.some((row) => {
+    const text = (row.values[at] ?? '').trim();
+    return /[.,]\d{1,2}$/.test(text) || /[€$£]|\b(EUR|USD|GBP|CHF|TRY)\b/i.test(text);
+  });
+}
+
+export type ImportBlockedReason = 'preview_first' | 'changed' | 'fix_columns' | 'nothing_new';
+
+/**
+ * Why "Import" is not offered right now, in the order a person meets it — or
+ * null when it is. Import needs a preview of exactly this file and these
+ * columns that found at least one new payment.
+ */
+export function importBlockedReason(s: {
+  previewed: boolean;
+  sameAsPreview: boolean;
+  columnIssues: boolean;
+  newPayments: number;
+}): ImportBlockedReason | null {
+  if (s.columnIssues) return 'fix_columns';
+  if (!s.previewed) return 'preview_first';
+  if (!s.sameAsPreview) return 'changed';
+  if (s.newPayments === 0) return 'nothing_new';
+  return null;
 }
