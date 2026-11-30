@@ -5,6 +5,7 @@ import { signInViaApi, signInAndSettle, gotoSettled, MARKETING_HOST, asHost } fr
 import { prisma as appPrisma } from '../src/lib/prisma';
 import { recordAffiliatePayment, createPayout } from '../src/lib/affiliatePaymentWriter';
 import { affiliateOverview } from '../src/lib/affiliateOverview';
+import { formatMinorAmount } from '../src/lib/money';
 
 /**
  * The affiliate overview tab (docs/affiliate-module.md, #3173).
@@ -166,7 +167,24 @@ test('the screen: setup steps for an empty programme, cards and shortcuts for a 
   await expect(page.getByTestId('affiliate-overview-partners-ACTIVE')).toHaveText('2');
   await expect(page.getByTestId('affiliate-overview-customers')).toHaveText('4');
   await expect(page.getByTestId('affiliate-overview-latest-payout')).toContainText('Overview Partner One');
+
+  // Every count says what it counts, and never sits beside an amount on a bare dot (#4009).
+  const ov = await affiliateOverview(busy);
+  const eur = (minor: number) => formatMinorAmount(minor, 'EUR', 'en');
+  const n = (count: number, one: string, many: string) => (count === 1 ? `1 ${one}` : `${count} ${many}`);
+  await expect(page.getByTestId('affiliate-overview-to-approve')).toHaveText(
+    `Commissions waiting for approval: ${n(ov.commissions.PENDING.count, 'commission', 'commissions')}, ${eur(ov.commissions.PENDING.amountMinor)} in total`,
+  );
+  await expect(page.getByTestId('affiliate-overview-payouts-total')).toHaveText(
+    `Recorded: ${n(ov.payouts.count, 'payout', 'payouts')}, ${eur(ov.payouts.amountMinor)} in total`,
+  );
+  await expect(page.getByTestId('affiliate-overview-commissions-PENDING-amount')).toHaveText(eur(ov.commissions.PENDING.amountMinor));
+  await expect(page.getByTestId('affiliate-overview-commissions-PENDING-count')).toHaveText(n(ov.commissions.PENDING.count, 'commission', 'commissions'));
+  await expect(page.locator('main')).not.toContainText(' · €');
   await page.getByTestId('affiliate-overview-to-approve').click();
   await expect(page).toHaveURL(/\/admin\/affiliates\/commissions\?status=PENDING$/, { timeout: 60_000 }); // a cold dev compile
   await expect(page.getByTestId('affiliate-commissions-PENDING')).toHaveAttribute('aria-pressed', 'true', { timeout: 30_000 });
+  await expect(page.getByTestId('affiliate-commissions-PENDING-total')).toHaveText(
+    `${eur(ov.commissions.PENDING.amountMinor)} (${n(ov.commissions.PENDING.count, 'commission', 'commissions')})`,
+  );
 });
