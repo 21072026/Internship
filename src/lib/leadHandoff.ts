@@ -34,7 +34,7 @@ export interface SalesTeamMember {
   /**
    * Their overdue follow-ups (a due day before today, UTC), or null when the
    * viewer may not see per-person overdue counts — the team page's rule,
-   * `canSeeRepOverdue` (admins and the dispatcher only).
+   * `canSeeRepOverdue` (whoever may read the team's book, #4023).
    */
   overdue: number | null;
   /**

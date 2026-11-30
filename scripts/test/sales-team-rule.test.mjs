@@ -33,11 +33,13 @@ test('overdue total counts every owner, even one not listed as a seller', () => 
   assert.equal(c.overdueTotal, 5);
 });
 
-test('per-person overdue counts: admins and the dispatcher only, never a rep', () => {
-  assert.equal(canSeeRepOverdue({ role: 'ADMIN', dispatcher: false }), true);
-  assert.equal(canSeeRepOverdue({ role: 'MENTOR', dispatcher: true }), true);
-  assert.equal(canSeeRepOverdue({ role: 'MENTOR', dispatcher: false }), false);
-  assert.equal(canSeeRepOverdue({ role: null, dispatcher: false }), false);
+test('per-person overdue counts: whoever reads the team book — a rep only while the team read is on (#4023)', () => {
+  assert.equal(canSeeRepOverdue({ role: 'ADMIN', dispatcher: false, teamRead: false }), true);
+  assert.equal(canSeeRepOverdue({ role: 'MENTOR', dispatcher: true, teamRead: false }), true);
+  assert.equal(canSeeRepOverdue({ role: 'MENTOR', dispatcher: false, teamRead: true }), true);
+  assert.equal(canSeeRepOverdue({ role: 'MENTOR', dispatcher: false, teamRead: false }), false);
+  assert.equal(canSeeRepOverdue({ role: 'MENTEE', dispatcher: false, teamRead: true }), false);
+  assert.equal(canSeeRepOverdue({ role: null, dispatcher: false, teamRead: true }), false);
 });
 
 test('a truncated book never guesses a split: the owner total only', () => {
