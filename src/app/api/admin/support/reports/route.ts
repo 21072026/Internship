@@ -46,13 +46,19 @@ export async function GET(request: Request) {
       take: 100,
       select: {
         id: true, type: true, status: true, rating: true, description: true, url: true,
-        contactAllowed: true, createdAt: true, prLinks: true,
+        contactAllowed: true, createdAt: true, prLinks: true, reporterNote: true, reporterNoteAt: true,
         user: { select: { id: true, fullName: true, email: true, role: true } },
         _count: { select: { files: true } },
       },
     });
     return NextResponse.json({
-      reports: reports.map(({ description, prLinks, ...r }) => ({ ...r, prLinks: readPrLinks(prLinks), excerpt: description.slice(0, 160) })),
+      // The answer the reporter reads (#4037): the admin sees it was given, and its start.
+      reports: reports.map(({ description, prLinks, reporterNote, ...r }) => ({
+        ...r,
+        prLinks: readPrLinks(prLinks),
+        excerpt: description.slice(0, 160),
+        noteExcerpt: reporterNote ? reporterNote.slice(0, 160) : null,
+      })),
     });
   });
 }

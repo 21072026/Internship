@@ -241,3 +241,30 @@ test('an admin links the PRs a report was worked in; the reporter never sees the
   await expect(card.getByTestId('report-pr-error')).toBeVisible();
   await admin.dispose();
 });
+
+test('the admin sees the answer given to the reporter, on the report and in the list (#4037)', async ({ page }) => {
+  test.slow();
+  const answer = `We changed the goals page so it no longer freezes ${STAMP}`;
+  await prisma.supportReport.update({ where: { id: ids.mine }, data: { reporterNote: answer, reporterNoteAt: new Date(), context: { consoleErrors: [], failedRequests: [] } } });
+  await prisma.supportReport.update({ where: { id: ids.theirs }, data: { reporterNote: null, reporterNoteAt: null, context: { consoleErrors: [], failedRequests: [] } } });
+
+  await signInAndSettle(page, mail.admin, PW, '/admin');
+  // The list marks the answered report, and only that one.
+  await gotoSettled(page, '/admin/support/reports');
+  await expect(page.getByTestId(`report-row-answered-${ids.mine}`)).toHaveAttribute('title', answer);
+  await expect(page.getByTestId(`report-row-answered-${ids.theirs}`)).toHaveCount(0);
+
+  // The report page shows the answer…
+  await gotoSettled(page, `/admin/support/reports/${ids.mine}`);
+  await expect(page.getByTestId('report-reporter-note-text')).toHaveText(answer);
+
+  // …says when there is none, and shows a new one as soon as it is sent.
+  await gotoSettled(page, `/admin/support/reports/${ids.theirs}`);
+  await expect(page.getByTestId('report-reporter-note-empty')).toBeVisible();
+  await page.getByTestId('report-notify-reporter').check();
+  const reply = `Thanks, we are looking into it ${STAMP}`;
+  await page.getByTestId('report-status-note').fill(reply);
+  await page.getByTestId('report-status-save').click();
+  await expect(page.getByTestId('report-reporter-note-text')).toHaveText(reply);
+  await expect.poll(async () => (await prisma.supportReport.findUniqueOrThrow({ where: { id: ids.theirs }, select: { reporterNote: true } })).reporterNote).toBe(reply);
+});
