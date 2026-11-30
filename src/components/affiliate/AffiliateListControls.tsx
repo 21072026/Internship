@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
@@ -24,6 +24,8 @@ const FIELD_PARAM: Record<ListQueryField, string> = {
   range: 'to',
   status: 'status',
   kind: 'kind',
+  account: 'account',
+  payout: 'payout',
   sort: 'sort',
   dir: 'dir',
 };
@@ -220,7 +222,7 @@ export function AffiliateListToolbar({
           type="button"
           size="sm"
           variant="ghost"
-          onClick={() => set({ partnerId: null, q: null, from: null, to: null, status: null, kind: null })}
+          onClick={() => set({ partnerId: null, q: null, from: null, to: null, status: null, kind: null, account: null, payout: null })}
           data-testid="affiliate-filter-clear"
         >
           {L.clear}
@@ -242,6 +244,7 @@ export function SortHeader({
   set,
   firstDir = 'desc',
   numeric = false,
+  children,
 }: {
   label: string;
   sortKey: string;
@@ -249,10 +252,12 @@ export function SortHeader({
   set: (patch: Partial<ListQuery>) => void;
   firstDir?: SortDir;
   numeric?: boolean;
+  /** Shown after the label inside the same header cell — e.g. the column's filter (#4020). */
+  children?: ReactNode;
 }) {
   const active = query.sort === sortKey;
   return (
-    <th className={`px-4 py-2 ${numeric ? 'text-right' : ''}`} aria-sort={active ? (query.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+    <th className={`px-4 py-2 ${numeric ? 'text-right' : ''} ${children ? 'whitespace-nowrap' : ''}`} aria-sort={active ? (query.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
       <button
         type="button"
         onClick={() => set({ sort: sortKey, dir: active ? (query.dir === 'asc' ? 'desc' : 'asc') : firstDir })}
@@ -262,6 +267,7 @@ export function SortHeader({
         {label}
         {active && (query.dir === 'asc' ? <ArrowUp className="h-3 w-3" aria-hidden /> : <ArrowDown className="h-3 w-3" aria-hidden />)}
       </button>
+      {children}
     </th>
   );
 }

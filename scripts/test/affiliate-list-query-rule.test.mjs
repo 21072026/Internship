@@ -23,12 +23,13 @@ const {
   paymentOrderBy,
   payoutOrderBy,
   sortPartnerRows,
+  filterPartnerRows,
 } = await import('../../src/lib/affiliateListQueryRule.ts');
 
 const parse = (spec, qs) => parseListQuery(spec, new URLSearchParams(qs));
 
 test('no parameters: each list keeps the order it always had', () => {
-  assert.deepEqual(parse(COMMISSION_LIST, '').query, { partnerId: null, q: null, from: null, to: null, status: null, kind: null, sort: 'due', dir: 'asc', page: 1 });
+  assert.deepEqual(parse(COMMISSION_LIST, '').query, { partnerId: null, q: null, from: null, to: null, status: null, kind: null, account: null, payout: null, sort: 'due', dir: 'asc', page: 1 });
   assert.equal(parse(PAYMENT_LIST, '').query.sort, 'date');
   assert.equal(parse(PAYMENT_LIST, '').query.dir, 'desc');
   assert.equal(parse(PARTNER_LIST, '').query.sort, 'created');
@@ -110,4 +111,36 @@ test('partners sort after the sums: open commission is pending + approved; ties 
   assert.deepEqual(ids('customers', 'asc'), ['c', 'a', 'b']); // a and b tie → by id
   assert.deepEqual(ids('nope', 'desc'), ids('created', 'desc'));
   assert.equal(sortPartnerRows(rows, { sort: 'name', dir: 'asc' }) !== rows, true); // a copy
+});
+
+test('the partner table sorts on every column it shows (#4020)', () => {
+  const row = (id, contactEmail, status, PENDING, APPROVED, PAID) => ({ id, displayName: id, contactEmail, status, createdAt: '2026-01-01T00:00:00.000Z', customers: 0, totals: { PENDING, APPROVED, PAID } });
+  const rows = [row('a', 'zed@x.example', 'TERMINATED', 5, 0, 30), row('b', null, 'ACTIVE', 1, 9, 10), row('c', 'Amy@x.example', 'SUSPENDED', 7, 3, 20)];
+  const ids = (sort, dir) => sortPartnerRows(rows, { sort, dir }).map((r) => r.id);
+  assert.deepEqual(ids('email', 'asc'), ['c', 'a', 'b']); // no address last
+  assert.deepEqual(ids('status', 'asc'), ['b', 'c', 'a']); // active, suspended, terminated
+  assert.deepEqual(ids('pending', 'desc'), ['c', 'a', 'b']);
+  assert.deepEqual(ids('approved', 'desc'), ['b', 'c', 'a']);
+  assert.deepEqual(ids('paid', 'asc'), ['b', 'c', 'a']);
+  assert.equal(parse(PARTNER_LIST, 'sort=paid&dir=asc').ok, true);
+});
+
+test('the partner table filters by account and payout account; unknown values are refused (#4020)', () => {
+  const r = (id, hasAccount, invitation, payoutIban) => ({ id, hasAccount, invitation, payoutIban });
+  const rows = [r('linked', true, null, 'DE** 12'), r('invited', false, { sentAt: 'x' }, null), r('none', false, null, null)];
+  const ids = (q) => filterPartnerRows(rows, { account: null, payout: null, ...q }).map((x) => x.id);
+  assert.deepEqual(ids({ account: 'linked' }), ['linked']);
+  assert.deepEqual(ids({ account: 'invited' }), ['invited']);
+  assert.deepEqual(ids({ account: 'none' }), ['none']);
+  assert.deepEqual(ids({ payout: 'set' }), ['linked']);
+  assert.deepEqual(ids({ payout: 'none' }), ['invited', 'none']);
+  assert.deepEqual(ids({}), ['linked', 'invited', 'none']);
+  const q = parse(PARTNER_LIST, 'account=invited&payout=none');
+  assert.equal(q.ok, true);
+  assert.equal(q.query.account, 'invited');
+  assert.equal(hasListFilter(q.query), true);
+  assert.equal(listQueryParams(PARTNER_LIST, q.query).toString(), 'account=invited&payout=none');
+  assert.deepEqual(parse(PARTNER_LIST, 'account=maybe'), { ok: false, field: 'account' });
+  // Another list ignores them.
+  assert.equal(parse(COMMISSION_LIST, 'account=invited').query.account, null);
 });
