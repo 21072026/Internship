@@ -8,7 +8,7 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { maskedIbanFromCipher } from '@/lib/affiliatePayoutDetails';
-import { sortPartnerRows, type ListQuery } from '@/lib/affiliateListQueryRule';
+import { filterPartnerRows, sortPartnerRows, type ListQuery } from '@/lib/affiliateListQueryRule';
 
 /** A referral code: what follows `?ref=`. Numbers and slugs both (a migrated code is kept verbatim). */
 // The code's shape is one rule for every path (#3550).
@@ -112,7 +112,7 @@ export interface PartnerRow {
  */
 export async function listPartners(
   orgId: string,
-  opts: { status?: PartnerRow['status'] | null; q?: string | null; sort?: ListQuery['sort']; dir?: ListQuery['dir'] } = {},
+  opts: { status?: PartnerRow['status'] | null; q?: string | null; account?: string | null; payout?: string | null; sort?: ListQuery['sort']; dir?: ListQuery['dir'] } = {},
 ): Promise<PartnerRow[]> {
   const where = {
     orgId,
@@ -161,5 +161,6 @@ export async function listPartners(
       createdAt: p.createdAt.toISOString(),
     };
   });
-  return sortPartnerRows(rows, { sort: opts.sort ?? 'created', dir: opts.dir ?? 'desc' });
+  // The account and payout-account columns (#4020) filter the summed rows; the list is not paged.
+  return sortPartnerRows(filterPartnerRows(rows, { account: opts.account ?? null, payout: opts.payout ?? null }), { sort: opts.sort ?? 'created', dir: opts.dir ?? 'desc' });
 }

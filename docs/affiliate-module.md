@@ -319,7 +319,7 @@ back, so a link opens the same view; any change but the page goes back to page 1
 | Commissions | partner, status, type (TIER/PERCENT/IMPORTED), due days | due ↑, amount, partner |
 | Customer payments | partner, `q` (customer number, label or payment reference), received days | received ↓, amount |
 | Partner payouts | partner, `q` (transfer reference), paid days | paid ↓, amount |
-| Partners | status, `q` (name, code or contact e-mail) | added ↓, name, customers, open commission |
+| Partners | status, `q` (name, code or contact e-mail), `account` (`linked` / `invited` / `none`), `payout` (`set` / `none`) | added ↓, name, e-mail, status, customers, open commission, pending, approved, paid |
 
 Days are `from`/`to` calendar days, **both inclusive** (`listDateRange()`: a
 half-open UTC interval). The commission totals per status follow every filter but
@@ -328,6 +328,16 @@ page reloads the commission list and clears its selection, so a bulk action neve
 acts on rows that are no longer shown. The partner list is not paged, so its sort
 (on sums such as the open commission, pending + approved) runs after the SQL sums,
 over every matching partner. The payout history got its pager here too.
+
+**The partners table (#4020/#4016).** The partner list is a table: each column
+sorts from its header, the status, account and payout-account columns filter from
+theirs (`filterPartnerRows()`, after the sums — the list is not paged), and a row's
+actions sit at its right end, pinned while the columns scroll: the invitation is a
+visible button, suspend / reactivate / show IBAN / terminate are behind "…", and a
+termination asks its date in a dialog. "Invite a partner" is the toolbar's primary
+button and opens a dialog with the address-only invitation; the code form stays
+under Advanced inside it. The header menus sit on the viewport (`position: fixed`)
+so the table's scroll box cannot clip them.
 
 - **Customer list** (`/admin/affiliates/customers`, `/api/admin/affiliate/customers`,
   `src/lib/affiliateCustomerList.ts`, #3538) — one row per referred customer, newest

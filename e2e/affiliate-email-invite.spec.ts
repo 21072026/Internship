@@ -115,7 +115,12 @@ test('the partners page invites by address and keeps the code form under Advance
   await signInAndSettle(page, adminEmail, PW, '/admin');
   await gotoSettled(page, '/admin/affiliates/partners');
 
-  // Invite by address, with a name.
+  // Invite by address, with a name — from the toolbar's dialog (#4016).
+  const openInvite = async () => {
+    if ((await page.getByTestId('affiliate-invite-dialog').count()) === 0) await page.getByTestId('affiliate-open-invite').click();
+    await expect(page.getByTestId('affiliate-invite-dialog')).toBeVisible();
+  };
+  await openInvite();
   const email = partnerEmail('ui');
   await page.getByTestId('affiliate-invite-email').fill(email);
   await page.getByTestId('affiliate-invite-name').fill(`UI Partner ${tag}`);
@@ -124,9 +129,12 @@ test('the partners page invites by address and keeps the code form under Advance
   const partner = await prisma.affiliatePartner.findFirstOrThrow({ where: { orgId, contactEmail: email } });
   expect(partner.displayName).toBe(`UI Partner ${tag}`);
   await expect(page.getByTestId(`affiliate-invited-${partner.code}`)).toBeVisible();
-  await expect(page.getByTestId('affiliate-invite-email')).toHaveValue('');
+  // Sent: the dialog closes; a mail that could not go keeps it open with the link and an empty form.
+  const field = page.getByTestId('affiliate-invite-email');
+  if (await field.count()) await expect(field).toHaveValue('');
 
   // The code form is folded away, and still creates a partner as before.
+  await openInvite();
   const advanced = page.getByTestId('affiliate-advanced');
   await expect(page.getByTestId('affiliate-new-code')).toBeHidden();
   await advanced.locator('summary').click();

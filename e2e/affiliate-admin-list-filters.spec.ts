@@ -201,6 +201,79 @@ test('the commission screen keeps its filters in the URL; a changed filter clear
   await expect(rows).toHaveCount(3);
 });
 
+test('the partners page is a table: sort and filter from the headers, actions at the row end (#4020)', async ({ page }) => {
+  test.slow();
+  await page.context().setExtraHTTPHeaders(host);
+  await signInAndSettle(page, emails.admin, PW, '/admin');
+  await gotoSettled(page, '/admin/affiliates/partners');
+  const table = page.getByTestId('affiliate-partner-list');
+  const alpha = page.getByTestId(`affiliate-partner-flt-alpha-${stamp}`);
+  const beta = page.getByTestId(`affiliate-partner-flt-beta-${stamp}`);
+  await expect(alpha).toBeVisible();
+  await expect(beta).toBeVisible();
+  // Another org's partner is never here.
+  await expect(page.getByTestId(`affiliate-partner-flt-foreign-${stamp}`)).toHaveCount(0);
+
+  // Sort by paid, highest first: alpha has the one payout.
+  await page.getByTestId('affiliate-sort-paid').click();
+  await expect(page).toHaveURL(/sort=paid/);
+  await expect(table.locator('tbody tr').first()).toHaveAttribute('data-testid', `affiliate-partner-flt-alpha-${stamp}`);
+  await expect(page.getByTestId('affiliate-sort-paid').locator('xpath=..')).toHaveAttribute('aria-sort', 'descending');
+
+  // Status filter from its header.
+  await page.getByTestId('affiliate-col-filter-status').click();
+  await page.getByTestId('affiliate-col-filter-status-SUSPENDED').click();
+  await expect(page).toHaveURL(/status=SUSPENDED/);
+  await expect(beta).toBeVisible();
+  await expect(alpha).toHaveCount(0);
+  await expect(page.getByTestId('affiliate-col-filter-status')).toHaveAttribute('data-active', 'true');
+  await page.getByTestId('affiliate-col-filter-status').click();
+  await page.getByTestId('affiliate-col-filter-status-all').click();
+  await expect(page).not.toHaveURL(/status=/);
+  await expect(beta).toBeVisible();
+
+  // Payout account "given": nobody here gave one → the no-match row, in the table.
+  await page.getByTestId('affiliate-col-filter-payout').click();
+  await page.getByTestId('affiliate-col-filter-payout-set').click();
+  await expect(page).toHaveURL(/payout=set/);
+  await expect(page.getByTestId('affiliate-partners-no-match')).toBeVisible();
+  // A link opens the same view.
+  await gotoSettled(page, page.url());
+  await expect(page.getByTestId('affiliate-partners-no-match')).toBeVisible();
+  await page.getByTestId('affiliate-col-filter-payout').click();
+  await page.getByTestId('affiliate-col-filter-payout-all').click();
+  await expect(page).not.toHaveURL(/payout=/);
+  await expect(alpha).toBeVisible();
+
+  // Account "not invited": both (no account, no open invitation).
+  await page.getByTestId('affiliate-col-filter-account').click();
+  await page.getByTestId('affiliate-col-filter-account-none').click();
+  await expect(page).toHaveURL(/account=none/);
+  await expect(alpha).toBeVisible();
+  await expect(beta).toBeVisible();
+  await page.getByTestId('affiliate-col-filter-account').click();
+  await page.getByTestId('affiliate-col-filter-account-linked').click();
+  await expect(page.getByTestId('affiliate-partners-no-match')).toBeVisible();
+  await page.getByTestId('affiliate-filter-clear').click();
+  await expect(alpha).toBeVisible();
+
+  // Row actions: the invite is a visible button; the rest behind "…".
+  await expect(alpha.getByTestId(`affiliate-invite-flt-alpha-${stamp}`)).toBeVisible();
+  await alpha.getByTestId(`affiliate-row-menu-flt-alpha-${stamp}`).click();
+  await expect(alpha.getByTestId(`affiliate-row-menu-flt-alpha-${stamp}-suspend`)).toBeVisible();
+  await alpha.getByTestId(`affiliate-row-menu-flt-alpha-${stamp}-terminate`).click();
+  const dialog = page.getByTestId('confirm-dialog');
+  await expect(dialog).toContainText('Terminate Alpha Partner');
+  await expect(page.getByTestId('confirm-dialog-confirm')).toBeDisabled(); // no date yet
+  await page.getByTestId('confirm-dialog-cancel').click();
+  await expect(dialog).toHaveCount(0);
+  expect((await prisma.affiliatePartner.findUniqueOrThrow({ where: { id: partners.alpha } })).status).toBe('ACTIVE');
+
+  // The suspended partner offers "Reactivate" in its menu.
+  await beta.getByTestId(`affiliate-row-menu-flt-beta-${stamp}`).click();
+  await expect(beta.getByTestId(`affiliate-row-menu-flt-beta-${stamp}-reactivate`)).toBeVisible();
+});
+
 test('approved commissions are paid out from the list, one partner at a time (#4017)', async ({ page }) => {
   test.slow();
   // Every pending commission approved: two of alpha's, one of beta's.

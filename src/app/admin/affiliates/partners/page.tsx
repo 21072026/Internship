@@ -1,10 +1,13 @@
 'use client';
 
-import { Suspense, useCallback, useEffect, useState } from 'react';
-import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
+import { Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Filter, MoreHorizontal, UserPlus } from 'lucide-react';
+import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { useModalFocus } from '@/components/ui/useModalFocus';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { RelativeTime } from '@/components/ui/RelativeTime';
@@ -14,7 +17,7 @@ import { formatMinorAmount } from '@/lib/money';
 import { formatDate } from '@/lib/relativeTime';
 import { interpolate } from '@/lib/notificationText';
 import { AffiliateTabs } from '../AffiliateTabs';
-import { AffiliateListToolbar, useAffiliateListQuery } from '@/components/affiliate/AffiliateListControls';
+import { AffiliateListToolbar, SortHeader, useAffiliateListQuery } from '@/components/affiliate/AffiliateListControls';
 import { PARTNER_LIST, hasListFilter, listQueryParams } from '@/lib/affiliateListQueryRule';
 
 // The programme's partners (docs/affiliate-module.md, #3116): list with totals,
@@ -23,6 +26,11 @@ import { PARTNER_LIST, hasListFilter, listQueryParams } from '@/lib/affiliateLis
 // A termination is a calendar date, stored as UTC midnight and shown in UTC.
 // Status and search filters and the sort (#3539) live in the URL and are applied
 // on the server, over every partner (the list is not paged).
+//
+// A table since #4020: every column sorts from its header, the status, account
+// and payout-account columns filter from theirs, and a row's actions sit at its
+// right end ("…" holds the rarer ones). Inviting is the toolbar's primary
+// button (#4016) and opens a dialog; the code form stays under Advanced there.
 
 type Status = 'ACTIVE' | 'SUSPENDED' | 'TERMINATED';
 interface Row {
@@ -33,6 +41,7 @@ interface Row {
   status: Status;
   noticeEffectiveAt: string | null;
   hasAccount: boolean;
+  createdAt: string;
   invitation: { sentAt: string; expired: boolean } | null;
   customers: number;
   totals: { PENDING: number; APPROVED: number; PAID: number };
@@ -73,6 +82,7 @@ function AffiliatePartners() {
   const [emailInvite, setEmailInvite] = useState({ email: '', displayName: '' });
   const [emailIssues, setEmailIssues] = useState<Set<string>>(new Set());
   const [emailInviteLink, setEmailInviteLink] = useState<string | null>(null);
+  const [inviting, setInviting] = useState(false);
 
   const load = useCallback(async () => {
     const res = await fetch(`/api/admin/affiliate/partners?${qs}`);
@@ -108,6 +118,7 @@ function AffiliatePartners() {
       if (res.ok) {
         toast(L.added);
         setForm({ code: '', displayName: '', contactEmail: '' });
+        setInviting(false);
         await load();
       } else if (body.code === 'code_taken') {
         setIssues(new Set(['code']));
@@ -137,8 +148,10 @@ function AffiliatePartners() {
         if (body.inviteError) {
           const code = body.inviteError as keyof typeof L.inviteErrors;
           toast(code in L.inviteErrors ? L.inviteErrors[code] : L.failed, 'error');
-        } else if (body.invitation?.emailSent) toast(L.invited);
-        else if (body.invitation?.registerUrl) setEmailInviteLink(body.invitation.registerUrl);
+        } else if (body.invitation?.emailSent) {
+          toast(L.invited);
+          setInviting(false);
+        } else if (body.invitation?.registerUrl) setEmailInviteLink(body.invitation.registerUrl);
         await load();
       } else if (body.code === 'email_is_partner') {
         setEmailIssues(new Set(['email']));
@@ -203,205 +216,462 @@ function AffiliatePartners() {
   if (forbidden) return <p className="text-sm text-gray-600 dark:text-gray-400">{t.affiliateAdmin.noAccess}</p>;
   if (failed) return <p className="text-sm text-red-600" role="alert">{L.failed}</p>;
 
+  const T = L.table;
+  const terminatingRow = terminating ? rows?.find((r) => r.id === terminating.id) ?? null : null;
+
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{t.affiliateAdmin.title}</h1>
       <AffiliateTabs />
       {rows && !canWrite && <p className="text-sm text-gray-600 dark:text-gray-400">{L.readOnly}</p>}
 
-      <AffiliateListToolbar
-        spec={PARTNER_LIST}
-        query={query}
-        set={set}
-        searchLabel={A.searchPartners}
-        allStatusesLabel={A.allStatuses}
-        statusOptions={PARTNER_LIST.statuses.map((s) => ({ value: s, label: L[`status${s}`] }))}
-        sortOptions={[
-          { value: 'created', label: A.sortCreated },
-          { value: 'name', label: A.sortName },
-          { value: 'customers', label: A.sortCustomers },
-          { value: 'open', label: A.sortOpen },
-        ]}
-        resultCount={rows?.length ?? null}
-      />
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <AffiliateListToolbar spec={PARTNER_LIST} query={query} set={set} searchLabel={A.searchPartners} resultCount={rows?.length ?? null} />
+        </div>
+        {canWrite && (
+          <Button type="button" onClick={() => setInviting(true)} data-testid="affiliate-open-invite">
+            <UserPlus className="mr-1.5 h-4 w-4" aria-hidden />
+            {L.inviteByEmail}
+          </Button>
+        )}
+      </div>
 
       {!rows ? (
         <SkeletonRows rows={4} />
-      ) : rows.length === 0 ? (
-        <EmptyState testId="affiliate-partners" title={hasListFilter(query) ? A.noMatch : L.empty} />
+      ) : rows.length === 0 && !hasListFilter(query) ? (
+        <EmptyState testId="affiliate-partners" title={L.empty} />
       ) : (
-        <div className="space-y-3" data-testid="affiliate-partner-list">
-          {rows.map((p) => (
-            <Card key={p.id} data-testid={`affiliate-partner-${p.code}`}>
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="space-y-1">
-                  <p className="font-semibold text-gray-900 dark:text-gray-100">
-                    {p.displayName} <span className="font-mono text-sm text-gray-500">{`?ref=${p.code}`}</span>
-                  </p>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">
-                    {p.contactEmail ?? '—'} · {L.account}: {p.hasAccount ? L.hasAccount : L.noAccount} · {L.customers}: {p.customers}
-                  </p>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">
-                    {L.pending}: {money(p.totals.PENDING)} · {L.approved}: {money(p.totals.APPROVED)} · {L.paid}: {money(p.totals.PAID)}
-                  </p>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">
-                    {L.payout}:{' '}
-                    {revealed[p.id] ? (
-                      <span className="font-mono" data-testid={`affiliate-iban-${p.code}`}>
-                        {revealed[p.id].iban} · {revealed[p.id].holder}
-                      </span>
-                    ) : (
-                      <>
-                        {p.payoutIban ?? L.payoutNone}
-                        {p.payoutIban && canWrite && (
-                          <Button type="button" size="sm" variant="ghost" title={L.revealHint} onClick={() => void reveal(p.id)}>
-                            {L.reveal}
-                          </Button>
-                        )}
-                      </>
-                    )}
-                  </p>
-                  {inviteLinks[p.id] && (
-                    <div className="space-y-1">
-                      <p className="text-sm text-gray-600 dark:text-gray-400">{L.inviteLink}</p>
-                      <Input readOnly value={inviteLinks[p.id]} aria-label={L.inviteLink} data-testid={`affiliate-invite-link-${p.code}`} />
-                    </div>
-                  )}
-                </div>
-                <div className="flex flex-col items-end gap-2">
-                  <Badge variant={STATUS_VARIANT[p.status]}>{L[`status${p.status}`]}</Badge>
-                  {!p.hasAccount && p.invitation && (
-                    <span className="flex flex-wrap items-center justify-end gap-x-2 text-xs text-gray-500 dark:text-gray-400" data-testid={`affiliate-invited-${p.code}`}>
-                      <span>
-                        {p.invitation.expired ? L.inviteExpired : L.invitedAt} · <RelativeTime date={p.invitation.sentAt} granularity="day" />
-                      </span>
-                      {canWrite && p.status === 'ACTIVE' && p.contactEmail && (
-                        <button
-                          type="button"
-                          disabled={busy}
-                          title={L.inviteHint}
-                          onClick={() => void invite(p.id)}
-                          className="font-medium text-blue-600 hover:underline disabled:opacity-50 dark:text-blue-400"
-                          data-testid={`affiliate-reinvite-${p.code}`}
-                        >
-                          {L.reinvite}
-                        </button>
-                      )}
+        <Card padding="none">
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm" data-testid="affiliate-partner-list">
+              <thead className="text-left text-xs font-medium text-gray-500">
+                <tr className="border-b border-gray-100 dark:border-gray-800">
+                  <SortHeader label={T.partner} sortKey="name" query={query} set={set} firstDir="asc" />
+                  <SortHeader label={L.contactEmail} sortKey="email" query={query} set={set} firstDir="asc" />
+                  <SortHeader label={L.status} sortKey="status" query={query} set={set} firstDir="asc">
+                    <ColumnFilter
+                      label={L.status}
+                      allLabel={T.all}
+                      value={query.status}
+                      options={PARTNER_LIST.statuses.map((s) => ({ value: s, label: L[`status${s}`] }))}
+                      onChange={(v) => set({ status: v })}
+                      testId="affiliate-col-filter-status"
+                    />
+                  </SortHeader>
+                  <th className="whitespace-nowrap px-3 py-2">
+                    <span className="inline-flex items-center gap-1">
+                      {L.account}
+                      <ColumnFilter
+                        label={L.account}
+                        allLabel={T.all}
+                        value={query.account}
+                        options={[
+                          { value: 'linked', label: L.hasAccount },
+                          { value: 'invited', label: T.accountInvited },
+                          { value: 'none', label: T.accountNone },
+                        ]}
+                        onChange={(v) => set({ account: v })}
+                        testId="affiliate-col-filter-account"
+                      />
                     </span>
-                  )}
-                  {p.noticeEffectiveAt && <span className="text-xs text-gray-500">{interpolate(L.noticeFrom, { date: formatDate(p.noticeEffectiveAt, locale, { timeZone: 'UTC' }) })}</span>}
-                  {canWrite && (
-                    <div className="flex flex-wrap justify-end gap-2">
-                      {p.status === 'ACTIVE' && !p.hasAccount && p.contactEmail && !p.invitation && (
-                        <Button
-                          type="button"
-                          size="sm"
-                          disabled={busy}
-                          title={L.inviteHint}
-                          onClick={() => void invite(p.id)}
-                          data-testid={`affiliate-invite-${p.code}`}
-                        >
-                          {L.invite}
-                        </Button>
-                      )}
-                      {p.status === 'ACTIVE' && (
-                        <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void setState(p.id, 'SUSPENDED')}>
-                          {L.suspend}
-                        </Button>
-                      )}
-                      {p.status === 'SUSPENDED' && (
-                        <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void setState(p.id, 'ACTIVE')}>
-                          {L.reactivate}
-                        </Button>
-                      )}
-                      {p.status !== 'TERMINATED' && (
-                        <Button type="button" size="sm" variant="danger" disabled={busy} onClick={() => setTerminating({ id: p.id, date: '' })}>
-                          {L.terminate}
-                        </Button>
-                      )}
-                    </div>
-                  )}
-                  {terminating?.id === p.id && (
-                    <div className="flex flex-wrap items-end gap-2">
-                      <p className="w-full text-xs text-gray-600 dark:text-gray-400">{L.terminateFinal}</p>
-                      <Input type="date" label={L.terminateDate} value={terminating.date} onChange={(e) => setTerminating({ id: p.id, date: e.target.value })} />
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="danger"
-                        disabled={busy || !terminating.date}
-                        onClick={() => void setState(p.id, 'TERMINATED', terminating.date)}
-                      >
-                        {L.confirmTerminate}
-                      </Button>
-                      <Button type="button" size="sm" variant="ghost" onClick={() => setTerminating(null)}>
-                        {L.cancel}
-                      </Button>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </Card>
-          ))}
-        </div>
-      )}
-
-      {canWrite && (
-        <Card data-testid="affiliate-email-invite">
-          <CardHeader>
-            <CardTitle>{L.inviteByEmail}</CardTitle>
-          </CardHeader>
-          <p className="mb-3 text-sm text-gray-600 dark:text-gray-400">{L.inviteByEmailHint}</p>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Input
-              label={L.contactEmail}
-              type="email"
-              required
-              value={emailInvite.email}
-              error={emailIssues.has('email') ? L.invalid : undefined}
-              onChange={(e) => setEmailInvite({ ...emailInvite, email: e.target.value })}
-              data-testid="affiliate-invite-email"
-            />
-            <Input
-              label={L.displayNameOptional}
-              hint={L.displayNameOptionalHint}
-              value={emailInvite.displayName}
-              error={emailIssues.has('displayName') ? L.invalid : undefined}
-              onChange={(e) => setEmailInvite({ ...emailInvite, displayName: e.target.value })}
-              data-testid="affiliate-invite-name"
-            />
-          </div>
-          {emailInviteLink && (
-            <div className="mt-3 space-y-1">
-              <p className="text-sm text-gray-600 dark:text-gray-400">{L.inviteLink}</p>
-              <Input readOnly value={emailInviteLink} aria-label={L.inviteLink} data-testid="affiliate-email-invite-link" />
-            </div>
-          )}
-          <div className="mt-3">
-            <Button type="button" disabled={busy || emailInvite.email.trim() === ''} onClick={() => void inviteByEmail()} data-testid="affiliate-email-invite-send">
-              {L.invite}
-            </Button>
+                  </th>
+                  <SortHeader label={L.customers} sortKey="customers" query={query} set={set} numeric />
+                  <SortHeader label={L.pending} sortKey="pending" query={query} set={set} numeric />
+                  <SortHeader label={L.approved} sortKey="approved" query={query} set={set} numeric />
+                  <SortHeader label={L.paid} sortKey="paid" query={query} set={set} numeric />
+                  <th className="whitespace-nowrap px-3 py-2">
+                    <span className="inline-flex items-center gap-1">
+                      {L.payout}
+                      <ColumnFilter
+                        label={L.payout}
+                        allLabel={T.all}
+                        value={query.payout}
+                        options={[
+                          { value: 'set', label: T.payoutSet },
+                          { value: 'none', label: L.payoutNone },
+                        ]}
+                        onChange={(v) => set({ payout: v })}
+                        testId="affiliate-col-filter-payout"
+                      />
+                    </span>
+                  </th>
+                  <SortHeader label={T.created} sortKey="created" query={query} set={set} />
+                  {/* Pinned to the right edge: a row's actions stay in reach while the columns scroll (#4020). */}
+                  <th className="sticky right-0 bg-white px-3 py-2 text-right dark:bg-gray-900">
+                    <span className="sr-only">{T.actions}</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.length === 0 && (
+                  <tr>
+                    <td colSpan={11} className="px-4 py-6 text-center text-gray-500" data-testid="affiliate-partners-no-match">
+                      {A.noMatch}
+                    </td>
+                  </tr>
+                )}
+                {rows.map((p) => (
+                  <PartnerRow
+                    key={p.id}
+                    p={p}
+                    L={L}
+                    T={T}
+                    locale={locale}
+                    money={money}
+                    canWrite={canWrite}
+                    busy={busy}
+                    revealed={revealed[p.id] ?? null}
+                    inviteLink={inviteLinks[p.id] ?? null}
+                    onInvite={() => void invite(p.id)}
+                    onReveal={() => void reveal(p.id)}
+                    onSetState={(status) => void setState(p.id, status)}
+                    onTerminate={() => setTerminating({ id: p.id, date: '' })}
+                  />
+                ))}
+              </tbody>
+            </table>
           </div>
         </Card>
       )}
 
-      {canWrite && (
-        <details className="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900" data-testid="affiliate-advanced">
-          <summary className="cursor-pointer text-sm font-medium text-gray-700 dark:text-gray-300">{L.advanced}</summary>
-          <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">{L.advancedHint}</p>
-          <h2 className="mt-3 text-base font-semibold text-gray-900 dark:text-gray-100">{L.add}</h2>
-          <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <Input label={L.code} hint={L.codeHint} value={form.code} error={issues.has('code') ? L.invalid : undefined} onChange={(e) => setForm({ ...form, code: e.target.value })} data-testid="affiliate-new-code" />
-            <Input label={L.displayName} value={form.displayName} error={issues.has('displayName') ? L.invalid : undefined} onChange={(e) => setForm({ ...form, displayName: e.target.value })} data-testid="affiliate-new-name" />
-            <Input label={L.contactEmail} hint={L.contactEmailHint} type="email" value={form.contactEmail} error={issues.has('contactEmail') ? L.invalid : undefined} onChange={(e) => setForm({ ...form, contactEmail: e.target.value })} data-testid="affiliate-new-email" />
-          </div>
-          <div className="mt-3">
-            <Button type="button" disabled={busy} onClick={() => void add()} data-testid="affiliate-add-partner">
-              {L.add}
+      {terminating && terminatingRow && (
+        <ConfirmDialog
+          open
+          title={interpolate(T.terminateTitle, { partner: terminatingRow.displayName })}
+          variant="danger"
+          message={
+            <div className="space-y-3">
+              <p>{L.terminateFinal}</p>
+              <Input
+                type="date"
+                label={L.terminateDate}
+                value={terminating.date}
+                onChange={(e) => setTerminating({ id: terminating.id, date: e.target.value })}
+                data-testid="affiliate-terminate-date"
+              />
+            </div>
+          }
+          confirmLabel={L.confirmTerminate}
+          cancelLabel={L.cancel}
+          loading={busy}
+          confirmDisabled={!terminating.date}
+          onConfirm={() => void setState(terminating.id, 'TERMINATED', terminating.date)}
+          onCancel={() => setTerminating(null)}
+        />
+      )}
+
+      {canWrite && inviting && (
+        <InviteDialog title={L.inviteByEmail} closeLabel={L.cancel} onClose={() => setInviting(false)}>
+          <div data-testid="affiliate-email-invite" className="space-y-3">
+            <p className="text-sm text-gray-600 dark:text-gray-400">{L.inviteByEmailHint}</p>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Input
+                label={L.contactEmail}
+                type="email"
+                required
+                value={emailInvite.email}
+                error={emailIssues.has('email') ? L.invalid : undefined}
+                onChange={(e) => setEmailInvite({ ...emailInvite, email: e.target.value })}
+                data-testid="affiliate-invite-email"
+              />
+              <Input
+                label={L.displayNameOptional}
+                hint={L.displayNameOptionalHint}
+                value={emailInvite.displayName}
+                error={emailIssues.has('displayName') ? L.invalid : undefined}
+                onChange={(e) => setEmailInvite({ ...emailInvite, displayName: e.target.value })}
+                data-testid="affiliate-invite-name"
+              />
+            </div>
+            {emailInviteLink && (
+              <div className="space-y-1">
+                <p className="text-sm text-gray-600 dark:text-gray-400">{L.inviteLink}</p>
+                <Input readOnly value={emailInviteLink} aria-label={L.inviteLink} data-testid="affiliate-email-invite-link" />
+              </div>
+            )}
+            <Button type="button" disabled={busy || emailInvite.email.trim() === ''} onClick={() => void inviteByEmail()} data-testid="affiliate-email-invite-send">
+              {L.invite}
             </Button>
           </div>
-        </details>
+
+          <details className="mt-5 rounded-lg border border-gray-200 p-3 dark:border-gray-700" data-testid="affiliate-advanced">
+            <summary className="cursor-pointer text-sm font-medium text-gray-700 dark:text-gray-300">{L.advanced}</summary>
+            <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">{L.advancedHint}</p>
+            <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <Input label={L.code} hint={L.codeHint} value={form.code} error={issues.has('code') ? L.invalid : undefined} onChange={(e) => setForm({ ...form, code: e.target.value })} data-testid="affiliate-new-code" />
+              <Input label={L.displayName} value={form.displayName} error={issues.has('displayName') ? L.invalid : undefined} onChange={(e) => setForm({ ...form, displayName: e.target.value })} data-testid="affiliate-new-name" />
+              <Input label={L.contactEmail} hint={L.contactEmailHint} type="email" value={form.contactEmail} error={issues.has('contactEmail') ? L.invalid : undefined} onChange={(e) => setForm({ ...form, contactEmail: e.target.value })} data-testid="affiliate-new-email" />
+            </div>
+            <div className="mt-3">
+              <Button type="button" disabled={busy} onClick={() => void add()} data-testid="affiliate-add-partner">
+                {L.add}
+              </Button>
+            </div>
+          </details>
+        </InviteDialog>
       )}
+    </div>
+  );
+}
+
+type PartnerTexts = ReturnType<typeof useT>['affiliatePartners'];
+
+/** One partner, one row: what it is on the left, what can be done with it on the right. */
+function PartnerRow({
+  p,
+  L,
+  T,
+  locale,
+  money,
+  canWrite,
+  busy,
+  revealed,
+  inviteLink,
+  onInvite,
+  onReveal,
+  onSetState,
+  onTerminate,
+}: {
+  p: Row;
+  L: PartnerTexts;
+  T: PartnerTexts['table'];
+  locale: ReturnType<typeof useLocale>;
+  money: (minor: number) => string;
+  canWrite: boolean;
+  busy: boolean;
+  revealed: { iban: string; holder: string } | null;
+  inviteLink: string | null;
+  onInvite: () => void;
+  onReveal: () => void;
+  onSetState: (status: Status) => void;
+  onTerminate: () => void;
+}) {
+  const canInvite = canWrite && p.status === 'ACTIVE' && !p.hasAccount && !!p.contactEmail;
+  const menu: { key: string; label: string; danger?: boolean; onClick: () => void }[] = [];
+  if (canWrite && p.status === 'ACTIVE') menu.push({ key: 'suspend', label: L.suspend, onClick: () => onSetState('SUSPENDED') });
+  if (canWrite && p.status === 'SUSPENDED') menu.push({ key: 'reactivate', label: L.reactivate, onClick: () => onSetState('ACTIVE') });
+  if (canWrite && p.payoutIban && !revealed) menu.push({ key: 'reveal', label: L.reveal, onClick: onReveal });
+  if (canWrite && p.status !== 'TERMINATED') menu.push({ key: 'terminate', label: L.terminate, danger: true, onClick: onTerminate });
+  return (
+    <>
+      <tr className="border-t border-gray-100 align-top dark:border-gray-800" data-testid={`affiliate-partner-${p.code}`}>
+        <td className="px-3 py-2">
+          <div className="font-medium text-gray-900 dark:text-gray-100">{p.displayName}</div>
+          <div className="max-w-[12rem] break-all font-mono text-[11px] leading-snug text-gray-500">{`?ref=${p.code}`}</div>
+        </td>
+        <td className="max-w-[14rem] break-words px-3 py-2 text-gray-700 dark:text-gray-300">{p.contactEmail ?? '—'}</td>
+        <td className="px-3 py-2">
+          <Badge variant={STATUS_VARIANT[p.status]}>{L[`status${p.status}`]}</Badge>
+          {p.noticeEffectiveAt && (
+            <div className="mt-1 text-xs text-gray-500">{interpolate(L.noticeFrom, { date: formatDate(p.noticeEffectiveAt, locale, { timeZone: 'UTC' }) })}</div>
+          )}
+        </td>
+        <td className="px-3 py-2 text-gray-700 dark:text-gray-300" data-testid={`affiliate-account-${p.code}`}>
+          {p.hasAccount ? (
+            L.hasAccount
+          ) : p.invitation ? (
+            <span className="flex flex-col gap-0.5 text-xs text-gray-500 dark:text-gray-400" data-testid={`affiliate-invited-${p.code}`}>
+              <span>
+                {p.invitation.expired ? L.inviteExpired : L.invitedAt} · <RelativeTime date={p.invitation.sentAt} granularity="day" />
+              </span>
+            </span>
+          ) : (
+            L.noAccount
+          )}
+        </td>
+        <td className="px-3 py-2 text-right tabular-nums">{p.customers}</td>
+        <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">{money(p.totals.PENDING)}</td>
+        <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">{money(p.totals.APPROVED)}</td>
+        <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">{money(p.totals.PAID)}</td>
+        <td className="px-3 py-2 text-gray-700 dark:text-gray-300">
+          {revealed ? (
+            <span className="font-mono text-xs" data-testid={`affiliate-iban-${p.code}`}>
+              {revealed.iban} · {revealed.holder}
+            </span>
+          ) : (
+            <span className={p.payoutIban ? 'font-mono text-xs' : 'text-gray-500'}>{p.payoutIban ?? L.payoutNone}</span>
+          )}
+        </td>
+        <td className="whitespace-nowrap px-3 py-2 text-gray-500">{formatDate(p.createdAt, locale)}</td>
+        <td className="sticky right-0 bg-white px-3 py-2 shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.12)] dark:bg-gray-900">
+          <div className="flex items-center justify-end gap-1">
+            {canInvite && (
+              <Button
+                type="button"
+                size="sm"
+                variant={p.invitation ? 'ghost' : 'primary'}
+                className="whitespace-nowrap"
+                disabled={busy}
+                title={L.inviteHint}
+                onClick={onInvite}
+                data-testid={p.invitation ? `affiliate-reinvite-${p.code}` : `affiliate-invite-${p.code}`}
+              >
+                {p.invitation ? L.reinvite : L.invite}
+              </Button>
+            )}
+            {menu.length > 0 && <RowMenu label={interpolate(T.moreFor, { partner: p.displayName })} items={menu} testId={`affiliate-row-menu-${p.code}`} disabled={busy} />}
+          </div>
+        </td>
+      </tr>
+      {inviteLink && (
+        <tr>
+          <td colSpan={11} className="px-4 pb-3">
+            <p className="text-sm text-gray-600 dark:text-gray-400">{L.inviteLink}</p>
+            <Input readOnly value={inviteLink} aria-label={L.inviteLink} data-testid={`affiliate-invite-link-${p.code}`} />
+          </td>
+        </tr>
+      )}
+    </>
+  );
+}
+
+/**
+ * A small menu anchored to its button, placed on the viewport (`position:
+ * fixed`) so the table's horizontal scroll box cannot clip it; Escape, a click
+ * elsewhere or a scroll closes it.
+ */
+function usePopover(align: 'left' | 'right') {
+  const anchor = useRef<HTMLSpanElement>(null);
+  const [pos, setPos] = useState<{ top: number; left?: number; right?: number } | null>(null);
+  const close = useCallback(() => setPos(null), []);
+  const toggle = useCallback(() => {
+    setPos((was) => {
+      if (was) return null;
+      const r = anchor.current?.getBoundingClientRect();
+      if (!r) return null;
+      return align === 'left' ? { top: r.bottom + 4, left: r.left } : { top: r.bottom + 4, right: window.innerWidth - r.right };
+    });
+  }, [align]);
+  useEffect(() => {
+    if (!pos) return;
+    const onDown = (e: PointerEvent) => {
+      if (anchor.current && !anchor.current.contains(e.target as Node)) close();
+    };
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close();
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('keydown', onKey);
+    window.addEventListener('scroll', close, true);
+    return () => {
+      document.removeEventListener('pointerdown', onDown);
+      document.removeEventListener('keydown', onKey);
+      window.removeEventListener('scroll', close, true);
+    };
+  }, [pos, close]);
+  return { anchor, pos, toggle, close };
+}
+
+const MENU_CLASS = 'fixed z-50 flex flex-col rounded-lg border border-gray-200 bg-white p-1 text-sm font-normal shadow-lg dark:border-gray-700 dark:bg-gray-900';
+
+/** A column's filter: a small button in the header that opens its choices. */
+function ColumnFilter({
+  label,
+  allLabel,
+  value,
+  options,
+  onChange,
+  testId,
+}: {
+  label: string;
+  allLabel: string;
+  value: string | null;
+  options: { value: string; label: string }[];
+  onChange: (value: string | null) => void;
+  testId: string;
+}) {
+  const { anchor, pos, toggle, close } = usePopover('left');
+  return (
+    <span ref={anchor} className="relative ml-1 inline-flex align-middle">
+      <button
+        type="button"
+        aria-haspopup="true"
+        aria-expanded={pos !== null}
+        aria-label={label}
+        onClick={toggle}
+        className={`rounded p-1 hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:hover:bg-gray-800 ${value ? 'text-blue-600 dark:text-blue-400' : ''}`}
+        data-testid={testId}
+        data-active={value ? 'true' : undefined}
+      >
+        <Filter className="h-3.5 w-3.5" aria-hidden />
+      </button>
+      {pos && (
+        <span role="group" aria-label={label} style={{ top: pos.top, left: pos.left }} className={`${MENU_CLASS} min-w-[10rem]`}>
+          {[{ value: '', label: allLabel }, ...options].map((o) => (
+            <button
+              key={o.value || 'all'}
+              type="button"
+              aria-pressed={(value ?? '') === o.value}
+              onClick={() => {
+                onChange(o.value || null);
+                close();
+              }}
+              className={`rounded px-2 py-1 text-left text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800 ${(value ?? '') === o.value ? 'font-semibold' : ''}`}
+              data-testid={`${testId}-${o.value || 'all'}`}
+            >
+              {o.label}
+            </button>
+          ))}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** The row's rarer actions behind "…". */
+function RowMenu({ label, items, testId, disabled }: { label: string; items: { key: string; label: string; danger?: boolean; onClick: () => void }[]; testId: string; disabled: boolean }) {
+  const { anchor, pos, toggle, close } = usePopover('right');
+  return (
+    <span ref={anchor} className="relative inline-flex">
+      <Button type="button" size="sm" variant="ghost" aria-label={label} aria-haspopup="true" aria-expanded={pos !== null} disabled={disabled} onClick={toggle} data-testid={testId}>
+        <MoreHorizontal className="h-4 w-4" aria-hidden />
+      </Button>
+      {pos && (
+        <span role="group" aria-label={label} style={{ top: pos.top, right: pos.right }} className={`${MENU_CLASS} min-w-[11rem]`}>
+          {items.map((i) => (
+            <button
+              key={i.key}
+              type="button"
+              onClick={() => {
+                close();
+                i.onClick();
+              }}
+              className={`rounded px-2 py-1.5 text-left hover:bg-gray-100 dark:hover:bg-gray-800 ${i.danger ? 'text-red-600 dark:text-red-400' : 'text-gray-700 dark:text-gray-200'}`}
+              data-testid={`${testId}-${i.key}`}
+            >
+              {i.label}
+            </button>
+          ))}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** The invite dialog: the toolbar's "Invite a partner" (#4016). */
+function InviteDialog({ title, closeLabel, onClose, children }: { title: string; closeLabel: string; onClose: () => void; children: ReactNode }) {
+  const ref = useModalFocus<HTMLDivElement>(true, onClose);
+  return (
+    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
+      <div
+        ref={ref}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="affiliate-invite-title"
+        tabIndex={-1}
+        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-lg bg-white p-5 shadow-xl dark:bg-gray-800"
+        onClick={(e) => e.stopPropagation()}
+        data-testid="affiliate-invite-dialog"
+      >
+        <div className="mb-3 flex items-start justify-between gap-3">
+          <h2 id="affiliate-invite-title" className="text-base font-semibold text-gray-900 dark:text-gray-100">
+            {title}
+          </h2>
+          <Button type="button" size="sm" variant="ghost" onClick={onClose} data-testid="affiliate-invite-close">
+            {closeLabel}
+          </Button>
+        </div>
+        {children}
+      </div>
     </div>
   );
 }
