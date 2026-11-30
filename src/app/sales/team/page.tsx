@@ -117,7 +117,7 @@ export default async function SalesTeamPage() {
                   <th scope="col" className="py-2 pr-3 font-medium min-w-[8rem]">{s.distribution}</th>
                   <th scope="col" className="py-2 pr-3 font-medium text-right">{lb.wonWeek}</th>
                   <th scope="col" className="py-2 pr-3 font-medium text-right">{lb.wonMonth}</th>
-                  {/* Per-person overdue counts: admins and the dispatcher only (canSeeRepOverdue). */}
+                  {/* Per-person overdue counts: whoever reads the team's book (canSeeRepOverdue, #4023). */}
                   {view.repOverdueVisible && <th scope="col" className="py-2 font-medium text-right">{s.overdue}</th>}
                 </tr>
               </thead>

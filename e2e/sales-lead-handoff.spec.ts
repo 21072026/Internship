@@ -6,6 +6,7 @@ import { freshIp } from './helpers/rateLimit';
 // Static import, not `await import()`: Playwright resolves the `@/…` alias when
 // it transforms the spec's import graph, Node at runtime does not.
 import { defaultTemplateForVertical, templateStagePayload } from '../src/lib/programTemplates';
+import { writeSetting } from '../src/lib/settingsWrite';
 
 // Handing a lead to a colleague (#3672; refs #3657, #2578):
 // POST /api/sales/leads/[id]/handoff, GET /api/sales/team and the board dialog.
@@ -485,7 +486,7 @@ test('the dialog shows who has the lead and its follow-up, and can hand it on wi
   expect(line).toMatchObject({ fromNote: `Send the contract ${STAMP}`, toNote: `Send the contract ${STAMP}` });
 });
 
-test('the strip shows each person\'s load: open records for everyone, overdue and per-channel follow-ups only to the admin (#3875, #3905)', async ({ playwright, baseURL, page }) => {
+test('the strip shows each person\'s load: open records for everyone, overdue and per-channel follow-ups to whoever reads the team (#3875, #3905, #4023)', async ({ playwright, baseURL, page }) => {
   test.slow();
   // One overdue call follow-up on rep2's book, and an e-mail one due next week.
   const late = await lead('late', ids.rep2, ids.orgA);
@@ -512,9 +513,19 @@ test('the strip shows each person\'s load: open records for everyone, overdue an
   const rep1 = await jar(playwright, baseURL, 'rep1', true);
   const asRep = ((await (await rep1.get('/api/sales/team')).json()).members as Member[]).find((m) => m.id === ids.rep2)!;
   expect(asRep.open).toBe(await openOf(ids.rep2));
-  // A rep sees the open count only — the team page's rule.
-  expect(asRep.overdue).toBeNull();
-  expect(asRep.followUps).toBeNull();
+  // A rep who reads the team sees the same load as the admin (#4023) …
+  expect(asRep.overdue).toBe(await overdueOf(ids.rep2));
+  expect(asRep.followUps).toEqual(await channelOf(ids.rep2));
+  // … and, with the team read switched off, the open count only.
+  await writeSetting('salesTeamBookForReps', 'false', ids.orgA);
+  try {
+    const closed = ((await (await rep1.get('/api/sales/team')).json()).members as Member[]).find((m) => m.id === ids.rep2)!;
+    expect(closed.open).toBe(await openOf(ids.rep2));
+    expect(closed.overdue).toBeNull();
+    expect(closed.followUps).toBeNull();
+  } finally {
+    await writeSetting('salesTeamBookForReps', 'true', ids.orgA);
+  }
   await rep1.dispose();
 
   const admin = await jar(playwright, baseURL, 'admin', true);
@@ -534,11 +545,12 @@ test('the strip shows each person\'s load: open records for everyone, overdue an
   await gotoSettled(page, '/sales/board');
   const openCount = await openOf(ids.rep2);
   await expect(page.getByTestId(`handoff-target-open-${ids.rep2}`)).toHaveText(String(openCount));
-  // A rep sees no overdue dot, and the popover says the open count only.
-  await expect(page.getByTestId(`handoff-target-overdue-${ids.rep2}`)).toHaveCount(0);
+  // A rep sees the red dot and the split too (#4023), like the admin below.
+  await expect(page.getByTestId(`handoff-target-overdue-${ids.rep2}`)).toHaveText(String(asRep.overdue));
   await expect(page.getByTestId(`handoff-target-load-detail-${ids.rep2}`)).toHaveCount(0);
   await page.getByTestId(`handoff-target-load-${ids.rep2}`).hover();
-  await expect(page.getByTestId(`handoff-target-load-detail-${ids.rep2}`)).toHaveText(`${openCount} open`);
+  await expect(page.getByTestId(`handoff-target-load-detail-${ids.rep2}`)).toContainText(`${asRep.overdue} overdue follow-ups`);
+  await page.mouse.move(0, 0);
 
   // The admin's board: the red dot with the overdue count, and the split in the popover.
   await page.context().clearCookies();

@@ -213,7 +213,8 @@ function LeadHandoffStrip({
  * follow-up is overdue, a red dot with that count. Everything else (overdue,
  * the split by channel) opens in a popover — at once on hover, on keyboard
  * focus, and on a tap on a touch screen; Escape and a click elsewhere close it.
- * What a viewer may see is still the server's rule (canSeeRepOverdue): a rep
+ * What a viewer may see is still the server's rule (canSeeRepOverdue): a viewer
+ * who may not read the team's book (a rep while the org's team read is off)
  * gets `overdue`/`followUps` as null, so neither the badge nor the popover can
  * show them.
  */

@@ -68,15 +68,17 @@ export function teamBookCounts(
 
 
 /**
- * Who sees each seller's OVERDUE follow-up count on the team page: the org's
- * admins and the sales dispatcher — the people who act on it. A rep sees only
- * the team total (orchestrator decision 2026-11-15): the page is there for
- * motivation, and a per-person overdue column in front of the whole team
- * would read as a list of who is behind. Wins and open records stay visible
- * to everyone.
+ * Who sees each seller's OVERDUE follow-up count and the split of their open
+ * follow-ups by channel (the team page, the hand-off strip's load badge):
+ * whoever may read the team's book — the org's admins, the sales dispatcher,
+ * and, while the org's team read is on (`salesTeamBookForReps`), every rep
+ * (#4023, maintainer decision 2026-11-30). It used to be admins and the
+ * dispatcher only (2026-11-15: a per-person overdue column should not read as
+ * "who is behind"); the team now wants the same detailed view as the admin.
+ * A rep who may not read the team's records does not see the team's load.
  */
-export function canSeeRepOverdue(viewer: { role: string | null | undefined; dispatcher: boolean }): boolean {
-  return viewer.role === 'ADMIN' || viewer.dispatcher;
+export function canSeeRepOverdue(viewer: { role: string | null | undefined; dispatcher: boolean; teamRead: boolean }): boolean {
+  return viewer.role === 'ADMIN' || viewer.dispatcher || (viewer.role === 'MENTOR' && viewer.teamRead);
 }
 
 /** The channels the load line counts open follow-ups by (#3905). */

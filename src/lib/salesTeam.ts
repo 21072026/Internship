@@ -114,7 +114,8 @@ export async function loadSalesTeamView(session: Session, locale: Locale = 'en',
   const book = await loadSalesTeamBook(session, { status: 'active' }, now);
   if (!book) return null;
   const [tenant, settingsOrg, dispatcher] = await Promise.all([tenantWhere(session), settingsOrgOf(session), isSalesDispatcher(session.user.id)]);
-  const repOverdueVisible = canSeeRepOverdue({ role: session.user.role, dispatcher });
+  // The book above is only loaded for a team reader, so teamRead is true here.
+  const repOverdueVisible = canSeeRepOverdue({ role: session.user.role, dispatcher, teamRead: true });
   const [rawForReps, resolved] = await Promise.all([
     resolveSettingRaw('salesLeaderboardForReps', { orgId: settingsOrg }),
     resolvePipelineStages(session.user.orgId, locale),
