@@ -200,3 +200,50 @@ test('the commission screen keeps its filters in the URL; a changed filter clear
   await expect(page).not.toHaveURL(/partnerId=/);
   await expect(rows).toHaveCount(3);
 });
+
+test('approved commissions are paid out from the list, one partner at a time (#4017)', async ({ page }) => {
+  test.slow();
+  // Every pending commission approved: two of alpha's, one of beta's.
+  const pending = await prisma.affiliateCommission.findMany({ where: { orgId: orgs.mine, status: 'PENDING' }, select: { id: true } });
+  const approve = await api.admin.post('/api/admin/affiliate/commissions/transition', { headers: host, data: { ids: pending.map((c) => c.id), transition: 'APPROVE' } });
+  expect(approve.status(), await approve.text()).toBe(200);
+
+  await page.context().setExtraHTTPHeaders(host);
+  await signInAndSettle(page, emails.admin, PW, '/admin');
+  await gotoSettled(page, '/admin/affiliates/commissions?status=APPROVED');
+  const rows = page.getByTestId('affiliate-commission-row');
+  await expect(rows).toHaveCount(3);
+  const payBtn = page.getByTestId('affiliate-commission-PAY');
+  await expect(payBtn).toBeDisabled();
+
+  // Two partners selected: a payout is per partner, and the screen says so.
+  await page.getByTestId('affiliate-commission-table').locator('thead input[type="checkbox"]').check();
+  await expect(payBtn).toBeDisabled();
+  await expect(page.getByTestId('affiliate-commission-pay-one-partner')).toBeVisible();
+
+  // One partner's: the payout dialog, with no account given a warning.
+  await page.getByTestId('affiliate-filter-partner').selectOption(partners.alpha);
+  await expect(rows).toHaveCount(2);
+  await page.getByTestId('affiliate-commission-table').locator('thead input[type="checkbox"]').check();
+  await expect(page.getByTestId('affiliate-commission-pay-one-partner')).toHaveCount(0);
+  await payBtn.click();
+  await expect(page.getByTestId('confirm-dialog')).toContainText('Pay out to Alpha Partner');
+  await expect(page.getByTestId('affiliate-pay-summary')).toContainText('2 approved commission(s)');
+  await expect(page.getByTestId('affiliate-pay-no-details')).toBeVisible();
+  await expect(page.getByTestId('confirm-dialog-confirm')).toHaveText('Record payout');
+  // Cancel pays nothing.
+  await page.getByTestId('confirm-dialog-cancel').click();
+  expect(await prisma.affiliateCommission.count({ where: { orgId: orgs.mine, partnerId: partners.alpha, status: 'APPROVED' } })).toBe(2);
+
+  await payBtn.click();
+  await page.getByTestId('affiliate-pay-date').fill('2026-06-01');
+  await page.getByTestId('affiliate-pay-reference').fill(`BANK-LIST-${stamp}`);
+  await page.getByTestId('confirm-dialog-confirm').click();
+  await expect(rows).toHaveCount(0);
+  await expect.poll(() => prisma.affiliateCommission.count({ where: { orgId: orgs.mine, partnerId: partners.alpha, status: 'APPROVED' } })).toBe(0);
+  const payout = await prisma.affiliatePayout.findFirstOrThrow({ where: { orgId: orgs.mine, reference: `BANK-LIST-${stamp}` } });
+  expect(payout.partnerId).toBe(partners.alpha);
+  expect(await prisma.affiliateCommission.count({ where: { payoutId: payout.id } })).toBe(2);
+  // Beta's approved commission is untouched.
+  expect(await prisma.affiliateCommission.count({ where: { orgId: orgs.mine, partnerId: partners.beta, status: 'APPROVED' } })).toBe(1);
+});
