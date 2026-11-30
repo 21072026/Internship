@@ -4,6 +4,7 @@ import { Suspense, useCallback, useEffect, useState } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { SkeletonRows } from '@/components/ui/Skeleton';
@@ -57,6 +58,12 @@ interface Drift {
   expected: { kind: 'TIER' | 'PERCENT'; amountMinor: number } | null;
 }
 
+// The admin's own calendar day: a payout is never dated in the future.
+const today = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
 // `?status=` opens a filter directly (the overview's shortcuts, #3173).
 export default function AffiliateCommissionsPage() {
   return (
@@ -69,6 +76,7 @@ export default function AffiliateCommissionsPage() {
 function AffiliateCommissions() {
   const t = useT();
   const L = t.affiliateCommissions;
+  const P = t.affiliatePayouts;
   const locale = useLocale();
   const toast = useToast();
   const A = t.affiliateList;
@@ -77,7 +85,7 @@ function AffiliateCommissions() {
   const status: Status = STATUSES.find((s) => s === query.status) ?? 'PENDING';
   const page = query.page;
   const qs = listQueryParams(COMMISSION_LIST, { ...query, status }).toString();
-  const [partners, setPartners] = useState<{ id: string; code: string; displayName: string }[]>([]);
+  const [partners, setPartners] = useState<{ id: string; code: string; displayName: string; payoutIban?: string | null }[]>([]);
   const [data, setData] = useState<Data | null>(null);
   const [drift, setDrift] = useState<Drift[] | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -86,6 +94,9 @@ function AffiliateCommissions() {
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState<Transition | null>(null);
   const [checkingDrift, setCheckingDrift] = useState(false);
+  // "Pay" from the approved list (#4017): the same payout the Partner payouts
+  // tab records — one partner's selected approved commissions, paid together.
+  const [paying, setPaying] = useState<{ paidOn: string; reference: string } | null>(null);
 
   const load = useCallback(async () => {
     const c = await fetch(`/api/admin/affiliate/commissions?${qs}`);
@@ -150,6 +161,27 @@ function AffiliateCommissions() {
     }
   }
 
+  async function pay() {
+    if (!paying || !payPartner) return;
+    setBusy(true);
+    try {
+      const res = await fetch('/api/admin/affiliate/payouts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ partnerId: payPartner.id, commissionIds: [...selected], paidOn: paying.paidOn, reference: paying.reference.trim() || null }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (res.ok) {
+        toast(interpolate(P.saved, { amount: money(body.amountMinor), n: String(body.count) }));
+        setPaying(null);
+        await load();
+      } else toast(body.code === 'payout_mismatch' ? P.mismatch : body.code === 'payout_before_accrual' ? P.beforeAccrual : P.failed, 'error');
+    } finally {
+      setBusy(false);
+      setDrift(null);
+    }
+  }
+
   if (forbidden) return <p className="text-sm text-gray-600 dark:text-gray-400">{t.affiliateAdmin.noAccess}</p>;
   if (failed) return <p className="text-sm text-red-600" role="alert">{L.failed}</p>;
   const pages = data ? Math.max(1, Math.ceil(data.total / data.perPage)) : 1;
@@ -163,6 +195,10 @@ function AffiliateCommissions() {
   const actionLabel: Record<Transition, string> = { APPROVE: L.approve, REJECT: L.reject, UNAPPROVE: L.unapprove };
   // What the confirmation names: how many rows and how much, summed from the selected rows.
   const selectedMinor = data ? data.rows.filter((r) => selected.has(r.id)).reduce((n, r) => n + r.amountMinor, 0) : 0;
+  // A payout is one partner's (the writer refuses a mix): the partner of the selection, or null.
+  const selectedCodes = data ? [...new Set(data.rows.filter((r) => selected.has(r.id)).map((r) => r.partner.code))] : [];
+  const payPartner = selectedCodes.length === 1 ? partners.find((p) => p.code === selectedCodes[0]) ?? null : null;
+  const canPay = status === 'APPROVED' && selected.size > 0 && payPartner !== null;
 
   return (
     <div className="space-y-6">
@@ -210,11 +246,35 @@ function AffiliateCommissions() {
         <Card padding="none">
           {data.canWrite && actions.length > 0 && (
             <div className="flex flex-wrap items-center gap-2 border-b border-gray-100 px-4 py-2 dark:border-gray-800">
+              {status === 'APPROVED' && (
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={busy || !canPay}
+                  onClick={() => setPaying({ paidOn: today(), reference: '' })}
+                  data-testid="affiliate-commission-PAY"
+                >
+                  {L.pay}
+                </Button>
+              )}
               {actions.map((a) => (
-                <Button key={a} type="button" size="sm" variant={a === 'REJECT' ? 'danger' : 'primary'} disabled={busy || selected.size === 0} onClick={() => setConfirming(a)} data-testid={`affiliate-commission-${a}`}>
+                <Button
+                  key={a}
+                  type="button"
+                  size="sm"
+                  variant={a === 'REJECT' ? 'danger' : status === 'APPROVED' ? 'outline' : 'primary'}
+                  disabled={busy || selected.size === 0}
+                  onClick={() => setConfirming(a)}
+                  data-testid={`affiliate-commission-${a}`}
+                >
                   {actionLabel[a]}
                 </Button>
               ))}
+              {status === 'APPROVED' && selectedCodes.length > 1 && (
+                <span className="text-xs text-gray-600 dark:text-gray-400" data-testid="affiliate-commission-pay-one-partner">
+                  {L.payOnePartner}
+                </span>
+              )}
             </div>
           )}
           <div className="overflow-x-auto">
@@ -295,6 +355,35 @@ function AffiliateCommissions() {
           </ul>
         )}
       </Card>
+
+      {paying && payPartner && (
+        <ConfirmDialog
+          open
+          title={interpolate(L.payTitle, { partner: payPartner.displayName })}
+          message={
+            <div className="space-y-3">
+              <p className="font-medium text-gray-900 dark:text-gray-100" data-testid="affiliate-pay-summary">
+                {interpolate(L.paySummary, { n: String(selected.size), amount: money(selectedMinor) })}
+              </p>
+              {payPartner.payoutIban ? (
+                <p data-testid="affiliate-pay-account">{interpolate(L.payAccount, { iban: payPartner.payoutIban })}</p>
+              ) : (
+                <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-amber-800" data-testid="affiliate-pay-no-details">
+                  {P.noDetailsMessage}
+                </p>
+              )}
+              <Input type="date" label={P.paidOn} max={today()} value={paying.paidOn} onChange={(e) => setPaying({ ...paying, paidOn: e.target.value })} data-testid="affiliate-pay-date" />
+              <Input label={P.reference} hint={P.referenceHint} value={paying.reference} onChange={(e) => setPaying({ ...paying, reference: e.target.value })} data-testid="affiliate-pay-reference" />
+            </div>
+          }
+          confirmLabel={L.payConfirm}
+          cancelLabel={L.cancel}
+          loading={busy}
+          confirmDisabled={!paying.paidOn}
+          onConfirm={() => void pay()}
+          onCancel={() => setPaying(null)}
+        />
+      )}
 
       <ConfirmDialog
         open={confirming !== null}
