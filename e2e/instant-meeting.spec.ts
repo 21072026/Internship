@@ -43,8 +43,10 @@ test('mentee card starts a meeting in one click and opens the side panel', async
     // walks over to their dashboard. Checked twice on purpose: client-side
     // navigation is covered by mounting above the page shells, a full document
     // load only by the sessionStorage restore.
-    // Targeted by href, not by label — the sidebar text is translated.
-    await page.locator('a[href="/mentor"]').first().click();
+    // Targeted by href, not by label — the sidebar text is translated. Only a
+    // visible one: since #4036 the shell's logo links to /mentor too, and its
+    // copy in the hidden mobile bar is the first match in the DOM.
+    await page.locator('a[href="/mentor"]').filter({ visible: true }).first().click();
     await expect(page).toHaveURL(/\/mentor$/);
     await expect(page.getByTestId('meeting-side-panel')).toBeVisible();
 
