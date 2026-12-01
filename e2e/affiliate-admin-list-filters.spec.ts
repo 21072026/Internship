@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { test, expect, type APIRequestContext } from '@playwright/test';
+import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
 import { prisma, seedUser, uniqueEmail, cleanupByEmail } from './helpers/db';
 import { signInViaApi, signInAndSettle, gotoSettled, MARKETING_HOST, asHost } from './helpers/auth';
 
@@ -38,6 +38,23 @@ const api: Record<string, APIRequestContext> = {};
 let stamp = '';
 
 test.describe.configure({ mode: 'serial' });
+
+/**
+ * Opens a header filter menu. The menu closes on ANY scroll (#4031), and a
+ * column that sits under the sticky actions column makes Playwright's click
+ * scroll the table box — retrying until the target is clear — so the last of
+ * those scroll events can land after the click has opened the menu and shut it
+ * again ("element was detached from the DOM", red in e2e-full on CI's
+ * production build). Scroll the header clear first and let the scroll event
+ * fire, then click without any scrolling left to do.
+ */
+async function openColumnFilter(page: Page, testId: string) {
+  const button = page.getByTestId(testId);
+  await button.evaluate((el) => el.scrollIntoView({ block: 'nearest', inline: 'center' }));
+  await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+  await button.click();
+  await expect(button).toHaveAttribute('aria-expanded', 'true');
+}
 
 const get = async (who: string, path: string) => {
   const res = await api[who].get(path, { headers: host });
@@ -221,37 +238,37 @@ test('the partners page is a table: sort and filter from the headers, actions at
   await expect(page.getByTestId('affiliate-sort-paid').locator('xpath=..')).toHaveAttribute('aria-sort', 'descending');
 
   // Status filter from its header.
-  await page.getByTestId('affiliate-col-filter-status').click();
+  await openColumnFilter(page, 'affiliate-col-filter-status');
   await page.getByTestId('affiliate-col-filter-status-SUSPENDED').click();
   await expect(page).toHaveURL(/status=SUSPENDED/);
   await expect(beta).toBeVisible();
   await expect(alpha).toHaveCount(0);
   await expect(page.getByTestId('affiliate-col-filter-status')).toHaveAttribute('data-active', 'true');
-  await page.getByTestId('affiliate-col-filter-status').click();
+  await openColumnFilter(page, 'affiliate-col-filter-status');
   await page.getByTestId('affiliate-col-filter-status-all').click();
   await expect(page).not.toHaveURL(/status=/);
   await expect(beta).toBeVisible();
 
   // Payout account "given": nobody here gave one → the no-match row, in the table.
-  await page.getByTestId('affiliate-col-filter-payout').click();
+  await openColumnFilter(page, 'affiliate-col-filter-payout');
   await page.getByTestId('affiliate-col-filter-payout-set').click();
   await expect(page).toHaveURL(/payout=set/);
   await expect(page.getByTestId('affiliate-partners-no-match')).toBeVisible();
   // A link opens the same view.
   await gotoSettled(page, page.url());
   await expect(page.getByTestId('affiliate-partners-no-match')).toBeVisible();
-  await page.getByTestId('affiliate-col-filter-payout').click();
+  await openColumnFilter(page, 'affiliate-col-filter-payout');
   await page.getByTestId('affiliate-col-filter-payout-all').click();
   await expect(page).not.toHaveURL(/payout=/);
   await expect(alpha).toBeVisible();
 
   // Account "not invited": both (no account, no open invitation).
-  await page.getByTestId('affiliate-col-filter-account').click();
+  await openColumnFilter(page, 'affiliate-col-filter-account');
   await page.getByTestId('affiliate-col-filter-account-none').click();
   await expect(page).toHaveURL(/account=none/);
   await expect(alpha).toBeVisible();
   await expect(beta).toBeVisible();
-  await page.getByTestId('affiliate-col-filter-account').click();
+  await openColumnFilter(page, 'affiliate-col-filter-account');
   await page.getByTestId('affiliate-col-filter-account-linked').click();
   await expect(page.getByTestId('affiliate-partners-no-match')).toBeVisible();
   await page.getByTestId('affiliate-filter-clear').click();
