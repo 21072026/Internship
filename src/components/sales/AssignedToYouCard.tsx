@@ -36,7 +36,7 @@ export async function AssignedToYouCard({
         className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950 shadow-sm dark:border-amber-600/60 dark:bg-amber-900/30 dark:!text-amber-50"
         data-testid="assigned-to-you-strip"
       >
-        <span className="inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full bg-amber-500 px-1.5 text-xs font-bold text-white dark:bg-amber-400 dark:!text-amber-950" aria-hidden="true">{total}</span>
+        <span className="inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full bg-amber-700 px-1.5 text-xs font-bold text-white" aria-hidden="true">{total}</span>
         <span className="font-semibold">{a.strip.replace('{n}', String(total))}</span>
         {items.map((i, n) => (
           <span key={i.relationId}>
@@ -64,11 +64,11 @@ export async function AssignedToYouCard({
     <Card className="mb-8 border-amber-300 bg-amber-50/70 ring-1 ring-amber-200 dark:border-amber-600/60 dark:bg-amber-900/20 dark:ring-amber-700/40" data-testid="assigned-to-you">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-500 text-white dark:bg-amber-400 dark:!text-amber-950" aria-hidden="true">
+          <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-700 text-white" aria-hidden="true">
             <UserRoundPlus className="h-4 w-4" />
           </span>
           {a.title}
-          <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-amber-500 px-2 text-xs font-bold text-white dark:bg-amber-400 dark:!text-amber-950" data-testid="assigned-to-you-count">{total}</span>
+          <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-amber-700 px-2 text-xs font-bold text-white" data-testid="assigned-to-you-count">{total}</span>
         </CardTitle>
         <p className="text-sm text-gray-500 dark:text-gray-400" data-testid={impersonating ? 'assigned-to-you-impersonating' : undefined}>
           {impersonating ? a.hintImpersonating : a.hint}
