@@ -409,6 +409,8 @@ export default async function SalesLeadPage({ params }: { params: Promise<{ id: 
           currency: relation.value?.currency ?? null,
           source: relation.value?.source ?? null,
         }}
+        // The follow-up form may let a colleague know (#4051): the note's own rule and recipients.
+        followUpNotifyRecipients={noting.allowed && writable ? recipients : undefined}
         interactions={
           <SalesInteractionsCard
             relationId={relation.id}

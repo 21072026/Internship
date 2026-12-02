@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { CalendarClock, Pencil, Plus, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { Select } from '@/components/ui/Select';
+import { LEAD_NOTE_MAX } from '@/lib/leadNoteRule';
 import { Badge } from '@/components/ui/Badge';
 import { AiBadge } from '@/components/AiBadge';
 import { useToast } from '@/components/ui/Toast';
@@ -93,6 +95,7 @@ export function FollowUpPanel({
   actionPicks = false,
   nextActionType = null,
   images = false,
+  notifyRecipients,
 }: {
   relationId: string;
   nextActionAt: string | null | undefined;
@@ -125,6 +128,13 @@ export function FollowUpPanel({
   nextActionType?: string | null;
   /** Images on the follow-up (#3932): thumbnails when reading, paste / add when editing. */
   images?: boolean;
+  /**
+   * "Let a colleague know" (#4051, sales lead page): the colleagues who may get
+   * a note on this record (src/lib/leadNotes.ts noteRecipients). When the box is
+   * ticked, saving the follow-up also sends them a note about it (bell + mail).
+   * Absent: no such option.
+   */
+  notifyRecipients?: { id: string; fullName: string }[];
 }) {
   const t = useT();
   const locale = useLocale();
@@ -151,6 +161,15 @@ export function FollowUpPanel({
   const [aiLoading, setAiLoading] = useState(false);
   const [aiHidden, setAiHidden] = useState(false);
   const current = useCurrentFollowUpImages(relationId, images);
+  const [notifyOn, setNotifyOn] = useState(false);
+  const [notifyId, setNotifyId] = useState('');
+  const [notifyNote, setNotifyNote] = useState('');
+  const notifyOffered = !!notifyRecipients && notifyRecipients.length > 0;
+  const resetNotify = () => {
+    setNotifyOn(false);
+    setNotifyId('');
+    setNotifyNote('');
+  };
   const drafts = useFollowUpImageDrafts(images && !readOnly ? relationId : null);
 
   useEffect(() => {
@@ -187,6 +206,7 @@ export function FollowUpPanel({
     setNote(shown.note ?? '');
     setAction(actionFor(shown.type, shown.note));
     setError('');
+    resetNotify();
     returnFocus.current = true;
     setEditing(false);
   };
@@ -223,6 +243,23 @@ export function FollowUpPanel({
       setError(t.followUp.tooLong.replace('{max}', String(NEXT_ACTION_NOTE_MAX)));
       return false;
     }
+    // The colleague's note goes with a follow-up that is being SET, never with a clear.
+    const notifying = notifyOffered && notifyOn && !!(next.date || next.note.trim());
+    if (notifying) {
+      if (!notifyId) {
+        setError(t.followUp.notifyMissingWho);
+        return false;
+      }
+      const length = [...notifyNote.trim()].length;
+      if (length === 0) {
+        setError(t.followUp.notifyMissingNote);
+        return false;
+      }
+      if (length > LEAD_NOTE_MAX) {
+        setError(t.followUp.notifyTooLong.replace('{max}', String(LEAD_NOTE_MAX)));
+        return false;
+      }
+    }
     setSaving(true);
     try {
       const res = await fetch(`/api/mentorship/${relationId}`, {
@@ -240,7 +277,20 @@ export function FollowUpPanel({
         }),
       });
       if (!res.ok) throw new Error();
-      toast(savedMessage);
+      // The follow-up is saved; now the colleague's note about it (#4051). A
+      // failure here keeps the follow-up and says the note did not go.
+      let sentTo: string | null = null;
+      if (notifying) {
+        const sent = await fetch(`/api/sales/leads/${relationId}/notes`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: notifyNote, notifyUserId: notifyId, followUp: { date: next.date, time: nextTime || null } }),
+        }).catch(() => null);
+        if (sent?.ok) sentTo = notifyRecipients?.find((r) => r.id === notifyId)?.fullName ?? '';
+        else toast(t.followUp.notifyFailed, 'error');
+      }
+      toast(sentTo !== null ? t.followUp.notifySent.replace('{name}', () => sentTo ?? '') : savedMessage);
+      if (notifying) resetNotify();
       const cleared = !next.date && !next.note.trim();
       setShown({
         at: next.date || null,
@@ -428,6 +478,48 @@ export function FollowUpPanel({
                 </div>
               )}
               {aiNotice && <p className="mt-2 text-xs text-amber-600 dark:text-amber-400">{aiNotice}</p>}
+            </div>
+          )}
+          {notifyOffered && (
+            <div className="mt-3 rounded-lg border border-gray-200 p-2.5 dark:border-gray-700" data-testid="follow-up-notify">
+              <label className="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-200">
+                <input
+                  type="checkbox"
+                  checked={notifyOn}
+                  disabled={saving}
+                  onChange={(e) => setNotifyOn(e.target.checked)}
+                  data-testid="follow-up-notify-toggle"
+                />
+                {t.followUp.notifyToggle}
+              </label>
+              {notifyOn && (
+                <div className="mt-2 space-y-2">
+                  <Select
+                    id={`follow-up-notify-who-${relationId}`}
+                    label={t.followUp.notifyWho}
+                    value={notifyId}
+                    disabled={saving}
+                    onChange={(e) => setNotifyId(e.target.value)}
+                    options={[{ value: '', label: t.followUp.notifyChoose }, ...(notifyRecipients ?? []).map((r) => ({ value: r.id, label: r.fullName }))]}
+                    data-testid="follow-up-notify-who"
+                  />
+                  <label htmlFor={`follow-up-notify-note-${relationId}`} className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                    {t.followUp.notifyNote}
+                  </label>
+                  <textarea
+                    id={`follow-up-notify-note-${relationId}`}
+                    value={notifyNote}
+                    disabled={saving}
+                    onChange={(e) => setNotifyNote(e.target.value)}
+                    rows={2}
+                    maxLength={LEAD_NOTE_MAX + 20}
+                    placeholder={t.followUp.notifyPlaceholder}
+                    className="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+                    data-testid="follow-up-notify-note"
+                  />
+                  <p className="text-xs text-gray-500 dark:text-gray-400">{t.followUp.notifyHint}</p>
+                </div>
+              )}
             </div>
           )}
           {error && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{error}</p>}

@@ -227,3 +227,44 @@ test('the owner picks a colleague on the lead page and the history says who it w
   await expect(row).toBeVisible({ timeout: 15_000 });
   await expect(row).toContainText(`LN owner ${STAMP} → LN admin ${STAMP}`);
 });
+
+test('the follow-up form lets a colleague know, with a note about that follow-up (#4051)', async ({ page, playwright, baseURL }) => {
+  test.slow();
+  // The API: the follow-up the note is about rides along, checked for shape.
+  const owner = await as(playwright, baseURL, 'owner');
+  const badDay = await owner.post(`/api/sales/leads/${ids.rel}/notes`, { data: { text: `Bad day ${STAMP}`, notifyUserId: ids.teammate, followUp: { date: '12/24/2026' } } });
+  expect(badDay.status()).toBe(400);
+  expect(await prisma.followUpEvent.count({ where: { relationId: ids.rel, toNote: `Bad day ${STAMP}` } })).toBe(0);
+
+  const before = await bellsFor(ids.teammate);
+  await page.context().setExtraHTTPHeaders(host);
+  await signInAndSettle(page, emails.owner, PW, '/sales');
+  await gotoSettled(page, `/sales/leads/${ids.rel}`);
+  const panel = page.getByTestId('follow-up-panel');
+  await panel.getByTestId('follow-up-add').click();
+  await panel.getByTestId('follow-up-quick-3').click();
+  await panel.getByTestId('follow-up-notify-toggle').check();
+  const who = panel.getByTestId('follow-up-notify-who');
+  // Never the owner themself, never another org.
+  await expect(who.locator(`option[value="${ids.owner}"]`)).toHaveCount(0);
+  await expect(who.locator(`option[value="${ids.foreign}"]`)).toHaveCount(0);
+
+  // Ticked but nobody chosen: refused before anything is saved.
+  await panel.getByTestId('follow-up-save').click();
+  await expect(panel.getByTestId('follow-up-form')).toContainText('Choose who to let know');
+  expect((await prisma.mentorshipRelation.findUniqueOrThrow({ where: { id: ids.rel }, select: { nextActionAt: true } })).nextActionAt).toBeNull();
+
+  await who.selectOption(ids.teammate);
+  const text = `Call them before noon, they asked for you ${STAMP}`;
+  await panel.getByTestId('follow-up-notify-note').fill(text);
+  await panel.getByTestId('follow-up-save').click();
+  await expect(page.getByText(`Follow-up saved; LN teammate ${STAMP} was told.`)).toBeVisible();
+
+  // The follow-up is set, the note is in the history addressed to the teammate, and the teammate hears it.
+  await expect.poll(async () => (await prisma.mentorshipRelation.findUniqueOrThrow({ where: { id: ids.rel }, select: { nextActionAt: true } })).nextActionAt).not.toBeNull();
+  const row = await prisma.followUpEvent.findFirstOrThrow({ where: { relationId: ids.rel, kind: 'NOTE', toNote: text } });
+  expect(row.toUserId).toBe(ids.teammate);
+  await expect.poll(() => bellsFor(ids.teammate)).toBe(before + 1);
+  // Never a contact.
+  expect(await prisma.interactionLog.count({ where: { relationId: ids.rel } })).toBe(0);
+});
