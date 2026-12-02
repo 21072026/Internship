@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "Sales: the board opens at the top of the page (the first-stage scroll is horizontal only); \"New lead\" sits beside \"What do the icons mean?\"; team-strip chips pad the photo evenly; \"Assigned to you\" stands out in amber with a count; the account settings edit the person's own name (#4048).",
+  "notes": {
+    "en": ["The board now opens at the top of the page, with \"New lead\" next to the icon explanation.", "\"Assigned to you\" is easier to spot, and you can change your name in the account settings."],
+    "tr": ["Pano artık sayfanın en üstünden açılıyor; \"Yeni lead\" simge açıklamasının yanında.", "\"Size atananlar\" daha kolay fark ediliyor; adınızı hesap ayarlarından değiştirebiliyorsunuz."],
+    "de": ["Das Board öffnet jetzt oben auf der Seite, \"Neuer Lead\" steht neben der Symbol-Erklärung.", "\"Dir zugewiesen\" fällt jetzt mehr auf, und deinen Namen änderst du in den Kontoeinstellungen."]
+  }
+}

@@ -33,11 +33,11 @@ export async function AssignedToYouCard({
   if (variant === 'strip') {
     return (
       <div
-        className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-900 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-100"
+        className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950 shadow-sm dark:border-amber-600/60 dark:bg-amber-900/30 dark:!text-amber-50"
         data-testid="assigned-to-you-strip"
       >
-        <UserRoundPlus className="h-4 w-4 shrink-0" aria-hidden="true" />
-        <span className="font-medium">{a.strip.replace('{n}', String(total))}</span>
+        <span className="inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full bg-amber-500 px-1.5 text-xs font-bold text-white dark:bg-amber-400 dark:!text-amber-950" aria-hidden="true">{total}</span>
+        <span className="font-semibold">{a.strip.replace('{n}', String(total))}</span>
         {items.map((i, n) => (
           <span key={i.relationId}>
             <Link href={`/sales/leads/${i.relationId}`} className="underline hover:no-underline" data-testid={`assigned-to-you-strip-${i.relationId}`}>
@@ -57,22 +57,30 @@ export async function AssignedToYouCard({
   }
 
   const rowClass =
-    'flex min-h-11 items-center gap-3 rounded-lg px-2 py-1.5 text-sm hover:bg-gray-50 dark:hover:bg-gray-800/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500';
+    'flex min-h-11 items-center gap-3 rounded-lg px-2 py-1.5 text-sm hover:bg-amber-100/70 dark:hover:bg-amber-900/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500';
+  // Made to stand out on the sales home (#4048): new work from someone else is the
+  // first thing to see — an amber card with the count beside the title.
   return (
-    <Card className="mb-8" data-testid="assigned-to-you">
+    <Card className="mb-8 border-amber-300 bg-amber-50/70 ring-1 ring-amber-200 dark:border-amber-600/60 dark:bg-amber-900/20 dark:ring-amber-700/40" data-testid="assigned-to-you">
       <CardHeader>
-        <CardTitle>{a.title}</CardTitle>
+        <CardTitle className="flex items-center gap-2">
+          <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-500 text-white dark:bg-amber-400 dark:!text-amber-950" aria-hidden="true">
+            <UserRoundPlus className="h-4 w-4" />
+          </span>
+          {a.title}
+          <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-amber-500 px-2 text-xs font-bold text-white dark:bg-amber-400 dark:!text-amber-950" data-testid="assigned-to-you-count">{total}</span>
+        </CardTitle>
         <p className="text-sm text-gray-500 dark:text-gray-400" data-testid={impersonating ? 'assigned-to-you-impersonating' : undefined}>
           {impersonating ? a.hintImpersonating : a.hint}
         </p>
       </CardHeader>
-      <ul className="divide-y divide-gray-100 dark:divide-gray-800">
+      <ul className="divide-y divide-amber-200/70 dark:divide-amber-800/40">
         {items.map((i) => {
           const step = [i.nextActionAt ? formatDate(i.nextActionAt, locale, { timeZone: 'UTC' }) : null, i.nextActionNote].filter(Boolean).join(' — ');
           return (
             <li key={i.relationId}>
               <Link href={`/sales/leads/${i.relationId}`} className={rowClass} data-testid={`assigned-to-you-${i.relationId}`}>
-                <UserRoundPlus className="h-4 w-4 shrink-0 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+                <UserRoundPlus className="h-4 w-4 shrink-0 text-amber-700 dark:text-amber-300" aria-hidden="true" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium text-gray-800 dark:text-gray-100">
                     {i.leadName}

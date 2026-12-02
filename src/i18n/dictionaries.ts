@@ -12317,6 +12317,11 @@ const en = {
   },
   account: {
     partnerPortal: 'Partner portal',
+    nameSection: 'Your name',
+    nameLabel: 'Full name',
+    nameSave: 'Save name',
+    nameRequired: 'Enter your name.',
+    nameFailed: 'The name could not be saved. Try again.',
     // The person's own Slack / Teams links (#1937).
     chat: {
       title: 'Chat apps',
@@ -25267,6 +25272,11 @@ const tr: Dict = {
   },
   account: {
     partnerPortal: 'Partner portalı',
+    nameSection: 'Adınız',
+    nameLabel: 'Ad soyad',
+    nameSave: 'Adı kaydet',
+    nameRequired: 'Adınızı girin.',
+    nameFailed: 'Ad kaydedilemedi. Tekrar deneyin.',
     chat: {
       title: 'Sohbet uygulamaları',
       intro: 'Organizasyonunuz bir sohbet çalışma alanı bağladı. Size ait hesabı onaylayın, bildirimler size orada da ulaşsın — e-posta ve zil her durumda çalışmaya devam eder.',
@@ -38198,6 +38208,11 @@ const de: Dict = {
   },
   account: {
     partnerPortal: 'Partnerportal',
+    nameSection: 'Dein Name',
+    nameLabel: 'Vollständiger Name',
+    nameSave: 'Name speichern',
+    nameRequired: 'Gib deinen Namen ein.',
+    nameFailed: 'Der Name konnte nicht gespeichert werden. Versuche es erneut.',
     chat: {
       title: 'Chat-Apps',
       intro: 'Ihre Organisation hat einen Chat-Workspace verbunden. Bestätigen Sie das Konto, das Ihnen gehört, und Benachrichtigungen erreichen Sie auch dort — E-Mail und Glocke funktionieren in jedem Fall weiter.',

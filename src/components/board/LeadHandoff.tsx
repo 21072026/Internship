@@ -163,7 +163,7 @@ function LeadHandoffStrip({
               const id = e.dataTransfer.getData('relationId');
               if (id) onDrop(m.id, id);
             }}
-            className={`flex shrink-0 items-center gap-2 rounded-full border px-2 py-1 pr-3 text-sm transition ${
+            className={`flex shrink-0 items-center gap-2 rounded-full border p-1 pr-3 text-sm transition ${
               over === m.id
                 ? 'border-blue-400 bg-blue-50 text-blue-700 ring-2 ring-blue-200'
                 : 'border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200'
