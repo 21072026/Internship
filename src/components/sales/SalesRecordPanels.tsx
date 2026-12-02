@@ -45,6 +45,7 @@ export function SalesRecordPanels({
   interactions,
   note,
   contact,
+  followUpNotifyRecipients,
   readOnly = false,
   showFollowUp = true,
 }: {
@@ -77,6 +78,8 @@ export function SalesRecordPanels({
   note?: ReactNode;
   /** The contact card, last cell of the grid below. */
   contact?: ReactNode;
+  /** Colleagues the follow-up form may let know (#4051); absent = no such option. */
+  followUpNotifyRecipients?: { id: string; fullName: string }[];
   /**
    * The team view's colleague record (decided on the server, salesBookWriteAllowed):
    * the values it may see read, no editor or action renders, and the deal value is
@@ -114,6 +117,7 @@ export function SalesRecordPanels({
           nextActionType={nextActionType}
           images
           readOnly={readOnly}
+          notifyRecipients={followUpNotifyRecipients}
           onComplete={
             !readOnly && status === 'ACTIVE'
               ? (note, clear) => openInteractionDraft({ type: followUpType, notes: note ?? '', onLogged: clear })

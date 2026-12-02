@@ -1,5 +1,8 @@
 // A free note on a sales record (#3978) — the rule is src/lib/leadNoteRule.ts.
 //
+// The follow-up form sends its "let a colleague know" note through here too
+// (#4051, `followUp`): same rule, same recipients, the mail names the follow-up.
+//
 // The writer: one FollowUpEvent NOTE line (followUpNoteWrite), then — when the
 // author is not the owner — the owner's bell and mail. The author may also send
 // it to ONE colleague who can open the lead (#3996, noteRecipients — the form's
@@ -119,6 +122,12 @@ export async function addLeadNote(opts: {
   text: unknown;
   /** The colleague the author sends it to (#3996); must be in noteRecipients(). */
   notifyUserId?: string | null;
+  /**
+   * The follow-up the note is about (#4051): sent from the follow-up form, so
+   * the mail names the follow-up's day (and time). Context only — the history
+   * line is the note, as for any other.
+   */
+  followUp?: { date: string; time?: string | null } | null;
 }): Promise<AddLeadNoteOutcome> {
   const { session, orgId, relationId } = opts;
   const parsed = parseLeadNote(opts.text);
@@ -164,6 +173,7 @@ export async function addLeadNote(opts: {
         userId: person.id,
         locale: person.preferredLanguage,
         dedupeKey: `lead-note:${relation.id}:${person.id}:${dedupeKey}`,
+        followUp: opts.followUp ?? null,
       }).catch(() => {});
     }
   }

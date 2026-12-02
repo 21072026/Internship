@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "Sales: the lead page's follow-up form can let a colleague know — pick one of the colleagues who may get a note on the record and write a note; saving the follow-up sends it in the app and by e-mail, naming the follow-up's date (and time), and it appears in the history (#4051).",
+  "notes": {
+    "en": ["When you set a follow-up, you can now let a colleague know with a short note; they get it in the app and by e-mail with the follow-up date."],
+    "tr": ["Takip girerken artık bir ekip arkadaşını kısa bir notla haberdar edebiliyorsun; not, takip tarihiyle birlikte ona uygulamada ve e-postayla gidiyor."],
+    "de": ["Beim Anlegen einer Wiedervorlage kannst du jetzt eine Kollegin oder einen Kollegen mit einer kurzen Notiz informieren; sie kommt mit dem Datum in der App und per E-Mail an."]
+  }
+}
