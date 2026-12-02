@@ -325,7 +325,8 @@ test('the rep logs the call they just made from the lead page', { tag: '@smoke' 
   await expect(strip.getByTestId('sales-lead-interactions-card')).toBeVisible();
   await expect(strip.getByTestId('sales-lead-interaction-row')).toHaveCount(0);
   const form = page.getByTestId('sales-lead-log-interaction');
-  await form.getByRole('button', { name: /Log interaction|Add/i }).first().click();
+  // #4049: the form opens from the card header's "Add interaction" button, not from inside the form.
+  await page.getByTestId('sales-lead-add-interaction').click();
   await form.getByRole('combobox').selectOption('Call');
   await form.locator('textarea').fill(note);
   await form.locator('button[type="submit"]').click();
