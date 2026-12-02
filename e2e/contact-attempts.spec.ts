@@ -65,7 +65,7 @@ test('an unanswered call is an attempt: shown and counted on the lead, but no st
   expect((await refused.json()).code).toBe('outcome_not_allowed');
 
   await gotoSettled(page, `/sales/leads/${ids.rel}`);
-  await page.getByTestId('interaction-form-open').first().click();
+  await page.getByTestId('sales-lead-add-interaction').click();
   // The checkbox belongs to the attemptable types only.
   await expect(page.getByTestId('interaction-form-not-reached')).toHaveCount(0);
   await page.getByTestId('interaction-form-type').selectOption('Call');

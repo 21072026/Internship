@@ -82,7 +82,7 @@ test('logs typed at 10:00 and 15:00 list in that order, with their times; a bare
   const today = berlinToday();
   // The later one first, as a rep catching up would: the list orders by the time, not the typing.
   for (const [time, text] of [['15:00', `Afternoon note ${STAMP}`], ['10:00', `Morning call ${STAMP}`]]) {
-    await page.getByTestId('interaction-form-open').first().click();
+    await page.getByTestId('sales-lead-add-interaction').click();
     await page.getByTestId('interaction-form-date').fill(`${today}T${time}`);
     await page.getByPlaceholder(/notes/i).last().fill(text);
     await page.getByRole('button', { name: /log interaction/i }).last().click();

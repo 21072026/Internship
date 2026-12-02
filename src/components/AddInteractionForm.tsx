@@ -43,12 +43,15 @@ export function AddInteractionForm({
   onAdded,
   draft,
   addLabel,
+  hideOpener = false,
 }: {
   relationId: string;
   onAdded: () => void;
   draft?: InteractionFormDraft | null;
   /** The closed form's button text; defaults to "+ Log interaction". */
   addLabel?: string;
+  /** The page opens the form itself (a header button sending a `draft`, #4049): no link of its own while closed. */
+  hideOpener?: boolean;
 }) {
   const t = useT();
   const stageAdvanceToast = useStageAdvanceToast();
@@ -131,6 +134,7 @@ export function AddInteractionForm({
   };
 
   if (!open) {
+    if (hideOpener) return null;
     return (
       <button
         type="button"
