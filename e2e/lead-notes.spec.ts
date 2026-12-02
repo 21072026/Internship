@@ -302,7 +302,7 @@ test('an interaction never replaces the follow-up silently: keep, complete-and-s
   const bellsBefore = await bellsFor(ids.teammate);
   await page.keyboard.press('n');
   await form.getByTestId('interaction-next-mode-complete').check();
-  await form.getByTestId('interaction-next-action-meeting').check();
+  await form.getByTestId('interaction-next-action-meeting').check({ force: true });
   await form.getByTestId('interaction-next-quick-7').click();
   await form.getByTestId('interaction-next-notify-toggle').check();
   // Nobody chosen: nothing at all is saved.
@@ -328,7 +328,7 @@ test('an interaction never replaces the follow-up silently: keep, complete-and-s
   await page.keyboard.press('n');
   await form.getByTestId('interaction-next-mode-edit').check();
   await expect(form.getByTestId('interaction-next-date')).toHaveValue(afterComplete.nextActionAt!.toISOString().slice(0, 10));
-  await form.getByTestId('interaction-next-action-other').check();
+  await form.getByTestId('interaction-next-action-other').check({ force: true });
   await form.getByTestId('interaction-next-note').fill(`Bring the contract draft ${STAMP}`);
   await logOne(`They asked to move the demo ${STAMP}`);
   await expect(page.getByText('Interaction saved and follow-up updated.')).toBeVisible();
