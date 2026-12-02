@@ -2491,6 +2491,8 @@ const en = {
       handedOnOpen: 'Open the current record',
       // Follow-up history lines in the interaction list (#3819).
       note: {
+        cardTitle: 'Note',
+        cardHint: 'For the record\'s owner and the team: saved in the history, not counted as a contact.',
         add: 'Add a note',
         label: 'Note',
         placeholder: 'What should the owner know? For example: they called back and asked for the offer next week.',
@@ -2539,6 +2541,7 @@ const en = {
         system: 'System',
         empty: 'Nothing under this filter yet.',
       },
+      shortcutTitle: 'Shortcut: press N to log an interaction',
       shortcutBefore: 'Press',
       shortcutAfter: 'to log',
       statusActive: 'Active',
@@ -15644,6 +15647,8 @@ const tr: Dict = {
       handedOnBanner: 'Bu lead {date} tarihinde devredildi, sorumlusu artık {owner}. Bu sayfa önceki kayıt.',
       handedOnOpen: 'Güncel kaydı aç',
       note: {
+        cardTitle: 'Not',
+        cardHint: 'Kaydın sahibi ve ekip için: geçmişe yazılır, temas sayılmaz.',
         add: 'Not ekle',
         label: 'Not',
         placeholder: 'Lead sahibinin bilmesi gereken ne? Örneğin: geri aradı, teklifi gelecek hafta istiyor.',
@@ -15691,6 +15696,7 @@ const tr: Dict = {
         system: 'Sistem',
         empty: 'Bu filtrede henüz kayıt yok.',
       },
+      shortcutTitle: 'Kısayol: etkileşim kaydetmek için N tuşuna bas',
       shortcutBefore: 'Kaydetmek için',
       shortcutAfter: 'tuşuna bas',
       statusActive: 'Aktif',
@@ -28577,6 +28583,8 @@ const de: Dict = {
       handedOnBanner: 'Dieser Lead wurde am {date} übergeben, zuständig ist jetzt {owner}. Diese Seite ist der frühere Datensatz.',
       handedOnOpen: 'Aktuellen Datensatz öffnen',
       note: {
+        cardTitle: 'Notiz',
+        cardHint: 'Für den Verantwortlichen und das Team: steht im Verlauf, zählt nicht als Kontakt.',
         add: 'Notiz hinzufügen',
         label: 'Notiz',
         placeholder: 'Was sollte der Lead-Inhaber wissen? Zum Beispiel: hat zurückgerufen, möchte das Angebot nächste Woche.',
@@ -28624,6 +28632,7 @@ const de: Dict = {
         system: 'System',
         empty: 'Unter diesem Filter gibt es noch nichts.',
       },
+      shortcutTitle: 'Tastenkürzel: N drücken, um eine Interaktion zu erfassen',
       shortcutBefore: 'Zum Erfassen',
       shortcutAfter: 'drücken',
       statusActive: 'Aktiv',

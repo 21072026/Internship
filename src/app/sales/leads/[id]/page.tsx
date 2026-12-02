@@ -28,7 +28,7 @@ import { Card, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { SalesRecordPanels } from '@/components/sales/SalesRecordPanels';
 import { PlanMeetingButton } from '@/app/sales/calendar/PlanMeetingDialog';
-import { SalesInteractionsCard, type LeadSystemEvent } from '@/components/sales/SalesInteractionsCard';
+import { LeadNoteCard, SalesInteractionsCard, type LeadSystemEvent } from '@/components/sales/SalesInteractionsCard';
 import { LeadContactEditor } from '@/components/sales/LeadContactEditor';
 import { shownEmail } from '@/lib/leadEmail';
 import { LeadPageHandoff } from '@/components/sales/LeadPageHandoff';
@@ -413,8 +413,6 @@ export default async function SalesLeadPage({ params }: { params: Promise<{ id: 
           <SalesInteractionsCard
             relationId={relation.id}
             canLog={canLog}
-            canNote={noting.allowed}
-            noteRecipients={recipients}
             interactions={interactions.map((i) => ({ id: i.id, date: i.date.toISOString(), type: i.type, subject: i.subject, notes: i.notes, outcome: i.outcome }))}
             systemEvents={systemEvents}
             attemptCount={attemptCount}
@@ -428,6 +426,7 @@ export default async function SalesLeadPage({ params }: { params: Promise<{ id: 
             }))}
           />
         }
+        note={noting.allowed ? <LeadNoteCard relationId={relation.id} recipients={recipients} /> : undefined}
         contact={
           <Card padding="sm">
             {/* The person — editable by the record's rep (#3655); the account and the date below are not.

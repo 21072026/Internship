@@ -145,7 +145,11 @@ test('the previous owner adds a note on the lead page and reads it in the histor
   await page.context().setExtraHTTPHeaders(host);
   await signInAndSettle(page, emails.handedFrom, PW, '/sales');
   await gotoSettled(page, `/sales/leads/${ids.rel}`);
-  await page.getByTestId('sales-lead-note-open').click();
+  // The note is a card of its own in the right column (#4049), not a link under the interactions.
+  const noteCard = page.getByTestId('sales-lead-note-card');
+  await expect(noteCard).toBeVisible();
+  await expect(page.getByTestId('sales-lead-interactions-card').getByTestId('sales-lead-note-open')).toHaveCount(0);
+  await noteCard.getByTestId('sales-lead-note-open').click();
   const text = `New contact person since today ${STAMP}`;
   await page.getByTestId('sales-lead-note-input').fill(text);
   await expect(page.getByTestId('sales-lead-note-count')).toContainText(`${text.length}/280`);
@@ -160,6 +164,7 @@ test('the previous owner adds a note on the lead page and reads it in the histor
   await gotoSettled(page, `/sales/leads/${ids.rel}`);
   await expect(page.getByTestId('sales-lead-interactions-card')).toBeVisible();
   await expect(page.getByTestId('sales-lead-note-open')).toHaveCount(0);
+  await expect(page.getByTestId('sales-lead-note-card')).toHaveCount(0);
 });
 
 const sendNote = (ctx: APIRequestContext, relationId: string, text: string, notifyUserId: string | null) =>
