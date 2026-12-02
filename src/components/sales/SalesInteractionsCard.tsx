@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
 import { useToast } from '@/components/ui/Toast';
 import { LEAD_NOTE_MAX } from '@/lib/leadNoteRule';
-import { AddInteractionForm, type InteractionFormDraft } from '@/components/AddInteractionForm';
+import { AddInteractionForm, type CurrentFollowUp, type InteractionFormDraft } from '@/components/AddInteractionForm';
 import { InteractionTypeBadge } from '@/components/InteractionTypeBadge';
 import { Badge } from '@/components/ui/Badge';
 import { isAttempt } from '@/lib/interactionOutcome';
@@ -384,6 +384,7 @@ export function SalesInteractionsCard({
   systemEvents = [],
   attemptCount = 0,
   earlierPeriods = [],
+  nextFollowUp,
 }: {
   relationId: string;
   canLog: boolean;
@@ -392,6 +393,8 @@ export function SalesInteractionsCard({
   /** Every attempt on this record (#3902), counted by the page over all rows. */
   attemptCount?: number;
   earlierPeriods?: EarlierPeriodView[];
+  /** The interaction form's "next follow-up" (#4052): the record's owner only; `recipients` for its colleague note (#4051). */
+  nextFollowUp?: { recipients?: NoteRecipientView[]; current?: CurrentFollowUp | null };
 }) {
   const t = useT();
   const s = t.sales.lead;
@@ -500,7 +503,7 @@ export function SalesInteractionsCard({
       <p className="mt-1 text-xs text-gray-600 dark:text-gray-400">{s.interactionsHint}</p>
       {canLog && (
         <div data-testid="sales-lead-log-interaction">
-          <AddInteractionForm relationId={relationId} onAdded={() => router.refresh()} draft={draft} hideOpener />
+          <AddInteractionForm relationId={relationId} onAdded={() => router.refresh()} draft={draft} hideOpener nextFollowUp={nextFollowUp} />
         </div>
       )}
       {shownFilters.length > 2 && (

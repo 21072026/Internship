@@ -418,6 +418,21 @@ export default async function SalesLeadPage({ params }: { params: Promise<{ id: 
             interactions={interactions.map((i) => ({ id: i.id, date: i.date.toISOString(), type: i.type, subject: i.subject, notes: i.notes, outcome: i.outcome }))}
             systemEvents={systemEvents}
             attemptCount={attemptCount}
+            // The next follow-up from the interaction form (#4052): the owner's, like the follow-up card.
+            nextFollowUp={
+              ownersView && writable
+                ? {
+                    recipients: noting.allowed ? recipients : undefined,
+                    // The follow-up as it stands, so the form never replaces it silently.
+                    current: {
+                      at: iso(relation.nextActionAt),
+                      time: relation.nextActionTime ?? null,
+                      type: relation.nextActionType ?? null,
+                      note: handoffNoteText(relation.nextActionNote, locales.map((l) => getDictionary(l).leadHandoff.actions)) || null,
+                    },
+                  }
+                : undefined
+            }
             earlierPeriods={earlier.map((p, idx) => ({
               relationId: p.relationId,
               ownerName: p.ownerName,

@@ -268,3 +268,71 @@ test('the follow-up form lets a colleague know, with a note about that follow-up
   // Never a contact.
   expect(await prisma.interactionLog.count({ where: { relationId: ids.rel } })).toBe(0);
 });
+
+test('an interaction never replaces the follow-up silently: keep, complete-and-set, or change it (#4052)', async ({ page }) => {
+  test.slow();
+  // The previous test left a follow-up on the record.
+  const startAt = (await prisma.mentorshipRelation.findUniqueOrThrow({ where: { id: ids.rel }, select: { nextActionAt: true } })).nextActionAt;
+  expect(startAt).not.toBeNull();
+  const relRow = () => prisma.mentorshipRelation.findUniqueOrThrow({ where: { id: ids.rel }, select: { nextActionAt: true, nextActionNote: true } });
+  const events = (kind: string) => prisma.followUpEvent.count({ where: { relationId: ids.rel, kind } });
+  const logs = () => prisma.interactionLog.count({ where: { relationId: ids.rel } });
+  await page.context().setExtraHTTPHeaders(host);
+  await signInAndSettle(page, emails.owner, PW, '/sales');
+  await gotoSettled(page, `/sales/leads/${ids.rel}`);
+  const form = page.locator('form').filter({ has: page.getByTestId('interaction-form-date') });
+  const logOne = async (text: string) => {
+    await form.getByPlaceholder(/notes/i).fill(text);
+    await form.getByRole('button', { name: /log interaction/i }).click();
+  };
+
+  // 1. The current follow-up is shown and kept by default.
+  let before = await logs();
+  await page.keyboard.press('n');
+  await expect(form.getByTestId('interaction-next-current')).toBeVisible();
+  await expect(form.getByTestId('interaction-next-toggle')).toHaveCount(0);
+  await expect(form.getByTestId('interaction-next-mode-keep')).toBeChecked();
+  await logOne(`Quick update, nothing changes ${STAMP}`);
+  await expect.poll(logs).toBe(before + 1);
+  expect((await relRow()).nextActionAt?.getTime()).toBe(startAt!.getTime());
+
+  // 2. "This interaction completed it": closed as COMPLETED, then the next one is set — with a colleague told.
+  before = await logs();
+  const completedBefore = await events('COMPLETED');
+  const bellsBefore = await bellsFor(ids.teammate);
+  await page.keyboard.press('n');
+  await form.getByTestId('interaction-next-mode-complete').check();
+  await form.getByTestId('interaction-next-action-meeting').check({ force: true });
+  await form.getByTestId('interaction-next-quick-7').click();
+  await form.getByTestId('interaction-next-notify-toggle').check();
+  // Nobody chosen: nothing at all is saved.
+  await logOne(`Reached them, they want a demo ${STAMP}`);
+  await expect(form.getByRole('alert')).toContainText('Choose who to let know');
+  expect(await logs()).toBe(before);
+  await form.getByTestId('interaction-next-notify-who').selectOption(ids.teammate);
+  const text = `Demo is booked, please join ${STAMP}`;
+  await form.getByTestId('interaction-next-notify-note').fill(text);
+  await form.getByRole('button', { name: /log interaction/i }).click();
+  await expect(page.getByText(`Interaction and next follow-up saved; LN teammate ${STAMP} was told.`)).toBeVisible();
+  await expect.poll(logs).toBe(before + 1);
+  await expect.poll(() => events('COMPLETED')).toBe(completedBefore + 1);
+  const afterComplete = await relRow();
+  expect(afterComplete.nextActionAt!.getTime()).toBeGreaterThan(Date.now() + 5 * 86_400_000);
+  const row = await prisma.followUpEvent.findFirstOrThrow({ where: { relationId: ids.rel, kind: 'NOTE', toNote: text } });
+  expect(row.toUserId).toBe(ids.teammate);
+  await expect.poll(() => bellsFor(ids.teammate)).toBe(bellsBefore + 1);
+
+  // 3. "Change the current follow-up": prefilled, corrected in place, not counted as completed.
+  await gotoSettled(page, `/sales/leads/${ids.rel}`);
+  before = await logs();
+  await page.keyboard.press('n');
+  await form.getByTestId('interaction-next-mode-edit').check();
+  await expect(form.getByTestId('interaction-next-date')).toHaveValue(afterComplete.nextActionAt!.toISOString().slice(0, 10));
+  await form.getByTestId('interaction-next-action-other').check({ force: true });
+  await form.getByTestId('interaction-next-note').fill(`Bring the contract draft ${STAMP}`);
+  await logOne(`They asked to move the demo ${STAMP}`);
+  await expect(page.getByText('Interaction saved and follow-up updated.')).toBeVisible();
+  await expect.poll(async () => (await relRow()).nextActionNote).toContain(`Bring the contract draft ${STAMP}`);
+  expect(await events('COMPLETED')).toBe(completedBefore + 1);
+  expect(await logs()).toBe(before + 1);
+});
