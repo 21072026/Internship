@@ -1,7 +1,7 @@
 'use client';
 
 import { AffiliateSourceBadge } from '@/components/AffiliateSourceBadge';
-import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { useState, useEffect, useCallback, useRef, useMemo, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { GraduationCap, LayoutGrid, Search } from 'lucide-react';
@@ -116,11 +116,14 @@ export function MentorBoard({
   handoff = false,
   surface,
   viewer,
+  headerActions,
 }: {
   detailBase?: string;
   handoff?: boolean;
   surface?: 'sales';
   viewer?: SalesBoardViewer;
+  /** Page-level actions shown beside "What do the icons mean?" (#4048), e.g. "New lead". */
+  headerActions?: ReactNode;
 }) {
   const t = useT();
   const label = useStageLabel();
@@ -295,7 +298,14 @@ export function MentorBoard({
     const first = stages.find((s) => relations.some((r) => r.pipelineStatus === s.key));
     if (!first) return;
     scrolledToFirst.current = true;
-    columnRefs.current[first.key]?.scrollIntoView({ block: 'nearest', inline: 'start' });
+    // Horizontally only (#4048): scrollIntoView also scrolled the PAGE down to the
+    // columns, so the board opened below its header and the funnel.
+    const col = columnRefs.current[first.key];
+    let scroller = col?.parentElement ?? null;
+    while (scroller && !(scroller.scrollWidth > scroller.clientWidth && /(auto|scroll)/.test(getComputedStyle(scroller).overflowX))) {
+      scroller = scroller.parentElement;
+    }
+    if (col && scroller) scroller.scrollLeft += col.getBoundingClientRect().left - scroller.getBoundingClientRect().left;
   }, [loading, narrow, stages, relations]);
 
   // Pin the phone filter to a real stage once data is in: deriving it on every
@@ -510,8 +520,14 @@ export function MentorBoard({
           {t.mentor.boardSubtitle}
         </p>
         </div>
-        {/* What the card badges mean (#3977). */}
-        {relations.length > 0 && <BoardLegendButton open={legend.open} onToggle={legend.toggle} />}
+        {/* What the card badges mean (#3977), and the page's own actions beside it
+            (#4048) — one row, instead of a row of its own above the board. */}
+        {(relations.length > 0 || headerActions) && (
+          <div className="flex flex-wrap items-center gap-2" data-testid="board-header-actions">
+            {relations.length > 0 && <BoardLegendButton open={legend.open} onToggle={legend.toggle} />}
+            {headerActions}
+          </div>
+        )}
       </div>
       <BoardLegend open={legend.open && relations.length > 0} onClose={legend.toggle} trial={surface === 'sales'} />
 

@@ -87,6 +87,10 @@ export function AccountSettings() {
   const announce = useAnnounce();
   const [savingEmail, setSavingEmail] = useState(false);
   const [savingPw, setSavingPw] = useState(false);
+  // The account's own name (#4048): the sales shell has no profile page, so it
+  // lives here for everyone. `PUT /api/profile` takes `fullName` on its own.
+  const [nameDraft, setNameDraft] = useState('');
+  const [savingName, setSavingName] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [me, setMe] = useState<{ id: string; fullName: string; avatarUrl: string | null; createdAt: string | null } | null>(null);
@@ -270,6 +274,7 @@ export function AccountSettings() {
         setActiveMenteeCount(typeof user.activeMenteeCount === 'number' ? user.activeMenteeCount : 0);
         setAvailability(user.availability ?? null);
         setMe({ id: user.id, fullName: user.fullName, avatarUrl: user.avatarUrl ?? null, createdAt: user.createdAt ?? null });
+        setNameDraft(user.fullName ?? '');
         setProfileLoaded(true);
       })
       .catch(() => setPrefsLoadFailed(true));
@@ -753,6 +758,33 @@ export function AccountSettings() {
   // something this form may hint at. So the copy stays exactly as it was; what
   // changed is the server-side question behind it, and the fact that this
   // change only ever moves THIS account's address, never the twin's.
+  const submitName = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const fullName = nameDraft.trim().replace(/\s+/g, ' ');
+    if (!fullName) {
+      flash(t.account.nameRequired, true);
+      return;
+    }
+    setSavingName(true);
+    try {
+      const res = await fetch('/api/profile', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fullName }),
+      });
+      if (!res.ok) throw new Error(t.account.nameFailed);
+      setNameDraft(fullName);
+      setMe((m) => (m ? { ...m, fullName } : m));
+      await update();
+      router.refresh();
+      flash(t.account.updated);
+    } catch (e2) {
+      flash(e2 instanceof Error ? e2.message : 'Failed', true);
+    } finally {
+      setSavingName(false);
+    }
+  };
+
   const submitEmail = async (e: React.FormEvent) => {
     e.preventDefault();
     setSavingEmail(true);
@@ -932,6 +964,28 @@ export function AccountSettings() {
 
       {msg && <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm">✓ {msg}</div>}
       {err && <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{err}</div>}
+
+      {me && (
+        <Card className="mb-6 max-w-4xl" data-testid="account-name-card">
+          <CardHeader><CardTitle>{t.account.nameSection}</CardTitle></CardHeader>
+          <form onSubmit={submitName} className="flex flex-wrap items-end gap-3">
+            <div className="min-w-0 flex-1 basis-64">
+              <Input
+                id="account-full-name"
+                label={t.account.nameLabel}
+                value={nameDraft}
+                onChange={(e) => setNameDraft(e.target.value)}
+                maxLength={191}
+                autoComplete="name"
+                data-testid="account-full-name"
+              />
+            </div>
+            <Button type="submit" loading={savingName} disabled={savingName || nameDraft.trim().replace(/\s+/g, ' ') === me.fullName} data-testid="account-full-name-save">
+              {t.account.nameSave}
+            </Button>
+          </form>
+        </Card>
+      )}
 
       {me && (
         <Card className="mb-6 max-w-4xl">
