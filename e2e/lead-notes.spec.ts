@@ -210,6 +210,36 @@ test('the author may send a note to one colleague who can open the lead (#3996)'
   expect(await prisma.interactionLog.count({ where: { relationId: ids.rel } })).toBe(0);
 });
 
+test('the colleague a note was sent to reads it: once on top, then in the history (#4065)', async ({ page, playwright, baseURL }) => {
+  // The teammate only reads this record (team read on) — neither owner nor previous owner.
+  const owner = await as(playwright, baseURL, 'owner');
+  const text = `Only for the teammate ${STAMP}`;
+  expect((await sendNote(owner, ids.rel, text, ids.teammate)).status()).toBe(201);
+  const other = `Owner working note ${STAMP}`;
+  expect((await note(owner, ids.rel, other)).status()).toBe(201);
+
+  await page.context().setExtraHTTPHeaders(host);
+  await signInAndSettle(page, emails.teammate, PW, '/sales');
+  await gotoSettled(page, `/sales/leads/${ids.rel}`);
+  await expect(page.getByTestId('sales-lead-readonly')).toBeVisible();
+  // First visit: the box on top carries the note and who sent it.
+  const box = page.getByTestId('sales-lead-notes-for-you');
+  await expect(box).toBeVisible();
+  await expect(box.getByTestId('sales-lead-note-for-you').filter({ hasText: text })).toContainText(`LN owner ${STAMP}`);
+  // The history shows the notes sent to this reader, never the owner's own.
+  await expect(page.getByTestId('sales-lead-note-row').filter({ hasText: text })).toBeVisible();
+  await expect(page.getByTestId('sales-lead-note-row').filter({ hasText: other })).toHaveCount(0);
+  // Still a reader: no note card of their own.
+  await expect(page.getByTestId('sales-lead-note-card')).toHaveCount(0);
+  const row = await prisma.followUpEvent.findFirstOrThrow({ where: { relationId: ids.rel, toNote: text } });
+  expect(row.toSeenAt).not.toBeNull();
+
+  // Second visit: no box, the note stays in the history.
+  await gotoSettled(page, `/sales/leads/${ids.rel}`);
+  await expect(page.getByTestId('sales-lead-note-row').filter({ hasText: text })).toBeVisible();
+  await expect(page.getByTestId('sales-lead-notes-for-you')).toHaveCount(0);
+});
+
 test('the owner picks a colleague on the lead page and the history says who it went to (#3996)', async ({ page }) => {
   await page.context().setExtraHTTPHeaders(host);
   await signInAndSettle(page, emails.owner, PW, '/sales');

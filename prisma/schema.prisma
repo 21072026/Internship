@@ -5883,6 +5883,10 @@ model FollowUpEvent {
   // erased account simply no longer resolves and reads as "someone".
   fromUserId String?
   toUserId   String?
+  // NOTE (#4065): when the colleague in `toUserId` first opened the lead after
+  // it was sent — the page shows the note once on top until then. Null for
+  // every other kind and for a note nobody was named on.
+  toSeenAt   DateTime?
   // Who did it; null once that account is erased.
   actorId    String?
   // Idempotency: a retried or double-clicked write produces the same key
