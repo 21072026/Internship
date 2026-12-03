@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "Affiliate: Turkish copy of the partner portal, the public partner page and the admin screens rewritten in plain, complete sentences with one form of address (\"siz\") and one glossary (payout → \"partner ödemesi\", funnel → \"dönüşüm hunisi\") (#4010).",
+  "notes": {
+    "en": [
+      "The Turkish texts of the partner program are clearer and consistently formal."
+    ],
+    "tr": [
+      "Partner programının Türkçe metinleri daha sade ve her yerde aynı hitapla (siz) yazıldı."
+    ],
+    "de": [
+      "Die türkischen Texte des Partnerprogramms sind klarer und durchgehend in der Sie-Form."
+    ]
+  }
+}
