@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "Sales: a lead note sent to a colleague now shows on that colleague's lead page even when they only read the record — once on top in its own box (stamped seen on the first visit, not under impersonation), then in the history (#4065).",
+  "notes": {
+    "en": ["A note a colleague sends you on a lead now appears on that lead: highlighted on top the first time you open it, and in its history afterwards."],
+    "tr": ["Bir ekip arkadaşının sana gönderdiği lead notu artık o lead'de görünüyor: ilk açışta üstte vurgulu, sonra lead'in geçmişinde."],
+    "de": ["Eine Notiz, die Ihnen ein Kollege zu einem Lead schickt, erscheint jetzt bei diesem Lead: beim ersten Öffnen hervorgehoben oben, danach im Verlauf."]
+  }
+}

@@ -33,7 +33,9 @@ import { LeadContactEditor } from '@/components/sales/LeadContactEditor';
 import { shownEmail } from '@/lib/leadEmail';
 import { LeadPageHandoff } from '@/components/sales/LeadPageHandoff';
 import { earlierPeriods, currentSuccessor } from '@/lib/leadJourney';
-import { followUpEventsFor, type FollowUpEventView } from '@/lib/followUpEvents';
+import { followUpEventsFor, notesForYou, type FollowUpEventView } from '@/lib/followUpEvents';
+import { RelativeTime } from '@/components/ui/RelativeTime';
+import { fillTemplate } from '@/components/ui/fillTemplate';
 import { mayNoteLead, noteRecipients } from '@/lib/leadNotes';
 import { imagesByEvent } from '@/lib/followUpImageRule';
 import { markAssignmentSeen } from '@/lib/assignedToYou';
@@ -130,7 +132,7 @@ export default async function SalesLeadPage({ params }: { params: Promise<{ id: 
   // Whom the note may be sent to (#3996) — the same list the write checks.
   const recipients = noting.allowed && relation.orgId ? await noteRecipients(relation.orgId, relation, session.user.id) : [];
 
-  const [company, lastContact, interactions, earlier, successor, followUpEvents, stageMoves, meetings, viewer, attemptCount] = await Promise.all([
+  const [company, lastContact, interactions, earlier, successor, followUpEvents, unseenNotes, stageMoves, meetings, viewer, attemptCount] = await Promise.all([
     relation.companyId
       ? prisma.company.findFirst({
           where: withinTenant({ id: relation.companyId }, tenant),
@@ -150,7 +152,16 @@ export default async function SalesLeadPage({ params }: { params: Promise<{ id: 
     relation.status === 'ACTIVE' ? null : currentSuccessor(relation),
     // The follow-up's history (#3819) carries the owner's notes: only for the
     // viewers who may read the follow-up itself.
-    ownersView ? followUpEventsFor(relation.id) : noting.allowed ? followUpEventsFor(relation.id, { notesOnly: true }) : [],
+    // Anyone else reads only the notes sent to them or written by them (#4065).
+    ownersView
+      ? followUpEventsFor(relation.id)
+      : noting.allowed
+        ? followUpEventsFor(relation.id, { notesOnly: true })
+        : followUpEventsFor(relation.id, { involving: session.user.id }),
+    // A note sent to this viewer that they have not opened the lead since
+    // (#4065): shown once on top. Stamped seen by the viewer themself only —
+    // an admin looking over their shoulder has not read it for them.
+    notesForYou(relation.id, session.user.id, !session.user.impersonatorId),
     // The stage history (#3820), read from the audit rows every stage move
     // already writes — no second record. Stages are on the page for every
     // reader; the reason note is not shown here.
@@ -342,6 +353,29 @@ export default async function SalesLeadPage({ params }: { params: Promise<{ id: 
             {s.messageOwner}
           </Link>
         </p>
+      )}
+      {unseenNotes.length > 0 && (
+        <section
+          className="mb-6 rounded-lg border border-violet-300 bg-violet-50 px-4 py-3 text-sm text-violet-900 dark:border-violet-700 dark:text-violet-100"
+          role="status"
+          data-testid="sales-lead-notes-for-you"
+        >
+          <h2 className="font-semibold">{s.notesForYou.title}</h2>
+          <ul className="mt-2 space-y-2">
+            {unseenNotes.map((n) => (
+              <li key={n.id} data-testid="sales-lead-note-for-you">
+                <p className="whitespace-pre-wrap break-words">{n.text}</p>
+                <p className="mt-0.5 text-xs text-violet-700 dark:text-violet-300">
+                  {fillTemplate(s.notesForYou.from, {
+                    by: n.authorName ?? s.followUpEvent.someone,
+                    when: <RelativeTime date={n.createdAt} />,
+                  })}
+                </p>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-xs text-violet-700 dark:text-violet-300">{s.notesForYou.hint}</p>
+        </section>
       )}
       <div className="mb-8 flex flex-wrap items-start justify-between gap-3">
         <div>

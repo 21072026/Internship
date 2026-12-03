@@ -2471,6 +2471,11 @@ const en = {
     },
     lead: {
       readOnlyBanner: 'This record belongs to {owner}. You are only viewing it.',
+      notesForYou: {
+        title: 'A note was sent to you on this lead',
+        from: '{by}, {when}',
+        hint: 'You will see this box once. The note stays in this lead\'s history, marked with your name.',
+      },
       owner: 'Owner',
       messageOwner: 'Message the owner',
       lastContact: 'Last contact',
@@ -15651,6 +15656,11 @@ const tr: Dict = {
     },
     lead: {
       readOnlyBanner: 'Bu kayıt {owner} adına. Yalnızca görüntülüyorsun.',
+      notesForYou: {
+        title: 'Bu lead\'de sana bir not gönderildi',
+        from: '{by}, {when}',
+        hint: 'Bu kutuyu bir kez görürsün. Not, bu lead\'in geçmişinde adınla birlikte duruyor.',
+      },
       owner: 'Sahibi',
       messageOwner: 'Sahibine yaz',
       lastContact: 'Son temas',
@@ -28610,6 +28620,11 @@ const de: Dict = {
     },
     lead: {
       readOnlyBanner: 'Dieser Datensatz gehört {owner}. Sie sehen ihn nur an.',
+      notesForYou: {
+        title: 'Zu diesem Lead wurde Ihnen eine Notiz geschickt',
+        from: '{by}, {when}',
+        hint: 'Dieses Feld sehen Sie nur einmal. Die Notiz bleibt im Verlauf dieses Leads, mit Ihrem Namen.',
+      },
       owner: 'Zuständig',
       messageOwner: 'Der zuständigen Person schreiben',
       lastContact: 'Letzter Kontakt',
