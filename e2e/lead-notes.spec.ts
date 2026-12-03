@@ -294,6 +294,10 @@ test('an interaction never replaces the follow-up silently: keep, complete-and-s
   await expect(form.getByTestId('interaction-next-mode-keep')).toBeChecked();
   await logOne(`Quick update, nothing changes ${STAMP}`);
   await expect.poll(logs).toBe(before + 1);
+  // The row is in the DB before the response reaches the page, and the response
+  // closes the form: an "n" pressed in between opens a draft that close() then
+  // shuts again. Wait for the save to land in the page first.
+  await expect(form).toHaveCount(0);
   expect((await relRow()).nextActionAt?.getTime()).toBe(startAt!.getTime());
 
   // 2. "This interaction completed it": closed as COMPLETED, then the next one is set — with a colleague told.
