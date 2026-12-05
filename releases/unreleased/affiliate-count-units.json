@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "Affiliate overview and commission tabs: a count always names what it counts (\"107 commissions\", \"5 payouts\") and is no longer joined to an amount by a bare \"·\" — which read as one number next to German thousands dots. Chips and the payout card read \"{count}, {amount} in total\"; the commission card and tabs put the amount first with the count beside it (#4009).",
-  "notes": {
-    "en": ["The affiliate overview now writes \"107 commissions, €1,900.40 in total\" instead of \"107 · €1,900.40\"."],
-    "tr": ["Affiliate genel bakışı artık \"107 · 1.900,40 €\" yerine \"107 komisyon, toplam 1.900,40 €\" yazıyor."],
-    "de": ["Die Affiliate-Übersicht schreibt jetzt „107 Provisionen, insgesamt 1.900,40 €“ statt „107 · 1.900,40 €“."]
-  }
-}

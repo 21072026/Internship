@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "Feedback: the admin report page shows the answer given to the reporter (\"Answer given to the reporter\", updated as soon as one is sent) and the report list marks answered reports (#4037).",
-  "notes": {
-    "en": ["The admin feedback screens now show the answer given to the person who sent the report."],
-    "tr": ["Admin geri bildirim ekranlarında artık kişiye verilen cevap görünüyor."],
-    "de": ["Die Admin-Feedback-Ansichten zeigen jetzt die Antwort an die meldende Person."]
-  }
-}

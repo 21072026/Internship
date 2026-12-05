@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "Affiliate: German copy of the partner portal, the public partner page and the admin screens reviewed — \"Sie\" everywhere (the last \"du\" lines are gone), one glossary (Auszahlung, Provisionsplan, Empfehlungslink, \"ausgesetzt\" for a suspended partner, Administrator instead of Admin), and terse word-for-word sentences rewritten (#4059).",
-  "notes": {
-    "en": ["The German texts of the partner program are clearer and consistently formal."],
-    "tr": ["Partner programının Almanca metinleri daha sade ve her yerde aynı hitapla (Sie) yazıldı."],
-    "de": ["Die deutschen Texte des Partnerprogramms sind klarer und durchgehend in der Sie-Form."]
-  }
-}

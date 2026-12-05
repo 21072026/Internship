@@ -1,9 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "Affiliate commissions: \"Pay out\" on the Approved view records the payout of the selected commissions of one partner (date, transfer reference, payout account or a no-details warning) through the same `POST /api/admin/affiliate/payouts` as the Partner payouts tab; a selection of several partners leaves it disabled with the reason (#4017).",
-  "notes": {
-    "en": ["Approved commissions can now be paid out straight from the commission list: select one partner's commissions and choose \"Pay out\"."],
-    "tr": ["Onaylı komisyonlar artık doğrudan komisyon listesinden ödenebiliyor: bir partnerin komisyonlarını seç ve \"Ödeme yap\"a bas."],
-    "de": ["Freigegebene Provisionen lassen sich jetzt direkt aus der Provisionsliste auszahlen: die Provisionen eines Partners wählen und „Auszahlen“ klicken."]
-  }
-}
