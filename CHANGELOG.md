@@ -24,6 +24,360 @@ each fragment — so only the *recording* was late, not the numbering. The app
 had been serving these versions correctly all along, deriving them from
 base+fragments at build time.
 
+## [0.730.3-beta] - 2026-12-03
+
+_Shipped 2026-12-03 12:13 UTC · commit [2ef6a07](https://github.com/21072026/Internship/commit/2ef6a076a747172505da70e67b91cc178bb6bdff)_
+
+Sales: a lead note sent to a colleague now shows on that colleague's lead page even when they only read the record — once on top in its own box (stamped seen on the first visit, not under impersonation), then in the history (#4065).
+
+## [0.730.2-beta] - 2026-12-03
+
+_Shipped 2026-12-03 10:23 UTC · commit [255a891](https://github.com/21072026/Internship/commit/255a891fe36bde666930e180b9c3e3df231da1cd)_
+
+Affiliate: German copy of the partner portal, the public partner page and the admin screens reviewed — "Sie" everywhere (the last "du" lines are gone), one glossary (Auszahlung, Provisionsplan, Empfehlungslink, "ausgesetzt" for a suspended partner, Administrator instead of Admin), and terse word-for-word sentences rewritten (#4059).
+
+## [0.730.1-beta] - 2026-12-03
+
+_Shipped 2026-12-03 08:01 UTC · commit [8eb7173](https://github.com/21072026/Internship/commit/8eb7173a354f7651f9de8827fa48f10ca2f20f8a)_
+
+Affiliate: Turkish copy of the partner portal, the public partner page and the admin screens rewritten in plain, complete sentences with one form of address ("siz") and one glossary (payout → "partner ödemesi", funnel → "dönüşüm hunisi") (#4010).
+
+## [0.730.0-beta] - 2026-12-02
+
+_Shipped 2026-12-02 13:18 UTC · commit [8d728a4](https://github.com/21072026/Internship/commit/8d728a4362e69bb8b7d77d4b564de1a43e45ae43)_
+
+Sales: the lead page's interaction form handles the follow-up explicitly — with none (or opened by "Complete follow-up") it can set the next one; with one in place it shows it and asks: keep it (default), "this interaction completed it" (closed as COMPLETED, then a new one), or change it in place — never a silent replace; each with the follow-up form's "let a colleague know" note (shared FollowUpNotify) (#4052).
+
+## [0.729.0-beta] - 2026-12-02
+
+_Shipped 2026-12-02 12:36 UTC · commit [ebb35a7](https://github.com/21072026/Internship/commit/ebb35a7469b09014591813c0e57d67dd5275a47b)_
+
+Sales: the lead page's follow-up form can let a colleague know — pick one of the colleagues who may get a note on the record and write a note; saving the follow-up sends it in the app and by e-mail, naming the follow-up's date (and time), and it appears in the history (#4051).
+
+## [0.728.5-beta] - 2026-12-02
+
+_Shipped 2026-12-02 12:18 UTC · commit [9ee54c9](https://github.com/21072026/Internship/commit/9ee54c9b6ac107c032a9488f17696bfb90d1eebf)_
+
+Sales lead page: the note is a card of its own in the right column, above the estimated value; "Log interaction" is a button at the top right of the interactions card, with the "N" shortcut in its tooltip and an info icon (#4049).
+
+## [0.728.4-beta] - 2026-12-02
+
+_Shipped 2026-12-02 12:15 UTC · commit [121c196](https://github.com/21072026/Internship/commit/121c19610e160a4a974ebb7bb8f9f7c25b0b8a9e)_
+
+Sales: the board opens at the top of the page (the first-stage scroll is horizontal only); "New lead" sits beside "What do the icons mean?"; team-strip chips pad the photo evenly; "Assigned to you" stands out in amber with a count; the account settings edit the person's own name (#4048).
+
+## [0.728.3-beta] - 2026-11-30
+
+_Shipped 2026-11-30 22:18 UTC · commit [383cb10](https://github.com/21072026/Internship/commit/383cb10473ecc1a166d122b4c0c87e476b33bf7a)_
+
+Feedback: the admin report page shows the answer given to the reporter ("Answer given to the reporter", updated as soon as one is sent) and the report list marks answered reports (#4037).
+
+## [0.728.2-beta] - 2026-11-30
+
+_Shipped 2026-11-30 21:58 UTC · commit [07a2a18](https://github.com/21072026/Internship/commit/07a2a1816ad88c805766e7dc0eba11fd43024220)_
+
+Sales: an interaction on the lead page opens from its first line and its open text is selectable (a chevron folds it); the panel wordmark links to the panel's home in every shell (#4034, #4035).
+
+## [0.728.1-beta] - 2026-11-30
+
+_Shipped 2026-11-30 20:55 UTC · commit [36edb15](https://github.com/21072026/Internship/commit/36edb1565ea810637f682f3cf574ee88a3154d83)_
+
+Affiliate: the partners table's "…" row menu and the header filters render above the table, so the next row no longer covers their items (#4031).
+
+## [0.728.0-beta] - 2026-11-30
+
+_Shipped 2026-11-30 19:24 UTC · commit [860ccdc](https://github.com/21072026/Internship/commit/860ccdc9df9cfcc9a74496b4886df8cc055155b2)_
+
+Affiliate: a customer with no payment can be deleted from the admin's customer list; one with payments can only be archived (off the list, payments and commissions kept) and restored from the archived view (#4013).
+
+## [0.727.0-beta] - 2026-11-30
+
+_Shipped 2026-11-30 18:46 UTC · commit [ec33a9d](https://github.com/21072026/Internship/commit/ec33a9d9af56a5e984b4dfd908937c269d422241)_
+
+Affiliate: an address that already has an account in the organisation can be invited as a partner; the invitee signs in and accepts, the partner record is linked to that account (no new account, no role change) and the partner portal admits by the linked record (#4015).
+
+## [0.726.0-beta] - 2026-11-30
+
+_Shipped 2026-11-30 15:59 UTC · commit [27a6b1e](https://github.com/21072026/Internship/commit/27a6b1e78f1b7893951ad90ee1e832c27f95aeae)_
+
+Affiliate partners page is a table (#4020, #4016): sort from every column header (name, e-mail, status, customers, pending, approved, paid, added), filter status / account (`account=linked|invited|none`) / payout account (`payout=set|none`) from theirs — server-side, in the URL — and row actions at the pinned right end (invite visible; suspend, reactivate, show IBAN, terminate behind "…", termination date in a dialog). "Invite a partner" is the toolbar's primary button and opens the invitation dialog with the code form under Advanced. "Clear filters" also clears the new filters.
+
+## [0.725.0-beta] - 2026-11-30
+
+_Shipped 2026-11-30 14:20 UTC · commit [af9124b](https://github.com/21072026/Internship/commit/af9124b89ed29e88184025a0bfe3c53fcb3e35fd)_
+
+Affiliate commissions: "Pay out" on the Approved view records the payout of the selected commissions of one partner (date, transfer reference, payout account or a no-details warning) through the same `POST /api/admin/affiliate/payouts` as the Partner payouts tab; a selection of several partners leaves it disabled with the reason (#4017).
+
+## [0.724.1-beta] - 2026-11-30
+
+_Shipped 2026-11-30 14:08 UTC · commit [a5832bb](https://github.com/21072026/Internship/commit/a5832bb9cab1adc9b051510394ab5e96b2398663)_
+
+Affiliate overview and commission tabs: a count always names what it counts ("107 commissions", "5 payouts") and is no longer joined to an amount by a bare "·" — which read as one number next to German thousands dots. Chips and the payout card read "{count}, {amount} in total"; the commission card and tabs put the amount first with the count beside it (#4009).
+
+## [0.724.0-beta] - 2026-11-30
+
+_Shipped 2026-11-30 13:59 UTC · commit [025cdfb](https://github.com/21072026/Internship/commit/025cdfb44da0971d867b5ac2460ff9b29c632d98)_
+
+Sales: reps who may read the team's book (`salesTeamBookForReps` on) now see each colleague's overdue follow-ups and the split of open follow-ups by channel — on the hand-off strip's load badge and on `/sales/team` — like admins and the dispatcher (`canSeeRepOverdue` takes `teamRead`). With the team read off a rep still gets the open count only (#4023).
+
+## [0.723.5-beta] - 2026-11-30
+
+_Shipped 2026-11-30 13:23 UTC · commit [9d855e4](https://github.com/21072026/Internship/commit/9d855e4aab36363f28222b7987ea891823fd34ab)_
+
+Affiliate payments: "Record payment" first opens a summary (partner, customer, amount or count with its list price, date, reference) to confirm, and the result (amount, commissions, reference) stays on screen with the new row marked until closed, instead of a short toast (#4011).
+
+## [0.723.4-beta] - 2026-11-30
+
+_Shipped 2026-11-30 10:05 UTC · commit [bcead88](https://github.com/21072026/Internship/commit/bcead884f4488ab18758b473ecff9e58bf736dbf)_
+
+Affiliate invoice import: the "paid" value is picked from the payment-status column's own values, a Transactions column holding amounts is flagged before the preview, and a closed Import says why (`distinctColumnValues`, `transactionsLookLikeAmounts`, `importBlockedReason` in `affiliateInvoiceImportRule.ts`). Fixed: the preview that runs on choosing a file was not recognised, so Import stayed closed until a second preview (#4014).
+
+## [0.723.3-beta] - 2026-11-28
+
+_Shipped 2026-11-28 22:58 UTC · commit [8ad0d72](https://github.com/21072026/Internship/commit/8ad0d72d9eea690b6da1608745e2445a25128e2c)_
+
+Sales board ("Mine"): lists open records only (`/api/mentorship?surface=sales&status=ACTIVE`), like the team view. A hand-off with history closes the old record (ENDED_REASSIGNED); that closed record no longer stays on the old owner's board with its overdue follow-up and a "Hand over" button that answered 409, and a lead handed back shows once (#4005).
+
+## [0.723.2-beta] - 2026-11-28
+
+_Shipped 2026-11-28 22:27 UTC · commit [2dc845f](https://github.com/21072026/Internship/commit/2dc845f77c2ea2c99ee53c1619195c22f8615990)_
+
+Messages: on the sales surface the "New chat" hint says the list is the viewer's colleagues instead of "people you share a project with" (`loadInbox().salesTeam`) (#4003).
+
+## [0.723.1-beta] - 2026-11-28
+
+_Shipped 2026-11-28 22:07 UTC · commit [b839cff](https://github.com/21072026/Internship/commit/b839cff7ada4db4dbab1f1e9446d001ca63a825f)_
+
+Feedback form: "May we contact you?" starts with the person's own last answer (kept per account in this browser, `localStorage`), never a pre-ticked default; the first form still starts empty (#4001).
+
+## [0.723.0-beta] - 2026-11-28
+
+_Shipped 2026-11-28 21:46 UTC · commit [f66b7c5](https://github.com/21072026/Internship/commit/f66b7c5363bd96332c16ee2c16ed2de4d4dae7e3)_
+
+Lead notes: the author may send a note to one colleague who can open the lead (`notifyUserId` on `POST /api/sales/leads/[id]/notes`, `noteRecipients()` — the form's list and the write's check; anyone else is `400 invalid_recipient`). The colleague gets the in-app bell and the `lead-note` mail; the history line shows who it went to (`FollowUpEvent.toUserId` on a NOTE line) (#3996).
+
+## [0.722.2-beta] - 2026-11-28
+
+_Shipped 2026-11-28 21:30 UTC · commit [f57307f](https://github.com/21072026/Internship/commit/f57307fb9c317df34e1e5c8ef1342279dba2aa49)_
+
+Lead page history: a follow-up / hand-off / stage line is a button that wraps the whole text on a click or a key (`aria-expanded`), instead of a one-line clip with a hover title only (#3995).
+
+## [0.722.1-beta] - 2026-11-28
+
+_Shipped 2026-11-28 04:54 UTC · commit [b57d38d](https://github.com/21072026/Internship/commit/b57d38d6bdd460eb867fc629a6830036c77317ed)_
+
+`/account/feedback`: the team's reply to a report reads as its own callout — tinted box, strong left edge, icon and bold label — instead of a grey quote under the report.
+
+## [0.722.0-beta] - 2026-11-28
+
+_Shipped 2026-11-28 04:36 UTC · commit [e33bf1f](https://github.com/21072026/Internship/commit/e33bf1f039f7a41ed6e1afa2591d0ee3f1746414)_
+
+Sales board: "Handed on by me" on the Team view (`?handedOff=1`, also on `GET /api/sales/team-book`) shows the leads whose last hand-off was from or by the viewer and that are not back with them (`handedOnBy`); `FollowUpEvent.fromUserId` is indexed for it (#3980).
+
+## [0.721.1-beta] - 2026-11-28
+
+_Shipped 2026-11-28 04:16 UTC · commit [d32f31b](https://github.com/21072026/Internship/commit/d32f31be0b552e2a25ce8ee77395c7b039321685)_
+
+Sales boards: a person an admin closed to lead hand-offs is no longer shown on the hand-off strip at all (it showed them dimmed where names double as the owner filter); their leads stay reachable through the owner filter (#3979).
+
+## [0.721.0-beta] - 2026-11-28
+
+_Shipped 2026-11-28 04:05 UTC · commit [874c6e9](https://github.com/21072026/Internship/commit/874c6e9467be7e18c1c8827f82193c7c9bfeecdf)_
+
+Sales: an org admin can close lead hand-offs to a person on `/admin/users` (`POST /api/admin/users/[id]/lead-handoffs`, `User.acceptsLeadHandoffs`, audited). A closed person leaves the hand-off dialog, is no drop target on the strip, and the hand-off write refuses them with `409 recipient_not_accepting`; their own leads are untouched (#3979).
+
+## [0.720.1-beta] - 2026-11-27
+
+_Shipped 2026-11-27 18:23 UTC · commit [81063d1](https://github.com/21072026/Internship/commit/81063d1d7eada4ebd888d4e8520f7b79dff5a00e)_
+
+Sales boards: the rep strip shows each colleague's load as a small badge (open count, and a red dot with the overdue count when there is one); the full load opens in a popover on hover, keyboard focus or tap (#3988).
+
+## [0.720.0-beta] - 2026-11-27
+
+_Shipped 2026-11-27 13:18 UTC · commit [8ddb6f6](https://github.com/21072026/Internship/commit/8ddb6f6c22811a38b128eb2e0afa6da45012f67a)_
+
+- A free note on a sales record (#3978): "Add a note" on the lead page (`POST /api/sales/leads/[id]/notes`, rule `src/lib/leadNoteRule.ts`, writer `src/lib/leadNotes.ts`) saves one `FollowUpEvent` `NOTE` line (≤ 280 characters) with its author in the record's history — never an `InteractionLog` row, so never a contact. The record's writer and anyone who owned it before and handed it on may add one (others get the 404 of a missing id); a colleague's note rings the owner in-app (`lead.noteAdded`) and by mail (category `lead-note`). A double click is one note.
+
+## [0.719.0-beta] - 2026-11-27
+
+_Shipped 2026-11-27 10:01 UTC · commit [38672ec](https://github.com/21072026/Internship/commit/38672eceaefe59a1211bd7e492bae0999f0e38f3)_
+
+- The board explains its card badges (#3977): "What do the badges mean?" in the board header opens a small panel (`BoardLegend`, open state remembered per browser) with a miniature of each badge — days in the stage (grey), past the stage's deadline (red, exclamation mark), the follow-up day and, on the sales board, the trial end. The follow-up and trial chips carry the same sentence as their hover text.
+
+## [0.718.2-beta] - 2026-11-27
+
+_Shipped 2026-11-27 09:32 UTC · commit [8bb0530](https://github.com/21072026/Internship/commit/8bb0530e650588fab8c3f4b1e25caf3b5200e4da)_
+
+- Sales fixes from in-app feedback (#3976): the hand-off dialog keeps the current follow-up by default and offers it first; the lead page's stage badge wears the board column's stage color (`boardColumnPaint()`); the follow-up's date and time boxes share one baseline (`items-end`, wider time column); "Try again?" puts its two fields on one line and its actions below, so it fits a narrow card; the hand-off strip shows only the open count (and overdue when there is any) with the whole split as hover text; "New lead" is on `/sales/board` too.
+
+## [0.718.1-beta] - 2026-11-26
+
+_Shipped 2026-11-26 15:15 UTC · commit [1d41ee8](https://github.com/21072026/Internship/commit/1d41ee85b83d907adc2ace5f6e3176dfb912512b)_
+
+- `PATCH /api/v1/support/reports/{id}` (`support:triage`) also takes `prUrl` (a pull request of this repository, added to `prLinks` under the #3928 rule) and `reporterNote` (the answer in the reporter's own list, null clears it), and may set `RESOLVED` — only when the report then has at least one PR link and a note (422 `resolve_needs_pr_and_note`); RESOLVED rings the reporter's in-app bell, nothing is mailed. The write is guarded on the version read (409 `conflict`) and audited without the note's text. The report object carries `prLinks`, `reporterNote` and `reporterNoteAt`. `scripts/feedback-review.mjs triage` gained `--pr`, `--note` and `--no-note`; the feedback-review skill writes them when a PR is opened and marks RESOLVED after the deploy (#3972).
+
+## [0.718.0-beta] - 2026-11-26
+
+_Shipped 2026-11-26 14:29 UTC · commit [cc60ee8](https://github.com/21072026/Internship/commit/cc60ee8cee0cef406f64c6feb6c073762d2c3fd0)_
+
+- Affiliate partners can be invited by e-mail alone: `POST /api/admin/affiliate/partners/invite` (`src/lib/affiliateEmailInvite.ts`) creates the partner with a placeholder random code and the address's local part as its name, under the organisation lock, and sends the invitation (409 `email_is_partner` / `email_taken`). The registration form lets the partner set its name (`partnerName`, 400 `name_invalid`) next to its code. Creating a partner with a fixed code moved under "Advanced" on the partners page (#3963).
+
+## [0.717.0-beta] - 2026-11-26
+
+_Shipped 2026-11-26 14:24 UTC · commit [96a0be6](https://github.com/21072026/Internship/commit/96a0be61e0fc254c3278287086dabfc9c3a79920)_
+
+- MARKETING staff get their mail again (#3968): a lead somebody else puts on a rep's book (admin create with `ownerId`, web-inquiry conversion) sends the owner the bell and the `mentee-assigned` mail (`announceLeadAssigned`, never for a self-assignment, never per imported row); a bulk `assignOwner` sends the incoming owner ONE mail with the count (`sendMenteesBulkAssignedEmail`); and the daily digest gives a rep of an org without mentorship their /sales attention queue (`SALES_ATTENTION_REASONS`) plus overdue to-dos in one mail (`sendSalesDailyMail`). The customer-mail lock is unchanged: leads get nothing.
+
+## [0.716.1-beta] - 2026-11-26
+
+_Shipped 2026-11-26 14:06 UTC · commit [b182b41](https://github.com/21072026/Internship/commit/b182b41ed3bc843b6744c509f7792fdae5cb3c64)_
+
+- The marketing customer-mail lock no longer swallows a colleague's invitation: an address with no account yet is placed by the org's open invitations, and only ADMIN/MENTOR ones make it staff (`kindForUnregisteredAddress`); a lead's or customer's invitation stays locked.
+
+## [0.716.0-beta] - 2026-11-26
+
+_Shipped 2026-11-26 14:05 UTC · commit [84b12d8](https://github.com/21072026/Internship/commit/84b12d8435216efc9fec48da8904d69cb928985b)_
+
+- An invited affiliate partner can choose its own referral code on the registration form: the current code is pre-filled, "Suggest another" draws a random unambiguous 8-character code, and availability is checked while typing through `POST /api/invite/partner-code` (token holder only, rate-limited, never names the holder). `/api/register` writes `partnerCode` with the account link (`linkPartnerAccount`, 409 `code_taken` / 400 `code_invalid` / 409 `code_locked`), audited as `affiliate.partner.code_chosen`. The code is fixed once the account exists or the code is in use (`partnerCodeLock()`) (#3961).
+
+## [0.715.1-beta] - 2026-11-26
+
+_Shipped 2026-11-26 13:27 UTC · commit [e42d16d](https://github.com/21072026/Internship/commit/e42d16dfcf08021d4b7727e6f41b8e47891c12f5)_
+
+- The affiliate partner list (`/admin/affiliates/partners`) shows an open invitation as "Invitation sent · <when>" (or "expired") with a small "Send again" instead of the "Send invitation" button; a partner with an account shows neither. `listPartners()` carries the newest open invitation per partner (#3962).
+
+## [0.715.0-beta] - 2026-11-26
+
+_Shipped 2026-11-26 12:15 UTC · commit [2a1923e](https://github.com/21072026/Internship/commit/2a1923e9fd4bbe771f1ce5ae651e6728b9830785)_
+
+- Org admins get their own mail log (#3955): `/admin/mail-log` (`GET /api/admin/mail-log`, `mail.read`) lists the e-mails to the organization's own people — sent, failed, skipped and why, retrying, held for approval — filterable by status, type, recipient and 7/30 days. Only rows stamped with the admin's organization; rows without one and deployment-wide figures stay the super admin's. In every vertical, MARKETING included.
+
+## [0.714.2-beta] - 2026-11-26
+
+_Shipped 2026-11-26 12:04 UTC · commit [e3d0f93](https://github.com/21072026/Internship/commit/e3d0f9386bb1ecb3eb3e7758f8de733093c59d4c)_
+
+- Fix: notification e-mails sent through the router (e.g. the hand-off mail to the new rep) never left on deployments with SMTP (#3950). The mail's queue key (`notify:<ledger>`) was the `notification.email` job's own key, so `enqueue()` answered it with that job and no `email.send` row existed — the ledger said SENT, nothing was logged. The mail now has its own key (`notify-mail:<ledger>`, `src/lib/notifications/keys.ts`), and `enqueue()` refuses a key held by a job of another kind instead of returning it.
+
+## [0.714.1-beta] - 2026-11-26
+
+_Shipped 2026-11-26 10:02 UTC · commit [e52edad](https://github.com/21072026/Internship/commit/e52edad788410332cfff31a6e47d85e11db1794a)_
+
+- Feedback screenshots carry less personal data (#3938): e-mail / phone inputs and the contact values on the lead page, the account menu, the admin candidate page and the mentor's mentee page are painted over (`data-private`), and any other page text in the copy goes through the new `maskScreenText()` (`src/lib/feedbackContext.ts`: e-mail addresses, credentials, international phone numbers). The page itself does not change.
+
+## [0.714.0-beta] - 2026-11-26
+
+_Shipped 2026-11-26 09:47 UTC · commit [c156b2b](https://github.com/21072026/Internship/commit/c156b2bbbae359cb11a472a5e05ea328acecf881)_
+
+- `PATCH /api/v1/support/reports/{id}` with the new scope `support:triage` (#3937): the feedback review sets a report's status (NEW, TRIAGED, IN_PROGRESS, WONT_FIX — never RESOLVED) and the issue it opened in this repository (`SupportReport.reviewIssueUrl`, shown on the admin's report page). Nothing else is accepted, the reporter is not notified, every change is audited.
+
+## [0.713.0-beta] - 2026-11-26
+
+_Shipped 2026-11-26 09:29 UTC · commit [50330d1](https://github.com/21072026/Internship/commit/50330d180408f9928835f3565045dbef2f12345b)_
+
+- Per-report screenshot sharing for the feedback review (#3936): an admin ticks "Share the screenshot with the feedback review" on the report page (`PUT /api/admin/support/reports/[id]/screenshot-share`, audited), and a key holding the new scope `support:read_shared_screenshots` (with `support:read`) may read that screenshot — and no other (404). The v1 report carries `screenshotShared`. `support:read_screenshots` is unchanged.
+
+## [0.712.0-beta] - 2026-11-26
+
+_Shipped 2026-11-26 08:51 UTC · commit [950d261](https://github.com/21072026/Internship/commit/950d26166ccf6c51af46a854f9e2317451e08ab6)_
+
+- Follow-up images in the UI (#3932): the shared follow-up form takes images — "Add image" or a screenshot pasted into the note (Ctrl+V) — in the sales follow-up panel and the hand-off dialog; the panel shows them as thumbnails and each history line shows the images it set (`imagesByEvent()`), all opening in the in-app lightbox. The hand-off dialog now scrolls when it is taller than the screen.
+
+## [0.711.0-beta] - 2026-11-26
+
+_Shipped 2026-11-26 08:11 UTC · commit [40c0626](https://github.com/21072026/Internship/commit/40c06269c5c90e71237a156357a3c0c6685b4ea3)_
+
+- Follow-up images, the API half (#3931): `FollowUpImage` (draft → attached → cleared), `POST`/`GET /api/mentorship/[id]/follow-up-images`, `GET /api/follow-up-images/[id]`; `PUT /api/mentorship/[id]` takes `nextActionImageIds` and the hand-off takes `imageIds` (a kept hand-off moves the images). Images only (type read from the bytes), at most 3 × 5 MB per follow-up; read by whoever reads the follow-up note; the lead's erasure deletes them. The UI follows in #3932.
+
+## [0.710.0-beta] - 2026-11-26
+
+_Shipped 2026-11-26 07:34 UTC · commit [be380bd](https://github.com/21072026/Internship/commit/be380bdeb15854a26b08e30602ffc2ff58ccdc36)_
+
+- Admins link the pull requests a feedback report was worked in, by hand, on the report page (`SupportReport.prLinks`; `POST`/`DELETE /api/admin/support/reports/[id]/pr-links`, only PRs of this repository, at most 10, audited). The inbox shows them per row and filters `?pr=with|without`. The links are admin only: the reporter's list, mail, bell and the v1 API never carry them (#3928).
+
+## [0.709.0-beta] - 2026-11-25
+
+_Shipped 2026-11-25 14:55 UTC · commit [2311f7e](https://github.com/21072026/Internship/commit/2311f7ef94ef010be4eb8da80b7e167334ba38fe)_
+
+- "My feedback" (`/account/feedback`) says how far along a person's reports are — "X of N completed, Y waiting", with "will not be changed" counted on its own — and filters the list by that outcome (All / Waiting / Completed / Will not be changed, kept in `?status=`). The rule is `src/lib/myFeedbackFilter.ts`; the list stays the caller's own reports only (#3929).
+
+## [0.708.1-beta] - 2026-11-25
+
+_Shipped 2026-11-25 11:57 UTC · commit [7aa78f7](https://github.com/21072026/Internship/commit/7aa78f737c944fdadfb1420b5378eab018c9dd8b)_
+
+- "My feedback" (`/account/feedback`, #3877) is now an item of the account menu in every role shell (`AccountMenu`), not only a link on the account page and in the feedback panel (#3910).
+
+## [0.708.0-beta] - 2026-11-25
+
+_Shipped 2026-11-25 11:23 UTC · commit [36b7f2f](https://github.com/21072026/Internship/commit/36b7f2ff03b6ef041180091b433deb27deea523e)_
+
+- E-mail templates on a lead (#3908): `MessageTemplate` gains `channel` (`message` | `email`, default `message`) and per-locale `subjects`. `/admin/message-templates` manages each channel on its own tab; `GET /api/message-templates?channel=email` is the lead picker's pool (default stays the composer's). Picking a template under a lead's address turns the link into a `mailto:` with subject and body in the rep's language, `{name}` / `{company}` / `{sender}` filled (`emailTemplateMailto()`); the rep's own mail program sends it. Opening it logs the e-mail and counts the template's use.
+
+## [0.707.1-beta] - 2026-11-25
+
+_Shipped 2026-11-25 11:00 UTC · commit [86efa9a](https://github.com/21072026/Internship/commit/86efa9a9095d3e6a69de4b7694902ca871213865)_
+
+- German label of the MARKETING stage `LEAD_QUALIFIED` is now "Bedarf geklärt" (was "Qualifiziert", read as a person's qualification). The old default stays recognised as ours (`FORMER_STAGE_LABELS` / `isOurStageLabel()`, `src/lib/programTemplates.ts`), so orgs storing it read the new label in German and "Qualified" in English, while a label a tenant typed is kept verbatim — no data change (#3907).
+
+## [0.707.0-beta] - 2026-11-25
+
+_Shipped 2026-11-25 10:33 UTC · commit [da4eb5c](https://github.com/21072026/Internship/commit/da4eb5cd687a99bfee43fd63fdeb39abd48e9131)_
+
+- A name on the board's colleague strip filters the board to that person's leads (`aria-pressed` button; clicking again removes them). On the sales board it is offered only to who may open the team view (`teamRead`) and switches "Mine" to the team view filtered to that person; on the admin board it sets the owner filter (`?owners=`). Dropping a card on a person still opens the hand-off (#3906).
+
+## [0.706.0-beta] - 2026-11-25
+
+_Shipped 2026-11-25 10:10 UTC · commit [3ffff7a](https://github.com/21072026/Internship/commit/3ffff7aa49486081fa25334ef1b3a374ac781046)_
+
+- The rep strip's load line also counts open follow-ups by channel — call / e-mail / other, from `nextActionType` (`followUpChannel()`, `src/lib/salesTeamRule.ts`). `GET /api/sales/team` returns them as `followUps`, under the same rule as `overdue` (`canSeeRepOverdue`: admins and the dispatcher; `null` for everyone else) (#3905).
+
+## [0.705.0-beta] - 2026-11-25
+
+_Shipped 2026-11-25 09:24 UTC · commit [a0d117c](https://github.com/21072026/Internship/commit/a0d117cb417a94b2345dc76170960789a90d0018)_
+
+- After a call or WhatsApp, the question takes three answers (#3904): **Reached** opens a small form (note, "Complete the follow-up" — ticked when the open step is a call — and an optional next follow-up via the shared editor) and writes one interaction, then completes/replaces the follow-up (`nextActionCompleted`); **Not reached** logs an attempt (`NOT_REACHED`, #3902) and offers to move the follow-up (tomorrow, in 2 days, a date and time); **Didn't call** writes nothing. The separate "Add a note" choice is removed, so completing a follow-up after a call no longer creates a second interaction.
+
+## [0.704.0-beta] - 2026-11-25
+
+_Shipped 2026-11-25 08:33 UTC · commit [cd4c0f9](https://github.com/21072026/Internship/commit/cd4c0f9525444a71b801a5f54858ab0d97c52d1b)_
+
+- One follow-up editor (`FollowUpFields`) for the hand-off dialog and the sales lead page's follow-up panel: what is next (call / e-mail / meeting / demo / other), when (Today, Tomorrow, 3 days, 1 week, 2 weeks or a date, plus the optional time) and the note. The panel now writes `nextActionType` and shows the pick in the reader's language, with the note shown without a composed label (`handoffNoteText`). `other` needs a note in both forms and in `PUT /api/mentorship/[id]` (`400 note_required`) (#3903).
+
+## [0.703.0-beta] - 2026-11-25
+
+_Shipped 2026-11-25 08:12 UTC · commit [750567e](https://github.com/21072026/Internship/commit/750567e97002e3ce45d2ea9ca03e79003a2ea8bc)_
+
+- Log an unanswered call or WhatsApp as a contact attempt (`InteractionLog.outcome = NOT_REACHED`, default `REACHED`, so no backfill). An attempt is not contact: last contact, the first-contact stage advance, journey steps, nudges, go-live metrics and the interaction counts read `REACHED` rows only (`CONTACT_INTERACTION_WHERE`, `src/lib/interactionOutcome.ts`); it still counts as outreach for dormancy and as activity for metering. The lead page shows an attempt badge, an attempt count and an "Attempts" filter; the relation timeline has an `attempt` kind (not shown to mentees). `NOT_REACHED` on any other type is refused (400 `outcome_not_allowed`). The `interaction.logged@1` webhook payload is unchanged (#3902).
+
+## [0.702.0-beta] - 2026-11-25
+
+_Shipped 2026-11-25 03:08 UTC · commit [cc46fff](https://github.com/21072026/Internship/commit/cc46fff17d2fc5a3e4776db1c243110a19d7c403)_
+
+Interactions are logged with date and time (`datetime-local`), so a day's entries list in the order they happened; day-only rows keep reading as their day instead of a made-up "01:00". Follow-ups take an optional time of day (`nextActionTime`, `HH:MM` wall time) in the follow-up panel and the hand-off dialog, shown beside the day and ordering the sales calendar; due/overdue stay per calendar day (#3901).
+
+## [0.701.1-beta] - 2026-11-24
+
+_Shipped 2026-11-24 17:48 UTC · commit [bc32bb7](https://github.com/21072026/Internship/commit/bc32bb7f52a7736174335206fc9039b96c4198ec)_
+
+Follow-ups record what kind of step they are (`MentorshipRelation.nextActionType`: call, e-mail, meeting, demo, other) — written by the hand-off and by the follow-up edit (read from the note's label when no pick is sent), cleared with the step, and filled for older rows by the `0039-next-action-type` backfill (#3900).
+
+## [0.701.0-beta] - 2026-11-24
+
+_Shipped 2026-11-24 15:42 UTC · commit [76ee71a](https://github.com/21072026/Internship/commit/76ee71a5237efb450faa8b0a479cd3daff8a53da)_
+
+- Add consent-aware public conversion events for signup, verification, mentor applications, company inquiries, demo and role links, features and pricing; restrict properties to finite non-identifying UI categories (#1388).
+
+## [0.700.0-beta] - 2026-11-24
+
+_Shipped 2026-11-24 15:41 UTC · commit [8c50513](https://github.com/21072026/Internship/commit/8c50513603e3785f9b3d8998a556d7eb85b3899e)_
+
+- Add a tenant-scoped product-interest signup with double opt-in, one-click unsubscribe, send/drain consent enforcement, admin CSV visibility and bounded retention (#1406).
+
+## [0.699.2-beta] - 2026-11-24
+
+_Shipped 2026-11-24 15:41 UTC · commit [1349d05](https://github.com/21072026/Internship/commit/1349d05491d91b93a4001e591d1b530f08d2e0ca)_
+
+- Add reusable synthetic product PNGs, LinkedIn exports and a reproducible German one-pager source for marketing channels (#2225); reuse the existing landing capture producer and OG renderer.
+
 ## [0.699.1-beta] - 2026-11-23
 
 _Shipped 2026-11-23 10:57 UTC · commit [426aff4](https://github.com/21072026/Internship/commit/426aff4d11825a2413024c5ea24005c7d0ce8192)_

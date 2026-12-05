@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "Sales lead page: the note is a card of its own in the right column, above the estimated value; \"Log interaction\" is a button at the top right of the interactions card, with the \"N\" shortcut in its tooltip and an info icon (#4049).",
-  "notes": {
-    "en": ["On the lead page, notes now have their own card, and \"Log interaction\" is a clear button at the top of the interactions card."],
-    "tr": ["Lead sayfasında not artık ayrı bir kartta; \"Etkileşim ekle\" etkileşimler kartının üstünde belirgin bir düğme."],
-    "de": ["Auf der Lead-Seite haben Notizen jetzt eine eigene Karte, und „Interaktion erfassen“ ist eine deutliche Schaltfläche oben in der Interaktionskarte."]
-  }
-}
