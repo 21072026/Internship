@@ -19,6 +19,8 @@ import { adminTierFor } from '@/lib/authzRule';
 import { lockOrganization } from '@/lib/affiliatePartners';
 import { sendAffiliateApplicationReceivedEmail } from '@/lib/affiliateApplicationMail';
 import { APPLICATIONS_PER_ADDRESS_PER_DAY, type AffiliateApplicationInput } from '@/lib/affiliateApplicationRule';
+import { AUTO_APPROVER, ApplicationReviewError, approveApplication } from '@/lib/affiliateApplicationReview';
+import { randomPartnerCode } from '@/lib/affiliateCodeRule';
 
 export type SubmitOutcome = 'created' | 'pending_exists' | 'capped';
 
@@ -44,7 +46,7 @@ export async function submitAffiliateApplication(args: {
     // one would only be a duplicate row to reject.
     if (pending > 0) return 'pending_exists' as const;
     if (recent >= APPLICATIONS_PER_ADDRESS_PER_DAY) return 'capped' as const;
-    await tx.affiliateApplication.create({
+    const row = await tx.affiliateApplication.create({
       data: {
         orgId,
         ...application,
@@ -56,14 +58,57 @@ export async function submitAffiliateApplication(args: {
       },
       select: { id: true },
     });
-    return 'created' as const;
+    return { created: row.id };
   });
-  if (outcome !== 'created') return { outcome, followUp: null };
-  return { outcome, followUp: () => announceApplication(orgId, application, locale) };
+  if (typeof outcome === 'string') return { outcome, followUp: null };
+  return {
+    outcome: 'created',
+    followUp: async () => {
+      // Auto-approval (#4077) runs after the response too, like the notices: the
+      // answer and its timing stay the same whatever the setting.
+      const approved = await autoApprove(orgId, outcome.created);
+      await announceApplication(orgId, application, locale, { acknowledge: !approved });
+    },
+  };
+}
+
+/**
+ * The programme's auto-approval (#4077): with `autoApprovePartners` on, the
+ * application is approved through the ADMIN's own path (approveApplication) with a
+ * random code, and the ordinary invitation goes out — the partner may still pick
+ * its own code when it opens its account (#3961). A taken code is drawn again; an
+ * address that already is a partner stays PENDING for an admin, as do other
+ * refusals. True when the partner now exists. Never throws.
+ */
+async function autoApprove(orgId: string, applicationId: string): Promise<boolean> {
+  try {
+    const settings = await prisma.affiliateProgramSettings.findUnique({ where: { orgId }, select: { autoApprovePartners: true } });
+    if (!settings?.autoApprovePartners) return false;
+    for (let attempt = 0; attempt < 5; attempt++) {
+      try {
+        await approveApplication({ orgId, applicationId, code: randomPartnerCode(), actor: { id: AUTO_APPROVER }, auto: true });
+        return true;
+      } catch (e) {
+        if (e instanceof ApplicationReviewError && e.code === 'code_taken') continue;
+        if (e instanceof ApplicationReviewError) return false;
+        throw e;
+      }
+    }
+    return false;
+  } catch (e) {
+    console.error('Affiliate auto-approval failed:', e instanceof Error ? e.name : 'unknown');
+    return false;
+  }
 }
 
 /** The admins' in-app notice and the applicant's acknowledgement. Never throws. */
-async function announceApplication(orgId: string, application: AffiliateApplicationInput, locale: string | null): Promise<void> {
+async function announceApplication(
+  orgId: string,
+  application: AffiliateApplicationInput,
+  locale: string | null,
+  // An auto-approved applicant gets the invitation instead of "we received it" (#4077).
+  opts: { acknowledge: boolean } = { acknowledge: true },
+): Promise<void> {
   // Only admins who may read the programme hear about it — a PROGRAM_ADMIN without
   // a grant gets nothing (the same rule the applications list applies), and
   // orgWhere() keeps it to this org.
@@ -82,6 +127,7 @@ async function announceApplication(orgId: string, application: AffiliateApplicat
   } catch (e) {
     console.error('Affiliate application notice failed:', e);
   }
+  if (!opts.acknowledge) return;
   try {
     await sendAffiliateApplicationReceivedEmail({ to: application.email, firstName: application.firstName, locale, orgId });
   } catch (e) {

@@ -86,12 +86,15 @@ export async function existingAccountFor(email: string, orgId: string): Promise<
 export async function invitePartner(input: {
   orgId: string;
   partnerId: string;
-  actor: { id: string; email?: string | null };
+  /** Null id = the system (an application approved automatically, #4077). */
+  actor: { id: string | null; email?: string | null };
+  /** The mail's language when no inviter decides it (the applicant's form language). */
+  locale?: string | null;
   request?: Request;
 }): Promise<{ invitationId: string; emailSent: boolean; registerUrl: string | null; withdrawn: number; existingAccount: boolean }> {
   const { orgId, partnerId } = input;
   // The mail's language is the inviter's (#1720), as on every other invitation.
-  const inviter = await prisma.user.findUnique({ where: { id: input.actor.id }, select: { preferredLanguage: true } });
+  const inviter = input.actor.id ? await prisma.user.findUnique({ where: { id: input.actor.id }, select: { preferredLanguage: true } }) : null;
 
   // Withdraw and mint under the partner's row lock, in one transaction: two
   // clicks at once leave exactly one live link, and a suspension committed
@@ -121,7 +124,7 @@ export async function invitePartner(input: {
       email: partner.contactEmail,
       label: partner.code,
       role: 'AFFILIATE',
-      locale: inviter?.preferredLanguage ?? null,
+      locale: inviter?.preferredLanguage ?? input.locale ?? null,
       partnerId: partner.id,
       request: input.request,
     };
@@ -129,7 +132,7 @@ export async function invitePartner(input: {
     await tx.auditLog.create({
       data: {
         orgId,
-        actorId: input.actor.id,
+        actorId: input.actor.id ?? 'system',
         action: 'affiliate.partner.invite',
         targetId: partner.id,
         detail: JSON.stringify({ invitationId: minted.invitationId, withdrawn: count, existingAccount: holder.kind === 'link' }),
