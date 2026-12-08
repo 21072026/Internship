@@ -1,6 +1,7 @@
 // Reading the programme's commissions for the admin screen (docs/affiliate-module.md,
 // #3116). Every write is in src/lib/affiliatePaymentWriter.ts.
 
+import { customerLabel } from '@/lib/affiliateCustomerNameRule';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { commissionOrderBy, listDateRange, type ListQuery } from '@/lib/affiliateListQueryRule';
@@ -71,7 +72,7 @@ export async function listCommissions(
         planVersion: true,
         paidAt: true,
         partner: { select: { id: true, code: true, displayName: true } },
-        customer: { select: { externalRef: true, partnerLabel: true } },
+        customer: { select: { externalRef: true, partnerLabel: true, sourceName: true } },
         payment: { select: { amountMinor: true, transactionCount: true, unitPriceMinor: true, listAmountMinor: true, externalPaymentRef: true } },
       },
     }),
@@ -96,7 +97,7 @@ export async function listCommissions(
       planVersion: r.planVersion,
       partner: r.partner,
       customerRef: r.customer.externalRef,
-      customerLabel: r.customer.partnerLabel,
+      customerLabel: customerLabel(r.customer),
       payment: r.payment,
       paidAt: r.paidAt?.toISOString() ?? null,
     })),
@@ -125,7 +126,7 @@ export async function approvedForPayout(orgId: string, partnerId: string, max: n
         amountMinor: true,
         currency: true,
         dueAt: true,
-        customer: { select: { externalRef: true, partnerLabel: true } },
+        customer: { select: { externalRef: true, partnerLabel: true, sourceName: true } },
         payment: { select: { externalPaymentRef: true } },
       },
     }),
@@ -138,7 +139,7 @@ export async function approvedForPayout(orgId: string, partnerId: string, max: n
       currency: r.currency,
       dueAt: r.dueAt.toISOString(),
       customerRef: r.customer.externalRef,
-      customerLabel: r.customer.partnerLabel,
+      customerLabel: customerLabel(r.customer),
       payment: { externalPaymentRef: r.payment.externalPaymentRef },
     })),
     totalCount: all._count._all,

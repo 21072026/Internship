@@ -11,6 +11,7 @@
 // windows of the page's partners (src/lib/affiliateCustomerWindows.ts — the
 // engine's own value, never a second calculation).
 
+import { customerLabel } from '@/lib/affiliateCustomerNameRule';
 import { prisma } from '@/lib/prisma';
 import { customerWindowsByPartner, windowView, type WindowView } from '@/lib/affiliateCustomerWindows';
 
@@ -51,6 +52,7 @@ export async function listAdminCustomers(
         id: true,
         externalRef: true,
         partnerLabel: true,
+        sourceName: true,
         partner: { select: { id: true, code: true, displayName: true } },
         archivedAt: true,
         _count: { select: { payments: true, commissions: true } },
@@ -75,7 +77,7 @@ export async function listAdminCustomers(
       return {
         id: c.id,
         ref: c.externalRef,
-        label: c.partnerLabel,
+        label: customerLabel(c),
         partner: c.partner,
         firstPaymentAt: s?._min.receivedAt?.toISOString() ?? null,
         lastPaymentAt: s?._max.receivedAt?.toISOString() ?? null,

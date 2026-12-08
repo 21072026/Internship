@@ -10,6 +10,7 @@
 // own reference (an invoice number of the product side), who entered a row, or
 // another partner's anything.
 
+import { customerLabel } from '@/lib/affiliateCustomerNameRule';
 import { prisma } from '@/lib/prisma';
 import { affiliateRowScope } from '@/lib/affiliateContractRule';
 import { COMMISSION_STATUSES, listCommissions, type CommissionStatus } from '@/lib/affiliateCommissions';
@@ -199,7 +200,7 @@ export async function partnerCustomers(partner: GatedPartner, opts: { page?: unk
     ? await Promise.all([
         prisma.affiliateCustomer.findMany({
           where: { ...scope, id: { in: ids } },
-          select: { id: true, externalRef: true, partnerLabel: true, createdAt: true, _count: { select: { payments: true } } },
+          select: { id: true, externalRef: true, partnerLabel: true, sourceName: true, createdAt: true, _count: { select: { payments: true } } },
         }),
         prisma.affiliateCommission.groupBy({
           by: ['customerId'],
@@ -220,7 +221,7 @@ export async function partnerCustomers(partner: GatedPartner, opts: { page?: unk
         {
           id: r.id,
           ref: r.externalRef,
-          label: r.partnerLabel,
+          label: customerLabel(r),
           since: (firstBy.get(r.id) ?? r.createdAt).toISOString(),
           payments: r._count.payments,
           earnedMinor: earnedBy.get(r.id) ?? 0,
@@ -289,7 +290,7 @@ export async function partnerPayout(partner: GatedPartner, payoutId: string) {
       reference: true,
       commissions: {
         orderBy: [{ accruedAt: 'asc' }, { id: 'asc' }],
-        select: { id: true, amountMinor: true, currency: true, accruedAt: true, customer: { select: { externalRef: true, partnerLabel: true } } },
+        select: { id: true, amountMinor: true, currency: true, accruedAt: true, customer: { select: { externalRef: true, partnerLabel: true, sourceName: true } } },
       },
     },
   });
@@ -306,7 +307,7 @@ export async function partnerPayout(partner: GatedPartner, payoutId: string) {
       currency: c.currency,
       accruedAt: c.accruedAt.toISOString(),
       customerRef: c.customer.externalRef,
-      customerLabel: c.customer.partnerLabel,
+      customerLabel: customerLabel(c.customer),
     })),
   };
 }

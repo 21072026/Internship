@@ -65,6 +65,7 @@
 // the replay's own eager expiry takes that expiry back first
 // (`shouldUndoHistoricExpiry` — a customer who paid during the trial never
 // expired).
+import { customerNameFrom } from '@/lib/affiliateCustomerNameRule';
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { inTransaction, unitFailedIn, type Db } from '@/lib/dbHandle';
@@ -623,6 +624,12 @@ async function attributeToAffiliate(ctx: Ctx): Promise<void> {
   const { db, event, orgId } = ctx;
   const code = referralCodeKey(event.referral_code);
   const externalRef = customerRefFor(event.external_id);
+  // The source's name for the account (#4079): kept current on the customer row
+  // whatever the event, so a rename on the product side reaches the screens.
+  const sourceName = customerNameFrom(event.contact);
+  if (externalRef && sourceName) {
+    await db.affiliateCustomer.updateMany({ where: { orgId, externalRef, OR: [{ sourceName: null }, { NOT: { sourceName } }] }, data: { sourceName } });
+  }
   if (!code || !externalRef) return;
   const partner = await db.affiliatePartner.findFirst({
     where: { orgId, code },
@@ -639,7 +646,7 @@ async function attributeToAffiliate(ctx: Ctx): Promise<void> {
   }
   if (plan.kind !== 'link') return;
   const created = await db.affiliateCustomer.createMany({
-    data: [{ orgId, partnerId: plan.partnerId, externalRef: plan.externalRef, ...(ctx.at ? { createdAt: ctx.at } : {}) }],
+    data: [{ orgId, partnerId: plan.partnerId, externalRef: plan.externalRef, sourceName, ...(ctx.at ? { createdAt: ctx.at } : {}) }],
     skipDuplicates: true,
   });
   if (created.count === 0) {
