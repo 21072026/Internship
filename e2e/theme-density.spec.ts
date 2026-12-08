@@ -70,14 +70,25 @@ test('compact density tightens spacing without shrinking a tap target', async ({
   const pw = 'DensityPass123';
   const user = await seedUser(email, pw, 'MENTEE', 'Density Mentee');
 
-  // Every visible button, in DOM order, so before/after can be compared pairwise.
+  // Every visible button, keyed by what it IS (test id, accessible name or
+  // text, plus its occurrence among equals) so before/after compare the same
+  // control (#4061). Pairing by DOM index broke whenever the save mounted one
+  // more button (a toast's close, a late widget) or re-mounted a subtree, and
+  // shifted every index after it. Buttons that exist on only one side are not
+  // part of the comparison; the floor is checked for every one that is.
   const buttonBoxes = () =>
-    page.locator('button:visible').evaluateAll((els) =>
-      els.map((el) => {
+    page.locator('button:visible').evaluateAll((els) => {
+      const seen = new Map<string, number>();
+      const out: Record<string, { h: number; w: number }> = {};
+      for (const el of els) {
+        const base = el.getAttribute('data-testid') || el.getAttribute('aria-label') || (el.textContent ?? '').trim().slice(0, 60) || '(unnamed)';
+        const n = (seen.get(base) ?? 0) + 1;
+        seen.set(base, n);
         const r = el.getBoundingClientRect();
-        return { h: r.height, w: r.width };
-      }),
-    );
+        out[`${base}#${n}`] = { h: r.height, w: r.width };
+      }
+      return out;
+    });
 
   try {
     // Below Tailwind's `lg`, where the 44px touch-target floor applies.
@@ -112,11 +123,13 @@ test('compact density tightens spacing without shrinking a tap target', async ({
     // deliberately small icon buttons; the guarantee compact mode makes is that
     // it never *takes away* a target that already cleared the floor.)
     const after = await buttonBoxes();
-    expect(after.length).toBe(before.length);
-    before.forEach((b, i) => {
-      if (b.h >= 44) expect(after[i].h, `button #${i} height`).toBeGreaterThanOrEqual(44);
-      if (b.w >= 44) expect(after[i].w, `button #${i} width`).toBeGreaterThanOrEqual(44);
-    });
+    const shared = Object.keys(before).filter((k) => k in after);
+    // Most of the page's buttons are the same controls after the switch.
+    expect(shared.length).toBeGreaterThanOrEqual(Math.ceil(Object.keys(before).length * 0.8));
+    for (const k of shared) {
+      if (before[k].h >= 44) expect(after[k].h, `button ${k} height`).toBeGreaterThanOrEqual(44);
+      if (before[k].w >= 44) expect(after[k].w, `button ${k} width`).toBeGreaterThanOrEqual(44);
+    }
 
     // Persisted to the account…
     await expect
