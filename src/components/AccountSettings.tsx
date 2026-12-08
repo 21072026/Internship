@@ -748,7 +748,8 @@ export function AccountSettings() {
       body: JSON.stringify(body),
     });
     const data = await res.json();
-    if (!res.ok) throw new Error(passwordRefusalText(data, pw.policy, t.passwordPolicy) ?? data.error ?? (data.details && 'Validation failed') ?? 'Failed');
+    // #4070: a wrong current password is answered as a code, worded here.
+    if (!res.ok) throw new Error(data.code === 'current_password_incorrect' ? t.account.currentPasswordIncorrect : passwordRefusalText(data, pw.policy, t.passwordPolicy) ?? data.error ?? (data.details && 'Validation failed') ?? 'Failed');
     return data;
   };
 
@@ -845,7 +846,7 @@ export function AccountSettings() {
         body: JSON.stringify({ currentPassword: deletePassword }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed');
+      if (!res.ok) throw new Error(data.code === 'current_password_incorrect' ? t.account.currentPasswordIncorrect : data.error || 'Failed');
       await signOutEverywhere('/');
     } catch (e2) {
       flash(e2 instanceof Error ? e2.message : 'Failed', true);

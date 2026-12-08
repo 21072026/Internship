@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { EmailOff } from '@/components/ui/EmailOff';
 import { Phone, Mail } from 'lucide-react';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { Reveal } from '@/components/partnerTheme/Reveal';
@@ -233,10 +234,12 @@ export function ThemedPartnerPage({ view, theme, media }: { view: PartnerPageVie
                   {copy.ctaApplyLabel ?? L.ctaApplyLabel}
                 </Link>
                 {view.email && (
-                  <a href={`mailto:${view.email}`} className={LARGE_BUTTON} style={look.outline(ctaInk)} data-testid="partner-contact-mail">
-                    <Mail className="h-5 w-5" aria-hidden="true" />
-                    {copy.ctaContactLabel ?? L.ctaContactLabel}
-                  </a>
+                  <EmailOff>
+                    <a href={`mailto:${view.email}`} className={LARGE_BUTTON} style={look.outline(ctaInk)} data-testid="partner-contact-mail">
+                      <Mail className="h-5 w-5" aria-hidden="true" />
+                      {copy.ctaContactLabel ?? L.ctaContactLabel}
+                    </a>
+                  </EmailOff>
                 )}
               </div>
             </div>
