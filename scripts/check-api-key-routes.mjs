@@ -168,6 +168,9 @@ const KEY_ROUTES_OUTSIDE_V1 = {
     'Account events (#2450, #2914): the machine-to-machine ingest a registered source system POSTs to ' +
     'with a companies:write key; the tenant is the key\'s bound org and the [source] slug is resolved ' +
     'inside it (IntegrationSource). Contract: docs/integrations/account-events.md.',
+  'src/app/api/integrations/[source]/partners/route.ts':
+    'Partner list (#4078): an affiliates:read key of the tenant\'s own source system; the tenant is the key\'s bound org and the ' +
+    '[source] slug is resolved inside it, like the account events. Contract: docs/integrations/account-events.md § Partner list.',
   'src/app/api/integrations/[source]/events/batch/route.ts':
     'Account-event batch (#2966): the same door as the single route (companies:write key, the [source] ' +
     'slug resolved inside the key\'s org, the key binding, the companies capability) for up to 200 events ' +

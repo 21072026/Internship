@@ -62,6 +62,11 @@ export const API_SCOPES = [
   // nothing else, and nothing the reporter is told. PATCH
   // /api/v1/support/reports/{id}; every write audited. Never a default.
   'support:triage',
+  // The partner list the upstream source system of a tenant pulls (#4078): GET
+  // /api/integrations/<source>/partners, outside /api/v1 like companies:write.
+  // Codes, names, contact addresses, status, links — never payout details.
+  // Never a default, never in the sandbox.
+  'affiliates:read',
 ] as const;
 
 export type ApiScope = (typeof API_SCOPES)[number];
@@ -98,6 +103,9 @@ export const SCOPE_ENTITLEMENT: Record<ApiScope, 'INTEGRATIONS_API' | null> = {
   'support:read_screenshots': 'INTEGRATIONS_API',
   'support:read_shared_screenshots': 'INTEGRATIONS_API',
   'support:triage': 'INTEGRATIONS_API',
+  // Not the public API: the tenant's own source system syncing its partners
+  // (#4078), like companies:write. Gating it would switch off the tenant's own feed.
+  'affiliates:read': null,
 };
 
 // ── Vertical (MKT-6b) ─────────────────────────────────────────────────────────
@@ -128,6 +136,7 @@ export const SCOPE_CAPABILITY: Record<ApiScope, VerticalCapability> = {
   'support:read_screenshots': 'pipeline',
   'support:read_shared_screenshots': 'pipeline',
   'support:triage': 'pipeline',
+  'affiliates:read': 'affiliate',
 };
 
 // The capability behind every top-level /api/v1 path segment. `null` means the

@@ -334,3 +334,44 @@ Outside the accounts it deletes the source's events that name no surviving accou
 ## Pull instead of push
 
 The writer does not care how an event arrived. A later pull job that reads events from a source's own endpoint calls the same `ingestAccountEvent(orgId, source, event)` and resolves the source through the same registry; its connection settings would become further nullable columns on `IntegrationSource`.
+
+## Partner list (#4078)
+
+The other direction: the source system learns which partner codes exist, so a
+customer who arrives with `?ref=<code>` can be tied to its partner on the
+product side, and the code it sends back as `referral_code` is one we know.
+
+```
+GET /api/integrations/<source>/partners?updatedSince=<ISO-8601>&limit=<1…>&cursor=<opaque>
+Authorization: Bearer <key with affiliates:read>
+```
+
+- **Door** — the same order as the events: a key with `affiliates:read`
+  (401 without a key, 403 without the scope), the `<source>` slug registered in
+  the key's organization (404 `unknown_source` otherwise), a source bound to one
+  key refuses every other key (403 `wrong_source_key`), and the organization's
+  product must have the partner programme (MARKETING). `affiliates:read` is not
+  part of the paid public API (like `companies:write`) and is never given to a
+  sandbox key. Give the source system its own key with exactly this scope — or
+  one key with `companies:write,affiliates:read`, bound to the source.
+- **Paging** — the v1 list contract: rows ordered by `(updated_at, id)`
+  ascending, `{ data, page: { nextCursor, hasMore } }`. A poller keeps the
+  largest `updated_at` it has seen and asks again with `updatedSince=<that>`; a
+  partner changed meanwhile comes back at the end of the walk, so nothing is
+  skipped. Every 15 minutes to once an hour is plenty.
+- **A row** —
+
+  | field | meaning |
+  |---|---|
+  | `code` | the `?ref=` value; unique per organization (case-insensitive) |
+  | `display_name` | the partner's name as the programme shows it |
+  | `email` | the contact address, or null |
+  | `status` | `ACTIVE`, `SUSPENDED` or `TERMINATED` |
+  | `ends_at` | when a termination takes effect, or null |
+  | `ref_link` | the referral link (`<referral URL>?ref=<code>`), or null without a referral URL |
+  | `tracked_link` | the click-counting link of the programme's public host (`/r/<code>`), or null |
+  | `created_at`, `updated_at` | ISO-8601 instants |
+
+  Nothing else: no payout details, no account, no money. A partner may change
+  its code only before its account exists and before the code was used at all
+  (#3961) — the next poll then carries the new code.
