@@ -5,6 +5,7 @@
 // ordinal depends on the partner's other customers), cut by a STOP_ALL notice:
 // the same value the window-notice mail names (#3556), never a second calculation.
 
+import { loadTermPeriods } from '@/lib/affiliatePartnerTerms';
 import { prisma } from '@/lib/prisma';
 import { evaluatePartner, parseCommissionPlan, type CommissionPlan, type PartnerEvaluation } from '@/lib/affiliateCommissionRule';
 import { customerWindows, planHasPercent, readWindowNoticeDays, type CustomerWindow } from '@/lib/affiliateWindowNoticeRule';
@@ -37,12 +38,13 @@ export async function customerWindowsByPartner(
   if (!parsed?.ok || !planHasPercent(parsed.plan) || partnerIds.length === 0) return { plan: null, leadDays: 0, partners };
   const plan = parsed.plan;
 
-  const [rows, payments] = await Promise.all([
+  const [rows, payments, periodsBy] = await Promise.all([
     prisma.affiliatePartner.findMany({ where: { orgId, id: { in: partnerIds } }, select: { id: true, noticeEffectiveAt: true } }),
     prisma.affiliatePayment.findMany({
       where: { orgId, customer: { partnerId: { in: partnerIds } } },
       select: { id: true, customerId: true, amountMinor: true, currency: true, receivedAt: true, customer: { select: { partnerId: true } } },
     }),
+    loadTermPeriods(prisma, orgId, partnerIds),
   ]);
   const byPartner = new Map<string, { id: string; customerId: string; amountMinor: number; currency: string; receivedAt: Date }[]>();
   for (const { customer, ...fact } of payments) {
@@ -51,7 +53,7 @@ export async function customerWindowsByPartner(
     byPartner.set(customer.partnerId, list);
   }
   for (const row of rows) {
-    const facts = { noticeEffectiveAt: row.noticeEffectiveAt ?? null };
+    const facts = { noticeEffectiveAt: row.noticeEffectiveAt ?? null, termPeriods: periodsBy.get(row.id) };
     const evaluation = evaluatePartner(plan, facts, byPartner.get(row.id) ?? []);
     partners.set(row.id, { evaluation, windows: customerWindows({ plan, partner: facts, evaluation, now }) });
   }

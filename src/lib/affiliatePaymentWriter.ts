@@ -41,6 +41,7 @@ import {
   type PaymentInputIssue,
   type StoredCommission,
 } from '@/lib/affiliateCommissionSync';
+import { loadTermPeriods } from '@/lib/affiliatePartnerTerms';
 import { priceByList, resolvePaymentBase, wantsListPrice, type PaymentBase, type PaymentBaseIssue } from '@/lib/affiliatePaymentBaseRule';
 import { readStoredPriceList } from '@/lib/affiliatePriceListRule';
 
@@ -184,7 +185,8 @@ async function syncLocked(tx: Tx, orgId: string, partner: LockedPartner, loaded:
     },
   });
 
-  const evaluation = evaluatePartner(plan, { noticeEffectiveAt: partner.noticeEffectiveAt }, payments);
+  const termPeriods = (await loadTermPeriods(tx, orgId, [partner.id])).get(partner.id) ?? [];
+  const evaluation = evaluatePartner(plan, { noticeEffectiveAt: partner.noticeEffectiveAt, termPeriods }, payments);
   const changes = planCommissionChanges({ evaluation, payments, stored, planVersion, recordedBeforePlan, imported });
 
   if (changes.create.length > 0) {
@@ -554,7 +556,7 @@ export async function driftReport(orgId: string): Promise<(CommissionDrift & { p
   if (!settings || !parsed?.ok) return [];
   // The whole programme in three queries, grouped by partner here — not two
   // queries per partner (a migrated programme holds thousands of them).
-  const [partners, paymentRows, commissionRows] = await Promise.all([
+  const [partners, paymentRows, commissionRows, periodsBy] = await Promise.all([
     prisma.affiliatePartner.findMany({ where: { orgId }, select: { id: true, noticeEffectiveAt: true } }),
     prisma.affiliatePayment.findMany({
       where: { orgId },
@@ -564,6 +566,7 @@ export async function driftReport(orgId: string): Promise<(CommissionDrift & { p
       where: { orgId },
       select: { id: true, partnerId: true, paymentId: true, kind: true, amountMinor: true, currency: true, dueAt: true, windowEndsAt: true, planVersion: true, status: true },
     }),
+    loadTermPeriods(prisma, orgId),
   ]);
   const paymentsBy = new Map<string, typeof paymentRows>();
   for (const p of paymentRows) {
@@ -585,7 +588,7 @@ export async function driftReport(orgId: string): Promise<(CommissionDrift & { p
     if (payments.length === 0) continue;
     const recordedBeforePlan = new Set(effective === null ? [] : payments.filter((p) => p.createdAt < effective).map((p) => p.id));
     const imported = new Set(payments.filter((p) => p.source === 'IMPORT').map((p) => p.id));
-    const evaluation = evaluatePartner(parsed.plan, { noticeEffectiveAt: partner.noticeEffectiveAt }, payments);
+    const evaluation = evaluatePartner(parsed.plan, { noticeEffectiveAt: partner.noticeEffectiveAt, termPeriods: periodsBy.get(partner.id) }, payments);
     const changes = planCommissionChanges({
       evaluation,
       payments,

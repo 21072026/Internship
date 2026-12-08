@@ -26,6 +26,7 @@
 // PER TENANT. There is no session: each programme is bound with `runWithOrg()`
 // and every query names its `orgId` as well.
 
+import { loadTermPeriods } from '@/lib/affiliatePartnerTerms';
 import { prisma } from '@/lib/prisma';
 import { logger } from '@/lib/logger';
 import { runWithOrg } from '@/lib/orgContext';
@@ -66,7 +67,9 @@ export async function runAffiliateWindowNotices(opts: { orgIds?: string[]; now?:
 
   for (const s of settings) {
     const parsed = s.plan ? parseCommissionPlan(s.plan) : null;
-    if (!parsed?.ok || !planHasWindow(parsed.plan)) continue;
+    // A partner's own terms (#4075) may carry a window the plan does not.
+    if (!parsed?.ok) continue;
+    if (!planHasWindow(parsed.plan) && (await prisma.affiliatePartnerTerms.count({ where: { orgId: s.orgId, kind: 'SPECIAL' } })) === 0) continue;
     const leadDays = readWindowNoticeDays(s.windowNoticeDays);
     if (leadDays <= 0) continue;
     result.programmes += 1;
@@ -89,9 +92,20 @@ async function runProgramme(orgId: string, plan: CommissionPlan, leadDays: numbe
     where: { orgId, currency: plan.currency, amountMinor: { gt: 0, lte: MAX_AMOUNT_MINOR } },
     _min: { receivedAt: true },
   });
-  const candidateIds = firsts
-    .filter((f) => f._min.receivedAt && windowNoticeDue({ endsAt: customerWindowEndsAt(plan, f._min.receivedAt), now, leadDays, sentAt: null }))
-    .map((f) => f.customerId);
+  // Customers of a partner with term periods (#4075) may have a window the plan's
+  // arithmetic does not predict: they are all read, and the engine decides.
+  const withTerms = await prisma.affiliatePartnerTerms.findMany({ where: { orgId }, select: { partnerId: true }, distinct: ['partnerId'] });
+  const termsCustomers = withTerms.length
+    ? await prisma.affiliateCustomer.findMany({ where: { orgId, partnerId: { in: withTerms.map((t) => t.partnerId) } }, select: { id: true } })
+    : [];
+  const candidateIds = [
+    ...new Set([
+      ...firsts
+        .filter((f) => planHasWindow(plan) && f._min.receivedAt && windowNoticeDue({ endsAt: customerWindowEndsAt(plan, f._min.receivedAt), now, leadDays, sentAt: null }))
+        .map((f) => f.customerId),
+      ...termsCustomers.map((c) => c.id),
+    ]),
+  ];
   if (candidateIds.length === 0) return;
 
   const customers = await prisma.affiliateCustomer.findMany({
@@ -141,7 +155,8 @@ async function notifyPartner(
     where: { orgId, customer: { partnerId } },
     select: { id: true, customerId: true, amountMinor: true, currency: true, receivedAt: true },
   });
-  const facts = { noticeEffectiveAt: partner.noticeEffectiveAt };
+  const termPeriods = (await loadTermPeriods(prisma, orgId, [partnerId])).get(partnerId);
+  const facts = { noticeEffectiveAt: partner.noticeEffectiveAt, termPeriods };
   const due = dueWindowNotices({ plan, partner: facts, evaluation: evaluatePartner(plan, facts, payments), customers, now, leadDays });
   if (due.length === 0) return;
 

@@ -18,6 +18,7 @@ import { formatMinorAmount } from '@/lib/money';
 import { formatDate } from '@/lib/relativeTime';
 import { interpolate } from '@/lib/notificationText';
 import { AffiliateTabs } from '../AffiliateTabs';
+import { PartnerTermsDialog } from './PartnerTermsDialog';
 import { AffiliateListToolbar, SortHeader, useAffiliateListQuery } from '@/components/affiliate/AffiliateListControls';
 import { PARTNER_LIST, hasListFilter, listQueryParams } from '@/lib/affiliateListQueryRule';
 
@@ -74,6 +75,8 @@ function AffiliatePartners() {
   const [form, setForm] = useState({ code: '', displayName: '', contactEmail: '' });
   const [issues, setIssues] = useState<Set<string>>(new Set());
   const [terminating, setTerminating] = useState<{ id: string; date: string } | null>(null);
+  // The partner whose dated commission terms are open (#4075).
+  const [termsFor, setTermsFor] = useState<{ id: string; name: string } | null>(null);
   const [revealed, setRevealed] = useState<Record<string, { iban: string; holder: string }>>({});
   // The register link of an invitation whose mail could not be sent, to pass on by hand.
   const [inviteLinks, setInviteLinks] = useState<Record<string, string>>({});
@@ -328,6 +331,7 @@ function AffiliatePartners() {
                     onReveal={() => void reveal(p.id)}
                     onSetState={(status) => void setState(p.id, status)}
                     onTerminate={() => setTerminating({ id: p.id, date: '' })}
+                    onTerms={() => setTermsFor({ id: p.id, name: p.displayName })}
                   />
                 ))}
               </tbody>
@@ -361,6 +365,8 @@ function AffiliatePartners() {
           onCancel={() => setTerminating(null)}
         />
       )}
+
+      {termsFor && <PartnerTermsDialog partnerId={termsFor.id} partnerName={termsFor.name} canWrite={canWrite} onClose={() => setTermsFor(null)} />}
 
       {canWrite && inviting && (
         <InviteDialog title={L.inviteByEmail} closeLabel={L.cancel} onClose={() => setInviting(false)}>
@@ -433,6 +439,7 @@ function PartnerRow({
   onReveal,
   onSetState,
   onTerminate,
+  onTerms,
 }: {
   p: Row;
   L: PartnerTexts;
@@ -447,12 +454,14 @@ function PartnerRow({
   onReveal: () => void;
   onSetState: (status: Status) => void;
   onTerminate: () => void;
+  onTerms: () => void;
 }) {
   const canInvite = canWrite && p.status === 'ACTIVE' && !p.hasAccount && !!p.contactEmail;
   const menu: { key: string; label: string; danger?: boolean; onClick: () => void }[] = [];
   if (canWrite && p.status === 'ACTIVE') menu.push({ key: 'suspend', label: L.suspend, onClick: () => onSetState('SUSPENDED') });
   if (canWrite && p.status === 'SUSPENDED') menu.push({ key: 'reactivate', label: L.reactivate, onClick: () => onSetState('ACTIVE') });
   if (canWrite && p.payoutIban && !revealed) menu.push({ key: 'reveal', label: L.reveal, onClick: onReveal });
+  menu.push({ key: 'terms', label: L.termsMenu, onClick: onTerms });
   if (canWrite && p.status !== 'TERMINATED') menu.push({ key: 'terminate', label: L.terminate, danger: true, onClick: onTerminate });
   return (
     <>
