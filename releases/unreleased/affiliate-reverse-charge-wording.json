@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "Affiliate: the reverse-charge field, badge and price-list option say what reverse charge means — VAT due from the recipient — in EN/TR/DE, with a one-line hint; TR no longer calls it \"ters vergi\" (#4074).",
+  "notes": {
+    "en": ["The reverse-charge option now explains itself: the invoice carries no VAT and the customer accounts for it in its own country."],
+    "tr": ["Müşteri ayarındaki \"Ters vergi\" artık \"Reverse charge (KDV yükümlülüğü alıcıda)\" ve kısa bir açıklamayla görünüyor."],
+    "de": ["Die Reverse-Charge-Option erklärt sich jetzt selbst: Die Rechnung enthält keine MwSt., der Kunde führt sie in seinem eigenen Land ab."]
+  }
+}
