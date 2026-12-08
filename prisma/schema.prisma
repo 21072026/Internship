@@ -400,6 +400,7 @@ model Organization {
   affiliateSettings       AffiliateProgramSettings?
   affiliateLandingAssets  AffiliateLandingAsset[]
   affiliatePartners       AffiliatePartner[]
+  affiliatePartnerTerms   AffiliatePartnerTerms[]
   affiliateApplications   AffiliateApplication[]
   affiliateCustomers      AffiliateCustomer[]
   affiliatePayments       AffiliatePayment[]
@@ -9688,9 +9689,48 @@ model AffiliatePartner {
   contractAcceptances AffiliateContractAcceptance[]
   clicks              AffiliateClickDaily[]
   campaignClicks      AffiliateClickCampaignDaily[]
+  termPeriods         AffiliatePartnerTerms[]
 
   @@unique([orgId, code])
   @@index([orgId, status])
+}
+
+enum AffiliateTermsKind {
+  // The organisation's plan, as it stands.
+  STANDARD
+  // The partner's own rate / threshold / window; an empty one is the plan's.
+  SPECIAL
+}
+
+enum AffiliateTermsCounter {
+  // Paying customers before the period keep counting towards its threshold.
+  CONTINUE
+  // The period counts its own customers from zero.
+  RESTART
+}
+
+// A partner's dated commission terms (#4075, src/lib/affiliatePartnerTermsRule.ts).
+// A period lasts until the next one starts; a customer keeps the terms of the
+// period in which it first paid. Never edited: added, or removed before any
+// payment falls on or after it. Written only by src/lib/affiliatePartnerTerms.ts.
+model AffiliatePartnerTerms {
+  id               String                @id @default(cuid())
+  orgId            String
+  org              Organization          @relation(fields: [orgId], references: [id])
+  partnerId        String
+  partner          AffiliatePartner      @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  // UTC midnight of a calendar day, the convention of every payment date.
+  effectiveFrom    DateTime
+  kind             AffiliateTermsKind
+  percentBps       Int?
+  switchAtCustomer Int?
+  windowMonths     Int?
+  counter          AffiliateTermsCounter
+  createdAt        DateTime              @default(now())
+  createdById      String?
+
+  @@unique([partnerId, effectiveFrom])
+  @@index([orgId, partnerId])
 }
 
 model AffiliateCustomer {

@@ -502,6 +502,8 @@ const TENANT_MODELS: ReadonlySet<Prisma.ModelName> = new Set([
   'AffiliateProgramSettings',
   'AffiliateLandingAsset',
   'AffiliatePartner',
+  // Partner term periods (#4075): written by the admin route and the migration, both with orgId.
+  'AffiliatePartnerTerms',
   'AffiliateCustomer',
   'AffiliatePayment',
   'AffiliateCommission',

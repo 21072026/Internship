@@ -13,7 +13,8 @@
 import { prisma } from '@/lib/prisma';
 import { affiliateRowScope } from '@/lib/affiliateContractRule';
 import { COMMISSION_STATUSES, listCommissions, type CommissionStatus } from '@/lib/affiliateCommissions';
-import { parseCommissionPlan } from '@/lib/affiliateCommissionRule';
+import { parseCommissionPlan, periodIndexAt, sortPeriods, termsPlan } from '@/lib/affiliateCommissionRule';
+import { loadTermPeriods } from '@/lib/affiliatePartnerTerms';
 import { windowsEndingSoon, type CustomerWindow } from '@/lib/affiliateWindowNoticeRule';
 import { customerWindowsByPartner, windowView, type WindowView } from '@/lib/affiliateCustomerWindows';
 import { planTermsView } from '@/lib/affiliatePlanTerms';
@@ -69,23 +70,43 @@ export async function partnerSummary(partner: GatedPartner) {
 }
 
 /**
- * The organisation's current commission plan, read-only (#3349). The org is the
+ * The organisation's current commission plan, read-only (#3349) — with the
+ * partner's own term periods applied (#4075). The org is the
  * signed-in partner's own (from the session, never the request), so a partner reads
  * its own programme's plan and nobody else's. The plan holds only terms the partner
  * is meant to know; `plan` is null while none is saved (or a stored one no longer parses).
  */
-export async function partnerPlanTerms(partner: GatedPartner) {
+export async function partnerPlanTerms(partner: GatedPartner, now = new Date()) {
   const scope = scopeOf(partner);
-  const settings = await prisma.affiliateProgramSettings.findUnique({
-    where: { orgId: scope.orgId },
-    select: { plan: true, planVersion: true, planEffectiveAt: true },
-  });
+  const [settings, periodsBy] = await Promise.all([
+    prisma.affiliateProgramSettings.findUnique({
+      where: { orgId: scope.orgId },
+      select: { plan: true, planVersion: true, planEffectiveAt: true },
+    }),
+    loadTermPeriods(prisma, scope.orgId, [scope.partnerId]),
+  ]);
   const parsed = settings?.plan ? parseCommissionPlan(settings.plan) : null;
-  if (!settings || !parsed?.ok) return { terms: null, planVersion: 0, effectiveAt: null };
+  if (!settings || !parsed?.ok) return { terms: null, planVersion: 0, effectiveAt: null, periods: [] };
+  // The partner's own dated terms (#4075): the box shows the ones in effect today,
+  // and the list says which terms each period's customers keep.
+  const sorted = sortPeriods(periodsBy.get(scope.partnerId) ?? []);
+  const nowIdx = periodIndexAt(sorted, now);
   return {
-    terms: planTermsView(parsed.plan),
+    terms: planTermsView(termsPlan(parsed.plan, nowIdx < 0 ? null : sorted[nowIdx])),
     planVersion: settings.planVersion,
     effectiveAt: settings.planEffectiveAt?.toISOString() ?? null,
+    periods: sorted.map((p, i) => {
+      const t = termsPlan(parsed.plan, p);
+      return {
+        from: p.effectiveFrom.toISOString().slice(0, 10),
+        kind: p.kind,
+        counter: p.counter,
+        percentBps: t.switchAtCustomer === null ? 0 : t.percentBps,
+        switchAtCustomer: t.switchAtCustomer,
+        windowMonths: t.windowMonths,
+        current: i === nowIdx,
+      };
+    }),
   };
 }
 

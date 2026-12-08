@@ -82,10 +82,15 @@ export function dueWindowNotices(input: {
   leadDays: number;
 }): DueNotice[] {
   const { plan, partner, evaluation, now, leadDays } = input;
-  if (!planHasWindow(plan) || leadDays <= 0) return [];
-  // Before the switch every customer earns its one-off tier only: no window
-  // decides anything yet, so there is nothing to announce.
-  if (evaluation.switchedAt === null) return [];
+  if (leadDays <= 0) return [];
+  // Before ITS switch a customer earns its one-off tier only: no window decides
+  // anything yet, so there is nothing to announce. The terms (and so whether a
+  // window exists) are the customer's own — the plan's, or its period's (#4075).
+  const announces = (customerId: string) => {
+    const c = evaluation.customers.get(customerId);
+    return c !== undefined && c.switchedAt !== null && planHasWindow(c.plan);
+  };
+  if (![...evaluation.customers.keys()].some(announces)) return [];
 
   // The engine's window end per customer (the same value on every payment of an
   // eligible customer; an invalid payment carries null and is skipped).
@@ -97,6 +102,7 @@ export function dueWindowNotices(input: {
   const stopsAt = plan.afterNotice === 'STOP_ALL' ? (partner.noticeEffectiveAt?.getTime() ?? null) : null;
   const due: DueNotice[] = [];
   for (const c of input.customers) {
+    if (!announces(c.id)) continue;
     const endsAt = endsAtOf.get(c.id) ?? null;
     if (!windowNoticeDue({ endsAt, now, leadDays, sentAt: c.windowNoticeSentAt })) continue;
     // STOP_ALL: the termination ends the earning first; the window end is moot.
@@ -142,7 +148,10 @@ export function customerWindows(input: {
 }): Map<string, CustomerWindow> {
   const { plan, partner, evaluation, now } = input;
   const out = new Map<string, CustomerWindow>();
-  if (!planHasPercent(plan)) return out;
+  // With term periods (#4075) each customer's own terms decide; without, the plan.
+  const ownTerms = (partner.termPeriods?.length ?? 0) > 0;
+  const hasPercent = (customerId: string) => planHasPercent(ownTerms ? (evaluation.customers.get(customerId)?.plan ?? plan) : plan);
+  if (!ownTerms && !planHasPercent(plan)) return out;
   const stopsAt = plan.afterNotice === 'STOP_ALL' ? (partner.noticeEffectiveAt ?? null) : null;
   for (const p of evaluation.payments) {
     // Only an eligible customer (it has an ordinal) has a window; every VALID
@@ -150,6 +159,8 @@ export function customerWindows(input: {
     // invalid payment (zero, wrong currency) keeps the customer's ordinal but
     // carries no window end — read as "unlimited" it hid a real end (#3729).
     if (p.customerOrdinal === null || out.has(p.customerId) || isInvalidPayment(p)) continue;
+    // A customer whose terms have no percent phase has no window (#4075).
+    if (!hasPercent(p.customerId)) continue;
     const windowEnd = p.windowEndsAt;
     const byNotice = stopsAt !== null && (windowEnd === null || stopsAt.getTime() < windowEnd.getTime());
     const endsAt = byNotice ? stopsAt : windowEnd;
@@ -172,10 +183,13 @@ export function windowsEndingSoon(input: {
   now: Date;
   leadDays: number;
 }): number {
-  const { plan, evaluation, windows, now, leadDays } = input;
-  if (!planHasWindow(plan) || leadDays <= 0 || evaluation.switchedAt === null) return 0;
+  const { evaluation, windows, now, leadDays } = input;
+  if (leadDays <= 0) return 0;
   let n = 0;
-  for (const w of windows.values()) {
+  for (const [customerId, w] of windows) {
+    const c = evaluation.customers.get(customerId);
+    // Only a customer whose own percent phase started and whose terms have a window (#4075).
+    if (!c || c.switchedAt === null || !planHasWindow(c.plan)) continue;
     if (w.kind === 'ends' && !w.byNotice && windowNoticeDue({ endsAt: w.endsAt, now, leadDays, sentAt: null })) n += 1;
   }
   return n;

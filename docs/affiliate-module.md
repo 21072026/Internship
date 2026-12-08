@@ -77,6 +77,54 @@ partner on the queue (see "Re-evaluation after a plan change"); an unchanged sav
 - A first payment of zero does not make a paying customer.
 - Each commission records the plan version it was computed under.
 
+### Partner term periods (#4075)
+
+Some partners work on terms of their own. A partner can carry **dated term
+periods** (`AffiliatePartnerTerms`, admin: Partners → "…" → Commission terms;
+API `GET/POST /api/admin/affiliate/partners/[id]/terms`, `DELETE …/terms/[termsId]`).
+
+- A period starts at `effectiveFrom` — the UTC midnight of a calendar day, the
+  same convention as a payment's date (`parseCalendarDay`), so "from 1 December"
+  holds every payment dated 1 December whatever the plan's zone — and lasts until
+  the next one starts. Before the first period, and for every
+  partner without periods, the plan applies — unchanged.
+- `SPECIAL` overrides up to three values: `percentBps`, `switchAtCustomer`,
+  `windowMonths` (empty = the plan's). `STANDARD` is the plan as it stands.
+  Currency, tiers, payout days, notice behaviour and month alignment are always
+  the plan's.
+- **A customer keeps the terms of the period in which it first paid**, for its
+  whole window — later periods never change it. Its later payments earn percent
+  from ITS switch instant, in ITS terms.
+- `counter`: `CONTINUE` keeps counting earlier customers towards the threshold
+  (a partner already in the percent phase stays there); `RESTART` counts the
+  period's customers from zero (the partner first earns one-off commissions again).
+  The customers since the last `RESTART` form a *segment*; ordinals and switch
+  instants are per segment (`evaluatePartner()`). Consequence, by design: the
+  customers before a `RESTART` stay in their own count — if it had not reached its
+  threshold, it no longer will (the dialog says so).
+- A threshold into a 0 % phase switches nothing: the engine reads a merged
+  `switchAtCustomer` only with a rate above 0, and the writer refuses a period that
+  would merge into that pair (a special threshold on a tier-only plan).
+- **Past commissions cannot change**: a period may not start on or before the
+  partner's latest payment (`checkNewPeriod()`), and may be removed only while no
+  payment falls on or after its start (`canRemovePeriod()`). So adding or removing
+  one re-evaluates nothing. Before the first payment a period may start in the past —
+  the migration sets a partner's history terms up that way (#4076).
+- The rule is pure (`src/lib/affiliateCommissionRule.ts` for what a period
+  changes, `src/lib/affiliatePartnerTermsRule.ts` for the write-time gate); the
+  only reader-and-writer of the table is `src/lib/affiliatePartnerTerms.ts`, under
+  the partner's row lock. Every add/remove leaves an AuditLog row
+  (`affiliate.partner_terms.add|remove`).
+- The portal shows the terms in effect today and, when the partner has periods,
+  the list with which terms each period's customers keep; the funnel's
+  "N / target" counts towards the terms a new customer gets now. The window
+  notice reads each customer's own terms. `evaluatePartner()` takes `now` to pick
+  the period in effect (a period may be dated ahead). Known limits: a programme
+  whose plan has no percent phase shows no windows in the portal even if a special
+  period has one; and a payment back-dated before a customer's first payment moves
+  that customer to the period of the new date — the same re-ordering a back-dated
+  entry always caused; PAID/APPROVED rows never change, only PENDING ones and drift.
+
 ## The writer and the reconciliation
 
 `src/lib/affiliatePaymentWriter.ts` is the only code that creates a payment, or

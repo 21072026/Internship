@@ -157,7 +157,7 @@ export default async function AffiliateHomePage({ searchParams }: { searchParams
 
       <TrendCard trend={funnel.trend} locale={locale} L={L} />
 
-      <CommissionTerms terms={plan.terms} planVersion={plan.planVersion} effectiveAt={plan.effectiveAt} locale={locale} L={L} />
+      <CommissionTerms terms={plan.terms} planVersion={plan.planVersion} effectiveAt={plan.effectiveAt} periods={plan.periods} locale={locale} L={L} />
 
       {portal.contract.currentVersion > 0 && (
         <Link href={CONTRACT_PATH} className="text-sm font-medium text-blue-600 hover:underline">

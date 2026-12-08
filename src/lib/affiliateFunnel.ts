@@ -8,6 +8,7 @@
 // Every query names `orgId` explicitly; a partner id of another org counts
 // nothing. A fixed number of queries whatever the number of partners.
 
+import { loadTermPeriods } from '@/lib/affiliatePartnerTerms';
 import { prisma } from '@/lib/prisma';
 import { evaluatePartner, parseCommissionPlan } from '@/lib/affiliateCommissionRule';
 import { emptyStatusCounts } from '@/lib/affiliateCustomerStatusRule';
@@ -61,22 +62,24 @@ export async function partnerFunnels(
  */
 export async function partnerThresholds(
   orgId: string,
-  options: { partnerIds?: string[] } = {},
+  options: { partnerIds?: string[]; now?: Date } = {},
 ): Promise<Map<string, ThresholdProgress>> {
   const result = new Map<string, ThresholdProgress>();
+  const now = options.now ?? new Date();
   if (options.partnerIds?.length === 0) return result;
   const settings = await prisma.affiliateProgramSettings.findUnique({ where: { orgId }, select: { plan: true } });
   const parsed = settings?.plan ? parseCommissionPlan(settings.plan) : null;
   const plan = parsed?.ok ? parsed.plan : null;
-  if (!plan || thresholdProgress(plan, 0, null) === null) return result;
+  if (!plan) return result;
 
   const idFilter = options.partnerIds ? { id: { in: options.partnerIds } } : {};
-  const [partners, payments] = await Promise.all([
+  const [partners, payments, periodsBy] = await Promise.all([
     prisma.affiliatePartner.findMany({ where: { orgId, ...idFilter }, select: { id: true, noticeEffectiveAt: true } }),
     prisma.affiliatePayment.findMany({
       where: { orgId, ...(options.partnerIds ? { customer: { partnerId: { in: options.partnerIds } } } : {}) },
       select: { id: true, customerId: true, amountMinor: true, currency: true, receivedAt: true, customer: { select: { partnerId: true } } },
     }),
+    loadTermPeriods(prisma, orgId, options.partnerIds),
   ]);
   const byPartner = new Map<string, typeof payments>();
   for (const p of payments) {
@@ -85,8 +88,9 @@ export async function partnerThresholds(
     else byPartner.set(p.customer.partnerId, [p]);
   }
   for (const partner of partners) {
-    const evaluation = evaluatePartner(plan, { noticeEffectiveAt: partner.noticeEffectiveAt }, byPartner.get(partner.id) ?? []);
-    const progress = thresholdProgress(plan, evaluation.customerOrder.length, evaluation.switchedAt);
+    const evaluation = evaluatePartner(plan, { noticeEffectiveAt: partner.noticeEffectiveAt, termPeriods: periodsBy.get(partner.id), now }, byPartner.get(partner.id) ?? []);
+    // The threshold a new customer counts towards: the partner's current terms (#4075).
+    const progress = thresholdProgress(evaluation.current.plan, evaluation.current.paying, evaluation.switchedAt);
     if (progress) result.set(partner.id, progress);
   }
   return result;
