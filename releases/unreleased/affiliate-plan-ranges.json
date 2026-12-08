@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "Affiliate commission plan form shows each band as the range it covers (\"0.00 – 20.00 € → 50 €\") and splits the one-off phase and the percent phase into two coloured sections; the partner portal's terms box reads the bands as ranges too (#4073).",
+  "notes": {
+    "en": [
+      "The commission plan now shows each band as a range (for example 0.00 – 20.00 € → 50 €), with the one-off and the percent phase in separate coloured sections."
+    ],
+    "tr": [
+      "Komisyon planında her kademe artık aralık olarak görünüyor (ör. 0,00 – 20,00 € → 50 €); tek seferlik komisyon ve yüzde aşaması ayrı renkli bölümlerde."
+    ],
+    "de": [
+      "Der Provisionsplan zeigt jede Stufe jetzt als Spanne (z. B. 0,00 – 20,00 € → 50 €); Einmalprovision und Prozentphase stehen in getrennten, farbigen Abschnitten."
+    ]
+  }
+}

@@ -11,8 +11,11 @@ import type { BoundaryCustomer, CommissionPlan } from './affiliateCommissionRule
 
 export interface PlanTermsView {
   currency: string;
-  /** One-off commission bands in ascending order: a first payment up to `upToMinor` earns `commissionMinor`. */
-  bands: { upToMinor: number; commissionMinor: number }[];
+  /**
+   * One-off commission bands in ascending order: a first payment from `fromMinor`
+   * up to `upToMinor` (both inclusive) earns `commissionMinor` (#4073).
+   */
+  bands: TierRange[];
   /**
    * The commission for a first payment above the last band. `aboveMinor` is the last
    * band's bound, or null when the plan has no bands (then it is the commission of every first payment).
@@ -43,13 +46,34 @@ export interface PlanTermsView {
   afterNotice: AfterNoticeTerms;
 }
 
+/** One band as a range (#4073): the lower bound is one minor unit above the band before it. */
+export interface TierRange {
+  fromMinor: number;
+  upToMinor: number;
+  commissionMinor: number;
+}
+
+/**
+ * The bands as ranges, for "0,00 – 20,00 € → 50 €" (#4073). The engine reads
+ * `firstPaymentMinor <= upToMinor` band by band (affiliateCommissionRule.ts), so a
+ * band starts one minor unit above the previous bound; the first starts at 0.
+ * Expects the ascending order the plan validator enforces.
+ */
+export function tierRanges(tiers: readonly { upToMinor: number; commissionMinor: number }[]): TierRange[] {
+  return tiers.map((t, i) => ({
+    fromMinor: i === 0 ? 0 : tiers[i - 1].upToMinor + 1,
+    upToMinor: t.upToMinor,
+    commissionMinor: t.commissionMinor,
+  }));
+}
+
 export type AfterNoticeTerms = 'STOP_ALL' | 'RUN_OUT_WINDOW' | 'RUN_OUT_OPEN' | 'RUN_OUT_NONE';
 
 export function planTermsView(plan: CommissionPlan): PlanTermsView {
   const hasPercent = plan.percentBps > 0 && plan.switchAtCustomer !== null;
   return {
     currency: plan.currency,
-    bands: plan.tiers.map((t) => ({ upToMinor: t.upToMinor, commissionMinor: t.commissionMinor })),
+    bands: tierRanges(plan.tiers),
     top: {
       aboveMinor: plan.tiers.length > 0 ? plan.tiers[plan.tiers.length - 1].upToMinor : null,
       commissionMinor: plan.topCommissionMinor,

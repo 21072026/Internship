@@ -37,7 +37,7 @@ export function CommissionTerms({
             <dl className="divide-y divide-gray-100 dark:divide-gray-800" data-testid="affiliate-terms-bands">
               {terms.bands.map((b) => (
                 <div key={b.upToMinor} className="flex justify-between gap-4 py-1">
-                  <dt>{interpolate(L.termsBandUpTo, { amount: money(b.upToMinor) })}</dt>
+                  <dt>{interpolate(L.termsBandRange, { from: money(b.fromMinor), to: money(b.upToMinor) })}</dt>
                   <dd className="whitespace-nowrap font-medium">{money(b.commissionMinor)}</dd>
                 </div>
               ))}
