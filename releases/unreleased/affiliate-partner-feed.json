@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "Affiliate: `GET /api/integrations/<source>/partners` (#4078) — the partner list an upstream source system pulls with an `affiliates:read` key (new scope; not the paid public API, never in the sandbox): code, name, contact address, status, termination date, referral and tracked link, created/updated; the v1 keyset contract with `updatedSince`. Same door as the account events (source slug in the key's org, key binding, MARKETING only). Contract in docs/integrations/account-events.md § Partner list.",
+  "notes": {
+    "en": ["Your own billing or shop system can now fetch the list of partners and their referral codes through the API."],
+    "tr": ["Kendi faturalama veya mağaza sisteminiz artık partner listesini ve referans kodlarını API üzerinden çekebilir."],
+    "de": ["Ihr eigenes Abrechnungs- oder Shopsystem kann die Partnerliste mit den Empfehlungscodes jetzt über die API abrufen."]
+  }
+}
