@@ -1,0 +1,140 @@
+// The unified affiliate data import's rules (src/lib/affiliateDataImportRule.ts, #4080).
+// SYNTHETIC values only.
+//
+// Run: npm run test:unit
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { register } from 'node:module';
+
+register(new URL('./ts-extensionless-resolve.mjs', import.meta.url));
+const { sheetKindOf, readDataSheet, checkDataSet, invoiceTreatment, parseDay } = await import('../../src/lib/affiliateDataImportRule.ts');
+
+const NOW = new Date('2026-12-09T12:00:00Z');
+const table = (header, ...rows) => ({ header, rows: rows.map((values, i) => ({ row: i + 1, values })), delimiter: ',' });
+const codes = (r) => r.issues.map((i) => `${i.row}:${i.subject}:${i.code}`);
+const NONE = { partners: new Set(), customerPartner: new Map(), invoices: new Set() };
+
+test('a sheet is known by its columns, not its name', () => {
+  assert.equal(sheetKindOf(['partner_code', 'name', 'email']), 'partners');
+  assert.equal(sheetKindOf(['Customer_No', 'partner_code', 'customer_name']), 'customers');
+  assert.equal(sheetKindOf(['invoice_no', 'customer_no', 'invoice_date', 'paid_amount', 'partner_code']), 'invoices');
+  assert.equal(sheetKindOf(['partner_code', 'customer_no', 'invoice_no', 'commission_amount', 'status']), 'commissions');
+  assert.equal(sheetKindOf(['payout_ref', 'partner_code', 'amount', 'paid_on']), 'payouts');
+  assert.equal(sheetKindOf(['sheet', 'column', 'EN']), null);
+});
+
+test('days read in both shapes; impossible ones do not', () => {
+  assert.equal(parseDay('2026-05-31').toISOString(), '2026-05-31T00:00:00.000Z');
+  assert.equal(parseDay('1.6.2026').toISOString(), '2026-06-01T00:00:00.000Z');
+  assert.equal(parseDay('31.02.2026'), null);
+});
+
+test('rows read, blank lines are not data, bad cells are row issues', () => {
+  const inv = readDataSheet(
+    'invoices',
+    table(
+      ['invoice_no', 'customer_no', 'invoice_date', 'paid_amount', 'paid_on', 'payment_status', 'transaction_count'],
+      ['RE-1', 'K-1', '2026-05-02', '32,96', '2026-05-03', 'PAID', '100'],
+      ['', '', '', '', '', '', ''],
+      ['RE-2', 'K-1', '2026-07-01', '0', '', 'OPEN', ''],
+      ['RE-3', 'K-1', '2027-01-01', 'x', '', 'LATER', '1.5'],
+    ),
+    NOW,
+  );
+  assert.equal(inv.rows.length, 2);
+  assert.deepEqual(
+    inv.rows.map((r) => [r.ref, r.paidMinor, r.paid, r.paidAt.toISOString().slice(0, 10), r.transactionCount]),
+    [
+      ['RE-1', 3296, true, '2026-05-03', 100],
+      ['RE-2', 0, false, '2026-07-01', null],
+    ],
+  );
+  assert.deepEqual(codes(inv), ['4:invoice_date:future_date', '4:paid_amount:invalid_amount', '4:transaction_count:invalid_count', '4:payment_status:invalid_status']);
+
+  const partners = readDataSheet(
+    'partners',
+    table(['partner_code', 'name', 'status', 'ended_on', 'special_from', 'special_percent', 'special_until', 'after_counter'], ['acme', 'Acme', 'ENDED', '', '', '', '', ''], ['beta', 'Beta', '', '', '2025-01-01', '25', '2026-11-30', 'RESTART']),
+    NOW,
+  );
+  assert.deepEqual(codes(partners), ['1:ended_on:ended_without_date']);
+  assert.deepEqual(partners.rows[0].termPeriods.map((p) => `${p.effectiveFrom}:${p.kind}:${p.counter}`), ['2025-01-01:SPECIAL:CONTINUE', '2026-12-01:STANDARD:RESTART']);
+});
+
+const SET = () => ({
+  partners: [{ row: 1, code: 'acme', name: 'Acme', email: null, status: 'ACTIVE', endedOn: null, termPeriods: [] }],
+  customers: [{ row: 1, ref: 'K-1', name: 'Shop', partnerCode: 'acme', registeredOn: null, cancelledOn: null }],
+  invoices: [
+    { row: 1, ref: 'RE-1', customerRef: 'K-1', invoiceDate: new Date('2026-05-02'), paidAt: new Date('2026-05-03'), transactionCount: 100, grossMinor: 3296, paidMinor: 3296, paid: true, reverseCharge: null },
+    { row: 2, ref: 'RE-2', customerRef: 'K-1', invoiceDate: new Date('2026-06-02'), paidAt: new Date('2026-06-03'), transactionCount: 100, grossMinor: 3296, paidMinor: 3296, paid: true, reverseCharge: null },
+  ],
+  commissions: [{ row: 1, partnerCode: 'acme', customerRef: 'K-1', invoiceRef: 'RE-1', amountMinor: 5000, status: 'PAID', payoutRef: 'PO-1' }],
+  payouts: [{ row: 1, ref: 'PO-1', partnerCode: 'acme', amountMinor: 5000, paidAt: new Date('2026-05-20'), bankReference: null }],
+});
+
+test('a consistent set has no issues', () => {
+  assert.deepEqual(checkDataSet(SET(), NONE), []);
+});
+
+test('the cross-checks name each broken link', () => {
+  const s = SET();
+  s.customers.push({ row: 2, ref: 'K-2', name: null, partnerCode: 'nobody', registeredOn: null, cancelledOn: null });
+  s.invoices.push({ ...s.invoices[0], row: 3, ref: 'RE-3', customerRef: 'K-9' });
+  s.commissions.push({ row: 2, partnerCode: 'acme', customerRef: 'K-1', invoiceRef: 'RE-404', amountMinor: 100, status: 'APPROVED', payoutRef: null });
+  s.commissions.push({ row: 3, partnerCode: 'acme', customerRef: 'K-1', invoiceRef: 'RE-2', amountMinor: 100, status: 'PAID', payoutRef: null });
+  s.payouts[0].amountMinor = 4999;
+  const issues = checkDataSet(s, NONE).map((i) => `${i.sheet}:${i.row}:${i.code}`);
+  assert.deepEqual(issues.sort(), [
+    'commissions:2:unknown_invoice',
+    'commissions:3:paid_without_payout',
+    'customers:2:unknown_partner',
+    'invoices:3:unknown_customer',
+    'payouts:1:payout_sum',
+  ]);
+});
+
+test('a customer cannot move to another partner; a repeat delivery is clean', () => {
+  const known = { partners: new Set(['acme', 'other']), customerPartner: new Map([['k-1', 'other']]), invoices: new Set() };
+  assert.ok(checkDataSet(SET(), known).some((i) => i.code === 'customer_other_partner'));
+  const again = { partners: new Set(['acme']), customerPartner: new Map([['k-1', 'acme']]), invoices: new Set(['re-1', 're-2']) };
+  assert.deepEqual(checkDataSet(SET(), again), []);
+  const half = { ...again, invoices: new Set(['re-2']) };
+  const s = SET();
+  s.commissions.push({ row: 2, partnerCode: 'acme', customerRef: 'K-1', invoiceRef: 'RE-2', amountMinor: 0, status: 'PAID', payoutRef: 'PO-1' });
+  assert.ok(checkDataSet(s, half).some((i) => i.code === 'payout_partly_recorded'));
+});
+
+test('invoice treatment: recorded, not paid, history, calculated', () => {
+  const [inv1, inv2] = SET().invoices;
+  const cutoff = new Date('2026-05-31T23:59:59.999Z');
+  assert.equal(invoiceTreatment(inv1, { recorded: true, hasCommission: true, cutoff }), 'UNCHANGED');
+  assert.equal(invoiceTreatment({ ...inv1, paid: false }, { recorded: false, hasCommission: false, cutoff }), 'NOT_PAID');
+  assert.equal(invoiceTreatment(inv1, { recorded: false, hasCommission: false, cutoff }), 'HISTORIC');
+  assert.equal(invoiceTreatment(inv2, { recorded: false, hasCommission: false, cutoff }), 'CALCULATED');
+  assert.equal(invoiceTreatment(inv2, { recorded: false, hasCommission: true, cutoff }), 'HISTORIC');
+  assert.equal(invoiceTreatment(inv1, { recorded: false, hasCommission: false, cutoff: null }), 'CALCULATED');
+});
+
+test('a repeated commission row must match what is stored (no second payout)', () => {
+  const known = (commission) => ({ partners: new Set(['acme']), customerPartner: new Map([['k-1', 'acme']]), invoices: new Set(['re-1', 're-2']), commissionOf: new Map([['re-1', commission]]) });
+  assert.deepEqual(checkDataSet(SET(), known({ amountMinor: 5000, status: 'PAID', paid: true })), []);
+  // Stored APPROVED (unpaid), the file now says PAID with a payout: a conflict, never a silent skip.
+  assert.ok(checkDataSet(SET(), known({ amountMinor: 5000, status: 'APPROVED', paid: false })).some((i) => i.code === 'commission_differs'));
+  assert.ok(checkDataSet(SET(), known({ amountMinor: 4000, status: 'PAID', paid: true })).some((i) => i.code === 'commission_differs'));
+  assert.ok(checkDataSet(SET(), known(null)).some((i) => i.code === 'commission_differs'));
+});
+
+test('no new customer after a partnership ended', () => {
+  const s = SET();
+  s.partners[0] = { ...s.partners[0], status: 'TERMINATED', endedOn: new Date('2026-05-01') };
+  assert.ok(checkDataSet(s, NONE).some((i) => i.code === 'customer_after_end'));
+  const known = { ...NONE, partners: new Set(['acme']), partnerEnd: new Map([['acme', new Date('2027-01-01')]]) };
+  assert.ok(!checkDataSet({ ...SET(), partners: [] }, known).some((i) => i.code === 'customer_after_end'));
+});
+
+test('keys keep their inner spaces; a percent-formatted cell is refused', () => {
+  const inv = readDataSheet('invoices', table(['invoice_no', 'customer_no', 'invoice_date', 'paid_amount'], ['INV  1', ' K 1 ', '2026-05-02', '10']), NOW);
+  assert.equal(inv.rows[0].ref, 'INV  1');
+  assert.equal(inv.rows[0].customerRef, 'K 1');
+  const p = readDataSheet('partners', table(['partner_code', 'name', 'special_from', 'special_percent'], ['acme', 'Acme', '2025-01-01', '0.25']), NOW);
+  assert.deepEqual(codes(p), ['1:special_percent:invalid_terms']);
+});
