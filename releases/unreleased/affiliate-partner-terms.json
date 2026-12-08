@@ -1,9 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "Affiliate: partner term periods (#4075) — dated SPECIAL (own rate / threshold / window) or STANDARD terms per partner, with CONTINUE or RESTART counting. A customer keeps the terms of the period it first paid in; a period cannot start on or before the partner's latest payment, so past commissions never change. Admin dialog under Partners → Commission terms, `GET/POST /api/admin/affiliate/partners/[id]/terms`, `DELETE …/terms/[termsId]`; the portal lists the partner's periods.",
-  "notes": {
-    "en": ["A partner can now have special commission terms (own rate, threshold, duration) for a period of time; customers keep the terms of the period in which they first paid."],
-    "tr": ["Bir partnere belirli bir tarihten itibaren özel komisyon şartları (oran, eşik, süre) tanımlanabiliyor; müşteriler ilk ödemelerini yaptıkları dönemin şartlarıyla devam ediyor."],
-    "de": ["Für einen Partner lassen sich jetzt Sonderkonditionen (Satz, Schwelle, Laufzeit) ab einem Datum festlegen; Kunden behalten die Konditionen des Zeitraums ihrer ersten Zahlung."]
-  }
-}
