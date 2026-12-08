@@ -5823,6 +5823,7 @@ const en = {
       announcement: 'Announcement',
       mentor_application: 'Mentor application',
       plan_change: 'Plan change',
+      security: 'Security',
     },
     // #2558 — the two mails an assignment sends (POST /api/mentorship, a
     // hand-over, an approved request). Used to be hardcoded English in
@@ -12432,6 +12433,7 @@ const en = {
     passwordChangedSignOut: 'Password updated. For your security, all devices have been signed out — please sign in again.',
     reloginNote: 'Sign out and back in for changes to take full effect.',
     passwordMismatch: 'New passwords do not match',
+    currentPasswordIncorrect: 'Current password is incorrect',
     emailPwHint: 'Enter your current password to confirm this change.',
     impersonationNotice: 'You are in this account through impersonation. Changing the e-mail address or password, changing two-factor authentication, signing out all devices and deleting the account are disabled here — they need the account holder’s own session. To erase an account as an admin, return to your own account and use the user list; to lock someone out, start a password reset for them from there.',
     deleteSection: 'Delete account',
@@ -18969,6 +18971,7 @@ const tr: Dict = {
       announcement: 'Duyuru',
       mentor_application: 'Mentor başvurusu',
       plan_change: 'Plan değişikliği',
+      security: 'Güvenlik',
     },
     mentorOfferEmail: {
       newSubject: '{mentorName} sana mentorluk teklif etti',
@@ -22869,7 +22872,7 @@ const tr: Dict = {
     items: {
       canonical_pipeline: { name: 'Standart staj hattı', desc: 'Üründe hazır gelen on üç aşama: ilk temastan işe yerleşmeye kadar, iki hat dışı sonla birlikte. En ayrıntılı şekil — uzun bir işe alım yolculuğunu izliyorsanız doğru seçim.' },
       graduate_internship: { name: 'Mezun stajı', desc: 'Başvuru, ön görüşme, ekiple eşleştirme, ara değerlendirmeli stajın kendisi ve sonunda işe alım kararı. Sekiz aşama, hizmet süreleri ve iki zorunlu belge.' },
-    marketing_funnel: { name: 'Pazarlama hunisi', desc: 'Pazarlama ekibi için satış hattı: bir aday ilk temastan başlayıp iletişim, nitelendirme, süren ve sonra dolan bir deneme, teklif ve pazarlıktan geçerek kazanıldı ya da kaybedildiye ulaşır. Hızlı takip temposuyla dokuz aşama.' },
+    marketing_funnel: { name: 'Pazarlama hunisi', desc: 'Pazarlama ekibi için satış hattı: bir aday ilk temastan başlayıp iletişim, nitelendirme, süren ve sonra dolan bir deneme, teklif ve pazarlıktan geçerek kazanılana ya da kaybedilene kadar ilerler. Hızlı takip temposuyla dokuz aşama.' },
       onboarding_buddy: { name: 'İşe alıştırma (buddy) programı', desc: 'Zaten işe alınmış kişiler için: eşleştirme, ilk hafta ve 30., 60., 90. gün görüşmeleri. Seçim hunisi değil, bir takvim; haftalık hatırlatmayla.' },
       leadership_cohort: { name: 'Liderlik kohortu', desc: 'Sabit takvimle ilerleyen bir gelişim grubu: adaylık, kayıt, belirlenen hedefler, dönem ortası değerlendirme ve bitirme sunumu. Kaydolan herkesin programı tamamlaması beklenir.' },
       career_transition: { name: 'Kariyer geçişi', desc: 'Alan değiştiren biri için destek: tanışma görüşmesi, çıkarılan beceri açığı, uzun bir yeniden beceri kazanma aşaması, başvurular ve görüşmeler. “Beklemede” hattın dışındadır ama bir son değildir; insanlar ara verip geri döner.' },
@@ -25469,6 +25472,7 @@ const tr: Dict = {
     passwordChangedSignOut: 'Parola güncellendi. Güvenliğin için tüm cihazlardan çıkış yapıldı — lütfen tekrar giriş yap.',
     reloginNote: 'Değişikliklerin tam etkili olması için çıkış yapıp tekrar giriş yap.',
     passwordMismatch: 'Yeni parolalar eşleşmiyor',
+    currentPasswordIncorrect: 'Mevcut parola yanlış',
     emailPwHint: 'Bu değişikliği onaylamak için mevcut parolanı gir.',
     impersonationNotice: 'Bu hesaba kimliğe bürünme ile girdin. E-posta ya da parola değiştirme, iki faktörlü doğrulamayı değiştirme, tüm cihazlardan çıkış ve hesap silme burada kapalı — bunlar hesap sahibinin kendi oturumunu gerektirir. Yönetici olarak bir hesabı silmek için kendi hesabına dön ve kullanıcı listesini kullan; birinin erişimini kesmek içinse oradan parola sıfırlama başlat.',
     deleteSection: 'Hesabı sil',
@@ -31987,6 +31991,7 @@ const de: Dict = {
       announcement: 'Ankündigung',
       mentor_application: 'Mentor-Bewerbung',
       plan_change: 'Planwechsel',
+      security: 'Sicherheit',
     },
     mentorOfferEmail: {
       newSubject: '{mentorName} bietet dir ein Mentoring an',
@@ -38488,6 +38493,7 @@ const de: Dict = {
     passwordChangedSignOut: 'Passwort aktualisiert. Zu deiner Sicherheit wurden alle Geräte abgemeldet — bitte melde dich erneut an.',
     reloginNote: 'Melde dich ab und wieder an, damit die Änderungen vollständig wirksam werden.',
     passwordMismatch: 'Die neuen Passwörter stimmen nicht überein',
+    currentPasswordIncorrect: 'Das aktuelle Passwort ist falsch',
     emailPwHint: 'Gib dein aktuelles Passwort ein, um diese Änderung zu bestätigen.',
     impersonationNotice: 'Du bist per Identitätsübernahme in diesem Konto. E-Mail- oder Passwortänderungen, Änderungen an der Zwei-Faktor-Authentifizierung, das Abmelden aller Geräte und das Löschen des Kontos sind hier deaktiviert — dafür ist die eigene Sitzung des Kontoinhabers nötig. Um als Admin ein Konto zu löschen, kehre zu deinem Konto zurück und nutze die Nutzerliste; um jemanden auszusperren, starte von dort ein Passwort-Zurücksetzen.',
     deleteSection: 'Konto löschen',
