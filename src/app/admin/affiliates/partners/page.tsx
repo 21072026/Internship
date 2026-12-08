@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Filter, MoreHorizontal, UserPlus } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
@@ -541,6 +541,12 @@ function PartnerRow({
  * fixed`) and rendered into <body> (#4031): inside the table it sat in a row's
  * sticky actions cell, and the next row's sticky cell painted over it. Escape, a
  * click outside both the button and the menu, or a scroll closes it.
+ *
+ * Kept inside the viewport (#4041): the right-most header's menu used to open
+ * at the button's left edge and run past the window, and reaching it meant a
+ * scroll — which closed it. The menu is measured before paint and shifted (or
+ * flipped above its button) to fit; a scroll inside the menu itself never
+ * closes it.
  */
 function usePopover(align: 'left' | 'right') {
   const anchor = useRef<HTMLSpanElement>(null);
@@ -555,8 +561,29 @@ function usePopover(align: 'left' | 'right') {
       return align === 'left' ? { top: r.bottom + 4, left: r.left } : { top: r.bottom + 4, right: window.innerWidth - r.right };
     });
   }, [align]);
+  useLayoutEffect(() => {
+    const el = menu.current;
+    const a = anchor.current?.getBoundingClientRect();
+    if (!pos || !el || !a) return;
+    const m = el.getBoundingClientRect();
+    const margin = 8;
+    const vw = document.documentElement.clientWidth;
+    const vh = document.documentElement.clientHeight;
+    if (m.right > vw - margin || m.left < margin) {
+      const left = Math.max(margin, Math.min(m.left, vw - margin - m.width));
+      el.style.left = `${left}px`;
+      el.style.right = 'auto';
+    }
+    if (m.bottom > vh - margin && a.top - 4 - m.height >= margin) {
+      el.style.top = `${a.top - 4 - m.height}px`;
+    }
+  }, [pos]);
   useEffect(() => {
     if (!pos) return;
+    const onScroll = (e: Event) => {
+      if (e.target instanceof Node && menu.current?.contains(e.target)) return;
+      close();
+    };
     const onDown = (e: PointerEvent) => {
       const target = e.target as Node;
       if (anchor.current?.contains(target) || menu.current?.contains(target)) return;
@@ -565,11 +592,11 @@ function usePopover(align: 'left' | 'right') {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close();
     document.addEventListener('pointerdown', onDown);
     document.addEventListener('keydown', onKey);
-    window.addEventListener('scroll', close, true);
+    window.addEventListener('scroll', onScroll, true);
     return () => {
       document.removeEventListener('pointerdown', onDown);
       document.removeEventListener('keydown', onKey);
-      window.removeEventListener('scroll', close, true);
+      window.removeEventListener('scroll', onScroll, true);
     };
   }, [pos, close]);
   return { anchor, menu, pos, toggle, close };
