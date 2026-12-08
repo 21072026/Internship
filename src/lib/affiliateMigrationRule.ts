@@ -34,6 +34,7 @@ import { headerIndex, type ParsedRow, type ParsedTable, type ValidatedRow } from
 import { parseCalendarDay } from './calendarDay';
 import { PARTNER_CODE_RE } from './affiliateCodeRule';
 import { resolvePaymentBase } from './affiliatePaymentBaseRule';
+import { parseTermPeriod } from './affiliatePartnerTermsRule';
 
 export const MIGRATION_MAX_ROWS = { partners: 5_000, commissions: 50_000, payouts: 20_000 } as const;
 /** The largest amount a column holds (a signed 32-bit INT). */
@@ -45,8 +46,15 @@ const MAX_EMAIL = 191;
 
 export type MigrationFile = 'partners' | 'commissions' | 'payouts';
 
+const TERMS_COLUMNS = ['special_from', 'special_percent', 'special_switch_at_customer', 'special_window_months', 'special_until', 'after_counter'] as const;
+
 export const MIGRATION_COLUMNS: Record<MigrationFile, { required: readonly string[]; optional: readonly string[] }> = {
-  partners: { required: ['code', 'name', 'paid_total', 'unpaid_total'], optional: ['email', 'status', 'ended_on'] },
+  partners: {
+    required: ['code', 'name', 'paid_total', 'unpaid_total'],
+    // The partner's special terms (#4076, term periods #4075): from `special_from`,
+    // until `special_until` (then the programme terms, counted per `after_counter`).
+    optional: ['email', 'status', 'ended_on', ...TERMS_COLUMNS],
+  },
   commissions: {
     // `payment_amount` or the breakdown (`transaction_count` + `unit_price`), per row (#3553).
     required: ['partner_code', 'customer_ref', 'payment_ref', 'payment_date', 'commission_amount', 'status'],
@@ -84,6 +92,9 @@ export type MigrationIssueCode =
   | 'payout_sum'
   | 'payout_empty'
   | 'customer_two_partners'
+  | 'invalid_terms' // a special-terms value the term periods refuse (#4076)
+  | 'terms_without_from' // special values without special_from
+  | 'until_before_from'
   | 'reconciliation';
 
 export interface MigrationIssue {
@@ -107,6 +118,72 @@ export interface MigrationPartner {
   noticeEffectiveAt: Date | null;
   paidMinor: number;
   unpaidMinor: number;
+  /** The partner's term periods (#4076), oldest first; empty = the programme terms. */
+  termPeriods: MigrationTermPeriod[];
+}
+
+/** One term period as the writer hands it to addPartnerTerms(): the day as written. */
+export interface MigrationTermPeriod {
+  effectiveFrom: string;
+  kind: 'STANDARD' | 'SPECIAL';
+  percentBps: number | null;
+  switchAtCustomer: number | null;
+  windowMonths: number | null;
+  counter: 'CONTINUE' | 'RESTART';
+}
+
+/**
+ * The special-terms columns of one partner row (#4076). Empty = no periods. A
+ * special period starts on `special_from` with whichever of the three values are
+ * given (empty = the programme's); `special_until` (inclusive) ends it with a
+ * programme-terms period from the next day, counted per `after_counter`
+ * (CONTINUE, the default, or RESTART). The values go through the term periods'
+ * own gate (parseTermPeriod), so the import accepts exactly what the admin dialog does.
+ */
+export function readTermColumns(get: (column: string) => string): { periods: MigrationTermPeriod[]; issues: { subject: string; code: MigrationIssueCode }[] } {
+  const issues: { subject: string; code: MigrationIssueCode }[] = [];
+  const raw = Object.fromEntries(TERMS_COLUMNS.map((c) => [c, get(c).trim()])) as Record<(typeof TERMS_COLUMNS)[number], string>;
+  if (TERMS_COLUMNS.every((c) => raw[c] === '')) return { periods: [], issues };
+
+  const from = raw.special_from ? parseCalendarDay(raw.special_from) : null;
+  if (!raw.special_from) issues.push({ subject: 'special_from', code: 'terms_without_from' });
+  else if (!from) issues.push({ subject: 'special_from', code: 'invalid_date' });
+  const until = raw.special_until ? parseCalendarDay(raw.special_until) : null;
+  if (raw.special_until && !until) issues.push({ subject: 'special_until', code: 'invalid_date' });
+  if (from && until && until.getTime() < from.getTime()) issues.push({ subject: 'special_until', code: 'until_before_from' });
+  const counter = (raw.after_counter || 'CONTINUE').toUpperCase();
+  if (raw.after_counter && !raw.special_until) issues.push({ subject: 'after_counter', code: 'invalid_terms' });
+  if (counter !== 'CONTINUE' && counter !== 'RESTART') issues.push({ subject: 'after_counter', code: 'invalid_terms' });
+
+  // "25" or "25,5" percent → basis points; whole numbers for the other two.
+  const percent = raw.special_percent === '' ? null : /^\d{1,3}([.,]\d{1,2})?$/.test(raw.special_percent) ? Math.round(Number(raw.special_percent.replace(',', '.')) * 100) : NaN;
+  const whole = (v: string) => (v === '' ? null : /^\d{1,6}$/.test(v) ? Number(v) : NaN);
+  const switchAt = whole(raw.special_switch_at_customer);
+  const windowMonths = whole(raw.special_window_months);
+  const special = parseTermPeriod(
+    {
+      kind: 'SPECIAL',
+      counter: 'CONTINUE',
+      percentBps: Number.isNaN(percent) ? 'x' : percent,
+      switchAtCustomer: Number.isNaN(switchAt) ? 'x' : switchAt,
+      windowMonths: Number.isNaN(windowMonths) ? 'x' : windowMonths,
+    },
+    from ?? new Date(0),
+  );
+  const column: Record<string, string> = { percentBps: 'special_percent', switchAtCustomer: 'special_switch_at_customer', windowMonths: 'special_window_months', kind: 'special_percent' };
+  if (!special.ok) {
+    for (const subject of new Set(special.issues.map((i) => column[i.field] ?? i.field))) issues.push({ subject, code: 'invalid_terms' });
+  }
+  if (issues.length > 0 || !special.ok) return { periods: [], issues };
+
+  const periods: MigrationTermPeriod[] = [
+    { effectiveFrom: raw.special_from, kind: 'SPECIAL', percentBps: special.period.percentBps, switchAtCustomer: special.period.switchAtCustomer, windowMonths: special.period.windowMonths, counter: 'CONTINUE' },
+  ];
+  if (until) {
+    const next = new Date(until.getTime() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    periods.push({ effectiveFrom: next, kind: 'STANDARD', percentBps: null, switchAtCustomer: null, windowMonths: null, counter: counter as 'CONTINUE' | 'RESTART' });
+  }
+  return { periods, issues };
 }
 
 export interface MigrationCommission {
@@ -318,6 +395,8 @@ export function readPartners(table: ParsedTable): { partners: MigrationPartner[]
     if (endedRaw && status && status !== 'TERMINATED') bad('ended_on', 'ended_on_without_termination');
     if (!paid.ok) bad('paid_total', paid.code);
     if (!unpaid.ok) bad('unpaid_total', unpaid.code);
+    const terms = readTermColumns(get);
+    for (const i of terms.issues) bad(i.subject, i.code);
     if (issues.length > before) continue;
     partners.push({
       row: r.row,
@@ -329,6 +408,7 @@ export function readPartners(table: ParsedTable): { partners: MigrationPartner[]
       noticeEffectiveAt: status === 'TERMINATED' ? ended : null,
       paidMinor: (paid as { value: number }).value,
       unpaidMinor: (unpaid as { value: number }).value,
+      termPeriods: terms.periods,
     });
   }
   return { partners, issues };

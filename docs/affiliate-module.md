@@ -1400,6 +1400,19 @@ run only after a clean dry run of exactly the files it checked.
   `reconciliation_failed`, `duplicate_ref` (two references the database treats
   as one) or `failed` (a timeout or lock wait — nothing to fix in the files).
   Audited (`affiliate.migration.run`, counts only).
+- **Special terms** (#4076) — optional partner columns `special_from`,
+  `special_percent` ("25" or "12,5"), `special_switch_at_customer`,
+  `special_window_months` (empty = the programme's value), `special_until`
+  (inclusive) and `after_counter` (`CONTINUE`, default, or `RESTART`). They become
+  the partner's term periods (#4075, "Partner term periods" above): a SPECIAL period
+  from `special_from` and, with `special_until`, a STANDARD period from the next day.
+  Written in the migration's transaction BEFORE the payments, so a period may start
+  in the past; the imported customers fall in the period of their first payment, and
+  their later payments earn under it. The values pass the periods' own gate
+  (`parseTermPeriod()` in `readTermColumns()`), plus the one plan-dependent rule
+  (no threshold into a 0 % phase) as a row issue in the dry run. Imported
+  commissions stay as recorded either way. The preview counts the partners with
+  special terms.
 - Partners are created without an account; the admin invites them afterwards
   (see "The partner's account").
 
