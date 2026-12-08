@@ -57,7 +57,15 @@ export function AffiliateTabs() {
         { href: '/admin/affiliates/payouts', label: t.affiliatePayouts.tab },
       ],
     },
-    { href: '/admin/affiliates/migration', label: t.affiliateMigration.tab },
+    {
+      group: 'import',
+      label: t.affiliateAdmin.groupImport,
+      tabs: [
+        // The unified workbook import (#4080) and the older three-CSV takeover (#3118).
+        { href: '/admin/affiliates/import', label: t.affiliateDataImport.tab },
+        { href: '/admin/affiliates/migration', label: t.affiliateMigration.tab },
+      ],
+    },
     { href: '/admin/affiliates/settings', label: L.settings },
   ];
   const isActive = (tab: Tab) => (tab.exact ? pathname === tab.href : !!pathname?.startsWith(tab.href));

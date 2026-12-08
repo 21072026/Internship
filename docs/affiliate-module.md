@@ -1374,6 +1374,60 @@ assets, selection, id remapping; unit-tested in
   `error` when a writer threw) — never contents. The import row is written even
   when the import stopped or failed. Each writer still writes its own row.
 
+## Unified data import (#4080)
+
+One workbook — the same format for the first takeover and every later delivery
+(`/admin/affiliates/import`, `POST /api/admin/affiliate/data-import`, multipart
+`file` + `cutoff` + `dryRun`, `affiliate.write`; the empty template with a column
+guide in EN/DE/TR at `GET …/data-import/template`). The rules are pure in
+`src/lib/affiliateDataImportRule.ts`, the store is `src/lib/affiliateDataImport.ts`;
+it runs on the shared engine (`runImport`) over the invoices, so a check is the
+same call with a writer that does not write.
+
+- **Five tables**, each recognised by its columns, not its sheet name (extra
+  columns and other sheets are ignored): partners (`partner_code, name` + `email,
+  status ACTIVE|ENDED, registered_on, ended_on` and the special-terms columns of
+  the migration, #4076), customers (`customer_no, partner_code` + `customer_name`
+  (the company — #4079), `registered_on, status ACTIVE|CANCELLED, cancelled_on`),
+  invoices (`invoice_no, customer_no, invoice_date, paid_amount` + `paid_on,
+  payment_status PAID|PARTIAL|OPEN|REFUNDED, transaction_count, gross_amount,
+  reverse_charge, …`), commissions up to the cut-off (`partner_code, customer_no,
+  invoice_no, commission_amount, status PAID|APPROVED` + `payout_ref`) and payouts
+  (`payout_ref, partner_code, amount, paid_on` + `bank_reference`). Days
+  YYYY-MM-DD or DD.MM.YYYY (or a date cell), amounts in the migration's shapes.
+- **Keys**: partner code, customer number, invoice number (= the payment
+  reference). What exists is UNCHANGED; a partner's name/address and a customer's
+  name/end are UPDATED; a customer never moves to another partner (first link
+  wins). A payout has no key of ours: it is known by its commissions — all
+  recorded (a repeat) or none; half is an issue.
+- **An invoice** is skipped while it is not paid (`paid_amount` 0, OPEN, REFUNDED
+  — a later delivery that says PAID brings it); is **history** when it carries a
+  commission row or was paid on or before the cut-off day — an IMPORT payment,
+  its commission as recorded (IMPORTED, with its payout) only if the file gives
+  one, so later payments of old customers count for the status (45 days) without
+  earning; and is **calculated** otherwise — through `recordAffiliatePayment`
+  (source INVOICE, the price list pricing `transaction_count` like the monthly
+  invoice import), oldest first, so the plan and the partner's term periods decide.
+- **Never a second payment**: a commission row for an invoice already recorded
+  must say what is stored (amount, status, PAID with a payout); otherwise it is
+  `commission_differs` and the delivery is blocked — a payout that would be
+  "skipped as already there" while the stored commission is still APPROVED would
+  be paid twice. A calculated invoice in a month an admin already entered by hand
+  for the customer is skipped (`month_recorded`, the monthly import's rule); a new
+  customer on or after its partner's end is refused (`customer_after_end`). Keys
+  are trimmed only (inner spaces kept, as the payment writer keeps them); a cell
+  formatted as a percentage (0.25) is refused for `special_percent`. Known limit:
+  a PARTIAL invoice is recorded with what was paid; a later full payment of the
+  same invoice number is not added.
+- **All or nothing**: any issue anywhere blocks the delivery. A real run writes
+  partners (with term periods), customers and the history in ONE transaction under
+  the organisation lock, re-evaluates the partners that got history, then records
+  the calculated invoices one by one (each idempotent by its number — a run cut
+  short is finished by uploading the same file again). Audited
+  (`affiliate.data_import.run`, counts only). The programme need not be empty.
+- The older three-CSV takeover below stays for now; the monthly invoice CSV import
+  too. Folding both into this format is a follow-up.
+
 ## Migration from a previous system
 
 An admin screen (`/admin/affiliates/migration`, `affiliate.write`) — not a script on
