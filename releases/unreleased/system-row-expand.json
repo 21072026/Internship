@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "Lead page history: a follow-up / hand-off / stage line is a button that wraps the whole text on a click or a key (`aria-expanded`), instead of a one-line clip with a hover title only (#3995).",
-  "notes": {
-    "en": ["On a lead's history, tap a long line to read it in full — also on a phone."],
-    "tr": ["Lead geçmişinde uzun bir satıra dokunarak tamamını okuyabilirsiniz — telefonda da."],
-    "de": ["Im Verlauf eines Leads lässt sich eine lange Zeile per Antippen vollständig lesen — auch auf dem Handy."]
-  }
-}

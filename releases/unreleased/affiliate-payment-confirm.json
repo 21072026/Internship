@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "Affiliate payments: \"Record payment\" first opens a summary (partner, customer, amount or count with its list price, date, reference) to confirm, and the result (amount, commissions, reference) stays on screen with the new row marked until closed, instead of a short toast (#4011).",
-  "notes": {
-    "en": ["Recording a customer payment now shows a summary to confirm first, and what was recorded stays on screen."],
-    "tr": ["Müşteri ödemesi kaydederken önce onaylaman için bir özet gösteriliyor; kaydedilen ödemenin bilgisi de ekranda kalıyor."],
-    "de": ["Beim Erfassen einer Kundenzahlung erscheint zuerst eine Zusammenfassung zur Bestätigung, und das Erfasste bleibt auf dem Bildschirm."]
-  }
-}

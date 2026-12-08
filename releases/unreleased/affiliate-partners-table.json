@@ -1,9 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "Affiliate partners page is a table (#4020, #4016): sort from every column header (name, e-mail, status, customers, pending, approved, paid, added), filter status / account (`account=linked|invited|none`) / payout account (`payout=set|none`) from theirs — server-side, in the URL — and row actions at the pinned right end (invite visible; suspend, reactivate, show IBAN, terminate behind \"…\", termination date in a dialog). \"Invite a partner\" is the toolbar's primary button and opens the invitation dialog with the code form under Advanced. \"Clear filters\" also clears the new filters.",
-  "notes": {
-    "en": ["The partners page is now a table: sort and filter right from the column headers, with each partner's actions at the end of its row. \"Invite a partner\" is at the top."],
-    "tr": ["Partnerler sayfası artık bir tablo: sıralama ve süzme doğrudan sütun başlıklarından, her partnerin işlemleri satırın sonunda. \"Partner davet et\" en üstte."],
-    "de": ["Die Partnerseite ist jetzt eine Tabelle: Sortieren und Filtern direkt in den Spaltenköpfen, die Aktionen jedes Partners am Zeilenende. „Partner einladen“ steht oben."]
-  }
-}
