@@ -46,6 +46,7 @@ interface Row {
   customerId: string;
   customerRef: string;
   customerLabel: string | null;
+  customerOwnLabel?: string | null;
   customerReverseCharge: boolean;
   partner: { id: string; code: string; displayName: string };
   commission: { kind: 'TIER' | 'PERCENT' | 'IMPORTED'; amountMinor: number; status: string } | null;
@@ -408,7 +409,7 @@ function AffiliatePayments() {
                             type="button"
                             size="sm"
                             variant="ghost"
-                            onClick={() => setLabelFor({ customerId: r.customerId, draft: r.customerLabel ?? '', reverseCharge: r.customerReverseCharge })}
+                            onClick={() => setLabelFor({ customerId: r.customerId, draft: r.customerOwnLabel ?? '', reverseCharge: r.customerReverseCharge })}
                             data-testid="affiliate-customer-label-edit"
                           >
                             {L.labelEdit}

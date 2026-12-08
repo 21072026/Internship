@@ -312,6 +312,14 @@ All models carry `orgId` and are registered in `TENANT_MODELS`.
   so a readable name never goes there. The form's hint asks for a trade name, not
   a person's name. The rule is `src/lib/affiliateCustomerLabelRule.ts`, the one
   writer `src/lib/affiliateCustomerLabel.ts`.
+  `sourceName` (#4079, nullable, ≤ 160) is the company name the upstream source
+  system sends (`contact.company_name` of an account event — never the contact
+  person's name), refreshed by every event that carries one, the kept-first ones
+  included. What every screen and the window-notice mail show next to the
+  reference is `customerLabel()` (`src/lib/affiliateCustomerNameRule.ts`): the
+  admin's `partnerLabel` if set, else `sourceName`. The label dialog edits
+  `partnerLabel` only; emptying it brings the source's name back. The admin's
+  payment search matches both.
   `createdAt` is the registration (the linking event's time); `endedAt` is the
   account's cancellation, null while live (#3542, [Customer status](#customer-status-3542)).
 - **AffiliatePayment** — `amountMinor` (the [commission base](#commission-base-35513552)),

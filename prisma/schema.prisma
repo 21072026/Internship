@@ -9745,6 +9745,10 @@ model AffiliateCustomer {
   // What the partner sees next to the reference (#3352): written by an admin
   // (a trade name, "Acme GmbH"), never filled automatically. Null = none.
   partnerLabel String?               @db.VarChar(80)
+  // What the upstream source system calls the account (#4079,
+  // src/lib/affiliateCustomerNameRule.ts): the event contact's company name, never
+  // a person's. Refreshed by every event that carries one. `partnerLabel` wins.
+  sourceName   String?               @db.VarChar(160)
   createdAt    DateTime              @default(now())
   // When the account was cancelled or deactivated (a `cancelled`/`deactivated`
   // account event, src/lib/accountEventIngest.ts); cleared by `reactivated`.

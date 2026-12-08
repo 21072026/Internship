@@ -26,6 +26,7 @@
 // PER TENANT. There is no session: each programme is bound with `runWithOrg()`
 // and every query names its `orgId` as well.
 
+import { customerLabel } from '@/lib/affiliateCustomerNameRule';
 import { loadTermPeriods } from '@/lib/affiliatePartnerTerms';
 import { prisma } from '@/lib/prisma';
 import { logger } from '@/lib/logger';
@@ -110,7 +111,7 @@ async function runProgramme(orgId: string, plan: CommissionPlan, leadDays: numbe
 
   const customers = await prisma.affiliateCustomer.findMany({
     where: { orgId, id: { in: candidateIds }, windowNoticeSentAt: null },
-    select: { id: true, partnerId: true, externalRef: true, partnerLabel: true, windowNoticeSentAt: true },
+    select: { id: true, partnerId: true, externalRef: true, partnerLabel: true, sourceName: true, windowNoticeSentAt: true },
   });
   result.considered += customers.length;
   const byPartner = new Map<string, typeof customers>();
@@ -136,7 +137,7 @@ async function notifyPartner(
   leadDays: number,
   now: Date,
   partnerId: string,
-  customers: { id: string; externalRef: string; partnerLabel: string | null; windowNoticeSentAt: Date | null }[],
+  customers: { id: string; externalRef: string; partnerLabel: string | null; sourceName: string | null; windowNoticeSentAt: Date | null }[],
   result: WindowNoticesResult,
 ) {
   const partner = await prisma.affiliatePartner.findFirst({
@@ -169,7 +170,7 @@ async function notifyPartner(
     });
     if (count !== 1) continue; // another run claimed it first
     const c = byId.get(d.customerId)!;
-    items.push({ customerId: c.id, name: c.partnerLabel ?? c.externalRef, endsAt: d.endsAt });
+    items.push({ customerId: c.id, name: customerLabel(c) ?? c.externalRef, endsAt: d.endsAt });
   }
   if (items.length === 0) return;
   result.claimed += items.length;
