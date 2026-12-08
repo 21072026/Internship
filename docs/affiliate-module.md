@@ -711,6 +711,18 @@ exactly as they are.
   (`affiliate-application-decision`, held under outbound approval like any
   decision mail to a contact); the admin's optional note lives in the audit row
   alone. `affiliate.read` lists, `affiliate.write` decides; another org's id is 404.
+- **Auto-approval** (#4077): with `AffiliateProgramSettings.autoApprovePartners`
+  on (Applications screen toggle, `PUT /api/admin/affiliate/settings/auto-approve`,
+  `affiliate.write`, audited `affiliate.auto_approve.update`; off by default), an
+  application is approved right after the form's response — in the `after()`
+  follow-up, so the answer and its timing do not change — through the SAME
+  `approveApplication()` with a random code (`randomPartnerCode()`, drawn again on
+  `code_taken`) and actor `system` (`decidedById = 'system'`, audit
+  `affiliate.application.auto_approve`). The invitation goes out in the form's
+  language; the partner may pick its own code when it opens its account (#3961).
+  The applicant then gets the invitation instead of the "we received it" mail;
+  admins are notified as before. A refusal (`email_is_partner`, …) leaves the
+  application pending for an admin. The list marks such rows "approved automatically".
 - **Retention:** the `affiliateApplication` entry deletes rows after 180 days,
   whatever their state (`src/lib/retentionEntries.ts`,
   `docs/pii-access-lifecycle.md`).

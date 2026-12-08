@@ -9585,53 +9585,57 @@ model AffiliateApplication {
 }
 
 model AffiliateProgramSettings {
-  id               String       @id @default(cuid())
-  orgId            String       @unique
-  org              Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  id                  String       @id @default(cuid())
+  orgId               String       @unique
+  org                 Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
   // The commission plan (src/lib/affiliateCommissionRule.ts, parseCommissionPlan).
   // Organisation data: no default mirrors a real contract. Null until configured;
   // the writer refuses payments without a plan.
-  plan             Json?
+  plan                Json?
   // Bumped on every plan change. A commission records the version it was computed
   // under; one of an older version is never recomputed.
-  planVersion      Int          @default(0)
+  planVersion         Int          @default(0)
   // When the current plan version took effect. Payments RECORDED before it never
   // get a commission created retroactively by the new plan (src/lib/affiliateCommissionSync.ts).
-  planEffectiveAt  DateTime?
+  planEffectiveAt     DateTime?
   // The re-evaluation of every partner after a plan change (#3170): the admin's
   // progress report and the queued job's checkpoint, for the plan version it names
   // (src/lib/affiliatePlanResyncRule.ts). Ids and counters only. Null before the
   // first plan change.
-  planResync       Json?
+  planResync          Json?
   // The base URL a partner's referral link is built on (src/lib/affiliateReferralRule.ts):
   // https, the partner's code set as ?ref=. Null: the portal shows the code alone.
-  referralUrl      String?      @db.VarChar(500)
+  referralUrl         String?      @db.VarChar(500)
   // Locale maps ({ en, tr, de }): the public programme page and the partner contract.
-  landing          Json?
-  contract         Json?
+  landing             Json?
+  contract            Json?
   // Bumped on every contract text change; partners re-accept the current version.
-  contractVersion  Int          @default(0)
+  contractVersion     Int          @default(0)
   // A customer's funnel status (src/lib/affiliateCustomerStatusRule.ts, #3542):
   // the free period after registration in calendar months, and the days without a
   // payment after which a paying customer counts as passive. Not part of the
   // commission plan: a change never bumps planVersion.
-  freeMonths       Int          @default(2)
-  passiveAfterDays Int          @default(45)
-  createdAt        DateTime     @default(now())
-  updatedAt        DateTime     @updatedAt
+  freeMonths          Int          @default(2)
+  passiveAfterDays    Int          @default(45)
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
   // Days before a customer's commission window ends that its partner is told
   // (#3556, src/lib/affiliateWindowNoticeRule.ts). 0 = off; 0…180.
-  windowNoticeDays Int          @default(30)
+  windowNoticeDays    Int          @default(30)
   // The transaction price list (#3843, src/lib/affiliatePriceListRule.ts): turns a
   // month's transaction count into its gross list price, the base of a first
   // payment's one-off commission. Organisation data; null = none configured.
   // Not part of the commission plan: it prices future entries and never
   // re-evaluates a stored payment.
-  priceList        Json?
+  priceList           Json?
   // Which column of the monthly invoice CSV holds what (#3846,
   // src/lib/affiliateInvoiceImportRule.ts): header names as the file spells
   // them, saved by the last import. Organisation data; null = never imported.
-  invoiceColumns   Json?
+  invoiceColumns      Json?
+  // An application from the public form becomes a partner at once (#4077): the
+  // same approval as an admin's, with a random code and the ordinary invitation.
+  // Off by default (src/lib/affiliateApplications.ts).
+  autoApprovePartners Boolean      @default(false)
 }
 
 // A picture or video the public partner page's theme shows (#3535): the logo,
