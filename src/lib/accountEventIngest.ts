@@ -432,6 +432,8 @@ async function recordPayment(ctx: Ctx): Promise<Applied> {
   const customerRef = customerRefFor(event.external_id);
   if (!payment || !customerRef) return { outcome: 'conflict', detail: 'payment refused: invalid_input' };
   await attributeToAffiliate(ctx);
+  // The invoice number, when sent, is the reference (#4081): one key with the workbook import.
+  const reference = payment.invoice_no ?? payment.id;
   try {
     const written = await recordAffiliatePayment(
       {
@@ -442,7 +444,7 @@ async function recordPayment(ctx: Ctx): Promise<Applied> {
         unitPriceMinor: payment.unit_price_minor,
         currency: payment.currency,
         receivedAt: payment.received_at ?? event.occurred_at,
-        externalPaymentRef: payment.id,
+        externalPaymentRef: reference,
         source: 'API',
         enteredById: null,
         now: ctx.now,
@@ -454,9 +456,9 @@ async function recordPayment(ctx: Ctx): Promise<Applied> {
       orgId,
       targetType: 'AffiliatePartner',
       targetId: written.partnerId,
-      detail: `${ctx.source.slug}: payment ${payment.id} recorded for customer ${customerRef} (commissions: +${written.created} ~${written.updated} -${written.removed})`,
+      detail: `${ctx.source.slug}: payment ${reference} recorded for customer ${customerRef} (commissions: +${written.created} ~${written.updated} -${written.removed})`,
     });
-    return { outcome: 'applied', detail: `payment ${payment.id} recorded` };
+    return { outcome: 'applied', detail: `payment ${reference} recorded` };
   } catch (e) {
     // An input refusal names its issue (e.g. `invalid_input (amount_mismatch)`), so the sender can fix it.
     if (e instanceof AffiliateWriteError) return paymentRefusal(e.code === 'invalid_input' && e.issues.length ? `invalid_input (${e.issues.join(', ')})` : e.code);

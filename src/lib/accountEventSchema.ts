@@ -88,6 +88,10 @@ export const accountEventSchema = z
     payment: z
       .object({
         id: z.string().trim().min(1).max(MAX_REF_LENGTH),
+        // The invoice the payment settles (#4081). When given it IS the payment's
+        // reference — the key of the unified data import (#4080), so an invoice sent
+        // here and delivered again in a workbook is recorded once.
+        invoice_no: z.string().trim().min(1).max(MAX_REF_LENGTH).nullable().optional(),
         amount_minor: z.number().int().positive().max(MAX_AMOUNT_MINOR).nullable().optional(),
         transaction_count: z.number().int().positive().max(MAX_AMOUNT_MINOR).nullable().optional(),
         unit_price_minor: z.number().int().nonnegative().max(MAX_AMOUNT_MINOR).nullable().optional(),

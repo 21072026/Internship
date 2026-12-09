@@ -265,6 +265,15 @@ async function listPricedBase(raw: RecordPaymentInput, tx?: Tx): Promise<Payment
  */
 export async function recordAffiliatePayment(raw: RecordPaymentInput, tx?: Tx): Promise<RecordPaymentResult> {
   const now = raw.now ?? new Date();
+  // What was paid AND the month's count, no unit price (an invoice sent by API, #4081):
+  // the count's list price picks the one-off band, as for a monthly invoice import
+  // (#3846); the base stays what was paid. Without a price list, or within the free
+  // limit, there is no list price and the count is dropped — the paid amount decides.
+  const given = (v: number | null | undefined) => v !== null && v !== undefined;
+  if (given(raw.amountMinor) && given(raw.transactionCount) && !given(raw.unitPriceMinor) && !given(raw.listAmountMinor)) {
+    const list = await listPricedBase(raw, tx);
+    raw = list.ok ? { ...raw, listAmountMinor: list.amountMinor } : { ...raw, transactionCount: null };
+  }
   const listPriced = wantsListPrice(raw);
   // A paid amount with its list price beside it (an invoice, #3846) may carry the
   // month's count as a note: the base is the paid amount, never count × price.

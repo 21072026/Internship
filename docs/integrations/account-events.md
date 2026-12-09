@@ -151,6 +151,36 @@ typed one would. It moves nothing on the funnel.
   A `transaction_count` **alone** (#3844) is priced by the programme's price list
   (gross, the customer's reverse-charge flag applied); without a price list it is
   refused as `no_price_list`, and a count within the free limit as `free_month`.
+- **An invoice** (#4081): send the invoice number as `payment.invoice_no` — it
+  then IS the payment's reference instead of `payment.id`, the same key as the
+  [unified data import](../affiliate-module.md#unified-data-import-4080), so an
+  invoice sent here and delivered again in a workbook (or by a replay) is recorded
+  once (`duplicate`). Send what was **paid** as `amount_minor` and the month's
+  `transaction_count` beside it (no `unit_price_minor`): the base is the paid
+  amount, and the count's list price — from the programme's price list, the
+  customer's reverse-charge flag applied — picks a first payment's one-off band,
+  exactly as for a monthly invoice import. Without a price list (or within the
+  free limit) the count is dropped and the paid amount decides alone. Send an
+  invoice when it is **paid**: an open invoice earns nothing and is not stored. A
+  partial payment is recorded with what was paid; refunds are not part of this
+  event yet (#3475).
+
+  | Workbook column (`invoices`) | Event field |
+  |---|---|
+  | `customer_no` | `external_id` |
+  | `invoice_no` | `payment.invoice_no` |
+  | `paid_amount` | `payment.amount_minor` (cents) |
+  | `transaction_count` | `payment.transaction_count` |
+  | `paid_on` | `payment.received_at` |
+  | `customer_name` (customers) | `contact.company_name` |
+
+  ```json
+  { "event_id": "evt-…", "schema_version": 1, "event_type": "payment_received",
+    "occurred_at": "2026-12-03T09:00:00Z", "external_id": "K-100231",
+    "contact": { "company_name": "Nordlicht Handels UG" },
+    "payment": { "id": "pay-8812", "invoice_no": "RE-2026-11-0012", "amount_minor": 3296,
+                 "transaction_count": 100, "currency": "EUR", "received_at": "2026-12-03" } }
+  ```
 - **The customer** is the event's `external_id`, the reference the referral
   link stored ([Affiliate attribution](#affiliate-attribution)). A
   `referral_code` on the same event links the customer first.
@@ -158,7 +188,7 @@ typed one would. It moves nothing on the funnel.
   - `applied`: the payment and its commissions were written.
   - `no_partner`: no partner brought this customer in, or it is another
     organization's customer.
-  - `duplicate`: the `payment.id` was already recorded. The event's own
+  - `duplicate`: the payment's reference (`payment.invoice_no`, else `payment.id`) was already recorded. The event's own
     `event_id` claim answers `duplicate` too.
   - `conflict` with `detail: "payment refused: <code>"`: the plan's currency
     differs (`currency_mismatch`, EUR only today), the partner is suspended, a
