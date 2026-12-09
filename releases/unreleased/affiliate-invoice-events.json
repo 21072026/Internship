@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "Account events (#4081): `payment_received` takes `payment.invoice_no` — when given it is the payment's reference, the same key as the unified data import, so an invoice sent by API and delivered again in a workbook is recorded once; a paid `amount_minor` with a `transaction_count` (no unit price) keeps the paid amount as the base and lets the count's list price pick the one-off band, as the monthly invoice import does (count dropped without a price list). Workbook-to-event field map in docs/integrations/account-events.md.",
+  "notes": {
+    "en": ["Your billing system can now send paid invoices through the API with their invoice number and transaction count; an invoice that also arrives in an Excel delivery is counted once."],
+    "tr": ["Faturalama sisteminiz artık ödenen faturaları fatura numarası ve işlem sayısıyla API üzerinden gönderebilir; aynı fatura Excel gönderiminde de gelirse bir kez sayılır."],
+    "de": ["Ihr Abrechnungssystem kann bezahlte Rechnungen jetzt mit Rechnungsnummer und Transaktionszahl über die API senden; kommt dieselbe Rechnung auch per Excel, wird sie nur einmal gezählt."]
+  }
+}
