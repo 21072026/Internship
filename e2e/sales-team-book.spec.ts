@@ -166,3 +166,35 @@ test('the admin switches it from the settings API; it is written to their org on
     await ctx.dispose();
   }
 });
+
+test('a colleague’s lead shows the contact’s e-mail and phone only when the org allows it (#4095)', async ({ playwright, baseURL }) => {
+  const ctx = await jar(playwright, baseURL, 'rep1');
+  const email = `buyer-r2-${STAMP}@acme.example`;
+  try {
+    // Off (the default): the contact's name, never the e-mail or the phone.
+    const off = await (await ctx.get(`/sales/leads/${ids['rel-r2']}`)).text();
+    expect(off).toContain(`TB lead-r2 ${STAMP}`);
+    expect(off).not.toContain(email);
+    expect(off).not.toContain('1234567');
+
+    // On: both show, still read-only — no editor, and the team book row stays without them.
+    await writeSetting('salesTeamContactsForReps', 'true', ids.orgA);
+    const on = await (await ctx.get(`/sales/leads/${ids['rel-r2']}`)).text();
+    expect(on).toContain(email);
+    expect(on).toContain('1234567');
+    expect(on).not.toContain('data-testid="sales-lead-contact-edit"');
+    expect(await (await ctx.get('/api/sales/team-book')).text()).not.toContain(email);
+  } finally {
+    await writeSetting('salesTeamContactsForReps', 'false', ids.orgA);
+    await ctx.dispose();
+  }
+  // The admin switches it through the settings API, for their own org only.
+  const admin = await jar(playwright, baseURL, 'admin');
+  try {
+    expect((await admin.put('/api/admin/settings', { data: { salesTeamContactsForReps: 'true' } })).status()).toBe(200);
+    expect((await prisma.setting.findFirst({ where: { orgId: ids.orgA, key: 'salesTeamContactsForReps' } }))?.value).toBe('true');
+    expect((await admin.put('/api/admin/settings', { data: { salesTeamContactsForReps: 'false' } })).status()).toBe(200);
+  } finally {
+    await admin.dispose();
+  }
+});

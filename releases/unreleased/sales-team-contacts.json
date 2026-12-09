@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "Sales: org setting `salesTeamContactsForReps` (#4095, off by default) — when on, a rep reading a colleague's lead also sees the contact's e-mail and phone, read-only (no contact logging); the follow-up, notice period and deal value stay the owner's, and the team book is unchanged. Admin settings → sales.",
+  "notes": {
+    "en": ["Admins can let reps see the contact's e-mail and phone in a colleague's lead (read-only)."],
+    "tr": ["Yöneticiler, temsilcilerin meslektaşlarının lead'lerinde kişinin e-postasını ve telefonunu (salt-okunur) görmesine izin verebiliyor."],
+    "de": ["Admins können Vertriebspersonen erlauben, im Lead einer Kollegin oder eines Kollegen E-Mail und Telefon des Kontakts zu sehen (schreibgeschützt)."]
+  }
+}
