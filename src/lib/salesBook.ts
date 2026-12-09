@@ -31,6 +31,17 @@ export async function salesTeamReadAllowed(session: Session): Promise<boolean> {
   return canReadSalesTeamBook({ teamSetting: parseSalesTeamBookSetting(raw), role: session.user.role, dispatcher });
 }
 
+/**
+ * Whether a reader who may NOT write a record still sees its contact's e-mail and
+ * phone (#4095): the org's `salesTeamContactsForReps` switch, off by default. Read
+ * only for someone the page already let in; the owner, the dispatcher and admins
+ * (who may write) see the contact either way.
+ */
+export async function salesTeamContactsAllowed(session: Session): Promise<boolean> {
+  if (!session?.user?.id) return false;
+  return (await resolveSettingRaw('salesTeamContactsForReps', { orgId: await settingsOrgOf(session) })) === 'true';
+}
+
 /** May `session` work (write) this record? The write half of the rule, from the data. */
 export async function canWriteSalesRecord(
   session: Session,

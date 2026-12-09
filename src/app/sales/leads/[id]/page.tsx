@@ -14,7 +14,7 @@ import { shellCapabilities } from '@/lib/shellCapabilities';
 import { hasSalesSurface } from '@/lib/salesSurface';
 import { isSalesDispatcher } from '@/lib/salesDispatcher';
 import { salesBookWhere, salesTeamReadWhere } from '@/lib/salesBookRule';
-import { canWriteSalesRecord, salesTeamReadAllowed } from '@/lib/salesBook';
+import { canWriteSalesRecord, salesTeamContactsAllowed, salesTeamReadAllowed } from '@/lib/salesBook';
 import { canSeeNextAction } from '@/lib/nextActionRule';
 import { getLastContacts } from '@/lib/lastContact';
 import { resolvePipelineStages, stageLabel } from '@/lib/pipelineStages';
@@ -300,11 +300,13 @@ export default async function SalesLeadPage({ params }: { params: Promise<{ id: 
   }
   // Never the `@import.local` stand-in: the account's address, else none.
   const leadEmail = shownEmail(relation.mentee.email, company?.contactEmail);
-  // A colleague's record: the contact's name, never their e-mail or phone.
+  // A colleague's record: the contact's name only — unless the org lets the team
+  // see the e-mail and phone too (#4095, salesTeamContactsForReps), still read-only.
+  const contactShown = writable || (await salesTeamContactsAllowed(session));
   const contact = {
     name: company?.contactName ?? relation.mentee.fullName,
-    email: writable ? company?.contactEmail ?? (leadEmail.toLowerCase().endsWith('@import.local') ? null : leadEmail) : null,
-    phone: writable ? company?.contactPhone ?? relation.mentee.phone : null,
+    email: contactShown ? company?.contactEmail ?? (leadEmail.toLowerCase().endsWith('@import.local') ? null : leadEmail) : null,
+    phone: contactShown ? company?.contactPhone ?? relation.mentee.phone : null,
     position: company?.contactPosition ?? null,
   };
   // Who may log a contact here (#3748) and move the trial end (status and stage
