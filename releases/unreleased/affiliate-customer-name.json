@@ -1,9 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "Affiliate: a customer's company name from the source system (`contact.company_name` of an account event, never a person's name) is stored as `AffiliateCustomer.sourceName`, refreshed by every event that carries one, and shown next to the reference to admins and partners through one rule (`customerLabel()`: the admin's label wins); the payment search matches it (#4079).",
-  "notes": {
-    "en": ["Partners and admins now see the customer's company name next to the customer number, as the source system sends it."],
-    "tr": ["Partnerler ve yöneticiler artık müşteri numarasının yanında, kaynak sistemin gönderdiği firma adını görüyor."],
-    "de": ["Partner und Admins sehen jetzt neben der Kundennummer den Firmennamen, wie ihn das Quellsystem sendet."]
-  }
-}

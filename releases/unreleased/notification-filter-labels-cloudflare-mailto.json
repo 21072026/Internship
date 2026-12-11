@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- Four fixes from a self-hosted deployment's QA (#4070): the partner page's contact button is wrapped in `<!--email_off-->` so Cloudflare's Email Obfuscation (whose injected script the CSP refuses) leaves it alone, and `infra/README.md` names the Cloudflare features to switch off; `PUT`/`DELETE /api/account` answer a wrong current password with `code: 'current_password_incorrect'`, worded in the reader's language; the `/notifications` type filter labels every catalog event (server-side `notificationTypeLabel()`, falling back to the preference category) instead of printing keys such as `security.newDevice`; Turkish \"kazanıldı ya da kaybedildiye\" is now \"kazanılana ya da kaybedilene kadar\".",
-  "notes": {
-    "en": ["The notification type filter shows a readable name for every type, and a wrong current password is reported in your language."],
-    "tr": ["Bildirim türü filtresi her tür için okunur bir ad gösteriyor; yanlış girilen mevcut parola uyarısı da artık kendi dilinizde."],
-    "de": ["Der Filter nach Benachrichtigungsart zeigt für jede Art einen lesbaren Namen, und ein falsches aktuelles Passwort wird in Ihrer Sprache gemeldet."]
-  }
-}

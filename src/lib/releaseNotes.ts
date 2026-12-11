@@ -65,6 +65,159 @@ export function getAllReleaseNotes(): ReleaseNote[] {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '0.738.0-beta',
+    date: '2026-12-09',
+    time: '12:09',
+    commit: '20e430e',
+    highlights: {
+      en: [
+        "Admins can let reps see the contact's e-mail and phone in a colleague's lead (read-only).",
+      ],
+      tr: [
+        "Yöneticiler, temsilcilerin meslektaşlarının lead'lerinde kişinin e-postasını ve telefonunu (salt-okunur) görmesine izin verebiliyor.",
+      ],
+      de: [
+        "Admins können Vertriebspersonen erlauben, im Lead einer Kollegin oder eines Kollegen E-Mail und Telefon des Kontakts zu sehen (schreibgeschützt).",
+      ],
+    },
+  },
+  {
+    version: '0.737.0-beta',
+    date: '2026-12-09',
+    time: '00:14',
+    commit: 'f4e98fe',
+    highlights: {
+      en: [
+        "Your billing system can now send paid invoices through the API with their invoice number and transaction count; an invoice that also arrives in an Excel delivery is counted once.",
+      ],
+      tr: [
+        "Faturalama sisteminiz artık ödenen faturaları fatura numarası ve işlem sayısıyla API üzerinden gönderebilir; aynı fatura Excel gönderiminde de gelirse bir kez sayılır.",
+      ],
+      de: [
+        "Ihr Abrechnungssystem kann bezahlte Rechnungen jetzt mit Rechnungsnummer und Transaktionszahl über die API senden; kommt dieselbe Rechnung auch per Excel, wird sie nur einmal gezählt.",
+      ],
+    },
+  },
+  {
+    version: '0.736.0-beta',
+    date: '2026-12-08',
+    time: '23:51',
+    commit: '280380d',
+    highlights: {
+      en: [
+        "Partner data can now be imported from one Excel workbook — partners, customers, invoices and past commissions — and the same workbook format works for every later delivery without creating duplicates.",
+      ],
+      tr: [
+        "Partner verileri artık tek bir Excel dosyasından aktarılabiliyor — partnerler, müşteriler, faturalar ve geçmiş komisyonlar — ve sonraki her gönderim aynı formatla, mükerrer kayıt oluşturmadan alınıyor.",
+      ],
+      de: [
+        "Partnerdaten lassen sich jetzt aus einer Excel-Arbeitsmappe importieren – Partner, Kunden, Rechnungen und frühere Provisionen –, und jede spätere Lieferung im selben Format wird ohne Dubletten übernommen.",
+      ],
+    },
+  },
+  {
+    version: '0.735.0-beta',
+    date: '2026-12-08',
+    time: '23:26',
+    commit: 'c532994',
+    highlights: {
+      en: [
+        "Partners and admins now see the customer's company name next to the customer number, as the source system sends it.",
+      ],
+      tr: [
+        "Partnerler ve yöneticiler artık müşteri numarasının yanında, kaynak sistemin gönderdiği firma adını görüyor.",
+      ],
+      de: [
+        "Partner und Admins sehen jetzt neben der Kundennummer den Firmennamen, wie ihn das Quellsystem sendet.",
+      ],
+    },
+  },
+  {
+    version: '0.734.0-beta',
+    date: '2026-12-08',
+    time: '23:13',
+    commit: '3f5196a',
+    highlights: {
+      en: [
+        "Your own billing or shop system can now fetch the list of partners and their referral codes through the API.",
+      ],
+      tr: [
+        "Kendi faturalama veya mağaza sisteminiz artık partner listesini ve referans kodlarını API üzerinden çekebilir.",
+      ],
+      de: [
+        "Ihr eigenes Abrechnungs- oder Shopsystem kann die Partnerliste mit den Empfehlungscodes jetzt über die API abrufen.",
+      ],
+    },
+  },
+  {
+    version: '0.733.0-beta',
+    date: '2026-12-08',
+    time: '23:06',
+    commit: '8342b0c',
+    highlights: {
+      en: [
+        "Partner applications can be approved automatically: the applicant becomes a partner at once with a random code and receives the invitation, and can choose its own code when opening the account.",
+      ],
+      tr: [
+        "Partner başvuruları otomatik onaylanabiliyor: başvuran hemen rastgele bir kodla partner olur ve daveti alır; hesabını açarken kendi kodunu seçebilir.",
+      ],
+      de: [
+        "Partnerbewerbungen lassen sich automatisch annehmen: Der Bewerber wird sofort mit einem zufälligen Code Partner, erhält die Einladung und kann beim Anlegen des Kontos einen eigenen Code wählen.",
+      ],
+    },
+  },
+  {
+    version: '0.732.2-beta',
+    date: '2026-12-08',
+    time: '18:11',
+    commit: '03d4edb',
+    highlights: {
+      en: [
+        "On the partners list, the filter menu of the last column now opens fully on screen.",
+      ],
+      tr: [
+        "Partner listesinde son sütunun filtre menüsü artık ekranın içinde açılıyor.",
+      ],
+      de: [
+        "In der Partnerliste öffnet sich das Filtermenü der letzten Spalte jetzt vollständig im sichtbaren Bereich.",
+      ],
+    },
+  },
+  {
+    version: '0.732.1-beta',
+    date: '2026-12-08',
+    time: '18:03',
+    commit: '6f0a265',
+    highlights: {
+      en: [
+        "The notification type filter shows a readable name for every type, and a wrong current password is reported in your language.",
+      ],
+      tr: [
+        "Bildirim türü filtresi her tür için okunur bir ad gösteriyor; yanlış girilen mevcut parola uyarısı da artık kendi dilinizde.",
+      ],
+      de: [
+        "Der Filter nach Benachrichtigungsart zeigt für jede Art einen lesbaren Namen, und ein falsches aktuelles Passwort wird in Ihrer Sprache gemeldet.",
+      ],
+    },
+  },
+  {
+    version: '0.732.0-beta',
+    date: '2026-12-08',
+    time: '16:23',
+    commit: '5b4c866',
+    highlights: {
+      en: [
+        "The partner import can bring a partner's special commission terms along, including when they end and how customers are counted afterwards.",
+      ],
+      tr: [
+        "Partner içe aktarımı, bir partnerin özel komisyon şartlarını da getirebiliyor: ne zaman bittiklerini ve sonrasında müşterilerin nasıl sayılacağını da.",
+      ],
+      de: [
+        "Der Partnerimport kann die Sonderkonditionen eines Partners mitbringen – auch wann sie enden und wie Kunden danach gezählt werden.",
+      ],
+    },
+  },
+  {
     version: '0.731.0-beta',
     date: '2026-12-08',
     time: '15:53',
