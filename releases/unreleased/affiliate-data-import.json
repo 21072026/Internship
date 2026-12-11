@@ -1,9 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "Affiliate: unified data import (#4080) — one workbook (partners, customers, invoices, commissions and payouts up to a cut-off day), the same format for the takeover and every later delivery. Sheets are recognised by their columns; partner code, customer number and invoice number make a delivery repeatable. History up to the cut-off is stored as recorded (IMPORT payments, IMPORTED commissions, payouts); later paid invoices go through the payment writer and the plan. Check first, then import; one issue blocks the delivery. Screen under Import → Data import, `POST /api/admin/affiliate/data-import`, empty template with a column guide (EN/DE/TR).",
-  "notes": {
-    "en": ["Partner data can now be imported from one Excel workbook — partners, customers, invoices and past commissions — and the same workbook format works for every later delivery without creating duplicates."],
-    "tr": ["Partner verileri artık tek bir Excel dosyasından aktarılabiliyor — partnerler, müşteriler, faturalar ve geçmiş komisyonlar — ve sonraki her gönderim aynı formatla, mükerrer kayıt oluşturmadan alınıyor."],
-    "de": ["Partnerdaten lassen sich jetzt aus einer Excel-Arbeitsmappe importieren – Partner, Kunden, Rechnungen und frühere Provisionen –, und jede spätere Lieferung im selben Format wird ohne Dubletten übernommen."]
-  }
-}

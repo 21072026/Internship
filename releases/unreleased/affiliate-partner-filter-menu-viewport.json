@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- Affiliate partners table (#4041): a header's filter menu and a row's \"…\" menu are measured before paint and kept inside the viewport (shifted left, or flipped above the button), and a scroll inside the menu no longer closes it — the right-most column's menu used to run past the window edge and close as soon as anyone scrolled to reach it.",
-  "notes": {
-    "en": ["On the partners list, the filter menu of the last column now opens fully on screen."],
-    "tr": ["Partner listesinde son sütunun filtre menüsü artık ekranın içinde açılıyor."],
-    "de": ["In der Partnerliste öffnet sich das Filtermenü der letzten Spalte jetzt vollständig im sichtbaren Bereich."]
-  }
-}

@@ -1,9 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "Affiliate: optional auto-approval of partner applications (#4077) — `autoApprovePartners` setting (Applications screen toggle, `PUT /api/admin/affiliate/settings/auto-approve`); an application is approved after the form's response through the admin's own approval path with a random code and the ordinary invitation in the form's language; refusals stay pending; rows are marked as approved automatically.",
-  "notes": {
-    "en": ["Partner applications can be approved automatically: the applicant becomes a partner at once with a random code and receives the invitation, and can choose its own code when opening the account."],
-    "tr": ["Partner başvuruları otomatik onaylanabiliyor: başvuran hemen rastgele bir kodla partner olur ve daveti alır; hesabını açarken kendi kodunu seçebilir."],
-    "de": ["Partnerbewerbungen lassen sich automatisch annehmen: Der Bewerber wird sofort mit einem zufälligen Code Partner, erhält die Einladung und kann beim Anlegen des Kontos einen eigenen Code wählen."]
-  }
-}
