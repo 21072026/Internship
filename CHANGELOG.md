@@ -24,6 +24,60 @@ each fragment — so only the *recording* was late, not the numbering. The app
 had been serving these versions correctly all along, deriving them from
 base+fragments at build time.
 
+## [0.738.0-beta] - 2026-12-09
+
+_Shipped 2026-12-09 12:09 UTC · commit [20e430e](https://github.com/21072026/Internship/commit/20e430edc2db297276af00af96cc08c0549e3e74)_
+
+Sales: org setting `salesTeamContactsForReps` (#4095, off by default) — when on, a rep reading a colleague's lead also sees the contact's e-mail and phone, read-only (no contact logging); the follow-up, notice period and deal value stay the owner's, and the team book is unchanged. Admin settings → sales.
+
+## [0.737.0-beta] - 2026-12-09
+
+_Shipped 2026-12-09 00:14 UTC · commit [f4e98fe](https://github.com/21072026/Internship/commit/f4e98fe55c48ea36b61bd43974cee71e9c8a85ea)_
+
+Account events (#4081): `payment_received` takes `payment.invoice_no` — when given it is the payment's reference, the same key as the unified data import, so an invoice sent by API and delivered again in a workbook is recorded once; a paid `amount_minor` with a `transaction_count` (no unit price) keeps the paid amount as the base and lets the count's list price pick the one-off band, as the monthly invoice import does (count dropped without a price list). Workbook-to-event field map in docs/integrations/account-events.md.
+
+## [0.736.0-beta] - 2026-12-08
+
+_Shipped 2026-12-08 23:51 UTC · commit [280380d](https://github.com/21072026/Internship/commit/280380df00a377e9ae97913247e47bfcd9babccf)_
+
+Affiliate: unified data import (#4080) — one workbook (partners, customers, invoices, commissions and payouts up to a cut-off day), the same format for the takeover and every later delivery. Sheets are recognised by their columns; partner code, customer number and invoice number make a delivery repeatable. History up to the cut-off is stored as recorded (IMPORT payments, IMPORTED commissions, payouts); later paid invoices go through the payment writer and the plan. Check first, then import; one issue blocks the delivery. Screen under Import → Data import, `POST /api/admin/affiliate/data-import`, empty template with a column guide (EN/DE/TR).
+
+## [0.735.0-beta] - 2026-12-08
+
+_Shipped 2026-12-08 23:26 UTC · commit [c532994](https://github.com/21072026/Internship/commit/c532994df6ee8ceadf8024b206782391a1a6360b)_
+
+Affiliate: a customer's company name from the source system (`contact.company_name` of an account event, never a person's name) is stored as `AffiliateCustomer.sourceName`, refreshed by every event that carries one, and shown next to the reference to admins and partners through one rule (`customerLabel()`: the admin's label wins); the payment search matches it (#4079).
+
+## [0.734.0-beta] - 2026-12-08
+
+_Shipped 2026-12-08 23:13 UTC · commit [3f5196a](https://github.com/21072026/Internship/commit/3f5196a5c5563e41364174c6acc9b91944536bb0)_
+
+Affiliate: `GET /api/integrations/<source>/partners` (#4078) — the partner list an upstream source system pulls with an `affiliates:read` key (new scope; not the paid public API, never in the sandbox): code, name, contact address, status, termination date, referral and tracked link, created/updated; the v1 keyset contract with `updatedSince`. Same door as the account events (source slug in the key's org, key binding, MARKETING only). Contract in docs/integrations/account-events.md § Partner list.
+
+## [0.733.0-beta] - 2026-12-08
+
+_Shipped 2026-12-08 23:06 UTC · commit [8342b0c](https://github.com/21072026/Internship/commit/8342b0c9cbf71c0266efc65a321c820381507c32)_
+
+Affiliate: optional auto-approval of partner applications (#4077) — `autoApprovePartners` setting (Applications screen toggle, `PUT /api/admin/affiliate/settings/auto-approve`); an application is approved after the form's response through the admin's own approval path with a random code and the ordinary invitation in the form's language; refusals stay pending; rows are marked as approved automatically.
+
+## [0.732.2-beta] - 2026-12-08
+
+_Shipped 2026-12-08 18:11 UTC · commit [03d4edb](https://github.com/21072026/Internship/commit/03d4edb027d9bb11d26eca857b74305f6ff4ba3a)_
+
+- Affiliate partners table (#4041): a header's filter menu and a row's "…" menu are measured before paint and kept inside the viewport (shifted left, or flipped above the button), and a scroll inside the menu no longer closes it — the right-most column's menu used to run past the window edge and close as soon as anyone scrolled to reach it.
+
+## [0.732.1-beta] - 2026-12-08
+
+_Shipped 2026-12-08 18:03 UTC · commit [6f0a265](https://github.com/21072026/Internship/commit/6f0a265dc7e26d32fc1852d0975d1996a768d991)_
+
+- Four fixes from a self-hosted deployment's QA (#4070): the partner page's contact button is wrapped in `<!--email_off-->` so Cloudflare's Email Obfuscation (whose injected script the CSP refuses) leaves it alone, and `infra/README.md` names the Cloudflare features to switch off; `PUT`/`DELETE /api/account` answer a wrong current password with `code: 'current_password_incorrect'`, worded in the reader's language; the `/notifications` type filter labels every catalog event (server-side `notificationTypeLabel()`, falling back to the preference category) instead of printing keys such as `security.newDevice`; Turkish "kazanıldı ya da kaybedildiye" is now "kazanılana ya da kaybedilene kadar".
+
+## [0.732.0-beta] - 2026-12-08
+
+_Shipped 2026-12-08 16:23 UTC · commit [5b4c866](https://github.com/21072026/Internship/commit/5b4c86668ead217dd0d9a952f9c8a91d7fca13bc)_
+
+Affiliate migration: optional partner columns `special_from`, `special_percent`, `special_switch_at_customer`, `special_window_months`, `special_until`, `after_counter` become the partner's term periods (#4075), written before the payments so the imported customers keep their special terms; refused values are dry-run row issues and the preview counts the partners with special terms (#4076).
+
 ## [0.731.0-beta] - 2026-12-08
 
 _Shipped 2026-12-08 15:53 UTC · commit [9f5316f](https://github.com/21072026/Internship/commit/9f5316fb16dc019dc5c84919f8934934c7e24929)_
