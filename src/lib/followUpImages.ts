@@ -13,6 +13,7 @@ import { actorFromSession, can, dispatcherMay } from '@/lib/authz';
 import { relationSubject } from '@/lib/authzRule';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { canSeeNextAction } from '@/lib/nextActionRule';
+import { salesTeamDetailAllowed } from '@/lib/salesBook';
 import { FOLLOW_UP_IMAGE_DRAFT_TTL_MS, currentImages, planImageSet, type ImageSetPlan } from '@/lib/followUpImageRule';
 
 export interface FollowUpImageAccess {
@@ -30,7 +31,8 @@ export async function followUpImageAccess(session: Session, relationId: string):
   const actor = await actorFromSession(session);
   const admin = !!actor && (await can(actor, 'relation.write', relationSubject(relation), session));
   const write = admin || relation.mentorId === session.user.id || dispatcherMay(actor, 'relation.write', relation.orgId);
-  const read = write || canSeeNextAction({ id: session.user.id, role: session.user.role }, relation);
+  // A colleague's record the org lets the team read whole (#4105): the images too.
+  const read = write || canSeeNextAction({ id: session.user.id, role: session.user.role }, relation) || (await salesTeamDetailAllowed(session));
   return { relation, read, write };
 }
 

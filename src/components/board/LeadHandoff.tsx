@@ -8,7 +8,7 @@ import { useModalFocus } from '@/components/ui/useModalFocus';
 import { useToast } from '@/components/ui/Toast';
 import { useLocale, useT } from '@/i18n/client';
 import { formatDate } from '@/lib/relativeTime';
-import { followUpNoteMissing, type HandoffAction } from '@/lib/leadHandoffRule';
+import { handoffNoteMissing, type HandoffAction } from '@/lib/leadHandoffRule';
 import { FollowUpFields, localDayFromToday } from '@/components/FollowUpFields';
 import { FollowUpImagePicker, useFollowUpImageDrafts } from '@/components/FollowUpImages';
 
@@ -377,7 +377,7 @@ function LeadHandoffDialog({
   const recipient = members.find((m) => m.id === recipientId);
   const hasFollowUp = !!current && (!!current.nextActionAt || !!current.nextActionNote);
   const keeping = keep && hasFollowUp;
-  const noteRequired = !keeping && followUpNoteMissing(action, note);
+  const noteRequired = !keeping && handoffNoteMissing(note);
   const canSubmit = !!recipientId && recipientId !== current?.ownerId && !noteRequired && !busy && !drafts.uploading;
   // One follow-up as a phrase: its day (a calendar day at UTC midnight), its note, or both.
   const followUpText = current

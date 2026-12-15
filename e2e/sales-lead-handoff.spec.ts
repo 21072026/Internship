@@ -229,7 +229,7 @@ test('the refusals before anything moves: same_owner, invalid_recipient, invalid
     { data: { toUserId: ids.rep3, action: 'call' }, code: 'invalid_recipient', why: 'the recipient is deactivated' },
     { data: { toUserId: ids.foreignRep, action: 'call' }, code: 'invalid_recipient', why: 'the recipient is another org’s rep' },
     { data: { toUserId: ids.mentee, action: 'call' }, code: 'invalid_recipient', why: 'the recipient is a lead, not a seller' },
-    { data: { toUserId: ids.rep2, action: 'call', dueOn: '2026-02-30' }, code: 'invalid_date', why: 'a day that does not exist' },
+    { data: { toUserId: ids.rep2, action: 'call', note: 'call them', dueOn: '2026-02-30' }, code: 'invalid_date', why: 'a day that does not exist' },
   ];
   for (const c of cases) {
     const res = await rep1.post(path, { data: c.data });
@@ -282,7 +282,7 @@ test('the owner hands their lead on: owner and next step move, the recipient is 
 
 test('the MARKETING org admin may hand off any lead of the org; its previous owner hears it left their book', async ({ playwright, baseURL }) => {
   const admin = await jar(playwright, baseURL, 'admin', true);
-  const res = await admin.post(handoffPath(ids['rel-adminMoves']), { data: { toUserId: ids.rep1, action: 'demo' } });
+  const res = await admin.post(handoffPath(ids['rel-adminMoves']), { data: { toUserId: ids.rep1, action: 'demo', note: 'they asked for a demo' } });
   expect(res.status()).toBe(200);
   expect((await res.json()).relationId).toBe(ids['rel-adminMoves']);
   expect(await owner(ids['rel-adminMoves'])).toBe(ids.rep1);
@@ -308,6 +308,9 @@ test('the board dialog: a recipient deactivated while it is open is refused in p
   const dialog = page.getByTestId('lead-handoff-dialog');
   await expect(dialog).toBeVisible();
   await dialog.getByTestId('lead-handoff-recipient').selectOption(ids.rep4);
+  // A new step needs words, whatever the pick (#4102): the new owner reads why it came to them.
+  await expect(dialog.getByTestId('lead-handoff-confirm')).toBeDisabled();
+  await dialog.getByTestId('lead-handoff-note').fill('They asked to be called back');
 
   // The colleague leaves while the dialog is open.
   await prisma.user.update({ where: { id: ids.rep4 }, data: { isActive: false } });
@@ -332,6 +335,7 @@ test('the lead page hands the record over too (#3657): same dialog, then back to
   const dialog = page.getByTestId('lead-handoff-dialog');
   await expect(dialog).toBeVisible();
   await dialog.getByTestId('lead-handoff-recipient').selectOption(ids.rep2);
+  await dialog.getByTestId('lead-handoff-note').fill('They asked to be called back');
   await dialog.getByTestId('lead-handoff-confirm').click();
 
   // The record left the rep's book: the page would 404, so the rep is back on /sales.

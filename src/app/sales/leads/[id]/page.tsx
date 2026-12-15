@@ -14,7 +14,7 @@ import { shellCapabilities } from '@/lib/shellCapabilities';
 import { hasSalesSurface } from '@/lib/salesSurface';
 import { isSalesDispatcher } from '@/lib/salesDispatcher';
 import { salesBookWhere, salesTeamReadWhere } from '@/lib/salesBookRule';
-import { canWriteSalesRecord, salesTeamContactsAllowed, salesTeamReadAllowed } from '@/lib/salesBook';
+import { canWriteSalesRecord, salesTeamDetailAllowed, salesTeamReadAllowed } from '@/lib/salesBook';
 import { canSeeNextAction } from '@/lib/nextActionRule';
 import { getLastContacts } from '@/lib/lastContact';
 import { resolvePipelineStages, stageLabel } from '@/lib/pipelineStages';
@@ -125,7 +125,10 @@ export default async function SalesLeadPage({ params }: { params: Promise<{ id: 
   // Who may WORK this record — every editor below, the hand-off (#3657), the
   // contact log (#3748), the trial end: the rule the write routes apply.
   const writable = await canWriteSalesRecord(session, relation);
-  const ownersView = writable || canSeeNextAction({ id: session.user.id, role: session.user.role }, relation);
+  // A colleague's record, read whole where the org lets the team (#4105,
+  // salesTeamDetailAllowed): everything the owner reads, no editor.
+  const teamDetail = !writable && (await salesTeamDetailAllowed(session));
+  const ownersView = writable || teamDetail || canSeeNextAction({ id: session.user.id, role: session.user.role }, relation);
   // A free note (#3978): who may work the record, or who owned it before and
   // handed it on — they also read the notes, even where the follow-up is not theirs.
   const noting = await mayNoteLead(session, relation);
@@ -301,8 +304,8 @@ export default async function SalesLeadPage({ params }: { params: Promise<{ id: 
   // Never the `@import.local` stand-in: the account's address, else none.
   const leadEmail = shownEmail(relation.mentee.email, company?.contactEmail);
   // A colleague's record: the contact's name only — unless the org lets the team
-  // see the e-mail and phone too (#4095, salesTeamContactsForReps), still read-only.
-  const contactShown = writable || (await salesTeamContactsAllowed(session));
+  // read the whole record (#4095/#4105, salesTeamContactsForReps), still read-only.
+  const contactShown = writable || teamDetail;
   const contact = {
     name: company?.contactName ?? relation.mentee.fullName,
     email: contactShown ? company?.contactEmail ?? (leadEmail.toLowerCase().endsWith('@import.local') ? null : leadEmail) : null,
@@ -440,11 +443,16 @@ export default async function SalesLeadPage({ params }: { params: Promise<{ id: 
         stageName={stageLabel(stages, relation.pipelineStatus, locale)}
         readOnly={!writable}
         showFollowUp={ownersView}
-        dealValue={{
-          valueMinor: relation.value?.valueMinor ?? null,
-          currency: relation.value?.currency ?? null,
-          source: relation.value?.source ?? null,
-        }}
+        // The owner's figure: not even in the payload for a reader who may not see it.
+        dealValue={
+          ownersView
+            ? {
+                valueMinor: relation.value?.valueMinor ?? null,
+                currency: relation.value?.currency ?? null,
+                source: relation.value?.source ?? null,
+              }
+            : undefined
+        }
         // The follow-up form may let a colleague know (#4051): the note's own rule and recipients.
         followUpNotifyRecipients={noting.allowed && writable ? recipients : undefined}
         interactions={

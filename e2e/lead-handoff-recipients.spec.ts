@@ -44,7 +44,7 @@ async function as(playwright: RequestFactory, baseURL: string | undefined, who: 
 const setHandoffs = (ctx: APIRequestContext, userId: string, enabled: boolean) =>
   ctx.post(`/api/admin/users/${userId}/lead-handoffs`, { headers: host, data: { enabled } });
 const handOff = (ctx: APIRequestContext, relationId: string, toUserId: string) =>
-  ctx.post(`/api/sales/leads/${relationId}/handoff`, { headers: host, data: { toUserId, action: 'call' } });
+  ctx.post(`/api/sales/leads/${relationId}/handoff`, { headers: host, data: { toUserId, action: 'call', note: 'call them back' } });
 
 async function person(key: string, role: 'MENTOR' | 'ADMIN', org: string) {
   emails[key] = uniqueEmail(`hc-${key}-${STAMP}`);

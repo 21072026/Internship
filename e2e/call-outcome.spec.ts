@@ -89,6 +89,14 @@ test('Reached with a note on a call follow-up: one interaction, and the follow-u
   await openLeadAndCall(page, 'call');
   await page.getByTestId('contact-reached-yes').click();
   await expect(page.getByTestId('contact-reached-complete')).toBeChecked();
+  // Planning the next step is ticked by default, with no day (#4103): saving
+  // as it stands asks for one; unticking it saves the call alone.
+  await expect(page.getByTestId('contact-reached-next')).toBeChecked();
+  await expect(page.getByTestId('contact-next-date')).toHaveValue('');
+  await page.getByTestId('contact-reached-save').click();
+  await expect(page.getByTestId('contact-reached-form').getByRole('alert')).toBeVisible();
+  expect(await prisma.interactionLog.count({ where: { relationId: rel.call } })).toBe(0);
+  await page.getByTestId('contact-reached-next').uncheck();
   await page.getByTestId('contact-reached-note').fill(`Discussed the budget ${STAMP}`);
   await page.getByTestId('contact-reached-save').click();
 
