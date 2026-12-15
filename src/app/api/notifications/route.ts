@@ -5,6 +5,7 @@ import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { getServerDictionary } from '@/i18n/server';
 import { renderNotification } from '@/lib/notificationText';
+import { notificationTypeLabel } from '@/lib/notificationTypeLabel';
 
 const markReadSchema = z.object({
   id: z.string().min(1).optional(),
@@ -103,6 +104,9 @@ export async function GET(request: Request) {
     page,
     pageSize,
     types: typeRows.map((r) => r.type),
+    // #4070: the filter's labels, resolved here because the catalog and the
+    // category labels are server knowledge the client dictionary lacks.
+    typeLabels: Object.fromEntries(typeRows.map((r) => [r.type, notificationTypeLabel(r.type, t)])),
   });
 }
 

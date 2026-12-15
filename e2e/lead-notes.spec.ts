@@ -145,7 +145,11 @@ test('the previous owner adds a note on the lead page and reads it in the histor
   await page.context().setExtraHTTPHeaders(host);
   await signInAndSettle(page, emails.handedFrom, PW, '/sales');
   await gotoSettled(page, `/sales/leads/${ids.rel}`);
-  await page.getByTestId('sales-lead-note-open').click();
+  // The note is a card of its own in the right column (#4049), not a link under the interactions.
+  const noteCard = page.getByTestId('sales-lead-note-card');
+  await expect(noteCard).toBeVisible();
+  await expect(page.getByTestId('sales-lead-interactions-card').getByTestId('sales-lead-note-open')).toHaveCount(0);
+  await noteCard.getByTestId('sales-lead-note-open').click();
   const text = `New contact person since today ${STAMP}`;
   await page.getByTestId('sales-lead-note-input').fill(text);
   await expect(page.getByTestId('sales-lead-note-count')).toContainText(`${text.length}/280`);
@@ -160,6 +164,7 @@ test('the previous owner adds a note on the lead page and reads it in the histor
   await gotoSettled(page, `/sales/leads/${ids.rel}`);
   await expect(page.getByTestId('sales-lead-interactions-card')).toBeVisible();
   await expect(page.getByTestId('sales-lead-note-open')).toHaveCount(0);
+  await expect(page.getByTestId('sales-lead-note-card')).toHaveCount(0);
 });
 
 const sendNote = (ctx: APIRequestContext, relationId: string, text: string, notifyUserId: string | null) =>
@@ -205,6 +210,36 @@ test('the author may send a note to one colleague who can open the lead (#3996)'
   expect(await prisma.interactionLog.count({ where: { relationId: ids.rel } })).toBe(0);
 });
 
+test('the colleague a note was sent to reads it: once on top, then in the history (#4065)', async ({ page, playwright, baseURL }) => {
+  // The teammate only reads this record (team read on) — neither owner nor previous owner.
+  const owner = await as(playwright, baseURL, 'owner');
+  const text = `Only for the teammate ${STAMP}`;
+  expect((await sendNote(owner, ids.rel, text, ids.teammate)).status()).toBe(201);
+  const other = `Owner working note ${STAMP}`;
+  expect((await note(owner, ids.rel, other)).status()).toBe(201);
+
+  await page.context().setExtraHTTPHeaders(host);
+  await signInAndSettle(page, emails.teammate, PW, '/sales');
+  await gotoSettled(page, `/sales/leads/${ids.rel}`);
+  await expect(page.getByTestId('sales-lead-readonly')).toBeVisible();
+  // First visit: the box on top carries the note and who sent it.
+  const box = page.getByTestId('sales-lead-notes-for-you');
+  await expect(box).toBeVisible();
+  await expect(box.getByTestId('sales-lead-note-for-you').filter({ hasText: text })).toContainText(`LN owner ${STAMP}`);
+  // The history shows the notes sent to this reader, never the owner's own.
+  await expect(page.getByTestId('sales-lead-note-row').filter({ hasText: text })).toBeVisible();
+  await expect(page.getByTestId('sales-lead-note-row').filter({ hasText: other })).toHaveCount(0);
+  // Still a reader: no note card of their own.
+  await expect(page.getByTestId('sales-lead-note-card')).toHaveCount(0);
+  const row = await prisma.followUpEvent.findFirstOrThrow({ where: { relationId: ids.rel, toNote: text } });
+  expect(row.toSeenAt).not.toBeNull();
+
+  // Second visit: no box, the note stays in the history.
+  await gotoSettled(page, `/sales/leads/${ids.rel}`);
+  await expect(page.getByTestId('sales-lead-note-row').filter({ hasText: text })).toBeVisible();
+  await expect(page.getByTestId('sales-lead-notes-for-you')).toHaveCount(0);
+});
+
 test('the owner picks a colleague on the lead page and the history says who it went to (#3996)', async ({ page }) => {
   await page.context().setExtraHTTPHeaders(host);
   await signInAndSettle(page, emails.owner, PW, '/sales');
@@ -221,4 +256,117 @@ test('the owner picks a colleague on the lead page and the history says who it w
   const row = page.getByTestId('sales-lead-note-row').filter({ hasText: text });
   await expect(row).toBeVisible({ timeout: 15_000 });
   await expect(row).toContainText(`LN owner ${STAMP} → LN admin ${STAMP}`);
+});
+
+test('the follow-up form lets a colleague know, with a note about that follow-up (#4051)', async ({ page, playwright, baseURL }) => {
+  test.slow();
+  // The API: the follow-up the note is about rides along, checked for shape.
+  const owner = await as(playwright, baseURL, 'owner');
+  const badDay = await owner.post(`/api/sales/leads/${ids.rel}/notes`, { data: { text: `Bad day ${STAMP}`, notifyUserId: ids.teammate, followUp: { date: '12/24/2026' } } });
+  expect(badDay.status()).toBe(400);
+  expect(await prisma.followUpEvent.count({ where: { relationId: ids.rel, toNote: `Bad day ${STAMP}` } })).toBe(0);
+
+  const before = await bellsFor(ids.teammate);
+  await page.context().setExtraHTTPHeaders(host);
+  await signInAndSettle(page, emails.owner, PW, '/sales');
+  await gotoSettled(page, `/sales/leads/${ids.rel}`);
+  const panel = page.getByTestId('follow-up-panel');
+  await panel.getByTestId('follow-up-add').click();
+  await panel.getByTestId('follow-up-quick-3').click();
+  await panel.getByTestId('follow-up-notify-toggle').check();
+  const who = panel.getByTestId('follow-up-notify-who');
+  // Never the owner themself, never another org.
+  await expect(who.locator(`option[value="${ids.owner}"]`)).toHaveCount(0);
+  await expect(who.locator(`option[value="${ids.foreign}"]`)).toHaveCount(0);
+
+  // Ticked but nobody chosen: refused before anything is saved.
+  await panel.getByTestId('follow-up-save').click();
+  await expect(panel.getByTestId('follow-up-form')).toContainText('Choose who to let know');
+  expect((await prisma.mentorshipRelation.findUniqueOrThrow({ where: { id: ids.rel }, select: { nextActionAt: true } })).nextActionAt).toBeNull();
+
+  await who.selectOption(ids.teammate);
+  const text = `Call them before noon, they asked for you ${STAMP}`;
+  await panel.getByTestId('follow-up-notify-note').fill(text);
+  await panel.getByTestId('follow-up-save').click();
+  await expect(page.getByText(`Follow-up saved; LN teammate ${STAMP} was told.`)).toBeVisible();
+
+  // The follow-up is set, the note is in the history addressed to the teammate, and the teammate hears it.
+  await expect.poll(async () => (await prisma.mentorshipRelation.findUniqueOrThrow({ where: { id: ids.rel }, select: { nextActionAt: true } })).nextActionAt).not.toBeNull();
+  const row = await prisma.followUpEvent.findFirstOrThrow({ where: { relationId: ids.rel, kind: 'NOTE', toNote: text } });
+  expect(row.toUserId).toBe(ids.teammate);
+  await expect.poll(() => bellsFor(ids.teammate)).toBe(before + 1);
+  // Never a contact.
+  expect(await prisma.interactionLog.count({ where: { relationId: ids.rel } })).toBe(0);
+});
+
+test('an interaction never replaces the follow-up silently: keep, complete-and-set, or change it (#4052)', async ({ page }) => {
+  test.slow();
+  // The previous test left a follow-up on the record.
+  const startAt = (await prisma.mentorshipRelation.findUniqueOrThrow({ where: { id: ids.rel }, select: { nextActionAt: true } })).nextActionAt;
+  expect(startAt).not.toBeNull();
+  const relRow = () => prisma.mentorshipRelation.findUniqueOrThrow({ where: { id: ids.rel }, select: { nextActionAt: true, nextActionNote: true } });
+  const events = (kind: string) => prisma.followUpEvent.count({ where: { relationId: ids.rel, kind } });
+  const logs = () => prisma.interactionLog.count({ where: { relationId: ids.rel } });
+  await page.context().setExtraHTTPHeaders(host);
+  await signInAndSettle(page, emails.owner, PW, '/sales');
+  await gotoSettled(page, `/sales/leads/${ids.rel}`);
+  const form = page.locator('form').filter({ has: page.getByTestId('interaction-form-date') });
+  const logOne = async (text: string) => {
+    await form.getByPlaceholder(/notes/i).fill(text);
+    await form.getByRole('button', { name: /log interaction/i }).click();
+  };
+
+  // 1. The current follow-up is shown and kept by default.
+  let before = await logs();
+  await page.keyboard.press('n');
+  await expect(form.getByTestId('interaction-next-current')).toBeVisible();
+  await expect(form.getByTestId('interaction-next-toggle')).toHaveCount(0);
+  await expect(form.getByTestId('interaction-next-mode-keep')).toBeChecked();
+  await logOne(`Quick update, nothing changes ${STAMP}`);
+  await expect.poll(logs).toBe(before + 1);
+  // The row is in the DB before the response reaches the page, and the response
+  // closes the form: an "n" pressed in between opens a draft that close() then
+  // shuts again. Wait for the save to land in the page first.
+  await expect(form).toHaveCount(0);
+  expect((await relRow()).nextActionAt?.getTime()).toBe(startAt!.getTime());
+
+  // 2. "This interaction completed it": closed as COMPLETED, then the next one is set — with a colleague told.
+  before = await logs();
+  const completedBefore = await events('COMPLETED');
+  const bellsBefore = await bellsFor(ids.teammate);
+  await page.keyboard.press('n');
+  await form.getByTestId('interaction-next-mode-complete').check();
+  await form.getByTestId('interaction-next-action-meeting').check({ force: true });
+  await form.getByTestId('interaction-next-quick-7').click();
+  await form.getByTestId('interaction-next-notify-toggle').check();
+  // Nobody chosen: nothing at all is saved.
+  await logOne(`Reached them, they want a demo ${STAMP}`);
+  await expect(form.getByRole('alert')).toContainText('Choose who to let know');
+  expect(await logs()).toBe(before);
+  await form.getByTestId('interaction-next-notify-who').selectOption(ids.teammate);
+  const text = `Demo is booked, please join ${STAMP}`;
+  await form.getByTestId('interaction-next-notify-note').fill(text);
+  await form.getByRole('button', { name: /log interaction/i }).click();
+  await expect(page.getByText(`Interaction and next follow-up saved; LN teammate ${STAMP} was told.`)).toBeVisible();
+  await expect.poll(logs).toBe(before + 1);
+  await expect.poll(() => events('COMPLETED')).toBe(completedBefore + 1);
+  const afterComplete = await relRow();
+  expect(afterComplete.nextActionAt!.getTime()).toBeGreaterThan(Date.now() + 5 * 86_400_000);
+  const row = await prisma.followUpEvent.findFirstOrThrow({ where: { relationId: ids.rel, kind: 'NOTE', toNote: text } });
+  expect(row.toUserId).toBe(ids.teammate);
+  await expect.poll(() => bellsFor(ids.teammate)).toBe(bellsBefore + 1);
+
+  // 3. "Change the current follow-up": prefilled, corrected in place, not counted as completed.
+  await gotoSettled(page, `/sales/leads/${ids.rel}`);
+  before = await logs();
+  await page.keyboard.press('n');
+  await form.getByTestId('interaction-next-mode-edit').check();
+  await expect(form.getByTestId('interaction-next-date')).toHaveValue(afterComplete.nextActionAt!.toISOString().slice(0, 10));
+  await form.getByTestId('interaction-next-action-other').check({ force: true });
+  await form.getByTestId('interaction-next-note').fill(`Bring the contract draft ${STAMP}`);
+  await logOne(`They asked to move the demo ${STAMP}`);
+  await expect(page.getByText('Interaction saved and follow-up updated.')).toBeVisible();
+  await expect.poll(async () => (await relRow()).nextActionNote).toContain(`Bring the contract draft ${STAMP}`);
+  expect(await events('COMPLETED')).toBe(completedBefore + 1);
+  expect(await logs()).toBe(before + 1);
 });

@@ -77,6 +77,54 @@ partner on the queue (see "Re-evaluation after a plan change"); an unchanged sav
 - A first payment of zero does not make a paying customer.
 - Each commission records the plan version it was computed under.
 
+### Partner term periods (#4075)
+
+Some partners work on terms of their own. A partner can carry **dated term
+periods** (`AffiliatePartnerTerms`, admin: Partners → "…" → Commission terms;
+API `GET/POST /api/admin/affiliate/partners/[id]/terms`, `DELETE …/terms/[termsId]`).
+
+- A period starts at `effectiveFrom` — the UTC midnight of a calendar day, the
+  same convention as a payment's date (`parseCalendarDay`), so "from 1 December"
+  holds every payment dated 1 December whatever the plan's zone — and lasts until
+  the next one starts. Before the first period, and for every
+  partner without periods, the plan applies — unchanged.
+- `SPECIAL` overrides up to three values: `percentBps`, `switchAtCustomer`,
+  `windowMonths` (empty = the plan's). `STANDARD` is the plan as it stands.
+  Currency, tiers, payout days, notice behaviour and month alignment are always
+  the plan's.
+- **A customer keeps the terms of the period in which it first paid**, for its
+  whole window — later periods never change it. Its later payments earn percent
+  from ITS switch instant, in ITS terms.
+- `counter`: `CONTINUE` keeps counting earlier customers towards the threshold
+  (a partner already in the percent phase stays there); `RESTART` counts the
+  period's customers from zero (the partner first earns one-off commissions again).
+  The customers since the last `RESTART` form a *segment*; ordinals and switch
+  instants are per segment (`evaluatePartner()`). Consequence, by design: the
+  customers before a `RESTART` stay in their own count — if it had not reached its
+  threshold, it no longer will (the dialog says so).
+- A threshold into a 0 % phase switches nothing: the engine reads a merged
+  `switchAtCustomer` only with a rate above 0, and the writer refuses a period that
+  would merge into that pair (a special threshold on a tier-only plan).
+- **Past commissions cannot change**: a period may not start on or before the
+  partner's latest payment (`checkNewPeriod()`), and may be removed only while no
+  payment falls on or after its start (`canRemovePeriod()`). So adding or removing
+  one re-evaluates nothing. Before the first payment a period may start in the past —
+  the migration sets a partner's history terms up that way (#4076).
+- The rule is pure (`src/lib/affiliateCommissionRule.ts` for what a period
+  changes, `src/lib/affiliatePartnerTermsRule.ts` for the write-time gate); the
+  only reader-and-writer of the table is `src/lib/affiliatePartnerTerms.ts`, under
+  the partner's row lock. Every add/remove leaves an AuditLog row
+  (`affiliate.partner_terms.add|remove`).
+- The portal shows the terms in effect today and, when the partner has periods,
+  the list with which terms each period's customers keep; the funnel's
+  "N / target" counts towards the terms a new customer gets now. The window
+  notice reads each customer's own terms. `evaluatePartner()` takes `now` to pick
+  the period in effect (a period may be dated ahead). Known limits: a programme
+  whose plan has no percent phase shows no windows in the portal even if a special
+  period has one; and a payment back-dated before a customer's first payment moves
+  that customer to the period of the new date — the same re-ordering a back-dated
+  entry always caused; PAID/APPROVED rows never change, only PENDING ones and drift.
+
 ## The writer and the reconciliation
 
 `src/lib/affiliatePaymentWriter.ts` is the only code that creates a payment, or
@@ -264,6 +312,14 @@ All models carry `orgId` and are registered in `TENANT_MODELS`.
   so a readable name never goes there. The form's hint asks for a trade name, not
   a person's name. The rule is `src/lib/affiliateCustomerLabelRule.ts`, the one
   writer `src/lib/affiliateCustomerLabel.ts`.
+  `sourceName` (#4079, nullable, ≤ 160) is the company name the upstream source
+  system sends (`contact.company_name` of an account event — never the contact
+  person's name), refreshed by every event that carries one, the kept-first ones
+  included. What every screen and the window-notice mail show next to the
+  reference is `customerLabel()` (`src/lib/affiliateCustomerNameRule.ts`): the
+  admin's `partnerLabel` if set, else `sourceName`. The label dialog edits
+  `partnerLabel` only; emptying it brings the source's name back. The admin's
+  payment search matches both.
   `createdAt` is the registration (the linking event's time); `endedAt` is the
   account's cancellation, null while live (#3542, [Customer status](#customer-status-3542)).
 - **AffiliatePayment** — `amountMinor` (the [commission base](#commission-base-35513552)),
@@ -663,6 +719,18 @@ exactly as they are.
   (`affiliate-application-decision`, held under outbound approval like any
   decision mail to a contact); the admin's optional note lives in the audit row
   alone. `affiliate.read` lists, `affiliate.write` decides; another org's id is 404.
+- **Auto-approval** (#4077): with `AffiliateProgramSettings.autoApprovePartners`
+  on (Applications screen toggle, `PUT /api/admin/affiliate/settings/auto-approve`,
+  `affiliate.write`, audited `affiliate.auto_approve.update`; off by default), an
+  application is approved right after the form's response — in the `after()`
+  follow-up, so the answer and its timing do not change — through the SAME
+  `approveApplication()` with a random code (`randomPartnerCode()`, drawn again on
+  `code_taken`) and actor `system` (`decidedById = 'system'`, audit
+  `affiliate.application.auto_approve`). The invitation goes out in the form's
+  language; the partner may pick its own code when it opens its account (#3961).
+  The applicant then gets the invitation instead of the "we received it" mail;
+  admins are notified as before. A refusal (`email_is_partner`, …) leaves the
+  application pending for an admin. The list marks such rows "approved automatically".
 - **Retention:** the `affiliateApplication` entry deletes rows after 180 days,
   whatever their state (`src/lib/retentionEntries.ts`,
   `docs/pii-access-lifecycle.md`).
@@ -1306,6 +1374,60 @@ assets, selection, id remapping; unit-tested in
   `error` when a writer threw) — never contents. The import row is written even
   when the import stopped or failed. Each writer still writes its own row.
 
+## Unified data import (#4080)
+
+One workbook — the same format for the first takeover and every later delivery
+(`/admin/affiliates/import`, `POST /api/admin/affiliate/data-import`, multipart
+`file` + `cutoff` + `dryRun`, `affiliate.write`; the empty template with a column
+guide in EN/DE/TR at `GET …/data-import/template`). The rules are pure in
+`src/lib/affiliateDataImportRule.ts`, the store is `src/lib/affiliateDataImport.ts`;
+it runs on the shared engine (`runImport`) over the invoices, so a check is the
+same call with a writer that does not write.
+
+- **Five tables**, each recognised by its columns, not its sheet name (extra
+  columns and other sheets are ignored): partners (`partner_code, name` + `email,
+  status ACTIVE|ENDED, registered_on, ended_on` and the special-terms columns of
+  the migration, #4076), customers (`customer_no, partner_code` + `customer_name`
+  (the company — #4079), `registered_on, status ACTIVE|CANCELLED, cancelled_on`),
+  invoices (`invoice_no, customer_no, invoice_date, paid_amount` + `paid_on,
+  payment_status PAID|PARTIAL|OPEN|REFUNDED, transaction_count, gross_amount,
+  reverse_charge, …`), commissions up to the cut-off (`partner_code, customer_no,
+  invoice_no, commission_amount, status PAID|APPROVED` + `payout_ref`) and payouts
+  (`payout_ref, partner_code, amount, paid_on` + `bank_reference`). Days
+  YYYY-MM-DD or DD.MM.YYYY (or a date cell), amounts in the migration's shapes.
+- **Keys**: partner code, customer number, invoice number (= the payment
+  reference). What exists is UNCHANGED; a partner's name/address and a customer's
+  name/end are UPDATED; a customer never moves to another partner (first link
+  wins). A payout has no key of ours: it is known by its commissions — all
+  recorded (a repeat) or none; half is an issue.
+- **An invoice** is skipped while it is not paid (`paid_amount` 0, OPEN, REFUNDED
+  — a later delivery that says PAID brings it); is **history** when it carries a
+  commission row or was paid on or before the cut-off day — an IMPORT payment,
+  its commission as recorded (IMPORTED, with its payout) only if the file gives
+  one, so later payments of old customers count for the status (45 days) without
+  earning; and is **calculated** otherwise — through `recordAffiliatePayment`
+  (source INVOICE, the price list pricing `transaction_count` like the monthly
+  invoice import), oldest first, so the plan and the partner's term periods decide.
+- **Never a second payment**: a commission row for an invoice already recorded
+  must say what is stored (amount, status, PAID with a payout); otherwise it is
+  `commission_differs` and the delivery is blocked — a payout that would be
+  "skipped as already there" while the stored commission is still APPROVED would
+  be paid twice. A calculated invoice in a month an admin already entered by hand
+  for the customer is skipped (`month_recorded`, the monthly import's rule); a new
+  customer on or after its partner's end is refused (`customer_after_end`). Keys
+  are trimmed only (inner spaces kept, as the payment writer keeps them); a cell
+  formatted as a percentage (0.25) is refused for `special_percent`. Known limit:
+  a PARTIAL invoice is recorded with what was paid; a later full payment of the
+  same invoice number is not added.
+- **All or nothing**: any issue anywhere blocks the delivery. A real run writes
+  partners (with term periods), customers and the history in ONE transaction under
+  the organisation lock, re-evaluates the partners that got history, then records
+  the calculated invoices one by one (each idempotent by its number — a run cut
+  short is finished by uploading the same file again). Audited
+  (`affiliate.data_import.run`, counts only). The programme need not be empty.
+- The older three-CSV takeover below stays for now; the monthly invoice CSV import
+  too. Folding both into this format is a follow-up.
+
 ## Migration from a previous system
 
 An admin screen (`/admin/affiliates/migration`, `affiliate.write`) — not a script on
@@ -1352,6 +1474,19 @@ run only after a clean dry run of exactly the files it checked.
   `reconciliation_failed`, `duplicate_ref` (two references the database treats
   as one) or `failed` (a timeout or lock wait — nothing to fix in the files).
   Audited (`affiliate.migration.run`, counts only).
+- **Special terms** (#4076) — optional partner columns `special_from`,
+  `special_percent` ("25" or "12,5"), `special_switch_at_customer`,
+  `special_window_months` (empty = the programme's value), `special_until`
+  (inclusive) and `after_counter` (`CONTINUE`, default, or `RESTART`). They become
+  the partner's term periods (#4075, "Partner term periods" above): a SPECIAL period
+  from `special_from` and, with `special_until`, a STANDARD period from the next day.
+  Written in the migration's transaction BEFORE the payments, so a period may start
+  in the past; the imported customers fall in the period of their first payment, and
+  their later payments earn under it. The values pass the periods' own gate
+  (`parseTermPeriod()` in `readTermColumns()`), plus the one plan-dependent rule
+  (no threshold into a 0 % phase) as a row issue in the dry run. Imported
+  commissions stay as recorded either way. The preview counts the partners with
+  special terms.
 - Partners are created without an account; the admin invites them afterwards
   (see "The partner's account").
 

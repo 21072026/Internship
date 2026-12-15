@@ -100,7 +100,8 @@ test('a call on a first-stage lead moves it to Contacted, shows in the activity,
   await signInAndSettle(page, repEmail, PASSWORD, '/sales');
   await gotoSettled(page, `/sales/leads/${rel.ui}`);
   const form = page.getByTestId('sales-lead-log-interaction');
-  await form.getByRole('button', { name: /log|add/i }).first().click();
+  // #4049: the form opens from the card header's "Add interaction" button, not from inside the form.
+  await page.getByTestId('sales-lead-add-interaction').click();
   await form.locator('select').first().selectOption('Call');
   await form.locator('textarea').fill('Called — they want a demo next week.');
   await form.locator('button[type="submit"]').click();
@@ -128,7 +129,8 @@ test('a call on a first-stage lead moves it to Contacted, shows in the activity,
   // Undo, from the toast of a fresh move.
   await prisma.mentorshipRelation.update({ where: { id: rel.ui }, data: { pipelineStatus: 'LEAD_NEW' } });
   await gotoSettled(page, `/sales/leads/${rel.ui}`);
-  await form.getByRole('button', { name: /log|add/i }).first().click();
+  // #4049: the form opens from the card header's "Add interaction" button, not from inside the form.
+  await page.getByTestId('sales-lead-add-interaction').click();
   await form.locator('select').first().selectOption('Email');
   await form.locator('textarea').fill('Sent the intro mail.');
   await form.locator('button[type="submit"]').click();

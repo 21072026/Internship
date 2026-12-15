@@ -43,6 +43,7 @@ export default function NotificationsPage() {
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [total, setTotal] = useState(0);
   const [types, setTypes] = useState<string[]>([]);
+  const [typeLabels, setTypeLabels] = useState<Record<string, string>>({});
   const [page, setPage] = useState(1);
   const [readFilter, setReadFilter] = useState<'all' | 'unread' | 'read'>('all');
   const [typeFilter, setTypeFilter] = useState('');
@@ -77,6 +78,7 @@ export default function NotificationsPage() {
       setItems(data.items ?? []);
       setTotal(data.total ?? 0);
       setTypes(data.types ?? []);
+      setTypeLabels(data.typeLabels ?? {});
     } catch {
       if (seq !== requestSeq.current) return;
       setError(true);
@@ -141,9 +143,11 @@ export default function NotificationsPage() {
     { value: '', label: t.notifications.allTypes },
     ...types.map((type) => ({
       value: type,
-      // i18n event keys are dotted ("message.new"); their category label is
-      // keyed by the first segment, same as the legacy flat types.
+      // The server resolves the label (#4070: catalog category as the last
+      // resort). Kept below as a fallback: i18n event keys are dotted
+      // ("message.new") and their label is keyed by the first segment.
       label:
+        typeLabels[type] ??
         (t.notifications.types as Record<string, string>)[type] ??
         (t.notifications.types as Record<string, string>)[type.split('.')[0]] ??
         type,

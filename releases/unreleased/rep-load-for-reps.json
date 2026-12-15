@@ -1,9 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "Sales: reps who may read the team's book (`salesTeamBookForReps` on) now see each colleague's overdue follow-ups and the split of open follow-ups by channel — on the hand-off strip's load badge and on `/sales/team` — like admins and the dispatcher (`canSeeRepOverdue` takes `teamRead`). With the team read off a rep still gets the open count only (#4023).",
-  "notes": {
-    "en": ["Sales reps now see their colleagues' load in detail — overdue follow-ups and calls, e-mails and other follow-ups — on the board and the team page."],
-    "tr": ["Satış temsilcileri artık ekip arkadaşlarının yükünü ayrıntılı görüyor: gecikmiş takipler ve telefon, e-posta ve diğer takipler — panoda ve ekip sayfasında."],
-    "de": ["Vertriebsmitarbeiter sehen jetzt die Auslastung ihrer Kolleg:innen im Detail — überfällige Wiedervorlagen sowie Anrufe, E-Mails und sonstige Wiedervorlagen — auf dem Board und der Teamseite."]
-  }
-}

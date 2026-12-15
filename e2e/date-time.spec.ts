@@ -82,7 +82,7 @@ test('logs typed at 10:00 and 15:00 list in that order, with their times; a bare
   const today = berlinToday();
   // The later one first, as a rep catching up would: the list orders by the time, not the typing.
   for (const [time, text] of [['15:00', `Afternoon note ${STAMP}`], ['10:00', `Morning call ${STAMP}`]]) {
-    await page.getByTestId('interaction-form-open').first().click();
+    await page.getByTestId('sales-lead-add-interaction').click();
     await page.getByTestId('interaction-form-date').fill(`${today}T${time}`);
     await page.getByPlaceholder(/notes/i).last().fill(text);
     await page.getByRole('button', { name: /log interaction/i }).last().click();
@@ -151,7 +151,7 @@ test('a hand-off carries the time it is given, and "keep the follow-up" keeps th
   await signInAndSettle(page, emails[0], PW, '/sales');
 
   const res = await page.request.post(`/api/sales/leads/${ids.rel2}/handoff`, {
-    data: { toUserId: ids.rep2, action: 'call', dueOn: '2026-12-12', dueAt: '11:00' },
+    data: { toUserId: ids.rep2, action: 'call', note: 'confirm the offer', dueOn: '2026-12-12', dueAt: '11:00' },
   });
   expect(res.ok()).toBe(true);
   const newId = (await res.json()).relationId as string;
@@ -172,7 +172,7 @@ test('a hand-off carries the time it is given, and "keep the follow-up" keeps th
   await ctx.close();
 
   const badTime = await page.request.post(`/api/sales/leads/${ids.rel}/handoff`, {
-    data: { toUserId: ids.rep2, action: 'call', dueAt: '7pm' },
+    data: { toUserId: ids.rep2, action: 'call', note: 'confirm the offer', dueAt: '7pm' },
   });
   expect(badTime.status()).toBe(400);
   expect((await badTime.json()).code).toBe('invalid_time');

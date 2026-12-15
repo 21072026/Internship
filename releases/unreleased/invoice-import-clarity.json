@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "Affiliate invoice import: the \"paid\" value is picked from the payment-status column's own values, a Transactions column holding amounts is flagged before the preview, and a closed Import says why (`distinctColumnValues`, `transactionsLookLikeAmounts`, `importBlockedReason` in `affiliateInvoiceImportRule.ts`). Fixed: the preview that runs on choosing a file was not recognised, so Import stayed closed until a second preview (#4014).",
-  "notes": {
-    "en": ["Invoice import is easier: pick the value that means \"paid\" from your file, get a warning if an amount column is chosen as the transaction count, and see why Import is not available yet."],
-    "tr": ["Fatura içe aktarma kolaylaştı: \"ödendi\" anlamına gelen değeri dosyandaki değerlerden seç, işlem sayısı olarak tutar sütunu seçilirse uyarı al ve \"İçe aktar\"ın neden henüz açık olmadığını gör."],
-    "de": ["Der Rechnungsimport ist einfacher: den Wert für „bezahlt“ aus den Werten der Datei wählen, eine Warnung erhalten, wenn als Transaktionsanzahl eine Betragsspalte gewählt ist, und sehen, warum „Importieren“ noch nicht verfügbar ist."]
-  }
-}

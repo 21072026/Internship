@@ -22,6 +22,8 @@
 // IMPORTED, plan version 0, AS RECORDED). The payment writer never recomputes an
 // IMPORT payment's commission (src/lib/affiliateCommissionSync.ts).
 
+import { addPartnerTerms } from '@/lib/affiliatePartnerTerms';
+import { parseCommissionPlan, termsPlan } from '@/lib/affiliateCommissionRule';
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { parseDelimited, runImport, type ImportReport, type ParsedTable } from '@/lib/importPreview';
@@ -56,6 +58,8 @@ export interface MigrationCounts {
   payments: number;
   commissions: number;
   payouts: number;
+  /** Partners that come with special terms (#4076). */
+  specialTerms: number;
 }
 
 export type MigrationBlock =
@@ -89,6 +93,25 @@ function table(file: MigrationFile, text: string): ParsedTable {
   return parseDelimited(text);
 }
 
+/**
+ * The term periods' one rule that needs the plan (#4075): a special threshold must
+ * not merge into a 0 % phase. Refused as a row issue here, so a dry run shows it.
+ */
+async function termsAgainstPlan(orgId: string, partners: MigrationPartner[]): Promise<MigrationIssue[]> {
+  if (!partners.some((p) => p.termPeriods.length > 0)) return [];
+  const settings = await prisma.affiliateProgramSettings.findUnique({ where: { orgId }, select: { plan: true } });
+  const parsed = settings?.plan ? parseCommissionPlan(settings.plan) : null;
+  if (!parsed?.ok) return [];
+  const out: MigrationIssue[] = [];
+  for (const p of partners) {
+    for (const period of p.termPeriods) {
+      const merged = termsPlan(parsed.plan, { ...period, effectiveFrom: new Date(0) });
+      if (merged.switchAtCustomer !== null && merged.percentBps === 0) out.push({ file: 'partners', row: p.row, code: 'invalid_terms', subject: 'special_percent' });
+    }
+  }
+  return out;
+}
+
 async function programHasData(orgId: string, client: Prisma.TransactionClient | typeof prisma = prisma): Promise<boolean> {
   const [partners, payments] = await Promise.all([
     client.affiliatePartner.count({ where: { orgId } }),
@@ -104,6 +127,7 @@ function countsOf(partners: MigrationPartner[], commissions: MigrationCommission
     payments: commissions.length,
     commissions: commissions.length,
     payouts: payouts.length,
+    specialTerms: partners.filter((p) => p.termPeriods.length > 0).length,
   };
 }
 
@@ -128,6 +152,12 @@ async function writeMigration(
       }),
     );
     const partnerId = new Map((await tx.affiliatePartner.findMany({ where: { orgId }, select: { id: true, code: true } })).map((p) => [sameKey(p.code), p.id]));
+
+    // Special terms (#4076) before any payment exists, so a period may start in the
+    // past: the imported history's customers fall in the period of their first payment.
+    for (const p of set.partners) {
+      for (const period of p.termPeriods) await addPartnerTerms(orgId, partnerId.get(sameKey(p.code))!, { ...period }, actorId, tx);
+    }
 
     // A customer is credited from its first payment's day.
     const customers = new Map<string, { partnerKey: string; ref: string; since: Date }>();
@@ -262,6 +292,7 @@ export async function runAffiliateMigration(input: {
       const check = checkMigration({ partners: partnersRead.partners, commissions: valid, payouts: payoutsRead.payouts });
       reconciliation = check.reconciliation;
       fileIssues.push(...check.issues);
+      fileIssues.push(...(await termsAgainstPlan(input.orgId, partnersRead.partners)));
       if (fileIssues.length > 0 || rows.length !== commissionRows) blocked = 'issues';
       else if (await programHasData(input.orgId)) blocked = 'not_empty';
       return {

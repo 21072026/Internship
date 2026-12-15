@@ -124,6 +124,7 @@ test('the rep calls from the lead page: Didn\'t call logs nothing, Not reached l
   // "Reached" and Save with no note: one Call interaction, through the route, and the list shows it.
   await phone.click();
   await page.getByTestId('contact-reached-yes').click();
+  await page.getByTestId('contact-reached-next').uncheck();
   await page.getByTestId('contact-reached-save').click();
   await expect.poll(callCount, { timeout: 10_000 }).toBe(1);
   await expect(page.getByTestId('sales-lead-interactions')).toContainText('Phone call', { timeout: 10_000 });
@@ -201,6 +202,7 @@ async function callAndSayYes(page: Page, baseURL: string, beforeCall?: () => Pro
   await stopTelNavigation(page);
   await page.getByTestId('sales-lead-phone-link').click();
   await page.getByTestId('contact-reached-yes').click();
+  await page.getByTestId('contact-reached-next').uncheck();
   await page.getByTestId('contact-reached-save').click();
 }
 

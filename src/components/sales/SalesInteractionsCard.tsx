@@ -2,12 +2,12 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { CalendarClock, ChevronDown, ChevronRight, GitCommitHorizontal, MessageSquare, StickyNote, Video } from 'lucide-react';
+import { CalendarClock, ChevronDown, ChevronRight, GitCommitHorizontal, Info, MessageSquare, Plus, StickyNote, Video } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
 import { useToast } from '@/components/ui/Toast';
 import { LEAD_NOTE_MAX } from '@/lib/leadNoteRule';
-import { AddInteractionForm, type InteractionFormDraft } from '@/components/AddInteractionForm';
+import { AddInteractionForm, type CurrentFollowUp, type InteractionFormDraft } from '@/components/AddInteractionForm';
 import { InteractionTypeBadge } from '@/components/InteractionTypeBadge';
 import { Badge } from '@/components/ui/Badge';
 import { isAttempt } from '@/lib/interactionOutcome';
@@ -226,10 +226,10 @@ function LeadNoteForm({ relationId, recipients, onAdded }: { relationId: string;
   const length = [...text.trim()].length;
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-blue-600 hover:underline dark:text-blue-400" data-testid="sales-lead-note-open">
-        <StickyNote className="h-3.5 w-3.5" aria-hidden />
+      <Button type="button" variant="secondary" size="sm" className="mt-2 w-full" onClick={() => setOpen(true)} data-testid="sales-lead-note-open">
+        <StickyNote className="mr-1 h-4 w-4" aria-hidden />
         {n.add}
-      </button>
+      </Button>
     );
   }
   const save = async () => {
@@ -297,6 +297,27 @@ function LeadNoteForm({ relationId, recipients, onAdded }: { relationId: string;
   );
 }
 
+/**
+ * The note as a card of its own (#4049), in the record's right column above the
+ * estimated value: a teammate's note was a small link under the interactions
+ * and went unnoticed. Same form and API as before (#3978/#3996).
+ */
+export function LeadNoteCard({ relationId, recipients }: { relationId: string; recipients: NoteRecipientView[] }) {
+  const t = useT();
+  const n = t.sales.lead.note;
+  const router = useRouter();
+  return (
+    <div className="rounded-lg border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-900" data-testid="sales-lead-note-card">
+      <p className="flex items-center gap-2 text-sm font-semibold text-gray-700 dark:text-gray-200">
+        <StickyNote className="h-4 w-4 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+        {n.cardTitle}
+      </p>
+      <p className="mt-1 text-xs text-gray-600 dark:text-gray-400">{n.cardHint}</p>
+      <LeadNoteForm relationId={relationId} recipients={recipients} onAdded={() => router.refresh()} />
+    </div>
+  );
+}
+
 function SystemRow({ row, badge }: { row: LeadSystemEvent; badge: string }) {
   const Icon = row.source === 'stage' ? GitCommitHorizontal : row.source === 'meeting' ? Video : CalendarClock;
   const text = [row.headline, row.detail, row.by].filter(Boolean).join(' · ');
@@ -359,24 +380,21 @@ function writeFilter(f: Filter) {
 export function SalesInteractionsCard({
   relationId,
   canLog,
-  canNote = false,
-  noteRecipients = [],
   interactions,
   systemEvents = [],
   attemptCount = 0,
   earlierPeriods = [],
+  nextFollowUp,
 }: {
   relationId: string;
   canLog: boolean;
-  /** May add a free note (#3978): the record's writer, or its previous owner. */
-  canNote?: boolean;
-  /** Whom a note may be sent to (#3996); the form offers the choice only when there is one. */
-  noteRecipients?: NoteRecipientView[];
   interactions: LeadInteraction[];
   systemEvents?: LeadSystemEvent[];
   /** Every attempt on this record (#3902), counted by the page over all rows. */
   attemptCount?: number;
   earlierPeriods?: EarlierPeriodView[];
+  /** The interaction form's "next follow-up" (#4052): the record's owner only; `recipients` for its colleague note (#4051). */
+  nextFollowUp?: { recipients?: NoteRecipientView[]; current?: CurrentFollowUp | null };
 }) {
   const t = useT();
   const s = t.sales.lead;
@@ -413,6 +431,7 @@ export function SalesInteractionsCard({
       return !prev;
     });
 
+  const openDraft = (request: InteractionDraftRequest) => setDraft({ nonce: Date.now() + Math.random(), ...request });
   useEffect(() => {
     if (!canLog) return;
     const open = (request: InteractionDraftRequest) => setDraft({ nonce: Date.now() + Math.random(), ...request });
@@ -460,19 +479,33 @@ export function SalesInteractionsCard({
             </span>
           )}
         </p>
+        {/* A clear way in (#4049): the button at the card's top right; the "N"
+            shortcut lives in its tooltip and the info icon beside it. */}
         {canLog && (
-          <span className="hidden text-xs text-gray-500 sm:inline dark:text-gray-400" data-testid="sales-lead-shortcut-hint">
-            {s.shortcutBefore} <kbd className="rounded border border-gray-300 px-1 font-mono text-[11px] dark:border-gray-600">N</kbd> {s.shortcutAfter}
-          </span>
+          <div className="flex items-center gap-1.5">
+            <span
+              tabIndex={0}
+              role="img"
+              aria-label={s.shortcutTitle}
+              title={s.shortcutTitle}
+              className="hidden rounded text-gray-400 hover:text-gray-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:inline-flex dark:hover:text-gray-200"
+              data-testid="sales-lead-shortcut-hint"
+            >
+              <Info className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <Button type="button" size="sm" onClick={() => openDraft({})} title={s.shortcutTitle} data-testid="sales-lead-add-interaction">
+              <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
+              {t.logInteraction.add}
+            </Button>
+          </div>
         )}
       </div>
       <p className="mt-1 text-xs text-gray-600 dark:text-gray-400">{s.interactionsHint}</p>
       {canLog && (
         <div data-testid="sales-lead-log-interaction">
-          <AddInteractionForm relationId={relationId} onAdded={() => router.refresh()} draft={draft} />
+          <AddInteractionForm relationId={relationId} onAdded={() => router.refresh()} draft={draft} hideOpener nextFollowUp={nextFollowUp} />
         </div>
       )}
-      {canNote && <LeadNoteForm relationId={relationId} recipients={noteRecipients} onAdded={() => router.refresh()} />}
       {shownFilters.length > 2 && (
         <div role="group" aria-label={f.label} className="mt-3 inline-flex rounded-md border border-gray-200 p-0.5 text-xs dark:border-gray-700" data-testid="sales-lead-interaction-filter">
           {shownFilters.map((key) => (

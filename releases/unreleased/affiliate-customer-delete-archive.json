@@ -1,9 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "Affiliate: a customer with no payment can be deleted from the admin's customer list; one with payments can only be archived (off the list, payments and commissions kept) and restored from the archived view (#4013).",
-  "notes": {
-    "en": ["Customers without payments can now be deleted from the affiliate customer list; customers with payments can be archived and restored."],
-    "tr": ["Affiliate müşteri listesinde ödemesi olmayan müşteri artık silinebiliyor; ödemesi olan müşteri arşivlenip gerektiğinde geri alınabiliyor."],
-    "de": ["Kunden ohne Zahlung lassen sich jetzt aus der Affiliate-Kundenliste löschen; Kunden mit Zahlungen können archiviert und wiederhergestellt werden."]
-  }
-}

@@ -327,6 +327,26 @@ the per-route limits stay the app's job. Then `caddy validate --config
 → `413`. A refusal at the proxy has no JSON body and no `x-request-id`; that is
 expected.
 
+### Behind a Cloudflare proxy: no injected scripts (#4070)
+
+A self-hosted deployment may sit behind Cloudflare's proxy (orange cloud). The
+app sends a strict CSP (`script-src 'self' 'nonce-…' 'strict-dynamic'`), so
+**any script Cloudflare injects into the HTML is refused**, and the feature it
+belongs to breaks. Turn these off for the app's hostnames (a Configuration
+Rule per host is enough):
+
+- **Email Obfuscation** — rewrites `mailto:` links to
+  `/cdn-cgi/l/email-protection#…` and decodes them with `email-decode.min.js`.
+  The partner page's contact button is wrapped in `<!--email_off-->` markers
+  (`src/components/ui/EmailOff.tsx`), but any other address in the HTML is not.
+- **Rocket Loader** — rewrites every `<script>` tag; with the CSP it stops the
+  app from booting.
+- **Automatic HTML minification / any "Zaraz" or "Web Analytics" injection** —
+  same reason: inline or injected code without our nonce.
+
+Do not answer this by loosening the CSP (a host allowlist is ignored under
+`'strict-dynamic'` anyway).
+
 ### Two replicas behind one proxy (`REPLICAS`, #1701)
 
 Every environment is **one container by default, and that has not changed**.

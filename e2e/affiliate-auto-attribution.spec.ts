@@ -177,12 +177,17 @@ test('referral link → account_created → partner sees the customer → paymen
   expect(rows).toHaveLength(1);
   expect(rows[0]).toMatchObject({ orgId: orgA, partnerId });
   expect(await (await partner.get('/affiliate/customers', { headers: host })).text()).toContain(ext);
+  // The source's company name comes along (#4079): the partner reads it next to the reference.
+  const company = (body.contact as { company_name: string }).company_name;
+  expect(rows[0].sourceName).toBe(company);
+  expect(await (await partner.get('/affiliate/customers', { headers: host })).text()).toContain(company);
 
   // The same event again (duplicate), a later event of the account, a dry run
   // and a different partner's code: still exactly this one link.
   expect((await (await post(request, body)).json()).outcome).toBe('duplicate');
   expect((await post(request, envelope({ external_id: ext, event_type: 'trial_started' }))).status()).toBe(200);
-  const second = await post(request, envelope({ external_id: ext, event_type: 'trial_started', referral_code: `second-${STAMP}` }));
+  const secondBody = envelope({ external_id: ext, event_type: 'trial_started', referral_code: `second-${STAMP}` });
+  const second = await post(request, secondBody);
   expect(second.status()).toBe(200);
   const dryEvent = envelope({ referral_code: CODE });
   const dry = await postBatch(request, { dry_run: true, events: [dryEvent] });
@@ -196,6 +201,8 @@ test('referral link → account_created → partner sees the customer → paymen
   const after = await linksOf(ext);
   expect(after).toHaveLength(1);
   expect(after[0].partnerId).toBe(partnerId); // first link wins
+  // …but a rename on the product side reaches the row whatever the event (#4079).
+  expect(after[0].sourceName).toBe((secondBody.contact as { company_name: string }).company_name);
   expect(await prisma.affiliateCustomer.count({ where: { orgId: orgA } })).toBe(1); // the dry run linked nobody
   expect(await prisma.activityLog.count({ where: { orgId: orgA, action: 'integration.affiliate_kept_first' } })).toBeGreaterThanOrEqual(1);
 

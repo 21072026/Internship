@@ -26,7 +26,7 @@ interface Result {
   issues: MigrationIssue[];
   issueCount: number;
   reconciliation: ReconciliationRow[];
-  counts: { partners: number; customers: number; payments: number; commissions: number; payouts: number };
+  counts: { partners: number; customers: number; payments: number; commissions: number; payouts: number; specialTerms?: number };
 }
 
 const FILES: MigrationFile[] = ['partners', 'commissions', 'payouts'];
@@ -172,6 +172,7 @@ export default function AffiliateMigrationPage() {
                 customers: String(result.counts.customers),
                 commissions: String(result.counts.commissions),
                 payouts: String(result.counts.payouts),
+                special: String(result.counts.specialTerms ?? 0),
               })}
             </p>
           </CardHeader>

@@ -3173,6 +3173,7 @@ export async function sendLeadNoteEmail({
   userId,
   locale,
   dedupeKey,
+  followUp = null,
 }: {
   relationId: string;
   leadName: string;
@@ -3183,16 +3184,23 @@ export async function sendLeadNoteEmail({
   userId: string;
   locale?: string | null;
   dedupeKey: string;
+  /** The follow-up the note is about (#4051): the body names its day and time. */
+  followUp?: { date: string; time?: string | null } | null;
 }) {
   const brand = await emailBrand(orgId);
   const base = await appUrlForRecipient(orgId, userId);
   const lang = await assignedEmailLocale(locale, userId);
   const M = (await emailDictionary(lang, orgId)).notifications.leadNoteEmail;
+  // The follow-up's day is a calendar day (UTC midnight, like the follow-up itself).
+  const when = followUp
+    ? `${new Intl.DateTimeFormat(intlLocaleFor(lang), { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(`${followUp.date}T00:00:00Z`))}${followUp.time ? ` ${followUp.time}` : ''}`
+    : '';
   const fill = (t: string) =>
     t
       .replace('{from}', () => fromName)
       .replace('{lead}', () => leadName)
-      .replace('{name}', () => recipientName);
+      .replace('{name}', () => recipientName)
+      .replace('{when}', () => when);
   await notifyEvent(userId, 'lead.noteAdded', { menteeName: leadName, from: fromName, relationId }, {
     channels: ['email'],
     orgId,
@@ -3206,7 +3214,7 @@ export async function sendLeadNoteEmail({
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
           ${brandHeader(brand, esc(M.heading))}
           <p>${esc(fill(M.greeting))}</p>
-          <p>${esc(fill(M.body))}</p>
+          <p>${esc(fill(followUp ? M.followUpBody : M.body))}</p>
           <blockquote style="margin: 12px 0; padding: 8px 12px; border-left: 3px solid #d1d5db; white-space: pre-wrap;">${esc(note)}</blockquote>
           ${ctaBlock(brand, `${base}/sales/leads/${encodeURIComponent(relationId)}`, esc(M.cta))}
         </div>

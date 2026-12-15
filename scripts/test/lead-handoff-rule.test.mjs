@@ -18,9 +18,11 @@ import {
   todayIso,
 } from '../../src/lib/leadHandoffRule.ts';
 
-test('a quick pick alone is its label', () => {
-  assert.deepEqual(composeHandoffNote('call', 'Telefonla aranacak', ''), { ok: true, value: 'Telefonla aranacak' });
-  assert.deepEqual(composeHandoffNote('demo', 'Give an app demo', null), { ok: true, value: 'Give an app demo' });
+test('every pick needs words: the new owner reads why the lead came to them (#4102)', () => {
+  assert.deepEqual(composeHandoffNote('call', 'Telefonla aranacak', ''), { ok: false, error: 'note_required' });
+  assert.deepEqual(composeHandoffNote('demo', 'Give an app demo', null), { ok: false, error: 'note_required' });
+  assert.deepEqual(composeHandoffNote('call', 'Call', '   '), { ok: false, error: 'note_required' });
+  assert.deepEqual(composeHandoffNote('demo', 'Give an app demo', 'they asked for it'), { ok: true, value: 'Give an app demo: they asked for it' });
 });
 
 test('a quick pick with words reads "label: words", whitespace folded', () => {
@@ -111,4 +113,19 @@ test('"handed on by me" is the last hand-off, from or by the viewer, of a lead n
   assert.equal(handedOnBy({ fromUserId: 'b', actorId: 'b' }, 'c', 'me'), false, 'someone else passed it on later');
   assert.equal(handedOnBy({ fromUserId: 'me', actorId: 'me' }, 'me', 'me'), false, 'back with me');
   assert.equal(handedOnBy(null, 'b', 'me'), false);
+});
+
+test('the hand-off notice names the step by its CURRENT kind, never the note\'s stale label (#4101)', async () => {
+  const { handoffStepText } = await import('../../src/lib/leadHandoffRule.ts');
+  const tr = LABELS[1];
+  const at = new Date('2026-12-20T00:00:00Z');
+  // Composed as a call, switched to e-mail on the lead later.
+  assert.equal(handoffStepText({ type: 'email', note: 'Telefonla aranacak: teklifi sor', at }, tr, LABELS), 'E-posta atılacak: teklifi sor');
+  assert.equal(handoffStepText({ type: 'email', note: 'Telefonla aranacak', at }, tr, LABELS), 'E-posta atılacak');
+  // The recipient's language, whatever language the note was written in.
+  assert.equal(handoffStepText({ type: 'call', note: 'Send an e-mail: brochure', at }, tr, LABELS), 'Telefonla aranacak: brochure');
+  assert.equal(handoffStepText({ type: 'other', note: 'Broşürü gönder', at }, tr, LABELS), 'Broşürü gönder');
+  assert.equal(handoffStepText({ type: null, note: 'Kendi notum', at }, tr, LABELS), 'Kendi notum');
+  assert.equal(handoffStepText({ type: null, note: null, at }, tr, LABELS), '2026-12-20');
+  assert.equal(handoffStepText({ type: 'meeting', note: null, at: null }, tr, LABELS), 'Randevu yapılacak');
 });
