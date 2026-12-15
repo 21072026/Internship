@@ -1,9 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "Affiliate migration: optional partner columns `special_from`, `special_percent`, `special_switch_at_customer`, `special_window_months`, `special_until`, `after_counter` become the partner's term periods (#4075), written before the payments so the imported customers keep their special terms; refused values are dry-run row issues and the preview counts the partners with special terms (#4076).",
-  "notes": {
-    "en": ["The partner import can bring a partner's special commission terms along, including when they end and how customers are counted afterwards."],
-    "tr": ["Partner içe aktarımı, bir partnerin özel komisyon şartlarını da getirebiliyor: ne zaman bittiklerini ve sonrasında müşterilerin nasıl sayılacağını da."],
-    "de": ["Der Partnerimport kann die Sonderkonditionen eines Partners mitbringen – auch wann sie enden und wie Kunden danach gezählt werden."]
-  }
-}
