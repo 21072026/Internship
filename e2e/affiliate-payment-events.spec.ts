@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { test, expect, type APIRequestContext } from '@playwright/test';
+import { Prisma } from '@prisma/client';
 import { prisma, seedUser, uniqueEmail, cleanupByEmail } from './helpers/db';
 import { defaultTemplateForVertical, templateStagePayload } from '../src/lib/programTemplates';
 
@@ -196,4 +197,36 @@ test('the commission base arrives as transactions × unit price, or is refused w
   const half = await (await post(request, paymentEvent(ext, { id: `INV-${STAMP}-b4`, transaction_count: 340, currency: 'EUR' }))).json();
   expect(half).toMatchObject({ outcome: 'conflict', detail: 'payment refused: invalid_input (no_price_list)' });
   expect(await prisma.affiliatePayment.count({ where: { orgId: orgA } })).toBe(before);
+});
+
+test('an invoice sent by API: its number is the reference, the paid amount the base, the count picks the band (#4081)', async ({ request }) => {
+  const ext = `acct-${rid()}`;
+  expect((await (await post(request, envelope({ external_id: ext, referral_code: CODE }))).json()).outcome).toBe('applied');
+
+  // Without a price list the count is dropped and the paid amount decides alone.
+  const plain = `RE-${STAMP}-plain`;
+  expect(await (await post(request, paymentEvent(ext, { id: `pay-${rid()}`, invoice_no: plain, amount_minor: 3_296, transaction_count: 100, currency: 'EUR' }))).json()).toMatchObject({ outcome: 'applied' });
+  expect(await prisma.affiliatePayment.findFirstOrThrow({ where: { orgId: orgA, externalPaymentRef: plain }, select: { amountMinor: true, transactionCount: true, listAmountMinor: true } })).toEqual({
+    amountMinor: 3_296,
+    transactionCount: null,
+    listAmountMinor: null,
+  });
+
+  // With a price list: 5 free, 5,00 € for the first 6, then 0,10 € → 20 transactions list at 6,40 €.
+  await prisma.affiliateProgramSettings.update({
+    where: { orgId: orgA },
+    data: { priceList: { freeUpTo: 5, baseCovers: 6, baseFeeMilli: 500_000, steps: [{ upTo: null, unitMilli: 10_000 }], vatBps: 0, reverseChargeAddsVat: true } },
+  });
+  const invoice = `RE-${STAMP}-list`;
+  expect(await (await post(request, paymentEvent(ext, { id: `pay-${rid()}`, invoice_no: invoice, amount_minor: 5_000, transaction_count: 20, currency: 'EUR' }))).json()).toMatchObject({ outcome: 'applied' });
+  expect(await prisma.affiliatePayment.findFirstOrThrow({ where: { orgId: orgA, externalPaymentRef: invoice }, select: { amountMinor: true, transactionCount: true, listAmountMinor: true, source: true } })).toEqual({
+    amountMinor: 5_000,
+    transactionCount: 20,
+    listAmountMinor: 640,
+    source: 'API',
+  });
+  // The same invoice under another payment id (or delivered again in a workbook): recorded once.
+  expect(await (await post(request, paymentEvent(ext, { id: `pay-${rid()}`, invoice_no: invoice, amount_minor: 5_000, currency: 'EUR' }))).json()).toMatchObject({ outcome: 'duplicate' });
+  expect(await prisma.affiliatePayment.count({ where: { orgId: orgA, externalPaymentRef: invoice } })).toBe(1);
+  await prisma.affiliateProgramSettings.update({ where: { orgId: orgA }, data: { priceList: Prisma.DbNull } });
 });

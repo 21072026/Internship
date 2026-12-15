@@ -5,7 +5,7 @@
 // Every plan here is SYNTHETIC — currency XTS, round-but-odd numbers.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { planTermsView, bpsToPercentText } from '../../src/lib/affiliatePlanTerms.ts';
+import { planTermsView, bpsToPercentText, tierRanges } from '../../src/lib/affiliatePlanTerms.ts';
 
 const PLAN = Object.freeze({
   currency: 'XTS',
@@ -25,8 +25,8 @@ const PLAN = Object.freeze({
 test('the bands, the amount above the last band and the percent phase are carried over', () => {
   const v = planTermsView(PLAN);
   assert.deepEqual(v.bands, [
-    { upToMinor: 1_000, commissionMinor: 300 },
-    { upToMinor: 3_000, commissionMinor: 700 },
+    { fromMinor: 0, upToMinor: 1_000, commissionMinor: 300 },
+    { fromMinor: 1_001, upToMinor: 3_000, commissionMinor: 700 },
   ]);
   assert.deepEqual(v.top, { aboveMinor: 3_000, commissionMinor: 1_100 });
   assert.deepEqual(v.percent, { bps: 850, startsAtCustomer: 7, boundaryCustomer: 'PERCENT', windowMonths: 12, monthAligned: false });
@@ -76,4 +76,17 @@ test('basis points read as a percentage with the given decimal mark', () => {
   assert.equal(bpsToPercentText(805), '8.05');
   assert.equal(bpsToPercentText(5), '0.05');
   assert.equal(bpsToPercentText(10_000), '100');
+});
+
+test('bands read as ranges: each starts one minor unit above the previous bound (#4073)', () => {
+  assert.deepEqual(tierRanges([]), []);
+  assert.deepEqual(tierRanges([{ upToMinor: 2_000, commissionMinor: 5_000 }]), [{ fromMinor: 0, upToMinor: 2_000, commissionMinor: 5_000 }]);
+  assert.deepEqual(
+    tierRanges([
+      { upToMinor: 2_000, commissionMinor: 5_000 },
+      { upToMinor: 5_000, commissionMinor: 10_000 },
+      { upToMinor: 10_000, commissionMinor: 15_000 },
+    ]).map((r) => [r.fromMinor, r.upToMinor]),
+    [[0, 2_000], [2_001, 5_000], [5_001, 10_000]],
+  );
 });

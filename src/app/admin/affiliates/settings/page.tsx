@@ -203,6 +203,29 @@ export default function AffiliateSettingsPage() {
     return minor === null || Number.isNaN(minor) ? undefined : interpolate(L.amountPreview, { amount: formatMinorAmount(minor, form.currency, locale) });
   };
 
+  // Each band as the range it covers (#4073): "0,00 € – 20,00 € → 50,00 €". The
+  // engine compares `first payment <= bound` band by band, so a band starts one
+  // minor unit above the previous bound. Shown only while the draft reads cleanly.
+  const minorOk = (n: number | null): n is number => n !== null && !Number.isNaN(n);
+  const money = (minor: number) => formatMinorAmount(minor, form.currency, locale);
+  const bounds = form.tiers.map((t) => parseMinorUnits(t.upTo));
+  const boundsOk = bounds.every((b, i) => minorOk(b) && (i === 0 || (minorOk(bounds[i - 1]) && b > (bounds[i - 1] as number))));
+  const tierRange = (i: number): string | undefined => {
+    const up = bounds[i];
+    const commission = parseMinorUnits(form.tiers[i].commission);
+    if (!minorOk(up) || !minorOk(commission)) return undefined;
+    if (i > 0 && !(minorOk(bounds[i - 1]) && up > (bounds[i - 1] as number))) return undefined;
+    const from = i === 0 ? 0 : (bounds[i - 1] as number) + 1;
+    return interpolate(L.tierRange, { from: money(from), to: money(up), commission: money(commission) });
+  };
+  const topMinor = parseMinorUnits(form.top);
+  const lastBound = bounds[bounds.length - 1];
+  const topRange = !minorOk(topMinor) || !boundsOk
+    ? undefined
+    : form.tiers.length === 0
+      ? interpolate(L.tierRangeAll, { commission: money(topMinor) })
+      : interpolate(L.tierRangeAbove, { amount: money(lastBound as number), commission: money(topMinor) });
+
   async function savePlan() {
     if (!form) return;
     setBusy('plan');
@@ -319,49 +342,93 @@ export default function AffiliateSettingsPage() {
         <fieldset disabled={readOnly} className="space-y-4">
           <Input label={L.currency} value={form.currency} readOnly />
 
-          <div className="space-y-2">
+          <section className="space-y-3 rounded-lg border border-amber-200 bg-amber-50 p-4 dark:border-amber-800" data-testid="affiliate-plan-phase-oneoff">
+            <div>
+              <h3 className="font-semibold text-amber-900 dark:text-amber-200">{L.phaseOneOffTitle}</h3>
+              <p className="text-xs text-amber-800 dark:text-amber-300">{L.phaseOneOffHint}</p>
+            </div>
             <p className="text-sm font-medium text-gray-700 dark:text-gray-300">{L.tiers}</p>
             {form.tiers.map((tier, i) => (
-              <div key={i} className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] items-end gap-2" data-testid={`affiliate-tier-${i}`}>
-                <Input
-                  label={L.tierUpTo}
-                  inputMode="decimal"
-                  value={tier.upTo}
-                  hint={preview(tier.upTo)}
-                  error={err(`tiers.${i}.upToMinor`)}
-                  onChange={(e) => set({ tiers: form.tiers.map((x, j) => (j === i ? { ...x, upTo: e.target.value } : x)) })}
-                />
-                <Input
-                  label={L.tierCommission}
-                  inputMode="decimal"
-                  value={tier.commission}
-                  hint={preview(tier.commission)}
-                  error={err(`tiers.${i}.commissionMinor`)}
-                  onChange={(e) => set({ tiers: form.tiers.map((x, j) => (j === i ? { ...x, commission: e.target.value } : x)) })}
-                />
-                <Button type="button" variant="ghost" onClick={() => set({ tiers: form.tiers.filter((_, j) => j !== i) })}>
-                  {L.removeTier}
-                </Button>
+              <div key={i} className="space-y-1" data-testid={`affiliate-tier-${i}`}>
+                <div className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] items-end gap-2">
+                  <Input
+                    label={L.tierUpTo}
+                    inputMode="decimal"
+                    value={tier.upTo}
+                    hint={preview(tier.upTo)}
+                    error={err(`tiers.${i}.upToMinor`)}
+                    onChange={(e) => set({ tiers: form.tiers.map((x, j) => (j === i ? { ...x, upTo: e.target.value } : x)) })}
+                  />
+                  <Input
+                    label={L.tierCommission}
+                    inputMode="decimal"
+                    value={tier.commission}
+                    hint={preview(tier.commission)}
+                    error={err(`tiers.${i}.commissionMinor`)}
+                    onChange={(e) => set({ tiers: form.tiers.map((x, j) => (j === i ? { ...x, commission: e.target.value } : x)) })}
+                  />
+                  <Button type="button" variant="ghost" onClick={() => set({ tiers: form.tiers.filter((_, j) => j !== i) })}>
+                    {L.removeTier}
+                  </Button>
+                </div>
+                {tierRange(i) && (
+                  <p className="text-sm font-medium text-amber-900 dark:text-amber-200" data-testid={`affiliate-tier-range-${i}`}>
+                    {tierRange(i)}
+                  </p>
+                )}
               </div>
             ))}
             <Button type="button" variant="outline" onClick={() => set({ tiers: [...form.tiers, { upTo: '', commission: '' }] })}>
               {L.addTier}
             </Button>
-          </div>
+            <Input label={L.topCommission} hint={preview(form.top)} inputMode="decimal" value={form.top} error={err('topCommissionMinor')} onChange={(e) => set({ top: e.target.value })} />
+            {topRange && (
+              <p className="text-sm font-medium text-amber-900 dark:text-amber-200" data-testid="affiliate-tier-range-top">
+                {topRange}
+              </p>
+            )}
+          </section>
 
-          <Input label={L.topCommission} hint={preview(form.top)} inputMode="decimal" value={form.top} error={err('topCommissionMinor')} onChange={(e) => set({ top: e.target.value })} />
-          <Input label={L.percent} hint={L.percentHint} inputMode="decimal" value={form.percent} error={err('percentBps')} onChange={(e) => set({ percent: e.target.value })} />
-          <Input label={L.switchAtCustomer} hint={L.switchHint} inputMode="numeric" value={form.switchAt} error={err('switchAtCustomer')} onChange={(e) => set({ switchAt: e.target.value })} />
-          <Select
-            label={L.boundary}
-            value={form.boundary}
-            onChange={(e) => set({ boundary: e.target.value as Boundary })}
-            options={[
-              { value: 'TIER', label: L.boundaryTier },
-              { value: 'PERCENT', label: L.boundaryPercent },
-            ]}
-          />
-          <Input label={L.windowMonths} hint={L.windowHint} inputMode="numeric" value={form.windowMonths} error={err('windowMonths')} onChange={(e) => set({ windowMonths: e.target.value })} />
+          <section className="space-y-3 rounded-lg border border-blue-200 bg-blue-50 p-4 dark:border-blue-800" data-testid="affiliate-plan-phase-percent">
+            <div>
+              <h3 className="font-semibold text-blue-900 dark:text-blue-200">{L.phasePercentTitle}</h3>
+              <p className="text-xs text-blue-800 dark:text-blue-300">{L.phasePercentHint}</p>
+            </div>
+            <Input label={L.percent} hint={L.percentHint} inputMode="decimal" value={form.percent} error={err('percentBps')} onChange={(e) => set({ percent: e.target.value })} />
+            <Input label={L.switchAtCustomer} hint={L.switchHint} inputMode="numeric" value={form.switchAt} error={err('switchAtCustomer')} onChange={(e) => set({ switchAt: e.target.value })} />
+            <Select
+              label={L.boundary}
+              value={form.boundary}
+              onChange={(e) => set({ boundary: e.target.value as Boundary })}
+              options={[
+                { value: 'TIER', label: L.boundaryTier },
+                { value: 'PERCENT', label: L.boundaryPercent },
+              ]}
+            />
+            <Input label={L.windowMonths} hint={L.windowHint} inputMode="numeric" value={form.windowMonths} error={err('windowMonths')} onChange={(e) => set({ windowMonths: e.target.value })} />
+            <label className="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300">
+              <input
+                type="checkbox"
+                className="mt-0.5"
+                checked={form.monthAligned}
+                onChange={(e) => set({ monthAligned: e.target.checked })}
+                data-testid="affiliate-plan-month-aligned"
+              />
+              <span>
+                {L.monthAligned}
+                <span className="block text-xs text-gray-500">{L.monthAlignedHint}</span>
+              </span>
+            </label>
+            <Input
+              label={L.timeZone}
+              hint={L.timeZoneHint}
+              value={form.timeZone}
+              error={err('timeZone')}
+              onChange={(e) => set({ timeZone: e.target.value })}
+              data-testid="affiliate-plan-time-zone"
+            />
+          </section>
+
           <Input label={L.payoutDays} inputMode="numeric" value={form.payoutDays} error={err('payoutDays')} onChange={(e) => set({ payoutDays: e.target.value })} />
           <Select
             label={L.afterNotice}
@@ -371,27 +438,6 @@ export default function AffiliateSettingsPage() {
               { value: 'STOP_ALL', label: L.afterNoticeStop },
               { value: 'RUN_OUT', label: L.afterNoticeRunOut },
             ]}
-          />
-          <label className="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300">
-            <input
-              type="checkbox"
-              className="mt-0.5"
-              checked={form.monthAligned}
-              onChange={(e) => set({ monthAligned: e.target.checked })}
-              data-testid="affiliate-plan-month-aligned"
-            />
-            <span>
-              {L.monthAligned}
-              <span className="block text-xs text-gray-500">{L.monthAlignedHint}</span>
-            </span>
-          </label>
-          <Input
-            label={L.timeZone}
-            hint={L.timeZoneHint}
-            value={form.timeZone}
-            error={err('timeZone')}
-            onChange={(e) => set({ timeZone: e.target.value })}
-            data-testid="affiliate-plan-time-zone"
           />
           {settings.planResync && <ResyncStatus state={settings.planResync} L={L} />}
           {!readOnly && (

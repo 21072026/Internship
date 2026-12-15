@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { CalendarClock, Pencil, Plus, Sparkles } from 'lucide-react';
+import { CalendarClock, Info, Pencil, Plus, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { FollowUpNotifyFields, useFollowUpNotify } from '@/components/FollowUpNotify';
 import { Badge } from '@/components/ui/Badge';
 import { AiBadge } from '@/components/AiBadge';
 import { useToast } from '@/components/ui/Toast';
@@ -93,6 +94,8 @@ export function FollowUpPanel({
   actionPicks = false,
   nextActionType = null,
   images = false,
+  notifyRecipients,
+  emphasis = false,
 }: {
   relationId: string;
   nextActionAt: string | null | undefined;
@@ -115,6 +118,12 @@ export function FollowUpPanel({
   /** Reading only (the sales team view, a colleague's record): no edit, add or complete control. */
   readOnly?: boolean;
   /**
+   * The sales lead page (#4104): the follow-up is the record's next piece of
+   * work, so it wears its own colour and an (i) that says what it is for.
+   * Absent on the internship pages, which keep the plain panel.
+   */
+  emphasis?: boolean;
+  /**
    * The sales follow-up (#3903): the same "what is next" picks as the hand-off
    * dialog (FollowUpFields), written as `nextActionType`. The caller passes the
    * note WITHOUT a composed pick label (handoffNoteText), so the words are
@@ -125,6 +134,13 @@ export function FollowUpPanel({
   nextActionType?: string | null;
   /** Images on the follow-up (#3932): thumbnails when reading, paste / add when editing. */
   images?: boolean;
+  /**
+   * "Let a colleague know" (#4051, sales lead page): the colleagues who may get
+   * a note on this record (src/lib/leadNotes.ts noteRecipients). When the box is
+   * ticked, saving the follow-up also sends them a note about it (bell + mail).
+   * Absent: no such option.
+   */
+  notifyRecipients?: { id: string; fullName: string }[];
 }) {
   const t = useT();
   const locale = useLocale();
@@ -151,7 +167,8 @@ export function FollowUpPanel({
   const [aiLoading, setAiLoading] = useState(false);
   const [aiHidden, setAiHidden] = useState(false);
   const current = useCurrentFollowUpImages(relationId, images);
-  const drafts = useFollowUpImageDrafts(images && !readOnly ? relationId : null);
+  const notify = useFollowUpNotify(notifyRecipients);
+  const resetNotify = notify.reset;  const drafts = useFollowUpImageDrafts(images && !readOnly ? relationId : null);
 
   useEffect(() => {
     setShown({ at: nextActionAt ?? null, note: nextActionNote ?? null, time: nextActionTime ?? null, type: storedType });
@@ -187,6 +204,7 @@ export function FollowUpPanel({
     setNote(shown.note ?? '');
     setAction(actionFor(shown.type, shown.note));
     setError('');
+    resetNotify();
     returnFocus.current = true;
     setEditing(false);
   };
@@ -223,6 +241,15 @@ export function FollowUpPanel({
       setError(t.followUp.tooLong.replace('{max}', String(NEXT_ACTION_NOTE_MAX)));
       return false;
     }
+    // The colleague's note goes with a follow-up that is being SET, never with a clear.
+    const notifying = notify.active && !!(next.date || next.note.trim());
+    if (notifying) {
+      const problem = notify.problem();
+      if (problem) {
+        setError(problem);
+        return false;
+      }
+    }
     setSaving(true);
     try {
       const res = await fetch(`/api/mentorship/${relationId}`, {
@@ -240,7 +267,15 @@ export function FollowUpPanel({
         }),
       });
       if (!res.ok) throw new Error();
-      toast(savedMessage);
+      // The follow-up is saved; now the colleague's note about it (#4051). A
+      // failure here keeps the follow-up and says the note did not go.
+      let sentTo: string | null = null;
+      if (notifying) {
+        sentTo = await notify.send(relationId, next.date, nextTime || null);
+        if (sentTo === null) toast(t.followUp.notifyFailed, 'error');
+      }
+      toast(sentTo !== null ? t.followUp.notifySent.replace('{name}', () => sentTo ?? '') : savedMessage);
+      if (notifying) resetNotify();
       const cleared = !next.date && !next.note.trim();
       setShown({
         at: next.date || null,
@@ -308,10 +343,30 @@ export function FollowUpPanel({
   const showSuggestionRow = stageLines.length > 0 || aiOffered;
 
   return (
-    <div className="rounded-lg border border-gray-200 p-3 dark:border-gray-700" data-testid="follow-up-panel">
+    <div
+      className={
+        emphasis
+          ? 'rounded-lg border border-amber-300 border-l-4 border-l-amber-500 bg-amber-50 p-3 dark:border-amber-700 dark:border-l-amber-500'
+          : 'rounded-lg border border-gray-200 p-3 dark:border-gray-700'
+      }
+      data-emphasis={emphasis ? '' : undefined}
+      data-testid="follow-up-panel"
+    >
       <div className="mb-2 flex items-center gap-2">
-        <CalendarClock className="h-4 w-4 text-gray-500 dark:text-gray-400" />
+        <CalendarClock className={emphasis ? 'h-4 w-4 text-amber-600 dark:text-amber-400' : 'h-4 w-4 text-gray-500 dark:text-gray-400'} />
         <p className="text-sm font-semibold text-gray-700 dark:text-gray-200">{t.followUp.title}</p>
+        {emphasis && (
+          <span
+            tabIndex={0}
+            role="img"
+            aria-label={t.followUp.infoHint}
+            title={t.followUp.infoHint}
+            className="inline-flex rounded text-amber-600 hover:text-amber-800 dark:text-amber-400 dark:hover:text-amber-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+            data-testid="follow-up-info"
+          >
+            <Info className="h-4 w-4" aria-hidden="true" />
+          </span>
+        )}
         <FollowUpStatus at={shown.at} className="text-xs" />
         {!readOnly && !editing && hasFollowUp && (
           <button
@@ -430,6 +485,7 @@ export function FollowUpPanel({
               {aiNotice && <p className="mt-2 text-xs text-amber-600 dark:text-amber-400">{aiNotice}</p>}
             </div>
           )}
+          <FollowUpNotifyFields state={notify} idPrefix={`follow-up-${relationId}`} testIdPrefix="follow-up" disabled={saving} />
           {error && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{error}</p>}
           <div className="mt-3 flex flex-wrap gap-2">
             <Button size="sm" loading={saving} disabled={drafts.uploading} onClick={() => save({ date, note, time, action: actionPicks ? action : undefined })} data-testid="follow-up-save">

@@ -31,6 +31,22 @@ export async function salesTeamReadAllowed(session: Session): Promise<boolean> {
   return canReadSalesTeamBook({ teamSetting: parseSalesTeamBookSetting(raw), role: session.user.role, dispatcher });
 }
 
+/**
+ * Whether a reader who may NOT write a record still reads ALL of it (#4095,
+ * widened in #4105): the contact's e-mail and phone, the follow-up and its
+ * history, notes and images, meeting titles, the notice period and the deal
+ * value — read-only, never an editor. The org's `salesTeamContactsForReps`
+ * switch (the key keeps its first name), off by default, and only for someone
+ * the team read lets in. The owner, the dispatcher and admins (who may write)
+ * see the record either way. The one server rule: the lead page and the
+ * follow-up image route both ask it.
+ */
+export async function salesTeamDetailAllowed(session: Session): Promise<boolean> {
+  if (!session?.user?.id) return false;
+  if (!(await salesTeamReadAllowed(session))) return false;
+  return (await resolveSettingRaw('salesTeamContactsForReps', { orgId: await settingsOrgOf(session) })) === 'true';
+}
+
 /** May `session` work (write) this record? The write half of the rule, from the data. */
 export async function canWriteSalesRecord(
   session: Session,

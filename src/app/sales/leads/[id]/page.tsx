@@ -14,7 +14,7 @@ import { shellCapabilities } from '@/lib/shellCapabilities';
 import { hasSalesSurface } from '@/lib/salesSurface';
 import { isSalesDispatcher } from '@/lib/salesDispatcher';
 import { salesBookWhere, salesTeamReadWhere } from '@/lib/salesBookRule';
-import { canWriteSalesRecord, salesTeamReadAllowed } from '@/lib/salesBook';
+import { canWriteSalesRecord, salesTeamDetailAllowed, salesTeamReadAllowed } from '@/lib/salesBook';
 import { canSeeNextAction } from '@/lib/nextActionRule';
 import { getLastContacts } from '@/lib/lastContact';
 import { resolvePipelineStages, stageLabel } from '@/lib/pipelineStages';
@@ -28,12 +28,14 @@ import { Card, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { SalesRecordPanels } from '@/components/sales/SalesRecordPanels';
 import { PlanMeetingButton } from '@/app/sales/calendar/PlanMeetingDialog';
-import { SalesInteractionsCard, type LeadSystemEvent } from '@/components/sales/SalesInteractionsCard';
+import { LeadNoteCard, SalesInteractionsCard, type LeadSystemEvent } from '@/components/sales/SalesInteractionsCard';
 import { LeadContactEditor } from '@/components/sales/LeadContactEditor';
 import { shownEmail } from '@/lib/leadEmail';
 import { LeadPageHandoff } from '@/components/sales/LeadPageHandoff';
 import { earlierPeriods, currentSuccessor } from '@/lib/leadJourney';
-import { followUpEventsFor, type FollowUpEventView } from '@/lib/followUpEvents';
+import { followUpEventsFor, notesForYou, type FollowUpEventView } from '@/lib/followUpEvents';
+import { RelativeTime } from '@/components/ui/RelativeTime';
+import { fillTemplate } from '@/components/ui/fillTemplate';
 import { mayNoteLead, noteRecipients } from '@/lib/leadNotes';
 import { imagesByEvent } from '@/lib/followUpImageRule';
 import { markAssignmentSeen } from '@/lib/assignedToYou';
@@ -123,14 +125,17 @@ export default async function SalesLeadPage({ params }: { params: Promise<{ id: 
   // Who may WORK this record — every editor below, the hand-off (#3657), the
   // contact log (#3748), the trial end: the rule the write routes apply.
   const writable = await canWriteSalesRecord(session, relation);
-  const ownersView = writable || canSeeNextAction({ id: session.user.id, role: session.user.role }, relation);
+  // A colleague's record, read whole where the org lets the team (#4105,
+  // salesTeamDetailAllowed): everything the owner reads, no editor.
+  const teamDetail = !writable && (await salesTeamDetailAllowed(session));
+  const ownersView = writable || teamDetail || canSeeNextAction({ id: session.user.id, role: session.user.role }, relation);
   // A free note (#3978): who may work the record, or who owned it before and
   // handed it on — they also read the notes, even where the follow-up is not theirs.
   const noting = await mayNoteLead(session, relation);
   // Whom the note may be sent to (#3996) — the same list the write checks.
   const recipients = noting.allowed && relation.orgId ? await noteRecipients(relation.orgId, relation, session.user.id) : [];
 
-  const [company, lastContact, interactions, earlier, successor, followUpEvents, stageMoves, meetings, viewer, attemptCount] = await Promise.all([
+  const [company, lastContact, interactions, earlier, successor, followUpEvents, unseenNotes, stageMoves, meetings, viewer, attemptCount] = await Promise.all([
     relation.companyId
       ? prisma.company.findFirst({
           where: withinTenant({ id: relation.companyId }, tenant),
@@ -150,7 +155,16 @@ export default async function SalesLeadPage({ params }: { params: Promise<{ id: 
     relation.status === 'ACTIVE' ? null : currentSuccessor(relation),
     // The follow-up's history (#3819) carries the owner's notes: only for the
     // viewers who may read the follow-up itself.
-    ownersView ? followUpEventsFor(relation.id) : noting.allowed ? followUpEventsFor(relation.id, { notesOnly: true }) : [],
+    // Anyone else reads only the notes sent to them or written by them (#4065).
+    ownersView
+      ? followUpEventsFor(relation.id)
+      : noting.allowed
+        ? followUpEventsFor(relation.id, { notesOnly: true })
+        : followUpEventsFor(relation.id, { involving: session.user.id }),
+    // A note sent to this viewer that they have not opened the lead since
+    // (#4065): shown once on top. Stamped seen by the viewer themself only —
+    // an admin looking over their shoulder has not read it for them.
+    notesForYou(relation.id, session.user.id, !session.user.impersonatorId),
     // The stage history (#3820), read from the audit rows every stage move
     // already writes — no second record. Stages are on the page for every
     // reader; the reason note is not shown here.
@@ -289,11 +303,13 @@ export default async function SalesLeadPage({ params }: { params: Promise<{ id: 
   }
   // Never the `@import.local` stand-in: the account's address, else none.
   const leadEmail = shownEmail(relation.mentee.email, company?.contactEmail);
-  // A colleague's record: the contact's name, never their e-mail or phone.
+  // A colleague's record: the contact's name only — unless the org lets the team
+  // read the whole record (#4095/#4105, salesTeamContactsForReps), still read-only.
+  const contactShown = writable || teamDetail;
   const contact = {
     name: company?.contactName ?? relation.mentee.fullName,
-    email: writable ? company?.contactEmail ?? (leadEmail.toLowerCase().endsWith('@import.local') ? null : leadEmail) : null,
-    phone: writable ? company?.contactPhone ?? relation.mentee.phone : null,
+    email: contactShown ? company?.contactEmail ?? (leadEmail.toLowerCase().endsWith('@import.local') ? null : leadEmail) : null,
+    phone: contactShown ? company?.contactPhone ?? relation.mentee.phone : null,
     position: company?.contactPosition ?? null,
   };
   // Who may log a contact here (#3748) and move the trial end (status and stage
@@ -342,6 +358,29 @@ export default async function SalesLeadPage({ params }: { params: Promise<{ id: 
             {s.messageOwner}
           </Link>
         </p>
+      )}
+      {unseenNotes.length > 0 && (
+        <section
+          className="mb-6 rounded-lg border border-violet-300 bg-violet-50 px-4 py-3 text-sm text-violet-900 dark:border-violet-700 dark:text-violet-100"
+          role="status"
+          data-testid="sales-lead-notes-for-you"
+        >
+          <h2 className="font-semibold">{s.notesForYou.title}</h2>
+          <ul className="mt-2 space-y-2">
+            {unseenNotes.map((n) => (
+              <li key={n.id} data-testid="sales-lead-note-for-you">
+                <p className="whitespace-pre-wrap break-words">{n.text}</p>
+                <p className="mt-0.5 text-xs text-violet-700 dark:text-violet-300">
+                  {fillTemplate(s.notesForYou.from, {
+                    by: n.authorName ?? s.followUpEvent.someone,
+                    when: <RelativeTime date={n.createdAt} />,
+                  })}
+                </p>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-xs text-violet-700 dark:text-violet-300">{s.notesForYou.hint}</p>
+        </section>
       )}
       <div className="mb-8 flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -404,20 +443,40 @@ export default async function SalesLeadPage({ params }: { params: Promise<{ id: 
         stageName={stageLabel(stages, relation.pipelineStatus, locale)}
         readOnly={!writable}
         showFollowUp={ownersView}
-        dealValue={{
-          valueMinor: relation.value?.valueMinor ?? null,
-          currency: relation.value?.currency ?? null,
-          source: relation.value?.source ?? null,
-        }}
+        // The owner's figure: not even in the payload for a reader who may not see it.
+        dealValue={
+          ownersView
+            ? {
+                valueMinor: relation.value?.valueMinor ?? null,
+                currency: relation.value?.currency ?? null,
+                source: relation.value?.source ?? null,
+              }
+            : undefined
+        }
+        // The follow-up form may let a colleague know (#4051): the note's own rule and recipients.
+        followUpNotifyRecipients={noting.allowed && writable ? recipients : undefined}
         interactions={
           <SalesInteractionsCard
             relationId={relation.id}
             canLog={canLog}
-            canNote={noting.allowed}
-            noteRecipients={recipients}
             interactions={interactions.map((i) => ({ id: i.id, date: i.date.toISOString(), type: i.type, subject: i.subject, notes: i.notes, outcome: i.outcome }))}
             systemEvents={systemEvents}
             attemptCount={attemptCount}
+            // The next follow-up from the interaction form (#4052): the owner's, like the follow-up card.
+            nextFollowUp={
+              ownersView && writable
+                ? {
+                    recipients: noting.allowed ? recipients : undefined,
+                    // The follow-up as it stands, so the form never replaces it silently.
+                    current: {
+                      at: iso(relation.nextActionAt),
+                      time: relation.nextActionTime ?? null,
+                      type: relation.nextActionType ?? null,
+                      note: handoffNoteText(relation.nextActionNote, locales.map((l) => getDictionary(l).leadHandoff.actions)) || null,
+                    },
+                  }
+                : undefined
+            }
             earlierPeriods={earlier.map((p, idx) => ({
               relationId: p.relationId,
               ownerName: p.ownerName,
@@ -428,6 +487,7 @@ export default async function SalesLeadPage({ params }: { params: Promise<{ id: 
             }))}
           />
         }
+        note={noting.allowed ? <LeadNoteCard relationId={relation.id} recipients={recipients} /> : undefined}
         contact={
           <Card padding="sm">
             {/* The person — editable by the record's rep (#3655); the account and the date below are not.

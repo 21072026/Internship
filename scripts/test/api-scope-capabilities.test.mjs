@@ -14,10 +14,16 @@ const { verticalCapabilities } = await import('../../src/lib/verticals.ts');
 const internship = verticalCapabilities('INTERNSHIP');
 const marketing = verticalCapabilities('MARKETING');
 
-test('INTERNSHIP is offered and holds every scope, exactly as before', () => {
-  assert.deepEqual(scopesForCapabilities(internship), [...API_SCOPES]);
-  assert.deepEqual(effectiveScopes([...API_SCOPES], internship), [...API_SCOPES]);
-  assert.deepEqual(ignoredScopes([...API_SCOPES], internship), []);
+// The partner programme is MARKETING only (MARKETING_ONLY_CAPABILITIES), so its
+// scope (affiliates:read, #4078) is the one INTERNSHIP is not offered.
+const MARKETING_ONLY_SCOPES = ['affiliates:read'];
+const sharedScopes = API_SCOPES.filter((s) => !MARKETING_ONLY_SCOPES.includes(s));
+
+test('INTERNSHIP is offered and holds every scope but the partner programme’s, exactly as before', () => {
+  assert.deepEqual(scopesForCapabilities(internship), sharedScopes);
+  assert.deepEqual(effectiveScopes([...API_SCOPES], internship), sharedScopes);
+  assert.deepEqual(ignoredScopes([...API_SCOPES], internship), MARKETING_ONLY_SCOPES);
+  assert.ok(scopesForCapabilities(marketing).includes('affiliates:read'));
 });
 
 test('MARKETING is never offered the internship hiring scope, and keeps the rest', () => {
@@ -42,7 +48,7 @@ test('an unknown string is never "available"', () => {
 });
 
 test('every scope maps to a capability some vertical has', () => {
-  for (const s of API_SCOPES) assert.ok(internship.includes(SCOPE_CAPABILITY[s]), s);
+  for (const s of API_SCOPES) assert.ok(internship.includes(SCOPE_CAPABILITY[s]) || marketing.includes(SCOPE_CAPABILITY[s]), s);
 });
 
 test('webhook events: MARKETING cannot subscribe to internship hiring events, INTERNSHIP to all', async () => {

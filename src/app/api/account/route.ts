@@ -50,7 +50,7 @@ export async function PUT(request: Request) {
     // the current password.
     if (changingEmail || newPassword) {
       if (!currentPassword || !(await bcrypt.compare(currentPassword, user.password))) {
-        return NextResponse.json({ error: 'Current password is incorrect' }, { status: 400 });
+        return NextResponse.json({ error: 'Current password is incorrect', code: 'current_password_incorrect' }, { status: 400 });
       }
     }
 
@@ -151,7 +151,7 @@ export async function DELETE(request: Request) {
     const currentPassword = typeof body?.currentPassword === 'string' ? body.currentPassword : '';
     const me = await prisma.user.findUnique({ where: { id } });
     if (!me || !currentPassword || !(await bcrypt.compare(currentPassword, me.password))) {
-      return NextResponse.json({ error: 'Current password is incorrect' }, { status: 400 });
+      return NextResponse.json({ error: 'Current password is incorrect', code: 'current_password_incorrect' }, { status: 400 });
     }
 
     // The last remaining admin can't delete themselves. "Another admin" means
