@@ -2,6 +2,7 @@
 // #3116). Writing one is recordAffiliatePayment() in src/lib/affiliatePaymentWriter.ts
 // — never here.
 
+import { customerLabel } from '@/lib/affiliateCustomerNameRule';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { listDateRange, paymentOrderBy, type ListQuery } from '@/lib/affiliateListQueryRule';
@@ -49,6 +50,7 @@ export async function listPayments(
             { externalPaymentRef: { contains: opts.q } },
             { customer: { externalRef: { contains: opts.q } } },
             { customer: { partnerLabel: { contains: opts.q } } },
+            { customer: { sourceName: { contains: opts.q } } },
           ],
         }
       : {}),
@@ -70,7 +72,7 @@ export async function listPayments(
         currency: true,
         externalPaymentRef: true,
         source: true,
-        customer: { select: { id: true, externalRef: true, partnerLabel: true, reverseCharge: true, partner: { select: { id: true, code: true, displayName: true } } } },
+        customer: { select: { id: true, externalRef: true, partnerLabel: true, sourceName: true, reverseCharge: true, partner: { select: { id: true, code: true, displayName: true } } } },
         commission: { select: { kind: true, amountMinor: true, status: true, planVersion: true } },
       },
     }),
@@ -91,7 +93,9 @@ export async function listPayments(
       source: r.source,
       customerId: r.customer.id,
       customerRef: r.customer.externalRef,
-      customerLabel: r.customer.partnerLabel,
+      customerLabel: customerLabel(r.customer),
+      // The admin's own label alone, for the edit dialog (the source's name is not copied into it).
+      customerOwnLabel: r.customer.partnerLabel,
       customerReverseCharge: r.customer.reverseCharge,
       partner: r.customer.partner,
       commission: r.commission,

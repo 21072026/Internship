@@ -8,7 +8,7 @@ import { useModalFocus } from '@/components/ui/useModalFocus';
 import { useToast } from '@/components/ui/Toast';
 import { useLocale, useT } from '@/i18n/client';
 import { formatDate } from '@/lib/relativeTime';
-import { followUpNoteMissing, type HandoffAction } from '@/lib/leadHandoffRule';
+import { handoffNoteMissing, type HandoffAction } from '@/lib/leadHandoffRule';
 import { FollowUpFields, localDayFromToday } from '@/components/FollowUpFields';
 import { FollowUpImagePicker, useFollowUpImageDrafts } from '@/components/FollowUpImages';
 
@@ -163,7 +163,7 @@ function LeadHandoffStrip({
               const id = e.dataTransfer.getData('relationId');
               if (id) onDrop(m.id, id);
             }}
-            className={`flex shrink-0 items-center gap-2 rounded-full border px-2 py-1 pr-3 text-sm transition ${
+            className={`flex shrink-0 items-center gap-2 rounded-full border p-1 pr-3 text-sm transition ${
               over === m.id
                 ? 'border-blue-400 bg-blue-50 text-blue-700 ring-2 ring-blue-200'
                 : 'border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200'
@@ -377,7 +377,7 @@ function LeadHandoffDialog({
   const recipient = members.find((m) => m.id === recipientId);
   const hasFollowUp = !!current && (!!current.nextActionAt || !!current.nextActionNote);
   const keeping = keep && hasFollowUp;
-  const noteRequired = !keeping && followUpNoteMissing(action, note);
+  const noteRequired = !keeping && handoffNoteMissing(note);
   const canSubmit = !!recipientId && recipientId !== current?.ownerId && !noteRequired && !busy && !drafts.uploading;
   // One follow-up as a phrase: its day (a calendar day at UTC midnight), its note, or both.
   const followUpText = current

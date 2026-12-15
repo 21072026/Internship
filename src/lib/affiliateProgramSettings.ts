@@ -306,6 +306,34 @@ export async function saveWindowNoticeDays(
 }
 
 /**
+ * Turns the auto-approval of partner applications on or off (#4077). Audited;
+ * an unchanged save writes nothing. Only a boolean is accepted.
+ */
+export async function saveAutoApprovePartners(
+  orgId: string,
+  raw: unknown,
+  actorId: string,
+): Promise<{ ok: true; autoApprovePartners: boolean; changed: boolean } | { ok: false }> {
+  if (typeof raw !== 'boolean') return { ok: false };
+  try {
+    return await prisma.$transaction(async (tx) => {
+      const current = await tx.affiliateProgramSettings.findUnique({ where: { orgId }, select: { autoApprovePartners: true } });
+      const before = current?.autoApprovePartners ?? false;
+      if (current && before === raw) return { ok: true as const, autoApprovePartners: raw, changed: false };
+      if (current) await tx.affiliateProgramSettings.update({ where: { orgId }, data: { autoApprovePartners: raw } });
+      else await tx.affiliateProgramSettings.create({ data: { orgId, autoApprovePartners: raw } });
+      await tx.auditLog.create({
+        data: { orgId, actorId, action: 'affiliate.auto_approve.update', detail: JSON.stringify({ from: before, to: raw }) },
+      });
+      return { ok: true as const, autoApprovePartners: raw, changed: true };
+    });
+  } catch (e) {
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') throw new AffiliateSettingsError('conflict');
+    throw e;
+  }
+}
+
+/**
  * Sets the transaction price list (#3843, src/lib/affiliatePriceListRule.ts);
  * null removes it. Not part of the plan: it prices payments entered from now on
  * and never re-evaluates a stored one, so no plan version moves. An unchanged

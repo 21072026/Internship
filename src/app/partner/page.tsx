@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { EmailOff } from '@/components/ui/EmailOff';
 import Link from 'next/link';
 import { headers } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
@@ -254,10 +255,12 @@ export default async function PartnerProgrammePage({ searchParams }: { searchPar
               {copy.ctaApplyLabel ?? L.ctaApplyLabel}
             </Link>
             {email && (
-              <a href={`mailto:${email}`} className={`${heroButton} gap-2 border-2 border-white/80 hover:bg-white/10`} data-testid="partner-contact-mail">
-                <Mail className="h-5 w-5" aria-hidden="true" />
-                {copy.ctaContactLabel ?? L.ctaContactLabel}
-              </a>
+              <EmailOff>
+                <a href={`mailto:${email}`} className={`${heroButton} gap-2 border-2 border-white/80 hover:bg-white/10`} data-testid="partner-contact-mail">
+                  <Mail className="h-5 w-5" aria-hidden="true" />
+                  {copy.ctaContactLabel ?? L.ctaContactLabel}
+                </a>
+              </EmailOff>
             )}
           </div>
         </section>

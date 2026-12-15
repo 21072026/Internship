@@ -13,7 +13,7 @@ import { notify, notifyIfAllowed } from '@/lib/notify';
 import { sendLeadHandedOffEmail } from '@/services/emailService';
 import { getDictionary } from '@/i18n/dictionaries';
 import { defaultLocale, isLocale } from '@/i18n/config';
-import { composeHandoffNote, isHandoffAction, mayReceiveHandoff, nextActionTypeFor, SALES_HANDOFF_REASON, todayIso, type HandoffAction } from '@/lib/leadHandoffRule';
+import { composeHandoffNote, handoffStepText, isHandoffAction, mayReceiveHandoff, nextActionTypeFor, SALES_HANDOFF_REASON, todayIso, type HandoffAction } from '@/lib/leadHandoffRule';
 import { handoffActionLabelsByLocale } from '@/lib/handoffLabels';
 import { channelCounts, type FollowUpChannelCounts } from '@/lib/salesTeamRule';
 import { applyImagePlan, clearCurrentImages, moveCurrentImages, planFollowUpImages } from '@/lib/followUpImages';
@@ -261,8 +261,13 @@ export async function handOffLead(opts: {
     imagePlan = { attach: plan.attach, clear: [] };
   }
 
-  // What the notices call the next step: the note, else the day.
-  const stepText = next.note ?? (next.at ? next.at.toISOString().slice(0, 10) : '');
+  // What the notices call the next step (#4101): its current kind in the
+  // recipient's words and its own words — never the note's stale label.
+  const stepText = handoffStepText(
+    next,
+    getDictionary(locale as Parameters<typeof getDictionary>[0]).leadHandoff.actions,
+    handoffActionLabelsByLocale(),
+  );
 
   const result = await transferMentorship({
     relationId: relation.id,

@@ -37,7 +37,7 @@ async function as(playwright: { request: { newContext: (o: { baseURL?: string; e
 }
 
 async function handOff(ctx: APIRequestContext, relationId: string, toUserId: string) {
-  const res = await ctx.post(`/api/sales/leads/${relationId}/handoff`, { headers: host, data: { toUserId, action: 'call' } });
+  const res = await ctx.post(`/api/sales/leads/${relationId}/handoff`, { headers: host, data: { toUserId, action: 'call', note: 'call them back' } });
   expect(res.status()).toBe(200);
   return (await res.json()) as { relationId: string; mode: 'corrected' | 'transferred' };
 }

@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "Sales: a lead hand-off that writes a new follow-up needs a note for every pick, not only \"something else\" (#4102) — `composeHandoffNote()` answers `note_required`, the dialog asks the same through `handoffNoteMissing()`; keeping the current follow-up still asks for none.",
+  "notes": {
+    "en": ["Handing a lead on with a new follow-up now asks for a short note, so the new owner can read on the lead why it came to them and what to do."],
+    "tr": ["Bir lead'i yeni bir takiple devrederken artık kısa bir not yazmak gerekiyor; böylece devralan kişi lead'in neden kendisine geldiğini ve ne yapacağını lead'in sayfasında okuyabiliyor."],
+    "de": ["Wer einen Lead mit einer neuen Wiedervorlage übergibt, schreibt jetzt eine kurze Notiz – so liest die neue zuständige Person direkt am Lead, warum er bei ihr landet und was zu tun ist."]
+  }
+}

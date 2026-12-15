@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "Sales: the org setting `salesTeamContactsForReps` now lets reps read a colleague's whole lead read-only — contact, follow-up and its history, notes, images, meeting titles, notice period and estimated value (#4105) — through one rule, `salesTeamDetailAllowed()` (lead page and `/api/follow-up-images/[id]`); no write path opens.",
+  "notes": {
+    "en": ["With the team setting on, reps can read everything on a colleague's lead — contact details, follow-up, history, notes and value — without being able to change anything."],
+    "tr": ["Ekip ayarı açıkken temsilciler, ekip arkadaşlarının lead'indeki her şeyi (iletişim bilgileri, takip, geçmiş, notlar ve değer) görebiliyor; hiçbir şeyi değiştiremiyor."],
+    "de": ["Ist die Team-Einstellung aktiv, sehen Vertriebsmitarbeitende alles am Lead einer Kollegin oder eines Kollegen – Kontaktdaten, Wiedervorlage, Verlauf, Notizen und Wert –, ohne etwas ändern zu können."]
+  }
+}

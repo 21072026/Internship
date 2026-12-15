@@ -42,7 +42,7 @@ async function as(playwright: RequestFactory, baseURL: string | undefined, who: 
 
 /** Hand a record on through the real route; the id of the record the recipient now owns. */
 async function handOff(ctx: APIRequestContext, relationId: string, toUserId: string): Promise<string> {
-  const res = await ctx.post(`/api/sales/leads/${relationId}/handoff`, { headers: host, data: { toUserId, action: 'call' } });
+  const res = await ctx.post(`/api/sales/leads/${relationId}/handoff`, { headers: host, data: { toUserId, action: 'call', note: 'call them back' } });
   expect(res.status(), `hand-off ${relationId}`).toBe(200);
   return (await res.json()).relationId as string;
 }

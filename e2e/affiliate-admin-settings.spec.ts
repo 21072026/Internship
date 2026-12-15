@@ -393,3 +393,29 @@ test('the referral address error clears while it is being fixed', async ({ page 
   await expect(page.getByText('The address must start with https://.')).toHaveCount(0);
   await expect(page.getByText('https://shop.example/start?ref=CODE')).toBeVisible();
 });
+
+test('the plan form reads its bands as ranges, one-off and percent phase apart (#4073)', async ({ page }) => {
+  await page.context().setExtraHTTPHeaders(host);
+  await signInAndSettle(page, emails[0], PW, '/admin');
+  await gotoSettled(page, '/admin/affiliates/settings');
+  const oneOff = page.getByTestId('affiliate-plan-phase-oneoff');
+  await expect(oneOff).toBeVisible();
+  await expect(page.getByTestId('affiliate-plan-phase-percent')).toBeVisible();
+  // The first band starts at zero and ends at its own bound (typed into the draft,
+  // so the test does not depend on what an earlier test saved).
+  const first = page.getByTestId('affiliate-tier-0').locator('input');
+  await first.nth(0).fill('10');
+  await first.nth(1).fill('3');
+  await expect(page.getByTestId('affiliate-tier-range-0')).toHaveText(/^€?0[.,]00.*–.*10[.,]00.*→/);
+  // A band added in the draft starts one cent above the one before it, and the
+  // amount above the last band moves with it — before anything is saved.
+  await oneOff.getByRole('button', { name: 'Add band' }).click();
+  const added = page.getByTestId('affiliate-tier-1').locator('input');
+  await added.nth(0).fill('25');
+  await added.nth(1).fill('6');
+  await expect(page.getByTestId('affiliate-tier-range-1')).toHaveText(/10[.,]01.*–.*25[.,]00.*→.*6[.,]00/);
+  await expect(page.getByTestId('affiliate-tier-range-top')).toHaveText(/above.*25[.,]00/);
+  // A bound that does not climb shows no range rather than a wrong one.
+  await added.nth(0).fill('5');
+  await expect(page.getByTestId('affiliate-tier-range-1')).toHaveCount(0);
+});

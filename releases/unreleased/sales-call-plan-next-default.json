@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "Sales: after a reached phone call, \"Set the next follow-up\" is ticked by default with the day left empty (#4103) — `ContactActions` asks for a day (`contact.nextDateNeeded`) or for the tick to be removed.",
+  "notes": {
+    "en": ["After a phone call you reached, planning the next follow-up is now ticked by default: pick a day, or untick it to save the call alone."],
+    "tr": ["Görüşülen bir telefon aramasından sonra \"Sıradaki takibi planla\" artık varsayılan olarak seçili geliyor: bir gün seçin ya da yalnızca aramayı kaydetmek için işareti kaldırın."],
+    "de": ["Nach einem Anruf, bei dem Sie jemanden erreicht haben, ist „Nächste Wiedervorlage planen“ jetzt vorausgewählt: Wählen Sie einen Tag oder entfernen Sie das Häkchen, um nur den Anruf zu speichern."]
+  }
+}

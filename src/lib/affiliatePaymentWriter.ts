@@ -41,6 +41,7 @@ import {
   type PaymentInputIssue,
   type StoredCommission,
 } from '@/lib/affiliateCommissionSync';
+import { loadTermPeriods } from '@/lib/affiliatePartnerTerms';
 import { priceByList, resolvePaymentBase, wantsListPrice, type PaymentBase, type PaymentBaseIssue } from '@/lib/affiliatePaymentBaseRule';
 import { readStoredPriceList } from '@/lib/affiliatePriceListRule';
 
@@ -184,7 +185,8 @@ async function syncLocked(tx: Tx, orgId: string, partner: LockedPartner, loaded:
     },
   });
 
-  const evaluation = evaluatePartner(plan, { noticeEffectiveAt: partner.noticeEffectiveAt }, payments);
+  const termPeriods = (await loadTermPeriods(tx, orgId, [partner.id])).get(partner.id) ?? [];
+  const evaluation = evaluatePartner(plan, { noticeEffectiveAt: partner.noticeEffectiveAt, termPeriods }, payments);
   const changes = planCommissionChanges({ evaluation, payments, stored, planVersion, recordedBeforePlan, imported });
 
   if (changes.create.length > 0) {
@@ -263,6 +265,15 @@ async function listPricedBase(raw: RecordPaymentInput, tx?: Tx): Promise<Payment
  */
 export async function recordAffiliatePayment(raw: RecordPaymentInput, tx?: Tx): Promise<RecordPaymentResult> {
   const now = raw.now ?? new Date();
+  // What was paid AND the month's count, no unit price (an invoice sent by API, #4081):
+  // the count's list price picks the one-off band, as for a monthly invoice import
+  // (#3846); the base stays what was paid. Without a price list, or within the free
+  // limit, there is no list price and the count is dropped — the paid amount decides.
+  const given = (v: number | null | undefined) => v !== null && v !== undefined;
+  if (given(raw.amountMinor) && given(raw.transactionCount) && !given(raw.unitPriceMinor) && !given(raw.listAmountMinor)) {
+    const list = await listPricedBase(raw, tx);
+    raw = list.ok ? { ...raw, listAmountMinor: list.amountMinor } : { ...raw, transactionCount: null };
+  }
   const listPriced = wantsListPrice(raw);
   // A paid amount with its list price beside it (an invoice, #3846) may carry the
   // month's count as a note: the base is the paid amount, never count × price.
@@ -554,7 +565,7 @@ export async function driftReport(orgId: string): Promise<(CommissionDrift & { p
   if (!settings || !parsed?.ok) return [];
   // The whole programme in three queries, grouped by partner here — not two
   // queries per partner (a migrated programme holds thousands of them).
-  const [partners, paymentRows, commissionRows] = await Promise.all([
+  const [partners, paymentRows, commissionRows, periodsBy] = await Promise.all([
     prisma.affiliatePartner.findMany({ where: { orgId }, select: { id: true, noticeEffectiveAt: true } }),
     prisma.affiliatePayment.findMany({
       where: { orgId },
@@ -564,6 +575,7 @@ export async function driftReport(orgId: string): Promise<(CommissionDrift & { p
       where: { orgId },
       select: { id: true, partnerId: true, paymentId: true, kind: true, amountMinor: true, currency: true, dueAt: true, windowEndsAt: true, planVersion: true, status: true },
     }),
+    loadTermPeriods(prisma, orgId),
   ]);
   const paymentsBy = new Map<string, typeof paymentRows>();
   for (const p of paymentRows) {
@@ -585,7 +597,7 @@ export async function driftReport(orgId: string): Promise<(CommissionDrift & { p
     if (payments.length === 0) continue;
     const recordedBeforePlan = new Set(effective === null ? [] : payments.filter((p) => p.createdAt < effective).map((p) => p.id));
     const imported = new Set(payments.filter((p) => p.source === 'IMPORT').map((p) => p.id));
-    const evaluation = evaluatePartner(parsed.plan, { noticeEffectiveAt: partner.noticeEffectiveAt }, payments);
+    const evaluation = evaluatePartner(parsed.plan, { noticeEffectiveAt: partner.noticeEffectiveAt, termPeriods: periodsBy.get(partner.id) }, payments);
     const changes = planCommissionChanges({
       evaluation,
       payments,

@@ -291,3 +291,105 @@ test('the tier is chosen by the list price when known; the percent earns on what
   ];
   assert.deepEqual(outcomes(evaluatePartner(plan(), ACTIVE, ps)), ['TIER:700', 'TIER:1100', 'PERCENT:150', 'PERCENT:300']);
 });
+
+// ── partner term periods (#4075) ────────────────────────────────────────────
+
+const SPECIAL = { effectiveFrom: at(-1), kind: 'SPECIAL', percentBps: 2_500, switchAtCustomer: 1, windowMonths: 60, counter: 'CONTINUE' };
+const periodsWith = (counter) => [SPECIAL, { effectiveFrom: at(100), kind: 'STANDARD', percentBps: null, switchAtCustomer: null, windowMonths: null, counter }];
+function history() {
+  return [
+    pay('A', 0, 1_000),
+    pay('B', 10, 2_000),
+    pay('A', 50, 1_000),
+    pay('C', 120, 2_000), // first paid under the second period
+    pay('D', 130, 4_000),
+    pay('D', 140, 4_000),
+    pay('A', 150, 1_000), // an old customer pays after the change
+  ];
+}
+
+test('no periods, empty periods: exactly the plan', () => {
+  const h = history();
+  const plain = evaluatePartner(plan(), ACTIVE, h);
+  assert.deepEqual(evaluatePartner(plan(), { ...ACTIVE, termPeriods: [] }, h), plain);
+  assert.equal(plain.current.paying, 4);
+  assert.deepEqual(plain.current.plan, plan());
+});
+
+test('a special period: its customers earn its rate from its threshold, and keep it after the period ends (CONTINUE)', () => {
+  const ev = evaluatePartner(plan(), { ...ACTIVE, termPeriods: periodsWith('CONTINUE') }, history());
+  assert.deepEqual(outcomes(ev), [
+    'PERCENT:250', // A: 1st customer, special threshold 1 → 25 %
+    'PERCENT:500', // B: 25 %
+    'PERCENT:250', // A again
+    'PERCENT:300', // C: standard terms; counting continued, 3rd customer = the plan's threshold → 15 %
+    'PERCENT:600', // D: 15 %
+    'PERCENT:600',
+    'PERCENT:250', // A after the change: still its own 25 %
+  ]);
+  // The special window (60 months) for A, the plan's (6) for C.
+  assert.equal(ev.payments[0].windowEndsAt.toISOString(), addMonthsUtc(at(0), 60).toISOString());
+  assert.equal(ev.payments[3].windowEndsAt.toISOString(), addMonthsUtc(at(120), 6).toISOString());
+  assert.equal(ev.current.paying, 4);
+  assert.equal(ev.current.plan.percentBps, 1_500);
+  assert.equal(ev.switchedAt.toISOString(), at(120).toISOString());
+  assert.deepEqual(ev.payments.map((p) => p.customerOrdinal), [1, 2, 1, 3, 4, 4, 1]);
+});
+
+test('RESTART: the new period counts from zero, the old customers are not touched', () => {
+  const ev = evaluatePartner(plan(), { ...ACTIVE, termPeriods: periodsWith('RESTART') }, history());
+  assert.deepEqual(outcomes(ev), [
+    'PERCENT:250',
+    'PERCENT:500',
+    'PERCENT:250',
+    'TIER:700', // C: 1st customer of the new count, below the plan's threshold 3
+    'TIER:1100', // D: 2nd
+    'NONE:BEFORE_SWITCH', // D again: this segment has not switched
+    'PERCENT:250', // A: the old segment switched long ago
+  ]);
+  assert.deepEqual(ev.payments.map((p) => p.customerOrdinal), [1, 2, 1, 1, 2, 2, 1]);
+  assert.equal(ev.current.paying, 2);
+  assert.equal(ev.switchedAt, null);
+  assert.equal(ev.anySwitched, true);
+});
+
+test('a period that starts after every payment changes nothing already earned', () => {
+  const h = history();
+  const before = evaluatePartner(plan(), ACTIVE, h);
+  const later = { effectiveFrom: at(400), kind: 'SPECIAL', percentBps: 3_000, switchAtCustomer: 1, windowMonths: null, counter: 'RESTART' };
+  const after = evaluatePartner(plan(), { ...ACTIVE, termPeriods: [later] }, h);
+  assert.deepEqual(outcomes(after), outcomes(before));
+  // …but a new customer now gets the special terms.
+  assert.equal(after.current.plan.percentBps, 3_000);
+  assert.equal(after.current.paying, 0);
+});
+
+test('a special period without a value inherits the plan for it', () => {
+  const ev = evaluatePartner(plan(), { ...ACTIVE, termPeriods: [{ ...SPECIAL, switchAtCustomer: null, windowMonths: null }] }, history());
+  // Threshold stays the plan's 3: A and B one-off, C (3rd) 25 %.
+  assert.deepEqual(outcomes(ev).slice(0, 4), ['TIER:300', 'TIER:700', 'NONE:BEFORE_SWITCH', 'PERCENT:500']);
+});
+
+test('a special threshold on a tier-only plan switches nothing (no 0 % phase)', () => {
+  const tierOnly = plan({ percentBps: 0, switchAtCustomer: null });
+  const periods = [{ ...SPECIAL, percentBps: null, windowMonths: null, switchAtCustomer: 1 }];
+  const h = [pay('A', 0, 1_000), pay('A', 5, 1_000), pay('B', 6, 1_000)];
+  assert.deepEqual(outcomes(evaluatePartner(tierOnly, { ...ACTIVE, termPeriods: periods }, h)), outcomes(evaluatePartner(tierOnly, ACTIVE, h)));
+  assert.deepEqual(outcomes(evaluatePartner(tierOnly, ACTIVE, h)), ['TIER:300', 'NONE:BEFORE_SWITCH', 'TIER:300']);
+});
+
+test('current terms are the period holding `now`; a future period is not current yet', () => {
+  const future = { effectiveFrom: at(400), kind: 'STANDARD', percentBps: null, switchAtCustomer: null, windowMonths: null, counter: 'RESTART' };
+  const periods = [SPECIAL, future];
+  const h = history();
+  const today = evaluatePartner(plan(), { ...ACTIVE, termPeriods: periods, now: at(200) }, h);
+  assert.equal(today.current.plan.percentBps, 2_500);
+  assert.equal(today.current.paying, 4);
+  assert.equal(today.switchedAt.toISOString(), at(0).toISOString());
+  const later = evaluatePartner(plan(), { ...ACTIVE, termPeriods: periods, now: at(401) }, h);
+  assert.equal(later.current.plan.percentBps, 1_500);
+  assert.equal(later.current.paying, 0);
+  assert.equal(later.switchedAt, null);
+  // What each payment earns does not depend on `now`.
+  assert.deepEqual(outcomes(today), outcomes(later));
+});

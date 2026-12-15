@@ -36,11 +36,6 @@ export default async function SalesBoardPage() {
     (dispatcherMay(actor, 'relation.write', session.user.orgId ?? null) || (await can(actor, 'relation.write', undefined, session)));
   return (
     <>
-      {canCreateLead && (
-        <div className="mb-3 flex justify-end" data-testid="sales-board-actions">
-          <NewSalesLeadButton />
-        </div>
-      )}
       {/* New on the rep's list (#3874): one line above the columns, each name a link. */}
       <AssignedToYouCard viewerId={session.user.id} tenant={tenant} impersonating={!!session.user.impersonatorId} variant="strip" />
       <MentorBoard
@@ -48,6 +43,8 @@ export default async function SalesBoardPage() {
         handoff
         surface="sales"
         viewer={{ id: session.user.id, writeAll, teamRead }}
+        // "New lead" beside "What do the icons mean?" (#4048), not on a row of its own.
+        headerActions={canCreateLead ? <span data-testid="sales-board-actions"><NewSalesLeadButton /></span> : undefined}
       />
     </>
   );
