@@ -1,3 +1,4 @@
+// i18n-scopes: no-dictionary — identifiers here (capability, route, event, consent-category names) are not namespaces (#4069).
 // CommonJS mirror of the CSP half of src/lib/analytics.ts, for next.config.js.
 //
 // next.config.js is loaded by Node before any TS toolchain exists, so it cannot

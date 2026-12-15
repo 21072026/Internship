@@ -1,3 +1,4 @@
+// i18n-scopes: no-dictionary — identifiers here (capability, route, event, consent-category names) are not namespaces (#4069).
 /** Stable public conversion identifiers: renaming splits historical funnels (#1388). */
 export const ANALYTICS_EVENTS = {
   SIGNUP_COMPLETED: 'signup_completed',

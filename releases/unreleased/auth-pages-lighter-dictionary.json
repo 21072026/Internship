@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "Performance (#4069): the sign-in pages ship only their own dictionary namespaces — `auth` is split per page like `admin` (`NESTED` in `scripts/i18n-scopes.mjs`, one `auth/<page>` layout each), and nine modules whose capability, route, event and consent names were mistaken for namespaces are marked `i18n-scopes: no-dictionary`, taking seven namespaces out of the shell every page carries. `/auth/signin` HTML 147 KB → 90 KB; on a production build its throughput at saturation rose from ~42 to ~59 req/s.",
+  "notes": {
+    "en": ["The sign-in pages load faster: they now send only the text they show."],
+    "tr": ["Giriş sayfaları daha hızlı açılıyor: artık yalnızca gösterdikleri metni gönderiyorlar."],
+    "de": ["Die Anmeldeseiten laden schneller: Sie senden nur noch den Text, den sie anzeigen."]
+  }
+}

@@ -178,7 +178,12 @@ const SHELL_FILES = ['layout.tsx', 'providers.tsx', 'not-found.tsx', 'error.tsx'
 // sub-scope leaves out what the shell and the chrome already ship, because it
 // is only ever rendered inside both. Same rule as one level up: segment layouts
 // re-render with the navigation, so each part follows it — never a path test.
-const NESTED = new Set(['admin']);
+//
+// `auth` is split the same way (#4069): its one scope shipped every auth page's
+// namespaces to all of them — /auth/signin carried `notifications` (32 KB) because
+// /auth/partner-accept renders a notification preview. Measured on a production
+// build, the dictionary JSON was ~35 % of /auth/signin's server time.
+const NESTED = new Set(['admin', 'auth']);
 
 const hasPage = (files) => files.some((f) => /\/page\.(tsx|ts|jsx|js)$/.test(f));
 const isPage = (f) => /\/page\.(tsx|ts|jsx|js)$/.test(f);
