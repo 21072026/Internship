@@ -18,3 +18,20 @@
   dictionary JSON in its flight payload (shell 26 namespaces incl. analytics/meetings/projects,
   auth scope incl. `notifications` 32 KB). The over-inclusive scope scan picks common property
   names (`.mentor`, `.notifications`); tightening it is the code lever, `REPLICAS=2` the capacity one.
+
+### Follow-up: measure the dictionary's share, then cut it
+- **A/B the dictionary on a real production build, no DB needed.** `/auth/signin` renders with a
+  dummy `DATABASE_URL`; a temporary env switch in `pick()` (`src/i18n/scope.tsx`) that ships no
+  dictionary gave 42 → 64 req/s at 10 workers (one core). That bounded the lever before any edit.
+- **A whole-directory scope is the leak, not the token scan.** `--why=notifications --scope=auth`
+  pointed at one file, but the cause was `/auth/partner-accept` importing `notificationText.ts`,
+  which every `/auth/*` page then paid for. Splitting `auth` per page (`NESTED`) removed it.
+  A small throwaway BFS over the script's own `scanFile()` printing the import chain
+  (entry → … → file) found each culprit in seconds.
+- **Shell false positives come from plain lib files.** `verticals.ts`, `publicRoutes.ts`,
+  `analyticsEvents.ts`, `textLimits.ts` … named `projects`, `mentor`, `goals` as capability/event
+  identifiers. `// i18n-scopes: no-dictionary` is the tool for that; the script refuses it on a file
+  that reads the dictionary. Result: `/auth/signin` 147 → 90 KB, 42 → 59 req/s.
+- **Still in the shell by a true read:** `meetings` (MeetingLauncher in providers), the
+  FeedbackWidget group, and `analytics` (only via `t.cookies.analytics`, a nested key the scan
+  cannot tell from a namespace).

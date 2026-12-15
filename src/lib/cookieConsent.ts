@@ -1,3 +1,4 @@
+// i18n-scopes: no-dictionary — identifiers here (capability, route, event, consent-category names) are not namespaces (#4069).
 // Cookie-consent storage + versioning. Bump COOKIE_CONSENT_VERSION when the
 // categories or their meaning change — the banner re-prompts when the stored
 // version is older, so consent stays current (GDPR/TTDSG demonstrability).
