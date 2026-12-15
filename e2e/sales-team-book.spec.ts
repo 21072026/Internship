@@ -10,7 +10,8 @@ import { defaultTemplateForVertical, templateStagePayload } from '../src/lib/pro
 // src/lib/salesBookRule.ts): GET /api/sales/team-book lists every record of the
 // caller's org for a rep while `salesTeamBookForReps` is on (the default), for
 // an admin and the dispatcher always — and never another org's, never the
-// contact's e-mail/phone, the deal value or the follow-up. Off, a rep gets the
+// contact's e-mail/phone, the deal value or the follow-up (the lead PAGE reads
+// them only under `salesTeamContactsForReps`, #4095/#4105). Off, a rep gets the
 // same 404 as a route that does not exist; so does a lead.
 
 test.describe.configure({ mode: 'serial' });
@@ -167,7 +168,7 @@ test('the admin switches it from the settings API; it is written to their org on
   }
 });
 
-test('a colleague’s lead shows the contact’s e-mail and phone only when the org allows it (#4095)', async ({ playwright, baseURL }) => {
+test('a colleague’s lead is read whole — contact, follow-up — only when the org allows it, and stays read-only (#4095/#4105)', async ({ playwright, baseURL }) => {
   const ctx = await jar(playwright, baseURL, 'rep1');
   const email = `buyer-r2-${STAMP}@acme.example`;
   try {
@@ -176,6 +177,7 @@ test('a colleague’s lead shows the contact’s e-mail and phone only when the 
     expect(off).toContain(`TB lead-r2 ${STAMP}`);
     expect(off).not.toContain(email);
     expect(off).not.toContain('1234567');
+    expect(off).not.toContain('secret follow-up r2');
 
     // On: both show, still read-only — no editor, and the team book row stays without them.
     await writeSetting('salesTeamContactsForReps', 'true', ids.orgA);
@@ -183,6 +185,14 @@ test('a colleague’s lead shows the contact’s e-mail and phone only when the 
     expect(on).toContain(email);
     expect(on).toContain('1234567');
     expect(on).not.toContain('data-testid="sales-lead-contact-edit"');
+    // The whole record (#4105): the owner's follow-up reads too — with no editor,
+    // no hand-off, and the write route still refuses.
+    expect(on).toContain('secret follow-up r2');
+    expect(on).toContain('data-testid="follow-up-panel"');
+    expect(on).not.toContain('data-testid="follow-up-edit"');
+    expect(on).not.toContain('data-testid="sales-lead-handoff"');
+    const write = await ctx.put(`/api/mentorship/${ids['rel-r2']}`, { data: { nextActionNote: 'not mine' } });
+    expect(write.ok()).toBe(false);
     expect(await (await ctx.get('/api/sales/team-book')).text()).not.toContain(email);
   } finally {
     await writeSetting('salesTeamContactsForReps', 'false', ids.orgA);

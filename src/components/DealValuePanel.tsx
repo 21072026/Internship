@@ -41,10 +41,13 @@ export function DealValuePanel({
   relationId,
   initial,
   onSaved,
+  readOnly = false,
 }: {
   relationId: string;
   initial?: DealValueState;
   onSaved?: () => void | Promise<void>;
+  /** A colleague's record read whole (#4105): the figure, no edit, clear or form. */
+  readOnly?: boolean;
 }) {
   const t = useT();
   const d = t.dealValue;
@@ -126,7 +129,7 @@ export function DealValuePanel({
   };
 
   const hasValue = state.valueMinor != null && !!state.currency;
-  const formOpen = !hasValue || editing;
+  const formOpen = !readOnly && (!hasValue || editing);
   const cancel = () => {
     setAmount(dealValueInputText(state.valueMinor));
     setCurrency(state.currency ?? DEFAULT_DEAL_VALUE_CURRENCY);
@@ -144,7 +147,7 @@ export function DealValuePanel({
           {hasValue ? formatMinorAmount(state.valueMinor!, state.currency!, locale) : d.none}
         </span>
         {state.source === 'IMPORT' && <span className="text-xs text-gray-500 dark:text-gray-400">{d.fromImport}</span>}
-        {hasValue && !editing && (
+        {hasValue && !editing && !readOnly && (
           <span className="ml-auto flex items-center gap-1">
             <button
               ref={editRef}

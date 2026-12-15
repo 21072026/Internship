@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { CalendarClock, Pencil, Plus, Sparkles } from 'lucide-react';
+import { CalendarClock, Info, Pencil, Plus, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { FollowUpNotifyFields, useFollowUpNotify } from '@/components/FollowUpNotify';
 import { Badge } from '@/components/ui/Badge';
@@ -95,6 +95,7 @@ export function FollowUpPanel({
   nextActionType = null,
   images = false,
   notifyRecipients,
+  emphasis = false,
 }: {
   relationId: string;
   nextActionAt: string | null | undefined;
@@ -116,6 +117,12 @@ export function FollowUpPanel({
   onComplete?: (note: string | null, clear: () => Promise<boolean>) => void;
   /** Reading only (the sales team view, a colleague's record): no edit, add or complete control. */
   readOnly?: boolean;
+  /**
+   * The sales lead page (#4104): the follow-up is the record's next piece of
+   * work, so it wears its own colour and an (i) that says what it is for.
+   * Absent on the internship pages, which keep the plain panel.
+   */
+  emphasis?: boolean;
   /**
    * The sales follow-up (#3903): the same "what is next" picks as the hand-off
    * dialog (FollowUpFields), written as `nextActionType`. The caller passes the
@@ -336,10 +343,30 @@ export function FollowUpPanel({
   const showSuggestionRow = stageLines.length > 0 || aiOffered;
 
   return (
-    <div className="rounded-lg border border-gray-200 p-3 dark:border-gray-700" data-testid="follow-up-panel">
+    <div
+      className={
+        emphasis
+          ? 'rounded-lg border border-amber-300 border-l-4 border-l-amber-500 bg-amber-50 p-3 dark:border-amber-700 dark:border-l-amber-500'
+          : 'rounded-lg border border-gray-200 p-3 dark:border-gray-700'
+      }
+      data-emphasis={emphasis ? '' : undefined}
+      data-testid="follow-up-panel"
+    >
       <div className="mb-2 flex items-center gap-2">
-        <CalendarClock className="h-4 w-4 text-gray-500 dark:text-gray-400" />
+        <CalendarClock className={emphasis ? 'h-4 w-4 text-amber-600 dark:text-amber-400' : 'h-4 w-4 text-gray-500 dark:text-gray-400'} />
         <p className="text-sm font-semibold text-gray-700 dark:text-gray-200">{t.followUp.title}</p>
+        {emphasis && (
+          <span
+            tabIndex={0}
+            role="img"
+            aria-label={t.followUp.infoHint}
+            title={t.followUp.infoHint}
+            className="inline-flex rounded text-amber-600 hover:text-amber-800 dark:text-amber-400 dark:hover:text-amber-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+            data-testid="follow-up-info"
+          >
+            <Info className="h-4 w-4" aria-hidden="true" />
+          </span>
+        )}
         <FollowUpStatus at={shown.at} className="text-xs" />
         {!readOnly && !editing && hasFollowUp && (
           <button

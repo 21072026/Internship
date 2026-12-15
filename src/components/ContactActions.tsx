@@ -94,7 +94,9 @@ export function ContactActions({
   const startReached = (channel: Channel) => {
     setNote('');
     setComplete(!!followUp?.open && followUp.isCall);
-    setPlanNext(false);
+    // A call is where the next step gets agreed (#4103): planning it is the
+    // default, with the day left empty — the rep picks one or unticks it.
+    setPlanNext(!!followUp);
     setNext(EMPTY_NEXT);
     setError('');
     setStep({ channel, stage: 'reached' });
@@ -136,7 +138,8 @@ export function ContactActions({
     if (!step) return;
     // The next step is checked before anything is written, so a bad one costs no contact.
     if (planNext) {
-      if (!parseNextActionDate(next.date).ok || !next.date) return setError(t.followUp.invalidDate);
+      if (!next.date) return setError(c.nextDateNeeded);
+      if (!parseNextActionDate(next.date).ok) return setError(t.followUp.invalidDate);
       if (!parseNextActionTime(next.time).ok) return setError(t.followUp.invalidTime);
       if (followUpNoteMissing(next.action, next.note)) return setError(t.leadHandoff.errors.note_required);
     }

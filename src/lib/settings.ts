@@ -315,11 +315,13 @@ export const SETTING_DEFAULTS = {
   // never follows it (owner, dispatcher, admin). 'false' = a colleague's record
   // is a 404 again. The org's admins and the dispatcher read the book either way.
   salesTeamBookForReps: 'true',
-  // A colleague's lead with its contact's e-mail and phone (#4095, MARKETING
-  // only): 'false' (default) = a rep reading a colleague's record sees the
-  // contact's name only (#3784); 'true' = the e-mail and phone too, still
-  // read-only — never the follow-up, the notice period or the deal value. Read by
-  // salesTeamContactsAllowed() (src/lib/salesBook.ts) and nowhere else.
+  // A colleague's lead read whole (#4095, widened in #4105; MARKETING only; the
+  // key keeps its first name): 'false' (default) = a rep reading a colleague's
+  // record sees the contact's name only (#3784) and none of the owner's working
+  // data; 'true' = everything the owner reads — contact, follow-up and its
+  // history, notes, images, meeting titles, notice period, deal value — still
+  // read-only. Read by salesTeamDetailAllowed() (src/lib/salesBook.ts) and
+  // nowhere else.
   salesTeamContactsForReps: 'false',
   // Outbound approval (#2960, docs/outbound-approval.md): 'off' (default) =
   // automated mail leaves as it always has; 'lead_mail' = every automated mail
