@@ -44,14 +44,17 @@ export type HandoffNoteResult =
 
 /**
  * The follow-up note the new owner reads: the picked action's label, then the
- * sender's words if any — "Call: ask about the pricing tier". `other` IS the
- * words, so it needs some. Over the column width is refused, never cut: a
- * truncated instruction is a wrong one.
+ * sender's words — "Call: ask about the pricing tier". The words are required
+ * for every pick (#4102): the new owner must be able to read on the record why
+ * the lead came to them and what to do, without phoning the sender. `other` IS
+ * the words. Over the column width is refused, never cut: a truncated
+ * instruction is a wrong one. (Keeping the current follow-up writes no new step
+ * and so asks for no words; that branch never calls this.)
  */
 export function composeHandoffNote(action: HandoffAction, actionLabel: string, note: string | null | undefined): HandoffNoteResult {
   const text = (note ?? '').trim().replace(/\s+/g, ' ');
-  if (action === 'other' && !text) return { ok: false, error: 'note_required' };
-  const value = action === 'other' ? text : text ? `${actionLabel.trim()}: ${text}` : actionLabel.trim();
+  if (!text) return { ok: false, error: 'note_required' };
+  const value = action === 'other' ? text : `${actionLabel.trim()}: ${text}`;
   if (value.length > HANDOFF_NOTE_MAX) return { ok: false, error: 'too_long' };
   return { ok: true, value };
 }
@@ -158,6 +161,36 @@ export function handoffNoteText(
     if (text.startsWith(`${label}:`)) return text.slice(label.length + 1).trim();
   }
   return text;
+}
+
+/**
+ * What the hand-off notices (bell and mail) call the next step (#4101): the
+ * step's CURRENT kind in the recipient's words, then the follow-up's own words.
+ * The note keeps the label it was composed with, so once the kind is changed
+ * on the lead ("call" → "e-mail") the note's label is stale; the kind is the
+ * truth the lead page shows. `other` and an unknown kind are the words alone;
+ * with no words and no kind, the day.
+ */
+export function handoffStepText(
+  step: { type: HandoffAction | null; note: string | null; at: Date | null },
+  labels: Readonly<Record<HandoffAction, string>>,
+  labelsByLocale: readonly Readonly<Record<HandoffAction, string>>[],
+): string {
+  const words = handoffNoteText(step.note, labelsByLocale);
+  const label = step.type && step.type !== 'other' ? labels[step.type]?.trim() : '';
+  if (label) return words ? `${label}: ${words}` : label;
+  if (words) return words;
+  if (step.note?.trim()) return step.note.trim();
+  return step.at ? step.at.toISOString().slice(0, 10) : '';
+}
+
+/**
+ * The hand-off dialog's check for a NEW step (#4102): words are required for
+ * every pick — the same `note_required` `composeHandoffNote` answers on the
+ * server. Keeping the current follow-up asks for none.
+ */
+export function handoffNoteMissing(note: string | null | undefined): boolean {
+  return !(note ?? '').trim();
 }
 
 /**

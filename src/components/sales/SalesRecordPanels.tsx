@@ -71,7 +71,8 @@ export function SalesRecordPanels({
   canEditTrial: boolean;
   /** The current stage as the tenant labels it (the trial end's lock reason). */
   stageName: string;
-  dealValue: DealValueState;
+  /** Absent where the reader may not see the figure (#4105). */
+  dealValue?: DealValueState;
   /** The interactions card, beside the follow-up. */
   interactions: ReactNode;
   /** The note card (#4049), in the right column above the estimated value. */
@@ -82,9 +83,10 @@ export function SalesRecordPanels({
   followUpNotifyRecipients?: { id: string; fullName: string }[];
   /**
    * The team view's colleague record (decided on the server, salesBookWriteAllowed):
-   * the values it may see read, no editor or action renders, and the deal value is
-   * not shown (it is the owner's, like on GET /api/sales/team-book). The routes
-   * refuse every write anyway.
+   * the values it may see read and no editor or action renders. The deal value
+   * shows read-only only where the whole record is readable (`showFollowUp`,
+   * #4105); otherwise it is the owner's, like on GET /api/sales/team-book. The
+   * routes refuse every write anyway.
    */
   readOnly?: boolean;
   /** The follow-up and the notice period are the owner's (canSeeNextAction): hidden, not shown empty, for anyone else. */
@@ -116,6 +118,7 @@ export function SalesRecordPanels({
           actionPicks
           nextActionType={nextActionType}
           images
+          emphasis
           readOnly={readOnly}
           notifyRecipients={followUpNotifyRecipients}
           onComplete={
@@ -168,9 +171,10 @@ export function SalesRecordPanels({
         {note && <div className="empty:hidden">{note}</div>}
         {/* The estimated monthly value (#2422, PUT /api/mentorship/[id]/value —
             owner or ADMIN). */}
-        {!readOnly && (
+        {/* A reader shown the whole record (#4105) reads the figure, no editor. */}
+        {(!readOnly || (showFollowUp && dealValue)) && (
           <div>
-            <DealValuePanel relationId={relationId} initial={dealValue} onSaved={refresh} />
+            <DealValuePanel relationId={relationId} initial={dealValue} onSaved={refresh} readOnly={readOnly} />
           </div>
         )}
         {contact && <div className="empty:hidden">{contact}</div>}
