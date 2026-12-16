@@ -72,7 +72,12 @@ function expectBarsTrue(read: Awaited<ReturnType<typeof readBars>>, when: string
   // …and it fills the plot (176px box minus the label and value margins).
   expect(tallest, `${when}: no bar had any height — the chart is empty`).toBeGreaterThan(100);
   for (const bar of bars) {
-    expect(bar.width, `${when}: ${bar.id} has no width`).toBeGreaterThan(0);
+    // A zero-value bar is a zero-height <rect>; Chromium 160 (Playwright 1.66)
+    // reports such a degenerate box as 0x0, so its client width says nothing
+    // about the layout (#4111). Its height is still checked against the scale below.
+    if (bar.value > 0) {
+      expect(bar.width, `${when}: ${bar.id} has no width`).toBeGreaterThan(0);
+    }
     const expected = (bar.value / max) * tallest;
     expect(
       Math.abs(bar.px - expected),
