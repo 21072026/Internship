@@ -1593,7 +1593,7 @@ export function AccountSettings() {
               className="block max-lg:min-h-11 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
             >
               {locales.map((l) => (
-                <option key={l} value={l}>{(t.account.languages as Record<string, string>)[l] ?? l.toUpperCase()}</option>
+                <option key={l} value={l}>{(t.accountChrome.languages as Record<string, string>)[l] ?? l.toUpperCase()}</option>
               ))}
             </select>
           </div>

@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "Performance (#4116): `scripts/i18n-scopes.mjs` no longer counts a bare quoted `'ns'` as a use of a namespace — only `t.ns` and `'ns.key'` — because every bare one was a capability, e-mail group, route key, form field or app mode (~200 scope × namespace pairs). The eight strings the signed-in chrome rendered from `account` and `auth` (account menu, language names, unverified-e-mail banner) moved to a new `accountChrome` namespace, and `src/lib/appMode.ts` is marked `i18n-scopes: no-dictionary`. Dictionary JSON per page (TR): `/mentor` 119 → 47 KB, `/portal` 138 → 64 KB, `/messages` 94 → 56 KB, admin chrome 76 → 31 KB; 486 KB less across all scopes.",
+  "notes": {
+    "en": ["Signed-in pages are lighter again: the mentor, mentee and messages pages send about half as much text data as before."],
+    "tr": ["Oturum açılmış sayfalar yine hafifledi: mentor, mentee ve mesaj sayfaları öncekinin yaklaşık yarısı kadar metin verisi gönderiyor."],
+    "de": ["Angemeldete Seiten sind wieder leichter: Mentoren-, Mentee- und Nachrichtenseiten senden etwa halb so viele Textdaten wie zuvor."]
+  }
+}

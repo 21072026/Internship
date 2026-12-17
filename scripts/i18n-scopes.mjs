@@ -20,10 +20,10 @@
 // HOW THE SETS ARE COMPUTED
 //   Static and deliberately OVER-inclusive: from each scope's entry files, walk
 //   the import graph inside src/, and count a namespace as used when its name
-//   appears as a property access (`.ns`, `?.ns`) or as a string literal
-//   (`'ns'`, `'ns.key'`). A false positive ships a few KB too much; a false
-//   negative would render an empty string, so the scan errs one way only. The
-//   dictionary modules themselves are not scanned — they name every namespace.
+//   appears as a property access (`.ns`, `?.ns`) or as a key-path string
+//   (`'ns.key'`; a bare `'ns'` is not one, #4116). A false positive ships a
+//   few KB too much; a false negative would render an empty string, so the
+//   scan errs one way only. The dictionary modules themselves are not scanned — they name every namespace.
 //
 // USAGE
 //   node scripts/i18n-scopes.mjs           # write src/i18n/scopes.generated.ts
@@ -86,7 +86,15 @@ const IMPORT_RE = [
   /\bimport\(\s*['"]([^'"]+)['"]\s*\)/g,
   /\brequire\(\s*['"]([^'"]+)['"]\s*\)/g,
 ];
-const TOKEN_RE = [/(?:\?\.|\.)\s*([A-Za-z_$][\w$]*)/g, /['"`]([A-Za-z_$][\w$]*)(?=[.'"`])/g];
+// A quoted name counts only as a key PATH (`'ns.key'`, the form a key-string
+// lookup takes). A bare `'ns'` used to count too, and in this codebase every one
+// of them was something else — a capability (`'placements'`), an e-mail group
+// (`'announcements'`), a tab or route key (`'calendar'`, `'board'`), a form
+// field (`'consent'`), an app mode (`'sales'`): ~200 scope × namespace pairs,
+// the mentor chrome alone carrying `sales` and `projects` that way (#4116). A
+// namespace is read as `t.ns` (`.ns` above) or `'ns.key'`; one picked
+// dynamically was never visible to this scan (see CLAUDE.md).
+const TOKEN_RE = [/(?:\?\.|\.)\s*([A-Za-z_$][\w$]*)/g, /['"`]([A-Za-z_$][\w$]*)(?=\.)/g];
 
 // A file opts out of the token scan with this line in a comment; see scanFile.
 const NO_DICTIONARY = /^\s*\/\/\s*i18n-scopes: no-dictionary\b/m;
