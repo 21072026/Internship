@@ -73,7 +73,7 @@ export function AccountMenu({
             className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
           >
             <Settings className="h-4 w-4" />
-            {t.account.nav}
+            {t.accountChrome.nav}
           </Link>
           {/* The reports this person sent with the feedback button (#3877), one
               click from every role's shell (#3910) — it used to be findable only
@@ -97,7 +97,7 @@ export function AccountMenu({
               data-testid="account-menu-partner-portal"
             >
               <Handshake className="h-4 w-4" />
-              {t.account.partnerPortal}
+              {t.accountChrome.partnerPortal}
             </Link>
           )}
           {/* A button rather than a link to /api/auth/signout: signing out has
@@ -145,7 +145,7 @@ export function AccountMenu({
             visibly read the signed-in person's name and e-mail — WCAG 2.5.3
             Label in Name. As a child it prefixes the name instead, so the
             visible text stays part of it. */}
-        <span className="sr-only">{t.account.nav}</span>
+        <span className="sr-only">{t.accountChrome.nav}</span>
         <SidebarAvatar avatarUrl={avatarUrl} name={name} fallback={fallback} className={avatarClassName} />
         {/* The signed-in person's name and e-mail: not in a feedback screenshot (#3938). */}
         <div className="min-w-0 flex-1" data-private>

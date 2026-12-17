@@ -333,7 +333,7 @@ export default function InvitePage() {
               label={t.invite.languageField}
               hint={t.invite.languageHint}
               data-testid="invite-locale"
-              options={locales.map((l) => ({ value: l, label: t.account.languages[l] }))}
+              options={locales.map((l) => ({ value: l, label: t.accountChrome.languages[l] }))}
               {...register('locale')}
               error={errors.locale?.message}
             />

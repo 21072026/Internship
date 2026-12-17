@@ -194,7 +194,7 @@ export default function BulkInvitePage() {
               label={t.invite.languageField}
               hint={t.invite.languageHint}
               data-testid="bulk-invite-locale"
-              options={locales.map((l) => ({ value: l, label: t.account.languages[l] }))}
+              options={locales.map((l) => ({ value: l, label: t.accountChrome.languages[l] }))}
               value={inviteLocale}
               onChange={(e) => setInviteLocale(e.target.value)}
             />

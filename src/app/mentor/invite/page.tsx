@@ -174,7 +174,7 @@ export default function MentorInvitePage() {
               label={t.invite.languageField}
               hint={t.invite.languageHint}
               data-testid="mentor-invite-locale"
-              options={locales.map((l) => ({ value: l, label: t.account.languages[l] }))}
+              options={locales.map((l) => ({ value: l, label: t.accountChrome.languages[l] }))}
               {...register('locale')}
               error={errors.locale?.message}
             />

@@ -36,3 +36,18 @@ test('the mentor and mentee dashboards do not carry their sections’ namespaces
     assert.ok(scope(generated, `${area}/profile`).length > 0, `${area}/profile scope is empty`);
   }
 });
+
+test('the signed-in chrome carries neither whole-page namespaces nor bare-literal ones', () => {
+  execFileSync(process.execPath, ['scripts/i18n-scopes.mjs'], { stdio: 'pipe' });
+  const generated = readFileSync('src/i18n/scopes.generated.ts', 'utf8');
+  // `account` / `auth` came from eight strings the account menu, language badge
+  // and e-mail banner render (now `accountChrome`); `sales` / `projects` from a
+  // mode key and a comment sentence in appMode.ts; `notifications` from the bell
+  // (#4116). Each was 5–31 KB on every signed-in page.
+  for (const chrome of ['mentor', 'portal', 'admin', 'messages']) {
+    const ns = scope(generated, chrome);
+    for (const heavy of ['account', 'auth', 'sales', 'notifications']) {
+      assert.ok(!ns.includes(heavy), `the ${chrome} chrome ships \`${heavy}\` again — run \`node scripts/i18n-scopes.mjs --why=${heavy} --scope=${chrome}\``);
+    }
+  }
+});

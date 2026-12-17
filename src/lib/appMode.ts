@@ -1,3 +1,6 @@
+// i18n-scopes: no-dictionary — mode and route keys (`sales`, `mentor`, …), never the
+// dictionary; comment sentences ending before a key read as `.sales` to the scan (#4116).
+
 // "View mode": the shells one account can move between — admin, mentor, and
 // (#1141) the mentee portal, for someone who mentors and is mentored in turn.
 //
