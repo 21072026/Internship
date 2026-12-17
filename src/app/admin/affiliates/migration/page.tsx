@@ -10,7 +10,7 @@ import { SkeletonRows } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
 import { useLocale, useT } from '@/i18n/client';
 import { formatMinorAmount } from '@/lib/money';
-import { interpolate } from '@/lib/notificationText';
+import { interpolate } from '@/lib/interpolate';
 import { MIGRATION_COLUMNS, type MigrationFile, type MigrationIssue, type ReconciliationRow } from '@/lib/affiliateMigrationRule';
 import { AffiliateTabs } from '../AffiliateTabs';
 

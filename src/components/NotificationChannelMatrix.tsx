@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useT } from '@/i18n/client';
 import { Button } from '@/components/ui/Button';
-import { interpolate } from '@/lib/notificationText';
+import { interpolate } from '@/lib/interpolate';
 
 // The category × channel grid and the quiet-hours row (#1714,
 // docs/notification-channels.md). Reads and writes only

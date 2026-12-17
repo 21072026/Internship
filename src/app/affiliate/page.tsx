@@ -5,7 +5,7 @@ import { CONTRACT_PATH, requirePortalPartner } from '@/lib/affiliatePortal';
 import { partnerFunnel, partnerPlanTerms, partnerSummary, partnerWindowsEndingSoon } from '@/lib/affiliatePartnerView';
 import { AFFILIATE_CURRENCIES } from '@/lib/affiliateProgramSettings';
 import { formatMinorAmount } from '@/lib/money';
-import { interpolate } from '@/lib/notificationText';
+import { interpolate } from '@/lib/interpolate';
 import { formatDate } from '@/lib/relativeTime';
 import { CommissionTerms } from './CommissionTerms';
 import { CopyLink } from './CopyLink';

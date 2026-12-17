@@ -41,6 +41,11 @@ test('view=bell answers the caller\'s rows and unread count only', { tag: '@smok
     expect(body.unread).toBe(1);
     expect(body.items).toHaveLength(2);
     expect(JSON.stringify(body)).not.toContain("Someone else's");
+    // `display=1` (#4116): the same rows with their server-rendered sentence —
+    // the shell no longer carries the event templates to render them itself.
+    const shown = await (await api.get('/api/notifications?view=bell&display=1')).json();
+    expect(Object.keys(shown).sort()).toEqual(['items', 'unread']);
+    expect(shown.items.map((n: { display: string }) => n.display).sort()).toEqual([`Read for the bell ${stamp}`, `Unread for the bell ${stamp}`]);
     // The default shape is unchanged for the native app and /notifications.
     const full = await (await api.get('/api/notifications')).json();
     expect(full).toHaveProperty('total', 2);
@@ -71,6 +76,28 @@ test('one page load asks for the bell once, and both bells show the same count',
     await expect(badges).toHaveCount(2);
     await expect(badges.first()).toHaveText('1');
     await expect(badges.last()).toHaveText('1');
+  } finally {
+    await dropOrg(org.id);
+  }
+});
+
+test('an opened bell shows a templated row in words rendered by the server', async ({ page }) => {
+  const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+  const { org, email, pw, admin } = await seedOrg(stamp);
+  try {
+    // No `text`: the sentence exists only as an event template, which the
+    // shell no longer ships (#4116) — the bell asks for `display=1` on open.
+    await prisma.notification.create({
+      data: { userId: admin.id, type: 'deadline.nextActionDue', params: { name: `Bell Lead ${stamp}` }, read: true },
+    });
+    await signInAndSettle(page, email, pw, '/admin');
+    // The page's own bell load (and, under `next dev`, its compiles) first.
+    await page.waitForLoadState('networkidle');
+    const asked = page.waitForRequest((r) => r.url().includes('/api/notifications?view=bell&display=1'));
+    await page.getByRole('button', { name: /^(Notifications|Bildirimler|Benachrichtigungen)\b/ }).filter({ visible: true }).first().click();
+    await asked;
+    await expect(page.getByText(`Bell Lead ${stamp}`)).toBeVisible();
+    await expect(page.getByTestId('notification-text-loading')).toHaveCount(0);
   } finally {
     await dropOrg(org.id);
   }

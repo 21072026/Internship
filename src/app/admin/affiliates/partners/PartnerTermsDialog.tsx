@@ -8,7 +8,7 @@ import { useModalFocus } from '@/components/ui/useModalFocus';
 import { useToast } from '@/components/ui/Toast';
 import { useLocale, useT } from '@/i18n/client';
 import { formatDate } from '@/lib/relativeTime';
-import { interpolate } from '@/lib/notificationText';
+import { interpolate } from '@/lib/interpolate';
 
 // A partner's dated commission terms (#4075): the list, and adding / removing a
 // period. The rules (who may start when, what a period changes) are the server's

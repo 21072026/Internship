@@ -7,7 +7,7 @@ import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { useLocale, useT } from '@/i18n/client';
-import { interpolate } from '@/lib/notificationText';
+import { interpolate } from '@/lib/interpolate';
 import { formatMinorAmount } from '@/lib/money';
 import { FUNNEL_PERIODS, type Funnel } from '@/lib/affiliateFunnelRule';
 import { parseFunnelBoardQuery, type FunnelBadge, type FunnelBoardQuery, type FunnelSort } from '@/lib/affiliateFunnelBoardRule';

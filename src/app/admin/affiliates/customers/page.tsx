@@ -13,7 +13,7 @@ import { CustomerName } from '@/components/affiliate/CustomerName';
 import { useLocale, useT } from '@/i18n/client';
 import { formatMinorAmount } from '@/lib/money';
 import { formatDate } from '@/lib/relativeTime';
-import { interpolate } from '@/lib/notificationText';
+import { interpolate } from '@/lib/interpolate';
 import { AffiliateTabs } from '../AffiliateTabs';
 
 // The programme's referred customers, one row each (docs/affiliate-module.md

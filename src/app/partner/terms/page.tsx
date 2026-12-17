@@ -8,7 +8,7 @@ import { requestHostHeader } from '@/lib/publicHostOrg';
 import { affiliateProgrammeForHost } from '@/lib/affiliatePublicPage';
 import { readStoredLanding } from '@/lib/affiliateLandingRule';
 import { contractTextFor } from '@/lib/affiliateContractRule';
-import { interpolate } from '@/lib/notificationText';
+import { interpolate } from '@/lib/interpolate';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { PartnerFooter } from '../PartnerFooter';
 

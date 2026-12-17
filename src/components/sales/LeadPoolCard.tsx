@@ -7,7 +7,7 @@ import { useT } from '@/i18n/client';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { RelativeTime } from '@/components/ui/RelativeTime';
-import { interpolate } from '@/lib/notificationText';
+import { interpolate } from '@/lib/interpolate';
 
 // The unassigned lead pool on /sales (src/lib/leadClaim.ts): leads the Klaviyo
 // connector brought in that nobody has taken yet. "Take it" puts one on the

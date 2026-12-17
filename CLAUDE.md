@@ -361,7 +361,9 @@ marketing names redirect there, and their apex now serves **mail only**.
   `npm run check:i18n-scopes` (CI) fails on an unmounted scope. A new
   top-level directory therefore needs a layout with its `<I18nScope>`. `admin` is split one level deeper (#3599, `NESTED` in the script): `scope="admin"` is only its chrome (layout/error/loading), every `src/app/admin/<section>/layout.tsx` mounts `scope="admin/<section>"` and the dashboard page mounts `admin/index` — so a new admin section needs that layout too (the check names it). `auth` is split the same way (#4069): every `src/app/auth/<page>/layout.tsx` mounts `scope="auth/<page>"` — the shared scope had put `notifications` (32 KB) on /auth/signin, and on a production build the dictionary JSON was ~35 % of that page's server time. A file whose namespace-looking strings are something else (nav keys, permission names) may say `// i18n-scopes: no-dictionary`; the scan refuses that line on a file that reads the dictionary. Never trim by path in the
   root layout — it survives client navigations, so a trimmed root dict outlives its page. Server
-  components are unaffected (`getServerDictionary()` is still the whole dictionary). A namespace
+  components are unaffected (`getServerDictionary()` is still the whole dictionary). The bell's sentences come from the server (`/api/notifications?view=bell&display=1`, #4116) so the
+  shell does not carry `notifications`; `{placeholder}` substitution is `src/lib/interpolate.ts`, not
+  `notificationText.ts`, whose import pulls the event templates in. A namespace
   picked dynamically (`t[name]`) is invisible to the scan: write `t.ns` or `'ns.key'`.
 - **Dark mode** is class-based (`html.dark`) with flat utility overrides in
   `src/app/globals.css`: `bg-*-50` boxes are retinted dark while `bg-*-100` chips stay

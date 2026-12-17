@@ -8,7 +8,7 @@ import { requirePortalPartner } from '@/lib/affiliatePortal';
 import { partnerCommissions } from '@/lib/affiliatePartnerView';
 import { COMMISSION_STATUSES, type CommissionStatus } from '@/lib/affiliateCommissions';
 import { formatMinorAmount } from '@/lib/money';
-import { interpolate } from '@/lib/notificationText';
+import { interpolate } from '@/lib/interpolate';
 import { formatDate } from '@/lib/relativeTime';
 import { PortalPager } from '../PortalPager';
 import { recordRef } from '@/lib/affiliateRecordRefRule';

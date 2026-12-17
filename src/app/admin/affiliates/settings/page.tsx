@@ -10,7 +10,7 @@ import { SkeletonRows } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
 import { useLocale, useT } from '@/i18n/client';
 import { formatMinorAmount, parseMinorUnits } from '@/lib/money';
-import { interpolate } from '@/lib/notificationText';
+import { interpolate } from '@/lib/interpolate';
 import { parseReferralUrl, referralLink, type ReferralUrlIssue } from '@/lib/affiliateReferralRule';
 import { parseWindowNoticeDays, WINDOW_NOTICE_DAYS_MAX } from '@/lib/affiliateWindowNoticeRule';
 import { resyncInFlight, type PlanResyncState } from '@/lib/affiliatePlanResyncRule';

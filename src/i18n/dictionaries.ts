@@ -5626,6 +5626,15 @@ const en = {
       generic: "Something went wrong. Please try again.",
     },
   },
+  // The bell in every signed-in shell (#4116): only its own few strings, so the
+  // shell does not carry the whole `notifications` namespace (event templates are
+  // rendered on the server, `?view=bell&display=1`).
+  notificationBell: {
+    title: 'Notifications',
+    none: 'No notifications',
+    viewAll: 'View all',
+    loading: 'Loading…',
+  },
   notifications: {
     title: 'Notifications',
     none: 'No notifications',
@@ -18867,6 +18876,12 @@ const tr: Dict = {
       generic: "Bir şeyler ters gitti. Lütfen tekrar dene.",
     },
   },
+  notificationBell: {
+    title: 'Bildirimler',
+    none: 'Bildirim yok',
+    viewAll: 'Tümünü gör',
+    loading: 'Yükleniyor…',
+  },
   notifications: {
     title: 'Bildirimler',
     none: 'Bildirim yok',
@@ -31965,6 +31980,12 @@ const de: Dict = {
       rule_limit: "Die Höchstzahl an Regeln ist erreicht.",
       generic: "Etwas ist schiefgelaufen. Bitte erneut versuchen.",
     },
+  },
+  notificationBell: {
+    title: 'Benachrichtigungen',
+    none: 'Keine Benachrichtigungen',
+    viewAll: 'Alle anzeigen',
+    loading: 'Wird geladen…',
   },
   notifications: {
     title: 'Benachrichtigungen',

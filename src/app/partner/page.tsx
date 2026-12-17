@@ -10,7 +10,7 @@ import { PartnerFooter } from './PartnerFooter';
 import { hostBrand } from '@/lib/hostBrand';
 import { brandAssetPath } from '@/lib/brandRule';
 import { formatMinorPrice } from '@/lib/money';
-import { interpolate } from '@/lib/notificationText';
+import { interpolate } from '@/lib/interpolate';
 import { affiliateProgrammeForHost, publicProgrammeForRequest } from '@/lib/affiliatePublicPage';
 import { requestHostHeader } from '@/lib/publicHostOrg';
 import { commissionTableRows, customerSignupRedirect, landingCopyFor, maxOneOffCommission, needsLiveStats, readStoredLanding, statCards, telHref } from '@/lib/affiliateLandingRule';
