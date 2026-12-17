@@ -41,8 +41,12 @@ test('the Teams tab may fetch teams-js\'s host-origin list, and nothing else gai
   for (const policy of [buildCsp({}, { connect: TEAMS_CONNECT }), buildCsp({}, { nonce: 'n', connect: TEAMS_CONNECT })]) {
     assert.ok(connect(policy).endsWith(` ${TEAMS_CONNECT[0]}`), connect(policy));
   }
-  assert.doesNotMatch(buildCsp({}), /res\.cdn\.office\.net/);
-  assert.doesNotMatch(buildCsp({}, { nonce: 'n' }), /res\.cdn\.office\.net/);
+  // Compare parsed hostnames, not substrings: a source's host is exactly
+  // equal or it is not there at all.
+  const hosts = (p) => p.split(/[\s;]+/).filter((t) => t.startsWith('https://')).map((t) => new URL(t).hostname);
+  assert.ok(!hosts(buildCsp({})).includes(new URL(TEAMS_CONNECT[0]).hostname));
+  assert.ok(!hosts(buildCsp({}, { nonce: 'n' })).includes(new URL(TEAMS_CONNECT[0]).hostname));
+  assert.ok(hosts(buildCsp({}, { connect: TEAMS_CONNECT })).includes(new URL(TEAMS_CONNECT[0]).hostname));
 });
 
 test('analytics hosts reach both policies', () => {
