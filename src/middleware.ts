@@ -9,7 +9,7 @@ import { writeOriginVerdict } from '@/lib/writeOrigin';
 import { bodyLimitVerdict } from '@/lib/bodyLimitRule';
 import { LOCALE_HEADER, LOCALE_PATH_HEADER, isPrefixablePath, splitLocalePrefix } from '@/lib/localePath';
 import type { Locale } from '@/i18n/config';
-import { buildCsp, TEAMS_FRAME_ANCESTORS } from '@/lib/cspPolicy.cjs';
+import { buildCsp, TEAMS_CONNECT, TEAMS_FRAME_ANCESTORS } from '@/lib/cspPolicy.cjs';
 import { EMBED_MARKER, embedCookieName, injectedCookieHeader, isEmbedSessionEnabled, secureCookies } from '@/lib/embedSession';
 import { readOnlyImpersonationBlocks } from '@/lib/impersonationPolicyRule';
 
@@ -174,11 +174,12 @@ function strictCsp(): StrictCsp | null {
   return { nonce: btoa(crypto.randomUUID()), header: enforce ? ENFORCED_HEADER : REPORT_ONLY_HEADER };
 }
 
-function strictPolicy(csp: StrictCsp, frameAncestors?: readonly string[]): string {
+function strictPolicy(csp: StrictCsp, frameAncestors?: readonly string[], connect?: readonly string[]): string {
   return buildCsp(analyticsEnv(), {
     nonce: csp.nonce,
     dev: process.env.NODE_ENV !== 'production',
     ...(frameAncestors ? { frameAncestors: [...frameAncestors] } : {}),
+    ...(connect ? { connect: [...connect] } : {}),
   });
 }
 
@@ -211,14 +212,16 @@ function isEmbedPath(pathname: string): boolean {
 function applyEmbedFraming(res: NextResponse, csp: StrictCsp | null): void {
   const on = isEmbedSessionEnabled();
   const frameAncestors = on ? TEAMS_FRAME_ANCESTORS : undefined;
+  // teams-js fetches its host-origin list (#3686); only where it is framed.
+  const connect = on ? TEAMS_CONNECT : undefined;
   // Enforcing: the strict policy (set by the caller) is the one that frames, with
   // the Teams hosts when they apply. Otherwise the permissive policy is enforced
   // here as before, and the report-only one only gains the frame-ancestors.
   if (csp?.header === ENFORCED_HEADER) {
-    res.headers.set(ENFORCED_HEADER, strictPolicy(csp, frameAncestors ?? ["'none'"]));
+    res.headers.set(ENFORCED_HEADER, strictPolicy(csp, frameAncestors ?? ["'none'"], connect));
   } else {
-    res.headers.set(ENFORCED_HEADER, buildCsp(analyticsEnv(), frameAncestors ? { frameAncestors: [...frameAncestors] } : {}));
-    if (csp && frameAncestors) res.headers.set(REPORT_ONLY_HEADER, strictPolicy(csp, frameAncestors));
+    res.headers.set(ENFORCED_HEADER, buildCsp(analyticsEnv(), frameAncestors ? { frameAncestors: [...frameAncestors], connect: [...(connect ?? [])] } : {}));
+    if (csp && frameAncestors) res.headers.set(REPORT_ONLY_HEADER, strictPolicy(csp, frameAncestors, connect));
   }
   if (on) res.headers.delete('x-frame-options');
   else res.headers.set('x-frame-options', 'DENY');
