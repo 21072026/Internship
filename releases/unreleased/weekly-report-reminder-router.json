@@ -1,0 +1,4 @@
+{
+  "bump": "patch",
+  "changelog": "The weekly-report reminder now goes through the notification router (`notifyEvent`) as one event for the bell and the mail: the category switch, the e-mail group, the per-category channel matrix and quiet hours are judged once by the router instead of two hand-written conjuncts, the mail is sent byte-for-byte as before by the router's e-mail job, and `scripts/notify-baseline.json` shrinks by one (#1711)."
+}
