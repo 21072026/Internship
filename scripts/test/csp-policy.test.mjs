@@ -41,8 +41,9 @@ test('the Teams tab may fetch teams-js\'s host-origin list, and nothing else gai
   for (const policy of [buildCsp({}, { connect: TEAMS_CONNECT }), buildCsp({}, { nonce: 'n', connect: TEAMS_CONNECT })]) {
     assert.ok(connect(policy).endsWith(` ${TEAMS_CONNECT[0]}`), connect(policy));
   }
-  assert.doesNotMatch(buildCsp({}), /res\.cdn\.office\.net/);
-  assert.doesNotMatch(buildCsp({}, { nonce: 'n' }), /res\.cdn\.office\.net/);
+  // A substring check, not a regex: the policy is a header string, not a URL.
+  assert.ok(!buildCsp({}).includes('res.cdn.office.net'));
+  assert.ok(!buildCsp({}, { nonce: 'n' }).includes('res.cdn.office.net'));
 });
 
 test('analytics hosts reach both policies', () => {
