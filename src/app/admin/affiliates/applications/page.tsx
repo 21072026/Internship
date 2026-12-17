@@ -11,7 +11,7 @@ import { SkeletonRows } from '@/components/ui/Skeleton';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useToast } from '@/components/ui/Toast';
 import { useT } from '@/i18n/client';
-import { interpolate } from '@/lib/notificationText';
+import { interpolate } from '@/lib/interpolate';
 import { APPLICATION_REJECTION_CODES, type ApplicationRejectionCode, type AffiliateHeardFrom } from '@/lib/affiliateApplicationRule';
 import { AffiliateTabs, APPLICATIONS_CHANGED } from '../AffiliateTabs';
 

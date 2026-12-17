@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "Performance (#4116): the notification bell's sentences are rendered on the server (`GET /api/notifications?view=bell&display=1`, asked for only when a bell opens or is hovered, or a new row raises a browser notification — the 60 s poll stays the cheap read), and the bell reads a small `notificationBell` namespace. `interpolate()` moved to `src/lib/interpolate.ts` (39 importers), and `realtimeClient.ts` is marked `i18n-scopes: no-dictionary`, so the `notifications` namespace (~31 KB) left 16 dictionary scopes — /messages, /sales, /company, the admin, mentor and portal chrome among them.",
+  "notes": {
+    "en": ["Signed-in pages load a little faster: notification texts are now prepared on the server when you open the bell."],
+    "tr": ["Oturum açılmış sayfalar biraz daha hızlı açılıyor: bildirim metinleri artık zili açtığınızda sunucuda hazırlanıyor."],
+    "de": ["Angemeldete Seiten laden etwas schneller: Benachrichtigungstexte werden jetzt beim Öffnen der Glocke auf dem Server erstellt."]
+  }
+}

@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/Input';
 import { useToast } from '@/components/ui/Toast';
 import { useLocale, useT } from '@/i18n/client';
 import { formatMinorAmount } from '@/lib/money';
-import { interpolate } from '@/lib/notificationText';
+import { interpolate } from '@/lib/interpolate';
 import { listPriceMinor, MAX_PRICE_STEPS, parsePriceList, type PriceList } from '@/lib/affiliatePriceListRule';
 
 // The transaction price list (#3843, src/lib/affiliatePriceListRule.ts): what a

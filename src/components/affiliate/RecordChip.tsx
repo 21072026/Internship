@@ -3,7 +3,7 @@
 import { Link2 } from 'lucide-react';
 import { useLocale, useT } from '@/i18n/client';
 import { formatMinorAmount } from '@/lib/money';
-import { interpolate } from '@/lib/notificationText';
+import { interpolate } from '@/lib/interpolate';
 import type { RecordSummary } from '@/lib/affiliateRecordRefRule';
 
 // The affiliate row a support message asks about (#3353), as one short line:

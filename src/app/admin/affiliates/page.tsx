@@ -8,7 +8,7 @@ import { SkeletonRows } from '@/components/ui/Skeleton';
 import { useLocale, useT } from '@/i18n/client';
 import { formatMinorAmount } from '@/lib/money';
 import { formatDate } from '@/lib/relativeTime';
-import { interpolate } from '@/lib/notificationText';
+import { interpolate } from '@/lib/interpolate';
 import type { AffiliateOverview } from '@/lib/affiliateOverview';
 import type { Funnel } from '@/lib/affiliateFunnelRule';
 import { AffiliateTabs } from './AffiliateTabs';

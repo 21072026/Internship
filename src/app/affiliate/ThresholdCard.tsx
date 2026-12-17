@@ -2,7 +2,7 @@ import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import type { Locale } from '@/i18n/config';
 import type { Dictionary } from '@/i18n/dictionaries';
 import { bpsToPercentText } from '@/lib/affiliatePlanTerms';
-import { interpolate } from '@/lib/notificationText';
+import { interpolate } from '@/lib/interpolate';
 import { formatDate } from '@/lib/relativeTime';
 
 // "7 / 10 paying customers" (#3543): the partner's progress towards the plan's

@@ -21,6 +21,8 @@ export interface FeedNote {
   link?: string | null;
   read: boolean;
   createdAt: string;
+  /** The sentence, rendered on the server (#4116) — present once a sentence was asked for. */
+  display?: string;
 }
 
 export interface FeedSnapshot {
@@ -55,19 +57,43 @@ function publish(next: FeedSnapshot) {
   for (const l of listeners) l();
 }
 
+// Bells that are open (#4116): while one is, every load asks for the sentences.
+let openBells = 0;
+
+const needsDisplay = (n: FeedNote) => n.display === undefined && !n.text;
+
+async function fetchFeed(display: boolean): Promise<{ items: FeedNote[]; unread: number } | null> {
+  // `view=bell`: the rows and the unread count only, no total, no type list
+  // (the native app and /notifications keep the default shape). `display=1`
+  // adds the server-rendered sentence — the web dictionary no longer carries
+  // the event templates into every page (#4116), so it is asked for only when
+  // someone is about to read it.
+  const res = await fetch(display ? '/api/notifications?view=bell&display=1' : '/api/notifications?view=bell');
+  if (!res.ok) return null;
+  const d = await res.json();
+  return { items: d.items ?? [], unread: d.unread ?? 0 };
+}
+
 /** Load the bell's rows once, however many callers ask at the same time. */
-export function loadFeed(): Promise<void> {
-  if (inflight) return inflight;
+export function loadFeed(opts: { display?: boolean } = {}): Promise<void> {
+  if (inflight) {
+    // A sentence was asked for while a plain load runs: chain one more load
+    // after it rather than lose the request.
+    if (!opts.display) return inflight;
+    return inflight.then(() => (snapshot.items.some(needsDisplay) ? loadFeed(opts) : undefined));
+  }
   lastLoadAt = Date.now();
   inflight = (async () => {
     try {
-      // `view=bell`: the rows and the unread count only, no server-rendered
-      // `display`, no total, no type list (the native app and /notifications
-      // keep the default shape).
-      const res = await fetch('/api/notifications?view=bell');
-      if (!res.ok) return;
-      const d = await res.json();
-      const items: FeedNote[] = d.items ?? [];
+      const display = !!opts.display || openBells > 0;
+      let got = await fetchFeed(display);
+      if (!got) return;
+      // Sentences already fetched stay with their rows across the cheap polls.
+      const known = new Map(snapshot.items.filter((n) => n.display !== undefined).map((n) => [n.id, n.display]));
+      const fresh = seenIds === null ? [] : got.items.filter((n) => !seenIds!.has(n.id) && !n.read);
+      // A new unread row raises a browser notification, which needs its sentence.
+      if (!display && fresh.some(needsDisplay)) got = (await fetchFeed(true)) ?? got;
+      const items = got.items.map((n) => (n.display === undefined && known.has(n.id) ? { ...n, display: known.get(n.id) } : n));
       if (seenIds === null) {
         seenIds = new Set(items.map((n) => n.id));
       } else {
@@ -77,7 +103,7 @@ export function loadFeed(): Promise<void> {
           if (!n.read) onNewNote?.(n);
         }
       }
-      publish({ items, unread: d.unread ?? 0 });
+      publish({ items, unread: got.unread });
     } catch {
       /* a failed poll keeps the last snapshot; the next one retries */
     } finally {
@@ -85,6 +111,24 @@ export function loadFeed(): Promise<void> {
     }
   })();
   return inflight;
+}
+
+/**
+ * A bell is about to show its rows (opened, hovered or focused): make sure
+ * every row has its sentence, and keep asking for them while it stays open.
+ * Returns the close function for an open bell; a hover passes `hold: false`.
+ */
+export function wantDisplay(hold = true): () => void {
+  if (hold) openBells += 1;
+  // An empty snapshot is asked too: a bell can open before the first load
+  // lands (and `next dev` can re-evaluate this module under a mounted bell).
+  if (snapshot.items.length === 0 || snapshot.items.some(needsDisplay)) void loadFeed({ display: true });
+  let released = !hold;
+  return () => {
+    if (released) return;
+    released = true;
+    openBells = Math.max(0, openBells - 1);
+  };
 }
 
 /** The bell marked everything read: reflect it locally until the next load. */
@@ -155,4 +199,5 @@ export function resetFeedForTests() {
   seenIds = null;
   inflight = null;
   lastLoadAt = 0;
+  openBells = 0;
 }

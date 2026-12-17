@@ -5,7 +5,7 @@ import { getServerDictionary } from '@/i18n/server';
 import { requirePortalPartner } from '@/lib/affiliatePortal';
 import { partnerPayout } from '@/lib/affiliatePartnerView';
 import { formatMinorAmount } from '@/lib/money';
-import { interpolate } from '@/lib/notificationText';
+import { interpolate } from '@/lib/interpolate';
 import { formatDate } from '@/lib/relativeTime';
 import { CustomerName } from '@/components/affiliate/CustomerName';
 

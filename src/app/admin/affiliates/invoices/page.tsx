@@ -11,7 +11,7 @@ import { useToast } from '@/components/ui/Toast';
 import { useLocale, useT } from '@/i18n/client';
 import { formatMinorAmount } from '@/lib/money';
 import { formatDate } from '@/lib/relativeTime';
-import { interpolate } from '@/lib/notificationText';
+import { interpolate } from '@/lib/interpolate';
 import { distinctColumnValues, importBlockedReason, transactionsLookLikeAmounts, type InvoiceColumns } from '@/lib/affiliateInvoiceImportRule';
 import { parseDelimited, type ParsedTable } from '@/lib/importPreview';
 import { AffiliateTabs } from '../AffiliateTabs';

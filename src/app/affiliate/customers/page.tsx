@@ -12,7 +12,7 @@ import { formatMinorAmount } from '@/lib/money';
 import { formatDate } from '@/lib/relativeTime';
 import { PortalPager } from '../PortalPager';
 import { recordRef } from '@/lib/affiliateRecordRefRule';
-import { interpolate } from '@/lib/notificationText';
+import { interpolate } from '@/lib/interpolate';
 import { CustomerName } from '@/components/affiliate/CustomerName';
 
 const STATUS_VARIANT: Record<CustomerStatus, 'default' | 'success' | 'warning' | 'info'> = {

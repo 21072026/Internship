@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
 import { useLocale, useT } from '@/i18n/client';
 import { formatDateTime } from '@/lib/relativeTime';
-import { interpolate } from '@/lib/notificationText';
+import { interpolate } from '@/lib/interpolate';
 import { SETTINGS_TRANSFER_MAX_BYTES, type TransferSection } from '@/lib/affiliateSettingsTransferRule';
 
 // Moving the programme's settings between environments (#3622, docs/affiliate-module.md

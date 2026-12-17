@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { interpolate } from '@/lib/notificationText';
+import { interpolate } from '@/lib/interpolate';
 
 // Previous / next links for a paged portal list. Plain links: the pages are
 // server-rendered, so a page is a URL (?page=N) the partner can reload or share.

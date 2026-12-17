@@ -6,7 +6,7 @@ import { getServerDictionary } from '@/i18n/server';
 import { prisma } from '@/lib/prisma';
 import { portalPartner } from '@/lib/affiliatePortal';
 import { contractTextFor, readStoredContract } from '@/lib/affiliateContractRule';
-import { interpolate } from '@/lib/notificationText';
+import { interpolate } from '@/lib/interpolate';
 import { formatDate } from '@/lib/relativeTime';
 import { AcceptContract } from './AcceptContract';
 

@@ -8,7 +8,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { fillTemplate } from '@/components/ui/fillTemplate';
 import { useT } from '@/i18n/client';
-import { interpolate } from '@/lib/notificationText';
+import { interpolate } from '@/lib/interpolate';
 import type { ChatDeliveryView, ChatStatusView, ChatWorkspaceView } from '@/lib/chat/workspaces';
 
 // The chat apps' install console on /admin/integrations (#1958): what is

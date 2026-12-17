@@ -3,7 +3,7 @@ import type { Locale } from '@/i18n/config';
 import type { Dictionary } from '@/i18n/dictionaries';
 import { bpsToPercentText, type PlanTermsView } from '@/lib/affiliatePlanTerms';
 import { formatMinorAmount } from '@/lib/money';
-import { interpolate } from '@/lib/notificationText';
+import { interpolate } from '@/lib/interpolate';
 import { formatDate } from '@/lib/relativeTime';
 
 // The partner's read-only "Your commission terms" box (#3349): the organisation's

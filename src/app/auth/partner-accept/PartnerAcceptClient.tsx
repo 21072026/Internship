@@ -7,7 +7,7 @@ import { BrandTile } from '@/components/BrandMark';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { Button } from '@/components/ui/Button';
 import { useT, useLocale } from '@/i18n/client';
-import { interpolate } from '@/lib/notificationText';
+import { interpolate } from '@/lib/interpolate';
 
 type ErrorCode = 'invalid_invitation' | 'wrong_account' | 'account_has_partner' | 'already_linked';
 
