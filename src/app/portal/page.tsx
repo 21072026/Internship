@@ -11,6 +11,7 @@ import { JourneyTracker } from '@/components/JourneyTracker';
 import { AnnouncementsCard } from '@/components/AnnouncementsCard';
 import { ReferralLinkCard } from '@/components/ReferralLinkCard';
 import { getServerDictionary } from '@/i18n/server';
+import { I18nScope } from '@/i18n/scope';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -99,7 +100,7 @@ async function getMenteeData(menteeId: string, locale: Locale) {
   return { user, relation, isArchived, visibilityDecided: !!visibilityConsent, projects, missingDocuments };
 }
 
-export default async function PortalDashboard({
+async function PortalDashboard({
   searchParams,
 }: {
   searchParams: Promise<{ mentor?: string }>;
@@ -364,5 +365,15 @@ export default async function PortalDashboard({
         <AnnouncementsCard />
       </div>
     </div>
+  );
+}
+
+// The dashboard's own dictionary namespaces (#4112): the portal layout ships only
+// its chrome, and this page has no directory of its own to put a layout in.
+export default function ScopedPortalDashboard({ searchParams }: { searchParams: Promise<{ mentor?: string }> }) {
+  return (
+    <I18nScope scope="portal/index">
+      <PortalDashboard searchParams={searchParams} />
+    </I18nScope>
   );
 }
