@@ -1,0 +1,4 @@
+{
+  "bump": "patch",
+  "changelog": "Teams tab (#3686): `/embed` adds teams-js's host-origin list (`https://res.cdn.office.net/teams-js/validDomains/json/validDomains.json`, `TEAMS_CONNECT` in `src/lib/cspPolicy.cjs`) to `connect-src`, only while Teams SSO is configured — the same condition as `TEAMS_FRAME_ANCESTORS`. The refused fetch made teams-js fall back to its built-in list, so a Teams/Microsoft 365 host origin newer than the package would have had its messages, tab sign-in included, dropped; the strict CSP also stops reporting the violation."
+}

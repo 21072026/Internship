@@ -184,11 +184,15 @@ test('framing: /embed is framable by Teams only; every other path stays DENY', {
     const csp = embed.headers()['content-security-policy'] ?? '';
     expect(csp).toContain('frame-ancestors https://teams.microsoft.com');
     expect(csp).not.toContain("frame-ancestors 'none'");
+    // teams-js's host-origin list (#3686): fetchable from the tab, nowhere else.
+    const teamsOrigins = 'https://res.cdn.office.net/teams-js/validDomains/json/validDomains.json';
+    expect(csp.split('; ').find((d) => d.startsWith('connect-src ')) ?? '').toContain(teamsOrigins);
     expect(embed.headers()['x-frame-options']).toBeUndefined();
     for (const path of ['/features', '/auth/signin', '/embedded', '/api/health']) {
       const r = await api.get(path, { timeout: 60_000 });
       expect(r.headers()['x-frame-options'], path).toBe('DENY');
       expect(r.headers()['content-security-policy'] ?? '', path).toContain("frame-ancestors 'none'");
+      expect(r.headers()['content-security-policy'] ?? '', path).not.toContain('res.cdn.office.net');
     }
   } finally {
     await api.dispose();
