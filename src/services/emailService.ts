@@ -5168,23 +5168,27 @@ export async function sendWeeklyReportReminders(now = new Date(), options: { rel
     const locale = isLocale(preferredLanguage) ? preferredLanguage : defaultLocale;
     const copy = (await dictionaryOf(locale, relation.mentee.orgId)).weeklyReports;
     const formattedWeek = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(weekStart);
-    if (notificationCategoryAllowed(relation.mentee, 'weeklyReports')) {
-      await notify(relation.mentee.id, 'weekly_report_reminder.due', {}, '/portal');
-    }
     reminded++;
-    if (emailAllowed(relation.mentee, 'weeklyReports') && emailGroupAllowedForCategory(relation.mentee, 'weekly-report')) {
-      const brand = await emailBrand(relation.orgId);
-      const base = await origins.urlFor(relation.mentee.orgId);
-      await sendEmail({
-        to: relation.mentee.email, fromName: brand.name, category: 'weekly-report', subject: copy.reminderSubject,
-        userId: relation.mentee.id, locale: relation.mentee.preferredLanguage,
-        // One reminder per mentee per week on the queue (#2951), and none once
-        // the week it is about is over.
-        dedupeKey: dedupeKeyFor({ kind: 'digest', digest: 'weekly-report', userId: relation.mentee.id, day: utcDayKey(weekStart) }),
-        notAfter: new Date(weekStart.getTime() + 7 * 24 * 60 * 60 * 1000),
+    // One router call for both channels (#1711): the bell row and the mail are
+    // the same event, so the category switch, the e-mail group, the channel
+    // matrix and quiet hours are judged once, in the router, instead of by two
+    // hand-written conjuncts here. The week's claim above stays the idempotency
+    // guard; the router's key only keeps a retried tick from writing twice.
+    const brand = await emailBrand(relation.orgId);
+    const base = await origins.urlFor(relation.mentee.orgId);
+    const told = await notifyEvent(relation.mentee.id, 'weekly_report_reminder.due', {}, {
+      orgId: relation.mentee.orgId ?? relation.orgId ?? null,
+      dedupeKey: `weekly-report:${utcDayKey(weekStart)}`,
+      email: {
+        category: 'weekly-report',
+        fromName: brand.name,
+        locale: relation.mentee.preferredLanguage,
+        subject: copy.reminderSubject,
         html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;">${brandHeader(brand, copy.reminderHeading)}<p>${copy.reminderGreeting.replace('{name}', esc(relation.mentee.fullName))}</p><p>${copy.reminderBody.replace('{date}', formattedWeek)}</p>${ctaBlock(brand, `${base}/portal`, copy.reminderCta)}</div>`,
-      }).then(() => { emailed++; }).catch((error) => logger.error('Weekly report reminder email failed', { relationId: relation.id, error: String(error) }));
-    }
+      },
+    });
+    // The mail leaves through the router's e-mail job; `queued` is the mail.
+    emailed += told.queued;
   }
   return { checked: relations.length, reminded, emailed, remindedRelationIds };
 }
