@@ -1,9 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "Sales: the lead page's follow-up card is highlighted and carries an (i) tip explaining what the follow-up is for (#4104) — `FollowUpPanel` `emphasis` prop, `followUp.infoHint`; the internship pages keep the plain panel.",
-  "notes": {
-    "en": ["The follow-up card on a lead now stands out in its own colour, and an (i) next to its title explains what you can do with it."],
-    "tr": ["Lead sayfasındaki Takip kartı artık kendi rengiyle öne çıkıyor; başlığının yanındaki (i), takip ile neler yapabileceğinizi anlatıyor."],
-    "de": ["Die Wiedervorlage-Karte am Lead hebt sich jetzt farbig ab, und ein (i) neben dem Titel erklärt, was Sie damit tun können."]
-  }
-}

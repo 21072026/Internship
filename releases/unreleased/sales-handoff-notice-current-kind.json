@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "Sales: the lead hand-off notice (bell and mail) names the follow-up by its current kind in the recipient's language, not by the label the note was first composed with (#4101) — `handoffStepText()` in `leadHandoffRule.ts`.",
-  "notes": {
-    "en": ["When a lead is handed to you, the notification now shows the follow-up step as it currently stands on the lead (for example e-mail instead of an outdated call)."],
-    "tr": ["Bir lead size devredildiğinde bildirim, takip adımını lead'de şu an nasılsa öyle gösteriyor (örneğin eskimiş \"arama\" yerine e-posta)."],
-    "de": ["Wird Ihnen ein Lead übergeben, zeigt die Benachrichtigung den Folgeschritt so, wie er aktuell am Lead steht (zum Beispiel E-Mail statt eines veralteten Anrufs)."]
-  }
-}

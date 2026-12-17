@@ -24,6 +24,42 @@ each fragment — so only the *recording* was late, not the numbering. The app
 had been serving these versions correctly all along, deriving them from
 base+fragments at build time.
 
+## [0.742.1-beta] - 2026-12-15
+
+_Shipped 2026-12-15 15:05 UTC · commit [101728a](https://github.com/21072026/Internship/commit/101728a58b18c020ef75e9891d8ac3aeb9ac8a09)_
+
+Performance (#4069): the sign-in pages ship only their own dictionary namespaces — `auth` is split per page like `admin` (`NESTED` in `scripts/i18n-scopes.mjs`, one `auth/<page>` layout each), and nine modules whose capability, route, event and consent names were mistaken for namespaces are marked `i18n-scopes: no-dictionary`, taking seven namespaces out of the shell every page carries. `/auth/signin` HTML 147 KB → 90 KB; on a production build its throughput at saturation rose from ~42 to ~59 req/s.
+
+## [0.742.0-beta] - 2026-12-15
+
+_Shipped 2026-12-15 01:08 UTC · commit [180c95f](https://github.com/21072026/Internship/commit/180c95feb2ca3690ba2e924d4a43da90136b607e)_
+
+Sales: the org setting `salesTeamContactsForReps` now lets reps read a colleague's whole lead read-only — contact, follow-up and its history, notes, images, meeting titles, notice period and estimated value (#4105) — through one rule, `salesTeamDetailAllowed()` (lead page and `/api/follow-up-images/[id]`); no write path opens.
+
+## [0.741.1-beta] - 2026-12-15
+
+_Shipped 2026-12-15 01:08 UTC · commit [180c95f](https://github.com/21072026/Internship/commit/180c95feb2ca3690ba2e924d4a43da90136b607e)_
+
+Sales: the lead hand-off notice (bell and mail) names the follow-up by its current kind in the recipient's language, not by the label the note was first composed with (#4101) — `handoffStepText()` in `leadHandoffRule.ts`.
+
+## [0.741.0-beta] - 2026-12-15
+
+_Shipped 2026-12-15 01:08 UTC · commit [180c95f](https://github.com/21072026/Internship/commit/180c95feb2ca3690ba2e924d4a43da90136b607e)_
+
+Sales: a lead hand-off that writes a new follow-up needs a note for every pick, not only "something else" (#4102) — `composeHandoffNote()` answers `note_required`, the dialog asks the same through `handoffNoteMissing()`; keeping the current follow-up still asks for none.
+
+## [0.740.0-beta] - 2026-12-15
+
+_Shipped 2026-12-15 01:08 UTC · commit [180c95f](https://github.com/21072026/Internship/commit/180c95feb2ca3690ba2e924d4a43da90136b607e)_
+
+Sales: the lead page's follow-up card is highlighted and carries an (i) tip explaining what the follow-up is for (#4104) — `FollowUpPanel` `emphasis` prop, `followUp.infoHint`; the internship pages keep the plain panel.
+
+## [0.739.0-beta] - 2026-12-15
+
+_Shipped 2026-12-15 01:08 UTC · commit [180c95f](https://github.com/21072026/Internship/commit/180c95feb2ca3690ba2e924d4a43da90136b607e)_
+
+Sales: after a reached phone call, "Set the next follow-up" is ticked by default with the day left empty (#4103) — `ContactActions` asks for a day (`contact.nextDateNeeded`) or for the tick to be removed.
+
 ## [0.738.0-beta] - 2026-12-09
 
 _Shipped 2026-12-09 12:09 UTC · commit [20e430e](https://github.com/21072026/Internship/commit/20e430edc2db297276af00af96cc08c0549e3e74)_

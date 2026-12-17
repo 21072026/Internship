@@ -65,6 +65,108 @@ export function getAllReleaseNotes(): ReleaseNote[] {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '0.742.1-beta',
+    date: '2026-12-15',
+    time: '15:05',
+    commit: '101728a',
+    highlights: {
+      en: [
+        "The sign-in pages load faster: they now send only the text they show.",
+      ],
+      tr: [
+        "Giriş sayfaları daha hızlı açılıyor: artık yalnızca gösterdikleri metni gönderiyorlar.",
+      ],
+      de: [
+        "Die Anmeldeseiten laden schneller: Sie senden nur noch den Text, den sie anzeigen.",
+      ],
+    },
+  },
+  {
+    version: '0.742.0-beta',
+    date: '2026-12-15',
+    time: '01:08',
+    commit: '180c95f',
+    highlights: {
+      en: [
+        "With the team setting on, reps can read everything on a colleague's lead — contact details, follow-up, history, notes and value — without being able to change anything.",
+      ],
+      tr: [
+        "Ekip ayarı açıkken temsilciler, ekip arkadaşlarının lead'indeki her şeyi (iletişim bilgileri, takip, geçmiş, notlar ve değer) görebiliyor; hiçbir şeyi değiştiremiyor.",
+      ],
+      de: [
+        "Ist die Team-Einstellung aktiv, sehen Vertriebsmitarbeitende alles am Lead einer Kollegin oder eines Kollegen – Kontaktdaten, Wiedervorlage, Verlauf, Notizen und Wert –, ohne etwas ändern zu können.",
+      ],
+    },
+  },
+  {
+    version: '0.741.1-beta',
+    date: '2026-12-15',
+    time: '01:08',
+    commit: '180c95f',
+    highlights: {
+      en: [
+        "When a lead is handed to you, the notification now shows the follow-up step as it currently stands on the lead (for example e-mail instead of an outdated call).",
+      ],
+      tr: [
+        "Bir lead size devredildiğinde bildirim, takip adımını lead'de şu an nasılsa öyle gösteriyor (örneğin eskimiş \"arama\" yerine e-posta).",
+      ],
+      de: [
+        "Wird Ihnen ein Lead übergeben, zeigt die Benachrichtigung den Folgeschritt so, wie er aktuell am Lead steht (zum Beispiel E-Mail statt eines veralteten Anrufs).",
+      ],
+    },
+  },
+  {
+    version: '0.741.0-beta',
+    date: '2026-12-15',
+    time: '01:08',
+    commit: '180c95f',
+    highlights: {
+      en: [
+        "Handing a lead on with a new follow-up now asks for a short note, so the new owner can read on the lead why it came to them and what to do.",
+      ],
+      tr: [
+        "Bir lead'i yeni bir takiple devrederken artık kısa bir not yazmak gerekiyor; böylece devralan kişi lead'in neden kendisine geldiğini ve ne yapacağını lead'in sayfasında okuyabiliyor.",
+      ],
+      de: [
+        "Wer einen Lead mit einer neuen Wiedervorlage übergibt, schreibt jetzt eine kurze Notiz – so liest die neue zuständige Person direkt am Lead, warum er bei ihr landet und was zu tun ist.",
+      ],
+    },
+  },
+  {
+    version: '0.740.0-beta',
+    date: '2026-12-15',
+    time: '01:08',
+    commit: '180c95f',
+    highlights: {
+      en: [
+        "The follow-up card on a lead now stands out in its own colour, and an (i) next to its title explains what you can do with it.",
+      ],
+      tr: [
+        "Lead sayfasındaki Takip kartı artık kendi rengiyle öne çıkıyor; başlığının yanındaki (i), takip ile neler yapabileceğinizi anlatıyor.",
+      ],
+      de: [
+        "Die Wiedervorlage-Karte am Lead hebt sich jetzt farbig ab, und ein (i) neben dem Titel erklärt, was Sie damit tun können.",
+      ],
+    },
+  },
+  {
+    version: '0.739.0-beta',
+    date: '2026-12-15',
+    time: '01:08',
+    commit: '180c95f',
+    highlights: {
+      en: [
+        "After a phone call you reached, planning the next follow-up is now ticked by default: pick a day, or untick it to save the call alone.",
+      ],
+      tr: [
+        "Görüşülen bir telefon aramasından sonra \"Sıradaki takibi planla\" artık varsayılan olarak seçili geliyor: bir gün seçin ya da yalnızca aramayı kaydetmek için işareti kaldırın.",
+      ],
+      de: [
+        "Nach einem Anruf, bei dem Sie jemanden erreicht haben, ist „Nächste Wiedervorlage planen“ jetzt vorausgewählt: Wählen Sie einen Tag oder entfernen Sie das Häkchen, um nur den Anruf zu speichern.",
+      ],
+    },
+  },
+  {
     version: '0.738.0-beta',
     date: '2026-12-09',
     time: '12:09',
