@@ -183,7 +183,12 @@ const SHELL_FILES = ['layout.tsx', 'providers.tsx', 'not-found.tsx', 'error.tsx'
 // namespaces to all of them — /auth/signin carried `notifications` (32 KB) because
 // /auth/partner-accept renders a notification preview. Measured on a production
 // build, the dictionary JSON was ~35 % of /auth/signin's server time.
-const NESTED = new Set(['admin', 'auth']);
+//
+// `mentor` and `portal` follow (#4116): the authenticated k6 run's three SSR
+// pages sat at the 2500 ms p95 budget, and two of them were the mentor and
+// mentee dashboards — each carrying every section's namespaces (/mentor 265 KB
+// of dictionary JSON, /portal 212 KB). Split, the dashboards ship 119 / 138 KB.
+const NESTED = new Set(['admin', 'auth', 'mentor', 'portal']);
 
 const hasPage = (files) => files.some((f) => /\/page\.(tsx|ts|jsx|js)$/.test(f));
 const isPage = (f) => /\/page\.(tsx|ts|jsx|js)$/.test(f);
