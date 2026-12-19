@@ -100,6 +100,24 @@ const TOKEN_RE = [/(?:\?\.|\.)\s*([A-Za-z_$][\w$]*)/g, /['"`]([A-Za-z_$][\w$]*)(
 const NO_DICTIONARY = /^\s*\/\/\s*i18n-scopes: no-dictionary\b/m;
 const READS_DICTIONARY = /\buseT\s*\(|\bgetServerDictionary\b|\bClientDictionary\b|\bDictionary\b|from\s+['"]@\/i18n\//;
 
+// A property read straight off a namespace is a KEY of that namespace, not a
+// namespace of its own (#4069): `t.cookies.analytics` reads `cookies`, and
+// `analytics` is one of its keys. Counting the second name had put `analytics`,
+// `privacy`, `forCompanies` and `meetings` into the root shell — ~19 KB of
+// dictionary JSON on every page, signed-out landing included. A namespace is
+// read off the dictionary ROOT (`t.ns`, `dict.ns`, `useT().ns`), whose name is
+// never itself a namespace, so skipping `<ns>.<name>` loses no real read.
+const PRECEDING_MEMBER = /(?:\?\.|\.)\s*([A-Za-z_$][\w$]*)\s*$/;
+let ALL_NAMESPACES = null;
+function readsInsideNamespace(text, index) {
+  ALL_NAMESPACES ??= (() => {
+    const { client, serverOnly } = readNamespaces();
+    return new Set([...client, ...serverOnly]);
+  })();
+  const before = PRECEDING_MEMBER.exec(text.slice(Math.max(0, index - 80), index));
+  return !!before && ALL_NAMESPACES.has(before[1]);
+}
+
 const fileCache = new Map();
 function scanFile(file) {
   let hit = fileCache.get(file);
@@ -122,7 +140,10 @@ function scanFile(file) {
       throw new Error(`i18n-scopes: ${path.relative(ROOT, file)} is marked "i18n-scopes: no-dictionary" but reads the dictionary`);
     }
   } else {
-    for (const re of TOKEN_RE) for (const m of text.matchAll(re)) tokens.add(m[1]);
+    for (const re of TOKEN_RE) for (const m of text.matchAll(re)) {
+      if (re === TOKEN_RE[0] && readsInsideNamespace(text, m.index)) continue;
+      tokens.add(m[1]);
+    }
   }
   hit = { imports, tokens, client: USE_CLIENT.test(text) };
   fileCache.set(file, hit);
