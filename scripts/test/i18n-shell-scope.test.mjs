@@ -27,6 +27,12 @@ test('the root shell does not carry a namespace that is only ever read as anothe
     !root.has('analytics'),
     'the root shell ships `analytics` again — run `node scripts/i18n-scopes.mjs --why=analytics`',
   );
+  // #4131: the meeting chrome reads its own small namespace, not the scheduler's,
+  // and the feedback widget's privacy line is a key of `feedback`.
+  for (const heavy of ['meetings', 'privacy']) {
+    assert.ok(!root.has(heavy), `the root shell ships \`${heavy}\` again — run \`node scripts/i18n-scopes.mjs --why=${heavy}\``);
+  }
+  assert.ok(root.has('meetingRoom'), 'the root shell lost `meetingRoom`, which the meeting launcher reads');
   // The banner still gets the namespace it really reads.
   assert.ok(root.has('cookies'), 'the root shell lost `cookies`, which the consent banner reads');
 });

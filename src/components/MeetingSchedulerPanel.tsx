@@ -139,8 +139,8 @@ export function MeetingSchedulerPanel({
             target={{ relationIds: [relationId] }}
             defaultTitle={
               menteeName
-                ? t.meetings.instant.defaultWith.replace('{name}', menteeName)
-                : t.meetings.instant.panelTitle
+                ? t.meetingRoom.instant.defaultWith.replace('{name}', menteeName)
+                : t.meetingRoom.instant.panelTitle
             }
             testId="start-meeting-candidate"
           />
