@@ -24,6 +24,60 @@ each fragment — so only the *recording* was late, not the numbering. The app
 had been serving these versions correctly all along, deriving them from
 base+fragments at build time.
 
+## [0.742.10-beta] - 2026-12-19
+
+_Shipped 2026-12-19 10:06 UTC · commit [56749d9](https://github.com/21072026/Internship/commit/56749d9354938a9972bd9aa205751d9906016baa)_
+
+**Root shell dictionary drops `meetings` and `privacy`** (#4131): the meeting launcher, floating notes and free-room warning read a new small `meetingRoom` namespace (`instant`, `notesWindow`, `linkRequired`, `copyLink`) instead of the whole scheduler vocabulary, and the feedback widget's privacy line is read as `t.feedback.privacy`. Every page ships ~9 KB less dictionary JSON (`/auth/signin` 82 → 70 KB).
+
+## [0.742.9-beta] - 2026-12-19
+
+_Shipped 2026-12-19 09:45 UTC · commit [c7944dc](https://github.com/21072026/Internship/commit/c7944dc9267513c19e8ac9a7b44e2ed0e63b0e7a)_
+
+**i18n scope scan no longer counts a namespace's key as a namespace** (#4129): `t.cookies.analytics` had put the whole `analytics` namespace (~6 KB) into the root shell dictionary of every page; `/` and `/auth/signin` ship ~6 KB less HTML. A name directly after a namespace (`<ns>.<name>`) is now read as a key; ~45 false scope × namespace pairs dropped.
+
+## [0.742.8-beta] - 2026-12-19
+
+_Shipped 2026-12-19 09:27 UTC · commit [4522182](https://github.com/21072026/Internship/commit/45221829172e2acaa0793425aa903aa311891f99)_
+
+The recurring-meeting (series) reminder mail now goes through the notification router (`notifyEvent`, channel `email`, keyed per member, occurrence and lead) instead of a raw `sendEmail()` behind two hand-written preference checks; the mail is unchanged and carries `notAfter`, so a held one never arrives after the occurrence started (#1711).
+
+## [0.742.7-beta] - 2026-12-19
+
+_Shipped 2026-12-19 09:17 UTC · commit [b844019](https://github.com/21072026/Internship/commit/b8440198694dd637eb1429d60c82569cd74f118f)_
+
+The meeting-reminder mail to a meeting's participants now goes through the notification router (`notifyEvent`, channel `email`, one ledger row per participant and lead) instead of a raw `sendEmail()` behind two hand-written preference checks; the mail itself is unchanged. A pre-rendered router mail can carry `notAfter`: `emailJob` drops it as `expired` once that moment has passed (a reminder held by quiet hours never arrives after the meeting began) and hands it to `sendEmail()` otherwise (#1711).
+
+## [0.742.6-beta] - 2026-12-17
+
+_Shipped 2026-12-17 09:09 UTC · commit [fe29a2b](https://github.com/21072026/Internship/commit/fe29a2b1a3a63586c7271af2a1bea13a4b4412df)_
+
+The weekly-report reminder now goes through the notification router (`notifyEvent`) as one event for the bell and the mail: the category switch, the e-mail group, the per-category channel matrix and quiet hours are judged once by the router instead of two hand-written conjuncts, the mail is sent byte-for-byte as before by the router's e-mail job, and `scripts/notify-baseline.json` shrinks by one (#1711).
+
+## [0.742.5-beta] - 2026-12-17
+
+_Shipped 2026-12-17 08:49 UTC · commit [5843659](https://github.com/21072026/Internship/commit/58436590ee153406b547e96d52ead46aa089b804)_
+
+Teams tab (#3686): `/embed` adds teams-js's host-origin list (`https://res.cdn.office.net/teams-js/validDomains/json/validDomains.json`, `TEAMS_CONNECT` in `src/lib/cspPolicy.cjs`) to `connect-src`, only while Teams SSO is configured — the same condition as `TEAMS_FRAME_ANCESTORS`. The refused fetch made teams-js fall back to its built-in list, so a Teams/Microsoft 365 host origin newer than the package would have had its messages, tab sign-in included, dropped; the strict CSP also stops reporting the violation.
+
+## [0.742.4-beta] - 2026-12-17
+
+_Shipped 2026-12-17 08:43 UTC · commit [a140799](https://github.com/21072026/Internship/commit/a140799253e586bf944a8b211d4daa7fe9179905)_
+
+Performance (#4116): `scripts/i18n-scopes.mjs` no longer counts a bare quoted `'ns'` as a use of a namespace — only `t.ns` and `'ns.key'` — because every bare one was a capability, e-mail group, route key, form field or app mode (~200 scope × namespace pairs). The eight strings the signed-in chrome rendered from `account` and `auth` (account menu, language names, unverified-e-mail banner) moved to a new `accountChrome` namespace, and `src/lib/appMode.ts` is marked `i18n-scopes: no-dictionary`. Dictionary JSON per page (TR): `/mentor` 119 → 47 KB, `/portal` 138 → 64 KB, `/messages` 94 → 56 KB, admin chrome 76 → 31 KB; 486 KB less across all scopes.
+
+## [0.742.3-beta] - 2026-12-17
+
+_Shipped 2026-12-17 01:10 UTC · commit [f7017f2](https://github.com/21072026/Internship/commit/f7017f26b14054c8cbd51d92020b467739482b9c)_
+
+Performance (#4116): the notification bell's sentences are rendered on the server (`GET /api/notifications?view=bell&display=1`, asked for only when a bell opens or is hovered, or a new row raises a browser notification — the 60 s poll stays the cheap read), and the bell reads a small `notificationBell` namespace. `interpolate()` moved to `src/lib/interpolate.ts` (39 importers), and `realtimeClient.ts` is marked `i18n-scopes: no-dictionary`, so the `notifications` namespace (~31 KB) left 16 dictionary scopes — /messages, /sales, /company, the admin, mentor and portal chrome among them.
+
+## [0.742.2-beta] - 2026-12-17
+
+_Shipped 2026-12-17 00:52 UTC · commit [8b94af4](https://github.com/21072026/Internship/commit/8b94af4d2981ac4972707067b523645b6b5edcd6)_
+
+Performance (#4116): the mentor and mentee areas ship only each section's dictionary namespaces — `mentor` and `portal` are split per section like `admin` and `auth` (`NESTED` in `scripts/i18n-scopes.mjs`; one `<area>/<section>` layout each, the dashboards mount `<area>/index`), and `src/lib/tenantAmbient.ts` is marked `i18n-scopes: no-dictionary` (a file name in a comment put `settings`, 23 KB, on seven scopes). Dictionary JSON on `/mentor` 265 KB → 119 KB, on `/portal` 212 KB → 138 KB.
+
 ## [0.742.1-beta] - 2026-12-15
 
 _Shipped 2026-12-15 15:05 UTC · commit [101728a](https://github.com/21072026/Internship/commit/101728a58b18c020ef75e9891d8ac3aeb9ac8a09)_
