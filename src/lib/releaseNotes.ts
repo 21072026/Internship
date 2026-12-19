@@ -65,6 +65,57 @@ export function getAllReleaseNotes(): ReleaseNote[] {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '0.742.4-beta',
+    date: '2026-12-17',
+    time: '08:43',
+    commit: 'a140799',
+    highlights: {
+      en: [
+        "Signed-in pages are lighter again: the mentor, mentee and messages pages send about half as much text data as before.",
+      ],
+      tr: [
+        "Oturum açılmış sayfalar yine hafifledi: mentor, mentee ve mesaj sayfaları öncekinin yaklaşık yarısı kadar metin verisi gönderiyor.",
+      ],
+      de: [
+        "Angemeldete Seiten sind wieder leichter: Mentoren-, Mentee- und Nachrichtenseiten senden etwa halb so viele Textdaten wie zuvor.",
+      ],
+    },
+  },
+  {
+    version: '0.742.3-beta',
+    date: '2026-12-17',
+    time: '01:10',
+    commit: 'f7017f2',
+    highlights: {
+      en: [
+        "Signed-in pages load a little faster: notification texts are now prepared on the server when you open the bell.",
+      ],
+      tr: [
+        "Oturum açılmış sayfalar biraz daha hızlı açılıyor: bildirim metinleri artık zili açtığınızda sunucuda hazırlanıyor.",
+      ],
+      de: [
+        "Angemeldete Seiten laden etwas schneller: Benachrichtigungstexte werden jetzt beim Öffnen der Glocke auf dem Server erstellt.",
+      ],
+    },
+  },
+  {
+    version: '0.742.2-beta',
+    date: '2026-12-17',
+    time: '00:52',
+    commit: '8b94af4',
+    highlights: {
+      en: [
+        "The mentor and mentee home pages load faster: they now send only the text they show.",
+      ],
+      tr: [
+        "Mentor ve mentee ana sayfaları daha hızlı açılıyor: artık yalnızca gösterdikleri metni gönderiyorlar.",
+      ],
+      de: [
+        "Die Startseiten für Mentoren und Mentees laden schneller: Sie senden nur noch den Text, den sie anzeigen.",
+      ],
+    },
+  },
+  {
     version: '0.742.1-beta',
     date: '2026-12-15',
     time: '15:05',

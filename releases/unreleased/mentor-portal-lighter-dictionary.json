@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "Performance (#4116): the mentor and mentee areas ship only each section's dictionary namespaces — `mentor` and `portal` are split per section like `admin` and `auth` (`NESTED` in `scripts/i18n-scopes.mjs`; one `<area>/<section>` layout each, the dashboards mount `<area>/index`), and `src/lib/tenantAmbient.ts` is marked `i18n-scopes: no-dictionary` (a file name in a comment put `settings`, 23 KB, on seven scopes). Dictionary JSON on `/mentor` 265 KB → 119 KB, on `/portal` 212 KB → 138 KB.",
-  "notes": {
-    "en": ["The mentor and mentee home pages load faster: they now send only the text they show."],
-    "tr": ["Mentor ve mentee ana sayfaları daha hızlı açılıyor: artık yalnızca gösterdikleri metni gönderiyorlar."],
-    "de": ["Die Startseiten für Mentoren und Mentees laden schneller: Sie senden nur noch den Text, den sie anzeigen."]
-  }
-}
