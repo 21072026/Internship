@@ -1230,7 +1230,7 @@ export function AccountSettings() {
       </Card>
 
       <Card className="mt-6 max-w-4xl" data-testid="meeting-notes-card">
-        <CardHeader><CardTitle>{t.meetings.notesWindow.title}</CardTitle></CardHeader>
+        <CardHeader><CardTitle>{t.meetingRoom.notesWindow.title}</CardTitle></CardHeader>
         {/* Per-device, like the composer's enter-to-send: which machine you take
             notes on is a property of the machine, not the account (#1058). */}
         <label className="flex items-center gap-3 text-sm text-gray-700 dark:text-gray-300">

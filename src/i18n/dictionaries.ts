@@ -5024,7 +5024,6 @@ const en = {
     linkEmbeds: 'This link opens inside the app.',
     linkOpensIn: 'This link opens in {provider}, in a new browser tab.',
     linkInvalid: 'That link cannot be used: it must start with https://, carry no password, and must not point back at this site.',
-    linkRequired: 'Your organization requires a link from its own conferencing tool. Paste one here, or save a personal meeting room on your account page.',
     duration: 'Duration',
     reminderLead: { label: 'Reminder', default: 'Programme default', dayBefore: '1 day before', hourBefore: '1 hour before', minutesBefore: '{n} minutes before', none: 'No reminder' },
     durationOption: '{n} min',
@@ -5091,6 +5090,13 @@ const en = {
       addFailed: 'Could not send the invitation.',
       removeConfirm: 'Withdraw the invitation for {email}? Their link stops working.',
     },
+  },
+  // The meeting room chrome every signed-in page carries (the launcher, the
+  // floating notes window, the free-room warning): its own namespace so the
+  // root shell does not ship the whole scheduler vocabulary (#4131).
+  meetingRoom: {
+    copyLink: 'Copy link',
+    linkRequired: 'Your organization requires a link from its own conferencing tool. Paste one here, or save a personal meeting room on your account page.',
     instant: {
       start: 'Start meeting',
       topicHint: 'Everyone gets the link right away.',
@@ -18292,7 +18298,6 @@ const tr: Dict = {
     linkEmbeds: 'Bu bağlantı uygulamanın içinde açılır.',
     linkOpensIn: 'Bu bağlantı yeni bir tarayıcı sekmesinde {provider} ile açılır.',
     linkInvalid: 'Bu bağlantı kullanılamaz: https:// ile başlamalı, parola içermemeli ve bu siteye geri işaret etmemeli.',
-    linkRequired: 'Kuruluşun kendi konferans aracından bir bağlantı istiyor. Buraya bir bağlantı yapıştır ya da hesap sayfanda kişisel toplantı odanı kaydet.',
     duration: 'Süre',
     reminderLead: { label: 'Hatırlatma', default: 'Program varsayılanı', dayBefore: '1 gün önce', hourBefore: '1 saat önce', minutesBefore: '{n} dakika önce', none: 'Hatırlatma yok' },
     durationOption: '{n} dk',
@@ -18359,6 +18364,13 @@ const tr: Dict = {
       addFailed: 'Davet gönderilemedi.',
       removeConfirm: '{email} adresinin daveti geri alınsın mı? Bağlantısı çalışmayı bırakır.',
     },
+  },
+  // The meeting room chrome every signed-in page carries (the launcher, the
+  // floating notes window, the free-room warning): its own namespace so the
+  // root shell does not ship the whole scheduler vocabulary (#4131).
+  meetingRoom: {
+    copyLink: 'Bağlantıyı kopyala',
+    linkRequired: 'Kuruluşun kendi konferans aracından bir bağlantı istiyor. Buraya bir bağlantı yapıştır ya da hesap sayfanda kişisel toplantı odanı kaydet.',
     instant: {
       start: 'Görüşme başlat',
       topicHint: 'Link herkese anında gider.',
@@ -31399,7 +31411,6 @@ const de: Dict = {
     linkEmbeds: 'Dieser Link öffnet sich in der App.',
     linkOpensIn: 'Dieser Link öffnet sich in {provider}, in einem neuen Browser-Tab.',
     linkInvalid: 'Dieser Link kann nicht verwendet werden: Er muss mit https:// beginnen, darf kein Passwort enthalten und nicht auf diese Seite zurückzeigen.',
-    linkRequired: 'Deine Organisation verlangt einen Link aus ihrem eigenen Konferenz-Tool. Füge hier einen ein oder speichere deinen persönlichen Meeting-Raum auf deiner Kontoseite.',
     duration: 'Dauer',
     reminderLead: { label: 'Erinnerung', default: 'Programmstandard', dayBefore: '1 Tag vorher', hourBefore: '1 Stunde vorher', minutesBefore: '{n} Minuten vorher', none: 'Keine Erinnerung' },
     durationOption: '{n} Min.',
@@ -31466,6 +31477,13 @@ const de: Dict = {
       addFailed: 'Die Einladung konnte nicht gesendet werden.',
       removeConfirm: 'Einladung für {email} zurückziehen? Der Link funktioniert dann nicht mehr.',
     },
+  },
+  // The meeting room chrome every signed-in page carries (the launcher, the
+  // floating notes window, the free-room warning): its own namespace so the
+  // root shell does not ship the whole scheduler vocabulary (#4131).
+  meetingRoom: {
+    copyLink: 'Link kopieren',
+    linkRequired: 'Deine Organisation verlangt einen Link aus ihrem eigenen Konferenz-Tool. Füge hier einen ein oder speichere deinen persönlichen Meeting-Raum auf deiner Kontoseite.',
     instant: {
       start: 'Besprechung starten',
       topicHint: 'Alle bekommen den Link sofort.',

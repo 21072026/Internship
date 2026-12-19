@@ -360,7 +360,7 @@ export default function MenteesPage() {
                 <div className="flex flex-wrap items-center gap-2">
                   <StartMeetingButton
                     target={{ relationIds: [rel.id] }}
-                    defaultTitle={t.meetings.instant.defaultWith.replace('{name}', rel.mentee.fullName)}
+                    defaultTitle={t.meetingRoom.instant.defaultWith.replace('{name}', rel.mentee.fullName)}
                     testId={`start-meeting-${rel.id}`}
                   />
                   {/* Icon-only: the row already carries two buttons, and writing to
