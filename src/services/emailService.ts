@@ -5559,43 +5559,45 @@ async function sendMeetingRemindersInner() {
       );
       notified++;
 
-      if (!user.email || !emailAllowed(user, 'meetingReminders') || !emailGroupAllowedForCategory(user, 'meeting-reminder')) continue;
       try {
         const brand = await emailBrand(user.orgId);
         const base = await origins.urlFor(user.orgId);
         const R = (await dictionaryOf(uLocale, user.orgId)).notifications.meetingReminderEmail;
         const [bodyBefore, bodyAfter = ''] = R.body.split('{title}');
-        await sendEmail({
-          category: 'meeting-reminder',
-          userId: user.id,
-          to: user.email,
-          fromName: brand.name,
+        // The mail through the router too (#1711): the category switch, the
+        // e-mail group and the channel matrix are judged there, once. Keyed per
+        // lead (each lead is its own reminder), and `notAfter` keeps a mail held
+        // by quiet hours from arriving after the meeting has begun.
+        const told = await notifyEvent(user.id, 'meeting_reminder.startingSoon', { title: m.title, minutes, when }, {
+          channels: ['email'],
           // One host per mail (#2495): the footer follows the same org the body's
           // links were resolved from.
           orgId: user.orgId,
-          // On the queue (#2951): one reminder per participant per start time,
-          // however often the tick runs, and none once the meeting has begun.
-          dedupeKey: dedupeKeyFor({ kind: 'meeting-reminder', meetingId: m.id, userId: user.id, at: m.scheduledAt!, lead }),
-          notAfter: m.scheduledAt!,
-          locale: uLocale,
-          subject: R.subject.replace('{title}', m.title),
-          html: `<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-            ${brandHeader(brand, esc(R.heading))}
-            <p>${esc(R.greeting.replace('{name}', user.fullName ?? ''))}</p>
-            <p>${esc(bodyBefore)}<strong>${esc(m.title)}</strong>${esc(bodyAfter)}</p>
-            <p><strong>${esc(R.when)}</strong> ${when} (${esc(inMinutesText(minutes, uLocale))})</p>
-            ${participantClocks(
-              m.scheduledAt!,
-              user.timezone,
-              participants.filter((p) => p.id !== user.id).map((p) => ({ name: p.fullName, timezone: p.timezone })),
-              uLocale
-            )}
-            ${m.meetLink ? `<p><strong>${esc(R.link)}</strong> <a href="${m.meetLink}">${esc(m.meetLink)}</a></p>` : ''}
-            ${ctaBlock(brand, `${base}${link}`, esc(R.cta))}
-            ${timeZoneNote(user.timezone, uLocale, base)}
-          </div>`,
+          dedupeKey: `meeting-reminder-mail:${m.id}:${user.id}:${m.scheduledAt!.toISOString()}:${lead}`,
+          email: {
+            category: 'meeting-reminder',
+            fromName: brand.name,
+            notAfter: m.scheduledAt!.toISOString(),
+            locale: uLocale,
+            subject: R.subject.replace('{title}', m.title),
+            html: `<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+              ${brandHeader(brand, esc(R.heading))}
+              <p>${esc(R.greeting.replace('{name}', user.fullName ?? ''))}</p>
+              <p>${esc(bodyBefore)}<strong>${esc(m.title)}</strong>${esc(bodyAfter)}</p>
+              <p><strong>${esc(R.when)}</strong> ${when} (${esc(inMinutesText(minutes, uLocale))})</p>
+              ${participantClocks(
+                m.scheduledAt!,
+                user.timezone,
+                participants.filter((p) => p.id !== user.id).map((p) => ({ name: p.fullName, timezone: p.timezone })),
+                uLocale
+              )}
+              ${m.meetLink ? `<p><strong>${esc(R.link)}</strong> <a href="${m.meetLink}">${esc(m.meetLink)}</a></p>` : ''}
+              ${ctaBlock(brand, `${base}${link}`, esc(R.cta))}
+              ${timeZoneNote(user.timezone, uLocale, base)}
+            </div>`,
+          },
         });
-        emailed++;
+        emailed += told.queued;
       } catch (e) {
         // Swallowed on purpose: a bad address or an SMTP hiccup must not stop
         // the remaining participants (or meetings) from being reminded.
