@@ -56,6 +56,6 @@
     "src/lib/messagePush.ts": 1,
     "src/lib/surveyCampaigns.ts": 1,
     "src/lib/surveyReminders.ts": 1,
-    "src/services/emailService.ts": 39
+    "src/services/emailService.ts": 38
   }
 }

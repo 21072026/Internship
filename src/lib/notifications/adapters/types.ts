@@ -97,6 +97,12 @@ export interface PrerenderedEmail {
   fromName?: string | null;
   replyTo?: string;
   locale?: string | null;
+  /**
+   * ISO instant after which the mail is no longer worth sending (a meeting's
+   * start). A delivery held by quiet hours or picked up late is dropped
+   * (`expired`) instead of arriving after the fact; sendEmail() gets it too.
+   */
+  notAfter?: string | null;
 }
 
 export type ChannelOutcome =
