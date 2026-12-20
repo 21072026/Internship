@@ -1,4 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "**i18n scope scan no longer counts a namespace's key as a namespace** (#4129): `t.cookies.analytics` had put the whole `analytics` namespace (~6 KB) into the root shell dictionary of every page; `/` and `/auth/signin` ship ~6 KB less HTML. A name directly after a namespace (`<ns>.<name>`) is now read as a key; ~45 false scope × namespace pairs dropped."
-}

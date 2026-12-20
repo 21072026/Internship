@@ -1,4 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "The meeting-reminder mail to a meeting's participants now goes through the notification router (`notifyEvent`, channel `email`, one ledger row per participant and lead) instead of a raw `sendEmail()` behind two hand-written preference checks; the mail itself is unchanged. A pre-rendered router mail can carry `notAfter`: `emailJob` drops it as `expired` once that moment has passed (a reminder held by quiet hours never arrives after the meeting began) and hands it to `sendEmail()` otherwise (#1711)."
-}
