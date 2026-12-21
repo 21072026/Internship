@@ -1,4 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "**Root shell dictionary drops `meetings` and `privacy`** (#4131): the meeting launcher, floating notes and free-room warning read a new small `meetingRoom` namespace (`instant`, `notesWindow`, `linkRequired`, `copyLink`) instead of the whole scheduler vocabulary, and the feedback widget's privacy line is read as `t.feedback.privacy`. Every page ships ~9 KB less dictionary JSON (`/auth/signin` 82 → 70 KB)."
-}
