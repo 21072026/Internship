@@ -5168,23 +5168,27 @@ export async function sendWeeklyReportReminders(now = new Date(), options: { rel
     const locale = isLocale(preferredLanguage) ? preferredLanguage : defaultLocale;
     const copy = (await dictionaryOf(locale, relation.mentee.orgId)).weeklyReports;
     const formattedWeek = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(weekStart);
-    if (notificationCategoryAllowed(relation.mentee, 'weeklyReports')) {
-      await notify(relation.mentee.id, 'weekly_report_reminder.due', {}, '/portal');
-    }
     reminded++;
-    if (emailAllowed(relation.mentee, 'weeklyReports') && emailGroupAllowedForCategory(relation.mentee, 'weekly-report')) {
-      const brand = await emailBrand(relation.orgId);
-      const base = await origins.urlFor(relation.mentee.orgId);
-      await sendEmail({
-        to: relation.mentee.email, fromName: brand.name, category: 'weekly-report', subject: copy.reminderSubject,
-        userId: relation.mentee.id, locale: relation.mentee.preferredLanguage,
-        // One reminder per mentee per week on the queue (#2951), and none once
-        // the week it is about is over.
-        dedupeKey: dedupeKeyFor({ kind: 'digest', digest: 'weekly-report', userId: relation.mentee.id, day: utcDayKey(weekStart) }),
-        notAfter: new Date(weekStart.getTime() + 7 * 24 * 60 * 60 * 1000),
+    // One router call for both channels (#1711): the bell row and the mail are
+    // the same event, so the category switch, the e-mail group, the channel
+    // matrix and quiet hours are judged once, in the router, instead of by two
+    // hand-written conjuncts here. The week's claim above stays the idempotency
+    // guard; the router's key only keeps a retried tick from writing twice.
+    const brand = await emailBrand(relation.orgId);
+    const base = await origins.urlFor(relation.mentee.orgId);
+    const told = await notifyEvent(relation.mentee.id, 'weekly_report_reminder.due', {}, {
+      orgId: relation.mentee.orgId ?? relation.orgId ?? null,
+      dedupeKey: `weekly-report:${utcDayKey(weekStart)}`,
+      email: {
+        category: 'weekly-report',
+        fromName: brand.name,
+        locale: relation.mentee.preferredLanguage,
+        subject: copy.reminderSubject,
         html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;">${brandHeader(brand, copy.reminderHeading)}<p>${copy.reminderGreeting.replace('{name}', esc(relation.mentee.fullName))}</p><p>${copy.reminderBody.replace('{date}', formattedWeek)}</p>${ctaBlock(brand, `${base}/portal`, copy.reminderCta)}</div>`,
-      }).then(() => { emailed++; }).catch((error) => logger.error('Weekly report reminder email failed', { relationId: relation.id, error: String(error) }));
-    }
+      },
+    });
+    // The mail leaves through the router's e-mail job; `queued` is the mail.
+    emailed += told.queued;
   }
   return { checked: relations.length, reminded, emailed, remindedRelationIds };
 }
@@ -5555,43 +5559,45 @@ async function sendMeetingRemindersInner() {
       );
       notified++;
 
-      if (!user.email || !emailAllowed(user, 'meetingReminders') || !emailGroupAllowedForCategory(user, 'meeting-reminder')) continue;
       try {
         const brand = await emailBrand(user.orgId);
         const base = await origins.urlFor(user.orgId);
         const R = (await dictionaryOf(uLocale, user.orgId)).notifications.meetingReminderEmail;
         const [bodyBefore, bodyAfter = ''] = R.body.split('{title}');
-        await sendEmail({
-          category: 'meeting-reminder',
-          userId: user.id,
-          to: user.email,
-          fromName: brand.name,
+        // The mail through the router too (#1711): the category switch, the
+        // e-mail group and the channel matrix are judged there, once. Keyed per
+        // lead (each lead is its own reminder), and `notAfter` keeps a mail held
+        // by quiet hours from arriving after the meeting has begun.
+        const told = await notifyEvent(user.id, 'meeting_reminder.startingSoon', { title: m.title, minutes, when }, {
+          channels: ['email'],
           // One host per mail (#2495): the footer follows the same org the body's
           // links were resolved from.
           orgId: user.orgId,
-          // On the queue (#2951): one reminder per participant per start time,
-          // however often the tick runs, and none once the meeting has begun.
-          dedupeKey: dedupeKeyFor({ kind: 'meeting-reminder', meetingId: m.id, userId: user.id, at: m.scheduledAt!, lead }),
-          notAfter: m.scheduledAt!,
-          locale: uLocale,
-          subject: R.subject.replace('{title}', m.title),
-          html: `<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-            ${brandHeader(brand, esc(R.heading))}
-            <p>${esc(R.greeting.replace('{name}', user.fullName ?? ''))}</p>
-            <p>${esc(bodyBefore)}<strong>${esc(m.title)}</strong>${esc(bodyAfter)}</p>
-            <p><strong>${esc(R.when)}</strong> ${when} (${esc(inMinutesText(minutes, uLocale))})</p>
-            ${participantClocks(
-              m.scheduledAt!,
-              user.timezone,
-              participants.filter((p) => p.id !== user.id).map((p) => ({ name: p.fullName, timezone: p.timezone })),
-              uLocale
-            )}
-            ${m.meetLink ? `<p><strong>${esc(R.link)}</strong> <a href="${m.meetLink}">${esc(m.meetLink)}</a></p>` : ''}
-            ${ctaBlock(brand, `${base}${link}`, esc(R.cta))}
-            ${timeZoneNote(user.timezone, uLocale, base)}
-          </div>`,
+          dedupeKey: `meeting-reminder-mail:${m.id}:${user.id}:${m.scheduledAt!.toISOString()}:${lead}`,
+          email: {
+            category: 'meeting-reminder',
+            fromName: brand.name,
+            notAfter: m.scheduledAt!.toISOString(),
+            locale: uLocale,
+            subject: R.subject.replace('{title}', m.title),
+            html: `<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+              ${brandHeader(brand, esc(R.heading))}
+              <p>${esc(R.greeting.replace('{name}', user.fullName ?? ''))}</p>
+              <p>${esc(bodyBefore)}<strong>${esc(m.title)}</strong>${esc(bodyAfter)}</p>
+              <p><strong>${esc(R.when)}</strong> ${when} (${esc(inMinutesText(minutes, uLocale))})</p>
+              ${participantClocks(
+                m.scheduledAt!,
+                user.timezone,
+                participants.filter((p) => p.id !== user.id).map((p) => ({ name: p.fullName, timezone: p.timezone })),
+                uLocale
+              )}
+              ${m.meetLink ? `<p><strong>${esc(R.link)}</strong> <a href="${m.meetLink}">${esc(m.meetLink)}</a></p>` : ''}
+              ${ctaBlock(brand, `${base}${link}`, esc(R.cta))}
+              ${timeZoneNote(user.timezone, uLocale, base)}
+            </div>`,
+          },
         });
-        emailed++;
+        emailed += told.queued;
       } catch (e) {
         // Swallowed on purpose: a bad address or an SMTP hiccup must not stop
         // the remaining participants (or meetings) from being reminded.
@@ -5862,7 +5868,6 @@ async function sendProjectMeetingSeriesRemindersInner() {
         );
         notified++;
 
-        if (!user.email || !emailAllowed(user, 'meetingReminders') || !emailGroupAllowedForCategory(user, 'meeting-series-reminder')) continue;
         try {
           const brand = await emailBrand(series.project?.orgId ?? oneToOne?.orgId ?? null);
           const base = await origins.urlFor(user.orgId);
@@ -5873,40 +5878,48 @@ async function sendProjectMeetingSeriesRemindersInner() {
           const template = projectName ? S.bodyWithProject : S.body;
           const [bodyBefore, bodyRest = ''] = template.split('{title}');
           const [bodyMiddle, bodyAfter = ''] = bodyRest.split('{project}');
-          await sendEmail({
-            // Split out of 'meeting-reminder' so the recurring project blast is
-            // distinguishable in the delivery log; same group either way.
-            category: 'meeting-series-reminder',
-            userId: user.id,
-            to: user.email,
-            fromName: brand.name,
-            orgId: user.orgId,
-            // On the queue (#2951): one per member per occurrence and lead
-            // time, and none once the occurrence has started.
-            dedupeKey: dedupeKeyFor({ kind: 'series-reminder', seriesId: series.id, userId: user.id, at: when, lead: leadKey }),
-            notAfter: when,
-            locale: uLocale,
-            subject:
-              soon
-                ? S.subjectSoon.replace('{title}', series.title)
-                : S.subjectTomorrow.replace('{title}', series.title).replace('{project}', projectName),
-            html: `<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-              ${brandHeader(brand, esc(oneToOne ? S.headingOneToOne : S.heading))}
-              <p>${esc(S.greeting.replace('{name}', user.fullName ?? ''))}</p>
-              <p>${esc(bodyBefore)}<strong>${esc(series.title)}</strong>${esc(bodyMiddle)}${projectName ? esc(projectName) : ''}${esc(bodyAfter)}</p>
-              <p><strong>${esc(S.when)}</strong> ${whenLocal}</p>
-              ${participantClocks(
-                when,
-                user.timezone,
-                recipients.filter((r) => r.id !== user.id).map((r) => ({ name: r.fullName, timezone: r.timezone })),
-                uLocale
-              )}
-              ${series.fixedLink ? `<p><strong>${esc(S.link)}</strong> <a href="${series.fixedLink}">${esc(series.fixedLink)}</a></p>` : ''}
-              ${ctaBlock(brand, `${base}${link}`, esc(oneToOne ? S.ctaOneToOne : S.cta))}
-              ${timeZoneNote(user.timezone, uLocale, base)}
-            </div>`,
-          });
-          emailed++;
+          // The mail through the router (#1711): the category switch, the
+          // e-mail group and the channel matrix are judged there, once. One per
+          // member per occurrence and lead time, and `notAfter` keeps a mail
+          // held by quiet hours from arriving once the occurrence has started.
+          const told = await notifyEvent(
+            user.id,
+            soon ? 'meeting_reminder.seriesSoon' : 'meeting_reminder.seriesTomorrow',
+            { title: series.title, project: projectName, when: whenLocal },
+            {
+              channels: ['email'],
+              orgId: user.orgId,
+              dedupeKey: `series-reminder-mail:${series.id}:${user.id}:${when.toISOString()}:${leadKey}`,
+              email: {
+                // Split out of 'meeting-reminder' so the recurring project blast is
+                // distinguishable in the delivery log; same group either way.
+                category: 'meeting-series-reminder',
+                fromName: brand.name,
+                notAfter: when.toISOString(),
+                locale: uLocale,
+                subject:
+                  soon
+                    ? S.subjectSoon.replace('{title}', series.title)
+                    : S.subjectTomorrow.replace('{title}', series.title).replace('{project}', projectName),
+                html: `<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+                  ${brandHeader(brand, esc(oneToOne ? S.headingOneToOne : S.heading))}
+                  <p>${esc(S.greeting.replace('{name}', user.fullName ?? ''))}</p>
+                  <p>${esc(bodyBefore)}<strong>${esc(series.title)}</strong>${esc(bodyMiddle)}${projectName ? esc(projectName) : ''}${esc(bodyAfter)}</p>
+                  <p><strong>${esc(S.when)}</strong> ${whenLocal}</p>
+                  ${participantClocks(
+                    when,
+                    user.timezone,
+                    recipients.filter((r) => r.id !== user.id).map((r) => ({ name: r.fullName, timezone: r.timezone })),
+                    uLocale
+                  )}
+                  ${series.fixedLink ? `<p><strong>${esc(S.link)}</strong> <a href="${series.fixedLink}">${esc(series.fixedLink)}</a></p>` : ''}
+                  ${ctaBlock(brand, `${base}${link}`, esc(oneToOne ? S.ctaOneToOne : S.cta))}
+                  ${timeZoneNote(user.timezone, uLocale, base)}
+                </div>`,
+              },
+            },
+          );
+          emailed += told.queued;
         } catch (e) {
           // One bad address must not cost the rest of the team their reminder.
           console.error('Project meeting reminder email failed:', e);

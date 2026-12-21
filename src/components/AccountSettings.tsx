@@ -38,7 +38,7 @@ import { useAnnounce } from '@/components/ui/LiveRegion';
 import type { TrustedDeviceView } from '@/lib/trustedDevice';
 import type { PushDeviceView } from '@/lib/pushDevices';
 import { IMPERSONATION_SESSION_MAX_MS, type ImpersonationSession } from '@/lib/impersonationHistory';
-import { interpolate } from '@/lib/notificationText';
+import { interpolate } from '@/lib/interpolate';
 import { SkillsField } from '@/components/ui/SkillsField';
 import { LinkRefusalNotice, MeetLinkHint, readLinkRefusal, type MeetingLinkRefusal } from '@/components/meeting/MeetLinkField';
 
@@ -1230,7 +1230,7 @@ export function AccountSettings() {
       </Card>
 
       <Card className="mt-6 max-w-4xl" data-testid="meeting-notes-card">
-        <CardHeader><CardTitle>{t.meetings.notesWindow.title}</CardTitle></CardHeader>
+        <CardHeader><CardTitle>{t.meetingRoom.notesWindow.title}</CardTitle></CardHeader>
         {/* Per-device, like the composer's enter-to-send: which machine you take
             notes on is a property of the machine, not the account (#1058). */}
         <label className="flex items-center gap-3 text-sm text-gray-700 dark:text-gray-300">
@@ -1593,7 +1593,7 @@ export function AccountSettings() {
               className="block max-lg:min-h-11 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
             >
               {locales.map((l) => (
-                <option key={l} value={l}>{(t.account.languages as Record<string, string>)[l] ?? l.toUpperCase()}</option>
+                <option key={l} value={l}>{(t.accountChrome.languages as Record<string, string>)[l] ?? l.toUpperCase()}</option>
               ))}
             </select>
           </div>

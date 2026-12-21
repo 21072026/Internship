@@ -1,0 +1,4 @@
+{
+  "bump": "patch",
+  "changelog": "The recurring-meeting (series) reminder mail now goes through the notification router (`notifyEvent`, channel `email`, keyed per member, occurrence and lead) instead of a raw `sendEmail()` behind two hand-written preference checks; the mail is unchanged and carries `notAfter`, so a held one never arrives after the occurrence started (#1711)."
+}

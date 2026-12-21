@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import type { Dictionary } from '@/i18n/dictionaries';
 import { FUNNEL_PERIODS, stepRate, type Funnel, type FunnelPeriod } from '@/lib/affiliateFunnelRule';
-import { interpolate } from '@/lib/notificationText';
+import { interpolate } from '@/lib/interpolate';
 
 // The partner's funnel (#3543): clicks → registrations → paying → active, each
 // step with its share of the step before. The numbers come from the shared

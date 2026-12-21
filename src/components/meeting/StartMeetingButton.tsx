@@ -37,12 +37,12 @@ export function StartMeetingButton({
       variant={variant}
       className={className}
       data-testid={testId}
-      aria-label={t.meetings.instant.start}
-      title={t.meetings.instant.start}
+      aria-label={t.meetingRoom.instant.start}
+      title={t.meetingRoom.instant.start}
       onClick={() => start({ target, defaultTitle })}
     >
       <Video className="h-4 w-4" />
-      {showLabel && t.meetings.instant.start}
+      {showLabel && t.meetingRoom.instant.start}
     </Button>
   );
 }

@@ -180,10 +180,10 @@ export function NotesPanel() {
             variant="outline"
             className="ml-auto"
             data-testid="open-notes-window"
-            onClick={() => void openNotesWindow({ title: t.meetings.notesWindow.title })}
+            onClick={() => void openNotesWindow({ title: t.meetingRoom.notesWindow.title })}
           >
             <PictureInPicture2 className="h-4 w-4" />
-            {t.meetings.notesWindow.open}
+            {t.meetingRoom.notesWindow.open}
           </Button>
         </CardTitle>
       </CardHeader>

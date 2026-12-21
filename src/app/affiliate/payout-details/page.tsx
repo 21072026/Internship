@@ -2,7 +2,7 @@ import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { getServerDictionary } from '@/i18n/server';
 import { requirePortalPartner } from '@/lib/affiliatePortal';
 import { maskedPayoutDetails } from '@/lib/affiliatePayoutDetails';
-import { interpolate } from '@/lib/notificationText';
+import { interpolate } from '@/lib/interpolate';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { stepUpMethodFor } from '@/lib/stepUp';

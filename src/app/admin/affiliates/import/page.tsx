@@ -9,7 +9,7 @@ import { FileField } from '@/components/ui/FileField';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
 import { useT } from '@/i18n/client';
-import { interpolate } from '@/lib/notificationText';
+import { interpolate } from '@/lib/interpolate';
 import { DATA_SHEETS, type DataIssue, type DataSheet } from '@/lib/affiliateDataImportRule';
 import { AffiliateTabs } from '../AffiliateTabs';
 

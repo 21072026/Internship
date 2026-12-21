@@ -462,7 +462,7 @@ export function FeedbackWidget({ replay }: { replay?: ReplayConfig }) {
                 </div>
               </fieldset>
 
-              <p className="text-xs text-gray-600 dark:text-gray-400">{f.privacy}</p>
+              <p className="text-xs text-gray-600 dark:text-gray-400">{t.feedback.privacy}</p>
               {error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>}
 
               <Button type="submit" disabled={sending || capturing || packing} className="w-full" data-testid="feedback-send">

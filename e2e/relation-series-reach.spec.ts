@@ -50,6 +50,12 @@ test('a standing 1:1 is announced, bannered, endable and reminded for both of it
     expect(created.status()).toBe(201);
     const body = await created.json();
     seriesId = body.series.id;
+    // The route anchors a new series on TODAY in its zone, so an occurrence that
+    // started before 00:00 UTC is not one of its occurrences — correct for a real
+    // series (it starts when it is made), but a run five minutes after midnight
+    // then had nothing running (#3831). Anchor on the occurrence's own date, as
+    // meeting-end.spec.ts and meeting-attendance.spec.ts do.
+    await prisma.meetingSeries.update({ where: { id: seriesId }, data: { anchorDate: target } });
     // Announced to the mentee — the one invite a project call sends each of its
     // mentees. It used to return early for anything without a project.
     expect(body.invitesSent).toBe(1);

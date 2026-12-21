@@ -9,6 +9,7 @@ import { ReferralLinkCard } from '@/components/ReferralLinkCard';
 import { AnnouncementsCard } from '@/components/AnnouncementsCard';
 import { MentorImpactCard } from '@/components/MentorImpactCard';
 import { getServerDictionary } from "@/i18n/server";
+import { I18nScope } from '@/i18n/scope';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { getAttentionItems } from '@/lib/mentorAttention';
@@ -78,7 +79,7 @@ async function getMentorData(mentorId: string) {
   return { relations, recentInteractions, lastContacts };
 }
 
-export default async function MentorDashboard() {
+async function MentorDashboard() {
   const session = await getServerSession(authOptions);
   // The layout gates unauthenticated users, but the session can be revoked
   // (e.g. "sign out of all devices") between that check and this render, in
@@ -301,5 +302,15 @@ export default async function MentorDashboard() {
         </Card>
       </div>
     </div>
+  );
+}
+
+// The dashboard's own dictionary namespaces (#4112): the mentor layout ships only
+// its chrome, and this page has no directory of its own to put a layout in.
+export default function ScopedMentorDashboard() {
+  return (
+    <I18nScope scope="mentor/index">
+      <MentorDashboard />
+    </I18nScope>
   );
 }

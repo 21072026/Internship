@@ -1,5 +1,8 @@
 // A client-safe seam onto the tenant context engine (#1553).
 //
+// i18n-scopes: no-dictionary — the namespace-looking words below are file names
+// in comments (`settings.ts`); this module never reads the dictionary.
+//
 // `src/lib/orgContext.ts` is SERVER-ONLY: it imports `node:async_hooks`, and
 // webpack fails the whole build ("Reading from node:async_hooks is not handled
 // by plugins") the moment that module lands in a client graph. `src/lib/

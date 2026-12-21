@@ -25,7 +25,7 @@ export function LanguageBadge({
   const t = useT();
   const chosen = isLocale(language);
   const locale: Locale = chosen ? language : defaultLocale;
-  const name = t.account.languages[locale];
+  const name = t.accountChrome.languages[locale];
   const title = (chosen ? t.languageBadge.prefers : t.languageBadge.unset).replace('{lang}', name);
 
   return (

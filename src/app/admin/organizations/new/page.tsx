@@ -384,7 +384,7 @@ export default function NewOrganizationPage() {
                   <div>
                     <label htmlFor="org-wizard-admin-locale" className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">{W.firstAdminLanguage}</label>
                     <select id="org-wizard-admin-locale" value={draft.firstAdminLocale} onChange={(e) => set('firstAdminLocale', e.target.value as Locale)} className={fieldClass}>
-                      {locales.map((l) => <option key={l} value={l}>{t.account.languages[l]}</option>)}
+                      {locales.map((l) => <option key={l} value={l}>{t.accountChrome.languages[l]}</option>)}
                     </select>
                   </div>
                 </div>

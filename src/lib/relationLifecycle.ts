@@ -371,7 +371,7 @@ export function checkLifecycleMove(input: {
   return { ok: true, from, to };
 }
 
-/** The notification a move sends to the pair (`notifications.events`). */
+/** The notification a move sends to the pair (an event template of the notifications dictionary). */
 export function lifecycleNotificationType(from: RelationLifecycleState, to: LifecycleEndpointTarget): string {
   if (to === PAUSED) return 'relation.lifecycle_paused';
   if (to === ACTIVE) return from === PAUSED ? 'relation.lifecycle_resumed' : 'relation.lifecycle_reopened';

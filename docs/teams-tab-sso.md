@@ -191,6 +191,11 @@ written, carrying neither the token, its hash nor the grant.
 - The host list is one exported constant (`TEAMS_FRAME_ANCESTORS`), kept beside the CSP builder in
   `src/lib/cspPolicy.cjs` the way the meeting hosts are kept in `EMBEDDABLE_MEETING_HOSTS`.
 - A header test fails if any non-embed path loses `DENY`.
+- Under the same condition `/embed` also adds one file to `connect-src` (`TEAMS_CONNECT`, #3686):
+  `https://res.cdn.office.net/teams-js/validDomains/json/validDomains.json`. teams-js fetches the
+  current Teams/M365 host-origin list from it and checks every host message against it; when the
+  fetch is refused it falls back to the list built into the package, so a host origin newer than our
+  teams-js version would have its messages, sign-in included, dropped.
 - Slack has no tab surface, so `app.slack.com` is **not** added, unlike the issue's sketch. A host
   that serves nothing of ours is not one to allow.
 

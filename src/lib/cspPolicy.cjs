@@ -53,8 +53,9 @@ const CSP_REPORT_PATH = '/api/csp-report';
  * @param {Record<string, string | undefined>} env  the NEXT_PUBLIC_* analytics
  *   variables (next.config.js passes process.env; the edge middleware passes
  *   them by name, because only named NEXT_PUBLIC_* reads are inlined there).
- * @param {{ nonce?: string, dev?: boolean, frameAncestors?: string[] }} [opts]  a nonce turns on the strict
- *   script-src and the report endpoint; frameAncestors replaces 'none' (the /embed tab only).
+ * @param {{ nonce?: string, dev?: boolean, frameAncestors?: string[], connect?: string[] }} [opts]  a nonce turns on the strict
+ *   script-src and the report endpoint; frameAncestors replaces 'none' and connect adds to
+ *   connect-src (both the /embed tab only).
  */
 /**
  * Who may frame the Teams tab (#1954, docs/teams-tab-sso.md) — ONLY for
@@ -69,6 +70,18 @@ const TEAMS_FRAME_ANCESTORS = [
   'https://*.cloud.microsoft',
   'https://*.office.com',
 ];
+
+/**
+ * What the Teams tab's own script fetches (#3686): @microsoft/teams-js loads the
+ * current list of Teams/Microsoft 365 host origins from this one file at start,
+ * checks every message from the host against it, and falls back to a list built
+ * into the package when the fetch fails. connect-src refused it, so a host origin
+ * added after our teams-js version shipped would have its messages dropped — the
+ * tab's sign-in among them. The exact file only (a path in a CSP source is a
+ * prefix match), and like TEAMS_FRAME_ANCESTORS only on /embed/* while Teams SSO
+ * is configured.
+ */
+const TEAMS_CONNECT = ['https://res.cdn.office.net/teams-js/validDomains/json/validDomains.json'];
 
 function buildCsp(env, opts = {}) {
   const analytics = analyticsCspHosts(env);
@@ -85,7 +98,7 @@ function buildCsp(env, opts = {}) {
     `img-src 'self' data: blob: ${TAWK} ${TAWK_EMOJI}`,
     `font-src 'self' ${TAWK}`,
     // wss: too — the chat holds a websocket open for incoming messages.
-    `connect-src 'self' ${TAWK} wss://*.tawk.to${analyticsConnect ? ` ${analyticsConnect}` : ''}`,
+    `connect-src 'self' ${TAWK} wss://*.tawk.to${analyticsConnect ? ` ${analyticsConnect}` : ''}${opts.connect && opts.connect.length ? ` ${opts.connect.join(' ')}` : ''}`,
     // The chat plays a notification sound; media-src has no fallback here other
     // than default-src 'self', which would block it.
     `media-src 'self' ${TAWK}`,
@@ -107,4 +120,4 @@ function buildCsp(env, opts = {}) {
   return directives.join('; ');
 }
 
-module.exports = { buildCsp, CSP_REPORT_PATH, JAAS, TEAMS_FRAME_ANCESTORS };
+module.exports = { buildCsp, CSP_REPORT_PATH, JAAS, TEAMS_CONNECT, TEAMS_FRAME_ANCESTORS };

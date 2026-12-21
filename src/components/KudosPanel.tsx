@@ -9,7 +9,7 @@ import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useToast } from '@/components/ui/Toast';
 import { useT } from '@/i18n/client';
 import { fillTemplate } from '@/components/ui/fillTemplate';
-import { interpolate } from '@/lib/notificationText';
+import { interpolate } from '@/lib/interpolate';
 import { KUDO_PRESETS, type KudoPreset } from '@/lib/kudosRule';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 

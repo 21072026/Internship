@@ -4,7 +4,7 @@ import type { Locale } from '@/i18n/config';
 import type { CampaignClicks } from '@/lib/affiliateFunnel';
 import type { TrendMonth } from '@/lib/affiliateTrendRule';
 import { formatMinorAmount } from '@/lib/money';
-import { interpolate } from '@/lib/notificationText';
+import { interpolate } from '@/lib/interpolate';
 import { formatDate } from '@/lib/relativeTime';
 import { TrendCharts } from './TrendCharts';
 

@@ -149,9 +149,9 @@ function PopupBlockedNotice({ onDismiss }: { onDismiss: () => void }) {
       data-testid="floating-notes-blocked"
       className="fixed bottom-4 left-4 z-[200] max-w-sm rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 shadow-lg dark:border-amber-900 dark:bg-amber-950 dark:text-amber-100"
     >
-      <p>{t.meetings.notesWindow.blocked}</p>
+      <p>{t.meetingRoom.notesWindow.blocked}</p>
       <button type="button" onClick={onDismiss} className="mt-1 font-medium underline">
-        {t.meetings.notesWindow.close}
+        {t.meetingRoom.notesWindow.close}
       </button>
     </div>
   );
@@ -270,19 +270,19 @@ function NotesWindowBody({
       <div className="mb-2 flex items-start gap-2">
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold" title={title}>
-            {title || t.meetings.notesWindow.title}
+            {title || t.meetingRoom.notesWindow.title}
           </p>
           <p className="text-xs text-gray-500 dark:text-gray-400">
-            {state === 'saving' && t.meetings.notesWindow.saving}
+            {state === 'saving' && t.meetingRoom.notesWindow.saving}
             {state === 'saved' && savedAt && (
               <>
-                {t.meetings.notesWindow.saved} · <RelativeTime date={savedAt} />
+                {t.meetingRoom.notesWindow.saved} · <RelativeTime date={savedAt} />
               </>
             )}
             {state === 'error' && (
-              <span className="text-red-600 dark:text-red-400">{t.meetings.notesWindow.saveFailed}</span>
+              <span className="text-red-600 dark:text-red-400">{t.meetingRoom.notesWindow.saveFailed}</span>
             )}
-            {state === 'idle' && t.meetings.notesWindow.hint}
+            {state === 'idle' && t.meetingRoom.notesWindow.hint}
           </p>
         </div>
         <button
@@ -290,7 +290,7 @@ function NotesWindowBody({
           onClick={onClose}
           className="ml-auto rounded px-2 py-1 text-xs text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800"
         >
-          {t.meetings.notesWindow.close}
+          {t.meetingRoom.notesWindow.close}
         </button>
       </div>
 
@@ -299,7 +299,7 @@ function NotesWindowBody({
           data-testid="floating-notes-popup-warning"
           className="mb-2 rounded bg-amber-50 px-2 py-1 text-xs text-amber-900 dark:bg-amber-950 dark:text-amber-100"
         >
-          {t.meetings.notesWindow.notOnTop}
+          {t.meetingRoom.notesWindow.notOnTop}
         </p>
       )}
 
@@ -309,7 +309,7 @@ function NotesWindowBody({
         value={text}
         maxLength={MAX_LENGTH}
         onChange={(e) => onChange(e.target.value)}
-        placeholder={t.meetings.notesWindow.placeholder}
+        placeholder={t.meetingRoom.notesWindow.placeholder}
         className="min-h-0 flex-1 resize-none rounded-lg border border-gray-300 bg-white p-2 text-sm text-gray-900 outline-none focus:border-blue-500 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-100"
       />
 
@@ -322,7 +322,7 @@ function NotesWindowBody({
           onClick={() => void save()}
           className="ml-auto rounded px-2 py-1 font-medium text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950"
         >
-          {t.meetings.notesWindow.saveNow}
+          {t.meetingRoom.notesWindow.saveNow}
         </button>
       </div>
     </div>

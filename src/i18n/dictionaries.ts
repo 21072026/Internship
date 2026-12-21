@@ -4686,10 +4686,6 @@ const en = {
     verifiedBody: 'Your email is confirmed. You now have full access to your account.',
     verifyFailTitle: 'Verification failed',
     verifyFailBody: 'This link is invalid or has expired. Sign in and request a new one.',
-    unverifiedBanner: 'Your email isn’t verified yet — your account is read-only until you confirm it.',
-    verifyResend: 'Resend verification email',
-    verifyResent: 'Verification email sent.',
-    verifyResendFailed: 'Could not send the verification email. Please try again shortly.',
     consentNote: 'By registering you accept our',
     privacyLink: 'privacy terms',
     termsLink: 'terms of service',
@@ -5028,7 +5024,6 @@ const en = {
     linkEmbeds: 'This link opens inside the app.',
     linkOpensIn: 'This link opens in {provider}, in a new browser tab.',
     linkInvalid: 'That link cannot be used: it must start with https://, carry no password, and must not point back at this site.',
-    linkRequired: 'Your organization requires a link from its own conferencing tool. Paste one here, or save a personal meeting room on your account page.',
     duration: 'Duration',
     reminderLead: { label: 'Reminder', default: 'Programme default', dayBefore: '1 day before', hourBefore: '1 hour before', minutesBefore: '{n} minutes before', none: 'No reminder' },
     durationOption: '{n} min',
@@ -5095,6 +5090,13 @@ const en = {
       addFailed: 'Could not send the invitation.',
       removeConfirm: 'Withdraw the invitation for {email}? Their link stops working.',
     },
+  },
+  // The meeting room chrome every signed-in page carries (the launcher, the
+  // floating notes window, the free-room warning): its own namespace so the
+  // root shell does not ship the whole scheduler vocabulary (#4131).
+  meetingRoom: {
+    copyLink: 'Copy link',
+    linkRequired: 'Your organization requires a link from its own conferencing tool. Paste one here, or save a personal meeting room on your account page.',
     instant: {
       start: 'Start meeting',
       topicHint: 'Everyone gets the link right away.',
@@ -5625,6 +5627,15 @@ const en = {
       rule_limit: "You have reached the maximum number of rules.",
       generic: "Something went wrong. Please try again.",
     },
+  },
+  // The bell in every signed-in shell (#4116): only its own few strings, so the
+  // shell does not carry the whole `notifications` namespace (event templates are
+  // rendered on the server, `?view=bell&display=1`).
+  notificationBell: {
+    title: 'Notifications',
+    none: 'No notifications',
+    viewAll: 'View all',
+    loading: 'Loading…',
   },
   notifications: {
     title: 'Notifications',
@@ -12479,8 +12490,19 @@ const en = {
       finish: 'Finish',
     },
   },
-  account: {
+  // The signed-in shell's account strings (#4116): the account menu, the
+  // language badge and the unverified-e-mail banner render on every page, so
+  // they live apart from `account` and `auth` (whole pages' namespaces).
+  accountChrome: {
+    nav: 'Account',
     partnerPortal: 'Partner portal',
+    languages: { en: 'English', tr: 'Türkçe', de: 'Deutsch' },
+    unverifiedBanner: 'Your email isn’t verified yet — your account is read-only until you confirm it.',
+    verifyResend: 'Resend verification email',
+    verifyResent: 'Verification email sent.',
+    verifyResendFailed: 'Could not send the verification email. Please try again shortly.',
+  },
+  account: {
     nameSection: 'Your name',
     nameLabel: 'Full name',
     nameSave: 'Save name',
@@ -12500,7 +12522,6 @@ const en = {
     },
     title: 'Account',
     subtitle: 'Manage your email and password',
-    nav: 'Account',
     emailSection: 'Email',
     email: 'Email address',
     updateEmail: 'Update email',
@@ -12647,7 +12668,6 @@ const en = {
     themeLabel: 'Theme',
     densityLabel: 'Density',
     densityHint: 'Compact tightens tables and lists without shrinking buttons.',
-    languages: { en: 'English', tr: 'Türkçe', de: 'Deutsch' },
     accentLabel: 'Accent color',
     accentHint: 'Personalize the app’s primary color.',
     accentColors: { blue: 'Blue', green: 'Green', purple: 'Purple', rose: 'Rose', teal: 'Teal', amber: 'Amber', magenta: 'Magenta' },
@@ -17945,10 +17965,6 @@ const tr: Dict = {
     verifiedBody: 'E-postan onaylandı. Artık hesabına tam erişimin var.',
     verifyFailTitle: 'Doğrulama başarısız',
     verifyFailBody: 'Bu bağlantı geçersiz veya süresi dolmuş. Giriş yapıp yenisini iste.',
-    unverifiedBanner: 'E-postan henüz doğrulanmadı — onaylayana kadar hesabın salt-okunur.',
-    verifyResend: 'Doğrulama e-postasını yeniden gönder',
-    verifyResent: 'Doğrulama e-postası gönderildi.',
-    verifyResendFailed: 'Doğrulama e-postası gönderilemedi. Lütfen kısa süre sonra tekrar deneyin.',
     consentNote: 'Kaydolarak şunu kabul edersin:',
     privacyLink: 'gizlilik koşulları',
     termsLink: 'kullanım şartları',
@@ -18282,7 +18298,6 @@ const tr: Dict = {
     linkEmbeds: 'Bu bağlantı uygulamanın içinde açılır.',
     linkOpensIn: 'Bu bağlantı yeni bir tarayıcı sekmesinde {provider} ile açılır.',
     linkInvalid: 'Bu bağlantı kullanılamaz: https:// ile başlamalı, parola içermemeli ve bu siteye geri işaret etmemeli.',
-    linkRequired: 'Kuruluşun kendi konferans aracından bir bağlantı istiyor. Buraya bir bağlantı yapıştır ya da hesap sayfanda kişisel toplantı odanı kaydet.',
     duration: 'Süre',
     reminderLead: { label: 'Hatırlatma', default: 'Program varsayılanı', dayBefore: '1 gün önce', hourBefore: '1 saat önce', minutesBefore: '{n} dakika önce', none: 'Hatırlatma yok' },
     durationOption: '{n} dk',
@@ -18349,6 +18364,13 @@ const tr: Dict = {
       addFailed: 'Davet gönderilemedi.',
       removeConfirm: '{email} adresinin daveti geri alınsın mı? Bağlantısı çalışmayı bırakır.',
     },
+  },
+  // The meeting room chrome every signed-in page carries (the launcher, the
+  // floating notes window, the free-room warning): its own namespace so the
+  // root shell does not ship the whole scheduler vocabulary (#4131).
+  meetingRoom: {
+    copyLink: 'Bağlantıyı kopyala',
+    linkRequired: 'Kuruluşun kendi konferans aracından bir bağlantı istiyor. Buraya bir bağlantı yapıştır ya da hesap sayfanda kişisel toplantı odanı kaydet.',
     instant: {
       start: 'Görüşme başlat',
       topicHint: 'Link herkese anında gider.',
@@ -18866,6 +18888,12 @@ const tr: Dict = {
       rule_limit: "En fazla kural sayısına ulaştın.",
       generic: "Bir şeyler ters gitti. Lütfen tekrar dene.",
     },
+  },
+  notificationBell: {
+    title: 'Bildirimler',
+    none: 'Bildirim yok',
+    viewAll: 'Tümünü gör',
+    loading: 'Yükleniyor…',
   },
   notifications: {
     title: 'Bildirimler',
@@ -25599,8 +25627,16 @@ const tr: Dict = {
       finish: 'Bitir',
     },
   },
-  account: {
+  accountChrome: {
+    nav: 'Hesap',
     partnerPortal: 'Partner portalı',
+    languages: { en: 'English', tr: 'Türkçe', de: 'Deutsch' },
+    unverifiedBanner: 'E-postan henüz doğrulanmadı — onaylayana kadar hesabın salt-okunur.',
+    verifyResend: 'Doğrulama e-postasını yeniden gönder',
+    verifyResent: 'Doğrulama e-postası gönderildi.',
+    verifyResendFailed: 'Doğrulama e-postası gönderilemedi. Lütfen kısa süre sonra tekrar deneyin.',
+  },
+  account: {
     nameSection: 'Adınız',
     nameLabel: 'Ad soyad',
     nameSave: 'Adı kaydet',
@@ -25619,7 +25655,6 @@ const tr: Dict = {
     },
     title: 'Hesap',
     subtitle: 'E-posta ve parolanı yönet',
-    nav: 'Hesap',
     emailSection: 'E-posta',
     email: 'E-posta adresi',
     updateEmail: 'E-postayı güncelle',
@@ -25766,7 +25801,6 @@ const tr: Dict = {
     themeLabel: 'Tema',
     densityLabel: 'Yoğunluk',
     densityHint: 'Sık düzen, düğmeleri küçültmeden tabloları ve listeleri sıkıştırır.',
-    languages: { en: 'English', tr: 'Türkçe', de: 'Deutsch' },
     accentLabel: 'Vurgu rengi',
     accentHint: 'Uygulamanın ana rengini kişiselleştirin.',
     accentColors: { blue: 'Mavi', green: 'Yeşil', purple: 'Mor', rose: 'Gül', teal: 'Turkuaz', amber: 'Kehribar', magenta: 'Macenta' },
@@ -31044,10 +31078,6 @@ const de: Dict = {
     verifiedBody: 'Deine E-Mail ist bestätigt. Du hast jetzt vollen Zugriff auf dein Konto.',
     verifyFailTitle: 'Verifizierung fehlgeschlagen',
     verifyFailBody: 'Dieser Link ist ungültig oder abgelaufen. Melde dich an und fordere einen neuen an.',
-    unverifiedBanner: 'Deine E-Mail ist noch nicht verifiziert — dein Konto hat nur Lesezugriff, bis du sie bestätigst.',
-    verifyResend: 'Verifizierungs-E-Mail erneut senden',
-    verifyResent: 'Verifizierungs-E-Mail gesendet.',
-    verifyResendFailed: 'Verifizierungs-E-Mail konnte nicht gesendet werden. Bitte versuche es in Kürze erneut.',
     consentNote: 'Mit der Registrierung akzeptierst du unsere',
     privacyLink: 'Datenschutzbestimmungen',
     termsLink: 'Nutzungsbedingungen',
@@ -31381,7 +31411,6 @@ const de: Dict = {
     linkEmbeds: 'Dieser Link öffnet sich in der App.',
     linkOpensIn: 'Dieser Link öffnet sich in {provider}, in einem neuen Browser-Tab.',
     linkInvalid: 'Dieser Link kann nicht verwendet werden: Er muss mit https:// beginnen, darf kein Passwort enthalten und nicht auf diese Seite zurückzeigen.',
-    linkRequired: 'Deine Organisation verlangt einen Link aus ihrem eigenen Konferenz-Tool. Füge hier einen ein oder speichere deinen persönlichen Meeting-Raum auf deiner Kontoseite.',
     duration: 'Dauer',
     reminderLead: { label: 'Erinnerung', default: 'Programmstandard', dayBefore: '1 Tag vorher', hourBefore: '1 Stunde vorher', minutesBefore: '{n} Minuten vorher', none: 'Keine Erinnerung' },
     durationOption: '{n} Min.',
@@ -31448,6 +31477,13 @@ const de: Dict = {
       addFailed: 'Die Einladung konnte nicht gesendet werden.',
       removeConfirm: 'Einladung für {email} zurückziehen? Der Link funktioniert dann nicht mehr.',
     },
+  },
+  // The meeting room chrome every signed-in page carries (the launcher, the
+  // floating notes window, the free-room warning): its own namespace so the
+  // root shell does not ship the whole scheduler vocabulary (#4131).
+  meetingRoom: {
+    copyLink: 'Link kopieren',
+    linkRequired: 'Deine Organisation verlangt einen Link aus ihrem eigenen Konferenz-Tool. Füge hier einen ein oder speichere deinen persönlichen Meeting-Raum auf deiner Kontoseite.',
     instant: {
       start: 'Besprechung starten',
       topicHint: 'Alle bekommen den Link sofort.',
@@ -31965,6 +32001,12 @@ const de: Dict = {
       rule_limit: "Die Höchstzahl an Regeln ist erreicht.",
       generic: "Etwas ist schiefgelaufen. Bitte erneut versuchen.",
     },
+  },
+  notificationBell: {
+    title: 'Benachrichtigungen',
+    none: 'Keine Benachrichtigungen',
+    viewAll: 'Alle anzeigen',
+    loading: 'Wird geladen…',
   },
   notifications: {
     title: 'Benachrichtigungen',
@@ -38700,8 +38742,16 @@ const de: Dict = {
       finish: 'Fertig',
     },
   },
-  account: {
+  accountChrome: {
+    nav: 'Konto',
     partnerPortal: 'Partnerportal',
+    languages: { en: 'English', tr: 'Türkçe', de: 'Deutsch' },
+    unverifiedBanner: 'Deine E-Mail ist noch nicht verifiziert — dein Konto hat nur Lesezugriff, bis du sie bestätigst.',
+    verifyResend: 'Verifizierungs-E-Mail erneut senden',
+    verifyResent: 'Verifizierungs-E-Mail gesendet.',
+    verifyResendFailed: 'Verifizierungs-E-Mail konnte nicht gesendet werden. Bitte versuche es in Kürze erneut.',
+  },
+  account: {
     nameSection: 'Dein Name',
     nameLabel: 'Vollständiger Name',
     nameSave: 'Name speichern',
@@ -38720,7 +38770,6 @@ const de: Dict = {
     },
     title: 'Konto',
     subtitle: 'Verwalte deine E-Mail und dein Passwort',
-    nav: 'Konto',
     emailSection: 'E-Mail',
     email: 'E-Mail-Adresse',
     updateEmail: 'E-Mail aktualisieren',
@@ -38867,7 +38916,6 @@ const de: Dict = {
     themeLabel: 'Theme',
     densityLabel: 'Dichte',
     densityHint: 'Kompakt verdichtet Tabellen und Listen, ohne Schaltflächen zu verkleinern.',
-    languages: { en: 'English', tr: 'Türkçe', de: 'Deutsch' },
     accentLabel: 'Akzentfarbe',
     accentHint: 'Passe die Primärfarbe der App an.',
     accentColors: { blue: 'Blau', green: 'Grün', purple: 'Lila', rose: 'Rosé', teal: 'Türkis', amber: 'Bernstein', magenta: 'Magenta' },
