@@ -263,7 +263,8 @@ test('route: relay only when every recipient is allowlisted; no sink means relay
 });
 
 test('route: a recipient string nodemailer reads differently never reaches the relay', () => {
-  // nodemailer splits on `;` and reads `a b` as the address `a` named `b`:
+  // nodemailer splits on `;`; up to 10.6.6 it read `a b` as the address `a`
+  // named `b`, from 10.6.7 it names no mailbox there (address ''). Either way
   // the check must judge the address the mail is actually sent to.
   const l = S.parseRecipientAllowlist('allowed.example.com');
   const tricky = [
@@ -277,7 +278,12 @@ test('route: a recipient string nodemailer reads differently never reaches the r
     assert.equal(S.mailRouteFor(to, '127.0.0.1', l), 'sink', `raw: ${to}`);
     // …and the reading emailService uses: nodemailer's own parser.
     const parsed = addressparser(to, { flatten: true }).map((a) => a.address);
-    assert.ok(parsed.some((a) => a === 'stranger@evil.test'), `parser sees the stranger in: ${to}`);
+    // Either the parser sees the stranger, or (nodemailer >= 10.6.7, where
+    // readers disagree) it names no mailbox at all — never the owner alone.
+    assert.ok(
+      parsed.includes('stranger@evil.test') || parsed.includes(''),
+      `parser sees the stranger (or no mailbox) in: ${to} → ${JSON.stringify(parsed)}`,
+    );
     assert.equal(S.mailRouteFor(parsed, '127.0.0.1', l), 'sink', `parsed: ${to}`);
   }
   assert.equal(S.mailRouteFor(addressparser('Owner <owner@allowed.example.com>', { flatten: true }).map((a) => a.address), '127.0.0.1', l), 'relay');
