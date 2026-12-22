@@ -17,6 +17,7 @@ import { AffiliateTabs } from '../AffiliateTabs';
 import { CustomerName } from '@/components/affiliate/CustomerName';
 import { AffiliateListToolbar, SortHeader, useAffiliateListQuery } from '@/components/affiliate/AffiliateListControls';
 import { PAYOUT_LIST, hasListFilter, listQueryParams } from '@/lib/affiliateListQueryRule';
+import { useLatestRequest } from '@/lib/useLatestRequest';
 
 // Payouts (docs/affiliate-module.md, #3116): after the bank transfer, record it —
 // the selected APPROVED commissions of one partner become PAID together, or
@@ -88,8 +89,11 @@ function AffiliatePayouts() {
   const [busy, setBusy] = useState(false);
   const [confirmNoDetails, setConfirmNoDetails] = useState(false);
 
+  const beginRequest = useLatestRequest();
   const load = useCallback(async () => {
+    const isLatest = beginRequest();
     const [p, q] = await Promise.all([fetch(`/api/admin/affiliate/payouts?${qs}`), fetch('/api/admin/affiliate/partners')]);
+    if (!isLatest()) return;
     if (p.status === 403 || q.status === 403) {
       setForbidden(true);
       return;
@@ -100,7 +104,7 @@ function AffiliatePayouts() {
     }
     setPayouts(await p.json());
     setPartners((await q.json()).partners);
-  }, [qs]);
+  }, [qs, beginRequest]);
 
   const loadApproved = useCallback(async (id: string) => {
     setApproved(null);

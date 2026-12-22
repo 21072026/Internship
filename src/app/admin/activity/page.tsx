@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useT } from '@/i18n/client';
+import { useLatestRequest } from '@/lib/useLatestRequest';
 
 interface Entry {
   id: string;
@@ -48,7 +49,9 @@ export default function AdminActivityPage() {
     setReady(true);
   }, []);
 
+  const beginRequest = useLatestRequest();
   const load = useCallback(async () => {
+    const isLatest = beginRequest();
     setLoading(true);
     const params = new URLSearchParams();
     if (level) params.set('level', level);
@@ -57,10 +60,11 @@ export default function AdminActivityPage() {
     params.set('page', String(page));
     const res = await fetch(`/api/admin/activity?${params}`);
     const data = await res.json();
+    if (!isLatest()) return;
     setItems(data.items ?? []);
     setTotal(data.total ?? 0);
     setLoading(false);
-  }, [level, action, q, page]);
+  }, [level, action, q, page, beginRequest]);
 
   useEffect(() => {
     if (ready) load();

@@ -17,6 +17,7 @@ import { SkillsField } from '@/components/ui/SkillsField';
 import { splitSkillInput, REQUISITION_SKILL_LIMITS } from '@/lib/skills';
 import { SCREENING_LIMITS, SCREENING_QUESTION_TYPES, parseScreeningQuestions, type ScreeningQuestion, type ScreeningQuestionType } from '@/lib/screeningQuestions';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
+import { useLatestRequest } from '@/lib/useLatestRequest';
 
 type Company = { id: string; name: string };
 type Owner = { id: string; fullName: string; companyId: string | null };
@@ -72,7 +73,9 @@ export function RequisitionsManager({ admin }: { admin: boolean }) {
   const formDialogRef = useModalFocus<HTMLFormElement>(showForm, () => setShowForm(false));
 
   const statusLabel = (status: string) => r.statuses[status as keyof typeof r.statuses] ?? status;
+  const beginRequest = useLatestRequest();
   const load = useCallback(async () => {
+    const isLatest = beginRequest();
     setLoading(true);
     setError('');
     const qs = new URLSearchParams({ page: String(page), pageSize: '20' });
@@ -83,13 +86,14 @@ export function RequisitionsManager({ admin }: { admin: boolean }) {
       const res = await fetch(`/api/requisitions?${qs}`);
       const data = await res.json();
       if (!res.ok) throw new ShownError(apiFailure(res, data, t, { fallback: r.errors.loadFailed }));
+      if (!isLatest()) return;
       setItems(data.requisitions ?? []);
       setCompanies(data.companies ?? []);
       setOwners(data.owners ?? []);
       setTotalPages(data.totalPages ?? 1);
-    } catch (e) { setError(shownMessage(e, r.errors.loadFailed)); }
-    finally { setLoading(false); }
-  }, [page, search, companyFilter, statusFilter, r.errors.loadFailed]);
+    } catch (e) { if (isLatest()) setError(shownMessage(e, r.errors.loadFailed)); }
+    finally { if (isLatest()) setLoading(false); }
+  }, [t, page, search, companyFilter, statusFilter, r.errors.loadFailed, beginRequest]);
 
   useEffect(() => { void load(); }, [load]);
   useEffect(() => { setPage(1); }, [search, companyFilter, statusFilter]);

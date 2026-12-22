@@ -15,6 +15,7 @@ import { SlaComplianceCard } from '@/components/admin/SlaComplianceCard';
 import { useResolvedStages, useStageLabel } from '@/lib/pipelineStagesClient';
 import { formatDate } from '@/lib/relativeTime';
 import { useLocale, useT } from '@/i18n/client';
+import { useLatestRequest } from '@/lib/useLatestRequest';
 
 // /admin/sla (#1723) — the work queue of stage deadlines that passed and were
 // not yet resolved by a stage move (SlaBreach, #1722), and the compliance rate
@@ -70,7 +71,9 @@ export default function AdminSlaPage() {
   const [snoozeDays, setSnoozeDays] = useState('7');
   const [snoozeReason, setSnoozeReason] = useState('');
 
+  const beginRequest = useLatestRequest();
   const load = useCallback(async () => {
+    const isLatest = beginRequest();
     setFailed(false);
     const sp = new URLSearchParams();
     if (q.trim()) sp.set('q', q.trim());
@@ -82,12 +85,15 @@ export default function AdminSlaPage() {
     try {
       const res = await fetch(`/api/admin/sla?${sp}`);
       if (!res.ok) throw new Error(String(res.status));
-      setData(await res.json());
+      const body = await res.json();
+      if (!isLatest()) return;
+      setData(body);
       setSelected(new Set());
     } catch {
+      if (!isLatest()) return;
       setFailed(true);
     }
-  }, [q, stage, level, owner, ack, page]);
+  }, [q, stage, level, owner, ack, page, beginRequest]);
 
   useEffect(() => {
     const id = setTimeout(load, 250);

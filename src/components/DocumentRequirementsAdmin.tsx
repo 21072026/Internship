@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/Input';
 import { Badge } from '@/components/ui/Badge';
 import { useT } from '@/i18n/client';
 import { APPROVAL_MODES, MAX_REVIEW_STEPS, REVIEWER_ROLES, type ReviewerRole } from '@/lib/documentReview';
+import { useLatestRequest } from '@/lib/useLatestRequest';
 
 interface Organization { id: string; name: string }
 interface Stage { key: string; label: string }
@@ -59,7 +60,9 @@ export function DocumentRequirementsAdmin() {
     }).catch(() => setError(d.loadFailed));
   }, [d.loadFailed]);
 
+  const beginRequest = useLatestRequest();
   const load = useCallback(async () => {
+    const isLatest = beginRequest();
     if (!orgId) return;
     setError('');
     try {
@@ -68,6 +71,7 @@ export function DocumentRequirementsAdmin() {
         fetch(`/api/admin/documents/missing?orgId=${encodeURIComponent(orgId)}&role=${encodeURIComponent(roleFilter)}&stage=${encodeURIComponent(stageFilter)}&search=${encodeURIComponent(search)}&page=${page}&pageSize=50`),
         fetch(`/api/admin/organizations/${orgId}/pipeline-stages`),
       ]);
+      if (!isLatest()) return;
       if (!requirementsRes.ok || !missingRes.ok || !stagesRes.ok) throw new Error();
       setRequirements((await requirementsRes.json()).requirements ?? []);
       const missingBody = await missingRes.json();
@@ -76,9 +80,10 @@ export function DocumentRequirementsAdmin() {
       setHasNextPage(Boolean(missingBody.hasNextPage));
       setStages((await stagesRes.json()).stages ?? []);
     } catch {
+      if (!isLatest()) return;
       setError(d.loadFailed);
     }
-  }, [orgId, stageFilter, roleFilter, search, page, d.loadFailed]);
+  }, [orgId, stageFilter, roleFilter, search, page, d.loadFailed, beginRequest]);
   useEffect(() => { load(); }, [load]);
 
   const save = async (event: React.FormEvent) => {

@@ -10,6 +10,7 @@ import { Select } from '@/components/ui/Select';
 import { exportXlsx } from '@/lib/excel';
 import { useResolvedStages, useStageLabel } from '@/lib/pipelineStagesClient';
 import { useT } from '@/i18n/client';
+import { useLatestRequest } from '@/lib/useLatestRequest';
 
 interface MentorAnalyticsRow {
   menteeId: string;
@@ -84,20 +85,25 @@ export default function MentorAnalyticsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const beginRequest = useLatestRequest();
   const load = useCallback(async () => {
+    const isLatest = beginRequest();
     setLoading(true);
     setError(null);
     try {
       const response = await fetch(`/api/mentor/analytics${rangeQuery(range)}`);
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      setData(await response.json());
+      const body = await response.json();
+      if (!isLatest()) return;
+      setData(body);
     } catch (loadError) {
+      if (!isLatest()) return;
       console.error('[mentor/analytics]', loadError);
       setError(t.common.error);
     } finally {
-      setLoading(false);
+      if (isLatest()) setLoading(false);
     }
-  }, [range, t.common.error]);
+  }, [range, t.common.error, beginRequest]);
 
   useEffect(() => {
     void load();
