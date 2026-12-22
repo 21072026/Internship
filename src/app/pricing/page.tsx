@@ -6,6 +6,7 @@ import {
   BadgeEuro, Building2, CheckCircle, GraduationCap, Info, Scale, Server, Sparkles, TrendingUp, UserPlus, Users,
 } from 'lucide-react';
 import { getServerDictionary, resolveRequestVertical } from '@/i18n/server';
+import { pageMetadata } from '@/lib/pageMetadata';
 import { PublicShell } from '@/components/landing/PublicShell';
 import {
   ADDONS,
@@ -39,7 +40,6 @@ export const dynamic = 'force-dynamic';
 // reads the locale cookie, which is legal here because the page is
 // force-dynamic anyway.
 export async function generateMetadata(): Promise<Metadata> {
-  const { t } = await getServerDictionary();
   // The product name is the VERTICAL's, not a literal (#2475): a marketing
   // host's tab said "Pricing — InternshipCRM" while every other public page had
   // already moved to the vertical wordmark (#2498). `heroSubtitle` is overlaid
@@ -47,7 +47,8 @@ export async function generateMetadata(): Promise<Metadata> {
   // describing the matched-pair meter.
   // The root layout's title template appends it since #1376 — naming it here
   // too read "Pricing — InternshipCRM · Internship CRM".
-  return { title: t.pricing.metaTitle, description: t.pricing.heroSubtitle };
+  // pageMetadata() also fills the share card's title and text (#4156).
+  return pageMetadata((t) => ({ title: t.pricing.metaTitle, description: t.pricing.heroSubtitle }));
 }
 
 /**

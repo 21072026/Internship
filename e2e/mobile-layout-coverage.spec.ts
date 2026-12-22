@@ -180,6 +180,10 @@ const OPERATIONS: Route[] = shell(
   // The safeguarding review queue (#2056).
   '/admin/safeguarding',
   '/admin/integrations',
+  // In the menu since #4138: the API reference, the e-mail wording, the news list.
+  '/admin/api-docs',
+  '/admin/notification-templates',
+  '/admin/subscribers',
   // The scheduled roster feeds and the audit log — in the sidebar without an
   // entry here, which turned this gate red on main (#3059).
   '/admin/roster-feeds',
@@ -224,21 +228,6 @@ const COMPANY: Route[] = shell(
 const SOURCE: Route[] = shell('/source');
 
 /**
- * The admin sidebar's group hub pages (#3752): each group's "More …" row opens
- * `/admin/hub/<group>`, the list of its rarely used pages. Added to the sidebar
- * by #3757 without an entry here, which turned this gate red on main.
- */
-const HUBS: Route[] = shell(
-  '/admin/hub/pipeline',
-  '/admin/hub/mentoring',
-  '/admin/hub/communication',
-  '/admin/hub/reports',
-  '/admin/hub/team',
-  '/admin/hub/integrations',
-  '/admin/hub/settings'
-);
-
-/**
  * Admin sidebar destinations measured by `mobile-layout-audit.spec.ts` at phone
  * width, listed here so the coverage gate below can tell "audited elsewhere"
  * from "not audited at all". Kept as a literal on purpose: if that file drops a
@@ -261,7 +250,7 @@ const AUDITED_ELSEWHERE = [
 
 const AUDITED = new Set<string>([
   ...AUDITED_ELSEWHERE,
-  ...[...FUNNEL, ...SETUP, ...OUTBOUND, ...OPERATIONS, ...HUBS, ...PERSONAL, ...COMPANY, ...SOURCE].map(
+  ...[...FUNNEL, ...SETUP, ...OUTBOUND, ...OPERATIONS, ...PERSONAL, ...COMPANY, ...SOURCE].map(
     (r) => r.path
   ),
 ]);
@@ -391,17 +380,20 @@ async function asAdmin(page: Page) {
 test('coverage: every admin sidebar destination is measured by the layout audit', async ({ page }) => {
   await asAdmin(page);
 
-  // The drawer is off-canvas at phone width (`-translate-x-full`) but always in
-  // the DOM, so its links are readable without opening it. Scoped to the
-  // drawer's own `nav`: AccountMenu sits outside it, and `main` has links of its
-  // own that are not nav destinations.
-  const destinations = await page
+  // The drawer shows one row per work area (#4138) and the other pages of that
+  // area are tabs, so its links alone are no longer the whole menu. The native
+  // app's menu endpoint answers with every link this account can reach, from the
+  // same list and the same filters as the sidebar.
+  const drawer = await page
     .locator('[data-testid="app-drawer"] nav a[href^="/"]')
     .evaluateAll((links) => links.map((a) => a.getAttribute('href') ?? ''));
+  expect(drawer.length, 'the admin sidebar rendered its rows').toBeGreaterThan(20);
+  const { items } = (await (await page.request.get('/api/app/navigation')).json()) as { items: { href: string }[] };
+  const destinations = [...drawer, ...items.map((i) => i.href)];
 
   // A guard on the guard: an empty or truncated read would make the comparison
-  // below pass for the wrong reason. AdminNav declares 41 destinations today.
-  expect(destinations.length, 'the admin sidebar rendered its destinations').toBeGreaterThan(35);
+  // below pass for the wrong reason.
+  expect(items.length, 'the menu endpoint listed the destinations').toBeGreaterThan(50);
 
   const missing = [...new Set(destinations)].filter((href) => !AUDITED.has(href)).sort();
   expect(missing, 'admin sidebar destinations absent from the mobile layout audit').toEqual([]);
@@ -453,12 +445,6 @@ test('phone width: the operations and settings admin screens stay inside the vie
   test.slow();
   await asAdmin(page);
   await sweep(page, OPERATIONS, 'the operations and settings admin screens');
-});
-
-test('phone width: the admin group hub pages stay inside the viewport in German', async ({ page }) => {
-  test.slow();
-  await asAdmin(page);
-  await sweep(page, HUBS, 'the admin group hub pages');
 });
 
 /**

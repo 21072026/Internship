@@ -103,7 +103,10 @@ test('a MARKETING admin reaches lead attribution from /admin/analytics, and a so
 
     // The screen that normally owns sources is not reachable for this vertical.
     const sidebar = page.locator('aside nav').first();
+    // The search looks through the pages behind a tab as well (#4138).
+    await sidebar.getByRole('searchbox').fill('Sources');
     await expect(sidebar.getByRole('link', { name: 'Sources', exact: true })).toHaveCount(0);
+    await sidebar.getByRole('searchbox').fill('');
 
     // Attribution is a paid report for every vertical, so it is locked first.
     expect((await page.request.get('/api/admin/analytics/sources')).status()).toBe(403);

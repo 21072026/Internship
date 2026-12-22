@@ -13,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
   // Next emits this on the page's 404 too — no placement pitch in the head of
   // a host whose product does not place anyone.
   if (!(await requestVerticalHas('placements'))) return {};
-  return pageMetadata((t) => ({ title: t.landing.audCompanyTitle, description: t.landing.audCompanySubtitle }), '/for-companies/opengraph-image');
+  return pageMetadata((t) => ({ title: t.landing.audCompanyMetaTitle, description: t.landing.audCompanySubtitle }), '/for-companies/opengraph-image');
 }
 
 

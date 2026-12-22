@@ -56,6 +56,10 @@ export default function CompaniesPage() {
   const isMarketing = vertical === 'MARKETING';
   const canProvisionLogins = verticalHasCapability(vertical, 'placements');
   const [showNewLead, setShowNewLead] = useState(false);
+  // `?new=lead` opens the dialog: the launch list's "add your first leads" (#4149).
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('new') === 'lead') setShowNewLead(true);
+  }, []);
   const [companies, setCompanies] = useState<Company[]>([]);
   // The company <select> below provisions a login and must offer EVERY company,
   // not the page currently on screen — so it reads the same route with `all=1`

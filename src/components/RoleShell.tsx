@@ -11,6 +11,11 @@ import { CommandPalette } from '@/components/CommandPalette';
 import { shellCapabilities } from '@/lib/shellCapabilities';
 import { BrandWordmark } from '@/components/BrandWordmark';
 import { AdminNav } from '@/components/AdminNav';
+import { AdminNavProvider } from '@/components/AdminNavProvider';
+import { AdminSectionTabs } from '@/components/AdminSectionTabs';
+import { isSuperAdmin } from '@/lib/superAdmin';
+import { adminTierFor } from '@/lib/authzRule';
+import { resolveQueueScope } from '@/lib/mailQueueAdmin';
 import { MentorNav } from '@/components/MentorNav';
 import { PortalNav } from '@/components/PortalNav';
 import { ModeSwitcher } from '@/components/ModeSwitcher';
@@ -81,9 +86,16 @@ export async function RoleShell({
   // Where the wordmark leads (#4035): this shell's own home.
   const shellHome = isSalesRep ? '/sales' : roleHome(role);
 
-  return (
+  // The same three facts /admin's layout hands its menu (#4138); without them
+  // the operator's and super admin's pages vanished from the menu on /messages,
+  // /todos and /interviews.
+  const superAdmin = isAdmin && (await isSuperAdmin(session));
+  const operator = superAdmin || (isAdmin && (await resolveQueueScope(session)) !== null);
+  const adminTier = adminTierFor(session.user.role, session.user.adminLevel);
+
+  const shell = (
     <>
-      {!isSalesRep && <CommandPalette role={isAdmin ? 'ADMIN' : isMentor ? 'MENTOR' : 'MENTEE'} capabilities={capabilities} />}
+      {!isSalesRep && <CommandPalette role={isAdmin ? 'ADMIN' : isMentor ? 'MENTOR' : 'MENTEE'} capabilities={capabilities} superAdmin={superAdmin} operator={operator} />}
       <ResponsiveShell
         mobileChrome={mobileChrome}
         brand={<BrandWordmark oneLine href={shellHome} />}
@@ -102,7 +114,7 @@ export async function RoleShell({
             </div>
 
             {isAdmin ? (
-              <AdminNav capabilities={capabilities} />
+              <AdminNav />
             ) : isMentor ? (
               <nav className="flex-1 p-4 space-y-1 overflow-y-auto" data-testid={isSalesRep ? 'sales-nav' : undefined}>
                 <MentorNav capabilities={capabilities} set={isSalesRep ? 'sales' : 'mentor'} />
@@ -136,10 +148,19 @@ export async function RoleShell({
           </aside>
         }
       >
+        {isAdmin && <AdminSectionTabs />}
         <PipelineStagesProvider stages={customStages}>
           <EvaluationCriteriaProvider criteria={customCriteria}>{children}</EvaluationCriteriaProvider>
         </PipelineStagesProvider>
       </ResponsiveShell>
     </>
+  );
+
+  return isAdmin ? (
+    <AdminNavProvider capabilities={capabilities} superAdmin={superAdmin} operator={operator} adminTier={adminTier}>
+      {shell}
+    </AdminNavProvider>
+  ) : (
+    shell
   );
 }

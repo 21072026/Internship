@@ -14,15 +14,14 @@ test('language switcher toggles the admin nav between EN and TR', async ({ page 
   await page.waitForURL((u) => !u.pathname.includes('/auth/signin'), { timeout: 20_000 });
   await page.goto('/admin');
 
-  // Default locale is English (exact avoids matching the "Send Invitations" card)
-  await expect(nav().getByRole('link', { name: 'Send Invitation', exact: true })).toBeVisible();
+  // Default locale is English
+  await expect(nav().getByRole('link', { name: 'Candidates', exact: true })).toBeVisible();
 
   // Switch to Turkish — the switcher lives in the account menu; open it, then
   // clicking TR sets a cookie and reloads.
   await page.getByTestId('account-menu-button').click();
   await page.getByRole('button', { name: 'tr' }).click();
   await page.waitForLoadState('load');
-  await expect(nav().getByRole('link', { name: 'Davet Gönder', exact: true })).toBeVisible();
   await expect(nav().getByRole('link', { name: 'Adaylar', exact: true })).toBeVisible();
 
   // Page content (not just nav) is translated too
@@ -30,5 +29,5 @@ test('language switcher toggles the admin nav between EN and TR', async ({ page 
 
   // Preference persists across navigations (cookie-based)
   await page.goto('/admin/mentorship');
-  await expect(nav().getByRole('link', { name: 'Davet Gönder', exact: true })).toBeVisible();
+  await expect(nav().getByRole('link', { name: 'Adaylar', exact: true })).toBeVisible();
 });

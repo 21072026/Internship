@@ -349,6 +349,12 @@ export default function AdminSettingsPage() {
     );
   }, [hasTrialStage]);
   useEffect(() => { load(); }, [load]);
+  // The launch list links to one field (#4149): focus it once the form is enabled.
+  useEffect(() => {
+    if (loadState === 'ready' && hasTrialStage && window.location.hash === '#default-lead-owner') {
+      document.getElementById('default-lead-owner')?.focus();
+    }
+  }, [loadState, hasTrialStage]);
 
   const saveSettings = async (e?: React.FormEvent, opts?: { stricterConfirmed?: boolean }) => {
     e?.preventDefault();
