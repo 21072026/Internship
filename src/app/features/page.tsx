@@ -7,6 +7,7 @@ import { ArrowLeft } from 'lucide-react';
 import { getServerDictionary, resolveRequestVertical } from '@/i18n/server';
 import { getFeatures, FEATURE_CATEGORIES, isFeatureShown } from '@/lib/features';
 import { verticalCapabilities } from '@/lib/verticals';
+import { FeaturesCta } from '@/components/landing/FeaturesCta';
 import { PublicShell } from '@/components/landing/PublicShell';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -41,7 +42,8 @@ const iconBg: Record<string, string> = {
 export default async function FeaturesPage() {
   const { t } = await getServerDictionary();
   const F = t.featureCatalog;
-  const caps = verticalCapabilities(await resolveRequestVertical());
+  const vertical = await resolveRequestVertical();
+  const caps = verticalCapabilities(vertical);
   const features = getFeatures(t).filter((f) => isFeatureShown(f, caps));
 
   return (
@@ -74,6 +76,7 @@ export default async function FeaturesPage() {
             </section>
           );
         })}
+        <FeaturesCta marketing={vertical === 'MARKETING'} />
       </div>
     </PublicShell>
   );

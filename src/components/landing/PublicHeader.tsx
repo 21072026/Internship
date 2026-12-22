@@ -38,6 +38,7 @@ import { rememberLandingAttribution } from '@/lib/landingAttribution';
 export function PublicHeader({
   showRegister = true,
   showSignup = false,
+  showDemo = false,
   dashboardHref,
   hideInternshipLinks = false,
   urlLocale = null,
@@ -49,6 +50,8 @@ export function PublicHeader({
    * — the endpoint is the control.
    */
   showSignup?: boolean;
+  /** This marketing host takes demo requests (src/lib/demoForm.ts): its one call to action. */
+  showDemo?: boolean;
   /** Set when the visitor is signed in — the route to their own dashboard. */
   dashboardHref?: string;
   /**
@@ -116,6 +119,8 @@ export function PublicHeader({
     { href: '/pricing', label: n.pricing },
     ...(hideInternshipLinks ? [] : [{ href: '/projects', label: n.showcase }]),
   ].map((l) => ({ ...l, href: localizeHref(l.href, urlLocale) }));
+
+  const demoHref = localizeHref('/#demo', urlLocale);
 
   // Compared without the language prefix, so `/tr/features` marks Features.
   const here = splitLocalePrefix(pathname ?? '/').rest;
@@ -208,6 +213,15 @@ export function PublicHeader({
                     {n.startFree}
                   </Link>
                 )}
+                {showDemo && (
+                  <Link
+                    href={demoHref}
+                    data-testid="public-nav-demo"
+                    className="hidden lg:inline bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 whitespace-nowrap transition-colors"
+                  >
+                    {n.requestDemo}
+                  </Link>
+                )}
                 {showRegister && (
                   <Link
                     href="/auth/register"
@@ -281,6 +295,18 @@ export function PublicHeader({
                   {showSignup && (
                     <Link href="/signup" className="text-sm font-medium text-blue-600 dark:text-blue-400">
                       {n.startFree}
+                    </Link>
+                  )}
+                  {showDemo && (
+                    <Link
+                      href={demoHref}
+                      // The landing's own anchor changes no pathname, so the
+                      // menu would stay open over the form.
+                      onClick={() => setOpen(false)}
+                      data-testid="public-nav-demo-mobile"
+                      className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors"
+                    >
+                      {n.requestDemo}
                     </Link>
                   )}
                   {showRegister && (

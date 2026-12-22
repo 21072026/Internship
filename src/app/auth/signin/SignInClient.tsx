@@ -43,7 +43,7 @@ export interface DemoQuickLogin {
   password: string;
 }
 
-export function SignInClient({ demo, tenantSso = null, social = [] }: { demo: DemoQuickLogin | null; tenantSso?: TenantSso | null; social?: { id: string; label: string }[] }) {
+export function SignInClient({ demo, tenantSso = null, social = [], offerDemo = false }: { demo: DemoQuickLogin | null; tenantSso?: TenantSso | null; social?: { id: string; label: string }[]; offerDemo?: boolean }) {
   const t = useT();
   const vertical = useVertical();
   const productName = useProductName();
@@ -441,6 +441,14 @@ export function SignInClient({ demo, tenantSso = null, social = [] }: { demo: De
               {t.auth.registerHere}
             </Link>
           </p>
+          {offerDemo && (
+            <p className="text-center text-sm text-gray-500 mt-2">
+              {t.auth.noInvitation}{' '}
+              <Link href="/#demo" className="text-blue-600 hover:underline font-medium" data-testid="no-invite-demo">
+                {t.auth.requestDemo}
+              </Link>
+            </p>
+          )}
           {/* Same rule the register page and the landing already apply: the
               mentor application is the `mentorship` module's front door, and it
               404s for a vertical without that module (#2544). */}

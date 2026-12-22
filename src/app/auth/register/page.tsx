@@ -2,6 +2,7 @@ import { BrandProvider } from '@/lib/brandClient';
 import { invitationBrand } from '@/lib/invitationBrand';
 import { headers } from 'next/headers';
 import RegisterClient from './RegisterClient';
+import { demoFormOpen } from '@/lib/demoForm';
 import { socialButtonsForHeaders } from '@/lib/socialSignIn';
 
 // The invitation landing wears the inviting organization's brand (#1663): an
@@ -16,11 +17,12 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
   const h = await headers();
   // Social sign-up (#1962): only the providers the operator configured.
   const social = socialButtonsForHeaders((n) => h.get(n));
+  const offerDemo = await demoFormOpen();
   return brand ? (
     <BrandProvider brand={brand}>
-      <RegisterClient social={social} />
+      <RegisterClient social={social} offerDemo={offerDemo} />
     </BrandProvider>
   ) : (
-    <RegisterClient social={social} />
+    <RegisterClient social={social} offerDemo={offerDemo} />
   );
 }

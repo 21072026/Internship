@@ -481,7 +481,8 @@ function MarketingPlanCard({
         ))}
       </ul>
       <Link
-        href="/#demo"
+        href={`/?plan=${plan.key}#demo`}
+        data-testid={`mkt-plan-cta-${plan.key}`}
         className="mt-6 inline-flex items-center justify-center rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
       >
         {p.mktTalk}

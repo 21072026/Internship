@@ -46,7 +46,7 @@ export function CompanyInquiryForm({ variant = 'internship' }: { variant?: 'inte
   useEffect(() => {
     const search = window.location.search;
     attribution.current = { utm: landingAttribution(search), referrer: document.referrer || '' };
-    if (!isMarketing) setPlan(inquiryPlan(new URLSearchParams(search).get('plan'), isProgram ? 'PROGRAM' : 'EMPLOYER'));
+    setPlan(inquiryPlan(new URLSearchParams(search).get('plan'), isMarketing ? 'MARKETING' : isProgram ? 'PROGRAM' : 'EMPLOYER'));
   }, [isMarketing, isProgram]);
   const [message, setMessage] = useState('');
   const [consent, setConsent] = useState(false);
@@ -73,12 +73,12 @@ export function CompanyInquiryForm({ variant = 'internship' }: { variant?: 'inte
           phone: phone || undefined,
           utm: attribution.current.utm,
           referrer: attribution.current.referrer || undefined,
+          plan: plan?.key,
           ...(isMarketing
             ? { marketplaces: marketplaces || undefined, marketingOptIn }
             : {
                 openRoles: openRoles || undefined,
                 topic: isProgram ? 'program' : undefined,
-                plan: plan?.key,
               }),
           message: message || undefined,
           consent,

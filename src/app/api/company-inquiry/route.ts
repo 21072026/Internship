@@ -41,8 +41,8 @@ const schema = z.object({
   marketplaces: z.string().max(300).optional(),
   message: z.string().max(TEXT_LIMITS.publicContactMessage).optional(),
   // What the request is about: somebody who runs a mentoring programme (/signup)
-  // instead of a hiring company, and the plan they came from. Internship only;
-  // an unknown plan is dropped, never refused — a stale link must not cost us
+  // instead of a hiring company, and the plan they came from. `topic` is
+  // internship only; an unknown plan is dropped, never refused — a stale link must not cost us
   // the enquiry.
   topic: z.enum(['program']).optional(),
   plan: z.string().max(40).optional(),
@@ -107,9 +107,8 @@ export async function POST(request: Request) {
   // Kept as the first line of the message, so the admin list and the
   // notification mail both show it without a column of its own.
   const isProgram = !isMarketing && parsed.data.topic === 'program';
-  const subject = isMarketing
-    ? null
-    : inquirySubjectLine(isProgram, inquiryPlan(parsed.data.plan, isProgram ? 'PROGRAM' : 'EMPLOYER'));
+  const audience = isMarketing ? 'MARKETING' : isProgram ? 'PROGRAM' : 'EMPLOYER';
+  const subject = inquirySubjectLine(isProgram, inquiryPlan(parsed.data.plan, audience));
   const message = [subject, parsed.data.message?.trim()].filter(Boolean).join('\n\n');
   const marketplaces = isMarketing ? parsed.data.marketplaces?.trim() || null : null;
 

@@ -4,6 +4,7 @@ import { IS_DEMO_MODE, DEMO_ACCOUNTS, DEMO_PASSWORD } from '@/lib/demoMode';
 import { headers } from 'next/headers';
 import { requestHostHeader } from '@/lib/publicHostOrg';
 import { discoverSsoForHost } from '@/lib/ssoDiscovery';
+import { demoFormOpen } from '@/lib/demoForm';
 import { socialButtonsForHeaders } from '@/lib/socialSignIn';
 import { SignInClient } from './SignInClient';
 
@@ -28,6 +29,7 @@ export default async function SignInPage() {
     <SignInClient
       tenantSso={tenantSso}
       social={social}
+      offerDemo={await demoFormOpen()}
       demo={
         IS_DEMO_MODE
           ? { accounts: DEMO_ACCOUNTS.map((a) => ({ ...a })), password: DEMO_PASSWORD }
