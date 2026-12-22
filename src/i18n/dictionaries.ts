@@ -10554,6 +10554,7 @@ const en = {
       inviteMentees: 'Invite your first mentees',
       addCompany: 'Add a company',
       assignMentorship: 'Assign the first mentorship',
+      leadOwner: 'Choose who receives new requests',
       firstInteraction: 'Log the first conversation',
     },
     // Written for somebody running their first programme, not for somebody who
@@ -10573,6 +10574,7 @@ const en = {
       inviteMentors: 'Mentors are the scarce side of a mentoring programme, so invite them first: a mentee without a mentor waits, a mentor without a mentee just has a quiet week. Invite people who already said yes in person — the e-mail is the paperwork, not the ask. Ask each of them to set their capacity and availability once they are in.',
       inviteMentees: 'Invite the candidates you already have in one batch rather than a trickle — a pipeline only tells you something once there are people in it. Each invitation is a personal link that expires after seven days. Nobody sees anybody else’s data: a mentee sees their own profile and their own mentor, nothing more.',
       addCompany: 'Companies are where internships and jobs actually come from, and the last stages of the pipeline mean nothing without at least one. Add the ones you already talk to, with a contact address, before you need them. Recording what a company is looking for is what lets a fitting mentee surface later instead of being remembered by luck.',
+      leadOwner: 'A request from the form on your website goes straight to this person’s pipeline. Without one it waits in the request list until an admin places it, and a prospect who waits talks to somebody else. Pick a colleague who reads the CRM every day; you can change it at any time.',
       assignMentorship: 'This is the moment the programme starts: one mentor, one mentee, and from then on a shared history of meetings, notes and stage changes. Assign a first pair as soon as both sides exist — a pairing that turns out wrong is easy to change, while waiting for the perfect match costs weeks. Every board, report and reminder is built on these relations.',
       firstInteraction: 'A logged interaction — a meeting, an e-mail, a piece of feedback — is how the programme remembers what was said. The first one matters most: it is what a colleague reads before taking a mentee over, and what the reminder job measures silence against. Log it right after the conversation, while the detail is still cheap. This step is optional: it is a milestone, not part of setting the programme up.',
     },
@@ -23732,6 +23734,7 @@ const tr: Dict = {
       inviteMentees: 'İlk mentee’lerini davet et',
       addCompany: 'Şirket ekle',
       assignMentorship: 'İlk mentorluğu ata',
+      leadOwner: 'Yeni taleplerin kime gideceğini seç',
       firstInteraction: 'İlk görüşmeyi kaydet',
     },
     // Bu arayüzü zaten bilen birine değil, ilk kez program yürüten birine
@@ -23751,6 +23754,7 @@ const tr: Dict = {
       inviteMentors: 'Mentorluk programında kıt olan taraf mentorlardır; önce onları davet et: mentorsuz mentee bekler, mentee’siz mentorun yalnızca sakin bir haftası olur. Yüz yüze zaten “evet” demiş kişileri davet et — e-posta ricanın kendisi değil, kaydıdır. Girdiklerinde her birinden kapasitesini ve müsaitliğini girmesini iste.',
       inviteMentees: 'Elindeki adayları damla damla değil tek seferde davet et — pipeline ancak içinde insan varken sana bir şey söyler. Her davet, yedi gün sonra geçersiz olan kişiye özel bir bağlantıdır. Kimse bir başkasının verisini görmez: mentee yalnızca kendi profilini ve kendi mentorunu görür.',
       addCompany: 'Staj ve iş asıl şirketlerden gelir; en az bir şirket olmadan pipeline’ın son aşamaları anlamsızdır. Zaten görüştüğün şirketleri, iletişim adresleriyle birlikte, ihtiyacın olmadan önce ekle. Bir şirketin ne aradığını kaydetmen, uygun mentee’nin sonradan şansa hatırlanmak yerine kendiliğinden öne çıkmasını sağlar.',
+      leadOwner: 'Web sitendeki formdan gelen talep doğrudan bu kişinin hattına düşer. Kimse seçili değilse bir yönetici yerleştirene kadar talep listesinde bekler; bekleyen müşteri adayı da başkasıyla konuşur. CRM’e her gün bakan birini seç, istediğin zaman değiştirebilirsin.',
       assignMentorship: 'Program asıl burada başlar: bir mentor, bir mentee ve o andan itibaren ortak bir görüşme, not ve aşama geçmişi. İki taraf da var olur olmaz ilk eşleşmeyi ata — yanlış çıkan bir eşleşmeyi değiştirmek kolaydır, mükemmel eşleşmeyi beklemek haftalara mal olur. Her pano, rapor ve hatırlatma bu ilişkilerin üzerine kuruludur.',
       firstInteraction: 'Kaydedilen bir etkileşim — toplantı, e-posta, geri bildirim — programın ne konuşulduğunu hatırlama biçimidir. En önemlisi ilkidir: bir mentee’yi devralacak meslektaşının okuduğu, hatırlatma işinin sessizliği ölçtüğü yerdir. Görüşmeden hemen sonra, ayrıntı hâlâ tazeyken kaydet. Bu adım isteğe bağlıdır: kurulumun parçası değil, bir dönüm noktasıdır.',
     },
@@ -36864,6 +36868,7 @@ const de: Dict = {
       inviteMentees: 'Lade deine ersten Mentees ein',
       addCompany: 'Füge ein Unternehmen hinzu',
       assignMentorship: 'Weise das erste Mentoring zu',
+      leadOwner: 'Zuständigkeit für neue Anfragen festlegen',
       firstInteraction: 'Halte das erste Gespräch fest',
     },
     // Geschrieben für jemanden, der zum ersten Mal ein Programm leitet, nicht
@@ -36884,6 +36889,7 @@ const de: Dict = {
       inviteMentors: 'Mentorinnen und Mentoren sind die knappe Seite eines Mentoring-Programms, lade sie also zuerst ein: Ein Mentee ohne Mentorin wartet, eine Mentorin ohne Mentee hat nur eine ruhige Woche. Lade Leute ein, die persönlich schon zugesagt haben — die E-Mail ist die Formalität, nicht die Frage. Bitte jede und jeden, nach dem Einloggen Kapazität und Verfügbarkeit zu setzen.',
       inviteMentees: 'Lade die Kandidatinnen und Kandidaten, die du schon hast, in einem Schwung ein statt tröpfchenweise — eine Pipeline sagt erst etwas aus, wenn Menschen darin sind. Jede Einladung ist ein persönlicher Link, der nach sieben Tagen verfällt. Niemand sieht die Daten anderer: Ein Mentee sieht sein eigenes Profil und seine eigene Mentorin, mehr nicht.',
       addCompany: 'Praktika und Stellen kommen von Unternehmen, und ohne mindestens eines sind die letzten Stufen der Pipeline bedeutungslos. Trage die ein, mit denen ihr ohnehin sprecht, samt Kontaktadresse — bevor du sie brauchst. Festzuhalten, was ein Unternehmen sucht, sorgt dafür, dass später ein passender Mentee von selbst auftaucht, statt zufällig erinnert zu werden.',
+      leadOwner: 'Eine Anfrage über das Formular auf der Website landet direkt in der Pipeline dieser Person. Ohne Zuständigkeit wartet sie in der Anfragenliste, bis ein Admin sie zuordnet, und wer wartet, spricht mit jemand anderem. Am besten eine Person, die täglich ins CRM schaut; die Wahl lässt sich jederzeit ändern.',
       assignMentorship: 'Hier beginnt das Programm wirklich: eine Mentorin, ein Mentee und von da an eine gemeinsame Historie aus Treffen, Notizen und Stufenwechseln. Weise das erste Paar zu, sobald es beide Seiten gibt — eine Zuordnung, die sich als falsch erweist, ist leicht zu ändern, während das Warten auf die perfekte Passung Wochen kostet. Jedes Board, jeder Bericht und jede Erinnerung baut auf diesen Beziehungen auf.',
       firstInteraction: 'Eine festgehaltene Interaktion — ein Treffen, eine E-Mail, ein Feedback — ist die Art, wie das Programm sich erinnert, was gesagt wurde. Die erste zählt am meisten: Sie ist das, was eine Kollegin liest, bevor sie einen Mentee übernimmt, und woran der Erinnerungsjob Stille misst. Halte sie direkt nach dem Gespräch fest, solange das Detail noch billig ist. Dieser Schritt ist optional: Er ist ein Meilenstein, kein Teil der Einrichtung.',
     },
