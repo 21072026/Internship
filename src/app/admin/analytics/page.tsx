@@ -360,15 +360,17 @@ export default function AdminAnalyticsPage() {
         </div>
       </div>
 
-      {/* "Is this programme healthy?" (#1908) — the verdict first, the detail below. */}
-      <ProgramScorecard />
+      {/* "Is this programme healthy?" (#1908) — the verdict first, the detail below.
+          Its indicators (matched pairs, monthly meetings, NPS) are the mentoring
+          product's, so it waits for the capability list instead of flashing. */}
+      {data && showMentorship && <ProgramScorecard />}
 
       {/* "What changed" (#2046): AI prose grounded only in the figures below. */}
       <AnalyticsNarrative query={analyticsQuery(range, program)} />
       {/* Who actually met, and on the promised rhythm (#2014). */}
-      <MeetingAttendanceCard />
+      {data && showMentorship && <MeetingAttendanceCard />}
       {/* Stage-SLA compliance (#1723) — free core, never behind premiumAnalytics. */}
-      <SlaComplianceCard />
+      <div className="mb-6 empty:mb-0"><SlaComplianceCard /></div>
 
       {error && (
         <div className="mb-4 flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">

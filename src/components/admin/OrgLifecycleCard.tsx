@@ -22,12 +22,12 @@ export interface LifecycleOrgRow {
 }
 
 export function OrgLifecycleCard({
-  orgs,
+  org,
   onChanged,
   superAdmin,
   hardDelete = { enabled: false, waitHours: 72 },
 }: {
-  orgs: LifecycleOrgRow[];
+  org: LifecycleOrgRow;
   onChanged: () => Promise<void> | void;
   /** Permanent deletion (#1584): shown only when the deployment switched it on. */
   hardDelete?: { enabled: boolean; waitHours: number };
@@ -37,8 +37,6 @@ export function OrgLifecycleCard({
   const t = useT();
   const locale = useLocale();
   const L = t.orgLifecycle;
-  const [orgId, setOrgId] = useState('');
-  const org = orgs.find((o) => o.id === orgId) ?? null;
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
   const [force, setForce] = useState(false);
@@ -73,7 +71,6 @@ export function OrgLifecycleCard({
       setDelPassword('');
       if (res.ok) {
         setMsg({ ok: true, text: method === 'POST' ? L.deleteRequestedDone : method === 'DELETE' ? L.deleteCancelledDone : L.deleteDone });
-        if (method === 'EXECUTE') setOrgId('');
         await onChanged();
       } else {
         const known: Record<string, string> = {
@@ -144,24 +141,6 @@ export function OrgLifecycleCard({
     <Card className="mb-6 max-w-2xl" data-testid="org-lifecycle-card">
       <CardHeader><CardTitle>{superAdmin ? L.title : L.exportTitle}</CardTitle></CardHeader>
       <p className="text-sm text-gray-500 mb-3">{superAdmin ? L.hint : L.exportHint}</p>
-      <div className="mb-3">
-        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5" htmlFor="org-lifecycle-select">
-          {L.select}
-        </label>
-        <select
-          id="org-lifecycle-select"
-          data-testid="org-lifecycle-select"
-          value={orgId}
-          onChange={(e) => { setOrgId(e.target.value); setMsg(null); }}
-          className="block w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm"
-        >
-          <option value="">—</option>
-          {orgs.map((o) => (
-            <option key={o.id} value={o.id}>{o.archivedAt ? `${o.name} (${L.archivedBadge})` : o.name}</option>
-          ))}
-        </select>
-      </div>
-
       {org && (
         <div className="mb-4">
           {/* A plain download: the route streams the file with its own name. */}

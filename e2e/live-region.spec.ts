@@ -103,7 +103,7 @@ test('server-side and client-side list filters announce their result count', asy
     await gotoSettled(page, '/admin/users');
     // The list has loaded (and the page hydrated) once a row's action shows —
     // the name alone also matches the account menu in the sidebar.
-    await expect(page.getByRole('button', { name: 'Deactivate' }).first()).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole('button', { name: 'Login as' }).first()).toBeVisible({ timeout: 30_000 });
     await page.getByTestId('users-search').fill(nonce);
     await expect
       .poll(async () => (await region.textContent())?.trim(), { timeout: 10_000 })

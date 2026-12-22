@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge, RoleBadge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { MoreMenu } from '@/components/ui/MoreMenu';
 import { roleHome } from '@/lib/roleHome';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { UserEraseForm } from '@/components/UserEraseForm';
@@ -410,8 +411,6 @@ export default function AdminUsersPage() {
         <p className="text-gray-500 mt-1">{t.usersAdmin.subtitle}</p>
       </div>
 
-      <AdminRolesPanel />
-
       <div className="inline-flex items-center gap-1 mb-4 p-1 rounded-lg bg-gray-100 dark:bg-gray-800">
         {(['ACTIVE', 'BENCHED', 'ARCHIVED'] as const).map((s) => (
           <button
@@ -492,9 +491,9 @@ export default function AdminUsersPage() {
         ) : (
           <div className="divide-y divide-gray-50">
             {shown.map((u) => (
-              <div key={u.id} className="py-3">
+              <div key={u.id} className="relative py-3">
               <div data-testid={`user-row-${u.id}`} className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-                <div className="min-w-0 w-full sm:w-auto flex items-start gap-2">
+                <div className="min-w-0 w-full sm:w-auto max-sm:pr-12 flex items-start gap-2">
                   {u.isActive && ['ADMIN', 'MENTOR', 'MENTEE'].includes(u.role) && (
                     <input
                       type="checkbox"
@@ -597,109 +596,116 @@ export default function AdminUsersPage() {
                       {t.usersAdmin.loginAs}
                     </Button>
                   )}
-                  <Button
-                    variant={u.isActive ? 'outline' : 'primary'}
-                    size="sm"
-                    loading={busyId === u.id}
-                    onClick={() => toggleActive(u)}
-                  >
-                    {u.isActive ? t.usersAdmin.deactivate : t.usersAdmin.activate}
-                  </Button>
-                  {u.isActive && ['ADMIN', 'MENTOR', 'MENTEE'].includes(u.role) && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      loading={busyId === u.id}
-                      disabled={!!busyId}
-                      data-testid={`bench-toggle-${u.id}`}
-                      onClick={() => bench([u.id], u.participantState !== 'BENCHED')}
-                    >
-                      {u.participantState === 'BENCHED' ? t.bench.returnOne : t.bench.benchOne}
+                  {!u.isActive && (
+                    <Button size="sm" loading={busyId === u.id} onClick={() => toggleActive(u)}>
+                      {t.usersAdmin.activate}
                     </Button>
                   )}
-                  <RoleConvertButton userId={u.id} fullName={u.fullName} role={u.role} onDone={load} />
-                  {/* Offered to grant on an active rep; offered to REVOKE on any row still carrying it. */}
-                  {salesBoard && ((u.role === 'MENTOR' && u.isActive) || u.salesDispatcher) && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      loading={busyId === u.id}
-                      disabled={!!busyId}
-                      data-testid={`sales-dispatcher-toggle-${u.id}`}
-                      onClick={() => toggleSalesDispatcher(u)}
-                    >
-                      {u.salesDispatcher ? t.usersAdmin.salesDispatcherRevoke : t.usersAdmin.salesDispatcherGrant}
-                    </Button>
-                  )}
-                  {/* Lead hand-offs (#3979): offered on every active lead owner; on any row still closed, to reopen. */}
-                  {salesBoard && (((u.role === 'MENTOR' || u.role === 'ADMIN') && u.isActive) || u.acceptsLeadHandoffs === false) && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      loading={busyId === u.id}
-                      disabled={!!busyId}
-                      data-testid={`lead-handoffs-toggle-${u.id}`}
-                      onClick={() => toggleLeadHandoffs(u)}
-                    >
-                      {u.acceptsLeadHandoffs === false ? t.usersAdmin.leadHandoffsOpen : t.usersAdmin.leadHandoffsClose}
-                    </Button>
-                  )}
-                  {/* Only an active admin may hold the exemption — the endpoint
-                      enforces that; the button simply does not offer it to
-                      anyone else. */}
-                  {u.role === 'ADMIN' && u.isActive && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      loading={busyId === u.id}
-                      disabled={!!busyId}
-                      data-testid={`sso-exempt-toggle-${u.id}`}
-                      onClick={() => toggleSsoExempt(u)}
-                    >
-                      {u.ssoExempt ? t.usersAdmin.ssoExemptRevoke : t.usersAdmin.ssoExemptGrant}
-                    </Button>
-                  )}
-                  {/* Admin accounts are out of scope (the endpoint refuses a
-                      peer admin), same rule as reset-password and erase. */}
-                  {u.role !== 'ADMIN' && u.id !== session?.user?.id && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      loading={busyId === u.id}
-                      disabled={!!busyId}
-                      data-testid={`force-sign-out-${u.id}`}
-                      onClick={() => forceSignOut(u)}
-                    >
-                      {t.usersAdmin.forceSignOut}
-                    </Button>
-                  )}
-                  {/* Only where there is a factor to clear, and never for an
-                      admin target — the endpoint refuses a peer admin (and the
-                      caller's own id) whatever the UI shows. */}
-                  {u.twoFactorEnabled && u.role !== 'ADMIN' && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      loading={busyId === u.id}
-                      disabled={!!busyId}
-                      data-testid={`reset-2fa-${u.id}`}
-                      onClick={() => resetTwoFactor(u)}
-                    >
-                      {t.usersAdmin.reset2fa}
-                    </Button>
-                  )}
-                  {/* Admin accounts are out of scope (the endpoint refuses them):
-                      demote first, or let the owner delete their own account. */}
-                  {u.role !== 'ADMIN' && u.id !== session?.user?.id && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      data-testid={`erase-user-${u.id}`}
-                      onClick={() => setEraseId(eraseId === u.id ? null : u.id)}
-                    >
-                      {t.usersAdmin.erase}
-                    </Button>
-                  )}
+                  <MoreMenu label={t.usersAdmin.moreActions.replace('{name}', u.fullName)} testId={`user-actions-${u.id}`}>
+                    {u.isActive && (
+                      <Button variant="ghost" size="sm" loading={busyId === u.id} onClick={() => toggleActive(u)}>
+                        {t.usersAdmin.deactivate}
+                      </Button>
+                    )}
+                    {u.isActive && ['ADMIN', 'MENTOR', 'MENTEE'].includes(u.role) && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        loading={busyId === u.id}
+                        disabled={!!busyId}
+                        data-testid={`bench-toggle-${u.id}`}
+                        onClick={() => bench([u.id], u.participantState !== 'BENCHED')}
+                      >
+                        {u.participantState === 'BENCHED' ? t.bench.returnOne : t.bench.benchOne}
+                      </Button>
+                    )}
+                    <div data-keep-open>
+                      <RoleConvertButton userId={u.id} fullName={u.fullName} role={u.role} onDone={load} />
+                    </div>
+                    {/* Offered to grant on an active rep; offered to REVOKE on any row still carrying it. */}
+                    {salesBoard && ((u.role === 'MENTOR' && u.isActive) || u.salesDispatcher) && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        loading={busyId === u.id}
+                        disabled={!!busyId}
+                        data-testid={`sales-dispatcher-toggle-${u.id}`}
+                        onClick={() => toggleSalesDispatcher(u)}
+                      >
+                        {u.salesDispatcher ? t.usersAdmin.salesDispatcherRevoke : t.usersAdmin.salesDispatcherGrant}
+                      </Button>
+                    )}
+                    {/* Lead hand-offs (#3979): offered on every active lead owner; on any row still closed, to reopen. */}
+                    {salesBoard && (((u.role === 'MENTOR' || u.role === 'ADMIN') && u.isActive) || u.acceptsLeadHandoffs === false) && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        loading={busyId === u.id}
+                        disabled={!!busyId}
+                        data-testid={`lead-handoffs-toggle-${u.id}`}
+                        onClick={() => toggleLeadHandoffs(u)}
+                      >
+                        {u.acceptsLeadHandoffs === false ? t.usersAdmin.leadHandoffsOpen : t.usersAdmin.leadHandoffsClose}
+                      </Button>
+                    )}
+                    {/* Only an active admin may hold the exemption — the endpoint
+                        enforces that; the button simply does not offer it to
+                        anyone else. */}
+                    {u.role === 'ADMIN' && u.isActive && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        loading={busyId === u.id}
+                        disabled={!!busyId}
+                        data-testid={`sso-exempt-toggle-${u.id}`}
+                        onClick={() => toggleSsoExempt(u)}
+                      >
+                        {u.ssoExempt ? t.usersAdmin.ssoExemptRevoke : t.usersAdmin.ssoExemptGrant}
+                      </Button>
+                    )}
+                    {/* Admin accounts are out of scope (the endpoint refuses a
+                        peer admin), same rule as reset-password and erase. */}
+                    {u.role !== 'ADMIN' && u.id !== session?.user?.id && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        loading={busyId === u.id}
+                        disabled={!!busyId}
+                        data-testid={`force-sign-out-${u.id}`}
+                        onClick={() => forceSignOut(u)}
+                      >
+                        {t.usersAdmin.forceSignOut}
+                      </Button>
+                    )}
+                    {/* Only where there is a factor to clear, and never for an
+                        admin target — the endpoint refuses a peer admin (and the
+                        caller's own id) whatever the UI shows. */}
+                    {u.twoFactorEnabled && u.role !== 'ADMIN' && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        loading={busyId === u.id}
+                        disabled={!!busyId}
+                        data-testid={`reset-2fa-${u.id}`}
+                        onClick={() => resetTwoFactor(u)}
+                      >
+                        {t.usersAdmin.reset2fa}
+                      </Button>
+                    )}
+                    {/* Admin accounts are out of scope (the endpoint refuses them):
+                        demote first, or let the owner delete their own account. */}
+                    {u.role !== 'ADMIN' && u.id !== session?.user?.id && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-red-600 dark:text-red-400"
+                        data-testid={`erase-user-${u.id}`}
+                        onClick={() => setEraseId(eraseId === u.id ? null : u.id)}
+                      >
+                        {t.usersAdmin.erase}
+                      </Button>
+                    )}
+                  </MoreMenu>
                 </div>
               </div>
               {eraseId === u.id && (
@@ -727,6 +733,9 @@ export default function AdminUsersPage() {
           </div>
         )}
       </Card>
+
+      {/* Below the list: tiers change rarely, the list is what people come for. */}
+      <div className="mt-6"><AdminRolesPanel /></div>
     </div>
   );
 }

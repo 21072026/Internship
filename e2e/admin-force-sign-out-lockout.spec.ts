@@ -53,6 +53,7 @@ test('admin force sign-out kills the target\'s existing session', async ({ brows
     const posted = adminPage.waitForResponse(
       (r) => r.url().includes(`/api/admin/users/${mentor.id}/sign-out-all`) && r.request().method() === 'POST'
     );
+    await row.getByTestId(`user-actions-${mentor.id}`).click();
     await row.getByTestId(`force-sign-out-${mentor.id}`).click();
     expect((await posted).ok()).toBeTruthy();
 

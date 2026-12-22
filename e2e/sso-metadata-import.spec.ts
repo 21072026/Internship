@@ -171,7 +171,8 @@ test('import fills the card, Save stores it and the badge shows the expiry', asy
   const org = await seedOrg('ui');
   await signInAdmin(page, 'meta-ui', { superAdmin: true });
   await gotoSettled(page, '/admin/organizations');
-  await page.getByTestId('sso-org-select').selectOption(org.id);
+  await page.getByTestId('org-settings-select').selectOption(org.id);
+  await page.getByTestId('org-settings-tab-sso').click();
 
   await page.getByTestId('sso-metadata-xml').fill(META(testCertificate(20, 'ui-idp')));
   await page.getByTestId('sso-metadata-read').click();

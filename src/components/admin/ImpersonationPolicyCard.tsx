@@ -11,10 +11,9 @@ import { useT } from '@/i18n/client';
 
 const POLICIES = ['full', 'read_only', 'off'] as const;
 
-export function ImpersonationPolicyCard({ orgs }: { orgs: { id: string; name: string }[] }) {
+export function ImpersonationPolicyCard({ orgId }: { orgId: string }) {
   const t = useT();
   const o = t.organizations;
-  const [orgId, setOrgId] = useState(orgs[0]?.id ?? '');
   const [policy, setPolicy] = useState<string>('full');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
@@ -51,14 +50,6 @@ export function ImpersonationPolicyCard({ orgs }: { orgs: { id: string; name: st
     <Card className="mb-6 max-w-2xl" data-testid="impersonation-policy-card">
       <CardHeader><CardTitle>{o.impersonationTitle}</CardTitle></CardHeader>
       <p className="mb-3 text-sm text-gray-500">{o.impersonationHint}</p>
-      {orgs.length > 1 && (
-        <label className="mb-3 flex flex-col text-sm text-gray-700 dark:text-gray-300">
-          {o.title}
-          <select data-testid="impersonation-policy-org" className="mt-1 max-w-sm rounded-lg border border-gray-300 px-2.5 py-1.5 text-sm dark:border-gray-700 dark:bg-gray-900" value={orgId} onChange={(e) => setOrgId(e.target.value)}>
-            {orgs.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-          </select>
-        </label>
-      )}
       <div className="space-y-2 text-sm" role="radiogroup" aria-label={o.impersonationTitle}>
         {POLICIES.map((p) => (
           <label key={p} className="flex items-start gap-2">
