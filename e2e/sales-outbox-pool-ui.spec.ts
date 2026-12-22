@@ -246,8 +246,12 @@ test.describe('sales rep screens: outbox and lead pool', () => {
     expect(record.orgId).toBe(ids.org);
     expect(page.url()).toContain(`/sales/leads/${record.id}`);
 
-    // Back on the dashboard the pool is empty for this org — the foreign lead never counts.
+    // Back on the dashboard the pool is empty for this org — the foreign lead never
+    // counts — and an empty pool takes no room there (#4139).
+    const pool = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/sales/pool');
     await gotoSettled(page, '/sales');
-    await expect(page.getByTestId('lead-pool-empty')).toBeVisible();
+    expect(await (await pool).json()).toMatchObject({ leads: [], total: 0 });
+    await expect(page.getByTestId('sales-records')).toBeVisible();
+    await expect(page.getByTestId('lead-pool')).toHaveCount(0);
   });
 });
