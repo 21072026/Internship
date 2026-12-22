@@ -7,7 +7,7 @@ export function AccountSectionNav({ label, sections }: { label: string; sections
   return (
     <nav
       aria-label={label}
-      className="-mx-4 mb-6 flex max-w-4xl gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:flex-wrap sm:px-0"
+      className="mb-6 flex max-w-4xl gap-2 overflow-x-auto py-1 sm:flex-wrap"
       data-testid="account-sections"
     >
       {sections.map((s) => (
