@@ -26,7 +26,8 @@ import { getPublicStats } from '@/lib/publicStats';
 import { buildLiveStripPieces } from '@/lib/liveStrip';
 import { headers } from 'next/headers';
 import { CompanyInquiryForm } from '@/components/CompanyInquiryForm';
-import { requestHostHeader, resolvePublicInquiryTarget } from '@/lib/publicHostOrg';
+import { requestHostHeader } from '@/lib/publicHostOrg';
+import { demoFormOpen as resolveDemoFormOpen } from '@/lib/demoForm';
 import { formatMinorPrice } from '@/lib/money';
 import { marketingPriceListForHost } from '@/lib/marketingPriceList';
 import { priceListFromSeatMinor } from '@/lib/marketingPriceListRule';
@@ -81,9 +82,7 @@ async function HomePage() {
   // nowhere to go (the API answers 503 regardless). Looked up for a marketing
   // host only: the internship landing is the most-hit page in the app and does
   // not grow a query for a form it does not show.
-  const demoFormOpen = isMarketing
-    ? (await resolvePublicInquiryTarget(requestHostHeader(await headers()))).open
-    : false;
+  const demoFormOpen = await resolveDemoFormOpen();
 
   // Consent-gated success stories (#1100). Honesty rule (§4.2): with zero
   // published stories the section does not exist — no heading, no empty grid,
@@ -412,20 +411,21 @@ async function HomePage() {
           <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-white mb-3">{L.ctaTitle}</h2>
           <p className="text-blue-100 mb-8 max-w-2xl mx-auto">{L.ctaSubtitle}</p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            {/* Marketing is invitation-only (#2501): its one door is sign-in, not
-                the token-less mentee sign-up. */}
-            <Link href={isMarketing ? '/auth/signin' : '/auth/register'} className="inline-flex items-center justify-center gap-2 bg-white text-blue-700 px-7 py-3.5 rounded-xl font-semibold hover:bg-blue-50 transition-colors dark:!bg-white dark:!text-blue-700 dark:hover:!bg-blue-100">
-              {L.ctaMentee} <ArrowRight className="h-5 w-5" />
-            </Link>
+            {/* Marketing is invitation-only (#2501), so a visitor's one step is
+                the demo request; sign-in, for those who have an account, comes
+                second and stands alone only while the form is closed. */}
             {isMarketing && demoFormOpen && (
               <DemoLink placement="cta"
                 href="#demo"
                 testId="cta-demo-request"
-                className="inline-flex items-center justify-center gap-2 border-2 border-white/60 text-white px-7 py-3.5 rounded-xl font-semibold hover:bg-white/10 transition-colors"
+                className="inline-flex items-center justify-center gap-2 bg-white text-blue-700 px-7 py-3.5 rounded-xl font-semibold hover:bg-blue-50 transition-colors dark:!bg-white dark:!text-blue-700 dark:hover:!bg-blue-100"
               >
                 <Briefcase className="h-5 w-5" /> {L.demoFormCta}
               </DemoLink>
             )}
+            <Link href={isMarketing ? '/auth/signin' : '/auth/register'} className={isMarketing && demoFormOpen ? 'inline-flex items-center justify-center gap-2 border-2 border-white/60 text-white px-7 py-3.5 rounded-xl font-semibold hover:bg-white/10 transition-colors' : 'inline-flex items-center justify-center gap-2 bg-white text-blue-700 px-7 py-3.5 rounded-xl font-semibold hover:bg-blue-50 transition-colors dark:!bg-white dark:!text-blue-700 dark:hover:!bg-blue-100'}>
+              {L.ctaMentee} <ArrowRight className="h-5 w-5" />
+            </Link>
           </div>
           {/* The band's question speaks to all three sides, but its one button
               is the mentee sign-up (token-less, so always a MENTEE). Mentors and

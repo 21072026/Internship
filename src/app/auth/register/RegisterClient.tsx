@@ -48,7 +48,7 @@ function registerSchemaFor(policy: PasswordPolicy, dict: PasswordPolicyDict) {
 
 type RegisterData = z.infer<ReturnType<typeof registerSchemaFor>>;
 
-function RegisterForm({ social }: { social: { id: string; label: string }[] }) {
+function RegisterForm({ social, offerDemo }: { social: { id: string; label: string }[]; offerDemo: boolean }) {
   const t = useT();
   const locale = useLocale();
   const router = useRouter();
@@ -404,6 +404,15 @@ function RegisterForm({ social }: { social: { id: string; label: string }[] }) {
               {t.auth.signinLink}
             </Link>
           </p>
+          {/* Accounts here are by invitation: without one, the demo is the way in. */}
+          {offerDemo && !inviteToken && (
+            <p className="text-center text-sm text-gray-500 mt-2">
+              {t.auth.noInvitation}{' '}
+              <Link href="/#demo" className="text-blue-600 hover:underline font-medium" data-testid="no-invite-demo">
+                {t.auth.requestDemo}
+              </Link>
+            </p>
+          )}
         </div>
         )}
 
@@ -418,11 +427,11 @@ function RegisterForm({ social }: { social: { id: string; label: string }[] }) {
   );
 }
 
-export default function RegisterClient({ social = [] }: { social?: { id: string; label: string }[] }) {
+export default function RegisterClient({ social = [], offerDemo = false }: { social?: { id: string; label: string }[]; offerDemo?: boolean }) {
   const t = useT();
   return (
     <Suspense fallback={<div className="min-h-screen flex items-center justify-center">{t.common.loading}</div>}>
-      <RegisterForm social={social} />
+      <RegisterForm social={social} offerDemo={offerDemo} />
     </Suspense>
   );
 }
