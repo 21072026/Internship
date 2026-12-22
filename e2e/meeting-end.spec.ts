@@ -3,6 +3,7 @@ import crypto from 'crypto';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { signInAndSettle } from './helpers/auth';
 import { E2E_JAAS_WEBHOOK_SECRET } from '../playwright.config';
+import { acceptConfirmDialog } from './helpers/confirm';
 
 /**
  * "The meeting is over" (participant-declared) + live room info.
@@ -56,8 +57,8 @@ test('any participant can declare a running meeting over — and it is gone for 
     const banner = page.getByTestId('upcoming-meeting-banner');
     await expect(banner).toContainText('Retro running', { timeout: 20_000 });
 
-    page.once('dialog', (dialog) => void dialog.accept());
     await banner.getByTestId('upcoming-meeting-end').click();
+    await acceptConfirmDialog(page);
     // The hook refreshes right after the POST — the strip vanishes without a reload.
     await expect(page.getByTestId('upcoming-meeting-banner')).toHaveCount(0, { timeout: 20_000 });
 
@@ -113,8 +114,8 @@ test('ending one relation row of a multi-mentee meeting hides the siblings too',
   try {
     await signInAndSettle(page, menteeEmail, password, '/portal');
     await expect(page.getByTestId('upcoming-meeting-banner')).toContainText('Group sync', { timeout: 20_000 });
-    page.once('dialog', (dialog) => void dialog.accept());
     await page.getByTestId('upcoming-meeting-end').click();
+    await acceptConfirmDialog(page);
     await expect(page.getByTestId('upcoming-meeting-banner')).toHaveCount(0, { timeout: 20_000 });
 
     const sibling = await prisma.meeting.findUnique({ where: { id: siblingRow.id } });

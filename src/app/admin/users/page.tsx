@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge, RoleBadge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { useAskText } from '@/components/ui/ConfirmProvider';
 import { MoreMenu } from '@/components/ui/MoreMenu';
 import { roleHome } from '@/lib/roleHome';
 import { SkeletonRows } from '@/components/ui/Skeleton';
@@ -63,6 +64,7 @@ export default function AdminUsersPage() {
   const t = useT();
   const vertical = useVertical();
   const router = useRouter();
+  const askText = useAskText();
   const { data: session } = useSession();
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [loading, setLoading] = useState(true);
@@ -96,7 +98,7 @@ export default function AdminUsersPage() {
   const loginAs = async (u: AdminUser) => {
     if (busyId) return; // guard against a double-click firing two grants at once
     // Cancel means cancel (#4208); an empty reason is still allowed.
-    const reason = window.prompt(t.usersAdmin.impersonateReason);
+    const reason = await askText({ label: t.usersAdmin.impersonateReason, confirmLabel: t.usersAdmin.loginAs, maxLength: 300 });
     if (reason === null) return;
     setBusyId(u.id);
     setImpersonateError(null);

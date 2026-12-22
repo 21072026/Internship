@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { signIn, useSession } from 'next-auth/react';
 import { MessageSquare, LogIn } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { useAskText } from '@/components/ui/ConfirmProvider';
 import { useT } from '@/i18n/client';
 import { roleHome } from '@/lib/roleHome';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
@@ -23,6 +24,7 @@ export function UserQuickActions({
 }) {
   const t = useT();
   const router = useRouter();
+  const askText = useAskText();
   const { data: session } = useSession();
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
@@ -52,7 +54,7 @@ export function UserQuickActions({
   // for a session through the 'impersonate' provider.
   const loginAs = async () => {
     // Cancel means cancel (#4208); an empty reason is still allowed.
-    const reason = window.prompt(t.usersAdmin.impersonateReason);
+    const reason = await askText({ label: t.usersAdmin.impersonateReason, confirmLabel: t.usersAdmin.loginAs, maxLength: 300 });
     if (reason === null) return;
     setBusy('impersonate');
     setError('');

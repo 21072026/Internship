@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { useToast } from '@/components/ui/Toast';
 import { useT } from '@/i18n/client';
 import { LOST_STAGE_KEY, type WinBackStage } from '@/lib/winBackRule';
@@ -27,11 +28,12 @@ export function WinBackPanel({
   const w = t.winBack;
   const router = useRouter();
   const toast = useToast();
+  const confirm = useConfirm();
   const [busy, setBusy] = useState(false);
   if (pipelineStatus !== LOST_STAGE_KEY || status !== 'ACTIVE') return null;
 
   const go = async (toStage: WinBackStage) => {
-    if (!window.confirm(w.confirm)) return;
+    if (!(await confirm({ message: w.confirm, confirmLabel: toStage === 'DEAL_WON' ? w.toWon : w.toTrial }))) return;
     setBusy(true);
     try {
       const res = await fetch(`/api/mentorship/${relationId}/win-back`, {

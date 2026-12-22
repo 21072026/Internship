@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { Input } from '@/components/ui/Input';
 import { useT, useLocale } from '@/i18n/client';
 import { formatDate } from '@/lib/relativeTime';
@@ -28,6 +29,7 @@ interface Team {
 export default function CompanyTeamPage() {
   const t = useT();
   const locale = useLocale();
+  const confirm = useConfirm();
   const p = t.companyTeam;
   const [team, setTeam] = useState<Team | null>(null);
   const [email, setEmail] = useState('');
@@ -82,7 +84,7 @@ export default function CompanyTeamPage() {
   }
 
   async function remove(userId: string) {
-    if (!window.confirm(p.removeConfirm)) return;
+    if (!(await confirm({ message: p.removeConfirm, confirmLabel: p.remove, danger: true }))) return;
     setMessage(null);
     const res = await sendRequest(`/api/company/team/${userId}`, { method: 'DELETE' });
     if (!res.ok) setMessage({ ok: false, text: await errorText(res) });

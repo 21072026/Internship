@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Copy, Mail, RefreshCw } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
+import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { useT } from '@/i18n/client';
 import { useSave } from '@/lib/useSave';
 
@@ -15,6 +16,7 @@ type State = { enabled: boolean; explicit: boolean; address: string | null; doma
 export function CrmBccCard() {
   const t = useT();
   const sendSave = useSave();
+  const confirm = useConfirm();
   const s = t.settings;
   const [state, setState] = useState<State | null>(null);
   const [busy, setBusy] = useState(false);
@@ -31,7 +33,7 @@ export function CrmBccCard() {
   }, [load]);
 
   const act = async (action: 'rotate' | 'enable' | 'disable' | 'default') => {
-    if (action === 'rotate' && !window.confirm(s.crmBccRotateConfirm)) return;
+    if (action === 'rotate' && !(await confirm({ message: s.crmBccRotateConfirm, confirmLabel: s.crmBccRotate, danger: true }))) return;
     setBusy(true);
     try {
       const res = await sendSave('/api/admin/crm-bcc', {
