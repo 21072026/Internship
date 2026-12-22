@@ -12,6 +12,7 @@ import { CvManager } from '@/components/CvManager';
 import { DynamicFields, useDynamicFields } from '@/components/forms/DynamicFields';
 import { SkillsField } from '@/components/ui/SkillsField';
 import { useT } from '@/i18n/client';
+import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 
 // Graduation-year bounds: allow well before 2020, cap at this year + 5.
 const MIN_GRAD_YEAR = 2010;
@@ -131,13 +132,13 @@ export function OnboardingForm() {
 
       if (!res.ok) {
         const body = await res.json();
-        throw new Error(body.error || 'Failed to save profile');
+        throw new ShownError(apiFailure(res, body, t));
       }
-      if (await customFields.save()) throw new Error(t.dynamicFields.saveFailed);
+      if (await customFields.save()) throw new ShownError(t.dynamicFields.saveFailed);
 
       router.push('/portal');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong');
+      setError(shownMessage(err, t.common.error));
     } finally {
       setLoading(false);
     }

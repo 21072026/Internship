@@ -48,7 +48,7 @@ async function candidateRow(page: Page, menteeId: string): Promise<Locator> {
 
 // datetime-local input value, a few days out, well-formed for `fill()`.
 function futureLocalSlot(daysFromNow: number) {
-  const d = new Date('2026-09-01T00:00:00.000Z');
+  const d = new Date();
   d.setUTCDate(d.getUTCDate() + daysFromNow);
   return `${d.toISOString().slice(0, 10)}T10:00`;
 }

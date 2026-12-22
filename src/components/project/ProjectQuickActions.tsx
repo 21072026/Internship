@@ -6,6 +6,7 @@ import { MessageSquare, Users, UserPlus } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Textarea } from '@/components/ui/Textarea';
 import { useT } from '@/i18n/client';
+import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 
 // Shortcuts on a project (#51). A member is in a group chat with these people
 // and is expected to talk to the person who owns the project, but there was no
@@ -48,10 +49,10 @@ export function ProjectQuickActions({
         body: JSON.stringify(payload),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.conversation?.id) throw new Error(data.error || t.common.error);
+      if (!res.ok || !data.conversation?.id) throw new ShownError(apiFailure(res, data, t));
       router.push(`/messages/c/${data.conversation.id}`);
     } catch (e) {
-      setError(e instanceof Error ? e.message : t.common.error);
+      setError(shownMessage(e, t.common.error));
     } finally {
       setBusy('');
     }
@@ -67,11 +68,11 @@ export function ProjectQuickActions({
         body: JSON.stringify({ message, functionalRole }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || t.common.error);
+      if (!res.ok) throw new ShownError(apiFailure(res, data, t));
       setStatus('PENDING');
       setShowForm(false);
     } catch (e) {
-      setError(e instanceof Error ? e.message : t.common.error);
+      setError(shownMessage(e, t.common.error));
     } finally {
       setBusy('');
     }

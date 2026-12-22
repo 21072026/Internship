@@ -35,6 +35,7 @@ import {
   PROFILE_FIELD_ANCHOR_PREFIX,
   type ProfileCompletenessInput,
 } from '@/lib/profileCompleteness';
+import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 
 // Allows only +, digits, spaces, hyphens and parentheses, and requires 7-15 digits.
 function isValidPhone(v: string): boolean {
@@ -266,13 +267,13 @@ export function ProfileForm({ role }: { role: 'MENTOR' | 'MENTEE' }) {
         // (@/lib/apiErrorMessage's stance). Only reachable for a list stored
         // before #2314 — the field itself refuses these before submit.
         if (body.code === 'too_long' || body.code === 'too_many') {
-          throw new Error(
+          throw new ShownError(
             (body.code === 'too_long' ? t.skillsInput.tooLong : t.skillsInput.tooMany)
               .replace('{max}', String(body.limit ?? SKILL_LIMITS.maxSkillLength))
               .replace('{sample}', String(body.sample ?? ''))
           );
         }
-        throw new Error(body.error || 'Failed to save');
+        throw new ShownError(apiFailure(res, body, t));
       }
 
       // The meter reads what the server persisted (the PUT answers with the
@@ -282,12 +283,12 @@ export function ProfileForm({ role }: { role: 'MENTOR' | 'MENTEE' }) {
       if (role === 'MENTEE' && saved?.user) {
         setSavedProfile(completenessSnapshot(saved.user));
       }
-      if (await customFields.save()) throw new Error(t.dynamicFields.saveFailed);
+      if (await customFields.save()) throw new ShownError(t.dynamicFields.saveFailed);
       setSuccess(true);
       setTimeout(() => setSuccess(false), 3000);
       toast(t.profileForm.updated);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong');
+      setError(shownMessage(err, t.common.error));
     } finally {
       setSaving(false);
     }

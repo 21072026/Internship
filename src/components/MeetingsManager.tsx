@@ -25,6 +25,8 @@ import { MeetingDurationSelect } from '@/components/meeting/MeetingDurationSelec
 import { ConflictNotice, PolicyNotice, readConflict, readPolicy, useConflictText, usePolicyText, type MeetingConflict, type MeetingPolicyRefusal } from '@/components/meeting/ConflictNotice';
 import { DEFAULT_MEETING_MINUTES } from '@/lib/meetingDuration';
 import { LinkRefusalNotice, MeetLinkHint, readLinkRefusal, type MeetingLinkRefusal } from '@/components/meeting/MeetLinkField';
+import { PastTimeNotice } from '@/components/meeting/PastTimeNotice';
+import { apiFailure } from '@/lib/apiFailure';
 
 interface Relation {
   id: string;
@@ -255,7 +257,7 @@ export function MeetingsManager() {
       } else if (readPolicy(data)) {
         setRefusal(readPolicy(data));
       } else {
-        setResult(data.error || 'Failed');
+        setResult(apiFailure(res, data, t));
       }
     } finally {
       setBusy(false);
@@ -398,6 +400,7 @@ export function MeetingsManager() {
                 />
               </div>
             </div>
+            <PastTimeNotice at={scheduledAt} />
             <MeetingDurationSelect value={durationMinutes} onChange={setDurationMinutes} disabled={busy} />
             <MeetingReminderSelect value={reminderLead} onChange={setReminderLead} disabled={busy} />
             {scheduledAt && chosen.length > 0 && <AttendeeTimes instantISO={scheduledAt} people={attendees} />}
@@ -502,6 +505,7 @@ export function MeetingsManager() {
                         {t.meetings.rescheduleSave}
                       </Button>
                       <Button size="sm" variant="outline" onClick={() => setMovingId(null)}>{t.meetings.rescheduleCancel}</Button>
+                      <div className="w-full"><PastTimeNotice at={moveAt} /></div>
                     </div>
                   )}
                 </div>

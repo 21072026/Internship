@@ -11,6 +11,7 @@ import { useT, useLocale } from '@/i18n/client';
 import { apiErrorMessage } from '@/lib/apiErrorMessage';
 import { calendarDate } from '@/lib/availabilitySlots';
 import { BookingRulesCard } from '@/components/availability/BookingRulesCard';
+import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 
 interface Slot { id: string; weekday: number; startTime: string; endTime: string; date?: string | null; note?: string | null }
 interface Away { id: string; startDate: string; endDate: string; reason?: string | null }
@@ -113,13 +114,13 @@ export function AvailabilityEditor({ mentorId }: { mentorId?: string }) {
       });
       const d = await res.json();
       if (!res.ok) {
-        if (d.code === 'overlap' && d.clash) throw new Error(clashMessage(d.clash));
-        throw new Error(d.error || 'Failed');
+        if (d.code === 'overlap' && d.clash) throw new ShownError(clashMessage(d.clash));
+        throw new ShownError(apiFailure(res, d, t));
       }
       setNote('');
       await load();
     } catch (e2) {
-      setError(e2 instanceof Error ? e2.message : 'Failed');
+      setError(shownMessage(e2, t.common.error));
     } finally {
       setSaving(false);
     }
@@ -141,7 +142,7 @@ export function AvailabilityEditor({ mentorId }: { mentorId?: string }) {
       });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setEditError(d.code === 'overlap' && d.clash ? clashMessage(d.clash) : d.error || t.common.error);
+        setEditError(d.code === 'overlap' && d.clash ? clashMessage(d.clash) : apiFailure(res, d, t));
         return;
       }
       setEditing(null);
@@ -160,7 +161,7 @@ export function AvailabilityEditor({ mentorId }: { mentorId?: string }) {
     });
     if (!res.ok) {
       const d = await res.json().catch(() => ({}));
-      setAwayError(d.error || t.common.error);
+      setAwayError(apiFailure(res, d, t));
       return;
     }
     setAwayFrom(''); setAwayTo(''); setAwayReason('');

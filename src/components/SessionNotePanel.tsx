@@ -12,6 +12,7 @@ import { useRealtime } from '@/hooks/useRealtime';
 import { formatDate } from '@/lib/relativeTime';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { normalizeActionText, parseActionItems, setActionItemDone } from '@/lib/minutesActionItems';
+import { apiFailure } from '@/lib/apiFailure';
 
 // The pair's shared minutes (#1847): what was said and agreed in a session,
 // written by either seat and readable by both — the third note model beside
@@ -112,7 +113,7 @@ export function SessionNotePanel({ relationId, readOnly = false }: { relationId:
       const res = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...init });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
-        setError(body.code === 'inactive_relation' ? L.archivedHint : body.code === 'admin_read_only' ? L.adminReadOnly : body.error ?? t.common.error);
+        setError(body.code === 'inactive_relation' ? L.archivedHint : body.code === 'admin_read_only' ? L.adminReadOnly : apiFailure(res, body, t));
         return null;
       }
       const body = await res.json().catch(() => ({}));

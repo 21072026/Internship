@@ -7,6 +7,7 @@ import { Textarea } from '@/components/ui/Textarea';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
 import { useT } from '@/i18n/client';
+import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 
 // The one project create/edit form (#2270).
 //
@@ -194,20 +195,20 @@ export function ProjectForm({
         // own language rather than from the server's English literal — the
         // rule src/lib/apiErrorMessage.ts exists for.
         // A mentee at the cap gets a capacity sentence, never a plan (#3270).
-        if (data?.code === 'project_capacity') throw new Error(t.projects.capacityReached);
+        if (data?.code === 'project_capacity') throw new ShownError(t.projects.capacityReached);
         if (data?.code === 'project_limit_reached') {
-          throw new Error(
+          throw new ShownError(
             t.projects.planLimitReached
               .replace('{usage}', String(data.usage ?? '?'))
               .replace('{limit}', String(data.limit ?? '?'))
               .replace('{plan}', String(data.plan ?? '?'))
           );
         }
-        throw new Error(data.error || 'Failed');
+        throw new ShownError(apiFailure(res, data, t));
       }
       await onSaved();
     } catch (e2) {
-      setError(e2 instanceof Error ? e2.message : 'Failed');
+      setError(shownMessage(e2, t.common.error));
     } finally {
       setSaving(false);
     }

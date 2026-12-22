@@ -10,6 +10,7 @@ import { resolveTemplateTitle } from '@/lib/goalTemplates';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import type { Locale } from '@/i18n/config';
 import { TodoRow, type Todo } from '@/components/todos/TodoRow';
+import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 
 // One person's to-do list as their mentor (or an admin) sees it, plus the box to
 // put something on it (#1113).
@@ -74,11 +75,11 @@ export function PersonTodos({
         method,
         ...(body ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}),
       });
-      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || t.common.error);
+      if (!res.ok) throw new ShownError(apiFailure(res, await res.json().catch(() => ({})), t));
       await load();
       return true;
     } catch (e) {
-      setError(e instanceof Error ? e.message : t.common.error);
+      setError(shownMessage(e, t.common.error));
       return false;
     } finally {
       setBusy('');

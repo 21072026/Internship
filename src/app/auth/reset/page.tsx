@@ -10,6 +10,7 @@ import { PasswordRules } from '@/components/auth/PasswordRules';
 import { passwordPolicyError, passwordRefusalText, usePasswordPolicy } from '@/lib/passwordPolicyClient';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { useT, useLocale } from '@/i18n/client';
+import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 
 function ResetForm() {
   const t = useT();
@@ -57,10 +58,10 @@ function ResetForm() {
         body: JSON.stringify({ token, password }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(passwordRefusalText(data, pw.policy, t.passwordPolicy) ?? data.error ?? 'Failed');
+      if (!res.ok) throw new ShownError(passwordRefusalText(data, pw.policy, t.passwordPolicy) ?? apiFailure(res, data, t));
       router.push('/auth/signin?reset=true');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed');
+      setError(shownMessage(err, t.common.error));
       setLoading(false);
     }
   };

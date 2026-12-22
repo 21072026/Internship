@@ -213,7 +213,7 @@ export async function POST(request: Request) {
   const parsed = schema.safeParse(await request.json());
   if (!parsed.success) return NextResponse.json({ error: 'Validation failed' }, { status: 400 });
   if (parsed.data.endTime <= parsed.data.startTime) {
-    return NextResponse.json({ error: 'End time must be after start time' }, { status: 400 });
+    return NextResponse.json({ error: 'End time must be after start time', code: 'end_before_start' }, { status: 400 });
   }
   const mentorId = await writableMentorId(session, parsed.data.mentorId);
   if (!mentorId) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
@@ -223,7 +223,7 @@ export async function POST(request: Request) {
   // reads `weekday` keeps working.
   const weekday = parsed.data.date ? weekdayOfDate(parsed.data.date) : parsed.data.weekday;
   const today = mentorToday(await zoneOfMentor(mentorId));
-  if (date && date < today) return NextResponse.json({ error: 'That date has passed' }, { status: 400 });
+  if (date && date < today) return NextResponse.json({ error: 'That date has passed', code: 'date_passed' }, { status: 400 });
   // Reject an interval that overlaps one already on offer that day, exact
   // repeats included (#1363) — see findSlotClash for which rows compete.
   const clash = await findSlotClash(mentorId, { weekday, date, startTime, endTime }, { today });
@@ -263,11 +263,11 @@ export async function PATCH(request: Request) {
   const p = parsed.data;
   const startTime = p.startTime ?? current.startTime;
   const endTime = p.endTime ?? current.endTime;
-  if (endTime <= startTime) return NextResponse.json({ error: 'End time must be after start time' }, { status: 400 });
+  if (endTime <= startTime) return NextResponse.json({ error: 'End time must be after start time', code: 'end_before_start' }, { status: 400 });
   const date = p.date === undefined ? current.date : p.date ? new Date(`${p.date}T00:00:00Z`) : null;
   const weekday = date ? weekdayOfDate(date.toISOString()) : p.weekday ?? current.weekday;
   const today = mentorToday(await zoneOfMentor(current.mentorId));
-  if (date && p.date && date < today) return NextResponse.json({ error: 'That date has passed' }, { status: 400 });
+  if (date && p.date && date < today) return NextResponse.json({ error: 'That date has passed', code: 'date_passed' }, { status: 400 });
   const clash = await findSlotClash(current.mentorId, { weekday, date, startTime, endTime }, { excludeId: current.id, today });
   if (clash) return clashResponse(clash);
   const slot = await prisma.availabilitySlot.update({

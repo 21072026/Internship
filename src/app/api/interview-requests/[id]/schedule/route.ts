@@ -28,11 +28,10 @@ import {
   isProposedSlot,
   scheduleInterviewRequestSchema,
 } from '@/lib/interviewRequests';
+import { isPastTime } from '@/lib/pastTime';
 import { z } from 'zod';
 
 class NotApproved extends Error {}
-
-const PAST_GRACE_MS = 5 * 60_000;
 
 /** The confirmed time as the recipient reads it: their zone, their language, the zone named (#1422). */
 function confirmedTime(when: Date, timeZone: string | null | undefined, preferredLanguage: string | null | undefined): string {
@@ -87,7 +86,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       }
       // A slot proposed last week and approved today has passed (#4186): the invites
       // would name a time nobody can attend. Five minutes for "right now".
-      if (when.getTime() < Date.now() - PAST_GRACE_MS) {
+      if (isPastTime(when)) {
         return NextResponse.json({ error: 'The chosen time has already passed', code: 'slot_in_past' }, { status: 400 });
       }
       if (!override && !isProposedSlot(current.proposedSlots, slot)) {

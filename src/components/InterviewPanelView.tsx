@@ -24,6 +24,7 @@ import { DIVERGENCE_THRESHOLD, type CriterionDivergence } from '@/lib/interviewP
 import type { ResolvedCriterion } from '@/lib/evaluation';
 import { DISPOSITION_CODES } from '@/lib/applications';
 import { INTERVIEW_OUTCOMES, type InterviewOutcome } from '@/lib/interviewOutcome';
+import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 
 interface PanelData {
   panel: {
@@ -82,6 +83,7 @@ function OutcomeCard({ panelId, panel, applications, text, dispositionText, onDo
   dispositionText: Record<string, string>;
   onDone: () => Promise<void>;
 }) {
+  const t = useT();
   const [applicationId, setApplicationId] = useState(applications[0]?.id ?? '');
   const [decision, setDecision] = useState<InterviewOutcome>('ADVANCE');
   const [dispositionCode, setDispositionCode] = useState('');
@@ -118,7 +120,7 @@ function OutcomeCard({ panelId, panel, applications, text, dispositionText, onDo
         }),
       });
       const body = await res.json().catch(() => ({}));
-      if (!res.ok) { setError(body.error ?? 'Failed'); return; }
+      if (!res.ok) { setError(apiFailure(res, body, t)); return; }
       if (body.pipeline) {
         setNotice(body.pipeline.moved ? text.outcomePipelineMoved.replace('{stage}', body.pipeline.to ?? '') : text.outcomePipelineSkipped.replace('{reason}', body.pipeline.reason ?? ''));
       }
@@ -209,10 +211,10 @@ export function InterviewPanelView({ panelId }: { panelId: string }) {
         body: JSON.stringify({ scores, comment, submit }),
       });
       const body = await res.json();
-      if (!res.ok) throw new Error(body.details?.formErrors?.[0] || body.error || 'Failed');
+      if (!res.ok) throw new ShownError(apiFailure(res, body, t));
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed');
+      setError(shownMessage(e, t.common.error));
     } finally {
       setBusy(false);
       setConfirmSubmit(false);

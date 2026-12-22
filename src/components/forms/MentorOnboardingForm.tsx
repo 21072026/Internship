@@ -13,6 +13,7 @@ import { SkillsField } from '@/components/ui/SkillsField';
 import { DynamicFields, useDynamicFields } from '@/components/forms/DynamicFields';
 import { useT } from '@/i18n/client';
 import { TEXT_LIMITS } from '@/lib/textLimits';
+import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 
 const step1Schema = z.object({
   fullName: z.string().min(1, 'Full name is required'),
@@ -128,9 +129,9 @@ export function MentorOnboardingForm() {
     });
     if (!res.ok) {
       const body = await res.json();
-      throw new Error(body.error || 'Failed to save profile');
+      throw new ShownError(apiFailure(res, body, t));
     }
-    if (await customFields.save()) throw new Error(t.dynamicFields.saveFailed);
+    if (await customFields.save()) throw new ShownError(t.dynamicFields.saveFailed);
   };
 
   const addSlot = async (e: React.FormEvent) => {
@@ -144,10 +145,10 @@ export function MentorOnboardingForm() {
         body: JSON.stringify({ weekday: Number(weekday), startTime, endTime }),
       });
       const body = await res.json();
-      if (!res.ok) throw new Error(body.error || 'Failed to add slot');
+      if (!res.ok) throw new ShownError(apiFailure(res, body, t));
       setSlots((prev) => [...prev, body.slot]);
     } catch (err) {
-      setSlotError(err instanceof Error ? err.message : 'Failed to add slot');
+      setSlotError(shownMessage(err, t.common.error));
     } finally {
       setSavingSlot(false);
     }
@@ -160,7 +161,7 @@ export function MentorOnboardingForm() {
       await saveProfile();
       router.push('/mentor');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong');
+      setError(shownMessage(err, t.common.error));
     } finally {
       setLoading(false);
     }

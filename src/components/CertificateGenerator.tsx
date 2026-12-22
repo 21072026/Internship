@@ -15,6 +15,7 @@ import {
   type CertificateVariant,
   type CertLocale,
 } from '@/lib/certificateTemplates';
+import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 
 const LOCALES: CertLocale[] = ['en', 'tr', 'de'];
 
@@ -89,11 +90,11 @@ export function CertificateGenerator({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ variant, locale, body, signatureName, signatureTitle }),
       });
-      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || t.common.error);
+      if (!res.ok) throw new ShownError(apiFailure(res, await res.json().catch(() => ({})), t));
       setSuccess(true);
       onGenerated?.();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t.common.error);
+      setError(shownMessage(err, t.common.error));
     } finally {
       setGenerating(false);
     }

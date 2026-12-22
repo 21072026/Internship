@@ -15,6 +15,7 @@ import { apiErrorMessage } from '@/lib/apiErrorMessage';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { TodoRow, todoText, type Todo } from '@/components/todos/TodoRow';
 import { countOverdueTasks } from '@/lib/taskDue';
+import { ShownError, shownMessage } from '@/lib/apiFailure';
 
 // One person's whole to-do list (#1113).
 //
@@ -85,14 +86,14 @@ export function MyTodos({ myId, role }: { myId: string; role?: string }) {
       // now goes into a toast rather than a small line — so a Turkish admin would
       // get an English one, centre stage. Same stance as every other call site
       // in the app: the status is what gets translated (@/lib/apiErrorMessage).
-      if (!res.ok) throw new Error(apiErrorMessage(res, t.common, t.common.error));
+      if (!res.ok) throw new ShownError(apiErrorMessage(res, t.common, t.common.error));
       await load();
       return true;
     } catch (e) {
       // Say it out loud (#1433). The inline line below the list is easy to miss
       // — it sits under the archive toggle — and adding a to-do that failed on
       // the server used to look exactly like adding one that worked.
-      const message = e instanceof Error ? e.message : t.common.error;
+      const message = shownMessage(e, t.common.error);
       setError(message);
       toast(message, 'error');
       return false;

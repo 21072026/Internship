@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { SkillsField } from '@/components/ui/SkillsField';
 import { useT } from '@/i18n/client';
 import { DynamicFields, useDynamicFields } from '@/components/forms/DynamicFields';
+import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 
 export default function ApplyPage({ params }: { params: Promise<{ mentorId: string }> }) {
   const { mentorId } = use(params);
@@ -51,10 +52,10 @@ export default function ApplyPage({ params }: { params: Promise<{ mentorId: stri
       const data = await res.json();
       // A full programme reads as a capacity message in the applicant's own
       // language (#1745) — never a plan, a price or the server's English text.
-      if (!res.ok) throw new Error(data.code === 'program_full' ? t.apply.programFull : data.code === 'not_eligible' ? t.apply.notEligible : data.code === 'invalid_answers' ? t.dynamicFields.answersFailed : data.code === 'mentor_full' || data.code === 'mentor_not_accepting' ? t.apply.fullTitle : data.error || 'Failed');
+      if (!res.ok) throw new ShownError(data.code === 'program_full' ? t.apply.programFull : data.code === 'not_eligible' ? t.apply.notEligible : data.code === 'invalid_answers' ? t.dynamicFields.answersFailed : data.code === 'mentor_full' || data.code === 'mentor_not_accepting' ? t.apply.fullTitle : apiFailure(res, data, t));
       setDone(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed');
+      setError(shownMessage(err, t.common.error));
     } finally {
       setSending(false);
     }

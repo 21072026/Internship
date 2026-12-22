@@ -16,6 +16,7 @@ import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 import { PersonHoverCard } from '@/components/PersonHoverCard';
 import { InterviewDeclineDialog } from '@/components/InterviewDeclineDialog';
+import { apiFailure } from '@/lib/apiFailure';
 
 type Item = {
   id: string;
@@ -43,6 +44,7 @@ type Text = ReturnType<typeof useT>['interviewRequests'];
 function ScheduleForm({ item, slots, zone, locale, text, onDone }: {
   item: Item; slots: string[]; zone: string; locale: string; text: Text; onDone: () => Promise<void>;
 }) {
+  const t = useT();
   // The server refuses a time that has passed (#4186); do not offer it either.
   const passed = (slot: string) => new Date(slot).getTime() < Date.now();
   const [choice, setChoice] = useState<string>(() => slots.find((slot) => !passed(slot)) ?? 'other');
@@ -66,7 +68,7 @@ function ScheduleForm({ item, slots, zone, locale, text, onDone }: {
         body: JSON.stringify({ slot, timeZone, ...(guestEmails.length ? { guestEmails } : {}), ...(choice === 'other' ? { override: true } : {}) }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) { setError(data.code === 'slot_in_past' ? text.errors.slotInPast : data.error ?? text.errors.saveFailed); return; }
+      if (!res.ok) { setError(data.code === 'slot_in_past' ? text.errors.slotInPast : apiFailure(res, data, t, { fallback: text.errors.saveFailed })); return; }
       if (Array.isArray(data.rejectedGuests) && data.rejectedGuests.length > 0) {
         setNotice(text.rejectedGuests.replace('{emails}', data.rejectedGuests.join(', ')));
       }
@@ -112,6 +114,7 @@ function ScheduleForm({ item, slots, zone, locale, text, onDone }: {
 }
 
 function CancelForm({ item, text, onDone }: { item: Item; text: Text; onDone: () => Promise<void> }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
@@ -125,7 +128,7 @@ function CancelForm({ item, text, onDone }: { item: Item; text: Text; onDone: ()
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(reason.trim() ? { reason: reason.trim() } : {}),
       });
-      if (!res.ok) { setError((await res.json().catch(() => ({}))).error ?? text.errors.saveFailed); return; }
+      if (!res.ok) { setError(apiFailure(res, await res.json().catch(() => ({})), t, { fallback: text.errors.saveFailed })); return; }
       setOpen(false);
       await onDone();
     } finally {
@@ -168,7 +171,7 @@ export function InterviewRequestsQueue({ mentor = false }: { mentor?: boolean })
     if (res.ok) {
       setItems(data.requests ?? []);
       setTimezone(data.viewerTimezone ?? null);
-    } else setError(data.error ?? text.errors.loadFailed);
+    } else setError(apiFailure(res, data, t, { fallback: text.errors.loadFailed }));
   }, [text.errors.loadFailed]);
 
   useEffect(() => { void load(); }, [load]);
@@ -185,7 +188,7 @@ export function InterviewRequestsQueue({ mentor = false }: { mentor?: boolean })
         }),
       });
       if (!res.ok) {
-        setError((await res.json()).error ?? text.errors.saveFailed);
+        setError(apiFailure(res, await res.json(), t, { fallback: text.errors.saveFailed }));
         return;
       }
       setDecliningId(null);

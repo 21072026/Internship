@@ -56,7 +56,7 @@ export async function POST(request: Request) {
   // written to the activity log as the *user*, so the audit trail would name the
   // wrong person. Same 400 as the credential changes on /api/account.
   if (session.user.impersonatorId) {
-    return NextResponse.json({ error: 'Cannot change two-factor authentication while impersonating' }, { status: 400 });
+    return NextResponse.json({ error: 'Cannot change two-factor authentication while impersonating', code: 'impersonating' }, { status: 400 });
   }
 
   return await withTenantScope(session, async () => {
@@ -87,7 +87,7 @@ export async function POST(request: Request) {
   if (action === 'enable') {
     if (!user.twoFactorSecret) return NextResponse.json({ error: 'Run setup first' }, { status: 400 });
     if (!code || !verifyTotp(user.twoFactorSecret, code)) {
-      return NextResponse.json({ error: 'Invalid authenticator code' }, { status: 400 });
+      return NextResponse.json({ error: 'Invalid authenticator code', code: 'invalid_totp' }, { status: 400 });
     }
     await prisma.user.update({ where: { id: session.user.id }, data: { twoFactorEnabled: true } });
     // Minted here rather than on request: a second factor with no way back in
@@ -124,7 +124,7 @@ export async function POST(request: Request) {
   // disable — require a valid code to turn it off.
   if (!user.twoFactorEnabled) return NextResponse.json({ enabled: false });
   if (!user.twoFactorSecret || !code || !verifyTotp(user.twoFactorSecret, code)) {
-    return NextResponse.json({ error: 'Invalid authenticator code' }, { status: 400 });
+    return NextResponse.json({ error: 'Invalid authenticator code', code: 'invalid_totp' }, { status: 400 });
   }
   await prisma.user.update({ where: { id: session.user.id }, data: { twoFactorEnabled: false, twoFactorSecret: null } });
   // The codes are part of the second factor, so they go with it — leaving them

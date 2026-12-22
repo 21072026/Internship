@@ -9,6 +9,7 @@ import { locales, type Locale } from '@/i18n/config';
 import { resolveTemplateTitle } from '@/lib/goalTemplates';
 import type { TeamMember } from '@/lib/projectTeam';
 import { PersonHoverCard } from '@/components/PersonHoverCard';
+import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 
 // Project goals, per person (#51).
 //
@@ -105,13 +106,13 @@ export function ProjectGoals({
       });
       if (!res.ok) {
         const d = await res.json().catch(() => ({}));
-        throw new Error(d.error || t.common.error);
+        throw new ShownError(apiFailure(res, d, t));
       }
       await load();
       if (canLead) await loadTemplates();
       return true;
     } catch (e) {
-      setError(e instanceof Error ? e.message : t.common.error);
+      setError(shownMessage(e, t.common.error));
       return false;
     } finally {
       setBusy('');

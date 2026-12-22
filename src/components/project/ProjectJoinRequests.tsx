@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { useT } from '@/i18n/client';
 import { PersonHoverCard } from '@/components/PersonHoverCard';
+import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 
 // Join requests, from the owner's side (#51). Approving is the whole point of
 // the screen: it adds the ProjectMember row (with the role the applicant asked
@@ -48,11 +49,11 @@ export function ProjectJoinRequests({ projectId }: { projectId: string }) {
       });
       if (!res.ok) {
         const d = await res.json().catch(() => ({}));
-        throw new Error(d.error || t.common.error);
+        throw new ShownError(apiFailure(res, d, t));
       }
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : t.common.error);
+      setError(shownMessage(e, t.common.error));
     } finally {
       setBusy('');
     }

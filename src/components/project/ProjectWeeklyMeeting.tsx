@@ -11,6 +11,7 @@ import { browserTimeZone } from '@/lib/timezone';
 import { nextOccurrence } from '@/lib/meetingSeriesOccurrences';
 import { MeetingDurationSelect } from '@/components/meeting/MeetingDurationSelect';
 import { DEFAULT_MEETING_MINUTES, meetingDurationMinutes } from '@/lib/meetingDuration';
+import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 
 // The project's recurring meeting (#51).
 //
@@ -153,12 +154,12 @@ export function ProjectWeeklyMeeting({
         }),
       });
       const d = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(d.error || t.common.error);
+      if (!res.ok) throw new ShownError(apiFailure(res, d, t));
       setShowForm(false);
       setEditing(null);
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : t.common.error);
+      setError(shownMessage(e, t.common.error));
     } finally {
       setSaving(false);
     }

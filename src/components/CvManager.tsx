@@ -5,6 +5,7 @@ import { FileText, Trash2, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
 import { cvViewHref } from '@/lib/cvLink';
+import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 
 // Upload / view / replace / delete a CV. Used by the mentee (self) on the
 // portal profile and by mentor/admin on a mentee's detail page.
@@ -24,14 +25,14 @@ export function CvManager({ targetUserId, initialCvUrl, onChange }: { targetUser
       if (targetUserId) fd.append('targetUserId', targetUserId);
       const res = await fetch('/api/cv', { method: 'POST', body: fd });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Upload failed');
+      if (!res.ok) throw new ShownError(apiFailure(res, data, t));
       const base = targetUserId ? `/api/cv/${targetUserId}` : data.url ?? '/api/cv/me';
       // cache-bust the view link
       const next = `${base.split('?')[0]}?t=${Date.now()}`;
       setCvUrl(next);
       onChange?.(next);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Upload failed');
+      setError(shownMessage(e, t.common.error));
     } finally {
       setBusy(false);
       if (fileRef.current) fileRef.current.value = '';
