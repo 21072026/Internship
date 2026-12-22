@@ -96,6 +96,23 @@ export interface NavLink {
    * still list it like any other link.
    */
   hub?: boolean;
+  /**
+   * The mentor sidebar's section (#4144). A mentor link without one is a daily
+   * item, listed first and without a header. Sections are plain headings, never
+   * collapsed: every destination stays one tap away. Presentation only.
+   */
+  section?: MentorNavSection;
+}
+
+/** The mentor sidebar's sections, in display order (#4144). */
+export const MENTOR_NAV_SECTIONS = ['newMentees', 'meetings', 'communication', 'reports'] as const;
+export type MentorNavSection = (typeof MENTOR_NAV_SECTIONS)[number];
+
+/** Split a filtered link list into headed runs; a section left empty is dropped. Pure. */
+export function sectionNavLinks(links: readonly NavLink[]): { section: MentorNavSection | null; links: NavLink[] }[] {
+  return [null, ...MENTOR_NAV_SECTIONS]
+    .map((section) => ({ section, links: links.filter((l) => (l.section ?? null) === section) }))
+    .filter((s) => s.links.length > 0);
 }
 
 /** The admin sidebar's groups, in display order (#3752). */
@@ -300,26 +317,26 @@ export const MENTOR_NAV_LINKS: NavLink[] = [
   { href: '/mentor', icon: LayoutDashboard, key: 'dashboard', exact: true },
   { href: '/mentor/board', icon: Columns3, key: 'board' },
   { href: '/mentor/mentees', icon: Users, key: 'myMentees' },
-  { href: '/mentor/applications', icon: Inbox, key: 'applications' },
-  { href: '/mentor/offers', icon: HeartHandshake, key: 'mentorOffers' },
-  { href: '/mentor/invite', icon: UserPlus, key: 'inviteMentee' },
-  { href: '/mentor/profile', icon: User, key: 'myProfile' },
-  { href: '/mentor/projects', icon: FolderGit2, key: 'projects', capability: 'projects' },
   { href: '/todos', icon: ClipboardList, key: 'todos' },
-  { href: '/mentor/interactions', icon: BookOpen, key: 'interactionLogs' },
-  { href: '/mentor/email', icon: Mail, key: 'email' },
-  { href: '/mentor/meetings', icon: CalendarClock, key: 'meetings' },
-  { href: '/mentor/interview-requests', icon: CalendarDays, key: 'interviewRequests' },
-  { href: '/interviews', icon: ClipboardCheck, key: 'interviewPanels', capability: 'placements' },
-  { href: '/mentor/availability', icon: CalendarRange, key: 'availability' },
-  { href: '/mentor/calendar', icon: CalendarDays, key: 'calendar' },
-  { href: '/mentor/events', icon: Presentation, key: 'groupEvents', capability: 'mentorship' },
-  { href: '/mentor/mentee-activity', icon: Activity, key: 'menteeActivity' },
-  { href: '/mentor/analytics', icon: BarChart3, key: 'analytics' },
-  { href: '/mentor/feedback', icon: MessageSquareText, key: 'feedback' },
+  { href: '/mentor/projects', icon: FolderGit2, key: 'projects', capability: 'projects' },
+  { href: '/mentor/profile', icon: User, key: 'myProfile' },
+  { href: '/mentor/applications', icon: Inbox, key: 'applications', section: 'newMentees' },
+  { href: '/mentor/offers', icon: HeartHandshake, key: 'mentorOffers', section: 'newMentees' },
+  { href: '/mentor/invite', icon: UserPlus, key: 'inviteMentee', section: 'newMentees' },
+  { href: '/mentor/meetings', icon: CalendarClock, key: 'meetings', section: 'meetings' },
+  { href: '/mentor/calendar', icon: CalendarDays, key: 'calendar', section: 'meetings' },
+  { href: '/mentor/availability', icon: CalendarRange, key: 'availability', section: 'meetings' },
+  { href: '/mentor/interview-requests', icon: CalendarDays, key: 'interviewRequests', section: 'meetings' },
+  { href: '/interviews', icon: ClipboardCheck, key: 'interviewPanels', capability: 'placements', section: 'meetings' },
+  { href: '/mentor/events', icon: Presentation, key: 'groupEvents', capability: 'mentorship', section: 'meetings' },
+  { href: '/mentor/interactions', icon: BookOpen, key: 'interactionLogs', section: 'communication' },
+  { href: '/mentor/email', icon: Mail, key: 'email', section: 'communication' },
   // Mentors read the same archive; a shared issue shows them its coaching
   // block, exactly as the e-mail does (#1469).
-  { href: '/newsletters', icon: MailOpen, key: 'newsletters', capability: 'mentorship' },
+  { href: '/newsletters', icon: MailOpen, key: 'newsletters', capability: 'mentorship', section: 'communication' },
+  { href: '/mentor/mentee-activity', icon: Activity, key: 'menteeActivity', section: 'reports' },
+  { href: '/mentor/analytics', icon: BarChart3, key: 'analytics', section: 'reports' },
+  { href: '/mentor/feedback', icon: MessageSquareText, key: 'feedback', section: 'reports' },
 ];
 
 export const PORTAL_NAV_LINKS: NavLink[] = [

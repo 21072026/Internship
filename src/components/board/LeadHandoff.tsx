@@ -79,12 +79,15 @@ export function useLeadHandoff(opts: {
    * nobody is offered a filter the board would refuse. Absent, names are plain.
    */
   select?: { selected: readonly string[]; onToggle: (memberId: string) => void };
+  /** False on a board without hand-over (the mentor's): the team is not asked for, it would answer 403. */
+  active?: boolean;
 }) {
-  const { includeSelf, nameOf, onHandedOff, select } = opts;
+  const { includeSelf, nameOf, onHandedOff, select, active = true } = opts;
   const [members, setMembers] = useState<TeamMember[]>([]);
   const [pending, setPending] = useState<Pending | null>(null);
 
   useEffect(() => {
+    if (!active) return;
     let alive = true;
     fetch('/api/sales/team')
       .then((r) => (r.ok ? r.json() : { members: [] }))
@@ -93,7 +96,7 @@ export function useLeadHandoff(opts: {
     return () => {
       alive = false;
     };
-  }, [includeSelf]);
+  }, [includeSelf, active]);
 
   const open = useCallback(
     (relationId: string, recipientId: string | null) => {
