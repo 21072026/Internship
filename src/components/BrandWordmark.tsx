@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { getServerSession } from 'next-auth';
 import { BrandMark } from '@/components/BrandMark';
+import { HydrationSlot } from '@/components/HydrationSlot';
 import { authOptions } from '@/lib/auth';
 import { getOrgBranding } from '@/lib/orgBranding';
 import { brandProductName, hostBrand } from '@/lib/hostBrand';
@@ -15,7 +16,17 @@ import { getServerDictionary } from '@/i18n/server';
 // `href` (#4035): in a panel's chrome the wordmark is the way back to that
 // panel's home — the link's name stays the brand's (WCAG 2.5.3), the hover title
 // says where it goes.
-export async function BrandWordmark({ className, oneLine = false, href }: { className?: string; oneLine?: boolean; href?: string }) {
+type Props = { className?: string; oneLine?: boolean; href?: string };
+
+export function BrandWordmark(props: Props) {
+  return (
+    <HydrationSlot>
+      <Wordmark {...props} />
+    </HydrationSlot>
+  );
+}
+
+async function Wordmark({ className, oneLine = false, href }: Props) {
   const session = await getServerSession(authOptions);
   const orgId = session?.user?.orgId;
   // Signed out (no org) on a marketing host, the wordmark should read the
