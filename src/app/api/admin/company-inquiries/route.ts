@@ -44,6 +44,8 @@ export async function GET(request: Request) {
       select: {
         id: true, companyName: true, contactName: true, email: true, phone: true,
         openRoles: true, message: true, status: true, createdAt: true, handledAt: true,
+        // The language they read the page in, so the answer can be written in it.
+        locale: true,
         // The MARKETING demo form's fields (#2569).
         marketplaces: true, marketingOptInRequested: true, marketingOptInConfirmedAt: true,
         utmSource: true, utmMedium: true, utmCampaign: true, referrer: true,

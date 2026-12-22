@@ -4,7 +4,7 @@ import { AffiliateSourceBadge } from '@/components/AffiliateSourceBadge';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { GraduationCap, User, LayoutGrid } from 'lucide-react';
+import { MessageSquare, User, LayoutGrid } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { groupResolvedStages } from '@/lib/pipeline';
@@ -350,7 +350,7 @@ export default function AdminBoardPage() {
             <PersonHoverCard personId={r.mentor.id} name={r.mentor.fullName} role="MENTOR" className="truncate" />
           </span>
           <span className="flex items-center gap-1 flex-shrink-0">
-            <GraduationCap className="h-3 w-3" />
+            <MessageSquare className="h-3 w-3" aria-hidden="true" />
             {r._count.interactions}
           </span>
         </div>

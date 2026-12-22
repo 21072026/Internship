@@ -206,10 +206,10 @@ function WindowCard({
         </div>
         <div className="min-w-0 flex-1">
           <h2 className="text-sm font-medium text-gray-500">{title}</h2>
-          <dl className="mt-1 grid grid-cols-3 gap-2">
+          <dl className="mt-1 space-y-0.5">
             {rows.map(([label, n, key]) => (
-              <div key={key}>
-                <dt className="text-xs text-gray-500">{label}</dt>
+              <div key={key} className="flex items-baseline justify-between gap-3">
+                <dt className="min-w-0 text-sm text-gray-500">{label}</dt>
                 <dd className="text-lg font-semibold text-gray-900 tabular-nums" data-testid={`${testId}-${key}`}>{n}</dd>
               </div>
             ))}
