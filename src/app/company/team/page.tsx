@@ -10,6 +10,7 @@ import { formatDate } from '@/lib/relativeTime';
 import { SEAT_ROLES, companyCan, type SeatRole } from '@/lib/companySeats';
 import type { PendingInvite, TeamMember } from '@/lib/companyTeam';
 import { PageLoading } from '@/components/ui/Skeleton';
+import { sendRequest } from '@/lib/sendRequest';
 
 interface Team {
   members: TeamMember[];
@@ -52,7 +53,7 @@ export default function CompanyTeamPage() {
     setBusy(true);
     setMessage(null);
     try {
-      const res = await fetch('/api/company/team', {
+      const res = await sendRequest('/api/company/team', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, seatRole, locale }),
@@ -71,7 +72,7 @@ export default function CompanyTeamPage() {
 
   async function change(userId: string, next: SeatRole) {
     setMessage(null);
-    const res = await fetch(`/api/company/team/${userId}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ seatRole: next }) });
+    const res = await sendRequest(`/api/company/team/${userId}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ seatRole: next }) });
     if (!res.ok) setMessage({ ok: false, text: await errorText(res) });
     load();
   }
@@ -79,7 +80,7 @@ export default function CompanyTeamPage() {
   async function remove(userId: string) {
     if (!window.confirm(p.removeConfirm)) return;
     setMessage(null);
-    const res = await fetch(`/api/company/team/${userId}`, { method: 'DELETE' });
+    const res = await sendRequest(`/api/company/team/${userId}`, { method: 'DELETE' });
     if (!res.ok) setMessage({ ok: false, text: await errorText(res) });
     load();
   }

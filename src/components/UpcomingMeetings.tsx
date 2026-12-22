@@ -6,6 +6,7 @@ import { Video, CalendarPlus, Check, X } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { PageLoading } from '@/components/ui/Skeleton';
 import { useT, useLocale } from '@/i18n/client';
+import { useSave } from '@/lib/useSave';
 
 // "When is my meeting, what's the link?" answered on the mentee's first screen
 // (#914). Read path: GET /api/meetings (opened to MENTEE in #913 — the API
@@ -28,6 +29,7 @@ const HOUR_MS = 60 * 60 * 1000;
 
 export function UpcomingMeetings({ canRequestMeeting }: { canRequestMeeting: boolean }) {
   const t = useT();
+  const sendSave = useSave();
   const locale = useLocale();
   const [meetings, setMeetings] = useState<Meeting[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -51,7 +53,7 @@ export function UpcomingMeetings({ canRequestMeeting }: { canRequestMeeting: boo
   const rsvp = async (m: Meeting, response: 'yes' | 'no') => {
     setAnswering(m.id);
     try {
-      const res = await fetch('/api/rsvp', {
+      const res = await sendSave('/api/rsvp', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ token: m.rsvpToken, response }),

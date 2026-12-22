@@ -10,6 +10,7 @@ import { fillTemplate } from '@/components/ui/fillTemplate';
 import { useT } from '@/i18n/client';
 import { BILLING_INTERVALS, getPlan, type BillingInterval } from '@/lib/plans';
 import { PLAN_CHANGE_REASON_MAX, REQUESTABLE_PLAN_KEYS } from '@/lib/planChangeRule';
+import { sendRequest } from '@/lib/sendRequest';
 
 // "Change plan" on /admin/billing (#1743): files the org's one open request
 // with POST /api/org/plan-change (a second submit updates it) and shows the
@@ -51,7 +52,7 @@ export function PlanChangeRequestCard({ currentPlan, initialPlan }: { currentPla
     setBusy(true);
     setMessage(null);
     try {
-      const res = await fetch('/api/org/plan-change', {
+      const res = await sendRequest('/api/org/plan-change', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ requestedPlan: plan, billingCycle: cycle, reason: reason || null, educationClaim }),

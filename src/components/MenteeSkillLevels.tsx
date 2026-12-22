@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/Button';
 import { SkillRating } from '@/components/SkillRating';
 import { useToast } from '@/components/ui/Toast';
 import { useLocale, useT } from '@/i18n/client';
+import { apiFailure } from '@/lib/apiFailure';
+import { sendRequest } from '@/lib/sendRequest';
 
 interface SkillLevelRow {
   skillId: string;
@@ -47,13 +49,14 @@ export function MenteeSkillLevels({ relationId }: { relationId: string }) {
     if (!level) return toast(t.skillConfirm.pickLevel, 'error');
     setBusy(row.skillId);
     try {
-      const res = await fetch(`/api/mentorship/${relationId}/skills/${row.skillId}/confirm`, {
+      const res = await sendRequest(`/api/mentorship/${relationId}/skills/${row.skillId}/confirm`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ level }),
       });
       if (res.status === 409) toast(t.skillConfirm.conflict, 'error');
       else if (res.ok) toast(t.skillConfirm.saved);
+      else toast(apiFailure(res, await res.json().catch(() => null), t), 'error');
       await load();
     } finally {
       setBusy(null);

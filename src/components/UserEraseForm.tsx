@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ShieldOff, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
+import { sendRequest } from '@/lib/sendRequest';
 
 export type EraseMode = 'anonymize' | 'delete';
 
@@ -51,7 +52,7 @@ export function UserEraseForm({ userId, fullName, allowAnonymize, onDone, onCanc
     setBusy(true);
     setError('');
     try {
-      const res = await fetch(`/api/admin/users/${userId}/erase`, {
+      const res = await sendRequest(`/api/admin/users/${userId}/erase`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ mode, confirmName, adminPassword }),

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
 import { useT } from '@/i18n/client';
+import { sendRequest } from '@/lib/sendRequest';
 
 // Accepting the partner contract (#3117). The version shown is the version
 // accepted: a newer one published meanwhile answers 409 `stale_version`, and the
@@ -22,7 +23,7 @@ export function AcceptContract({ version, impersonating }: { version: number; im
   async function accept() {
     setBusy(true);
     try {
-      const res = await fetch('/api/affiliate/contract', {
+      const res = await sendRequest('/api/affiliate/contract', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ version }),

@@ -20,6 +20,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { formatDateTimeWithZone } from '@/lib/relativeTime';
 import { parseWallClockInZone, timeZoneOptions, viewerTimeZone } from '@/lib/timezone';
 import { EVENT_ATTENDANCE_STATES, EVENT_AUDIENCES, eventPhase } from '@/lib/groupEventRule';
+import { sendRequest } from '@/lib/sendRequest';
 
 interface MyRegistration {
   state: 'REGISTERED' | 'WAITLISTED' | 'CANCELLED';
@@ -305,7 +306,7 @@ function ParticipantsPanel({ event, attendanceOpen }: { event: EventItem; attend
   }, [load]);
 
   async function mark(userId: string, attendance: string) {
-    const res = await fetch(`/api/events/${event.id}/attendance`, {
+    const res = await sendRequest(`/api/events/${event.id}/attendance`, {
       method: 'PATCH',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ userId, attendance: attendance || null }),
@@ -385,7 +386,7 @@ function CreateEventForm({ isAdmin, onClose, onCreated }: { isAdmin: boolean; on
     }
     setSaving(true);
     try {
-      const res = await fetch('/api/events', {
+      const res = await sendRequest('/api/events', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({

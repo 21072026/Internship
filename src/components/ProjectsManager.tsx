@@ -13,6 +13,7 @@ import type { TeamMember } from '@/lib/projectTeam';
 import { PersonHoverCard } from '@/components/PersonHoverCard';
 import { ProjectForm } from '@/components/project/ProjectForm';
 import { scrollBehavior } from '@/lib/motion';
+import { useSave } from '@/lib/useSave';
 
 interface Task {
   id: string;
@@ -53,6 +54,7 @@ const STATUS_VARIANT: Record<ProjectStatus, 'success' | 'info' | 'default' | 'wa
 
 export function ProjectsManager({ isAdmin }: { isAdmin: boolean }) {
   const t = useT();
+  const sendSave = useSave();
   const locale = useLocale();
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
@@ -90,7 +92,7 @@ export function ProjectsManager({ isAdmin }: { isAdmin: boolean }) {
     if (!pendingDelete || deleting) return;
     setDeleting(true);
     try {
-      await fetch(`/api/projects/${pendingDelete.id}`, { method: 'DELETE' });
+      await sendSave(`/api/projects/${pendingDelete.id}`, { method: 'DELETE' });
       await load();
     } finally {
       setDeleting(false);

@@ -17,6 +17,7 @@ import { useCriteria, useCriterionLabel } from '@/lib/evaluationCriteriaClient';
 import { useT } from '@/i18n/client';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { fillTemplate } from '@/components/ui/fillTemplate';
+import { sendRequest } from '@/lib/sendRequest';
 
 interface Evaluation {
   id: string;
@@ -155,7 +156,7 @@ export function EvaluationPanel({
     setDeleting(true);
     setError(null);
     try {
-      const res = await fetch(`/api/evaluations/${deleteId}`, { method: 'DELETE' });
+      const res = await sendRequest(`/api/evaluations/${deleteId}`, { method: 'DELETE' });
       if (res.ok) await load();
       else setError(t.common.error);
     } finally {

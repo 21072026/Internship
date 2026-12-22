@@ -7,6 +7,7 @@ import { Upload, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
+import { useSave } from '@/lib/useSave';
 
 // Upload / replace / remove a profile picture.
 export function AvatarManager({
@@ -19,6 +20,7 @@ export function AvatarManager({
   name?: string | null;
 }) {
   const t = useT();
+  const sendSave = useSave();
   const router = useRouter();
   const { update } = useSession();
   const [avatarUrl, setAvatarUrl] = useState<string | null>(initialAvatarUrl ?? null);
@@ -54,7 +56,8 @@ export function AvatarManager({
   const remove = async () => {
     setBusy(true);
     try {
-      await fetch(`/api/avatar/${targetUserId}`, { method: 'DELETE' });
+      const res = await sendSave(`/api/avatar/${targetUserId}`, { method: 'DELETE' });
+      if (!res.ok) return;
       setAvatarUrl(null);
       await refreshChrome();
     } finally {

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { UserX } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
+import { sendRequest } from '@/lib/sendRequest';
 
 /**
  * "Forget this contact" for a person who never had an account (#2559) —
@@ -33,7 +34,7 @@ export function ContactForgetForm({ email, onDone }: { email: string; onDone: ()
     setBusy(true);
     setError('');
     try {
-      const res = await fetch('/api/admin/company-contacts/forget', {
+      const res = await sendRequest('/api/admin/company-contacts/forget', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, confirmEmail, adminPassword }),

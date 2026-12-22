@@ -4,6 +4,7 @@ import { use, useEffect, useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
+import { useSave } from '@/lib/useSave';
 
 // The page a "how was it?" e-mail button opens (#1896). The click IS the
 // answer: the page records the rating its token carries as soon as it loads —
@@ -15,6 +16,7 @@ type State = 'saving' | 'saved' | 'expired' | 'invalid';
 export default function MeetingFeedbackPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = use(params);
   const t = useT();
+  const sendSave = useSave();
   const f = t.meetingFeedback;
   const [state, setState] = useState<State>('saving');
   const [rating, setRating] = useState<number | null>(null);
@@ -41,7 +43,7 @@ export default function MeetingFeedbackPage({ params }: { params: Promise<{ toke
   }, [url]);
 
   const saveNote = async () => {
-    const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ note }) });
+    const res = await sendSave(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ note }) });
     setNoteSaved(res.ok);
   };
 

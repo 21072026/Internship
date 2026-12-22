@@ -12,6 +12,7 @@ import { apiErrorMessage } from '@/lib/apiErrorMessage';
 import { calendarDate } from '@/lib/availabilitySlots';
 import { BookingRulesCard } from '@/components/availability/BookingRulesCard';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
+import { sendRequest } from '@/lib/sendRequest';
 
 interface Slot { id: string; weekday: number; startTime: string; endTime: string; date?: string | null; note?: string | null }
 interface Away { id: string; startDate: string; endDate: string; reason?: string | null }
@@ -130,7 +131,7 @@ export function AvailabilityEditor({ mentorId }: { mentorId?: string }) {
     if (!editing) return;
     setSaving(true); setEditError('');
     try {
-      const res = await fetch('/api/availability', {
+      const res = await sendRequest('/api/availability', {
         method: 'PATCH', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           id: editing.id,
@@ -155,7 +156,7 @@ export function AvailabilityEditor({ mentorId }: { mentorId?: string }) {
   const addAway = async (e: React.FormEvent) => {
     e.preventDefault();
     setAwayError('');
-    const res = await fetch('/api/availability/exceptions', {
+    const res = await sendRequest('/api/availability/exceptions', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ startDate: awayFrom, endDate: awayTo || awayFrom, ...(awayReason.trim() ? { reason: awayReason.trim() } : {}), ...(mentorId ? { mentorId } : {}) }),
     });
@@ -170,7 +171,7 @@ export function AvailabilityEditor({ mentorId }: { mentorId?: string }) {
 
   const removeAway = async (id: string) => {
     setAwayError('');
-    const res = await fetch(`/api/availability/exceptions?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+    const res = await sendRequest(`/api/availability/exceptions?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
     if (!res.ok) setAwayError(apiErrorMessage(res, t.common, t.common.deleteFailed));
     await load();
   };

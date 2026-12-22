@@ -8,6 +8,8 @@ import { Badge } from '@/components/ui/Badge';
 import { Textarea } from '@/components/ui/Textarea';
 import { useT } from '@/i18n/client';
 import { RelativeTime } from '@/components/ui/RelativeTime';
+import { sendRequest } from '@/lib/sendRequest';
+import { useSave } from '@/lib/useSave';
 
 // Mentor Offers (#1809), the mentor's side: mentees who OPTED IN to being
 // offered mentorship and are still unmatched, an offer form with an optional
@@ -51,6 +53,7 @@ const STATUS_VARIANT: Record<OwnOffer['status'], 'warning' | 'success' | 'defaul
 
 export default function MentorOffersPage() {
   const t = useT();
+  const sendSave = useSave();
   const L = t.mentorOffers;
   const [data, setData] = useState<{ offers: OwnOffer[]; offerable: Offerable[]; quota: Quota } | null>(null);
   const [drafting, setDrafting] = useState<string | null>(null);
@@ -72,7 +75,7 @@ export default function MentorOffersPage() {
     setBusy(menteeId);
     setFlash(null);
     try {
-      const res = await fetch('/api/mentor/offers', {
+      const res = await sendRequest('/api/mentor/offers', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ menteeId, message: message.trim() || undefined }),
@@ -94,7 +97,7 @@ export default function MentorOffersPage() {
   const withdraw = async (id: string) => {
     setBusy(id);
     try {
-      const res = await fetch(`/api/mentor/offers/${id}`, { method: 'DELETE' });
+      const res = await sendSave(`/api/mentor/offers/${id}`, { method: 'DELETE' });
       if (res.ok) load();
     } finally {
       setBusy(null);

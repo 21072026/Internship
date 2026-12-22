@@ -5,12 +5,14 @@ import { CalendarPlus, Copy, RefreshCw, Trash2 } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
+import { useSave } from '@/lib/useSave';
 
 // Subscribe-in-your-calendar-app card (#915). The URL embeds a personal,
 // unguessable token; rotating invalidates the old URL immediately, revoking
 // kills the feed. The feed itself is PII-minimal (title + time only).
 export function IcsFeedCard() {
   const t = useT();
+  const sendSave = useSave();
   const [token, setToken] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -32,7 +34,7 @@ export function IcsFeedCard() {
   const rotate = async () => {
     setBusy(true);
     try {
-      const res = await fetch('/api/account/ics-feed', { method: 'POST' });
+      const res = await sendSave('/api/account/ics-feed', { method: 'POST' });
       if (res.ok) setToken((await res.json()).token);
     } finally {
       setBusy(false);
@@ -43,7 +45,7 @@ export function IcsFeedCard() {
   const revoke = async () => {
     setBusy(true);
     try {
-      const res = await fetch('/api/account/ics-feed', { method: 'DELETE' });
+      const res = await sendSave('/api/account/ics-feed', { method: 'DELETE' });
       if (res.ok) setToken(null);
     } finally {
       setBusy(false);

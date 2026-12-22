@@ -35,6 +35,7 @@ import {
 } from '@/lib/messageTemplates';
 import { contentLang } from '@/lib/contentLanguage';
 import { apiFailure } from '@/lib/apiFailure';
+import { sendRequest } from '@/lib/sendRequest';
 
 interface Attachment {
   id: string;
@@ -550,9 +551,9 @@ export function MessageThreadView({ target }: { target: ThreadTarget }) {
           fd.append('file', a.file);
           fd.append('altText', a.alt ?? '');
         });
-        res = await fetch('/api/messages', { method: 'POST', body: fd });
+        res = await sendRequest('/api/messages', { method: 'POST', body: fd });
       } else {
-        res = await fetch('/api/messages', {
+        res = await sendRequest('/api/messages', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ [target.kind === 'relation' ? 'relationId' : 'conversationId']: target.id, body }),

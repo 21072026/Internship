@@ -8,6 +8,7 @@ import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { interpolate } from '@/lib/interpolate';
+import { sendRequest } from '@/lib/sendRequest';
 
 // The unassigned lead pool on /sales (src/lib/leadClaim.ts): leads the Klaviyo
 // connector brought in that nobody has taken yet. "Take it" puts one on the
@@ -56,7 +57,7 @@ export function LeadPoolCard() {
     setBusy(lead.id);
     setMessage(null);
     try {
-      const res = await fetch(`/api/sales/pool/${lead.id}/claim`, { method: 'POST' });
+      const res = await sendRequest(`/api/sales/pool/${lead.id}/claim`, { method: 'POST' });
       if (res.status === 201) {
         const data = await res.json();
         router.push(`/sales/leads/${data.relationId}`);

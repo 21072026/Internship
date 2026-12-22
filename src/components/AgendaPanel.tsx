@@ -12,6 +12,7 @@ import { formatDate } from '@/lib/relativeTime';
 import { resolveItemText, resolveTemplateText, type AgendaTranslations } from '@/lib/agendasRule';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { apiFailure } from '@/lib/apiFailure';
+import { sendRequest } from '@/lib/sendRequest';
 
 // The session agenda of a mentorship (#1843): what the pair is going to talk
 // about, picked from the guide library (#1841) or started empty, ticked live
@@ -180,7 +181,7 @@ export function AgendaPanel({ relationId, readOnly = false }: { relationId: stri
     setBusy('ai');
     setError('');
     try {
-      const res = await fetch('/api/agendas/personalize', {
+      const res = await sendRequest('/api/agendas/personalize', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ agendaId: current.id, ...(regenerate ? { regenerate: true } : {}) }),

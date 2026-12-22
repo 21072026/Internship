@@ -9,6 +9,7 @@ import { useLocale, useT } from '@/i18n/client';
 import { intlLocaleFor } from '@/lib/intlLocale';
 import { templateToHtml } from '@/lib/renderTemplate';
 import type { AgreementStatus } from '@/lib/mentoringAgreementRule';
+import { sendRequest } from '@/lib/sendRequest';
 
 // The mentoring agreement at kickoff (#1792), on the mentee portal and the
 // mentor's mentee detail. A PROMPT, NOT A GATE: this card is the only thing a
@@ -69,7 +70,7 @@ export function AgreementCard({ relationId, agreement, onAccepted }: { relationI
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(`/api/mentorship/${encodeURIComponent(relationId)}/agreement/accept`, {
+      const res = await sendRequest(`/api/mentorship/${encodeURIComponent(relationId)}/agreement/accept`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ version: agreement.version }),

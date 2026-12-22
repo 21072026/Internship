@@ -27,6 +27,7 @@ import { RelativeTime } from '@/components/ui/RelativeTime';
 import { locales } from '@/i18n/config';
 import { Select } from '@/components/ui/Select';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
+import { useSave } from '@/lib/useSave';
 
 const schema = z.object({
   email: z.union([z.string().email('Invalid email'), z.literal('')]).optional(),
@@ -51,6 +52,7 @@ type Invite = {
 
 export default function MentorInvitePage() {
   const t = useT();
+  const sendSave = useSave();
   const locale = useLocale();
   const [invites, setInvites] = useState<Invite[]>([]);
   const [links, setLinks] = useState<Record<string, string>>({});
@@ -108,7 +110,7 @@ export default function MentorInvitePage() {
   const cancelInvite = async (id: string) => {
     setBusyId(id);
     try {
-      const res = await fetch(`/api/invite/${id}`, { method: 'DELETE' });
+      const res = await sendSave(`/api/invite/${id}`, { method: 'DELETE' });
       if (res.ok) await load();
     } finally {
       setBusyId(null);

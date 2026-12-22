@@ -12,6 +12,7 @@ import { nextOccurrence } from '@/lib/meetingSeriesOccurrences';
 import { MeetingDurationSelect } from '@/components/meeting/MeetingDurationSelect';
 import { DEFAULT_MEETING_MINUTES, meetingDurationMinutes } from '@/lib/meetingDuration';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
+import { useSave } from '@/lib/useSave';
 
 // The project's recurring meeting (#51).
 //
@@ -60,6 +61,7 @@ export function ProjectWeeklyMeeting({
   team?: MeetingTeamMember[];
 }) {
   const t = useT();
+  const sendSave = useSave();
   const locale = useLocale();
   const [series, setSeries] = useState<Series[]>([]);
   const [loading, setLoading] = useState(true);
@@ -171,7 +173,7 @@ export function ProjectWeeklyMeeting({
     if (!stopId || stopping) return;
     setStopping(true);
     try {
-      await fetch('/api/meeting-series', {
+      await sendSave('/api/meeting-series', {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id: stopId }),

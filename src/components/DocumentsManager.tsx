@@ -13,6 +13,7 @@ import { DOCUMENT_TYPES } from '@/lib/documentAccess';
 import { useLocale, useT } from '@/i18n/client';
 import { formatDate } from '@/lib/relativeTime';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
+import { useSave } from '@/lib/useSave';
 
 interface Doc {
   id: string;
@@ -45,6 +46,7 @@ export function DocumentsManager({
   canDelete?: boolean;
 }) {
   const t = useT();
+  const sendSave = useSave();
   const locale = useLocale();
   const { data: session } = useSession();
   const [docs, setDocs] = useState<Doc[]>([]);
@@ -99,7 +101,7 @@ export function DocumentsManager({
     if (!pendingDelete || deleting) return;
     setDeleting(true);
     try {
-      await fetch(`/api/documents/${pendingDelete.id}`, { method: 'DELETE' });
+      await sendSave(`/api/documents/${pendingDelete.id}`, { method: 'DELETE' });
       await load();
     } finally {
       setDeleting(false);

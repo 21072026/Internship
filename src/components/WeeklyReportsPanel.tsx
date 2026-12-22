@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { useLocale, useT } from '@/i18n/client';
+import { sendRequest } from '@/lib/sendRequest';
 
 type ReportStatus = 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'CHANGES_REQUESTED';
 interface Report { id: string; weekStart: string; summary: string; hoursSpent: number | null; blockers: string | null; status: ReportStatus; mentorComment: string | null }
@@ -74,7 +75,7 @@ export function WeeklyReportsPanel({
   async function save(status: 'DRAFT' | 'SUBMITTED') {
     setSaving(true); setMessage('');
     const payload = { summary: form.summary, hoursSpent: form.hoursSpent === '' ? null : Number(form.hoursSpent), blockers: form.blockers || null, ...(status === 'SUBMITTED' ? { status } : {}) };
-    const response = await fetch(current ? `/api/weekly-reports/${current.id}` : '/api/weekly-reports', {
+    const response = await sendRequest(current ? `/api/weekly-reports/${current.id}` : '/api/weekly-reports', {
       method: current ? 'PATCH' : 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(current ? payload : { relationId, status, ...payload }),
     });
@@ -84,7 +85,7 @@ export function WeeklyReportsPanel({
 
   async function review(report: Report, status: 'APPROVED' | 'CHANGES_REQUESTED') {
     setSaving(true); setMessage('');
-    const response = await fetch(`/api/weekly-reports/${report.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status, mentorComment: comments[report.id] || null }) });
+    const response = await sendRequest(`/api/weekly-reports/${report.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status, mentorComment: comments[report.id] || null }) });
     setMessage(response.ok ? t.reviewed : t.error); setSaving(false);
     if (response.ok) await load(1, false);
   }

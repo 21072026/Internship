@@ -6,6 +6,8 @@ import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { useT, useLocale } from '@/i18n/client';
 import { formatDate } from '@/lib/relativeTime';
+import { sendRequest } from '@/lib/sendRequest';
+import { useSave } from '@/lib/useSave';
 
 // Mentor Offers (#1809), the mentee's side on /portal: the opt-in switch
 // ("mentors may offer to mentor me", off by default) and any open offers, each
@@ -21,6 +23,7 @@ interface PortalOffer {
 
 export function MentorOffersPortalPanel() {
   const t = useT();
+  const sendSave = useSave();
   const router = useRouter();
   const locale = useLocale();
   const L = t.mentorOffers;
@@ -47,7 +50,7 @@ export function MentorOffersPortalPanel() {
     if (open === null) return;
     setBusy('toggle');
     try {
-      const res = await fetch('/api/profile', {
+      const res = await sendSave('/api/profile', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ openToOffers: !open }),
@@ -62,7 +65,7 @@ export function MentorOffersPortalPanel() {
     setBusy(id);
     setFlash(null);
     try {
-      const res = await fetch(`/api/mentee/offers/${id}`, {
+      const res = await sendRequest(`/api/mentee/offers/${id}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action }),

@@ -27,6 +27,7 @@ import { DEFAULT_MEETING_MINUTES } from '@/lib/meetingDuration';
 import { LinkRefusalNotice, MeetLinkHint, readLinkRefusal, type MeetingLinkRefusal } from '@/components/meeting/MeetLinkField';
 import { PastTimeNotice } from '@/components/meeting/PastTimeNotice';
 import { apiFailure } from '@/lib/apiFailure';
+import { sendRequest } from '@/lib/sendRequest';
 
 interface Relation {
   id: string;
@@ -132,7 +133,7 @@ export function MeetingsManager() {
     setChanging(true);
     setChangeError(null);
     try {
-      const res = await fetch(`/api/meetings/${encodeURIComponent(id)}`, {
+      const res = await sendRequest(`/api/meetings/${encodeURIComponent(id)}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
@@ -206,7 +207,7 @@ export function MeetingsManager() {
     setConflict(null);
     setRefusal(null);
     try {
-      const res = await fetch('/api/meetings', {
+      const res = await sendRequest('/api/meetings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         // `timeZone`: the clock the organizer typed the time on — their browser's,

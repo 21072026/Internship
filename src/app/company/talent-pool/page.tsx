@@ -10,6 +10,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { useT } from '@/i18n/client';
 import { UpgradePrompt } from '@/components/UpgradePrompt';
 import { useLatestRequest } from '@/lib/useLatestRequest';
+import { sendRequest } from '@/lib/sendRequest';
 
 type IntroStatus = 'PENDING' | 'APPROVED' | 'DECLINED' | 'CLOSED';
 
@@ -245,7 +246,7 @@ function IntroRequest({ menteeId, status, onSent }: { menteeId: string; status?:
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch('/api/company/outreach', {
+      const res = await sendRequest('/api/company/outreach', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ menteeId, message, via: 'TALENT_POOL' }),

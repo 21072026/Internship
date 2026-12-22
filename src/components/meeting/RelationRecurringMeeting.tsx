@@ -9,6 +9,7 @@ import { MeetingDurationSelect } from '@/components/meeting/MeetingDurationSelec
 import { meetingDurationMinutes } from '@/lib/meetingDuration';
 import { MAX_INTERVAL_WEEKS, MAX_OCCURRENCES_LIMIT } from '@/lib/seriesRule';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
+import { useSave } from '@/lib/useSave';
 
 // A standing 1:1 on a relation (#2013). Slice 1 gave MeetingSeries a relation
 // context and a cadence (every N weeks, until a date or after N meetings); this
@@ -51,6 +52,7 @@ interface Form {
 
 export function RelationRecurringMeeting({ relationId, canManage }: { relationId: string; canManage: boolean }) {
   const t = useT();
+  const sendSave = useSave();
   const S = t.oneToOneSeries;
   const locale = useLocale();
   const [series, setSeries] = useState<Series[]>([]);
@@ -157,7 +159,7 @@ export function RelationRecurringMeeting({ relationId, canManage }: { relationId
     if (!stopId || stopping) return;
     setStopping(true);
     try {
-      await fetch('/api/meeting-series', {
+      await sendSave('/api/meeting-series', {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id: stopId }),
