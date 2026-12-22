@@ -1,6 +1,6 @@
 'use client';
 
-import { use, useEffect, useState } from 'react';
+import { use, useCallback, useEffect, useState } from 'react';
 import { GraduationCap, CheckCircle2 } from 'lucide-react';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -8,6 +8,8 @@ import { SkillsField } from '@/components/ui/SkillsField';
 import { useT } from '@/i18n/client';
 import { DynamicFields, useDynamicFields } from '@/components/forms/DynamicFields';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
+import { loadJson } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 export default function ApplyPage({ params }: { params: Promise<{ mentorId: string }> }) {
   const { mentorId } = use(params);
@@ -23,20 +25,21 @@ export default function ApplyPage({ params }: { params: Promise<{ mentorId: stri
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const set = (k: string, v: string) => setForm((p) => ({ ...p, [k]: v }));
   // The org's own registration questions (#1803), from the mentor's link.
   const customFields = useDynamicFields('REGISTRATION', { publicQuery: `for=apply&mentorId=${encodeURIComponent(mentorId)}` });
 
-  useEffect(() => {
-    fetch(`/api/apply?mentorId=${encodeURIComponent(mentorId)}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        setMentorName(d?.mentorName ?? null);
-        setAccepting(d?.accepting !== false);
-      })
-      .catch(() => setMentorName(null));
+  const load = useCallback(async () => {
+    setLoadFailed(false);
+    const got = await loadJson<{ mentorName?: string | null; accepting?: boolean }>(`/api/apply?mentorId=${encodeURIComponent(mentorId)}`);
+    // Only an answer may say the link is invalid (#4200).
+    if (got.state === 'failed') { setLoadFailed(true); return; }
+    setMentorName(got.state === 'ok' ? got.data.mentorName ?? null : null);
+    setAccepting(got.state !== 'ok' || got.data.accepting !== false);
   }, [mentorId]);
+  useEffect(() => { void load(); }, [load]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -70,7 +73,9 @@ export default function ApplyPage({ params }: { params: Promise<{ mentorId: stri
           </div>
         </div>
         <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-8">
-          {mentorName === undefined ? (
+          {loadFailed ? (
+            <LoadErrorLine onRetry={() => void load()} />
+          ) : mentorName === undefined ? (
             <p className="text-gray-500 text-center">…</p>
           ) : mentorName === null ? (
             <p className="text-gray-500 text-center">{t.apply.invalid}</p>

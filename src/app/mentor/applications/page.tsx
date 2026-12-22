@@ -12,6 +12,8 @@ import { ApplyLinkBox } from '@/components/ApplyLinkBox';
 import { PageLoading } from '@/components/ui/Skeleton';
 import { apiFailure } from '@/lib/apiFailure';
 import { sendRequest } from '@/lib/sendRequest';
+import { loadJson } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 // The mentor's application inbox (#1188): public /apply submissions wait here
 // as pending requests until the mentor accepts (relation starts) or declines
@@ -29,12 +31,14 @@ export default function MentorApplicationsPage() {
   const [requests, setRequests] = useState<PendingApplication[] | null>(null);
   const [deciding, setDeciding] = useState<string | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const load = useCallback(() => {
-    fetch('/api/mentor/applications')
-      .then((r) => (r.ok ? r.json() : { requests: [] }))
-      .then((d) => setRequests(d.requests ?? []))
-      .catch(() => setRequests([]));
+    setLoadFailed(false);
+    void loadJson<{ requests?: PendingApplication[] }>('/api/mentor/applications').then((got) => {
+      if (got.state === 'failed') setLoadFailed(true);
+      else setRequests(got.state === 'ok' ? got.data.requests ?? [] : []);
+    });
   }, []);
   useEffect(() => {
     load();
@@ -77,8 +81,9 @@ export default function MentorApplicationsPage() {
             <CardTitle>{t.mentorApplications.pending}</CardTitle>
           </div>
         </CardHeader>
+        {loadFailed && <LoadErrorLine onRetry={load} />}
         {requests === null ? (
-          <PageLoading label={t.common.loading} />
+          !loadFailed && <PageLoading label={t.common.loading} />
         ) : requests.length === 0 ? (
           <><EmptyState testId="mentor-applications" size="sm" icon={Inbox} title={t.mentorApplications.empty} /><ApplyLinkBox /></>
         ) : (

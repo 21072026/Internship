@@ -8,6 +8,8 @@ import { useT, useLocale } from '@/i18n/client';
 import { durationSince, formatDateTime } from '@/lib/relativeTime';
 import { PersonHoverCard } from '@/components/PersonHoverCard';
 import { apiFailure } from '@/lib/apiFailure';
+import { loadJson } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 // Managing who is on the project (#617/#618/#51).
 //
@@ -61,10 +63,12 @@ export function ProjectMembersPanel({
   const [addFunc, setAddFunc] = useState<'DEVELOPER' | 'TESTER' | 'MARKETING'>('DEVELOPER');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/projects/${projectId}/members`);
-    if (res.ok) setMembers((await res.json()).members ?? []);
+    const got = await loadJson<{ members?: Member[] }>(`/api/projects/${projectId}/members`);
+    if (got.state === 'ok') setMembers(got.data.members ?? []);
+    setLoadFailed(got.state === 'failed');
     setLoading(false);
   }, [projectId]);
 
@@ -125,6 +129,7 @@ export function ProjectMembersPanel({
       </h2>
       {error && <p className="mb-2 text-xs text-red-600">{error}</p>}
 
+      {loadFailed && <LoadErrorLine onRetry={() => void load()} testId="project-members-load-error" />}
       <div className="mb-3 space-y-1" data-testid="owners-members">
         {members.map((m) => (
           <div key={m.user.id} className="flex flex-wrap items-center gap-2 text-sm">

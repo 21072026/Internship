@@ -10,6 +10,8 @@ import { SkeletonRows } from '@/components/ui/Skeleton';
 import { SkillsField } from '@/components/ui/SkillsField';
 import { useT } from '@/i18n/client';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
+import { loadJson } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 interface Mentee {
   id: string;
@@ -32,10 +34,12 @@ export default function SourcePortal() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [ok, setOk] = useState('');
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const load = useCallback(async () => {
-    const res = await fetch('/api/source/mentees');
-    if (res.ok) setMentees((await res.json()).mentees ?? []);
+    const got = await loadJson<{ mentees?: Mentee[] }>('/api/source/mentees');
+    if (got.state === 'ok') setMentees(got.data.mentees ?? []);
+    setLoadFailed(got.state === 'failed');
     setLoading(false);
   }, []);
   useEffect(() => { load(); }, [load]);
@@ -89,10 +93,11 @@ export default function SourcePortal() {
 
       <Card>
         <CardHeader><CardTitle>{t.sourcePortal.myMentees} ({mentees.length})</CardTitle></CardHeader>
+        {loadFailed && <LoadErrorLine onRetry={() => void load()} testId="source-mentees-load-error" />}
         {loading ? (
           <SkeletonRows rows={5} />
         ) : mentees.length === 0 ? (
-          <p className="text-center py-10 text-gray-400">{t.sourcePortal.none}</p>
+          !loadFailed && <p className="text-center py-10 text-gray-400">{t.sourcePortal.none}</p>
         ) : (
           <div className="divide-y divide-gray-50">
             {mentees.map((m) => (

@@ -9,6 +9,8 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useT } from '@/i18n/client';
 import { useSave } from '@/lib/useSave';
+import { loadJson, type LoadState } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 interface Note {
   id: string;
@@ -25,6 +27,7 @@ export function RelationNotesPanel({ relationId }: { relationId: string }) {
   const sendSave = useSave();
   const c = t.relationNotes;
   const [notes, setNotes] = useState<Note[]>([]);
+  const [loadState, setLoadState] = useState<LoadState>('loading');
   const [body, setBody] = useState('');
   const [saving, setSaving] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -33,8 +36,9 @@ export function RelationNotesPanel({ relationId }: { relationId: string }) {
   const [deleting, setDeleting] = useState(false);
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/relation-notes?relationId=${relationId}`);
-    if (res.ok) setNotes((await res.json()).notes ?? []);
+    const got = await loadJson<{ notes?: Note[] }>(`/api/relation-notes?relationId=${relationId}`);
+    if (got.state === 'ok') setNotes(got.data.notes ?? []);
+    setLoadState(got.state === 'failed' ? 'failed' : 'ready');
   }, [relationId]);
   useEffect(() => { load(); }, [load]);
 
@@ -108,8 +112,9 @@ export function RelationNotesPanel({ relationId }: { relationId: string }) {
         <Button type="submit" size="sm" loading={saving} disabled={!body.trim()}>{c.add}</Button>
       </form>
 
+      {loadState === 'failed' && <LoadErrorLine onRetry={() => void load()} testId="relation-notes-load-error" />}
       {notes.length === 0 ? (
-        <p className="text-sm text-gray-400 text-center py-4">{c.none}</p>
+        loadState === 'ready' && <p className="text-sm text-gray-400 text-center py-4">{c.none}</p>
       ) : (
         <div className="space-y-3">
           {notes.map((n) => (

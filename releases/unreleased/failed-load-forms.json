@@ -1,0 +1,21 @@
+{
+  "bump": "patch",
+  "changelog": "- **A form never saves over a record it could not load, and a failed read is not a fact** (#4200). `/company/profile`, `ProfileForm`, `BookingRulesCard`, `TerminologyCard`, `MentorScreeningPolicyCard` and the newsletter schedule opened blank (or on defaults) after a failed read, and Save wrote those blanks; they now wait for the stored values and offer a retry. `ConsentSettings` locks its boxes until the stored choices are there and takes a refused change back. Applications, open roles, offers, mentor applications, interview panels, invitations, sourced candidates, to-dos, project members, support messages, relation notes and the public RSVP / application / document-review links use `loadJson()` and tell \"no answer\" from \"none\", \"closed\" and \"invalid link\".",
+  "notes": {
+    "en": [
+      "🛡️ **Profiles are safe from a bad connection**: if your profile or company profile could not be loaded, the form no longer opens empty, so nothing can be overwritten by accident.",
+      "🔐 **Privacy settings show what is really stored**: a change that could not be saved goes back, and you are told.",
+      "🔁 **Lists and links say when they could not load** and offer a retry, instead of looking empty or invalid."
+    ],
+    "tr": [
+      "🛡️ **Profiller bağlantı sorununda güvende**: profilin veya şirket profili yüklenemediğinde form artık boş açılmaz, böylece bilgiler yanlışlıkla silinmez.",
+      "🔐 **Gizlilik ayarları gerçekten kayıtlı olanı gösteriyor**: kaydedilemeyen değişiklik geri alınır ve sana bildirilir.",
+      "🔁 **Listeler ve bağlantılar yüklenemediğinde bunu söylüyor** ve yeniden denemeyi öneriyor; boş ya da geçersiz görünmüyor."
+    ],
+    "de": [
+      "🛡️ **Profile sind bei schlechter Verbindung sicher**: Konnte dein Profil oder das Unternehmensprofil nicht geladen werden, öffnet sich das Formular nicht mehr leer – so wird nichts versehentlich überschrieben.",
+      "🔐 **Datenschutz-Einstellungen zeigen den wirklich gespeicherten Stand**: Eine nicht gespeicherte Änderung wird zurückgenommen und dir gemeldet.",
+      "🔁 **Listen und Links sagen, wenn sie nicht geladen werden konnten**, und bieten einen neuen Versuch an, statt leer oder ungültig zu wirken."
+    ]
+  }
+}

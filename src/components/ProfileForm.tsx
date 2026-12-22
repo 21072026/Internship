@@ -1,7 +1,7 @@
 'use client';
 import { useLocale, useT } from "@/i18n/client";
 
-import { useState, useEffect } from 'react';
+import { useCallback, useState, useEffect } from 'react';
 import { PageLoading } from '@/components/ui/Skeleton';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -36,6 +36,7 @@ import {
   type ProfileCompletenessInput,
 } from '@/lib/profileCompleteness';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 
 // Allows only +, digits, spaces, hyphens and parentheses, and requires 7-15 digits.
 function isValidPhone(v: string): boolean {
@@ -106,6 +107,9 @@ export function ProfileForm({ role }: { role: 'MENTOR' | 'MENTEE' }) {
   // The org's own profile questions (#1803) — nothing renders when none is published.
   const customFields = useDynamicFields('PROFILE');
   const [loading, setLoading] = useState(true);
+  // The form saves every field, so it is shown only with the stored profile in
+  // it: blanks after a failed read would be written over that profile (#4200).
+  const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState('');
@@ -160,7 +164,8 @@ export function ProfileForm({ role }: { role: 'MENTOR' | 'MENTEE' }) {
     setSkills((current) => parseSkills([...current, ...canonical]).skills.slice(0, SKILL_LIMITS.maxSkills));
   };
 
-  useEffect(() => {
+  const loadProfile = useCallback(() => {
+    setLoadFailed(false);
     fetch('/api/profile')
       .then((res) => res.json())
       .then(({ user, verifiedLevels: verified }) => {
@@ -201,10 +206,12 @@ export function ProfileForm({ role }: { role: 'MENTOR' | 'MENTEE' }) {
             targetPosition: user.targetPosition || '',
             mentorCapacity: user.mentorCapacity || 0,
           });
-        }
-        setLoading(false);
-      });
-  }, [reset, role]);
+        } else setLoadFailed(true);
+      })
+      .catch(() => setLoadFailed(true))
+      .finally(() => setLoading(false));
+  }, [reset]);
+  useEffect(() => { loadProfile(); }, [loadProfile, role]);
 
   const onSubmit = handleSubmit(async (data) => {
     setError('');
@@ -311,6 +318,7 @@ export function ProfileForm({ role }: { role: 'MENTOR' | 'MENTEE' }) {
   }, [loading]);
 
   if (loading) return <PageLoading label={t.common.loading} />;
+  if (loadFailed) return <LoadErrorCard onRetry={loadProfile} testId="profile-load-error" />;
 
   return (
     <div>

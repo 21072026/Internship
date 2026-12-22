@@ -28,6 +28,8 @@ import { locales } from '@/i18n/config';
 import { Select } from '@/components/ui/Select';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 import { useSave } from '@/lib/useSave';
+import { loadJson, type LoadState } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 const schema = z.object({
   email: z.union([z.string().email('Invalid email'), z.literal('')]).optional(),
@@ -55,6 +57,7 @@ export default function MentorInvitePage() {
   const sendSave = useSave();
   const locale = useLocale();
   const [invites, setInvites] = useState<Invite[]>([]);
+  const [loadState, setLoadState] = useState<LoadState>('loading');
   const [links, setLinks] = useState<Record<string, string>>({});
   const [copied, setCopied] = useState<string | null>(null);
   const [error, setError] = useState('');
@@ -63,8 +66,9 @@ export default function MentorInvitePage() {
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const res = await fetch('/api/invite');
-    if (res.ok) setInvites((await res.json()).invitations ?? []);
+    const got = await loadJson<{ invitations?: Invite[] }>('/api/invite');
+    if (got.state === 'ok') setInvites(got.data.invitations ?? []);
+    setLoadState(got.state === 'failed' ? 'failed' : 'ready');
   }, []);
   useEffect(() => {
     load();
@@ -196,8 +200,9 @@ export default function MentorInvitePage() {
           <CardHeader>
             <CardTitle>{t.invite.recentInvitations}</CardTitle>
           </CardHeader>
+          {loadState === 'failed' && <LoadErrorLine onRetry={() => void load()} testId="invites-load-error" />}
           {invites.length === 0 ? (
-            <p className="text-sm text-gray-400 text-center py-8">{t.invite.noneSent}</p>
+            loadState === 'ready' && <p className="text-sm text-gray-400 text-center py-8">{t.invite.noneSent}</p>
           ) : (
             <div className="space-y-3" data-testid="mentor-invite-list">
               {invites.map((invite) => {

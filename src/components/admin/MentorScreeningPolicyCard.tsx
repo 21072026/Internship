@@ -1,11 +1,13 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
 import { useToast } from '@/components/ui/Toast';
 import { SCREENING_ITEMS, type ScreeningItem } from '@/lib/mentorScreeningRule';
+import { loadJson } from '@/lib/loadJson';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 
 // The org's screening policy (#1807): which checklist items must be done
 // before an application may be approved. The server's approve handler is the
@@ -15,14 +17,17 @@ export function MentorScreeningPolicyCard({ onSaved }: { onSaved: (required: Scr
   const S = t.mentorApplicationsAdmin.screening;
   const toast = useToast();
   const [required, setRequired] = useState<ScreeningItem[] | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    fetch('/api/mentor-applications/screening-policy')
-      .then((r) => (r.ok ? r.json() : { required: [] }))
-      .then((d) => setRequired(d.required ?? []))
-      .catch(() => setRequired([]));
+  // Never "nothing required" after a failed read: Save would store it (#4200).
+  const load = useCallback(async () => {
+    setLoadFailed(false);
+    const got = await loadJson<{ required?: ScreeningItem[] }>('/api/mentor-applications/screening-policy');
+    if (got.state === 'ok') setRequired(got.data.required ?? []);
+    else if (got.state === 'failed') setLoadFailed(true);
   }, []);
+  useEffect(() => { void load(); }, [load]);
 
   const save = async () => {
     setSaving(true);
@@ -44,6 +49,7 @@ export function MentorScreeningPolicyCard({ onSaved }: { onSaved: (required: Scr
     }
   };
 
+  if (loadFailed) return <LoadErrorCard onRetry={() => void load()} testId="screening-policy-load-error" />;
   if (!required) return null;
   return (
     <Card className="mb-4" data-testid="mentor-screening-policy">

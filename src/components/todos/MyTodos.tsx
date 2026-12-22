@@ -16,6 +16,8 @@ import { TEXT_LIMITS } from '@/lib/textLimits';
 import { TodoRow, todoText, type Todo } from '@/components/todos/TodoRow';
 import { countOverdueTasks } from '@/lib/taskDue';
 import { ShownError, shownMessage } from '@/lib/apiFailure';
+import { loadJson } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 // One person's whole to-do list (#1113).
 //
@@ -49,24 +51,30 @@ export function MyTodos({ myId, role }: { myId: string; role?: string }) {
   const [view, setView] = useState<View>('mine');
   const [team, setTeam] = useState<Todo[]>([]);
   const [teamLoaded, setTeamLoaded] = useState(false);
+  const [teamFailed, setTeamFailed] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   // ADMIN always, MENTOR for their own mentees — the same rule /api/todos
   // enforces; this only decides whether the switch is worth showing.
   const canSeeTeam = role === 'ADMIN' || role === 'MENTOR';
 
   const load = useCallback(async () => {
-    const [active, past] = await Promise.all([fetch('/api/todos'), fetch('/api/todos?archived=1')]);
-    if (active.ok) {
-      const d = await active.json();
-      setTodos(d.todos ?? []);
-      setOpen(d.open ?? []);
+    const [active, past] = await Promise.all([
+      loadJson<{ todos?: Todo[]; open?: Todo[] }>('/api/todos'),
+      loadJson<{ todos?: Todo[] }>('/api/todos?archived=1'),
+    ]);
+    if (active.state === 'ok') {
+      setTodos(active.data.todos ?? []);
+      setOpen(active.data.open ?? []);
     }
-    if (past.ok) setArchive((await past.json()).todos ?? []);
+    if (past.state === 'ok') setArchive(past.data.todos ?? []);
+    setLoadFailed(active.state === 'failed' || past.state === 'failed');
     setLoading(false);
   }, []);
 
   const loadTeam = useCallback(async () => {
-    const res = await fetch('/api/todos?scope=team');
-    if (res.ok) setTeam((await res.json()).todos ?? []);
+    const got = await loadJson<{ todos?: Todo[] }>('/api/todos?scope=team');
+    if (got.state === 'ok') setTeam(got.data.todos ?? []);
+    setTeamFailed(got.state === 'failed');
     setTeamLoaded(true);
   }, []);
 
@@ -208,10 +216,11 @@ export function MyTodos({ myId, role }: { myId: string; role?: string }) {
             <CardTitle>{t.todos.teamTitle}</CardTitle>
             <CardDescription>{t.todos.teamHint}</CardDescription>
           </CardHeader>
+          {teamFailed && <LoadErrorLine onRetry={() => void loadTeam()} testId="team-todos-load-error" />}
           {!teamLoaded ? (
             <SkeletonRows rows={4} />
           ) : team.length === 0 ? (
-            <p className="text-sm text-gray-400">{t.todos.teamEmpty}</p>
+            !teamFailed && <p className="text-sm text-gray-400">{t.todos.teamEmpty}</p>
           ) : (
             <ul className="divide-y divide-gray-100 dark:divide-gray-800" data-testid="team-todo-list">
               {/* Read-only on purpose: this is the overview. A to-do is changed
@@ -275,8 +284,9 @@ export function MyTodos({ myId, role }: { myId: string; role?: string }) {
           </div>
         )}
 
+        {loadFailed && <LoadErrorLine onRetry={() => void load()} testId="my-todos-load-error" />}
         {(showArchive ? archive : todos).length === 0 ? (
-          showArchive ? (
+          loadFailed ? null : showArchive ? (
             <p className="text-sm text-gray-400">{t.todos.archiveEmpty}</p>
           ) : (
             /* Role-neutral on purpose: everyone keeps the same list, and the
