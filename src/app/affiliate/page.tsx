@@ -8,6 +8,7 @@ import { formatMinorAmount } from '@/lib/money';
 import { interpolate } from '@/lib/interpolate';
 import { formatDate } from '@/lib/relativeTime';
 import { CommissionTerms } from './CommissionTerms';
+import { ChannelLink } from './ChannelLink';
 import { CopyLink } from './CopyLink';
 import { FunnelCard } from './FunnelCard';
 import { CampaignsCard, EarningsPerClickCard, TrendCard } from './PerformanceCard';
@@ -89,6 +90,7 @@ export default async function AffiliateHomePage({ searchParams }: { searchParams
               <CopyLink value={summary.trackedLink} />
               <p className="text-sm text-gray-600 dark:text-gray-400">{L.linkTrackedHint}</p>
             </div>
+            <ChannelLink trackedLink={summary.trackedLink} />
             <div className="space-y-2" data-testid="affiliate-referral-direct">
               <h3 className="text-sm font-medium text-gray-900 dark:text-gray-100">{L.linkDirectTitle}</h3>
               <CopyLink value={summary.link} testId="affiliate-referral-link-direct" />

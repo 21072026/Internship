@@ -983,7 +983,9 @@ server half: `src/lib/affiliateClicks.ts`.
 
 A partner tells its channels apart by appending a tag to its tracked link:
 `/r/<code>?c=newsletter`. The rule is `parseCampaignTag()` in
-`src/lib/affiliateClickRule.ts`: trimmed, lower-cased, `[a-z0-9_-]{1,32}`.
+`src/lib/affiliateCampaignTag.ts`: trimmed, lower-cased, `[a-z0-9_-]{1,32}`. The
+portal builds the link from a typed channel name (`campaignTagFromName()`, #4214)
+and offers it as a QR code.
 
 - An **invalid tag is ignored**, never an error: the visitor is redirected and the
   click is counted in the partner's total, only without a campaign.
