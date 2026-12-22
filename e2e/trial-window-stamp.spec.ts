@@ -143,7 +143,7 @@ test('the trial length comes from the org setting on /admin/settings', async ({ 
     // The org is MARKETING: its admin has a session on the marketing host only (#2590).
     await page.context().setExtraHTTPHeaders(asHost(MARKETING_HOST));
     await signInAndSettle(page, seeded.adminEmail, PASSWORD, '/admin');
-    await gotoSettled(page, '/admin/settings');
+    await gotoSettled(page, '/admin/settings?tab=pipeline');
     const field = page.getByTestId('trial-length-days');
     await expect(field).toHaveValue('30', { timeout: 15_000 });
     await field.fill('14');

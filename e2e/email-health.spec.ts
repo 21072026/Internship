@@ -93,7 +93,7 @@ test('derived email health: counters, PII scrubbing, health endpoints, stale ale
     // only the derived numbers above are asserted.
 
     // 4) The admin settings page shows the derived line.
-    await page.goto('/admin/settings');
+    await page.goto('/admin/settings?tab=email');
     await expect(page.getByTestId('email-delivery-health')).toBeVisible();
   } finally {
     await prisma.emailLog.deleteMany({ where: { id: { in: seeded } } });

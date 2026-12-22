@@ -515,7 +515,16 @@ test('admin: board and settings', async ({ page }) => {
       // the counts differ from run to run — the ● / ○ status bullet is the one
       // mark that exists only after that response has landed.
       ready: async (p) => {
-        await expect(p.locator('form').first()).toBeVisible();
+        await expect(p.getByTestId('settings-form')).toHaveAttribute('data-state', 'ready');
+        // The screen is tabbed (#4138). Mount every tab, then show them all at
+        // once, so the scan still covers the whole page and not one eighth of it.
+        for (const tab of await p.getByTestId('settings-tabs').getByRole('tab').all()) await tab.click();
+        await p.evaluate(() => {
+          for (const el of document.querySelectorAll('[data-settings-tab]')) {
+            el.removeAttribute('hidden');
+            el.closest('.hidden')?.classList.remove('hidden');
+          }
+        });
         await expect(p.getByText(/[●○]/).first()).toBeVisible();
       },
     },

@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "- **Settings split into tabs** (#4157). `/admin/settings` was one page of about 11,500 px; it is now one tab per subject, addressable as `?tab=`. The shared form keeps its state across tabs and one save stores every change; an invalid field on another tab opens that tab. Cards load when their tab is first opened. Pairing defaults, blind review and the early-access window are no longer shown to a MARKETING tenant, where nothing reads them.",
+  "notes": {
+    "en": ["System settings are now sorted into tabs such as General, Security, Notifications and E-mail, so you find a setting without scrolling."],
+    "tr": ["Sistem ayarları artık Genel, Güvenlik, Bildirimler ve E-posta gibi sekmelere ayrıldı; bir ayarı bulmak için uzun uzun kaydırmak gerekmiyor."],
+    "de": ["Die Systemeinstellungen sind jetzt in Reiter wie Allgemein, Sicherheit, Benachrichtigungen und E-Mail aufgeteilt. So finden Sie eine Einstellung ohne langes Scrollen."]
+  }
+}

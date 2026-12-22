@@ -333,6 +333,15 @@ for (const path of ['/admin/invite', '/admin/users', '/admin/analytics', '/admin
       // The users list is fetched after the first paint: wait for the seeded rep.
       if (path === '/admin/users') await expect(page.getByText('Robin Owner').first()).toBeVisible({ timeout: 20_000 });
       expect(await mainText(page)).not.toMatch(MENTORSHIP_WORDS);
+      // The settings screen is tabbed (#4138): read every tab, not the first one.
+      if (path === '/admin/settings') {
+        for (const tab of await page.getByTestId('settings-tabs').getByRole('tab').all()) {
+          await tab.click();
+          await expect(tab).toHaveAttribute('aria-selected', 'true');
+          await page.waitForLoadState('networkidle');
+          expect(await mainText(page), await tab.innerText()).not.toMatch(MENTORSHIP_WORDS);
+        }
+      }
     } finally {
       await teardown(mkt.org.id, [mkt.email, ...fixture.emails], fixture.companyId);
     }

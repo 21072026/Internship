@@ -198,7 +198,14 @@ const OPERATIONS: Route[] = shell(
   '/admin/re-engagement',
   '/admin/contributor-terms',
   '/admin/organizations',
-  '/admin/settings'
+  '/admin/settings',
+  // One entry per tab (#4138): only the open one has boxes to measure.
+  '/admin/settings?tab=security',
+  '/admin/settings?tab=notifications',
+  '/admin/settings?tab=pipeline',
+  '/admin/settings?tab=evaluation',
+  '/admin/settings?tab=email',
+  '/admin/settings?tab=data'
 );
 
 /**
@@ -498,7 +505,7 @@ test('phone width: a stage-SLA row keeps its German label readable', async ({ pa
   });
 
   await asAdmin(page);
-  await gotoSettled(page, '/admin/settings');
+  await gotoSettled(page, '/admin/settings?tab=pipeline');
   await settle(page);
   // Attached, not visible: the component is far down a long page, and the
   // audit measures boxes rather than what happens to be scrolled into view.

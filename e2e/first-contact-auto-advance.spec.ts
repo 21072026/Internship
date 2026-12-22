@@ -81,7 +81,7 @@ test('settings: MARKETING stores the switch and a pipeline stage; an unknown sta
   expect(unknown.status()).toBe(400);
   expect((await unknown.json()).error).toBe('unknown_stage');
   // The settings card and the automation page's status line.
-  await gotoSettled(page, '/admin/settings');
+  await gotoSettled(page, '/admin/settings?tab=pipeline');
   await expect(page.getByTestId('first-contact-advance-toggle')).toBeChecked();
   await gotoSettled(page, '/admin/automations');
   await expect(page.getByTestId('first-contact-advance-note')).toHaveAttribute('data-mode', 'on');

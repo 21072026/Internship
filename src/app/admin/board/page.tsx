@@ -506,7 +506,7 @@ export default function AdminBoardPage() {
             className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800"
           >
             {t.adminBoard.wipSaturated}{' '}
-            <Link href="/admin/settings" className="underline font-medium">
+            <Link href="/admin/settings?tab=pipeline" className="underline font-medium">
               {t.adminBoard.wipSaturatedAction}
             </Link>
           </div>
