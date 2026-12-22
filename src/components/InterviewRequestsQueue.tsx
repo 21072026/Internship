@@ -43,7 +43,9 @@ type Text = ReturnType<typeof useT>['interviewRequests'];
 function ScheduleForm({ item, slots, zone, locale, text, onDone }: {
   item: Item; slots: string[]; zone: string; locale: string; text: Text; onDone: () => Promise<void>;
 }) {
-  const [choice, setChoice] = useState<string>(slots[0] ?? 'other');
+  // The server refuses a time that has passed (#4186); do not offer it either.
+  const passed = (slot: string) => new Date(slot).getTime() < Date.now();
+  const [choice, setChoice] = useState<string>(() => slots.find((slot) => !passed(slot)) ?? 'other');
   const [other, setOther] = useState('');
   const [timeZone, setTimeZone] = useState(zone);
   const [guests, setGuests] = useState('');
@@ -64,7 +66,7 @@ function ScheduleForm({ item, slots, zone, locale, text, onDone }: {
         body: JSON.stringify({ slot, timeZone, ...(guestEmails.length ? { guestEmails } : {}), ...(choice === 'other' ? { override: true } : {}) }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) { setError(data.error ?? text.errors.saveFailed); return; }
+      if (!res.ok) { setError(data.code === 'slot_in_past' ? text.errors.slotInPast : data.error ?? text.errors.saveFailed); return; }
       if (Array.isArray(data.rejectedGuests) && data.rejectedGuests.length > 0) {
         setNotice(text.rejectedGuests.replace('{emails}', data.rejectedGuests.join(', ')));
       }
@@ -78,9 +80,10 @@ function ScheduleForm({ item, slots, zone, locale, text, onDone }: {
       <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{text.schedulePick}</p>
       <div className="space-y-1 text-sm text-gray-700 dark:text-gray-300">
         {slots.map((slot) => (
-          <label key={slot} className="flex items-center gap-2">
-            <input type="radio" name={`slot-${item.id}`} value={slot} checked={choice === slot} onChange={() => setChoice(slot)} data-testid="interview-slot-option" />
+          <label key={slot} className={`flex items-center gap-2 ${passed(slot) ? 'text-gray-500 dark:text-gray-400' : ''}`}>
+            <input type="radio" name={`slot-${item.id}`} value={slot} checked={choice === slot} disabled={passed(slot)} onChange={() => setChoice(slot)} data-testid="interview-slot-option" />
             <span>{formatDateTimeWithZone(slot, locale, timeZone)}</span>
+            {passed(slot) && <Badge>{text.slotPassed}</Badge>}
           </label>
         ))}
         <label className="flex items-center gap-2">

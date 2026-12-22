@@ -169,7 +169,7 @@ test.describe.serial('Interview request form (note + proposed slots)', () => {
     await expect(queue.getByText('Please interview this candidate soon.')).toBeVisible();
     // The one proposed slot from the first test renders under its own heading —
     // menteeBare's request has none, so this is the only <li> the queue has.
-    await expect(queue.getByText('Proposed slots')).toBeVisible();
+    await expect(queue.getByText('Proposed slots', { exact: true })).toBeVisible();
     await expect(queue.locator('li')).toHaveCount(1);
 
     // #1844: approval no longer hands out a deep link — the queue schedules

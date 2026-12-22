@@ -108,3 +108,16 @@ test('a Turkish UI on a US-locale browser prints 25.08.2026 and names the slot z
   await expect(slot).toContainText('(GMT+3)');
   await expect(slot).not.toContainText('09:30');
 });
+
+// #4186: the slot above passed long ago. Approved late, it must not be the
+// preselected time of a meeting everyone is then invited to.
+test('a slot that has passed is marked and cannot be picked', async ({ page }) => {
+  await prisma.interviewRequest.update({ where: { id: request.id }, data: { status: 'APPROVED' } });
+  await signInAndSettle(page, adminEmail, password, '/admin');
+  await gotoSettled(page, '/admin/interview-requests');
+  const form = page.getByTestId(`interview-request-${request.id}`).getByTestId('interview-schedule-form');
+  await expect(form).toBeVisible({ timeout: 20_000 });
+  await expect(form.getByTestId('interview-slot-option')).toBeDisabled();
+  await expect(form.getByText('Passed', { exact: true })).toBeVisible();
+  await expect(form.getByTestId('interview-slot-other')).toBeChecked();
+});
