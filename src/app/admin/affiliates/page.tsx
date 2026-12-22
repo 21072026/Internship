@@ -50,7 +50,7 @@ export default function AdminAffiliatesPage() {
   const steps = data
     ? [
         { key: 'plan', done: data.setup.plan, label: L.stepPlan, href: '/admin/affiliates/settings' },
-        { key: 'contract', done: data.setup.contract, label: L.stepContract, href: '/admin/affiliates/settings' },
+        { key: 'contract', done: data.setup.contract, label: L.stepContract, href: '/admin/affiliates/settings?tab=contract' },
         { key: 'partner', done: data.setup.partners, label: L.stepPartner, href: '/admin/affiliates/partners' },
       ]
     : [];

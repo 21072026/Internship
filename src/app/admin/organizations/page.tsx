@@ -4,6 +4,7 @@ import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnno
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Copy, Check, Share2, UserPlus, X } from 'lucide-react';
+import { TabStrip } from '@/components/ui/UrlTabs';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
@@ -961,25 +962,14 @@ export default function AdminOrganizationsPage() {
           </div>
           {settingsOrg && (
             <>
-              <div role="tablist" aria-label={t.organizations.orgSettings} className="mb-6 flex gap-1 overflow-x-auto whitespace-nowrap border-b border-gray-200 dark:border-gray-800">
-                {settingsTabs.map(([key, label]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    role="tab"
-                    aria-selected={settingsTab === key}
-                    data-testid={`org-settings-tab-${key}`}
-                    onClick={() => setSettingsTab(key)}
-                    className={`border-b-2 px-3 py-2 text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 ${
-                      settingsTab === key
-                        ? 'border-blue-600 text-blue-700 dark:text-blue-300'
-                        : 'border-transparent text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100'
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
+              <TabStrip
+                className="mb-6"
+                label={t.organizations.orgSettings}
+                tabs={settingsTabs.map(([key, label]) => ({ key, label }))}
+                active={settingsTab}
+                onSelect={setSettingsTab}
+                idPrefix="org-settings-tab"
+              />
 
               {settingsTab === 'branding' && (
                 <Card className="mb-6 max-w-3xl">

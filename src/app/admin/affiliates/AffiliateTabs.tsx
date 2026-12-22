@@ -31,7 +31,7 @@ export function AffiliateTabs() {
       window.removeEventListener(APPLICATIONS_CHANGED, read);
     };
   }, [pathname]);
-  type Tab = { href: string; label: string; exact?: boolean };
+  type Tab = { href: string; label: string; exact?: boolean; /** A page that belongs to this tab. */ also?: string };
   type Item = Tab | { group: string; label: string; tabs: Tab[] };
   // Two money flows, two groups (#3538): what customers pay the product, and what
   // the partners earn and are paid. URLs are unchanged; a group opens its first screen.
@@ -57,18 +57,11 @@ export function AffiliateTabs() {
         { href: '/admin/affiliates/payouts', label: t.affiliatePayouts.tab },
       ],
     },
-    {
-      group: 'import',
-      label: t.affiliateAdmin.groupImport,
-      tabs: [
-        // The unified workbook import (#4080) and the older three-CSV takeover (#3118).
-        { href: '/admin/affiliates/import', label: t.affiliateDataImport.tab },
-        { href: '/admin/affiliates/migration', label: t.affiliateMigration.tab },
-      ],
-    },
+    // The workbook import (#4080); the one-off takeover (#3118) is linked from it.
+    { href: '/admin/affiliates/import', also: '/admin/affiliates/migration', label: t.affiliateAdmin.groupImport },
     { href: '/admin/affiliates/settings', label: L.settings },
   ];
-  const isActive = (tab: Tab) => (tab.exact ? pathname === tab.href : !!pathname?.startsWith(tab.href));
+  const isActive = (tab: Tab) => (tab.exact ? pathname === tab.href : !!pathname?.startsWith(tab.href) || (!!tab.also && !!pathname?.startsWith(tab.also)));
   const openGroup = items.find((i): i is Extract<Item, { group: string }> => 'group' in i && i.tabs.some(isActive));
   const tabClass = (active: boolean) =>
     `px-3 py-2 text-sm font-medium border-b-2 -mb-px ${

@@ -349,7 +349,8 @@ All models carry `orgId` and are registered in `TENANT_MODELS`.
 so the two money flows are not mistaken for each other: **Customers** (the customer
 list, and the customer payments — what customers pay the product) and **Partners**
 (partners, applications, funnel, commissions, and the partner payouts — what the
-partners earn and are paid). Overview, Migration and Settings stand alone. A group
+partners earn and are paid). Overview, Import and Settings stand alone; the
+one-off migration is linked from Import, and Settings has its own tabs (`?tab=`). A group
 opens its first screen; the open group shows its screens in a second row, the group
 carries `aria-current="true"` and the screen `aria-current="page"`. The URLs did not
 change. The applications badge sits on the open sub-tab, or on the Partners group

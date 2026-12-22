@@ -384,7 +384,7 @@ test('a payout to a partner without payout details is confirmed first', async ({
 test('the referral address error clears while it is being fixed', async ({ page }) => {
   await page.context().setExtraHTTPHeaders(host);
   await signInAndSettle(page, emails[0], PW, '/admin');
-  await gotoSettled(page, '/admin/affiliates/settings');
+  await gotoSettled(page, '/admin/affiliates/settings?tab=tracking');
   const field = page.getByTestId('affiliate-referral-url');
   await field.fill('http://shop.example/start');
   await field.blur();
@@ -392,6 +392,29 @@ test('the referral address error clears while it is being fixed', async ({ page 
   await field.fill('https://shop.example/start');
   await expect(page.getByText('The address must start with https://.')).toHaveCount(0);
   await expect(page.getByText('https://shop.example/start?ref=CODE')).toBeVisible();
+});
+
+test('the settings are tabs in the URL, and an unsaved edit survives a look at another one', async ({ page }) => {
+  await page.context().setExtraHTTPHeaders(host);
+  await signInAndSettle(page, emails[0], PW, '/admin');
+  await gotoSettled(page, '/admin/affiliates/settings');
+  await expect(page.getByTestId('affiliate-plan-phase-oneoff')).toBeVisible();
+  await expect(page.getByTestId('affiliate-contract-en')).toBeHidden();
+
+  await page.getByTestId('affiliate-settings-tab-contract').click();
+  await expect(page).toHaveURL(/\?tab=contract$/);
+  await page.getByTestId('affiliate-contract-en').fill('Draft terms');
+  await page.getByTestId('affiliate-settings-tab-tracking').click();
+  await expect(page.getByTestId('affiliate-referral-url')).toBeVisible();
+  await expect(page.getByTestId('affiliate-contract-en')).toBeHidden();
+  await page.getByTestId('affiliate-settings-tab-contract').click();
+  await expect(page.getByTestId('affiliate-contract-en')).toHaveValue('Draft terms');
+
+  // One menu entry for imports; the one-off takeover is reached from it and keeps it marked.
+  await gotoSettled(page, '/admin/affiliates/import');
+  await page.getByTestId('data-import-takeover').click();
+  await expect(page).toHaveURL(/\/admin\/affiliates\/migration$/);
+  await expect(page.getByRole('link', { name: 'Import', exact: true })).toHaveAttribute('aria-current', 'page');
 });
 
 test('the plan form reads its bands as ranges, one-off and percent phase apart (#4073)', async ({ page }) => {

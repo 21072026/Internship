@@ -997,6 +997,8 @@ const en = {
     contractBack: 'Back to the programme'
   },
   affiliateSettings: {
+    tabTracking: 'Tracking & prices',
+    tabPage: 'Public page',
     title: 'Programme settings',
     overview: 'Overview',
     settings: 'Settings',
@@ -1805,7 +1807,6 @@ const en = {
     },
   },
   affiliateDataImport: {
-    tab: 'Data import',
     title: 'Data import (workbook)',
     intro: 'One workbook with partners, customers, invoices and — for the takeover — the commissions and payouts already calculated up to a cut-off day. The same format serves every later delivery: what already exists is skipped (by partner code, customer number and invoice number). Invoices paid after the cut-off day get their commission from the programme’s rules.',
     template: 'Download the empty template (.xlsx)',
@@ -1872,7 +1873,6 @@ const en = {
     },
   },
   affiliateMigration: {
-    tab: 'Takeover (CSV)',
     title: 'Import from a previous system',
     intro: 'Take over partners, commissions and payouts from the system you used before. Commissions are imported as recorded and never recalculated. The import runs once, into a programme without partners or payments, and only when every partner’s paid and unpaid totals match the source to the cent.',
     readOnly: 'Importing needs an organisation admin.',
@@ -14374,6 +14374,8 @@ const tr: Dict = {
     contractBack: 'Programa dön'
   },
   affiliateSettings: {
+    tabTracking: 'Takip ve fiyatlar',
+    tabPage: 'Tanıtım sayfası',
     title: 'Program ayarları',
     overview: 'Genel bakış',
     settings: 'Ayarlar',
@@ -15182,7 +15184,6 @@ const tr: Dict = {
     },
   },
   affiliateDataImport: {
-    tab: 'Veri aktarımı',
     title: 'Veri aktarımı (Excel)',
     intro: 'Partnerler, müşteriler, faturalar ve — ilk aktarım için — bir kesim gününe kadar hesaplanmış komisyonlar ile havaleler tek bir Excel dosyasında. Sonraki her gönderim aynı formatta gelir: var olan kayıt atlanır (partner kodu, müşteri no ve fatura no ile). Kesim gününden sonra ödenen faturaların komisyonunu program kuralları hesaplar.',
     template: 'Boş şablonu indir (.xlsx)',
@@ -15249,7 +15250,6 @@ const tr: Dict = {
     },
   },
   affiliateMigration: {
-    tab: 'Taşıma (CSV)',
     title: 'Önceki sistemden içe aktar',
     intro: 'Daha önce kullandığınız sistemdeki partnerleri, komisyonları ve partner ödemelerini bu ekrandan devralabilirsiniz. Komisyonlar kaydedildiği gibi alınır, yeniden hesaplanmaz. İçe aktarma yalnızca bir kez ve henüz partneri ya da partner ödemesi olmayan bir programa yapılabilir; her partnerin ödenen ve ödenmemiş toplamı kaynakla kuruşu kuruşuna eşleşmezse içe aktarma çalışmaz.',
     readOnly: 'İçe aktarma için organizasyon yöneticisi olmanız gerekir.',
@@ -27509,6 +27509,8 @@ const de: Dict = {
     contractBack: 'Zurück zum Programm'
   },
   affiliateSettings: {
+    tabTracking: 'Tracking & Preise',
+    tabPage: 'Öffentliche Seite',
     title: 'Programmeinstellungen',
     overview: 'Übersicht',
     settings: 'Einstellungen',
@@ -28317,7 +28319,6 @@ const de: Dict = {
     },
   },
   affiliateDataImport: {
-    tab: 'Datenimport',
     title: 'Datenimport (Arbeitsmappe)',
     intro: 'Eine Arbeitsmappe mit Partnern, Kunden, Rechnungen und – für die Übernahme – den bis zu einem Stichtag bereits berechneten Provisionen und Auszahlungen. Jede spätere Lieferung nutzt dasselbe Format: Vorhandenes wird übersprungen (nach Partnercode, Kundennummer und Rechnungsnummer). Rechnungen, die nach dem Stichtag bezahlt wurden, erhalten ihre Provision nach den Regeln des Programms.',
     template: 'Leere Vorlage herunterladen (.xlsx)',
@@ -28384,7 +28385,6 @@ const de: Dict = {
     },
   },
   affiliateMigration: {
-    tab: 'Übernahme (CSV)',
     title: 'Aus einem früheren System importieren',
     intro: 'Übernehmen Sie Partner, Provisionen und Auszahlungen aus Ihrem bisherigen System. Provisionen werden wie erfasst übernommen und nie neu berechnet. Der Import läuft einmal, in ein Programm ohne Partner und Zahlungen, und nur, wenn die bezahlten und offenen Summen jedes Partners centgenau mit der Quelle übereinstimmen.',
     readOnly: 'Für den Import sind die Rechte eines Organisationsadministrators nötig.',
