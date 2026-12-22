@@ -10,6 +10,7 @@ import { PersonHoverCard } from '@/components/PersonHoverCard';
 import { apiFailure } from '@/lib/apiFailure';
 import { loadJson } from '@/lib/loadJson';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { sendRequest } from '@/lib/sendRequest';
 
 // Managing who is on the project (#617/#618/#51).
 //
@@ -97,7 +98,7 @@ export function ProjectMembersPanel({
 
   const call = async (method: 'POST' | 'DELETE', body: Record<string, unknown>) => {
     setError('');
-    const res = await fetch(`/api/projects/${projectId}/members`, {
+    const res = await sendRequest(`/api/projects/${projectId}/members`, {
       method,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),

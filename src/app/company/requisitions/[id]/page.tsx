@@ -29,6 +29,7 @@ import { PageLoading } from '@/components/ui/Skeleton';
 import { apiFailure } from '@/lib/apiFailure';
 import { useToast } from '@/components/ui/Toast';
 import { sendRequest } from '@/lib/sendRequest';
+import { loadJson } from '@/lib/loadJson';
 
 // The applicant board of one requisition (#1838): a column per application
 // stage with the count the server computed (a groupBy, never the length of the
@@ -119,8 +120,8 @@ export default function CompanyRequisitionBoardPage() {
   const load = useCallback(async () => {
     const answers = await Promise.all([
       fetch(`/api/company/requisitions/${id}/applications?${query(filters)}`),
-      fetch(`/api/interview-requests?requisitionId=${id}`).then((r) => (r.ok ? r.json() : { requests: [] })),
-      fetch('/api/mentorship').then((r) => (r.ok ? r.json() : { relations: [] })),
+      loadJson<{ requests?: Interview[] }>(`/api/interview-requests?requisitionId=${id}`),
+      loadJson<{ relations?: { mentee: { id: string; fullName: string } }[] }>('/api/mentorship'),
     ]).catch(() => null);
     // No connection: the same failure as a refusal, or the page would load forever.
     if (!answers) { setLoadFailed(true); return; }
@@ -131,10 +132,12 @@ export default function CompanyRequisitionBoardPage() {
     setRequisition(body.requisition);
     setCounts(body.counts ?? {});
     setColumns(body.columns ?? {});
-    setRequests(interviews.requests ?? []);
-    setCandidates((rels.relations ?? []).map((relation: { mentee: { id: string; fullName: string } }) => relation.mentee));
+    // A side list that did not answer keeps what it had, and says so.
+    if (interviews.state === 'failed' || rels.state === 'failed') setError(text.errors.loadFailed);
+    if (interviews.state === 'ok') setRequests(interviews.data.requests ?? []);
+    if (rels.state === 'ok') setCandidates((rels.data.relations ?? []).map((relation) => relation.mentee));
     setSelected(new Set());
-  }, [id, filters]);
+  }, [id, filters, text.errors.loadFailed]);
   useEffect(() => { void load(); }, [load]);
 
   const loadMore = async (stage: ApplicationStage) => {
