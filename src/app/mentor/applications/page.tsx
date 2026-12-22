@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { PersonHoverCard } from '@/components/PersonHoverCard';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { ApplyLinkBox } from '@/components/ApplyLinkBox';
 import { PageLoading } from '@/components/ui/Skeleton';
 
 // The mentor's application inbox (#1188): public /apply submissions wait here
@@ -76,7 +78,7 @@ export default function MentorApplicationsPage() {
         {requests === null ? (
           <PageLoading label={t.common.loading} />
         ) : requests.length === 0 ? (
-          <p className="py-4 text-sm text-gray-500" data-testid="mentor-applications-empty">{t.mentorApplications.empty}</p>
+          <><EmptyState testId="mentor-applications" size="sm" icon={Inbox} title={t.mentorApplications.empty} /><ApplyLinkBox /></>
         ) : (
           <ul className="space-y-3">
             {requests.map((r) => (

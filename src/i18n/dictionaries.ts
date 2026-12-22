@@ -2840,9 +2840,9 @@ const en = {
   },
   interviewRequests: {
     title: 'Interview requests', subtitle: 'Review company interview requests for shortlisted candidates.', shortlist: 'Add to shortlist', shortlisted: 'Shortlisted candidates', shortlistAction: 'Shortlist candidate', removeFromShortlist: 'Remove from shortlist', selectCandidate: 'Select a candidate', interviewRequest: 'Interview request', requestInterview: 'Request interview', proposedSlots: 'Proposed slots', note: 'Optional note', approve: 'Approve', decline: 'Decline', scheduleInterview: 'Schedule interview', meetingContext: 'Scheduling interview request {requestId} for requisition {requisition}.', pipelineRecommendation: 'Recommended next step: move the candidate to Interview pending.', approvedNotification: 'Your interview request was approved. The program team will coordinate the next step.', empty: 'No interview requests yet.', addSlot: 'Add slot', removeSlot: 'Remove', slotsCount: '{count} / {max} slots', declineDialogTitle: 'Decline interview request', declineDialogHint: 'Choose the main reason. The company will see it with the decision.', declineReasonLabel: 'Reason', declineReasonPlaceholder: 'Select a reason', declineNoteLabel: 'Additional note (optional)', declineNotePlaceholder: 'Add context for the company, if useful.', declineCancel: 'Cancel', declineConfirm: 'Decline request', declineReasonDisplay: 'Reason',
-    schedulePick: 'Pick the interview time', scheduleOther: 'Another time', scheduleOtherHint: 'Not one of the proposed slots — the company will be told the time you set.', scheduleTimeZone: 'Time zone', scheduleGuests: 'Interviewers from the company (e-mail, comma-separated)', scheduleGuestsHint: 'Each address gets its own invitation and can reply without an account.', scheduleConfirm: 'Schedule interview', scheduledAt: 'Scheduled: {when}', openMeeting: 'Open meeting', cancelRequest: 'Cancel interview', cancelReason: 'Reason (optional)', cancelConfirm: 'Confirm cancellation', cancelledWithReason: 'Cancelled: {reason}', cancelledNoReason: 'Cancelled.', meetingLinked: 'The interview meeting has been created — see it below.', rejectedGuests: 'Already in the programme and reached as participants: {emails}',
+    slotPassed: 'Passed', schedulePick: 'Pick the interview time', scheduleOther: 'Another time', scheduleOtherHint: 'Not one of the proposed slots — the company will be told the time you set.', scheduleTimeZone: 'Time zone', scheduleGuests: 'Interviewers from the company (e-mail, comma-separated)', scheduleGuestsHint: 'Each address gets its own invitation and can reply without an account.', scheduleConfirm: 'Schedule interview', scheduledAt: 'Scheduled: {when}', openMeeting: 'Open meeting', cancelRequest: 'Cancel interview', cancelReason: 'Reason (optional)', cancelConfirm: 'Confirm cancellation', cancelledWithReason: 'Cancelled: {reason}', cancelledNoReason: 'Cancelled.', meetingLinked: 'The interview meeting has been created — see it below.', rejectedGuests: 'Already in the programme and reached as participants: {emails}',
     statuses: { PENDING: 'Pending', APPROVED: 'Approved', DECLINED: 'Declined', SCHEDULED: 'Scheduled', CANCELLED: 'Cancelled' },
-    errors: { loadFailed: 'Interview requests could not be loaded.', saveFailed: 'The interview request could not be saved.' },
+    errors: { loadFailed: 'Interview requests could not be loaded.', saveFailed: 'The interview request could not be saved.', slotInPast: 'This time has already passed. Pick a later one.' },
   },
   dispositionCodes: {
     SKILLS: 'Skills do not match',
@@ -11853,7 +11853,7 @@ const en = {
   },
   applyLink: {
     shareTitle: 'Your application link',
-    shareHint: 'Share this link — anyone who fills it in becomes your mentee.',
+    shareHint: 'Share this link — applications wait for you to accept or decline them.',
     copy: 'Copy',
     copied: 'Copied!',
   },
@@ -16208,9 +16208,9 @@ const tr: Dict = {
   },
   interviewRequests: {
     title: 'Mülakat talepleri', subtitle: 'Kısa listeye alınan adaylar için şirketlerin mülakat taleplerini değerlendir.', shortlist: 'Kısa listeye ekle', shortlisted: 'Kısa listedeki adaylar', shortlistAction: 'Adayı kısa listeye al', removeFromShortlist: 'Kısa listeden çıkar', selectCandidate: 'Bir aday seç', interviewRequest: 'Mülakat talebi', requestInterview: 'Mülakat talep et', proposedSlots: 'Önerilen saatler', note: 'İsteğe bağlı not', approve: 'Onayla', decline: 'Reddet', scheduleInterview: 'Mülakat planla', meetingContext: '{requisition} iş talebi için {requestId} mülakat talebi planlanıyor.', pipelineRecommendation: 'Önerilen sonraki adım: adayı Mülakat bekliyor aşamasına taşı.', approvedNotification: 'Mülakat talebiniz onaylandı. Program ekibi sonraki adımı koordine edecek.', empty: 'Henüz mülakat talebi yok.', addSlot: 'Saat ekle', removeSlot: 'Kaldır', slotsCount: '{count} / {max} saat', declineDialogTitle: 'Mülakat talebini reddet', declineDialogHint: 'Ana gerekçeyi seçin. Şirket, kararla birlikte bu gerekçeyi görecek.', declineReasonLabel: 'Gerekçe', declineReasonPlaceholder: 'Bir gerekçe seçin', declineNoteLabel: 'Ek açıklama (opsiyonel)', declineNotePlaceholder: 'Gerekliyse şirket için ek bilgi yazın.', declineCancel: 'Vazgeç', declineConfirm: 'Talebi reddet', declineReasonDisplay: 'Gerekçe',
-    schedulePick: 'Mülakat saatini seç', scheduleOther: 'Başka bir saat', scheduleOtherHint: 'Önerilen saatlerden biri değil — şirkete belirlediğin saat bildirilecek.', scheduleTimeZone: 'Saat dilimi', scheduleGuests: 'Şirketten mülakatçılar (e-posta, virgülle ayır)', scheduleGuestsHint: 'Her adrese kendi daveti gider ve hesap açmadan yanıtlayabilir.', scheduleConfirm: 'Mülakatı planla', scheduledAt: 'Planlandı: {when}', openMeeting: 'Toplantıyı aç', cancelRequest: 'Mülakatı iptal et', cancelReason: 'Gerekçe (isteğe bağlı)', cancelConfirm: 'İptali onayla', cancelledWithReason: 'İptal edildi: {reason}', cancelledNoReason: 'İptal edildi.', meetingLinked: 'Mülakat toplantısı oluşturuldu — aşağıda görebilirsin.', rejectedGuests: 'Zaten programda ve katılımcı olarak ulaşılıyor: {emails}',
+    slotPassed: 'Geçti', schedulePick: 'Mülakat saatini seç', scheduleOther: 'Başka bir saat', scheduleOtherHint: 'Önerilen saatlerden biri değil — şirkete belirlediğin saat bildirilecek.', scheduleTimeZone: 'Saat dilimi', scheduleGuests: 'Şirketten mülakatçılar (e-posta, virgülle ayır)', scheduleGuestsHint: 'Her adrese kendi daveti gider ve hesap açmadan yanıtlayabilir.', scheduleConfirm: 'Mülakatı planla', scheduledAt: 'Planlandı: {when}', openMeeting: 'Toplantıyı aç', cancelRequest: 'Mülakatı iptal et', cancelReason: 'Gerekçe (isteğe bağlı)', cancelConfirm: 'İptali onayla', cancelledWithReason: 'İptal edildi: {reason}', cancelledNoReason: 'İptal edildi.', meetingLinked: 'Mülakat toplantısı oluşturuldu — aşağıda görebilirsin.', rejectedGuests: 'Zaten programda ve katılımcı olarak ulaşılıyor: {emails}',
     statuses: { PENDING: 'Bekliyor', APPROVED: 'Onaylandı', DECLINED: 'Reddedildi', SCHEDULED: 'Planlandı', CANCELLED: 'İptal edildi' },
-    errors: { loadFailed: 'Mülakat talepleri yüklenemedi.', saveFailed: 'Mülakat talebi kaydedilemedi.' },
+    errors: { loadFailed: 'Mülakat talepleri yüklenemedi.', saveFailed: 'Mülakat talebi kaydedilemedi.', slotInPast: 'Bu saat geçti. Daha ileri bir saat seç.' },
   },
   dispositionCodes: {
     SKILLS: 'Beceriler uyuşmuyor',
@@ -25033,7 +25033,7 @@ const tr: Dict = {
   },
   applyLink: {
     shareTitle: 'Başvuru bağlantın',
-    shareHint: 'Bu bağlantıyı paylaş — dolduran herkes senin mentee’n olur.',
+    shareHint: 'Bu bağlantıyı paylaş — gelen başvurular senin kabulünü bekler.',
     copy: 'Kopyala',
     copied: 'Kopyalandı!',
   },
@@ -29356,9 +29356,9 @@ const de: Dict = {
   },
   interviewRequests: {
     title: 'Interviewanfragen', subtitle: 'Interviewanfragen von Unternehmen für Kandidaten auf der Shortlist prüfen.', shortlist: 'Zur Shortlist hinzufügen', shortlisted: 'Kandidaten auf der Shortlist', shortlistAction: 'Kandidat zur Shortlist hinzufügen', removeFromShortlist: 'Von der Shortlist entfernen', selectCandidate: 'Kandidat auswählen', interviewRequest: 'Interviewanfrage', requestInterview: 'Interview anfragen', proposedSlots: 'Vorgeschlagene Termine', note: 'Optionale Notiz', approve: 'Genehmigen', decline: 'Ablehnen', scheduleInterview: 'Interview planen', meetingContext: 'Interviewanfrage {requestId} für die Stellenanforderung {requisition} wird geplant.', pipelineRecommendation: 'Empfohlener nächster Schritt: Kandidat auf Interview ausstehend setzen.', approvedNotification: 'Deine Interviewanfrage wurde genehmigt. Das Programmteam koordiniert den nächsten Schritt.', empty: 'Noch keine Interviewanfragen.', addSlot: 'Termin hinzufügen', removeSlot: 'Entfernen', slotsCount: '{count} / {max} Termine', declineDialogTitle: 'Interviewanfrage ablehnen', declineDialogHint: 'Wähle den Hauptgrund. Das Unternehmen sieht ihn zusammen mit der Entscheidung.', declineReasonLabel: 'Grund', declineReasonPlaceholder: 'Grund auswählen', declineNoteLabel: 'Zusätzliche Notiz (optional)', declineNotePlaceholder: 'Bei Bedarf Kontext für das Unternehmen ergänzen.', declineCancel: 'Abbrechen', declineConfirm: 'Anfrage ablehnen', declineReasonDisplay: 'Grund',
-    schedulePick: 'Interviewtermin wählen', scheduleOther: 'Andere Zeit', scheduleOtherHint: 'Keiner der vorgeschlagenen Termine — das Unternehmen erfährt die von dir gesetzte Zeit.', scheduleTimeZone: 'Zeitzone', scheduleGuests: 'Interviewer des Unternehmens (E-Mail, durch Komma getrennt)', scheduleGuestsHint: 'Jede Adresse erhält eine eigene Einladung und kann ohne Konto antworten.', scheduleConfirm: 'Interview planen', scheduledAt: 'Geplant: {when}', openMeeting: 'Meeting öffnen', cancelRequest: 'Interview absagen', cancelReason: 'Grund (optional)', cancelConfirm: 'Absage bestätigen', cancelledWithReason: 'Abgesagt: {reason}', cancelledNoReason: 'Abgesagt.', meetingLinked: 'Das Interview-Meeting wurde erstellt — siehe unten.', rejectedGuests: 'Bereits im Programm und als Teilnehmer erreicht: {emails}',
+    slotPassed: 'Vorbei', schedulePick: 'Interviewtermin wählen', scheduleOther: 'Andere Zeit', scheduleOtherHint: 'Keiner der vorgeschlagenen Termine — das Unternehmen erfährt die von dir gesetzte Zeit.', scheduleTimeZone: 'Zeitzone', scheduleGuests: 'Interviewer des Unternehmens (E-Mail, durch Komma getrennt)', scheduleGuestsHint: 'Jede Adresse erhält eine eigene Einladung und kann ohne Konto antworten.', scheduleConfirm: 'Interview planen', scheduledAt: 'Geplant: {when}', openMeeting: 'Meeting öffnen', cancelRequest: 'Interview absagen', cancelReason: 'Grund (optional)', cancelConfirm: 'Absage bestätigen', cancelledWithReason: 'Abgesagt: {reason}', cancelledNoReason: 'Abgesagt.', meetingLinked: 'Das Interview-Meeting wurde erstellt — siehe unten.', rejectedGuests: 'Bereits im Programm und als Teilnehmer erreicht: {emails}',
     statuses: { PENDING: 'Ausstehend', APPROVED: 'Genehmigt', DECLINED: 'Abgelehnt', SCHEDULED: 'Geplant', CANCELLED: 'Storniert' },
-    errors: { loadFailed: 'Interviewanfragen konnten nicht geladen werden.', saveFailed: 'Die Interviewanfrage konnte nicht gespeichert werden.' },
+    errors: { loadFailed: 'Interviewanfragen konnten nicht geladen werden.', saveFailed: 'Die Interviewanfrage konnte nicht gespeichert werden.', slotInPast: 'Dieser Termin ist bereits vorbei. Wähle einen späteren.' },
   },
   dispositionCodes: {
     SKILLS: 'Fähigkeiten passen nicht',
@@ -38183,7 +38183,7 @@ const de: Dict = {
   },
   applyLink: {
     shareTitle: 'Dein Bewerbungslink',
-    shareHint: 'Teile diesen Link — wer ihn ausfüllt, wird dein Mentee.',
+    shareHint: 'Teile diesen Link — eingehende Bewerbungen warten auf deine Zusage.',
     copy: 'Kopieren',
     copied: 'Kopiert!',
   },

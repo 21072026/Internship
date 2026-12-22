@@ -419,7 +419,8 @@ export function MeetingsManager() {
           </div>
         </Card>
 
-        <Card>
+        {/* First on a phone, where the form alone is a screen and a half. */}
+        <Card className="max-lg:order-first" data-testid="meetings-list-card">
           <CardHeader>
             <CardTitle>{t.meetings.upcoming}{!loading && !loadError ? ` (${meetings.length})` : ''}</CardTitle>
           </CardHeader>

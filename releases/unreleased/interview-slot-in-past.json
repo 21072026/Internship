@@ -1,0 +1,18 @@
+{
+  "bump": "patch",
+  "changelog": "- **An interview can no longer be scheduled in the past** (#4186). `POST /api/interview-requests/[id]/schedule` answers `400 slot_in_past`; the form marks a passed slot, disables it and preselects the first one still ahead. Also: the mentor's empty applications inbox shows the application link, the meetings list comes first on a phone, and the company overview's search box matches the select beside it; the application link's hint says that applications wait for the mentor's decision.",
+  "notes": {
+    "en": [
+      "An interview slot that has passed can no longer be booked by mistake.",
+      "On a phone your meetings now come before the scheduling form."
+    ],
+    "tr": [
+      "Saati geçmiş bir mülakat önerisi artık yanlışlıkla planlanamıyor.",
+      "Telefonda toplantıların, planlama formundan önce görünüyor."
+    ],
+    "de": [
+      "Ein bereits vergangener Interviewtermin lässt sich nicht mehr versehentlich buchen.",
+      "Auf dem Handy stehen deine Termine jetzt vor dem Planungsformular."
+    ]
+  }
+}

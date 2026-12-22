@@ -104,6 +104,11 @@ test('approve → schedule → the company sees the confirmed time; only the pro
   expect((await companyCtx.post(url, { data: body })).status()).toBe(403);
   expect((await mentee.post(url, { data: body })).status()).toBe(403);
   // A time the company did not propose needs an explicit override.
+  // A time that has passed is refused, override or not (#4186): nothing is created.
+  const past = await admin.post(url, { data: { ...body, slot: '2026-01-12T10:00:00.000Z', override: true } });
+  expect(past.status()).toBe(400);
+  expect((await past.json()).code).toBe('slot_in_past');
+
   const notProposed = await admin.post(url, { data: { ...body, slot: '2027-03-12T10:00:00.000Z' } });
   expect(notProposed.status()).toBe(400);
   expect((await notProposed.json()).code).toBe('slot_not_proposed');
