@@ -152,7 +152,7 @@ export async function RoleShell({
                   ? 'bg-green-100 text-green-700'
                   : 'bg-purple-100 text-purple-700'
               }
-              accountHref={isAdmin ? '/admin/account' : '/account'}
+              accountHref="/account"
               locale={locale}
               version={APP_VERSION}
             />

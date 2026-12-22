@@ -496,7 +496,7 @@ export function ApiExplorer() {
             <a href="/api/v1/openapi.json" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">
               {t.apiExplorer.publicSpecLink} →
             </a>
-            <Link href="/admin/api-docs" className="text-blue-600 hover:underline">
+            <Link href="/developers" className="text-blue-600 hover:underline">
               {t.apiExplorer.docsLink} →
             </Link>
           </div>
@@ -571,7 +571,7 @@ export function ApiExplorer() {
             <a href="/api/admin/openapi" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">
               {t.apiExplorer.rawSpecLink} →
             </a>
-            <Link href="/admin/api-docs" className="text-blue-600 hover:underline">
+            <Link href="/developers" className="text-blue-600 hover:underline">
               {t.apiExplorer.docsLink} →
             </Link>
           </div>

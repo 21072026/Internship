@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
-import { MoreHorizontal } from 'lucide-react';
+import { ChevronDown, MoreHorizontal } from 'lucide-react';
 
 /**
  * The "more actions" control of a list row: the row keeps its one or two
@@ -12,9 +12,10 @@ import { MoreHorizontal } from 'lucide-react';
  * On a phone the panel spans the nearest positioned ancestor (make the row
  * `relative`), so it can never leave the screen sideways, and the button sits in
  * the row's top right corner (give the row's title `max-sm:pr-12`). With `inline`
- * the button stays where it is placed at every width and the panel hangs off it.
+ * the button stays where it is placed at every width and the panel hangs off it;
+ * `showLabel` prints the label on it instead of the dots, for a page header.
  */
-export function MoreMenu({ label, testId, inline = false, children }: { label: string; testId?: string; inline?: boolean; children: React.ReactNode }) {
+export function MoreMenu({ label, testId, inline = false, showLabel = false, children }: { label: string; testId?: string; inline?: boolean; showLabel?: boolean; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -41,12 +42,16 @@ export function MoreMenu({ label, testId, inline = false, children }: { label: s
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-controls={open ? id : undefined}
-        aria-label={label}
-        title={label}
+        aria-label={showLabel ? undefined : label}
+        title={showLabel ? undefined : label}
         data-testid={testId}
-        className={`${inline ? '' : 'max-sm:absolute max-sm:right-0 max-sm:top-1'} inline-flex h-9 w-9 max-lg:h-11 max-lg:w-11 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-100`}
+        className={
+          showLabel
+            ? 'inline-flex min-h-8 max-lg:min-h-11 items-center gap-1 rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800'
+            : `${inline ? '' : 'max-sm:absolute max-sm:right-0 max-sm:top-1'} inline-flex h-9 w-9 max-lg:h-11 max-lg:w-11 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-100`
+        }
       >
-        <MoreHorizontal className="h-5 w-5" aria-hidden />
+        {showLabel ? <>{label}<ChevronDown className="h-4 w-4" aria-hidden /></> : <MoreHorizontal className="h-5 w-5" aria-hidden />}
       </button>
       {open && (
         <div

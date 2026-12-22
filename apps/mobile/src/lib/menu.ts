@@ -102,7 +102,6 @@ const ICONS: Record<string, string> = {
   skills: 'sparkles',
   subscribers: 'mail-open',
   notificationTemplates: 'mail',
-  apiDocs: 'book',
   sources: 'radio',
   support: 'help-buoy',
   surveys: 'clipboard',
