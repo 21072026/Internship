@@ -26,6 +26,8 @@ import { RecordChip } from '@/components/affiliate/RecordChip';
 import type { RecordSummary } from '@/lib/affiliateRecordRefRule';
 import { contentLang } from '@/lib/contentLanguage';
 import { apiFailure } from '@/lib/apiFailure';
+import { loadJson } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 interface SupportMsg { id: string; body: string; createdAt: string; senderId: string; sender: { fullName: string; role: string }; attachments: SupportAttachmentMeta[]; record?: RecordSummary | null }
 interface Ticket { id: string; status: 'OPEN' | 'IN_PROGRESS' | 'CLOSED'; subject?: string | null; createdAt: string; closedAt?: string | null; messages: SupportMsg[] }
@@ -50,6 +52,7 @@ export function SupportChat({ attach = null }: { attach?: { ref: string; summary
   const [body, setBody] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const [loadFailed, setLoadFailed] = useState(false);
   const [attachments, setAttachments] = useState<PendingSupportAttachment[]>([]);
   const [record, setRecord] = useState(attach);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -57,10 +60,12 @@ export function SupportChat({ attach = null }: { attach?: { ref: string; summary
   useMessagesHeaderTitle(s.title);
 
   const load = () =>
-    fetch('/api/support')
-      .then((r) => (r.ok ? r.json() : { tickets: [] }))
-      .then((d) => { setTickets(d.tickets ?? []); setMe(d.me ?? ''); })
-      .catch(() => setTickets([]));
+    loadJson<{ tickets?: Ticket[]; me?: string }>('/api/support').then((got) => {
+      setLoadFailed(got.state === 'failed');
+      if (got.state === 'failed') return;
+      setTickets(got.state === 'ok' ? got.data.tickets ?? [] : []);
+      if (got.state === 'ok') setMe(got.data.me ?? '');
+    });
 
   useEffect(() => { load(); }, []);
   // An admin reply writes a `support.replied` notification, which reaches us on
@@ -137,8 +142,9 @@ export function SupportChat({ attach = null }: { attach?: { ref: string; summary
 
       <div data-testid="support-chat" className="flex min-h-0 flex-1 flex-col lg:block">
         <Card className="mb-3 flex min-h-0 flex-1 flex-col overflow-hidden p-3 lg:mb-4 lg:block lg:p-6">
+          {loadFailed && <LoadErrorLine onRetry={() => void load()} testId="support-load-error" />}
           {tickets === null ? (
-          <PageLoading label={t.common.loading} rows={3} />
+          !loadFailed && <PageLoading label={t.common.loading} rows={3} />
         ) : tickets.length === 0 ? (
           <p className="text-center py-10 text-gray-400">{s.empty}</p>
         ) : (

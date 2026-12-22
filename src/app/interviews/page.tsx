@@ -13,6 +13,8 @@ import { Users } from 'lucide-react';
 import { useT } from '@/i18n/client';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
+import { loadJson, type LoadState } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 interface PanelRow {
   id: string;
@@ -33,6 +35,7 @@ interface PanelRow {
 export default function InterviewsPage() {
   const t = useT();
   const [panels, setPanels] = useState<PanelRow[]>([]);
+  const [loadState, setLoadState] = useState<LoadState>('loading');
   const [candidates, setCandidates] = useState<{ id: string; fullName: string }[]>([]);
   const [interviewers, setInterviewers] = useState<{ id: string; fullName: string }[]>([]);
   const [subjectId, setSubjectId] = useState('');
@@ -43,8 +46,9 @@ export default function InterviewsPage() {
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const res = await fetch('/api/interview-panels');
-    if (res.ok) setPanels((await res.json()).panels ?? []);
+    const got = await loadJson<{ panels?: PanelRow[] }>('/api/interview-panels');
+    if (got.state === 'ok') setPanels(got.data.panels ?? []);
+    setLoadState(got.state === 'failed' ? 'failed' : 'ready');
   }, []);
   useEffect(() => {
     load();
@@ -155,8 +159,9 @@ export default function InterviewsPage() {
           <CardHeader>
             <CardTitle>{t.interviewPanel.title}</CardTitle>
           </CardHeader>
+          {loadState === 'failed' && <LoadErrorLine onRetry={() => void load()} testId="interview-panels-load-error" />}
           {panels.length === 0 ? (
-            <p className="text-sm text-gray-400 text-center py-8">{t.interviewPanel.none}</p>
+            loadState === 'ready' && <p className="text-sm text-gray-400 text-center py-8">{t.interviewPanel.none}</p>
           ) : (
             <div className="space-y-3" data-testid="panel-list">
               {panels.map((p) => (

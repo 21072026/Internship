@@ -9,6 +9,8 @@ import { formatDateTime } from '@/lib/relativeTime';
 import { browserTimeZone } from '@/lib/timezone';
 import { sendRequest } from '@/lib/sendRequest';
 import { useSave } from '@/lib/useSave';
+import { loadJson } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 interface Meeting {
   title: string;
@@ -19,6 +21,8 @@ interface Meeting {
   meetLink?: string | null;
   rsvp: string;
 }
+
+interface RsvpAnswer { meeting?: Meeting | null; canCounter?: boolean }
 
 export default function RsvpPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = use(params);
@@ -34,6 +38,7 @@ export default function RsvpPage({ params }: { params: Promise<{ token: string }
   const [counterAt, setCounterAt] = useState('');
   const [suggested, setSuggested] = useState<string | null>(null);
   const [suggestFailed, setSuggestFailed] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const suggest = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -62,16 +67,17 @@ export default function RsvpPage({ params }: { params: Promise<{ token: string }
     [token, sendSave]
   );
 
-  useEffect(() => {
-    fetch(`/api/rsvp?token=${encodeURIComponent(token)}`)
-      .then((r) => (r.ok ? r.json() : { meeting: null }))
-      .then((d) => {
-        setMeeting(d.meeting ?? null);
-        setCanCounter(d.canCounter === true);
-        if (d.meeting && (autoResp === 'yes' || autoResp === 'no')) respond(autoResp);
-      })
-      .catch(() => setMeeting(null));
+  const load = useCallback(async () => {
+    setLoadFailed(false);
+    const got = await loadJson<RsvpAnswer>(`/api/rsvp?token=${encodeURIComponent(token)}`);
+    // Only an answer may say the invitation is unknown (#4200).
+    if (got.state === 'failed') { setLoadFailed(true); return; }
+    const d: RsvpAnswer = got.state === 'ok' ? got.data : {};
+    setMeeting(d.meeting ?? null);
+    setCanCounter(d.canCounter === true);
+    if (d.meeting && (autoResp === 'yes' || autoResp === 'no')) void respond(autoResp);
   }, [token, autoResp, respond]);
+  useEffect(() => { void load(); }, [load]);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-50 flex items-center justify-center p-4">
@@ -80,7 +86,9 @@ export default function RsvpPage({ params }: { params: Promise<{ token: string }
           <BrandTile />
         </div>
         <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-8 text-center">
-          {meeting === undefined ? (
+          {loadFailed ? (
+            <LoadErrorLine onRetry={() => void load()} />
+          ) : meeting === undefined ? (
             <p className="text-gray-500">…</p>
           ) : meeting === null ? (
             <p className="text-gray-500">{t.rsvp.notFound}</p>

@@ -11,6 +11,8 @@ import { TEXT_LIMITS } from '@/lib/textLimits';
 import type { Locale } from '@/i18n/config';
 import { TodoRow, type Todo } from '@/components/todos/TodoRow';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
+import { loadJson } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 // One person's to-do list as their mentor (or an admin) sees it, plus the box to
 // put something on it (#1113).
@@ -48,14 +50,16 @@ export function PersonTodos({
   const [draft, setDraft] = useState('');
   const [dueDraft, setDueDraft] = useState('');
   const [loaded, setLoaded] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [pendingDelete, setPendingDelete] = useState<{ id: string; title: string } | null>(null);
   const name = fullName ?? '';
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/todos?userId=${encodeURIComponent(userId)}`);
-    if (res.ok) setTodos((await res.json()).todos ?? []);
+    const got = await loadJson<{ todos?: Todo[] }>(`/api/todos?userId=${encodeURIComponent(userId)}`);
+    if (got.state === 'ok') setTodos(got.data.todos ?? []);
+    setLoadFailed(got.state === 'failed');
     setLoaded(true);
   }, [userId]);
 
@@ -132,10 +136,11 @@ export function PersonTodos({
         <CardDescription>
           {todos.length > 0
             ? t.todos.done.replace('{done}', String(doneCount)).replace('{total}', String(todos.length))
-            : t.todos.personNone}
+            : loadFailed ? '' : t.todos.personNone}
         </CardDescription>
       </CardHeader>
 
+      {loadFailed && <LoadErrorLine onRetry={() => void load()} testId="person-todos-load-error" />}
       {todos.length > 0 && (
         <ul className="mb-4 divide-y divide-gray-100 dark:divide-gray-800">
           {todos.map((todo) => (

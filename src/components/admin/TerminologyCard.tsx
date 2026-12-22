@@ -19,6 +19,8 @@ import {
   type TermToken,
   type Terminology,
 } from '@/lib/terminology';
+import { loadJson } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 type Draft = Record<Locale, Record<TermToken, Record<TermForm, string>>>;
 type Program = { id: string; name: string };
@@ -56,6 +58,8 @@ function completeTerms(draft: Draft, l: Locale): LocaleTerms {
 // the dictionary) so a renamed noun cannot rename its own label, and the
 // preview sentence lives in the catalogue for the same reason. Saving
 // refreshes the page so the new words take over.
+interface TerminologyAnswer { terminology?: Terminology; programs?: Program[]; inherited?: boolean; plan?: string }
+
 export function TerminologyCard() {
   const t = useT();
   const s = t.settings;
@@ -66,20 +70,25 @@ export function TerminologyCard() {
   const [programId, setProgramId] = useState('');
   const [inherited, setInherited] = useState(false);
   const [planRequired, setPlanRequired] = useState(false);
+  // Which scope the draft was read for. Until it is this one, nothing may be
+  // saved: blanks after a failed read would delete the stored words (#4200).
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<ReactNode>(null);
 
   const load = useCallback((pid: string) => {
-    fetch(`/api/admin/terminology${pid ? `?programId=${encodeURIComponent(pid)}` : ''}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (!d) return;
+    setLoadFailed(false);
+    void loadJson<TerminologyAnswer>(`/api/admin/terminology${pid ? `?programId=${encodeURIComponent(pid)}` : ''}`)
+      .then((got) => {
+        if (got.state !== 'ok') { setLoadFailed(true); return; }
+        const d = got.data;
         setDraft(draftFrom(d.terminology ?? {}));
         setPrograms(d.programs ?? []);
         setInherited(d.inherited === true);
         setPlanRequired(d.plan === 'FREE');
-      })
-      .catch(() => {});
+        setLoadedFor(pid);
+      });
   }, []);
   useEffect(() => {
     load(programId);
@@ -150,6 +159,7 @@ export function TerminologyCard() {
         <CardTitle>{s.terminologyTitle}</CardTitle>
       </CardHeader>
       <p className="mb-3 text-sm text-gray-600 dark:text-gray-300">{s.terminologyIntro}</p>
+      {loadFailed && <LoadErrorLine onRetry={() => load(programId)} testId="terminology-load-error" />}
       {planRequired && (
         <p className="mb-3 rounded-lg bg-amber-50 p-2 text-sm text-amber-800" data-testid="terminology-plan-required">
           {s.terminologyPlanRequired}
@@ -227,13 +237,13 @@ export function TerminologyCard() {
       </div>
       <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">{s.terminologyNote}</p>
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <Button type="button" loading={busy} onClick={() => save(draft)} data-testid="terminology-save">
+        <Button type="button" loading={busy} disabled={loadedFor !== programId} onClick={() => save(draft)} data-testid="terminology-save">
           {s.terminologySave}
         </Button>
-        <Button type="button" variant="outline" disabled={busy} onClick={resetLocale} data-testid="terminology-reset-locale">
+        <Button type="button" variant="outline" disabled={busy || loadedFor !== programId} onClick={resetLocale} data-testid="terminology-reset-locale">
           {fillTemplate(s.terminologyResetLocale, { language: LANGUAGE_NAMES[lang] })}
         </Button>
-        <Button type="button" variant="outline" disabled={busy} onClick={() => save(null)} data-testid="terminology-reset">
+        <Button type="button" variant="outline" disabled={busy || loadedFor !== programId} onClick={() => save(null)} data-testid="terminology-reset">
           {s.terminologyReset}
         </Button>
         {message && (

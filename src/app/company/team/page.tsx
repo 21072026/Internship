@@ -11,6 +11,8 @@ import { SEAT_ROLES, companyCan, type SeatRole } from '@/lib/companySeats';
 import type { PendingInvite, TeamMember } from '@/lib/companyTeam';
 import { PageLoading } from '@/components/ui/Skeleton';
 import { sendRequest } from '@/lib/sendRequest';
+import { loadJson } from '@/lib/loadJson';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 
 interface Team {
   members: TeamMember[];
@@ -31,13 +33,15 @@ export default function CompanyTeamPage() {
   const [email, setEmail] = useState('');
   const [seatRole, setSeatRole] = useState<SeatRole>('RECRUITER');
   const [busy, setBusy] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
   const load = useCallback(() => {
-    fetch('/api/company/team')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => setTeam(d))
-      .catch(() => setTeam(null));
+    setLoadFailed(false);
+    void loadJson<Team>('/api/company/team').then((got) => {
+      if (got.state === 'ok') setTeam(got.data);
+      else setLoadFailed(true);
+    });
   }, []);
   useEffect(() => load(), [load]);
 
@@ -85,6 +89,7 @@ export default function CompanyTeamPage() {
     load();
   }
 
+  if (loadFailed && !team) return <LoadErrorCard onRetry={load} testId="company-team-load-error" />;
   if (!team) return <PageLoading label={t.common.loading} />;
   const canManage = companyCan(team.mySeat, 'team.manage');
 
