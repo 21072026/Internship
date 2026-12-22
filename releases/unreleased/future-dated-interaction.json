@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "- **An interaction cannot be dated in the future** (#4193). A wrong year made the record look freshly contacted until that date and silenced its reminders. `POST /api/interactions` and `PUT /api/interactions/[id]` answer `400 date_in_future` for anything more than a day ahead (`src/lib/futureLogRule.ts`), the date fields offer no later day, and `getLastContacts()` skips rows stored before the rule.",
+  "notes": {
+    "en": ["Interactions can no longer be logged with a future date. A typo in the year used to silence the contact reminders for that person."],
+    "tr": ["Etkileşimler artık gelecek bir tarihle kaydedilemiyor. Yılda yapılan bir yazım hatası o kişinin temas hatırlatmalarını susturuyordu."],
+    "de": ["Interaktionen lassen sich nicht mehr mit einem Datum in der Zukunft eintragen. Ein Tippfehler im Jahr hat bisher die Kontakterinnerungen für diese Person stummgeschaltet."]
+  }
+}
