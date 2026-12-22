@@ -125,8 +125,10 @@ export function ResponsiveShell({
       </div>
 
       <main id="main-content" className="flex-1 overflow-auto min-w-0">
-        {/* Desktop-only top strip for search + notifications */}
-        <div className="hidden lg:flex items-center justify-end gap-3 px-8 pt-4 no-print">
+        {/* Desktop-only top strip for search + notifications. Its height is held
+            (16px + one 44px button): the buttons appear only once the session is
+            known in the browser, and the whole page used to jump down by them. */}
+        <div className="hidden lg:flex min-h-[60px] items-center justify-end gap-3 px-8 pt-4 no-print">
           {headerExtra}
           <JoinMeetingPill />
           <MessagesButton />

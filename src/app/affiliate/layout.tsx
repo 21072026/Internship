@@ -1,6 +1,5 @@
 import { getServerSession } from 'next-auth';
 import { notFound, redirect } from 'next/navigation';
-import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import { AFFILIATE_NAV_LINKS } from '@/lib/navLinks';
 import { authOptions } from '@/lib/auth';
@@ -10,6 +9,7 @@ import { getServerDictionary } from '@/i18n/server';
 import { APP_VERSION } from '@/lib/version';
 import { ResponsiveShell } from '@/components/ResponsiveShell';
 import { BrandWordmark } from '@/components/BrandWordmark';
+import { SidebarLink } from '@/components/SidebarLink';
 import { InstallAppButton } from '@/components/InstallAppButton';
 import { prisma } from '@/lib/prisma';
 import { is2faRequiredFor } from '@/lib/twoFactorPolicy';
@@ -57,25 +57,11 @@ async function AffiliateLayout({ children }: { children: React.ReactNode }) {
           </div>
 
           <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
-            {AFFILIATE_NAV_LINKS.map(({ href, icon: Icon, key }) => (
-              <Link
-                key={href}
-                href={href}
-                className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-700 hover:bg-blue-50 hover:text-blue-700 transition-colors group"
-              >
-                <Icon className="h-5 w-5 text-gray-400 group-hover:text-blue-600" />
-                {t.nav[key as keyof typeof t.nav]}
-              </Link>
+            {AFFILIATE_NAV_LINKS.map(({ href, icon: Icon, key, exact }) => (
+              <SidebarLink key={href} href={href} exact={exact} icon={<Icon />}>{t.nav[key as keyof typeof t.nav]}</SidebarLink>
             ))}
             {ownHome && (
-              <Link
-                href={ownHome}
-                data-testid="affiliate-back-to-panel"
-                className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-700 hover:bg-blue-50 hover:text-blue-700 transition-colors group"
-              >
-                <ArrowLeft className="h-5 w-5 text-gray-400 group-hover:text-blue-600" />
-                {t.affiliatePortal.backToPanel}
-              </Link>
+              <SidebarLink href={ownHome} testId="affiliate-back-to-panel" icon={<ArrowLeft />}>{t.affiliatePortal.backToPanel}</SidebarLink>
             )}
             <InstallAppButton />
           </nav>
