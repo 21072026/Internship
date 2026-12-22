@@ -25,6 +25,7 @@ import {
   type ApplicationStage,
 } from '@/lib/applications';
 import { contentLang } from '@/lib/contentLanguage';
+import { PageLoading } from '@/components/ui/Skeleton';
 
 // The applicant board of one requisition (#1838): a column per application
 // stage with the count the server computed (a groupBy, never the length of the
@@ -187,7 +188,7 @@ export default function CompanyRequisitionBoardPage() {
   const reasonOptions = DISPOSITION_CODES.map((code) => ({ value: code, label: t.dispositionCodes[code] }));
 
   if (loadFailed && !requisition) return <p className="py-10 text-center text-red-600" role="alert">{text.errors.loadFailed}</p>;
-  if (!requisition) return <p className="py-10 text-center text-gray-500" data-testid="page-loading">{t.common.loading}</p>;
+  if (!requisition) return <PageLoading label={t.common.loading} />;
   const fillPct = requisition.openings > 0 ? Math.min(100, Math.round((requisition.filled / requisition.openings) * 100)) : 0;
   const submitFilters = (e: FormEvent) => { e.preventDefault(); setFilters(draft); };
 

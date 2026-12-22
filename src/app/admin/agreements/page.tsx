@@ -7,7 +7,7 @@ import { Select } from '@/components/ui/Select';
 import { Badge } from '@/components/ui/Badge';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { useLocale, useT } from '@/i18n/client';
-import { intlLocaleFor } from '@/lib/interviewRequests';
+import { intlLocaleFor } from '@/lib/intlLocale';
 
 // The mentoring agreement editor (#1790). Every save publishes a NEW version
 // (the server numbers it); there is no edit control because there is no edit

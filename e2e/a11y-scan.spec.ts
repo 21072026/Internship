@@ -381,7 +381,8 @@ test('mentee portal: dashboard, journey, goals, calendar and account settings', 
     {
       key: '/portal',
       ready: portalReady(async (p) => {
-        await expect(p.getByTestId('journey-stage-label').first()).toBeVisible();
+        // The dashboard shows the summary (#4145); the full tracker is /portal/journey.
+        await expect(p.getByTestId('journey-all-stages')).toBeVisible();
         await expect(p.getByText(`${RELATION_PREFIX} Mentor`).first()).toBeVisible();
       }),
     },

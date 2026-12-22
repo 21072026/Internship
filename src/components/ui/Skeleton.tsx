@@ -23,3 +23,17 @@ export function SkeletonRows({ rows = 6 }: { rows?: number }) {
     </div>
   );
 }
+
+/**
+ * A page (or a card's whole content) that is still being fetched: rows in the
+ * shape of what is coming, and the word itself for a screen reader. The testid
+ * is what the layout audit waits out (e2e/helpers/layoutAudit.ts).
+ */
+export function PageLoading({ label, rows = 5 }: { label: string; rows?: number }) {
+  return (
+    <div className="py-4" role="status" data-testid="page-loading">
+      <span className="sr-only">{label}</span>
+      <SkeletonRows rows={rows} />
+    </div>
+  );
+}

@@ -74,6 +74,9 @@ test('validateResponse, one case per field type', () => {
   assert.equal(validateResponse({ key: 'k', type: 'TEXT', required: true }, ''), 'required');
   assert.equal(validateResponse({ key: 'k', type: 'TEXT' }, ''), null);
   assert.equal(validateResponse({ key: 'k', type: 'TEXT' }, 'a'.repeat(501)), 'too_long');
+  assert.equal(validateResponse({ key: 'k', type: 'TEXT' }, '👍'.repeat(500)), null, 'an emoji is one character of the limit');
+  assert.equal(validateResponse({ key: 'k', type: 'SCALE' }, 2.5), 'invalid_type');
+  assert.equal(validateResponse({ key: 'k', type: 'NUMBER' }, Number.NaN), 'invalid_type');
   assert.equal(validateResponse({ key: 'k', type: 'LONG_TEXT' }, 'a'.repeat(4000)), null);
   assert.equal(validateResponse({ key: 'k', type: 'SELECT', options: opts }, 'z'), 'not_an_option');
   assert.equal(validateResponse({ key: 'k', type: 'MULTI_SELECT', options: opts }, ['x', 'y']), null);

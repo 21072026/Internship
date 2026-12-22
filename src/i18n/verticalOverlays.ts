@@ -140,7 +140,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       },
       // The Mentoring group holds only mentorship-tagged links, which MARKETING
       // never renders; the label is overlaid so the leak ratchet stays honest (#3752).
-      navGroups: { mentoring: 'Programme' },
+      navGroups: { newMentees: 'New leads', mentoring: 'Programme' },
       nav: {
         mentorOffers: 'Offer to a lead',
         candidates: 'Leads',
@@ -1326,7 +1326,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       },
       // The Mentoring group holds only mentorship-tagged links, which MARKETING
       // never renders; the label is overlaid so the leak ratchet stays honest (#3752).
-      navGroups: { mentoring: 'Program' },
+      navGroups: { newMentees: 'Yeni müşteri adayları', mentoring: 'Program' },
       nav: {
         mentorOffers: 'Müşteri adayına teklif et',
         candidates: 'Müşteri Adayları',
@@ -2372,7 +2372,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       },
       // The Mentoring group holds only mentorship-tagged links, which MARKETING
       // never renders; the label is overlaid so the leak ratchet stays honest (#3752).
-      navGroups: { mentoring: 'Programm' },
+      navGroups: { newMentees: 'Neue Leads', mentoring: 'Programm' },
       nav: {
         mentorOffers: 'Lead ein Angebot machen',
         candidates: 'Leads',

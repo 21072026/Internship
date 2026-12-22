@@ -5,7 +5,7 @@ import { CheckCircle2, Circle, Clock } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { useLocale, useT } from '@/i18n/client';
-import { intlLocaleFor } from '@/lib/interviewRequests';
+import { intlLocaleFor } from '@/lib/intlLocale';
 import { stepTitle, type JourneySkipCondition, type ParticipantGroup } from '@/lib/programJourneyRule';
 
 // The participant journey (#1855): one forward-looking list for the pair —

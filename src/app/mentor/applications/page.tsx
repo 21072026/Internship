@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { PersonHoverCard } from '@/components/PersonHoverCard';
+import { PageLoading } from '@/components/ui/Skeleton';
 
 // The mentor's application inbox (#1188): public /apply submissions wait here
 // as pending requests until the mentor accepts (relation starts) or declines
@@ -73,7 +74,7 @@ export default function MentorApplicationsPage() {
           </div>
         </CardHeader>
         {requests === null ? (
-          <p className="py-4 text-sm text-gray-400" data-testid="page-loading">{t.common.loading}</p>
+          <PageLoading label={t.common.loading} />
         ) : requests.length === 0 ? (
           <p className="py-4 text-sm text-gray-500" data-testid="mentor-applications-empty">{t.mentorApplications.empty}</p>
         ) : (

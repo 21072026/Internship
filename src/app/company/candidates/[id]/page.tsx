@@ -13,6 +13,7 @@ import { CompanyOutreachRequest } from '@/components/CompanyOutreachRequest';
 import { Textarea } from '@/components/ui/Textarea';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { cvViewHref } from '@/lib/cvLink';
+import { PageLoading } from '@/components/ui/Skeleton';
 
 type InterestStatus = 'INTERESTED' | 'SHORTLISTED' | 'PASS';
 interface Interest { status: InterestStatus; note?: string | null }
@@ -146,7 +147,7 @@ export default function CompanyCandidateDetailPage() {
     return () => clearTimeout(timer);
   }, [note, interest, persist]);
 
-  if (loading) return <p className="text-center py-12 text-gray-400" data-testid="page-loading">{t.common.loading}</p>;
+  if (loading) return <PageLoading label={t.common.loading} />;
   if (error || !candidate) return <p className="text-center py-12 text-gray-400">{error || t.common.notFound}</p>;
 
   const links = [

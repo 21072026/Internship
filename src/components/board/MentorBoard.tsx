@@ -271,6 +271,7 @@ export function MentorBoard({
   // card names its owner, and the dispatcher may also take a lead themself.
   const manyOwners = useMemo(() => new Set(relations.map((r) => r.mentor?.id).filter(Boolean)).size > 1, [relations]);
   const leadHandoff = useLeadHandoff({
+    active: handoff,
     includeSelf: manyOwners,
     nameOf: useCallback((id: string) => relationsRef.current.find((r) => r.id === id)?.mentee.fullName, []),
     onHandedOff: fetchRelations,

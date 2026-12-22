@@ -6,7 +6,7 @@ import { CheckCircle2, FileSignature } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { useLocale, useT } from '@/i18n/client';
-import { intlLocaleFor } from '@/lib/interviewRequests';
+import { intlLocaleFor } from '@/lib/intlLocale';
 import { templateToHtml } from '@/lib/renderTemplate';
 import type { AgreementStatus } from '@/lib/mentoringAgreementRule';
 

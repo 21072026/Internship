@@ -11,6 +11,7 @@ import { StartConversationPicker } from '@/components/StartConversationPicker';
 import { MessagesLiveRefresh } from '@/components/MessagesLiveRefresh';
 import { MessageSearch } from '@/components/MessageSearch';
 import { CandidateOutreachPanel } from '@/components/CandidateOutreachPanel';
+import { shellCapabilities } from '@/lib/shellCapabilities';
 import { loadInbox } from '@/lib/inbox';
 import { ThreadStateMenu } from '@/components/ThreadStateMenu';
 import { INBOX_FILTERS, filterInbox, parseInboxFilter } from '@/lib/conversationState';
@@ -22,6 +23,7 @@ import { findOrCreateDirectConversation } from '@/lib/conversations';
 export default async function MessagesInboxPage({ searchParams }: { searchParams: Promise<{ filter?: string; to?: string }> }) {
   const session = await getServerSession(authOptions);
   if (!session) redirect('/auth/signin?callbackUrl=/messages');
+  const hasPlacements = (await shellCapabilities(session.user.orgId)).includes('placements');
   const { t } = await getServerDictionary();
   const me = session.user.id;
   // Inbox filter chips (#1609): a URL parameter, so a filter survives a reload
@@ -83,8 +85,9 @@ export default async function MessagesInboxPage({ searchParams }: { searchParams
       {/* Search across the viewer's own threads (#1609). */}
       <MessageSearch />
       {/* Company → candidate message requests (#1840): the deciders' queue, the
-          candidate's open channels, the company's own requests. Empty → nothing. */}
-      <CandidateOutreachPanel role={session.user.role} />
+          candidate's open channels, the company's own requests. Empty → nothing;
+          the hiring product's only, so a sales org does not even ask. */}
+      {hasPlacements && <CandidateOutreachPanel role={session.user.role} />}
       <Card>
         <CardHeader><CardTitle>{t.messages.threads}</CardTitle></CardHeader>
         {/* Pinned support conversation (#593) — every role's line to the admins. */}

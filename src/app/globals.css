@@ -192,6 +192,7 @@ html.dark .bg-gray-200.text-gray-500 { color: #d1d5db; }
    base utility, pin it with a `dark:!` utility instead. */
 html.dark .text-gray-400 { color: #9ca3af; }
 /* Borders */
+html.dark .border-gray-50 { border-color: #1f2937; } /* was near-white row lines on 50 lists */
 html.dark .border-gray-100 { border-color: #1f2937; }
 html.dark .border-gray-200 { border-color: #374151; }
 html.dark .border-gray-300 { border-color: #4b5563; }
@@ -494,6 +495,11 @@ html.dark .text-blue-600 { color: #93c5fd; } /* blue-300 — 8.6:1 on gray-950 *
    is a light shade (blue's is the same #93c5fd), so contrast holds, and the
    landing's accented hero line no longer turns blue in dark mode. */
 html.dark[data-accent] .text-blue-600 { color: var(--accent-300); }
+/* …but an icon on a `bg-blue-100` tile (the dashboard figures) sits on a box that
+   stays light in dark mode, where the -300 is 1.5:1. A tile that brings its own
+   `dark:bg-…` is dark and keeps the light colour. */
+html.dark .bg-blue-100:not([class*="dark:bg-"]) .text-blue-600 { color: #2563eb; }
+html.dark[data-accent] .bg-blue-100:not([class*="dark:bg-"]) .text-blue-600 { color: var(--accent-600); }
 html[data-accent] .text-blue-700:not(:where(.dark [class*="dark:text-"])) { color: var(--accent-700); }
 html[data-accent] .text-blue-800:not(:where(.dark [class*="dark:text-"])) { color: var(--accent-800); }
 html[data-accent] .text-blue-900:not(:where(.dark [class*="dark:text-"])) { color: var(--accent-900); }

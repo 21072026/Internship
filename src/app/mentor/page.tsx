@@ -15,9 +15,12 @@ import { prisma } from '@/lib/prisma';
 import { getAttentionItems } from '@/lib/mentorAttention';
 import { getLastContacts } from '@/lib/lastContact';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
-import { Badge, StatusBadge } from '@/components/ui/Badge';
+import { Badge } from '@/components/ui/Badge';
+import { StageBadge } from '@/components/ui/StageBadge';
+import { boardColumnPaint } from '@/lib/boardColumnTone';
+import { resolvePipelineStages, stageLabel } from '@/lib/pipelineStages';
 import { InteractionTypeBadge } from '@/components/InteractionTypeBadge';
-import { Users, BookOpen, MessageSquare, Calendar } from 'lucide-react';
+import { Users, BookOpen, Building2, Calendar, CheckCircle2 } from 'lucide-react';
 import Link from 'next/link';
 import { formatDate } from '@/lib/relativeTime';
 import { interactionTypeStyle } from '@/lib/interactionTypes';
@@ -122,6 +125,8 @@ async function MentorDashboard() {
   const impact = await getMentorImpact(session, locale);
 
   const activeRelations = relations.filter((r) => r.status === 'ACTIVE');
+  const stages = await resolvePipelineStages(session.user.orgId, locale);
+  const stageKeys = stages.map((s) => s.key);
 
   return (
     <div>
@@ -142,8 +147,6 @@ async function MentorDashboard() {
       <DocumentReviewQueue hideWhenEmpty />
 
       <MentorAttentionQueue items={attention.items} dormantCount={attention.dormantCount} t={t} locale={locale} />
-
-      <ReferralLinkCard />
 
       {/* Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-8">
@@ -176,20 +179,14 @@ async function MentorDashboard() {
         <Card>
           <div className="flex items-center gap-4">
             <div className="w-12 h-12 bg-purple-100 rounded-xl flex items-center justify-center">
-              <MessageSquare className="h-6 w-6 text-purple-600" />
+              <CheckCircle2 className="h-6 w-6 text-purple-600" />
             </div>
             <div>
-              <p className="text-2xl font-bold text-gray-900">{relations.length}</p>
-              <p className="text-sm text-gray-500">{t.mentor.totalRelations}</p>
+              <p className="text-2xl font-bold text-gray-900">{relations.length - activeRelations.length}</p>
+              <p className="text-sm text-gray-500">{t.mentor.completedRelations}</p>
             </div>
           </div>
         </Card>
-      </div>
-
-      {impact && <MentorImpactCard impact={impact} t={t} />}
-
-      <div className="mb-6">
-        <AnnouncementsCard />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -211,8 +208,8 @@ async function MentorDashboard() {
 
               return (
                 <div key={rel.id} className="border border-gray-100 rounded-xl p-4">
-                  <div className="flex items-start justify-between mb-2">
-                    <div>
+                  <div className="flex items-start justify-between gap-2 mb-2">
+                    <div className="min-w-0">
                       <Link
                         href={`/mentor/mentees/${rel.id}`}
                         className="font-medium text-gray-900 hover:text-blue-600 hover:underline dark:text-gray-100"
@@ -221,12 +218,22 @@ async function MentorDashboard() {
                       </Link>
                       <p className="text-xs text-gray-500">{rel.mentee.university}</p>
                     </div>
-                    <StatusBadge status={rel.status} />
-                  {/* Paused / ended early / re-matched … (#1774); live pairs say Active already. */}
-                  <RelationLifecycleBadge relation={rel} hideLive />
+                    {/* Every row here is active, so the badge says WHERE the pair is. */}
+                    <div className="flex flex-shrink-0 flex-col items-end gap-1">
+                      <StageBadge
+                        label={stageLabel(stages, rel.pipelineStatus, locale)}
+                        paint={boardColumnPaint(rel.pipelineStatus, stageKeys, stages.find((s) => s.key === rel.pipelineStatus)?.color)}
+                        testId={`mentee-stage-${rel.id}`}
+                      />
+                      {/* Paused / ended early / re-matched … (#1774). */}
+                      <RelationLifecycleBadge relation={rel} hideLive />
+                    </div>
                   </div>
                   {rel.company && (
-                    <p className="text-xs text-blue-600 mb-2">📍 {rel.company.name}</p>
+                    <p className="flex items-center gap-1 text-xs text-gray-600 mb-2">
+                      <Building2 className="h-3 w-3 flex-shrink-0 text-gray-400" aria-hidden="true" />
+                      <span className="truncate">{rel.company.name}</span>
+                    </p>
                   )}
                   <div className="flex flex-wrap gap-1 mb-3">
                     {(rel.mentee.skills as string[]).slice(0, 3).map((skill) => (
@@ -300,6 +307,15 @@ async function MentorDashboard() {
             </Link>
           </div>
         </Card>
+      </div>
+
+      {/* The people first; what is only read now and then comes after them. */}
+      <div className="mt-8">
+        {impact && <MentorImpactCard impact={impact} t={t} />}
+        <div className="mb-6">
+          <AnnouncementsCard />
+        </div>
+        <ReferralLinkCard />
       </div>
     </div>
   );

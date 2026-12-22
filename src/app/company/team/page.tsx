@@ -9,6 +9,7 @@ import { useT, useLocale } from '@/i18n/client';
 import { formatDate } from '@/lib/relativeTime';
 import { SEAT_ROLES, companyCan, type SeatRole } from '@/lib/companySeats';
 import type { PendingInvite, TeamMember } from '@/lib/companyTeam';
+import { PageLoading } from '@/components/ui/Skeleton';
 
 interface Team {
   members: TeamMember[];
@@ -83,7 +84,7 @@ export default function CompanyTeamPage() {
     load();
   }
 
-  if (!team) return <p className="py-10 text-center text-gray-500">{t.common.loading}</p>;
+  if (!team) return <PageLoading label={t.common.loading} />;
   const canManage = companyCan(team.mySeat, 'team.manage');
 
   return (

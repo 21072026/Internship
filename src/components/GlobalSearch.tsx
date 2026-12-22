@@ -160,7 +160,7 @@ export function GlobalSearch({ surface, mobile = false }: { surface?: 'sales'; m
           onFocus={() => q.trim().length >= 2 && setOpen(true)}
           onKeyDown={onKeyDown}
           placeholder={t.search.placeholder}
-          className={`min-w-0 flex-1 outline-none bg-transparent ${mobile ? 'text-base' : 'text-sm'}`}
+          className={`min-w-0 flex-1 outline-none focus-visible:outline-none bg-transparent ${mobile ? 'text-base' : 'text-sm'}`}
         />
       </div>
       {panelOpen && (
