@@ -474,7 +474,7 @@ function CandidateDrawer({ card, onClose }: { card: Card; onClose: () => void })
         {failed ? (
           <p className="text-sm text-gray-600 dark:text-gray-400">{text.noDetail}</p>
         ) : !detail ? (
-          <p className="text-sm text-gray-600 dark:text-gray-400">{t.common.loading}</p>
+          <PageLoading label={t.common.loading} rows={3} />
         ) : (
           <div className="space-y-3 text-sm">
             {detail.targetPosition && <p className="font-medium text-blue-700 dark:text-blue-300">{detail.targetPosition}</p>}

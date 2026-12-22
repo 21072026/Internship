@@ -5,6 +5,7 @@ import { BarChart3, MessageSquareText, Star } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { BarChart } from '@/components/charts';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { MENTOR_CRITERIA, mentorFeedbackAverage, type MentorCriterion } from '@/lib/evaluation';
@@ -85,7 +86,7 @@ export default function MentorFeedbackPage() {
       {loading ? (
         <Card><SkeletonRows rows={5} /></Card>
       ) : items.length === 0 ? (
-        <p className="text-sm text-gray-500 dark:text-gray-400" data-testid="mentor-feedback-empty">{feedback.none}</p>
+        <Card><EmptyState testId="mentor-feedback" icon={MessageSquareText} title={feedback.none} /></Card>
       ) : (
         <>
           <div className="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-3">

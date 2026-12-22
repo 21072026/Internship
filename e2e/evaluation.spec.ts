@@ -168,7 +168,7 @@ test('mentor received feedback is private, read-only, and uses only mentor crite
     await signInAsFreshUser(emptyMentorPage, emptyMentorEmail, password, '/mentor');
     await emptyMentorPage.getByRole('link', { name: 'Feedback' }).click();
     await expect(emptyMentorPage).toHaveURL(/\/mentor\/feedback$/);
-    await expect(emptyMentorPage.getByTestId('mentor-feedback-empty')).toHaveText('You have not received any feedback yet.');
+    await expect(emptyMentorPage.getByTestId('empty-mentor-feedback')).toContainText('You have not received any feedback yet.');
     await expect(emptyMentorPage.getByTestId('mentor-feedback-overall')).toHaveCount(0);
     await expect(emptyMentorPage.getByText('Overall average')).toHaveCount(0);
     await expect(emptyMentorPage.getByText('Total feedback')).toHaveCount(0);
