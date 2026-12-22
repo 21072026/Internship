@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CheckCircle } from 'lucide-react';
 import { getServerDictionary } from '@/i18n/server';
+import { pageMetadata } from '@/lib/pageMetadata';
 import { PublicShell } from '@/components/landing/PublicShell';
 import { requireVerticalCapability } from '@/lib/verticalPage';
 import { selfServeSignupEnabled } from '@/lib/selfServeSignup';
@@ -11,8 +12,7 @@ import { SignupClient, SignupSoon } from './SignupClient';
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { t } = await getServerDictionary();
-  return { title: t.signup.metaTitle, description: selfServeSignupEnabled() ? t.signup.subtitle : t.signup.soonSubtitle };
+  return pageMetadata((t) => ({ title: t.signup.metaTitle, description: selfServeSignupEnabled() ? t.signup.subtitle : t.signup.soonSubtitle }));
 }
 
 // Self-serve tenant signup, the client half (#1751; the endpoint is #1749).

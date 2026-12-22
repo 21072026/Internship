@@ -62,6 +62,18 @@ test('every shared public page carries a title, a description and an absolute 12
   expect(cards.get('/features/opengraph-image')!.equals(cards.get('/opengraph-image')!)).toBe(false);
 });
 
+// #4156: the first two shared the landing's title, and the employer page's
+// title was a whole sentence that search results cut.
+test('the price list, the programme page and the employer page share their own short title', async ({ page }) => {
+  const landing = await social(page, '/');
+  for (const path of ['/pricing', '/signup', '/for-companies']) {
+    const s = await social(page, path);
+    expect(s.title, path).not.toBe(landing.title);
+    expect(s.title!.length, path).toBeLessThanOrEqual(60);
+    expect(await page.title(), path).toContain(s.title!);
+  }
+});
+
 test('a private project gets the generic card — its name never reaches the image', async ({ request }) => {
   const email = uniqueEmail('og-owner');
   const owner = await seedUser(email, 'OgCards123!', 'MENTOR', 'OG Owner');
