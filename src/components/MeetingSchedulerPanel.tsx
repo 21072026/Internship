@@ -168,12 +168,12 @@ export function MeetingSchedulerPanel({
           </datalist>
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t.meetings.date}</label>
-          <input type="date" aria-label={t.meetings.date} value={date} onChange={(e) => setDate(e.target.value)} className="block w-full rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm" />
+          <label htmlFor="meeting-scheduler-panel-date" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t.meetings.date}</label>
+          <input id="meeting-scheduler-panel-date" type="date" aria-label={t.meetings.date} value={date} onChange={(e) => setDate(e.target.value)} className="block w-full rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm" />
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t.meetings.time}</label>
-          <input type="time" aria-label={t.meetings.time} value={time} onChange={(e) => setTime(e.target.value)} className="block w-full rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm" />
+          <label htmlFor="meeting-scheduler-panel-time" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t.meetings.time}</label>
+          <input id="meeting-scheduler-panel-time" type="time" aria-label={t.meetings.time} value={time} onChange={(e) => setTime(e.target.value)} className="block w-full rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm" />
         </div>
         <div>
           <MeetingDurationSelect value={durationMinutes} onChange={setDurationMinutes} disabled={busy} />

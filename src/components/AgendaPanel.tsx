@@ -347,7 +347,7 @@ export function AgendaPanel({ relationId, readOnly = false }: { relationId: stri
                 <div className="min-w-[200px] flex-1">
                   <Input
                     label={t.agenda.addLabel}
-                    placeholder={t.agenda.addPlaceholder}
+                    placeholder={t.agenda.addPlaceholder} aria-label={t.agenda.addPlaceholder}
                     value={newItem}
                     maxLength={TEXT_LIMITS.agendaItemText}
                     onChange={(e) => setNewItem(e.target.value)}

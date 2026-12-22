@@ -381,8 +381,8 @@ export function MeetingsManager() {
             {/* Separate date + time so entering a time doesn't pop a calendar. */}
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">{t.meetings.date}</label>
-                <input
+                <label htmlFor="meetings-manager-date" className="block text-sm font-medium text-gray-700 mb-1">{t.meetings.date}</label>
+                <input id="meetings-manager-date"
                   type="date"
                   aria-label={t.meetings.date}
                   value={date}
@@ -391,8 +391,8 @@ export function MeetingsManager() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">{t.meetings.time}</label>
-                <input
+                <label htmlFor="meetings-manager-time" className="block text-sm font-medium text-gray-700 mb-1">{t.meetings.time}</label>
+                <input id="meetings-manager-time"
                   type="time"
                   aria-label={t.meetings.time}
                   value={time}

@@ -754,8 +754,8 @@ export default function MenteeDetailPage() {
                   placeholder={t.mentor.subjectPlaceholder}
                 />
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1.5">{t.mentor.notes}</label>
-                  <Textarea
+                  <label htmlFor="mentee-notes" className="block text-sm font-medium text-gray-700 mb-1.5">{t.mentor.notes}</label>
+                  <Textarea id="mentee-notes"
                     rows={3}
                     data-testid="interaction-log-notes"
                     value={formData.notes}

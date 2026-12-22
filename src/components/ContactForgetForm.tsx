@@ -80,8 +80,8 @@ export function ContactForgetForm({ email, onDone }: { email: string; onDone: ()
         />
       </div>
       <div>
-        <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1">{c.adminPassword}</label>
-        <input
+        <label htmlFor="contact-forget-form-admin-password" className="block text-xs text-gray-500 dark:text-gray-400 mb-1">{c.adminPassword}</label>
+        <input id="contact-forget-form-admin-password"
           type="password"
           autoComplete="current-password"
           data-testid="forget-contact-admin-password"

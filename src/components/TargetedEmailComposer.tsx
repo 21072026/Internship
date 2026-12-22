@@ -442,7 +442,7 @@ export function TargetedEmailComposer() {
               {aiError && <p className="mt-2 text-xs text-red-600" role="alert" data-testid="bulk-draft-error">{aiError}</p>}
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">{t.mentorEmail.template}</label>
+              <label htmlFor="email-template" className="block text-sm font-medium text-gray-700 mb-1">{t.mentorEmail.template}</label>
               <select
                 id="email-template"
                 defaultValue=""
@@ -497,8 +497,8 @@ export function TargetedEmailComposer() {
               onChange={(e) => patchDraft({ subject: e.target.value })}
             />
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">{t.mentorEmail.message}</label>
-              <Textarea
+              <label htmlFor="targeted-email-composer-message" className="block text-sm font-medium text-gray-700 mb-1">{t.mentorEmail.message}</label>
+              <Textarea id="targeted-email-composer-message"
                 rows={8}
                 aria-label={t.mentorEmail.message}
                 data-testid="email-body"

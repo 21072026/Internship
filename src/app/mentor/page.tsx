@@ -31,6 +31,7 @@ import { getMentorImpact } from '@/lib/mentorImpact';
 import { DocumentReviewQueue } from '@/components/DocumentReviewQueue';
 import { RelationLifecycleBadge } from '@/components/ui/RelationLifecycleBadge';
 import { contentLang } from '@/lib/contentLanguage';
+import { StatTiles } from '@/components/ui/StatTiles';
 
 async function getMentorData(mentorId: string) {
   const relations = await prisma.mentorshipRelation.findMany({
@@ -149,45 +150,13 @@ async function MentorDashboard() {
       <MentorAttentionQueue items={attention.items} dormantCount={attention.dormantCount} t={t} locale={locale} />
 
       {/* Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-8">
-        <Card>
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center">
-              <Users className="h-6 w-6 text-blue-600" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold text-gray-900">{activeRelations.length}</p>
-              <p className="text-sm text-gray-500">{t.mentor.activeMentees}</p>
-            </div>
-          </div>
-        </Card>
-
-        <Card>
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 bg-green-100 rounded-xl flex items-center justify-center">
-              <BookOpen className="h-6 w-6 text-green-600" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold text-gray-900">
-                {relations.reduce((sum, r) => sum + r._count.interactions, 0)}
-              </p>
-              <p className="text-sm text-gray-500">{t.mentor.totalInteractions}</p>
-            </div>
-          </div>
-        </Card>
-
-        <Card>
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 bg-purple-100 rounded-xl flex items-center justify-center">
-              <CheckCircle2 className="h-6 w-6 text-purple-600" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold text-gray-900">{relations.length - activeRelations.length}</p>
-              <p className="text-sm text-gray-500">{t.mentor.completedRelations}</p>
-            </div>
-          </div>
-        </Card>
-      </div>
+      <StatTiles
+        tiles={[
+          { icon: Users, tone: 'blue', value: activeRelations.length, label: t.mentor.activeMentees },
+          { icon: BookOpen, tone: 'green', value: relations.reduce((sum, r) => sum + r._count.interactions, 0), label: t.mentor.totalInteractions },
+          { icon: CheckCircle2, tone: 'purple', value: relations.length - activeRelations.length, label: t.mentor.completedRelations },
+        ]}
+      />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Mentees */}

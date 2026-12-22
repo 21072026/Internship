@@ -897,3 +897,15 @@ html[data-embedded-app] [data-app-chrome] {
     transform: scale(0.95);
   }
 }
+
+/*
+ * Safari on an iPhone zooms the page into any field whose text is under 16px
+ * and never zooms back. On a phone every field is therefore at least 16px, as
+ * ui/Textarea already was; the size preference still scales it up from there.
+ * One :is(), so a select outranks the .text-sm it carries like an input does.
+ */
+@media (max-width: 639.98px) {
+  :is(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']), select, textarea) {
+    font-size: max(1rem, 16px);
+  }
+}

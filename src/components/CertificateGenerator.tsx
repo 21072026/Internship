@@ -182,8 +182,8 @@ export function CertificateGenerator({
               )}
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">{c.body}</label>
-                <Textarea rows={10} value={body} onChange={(e) => setBody(e.target.value)} data-testid="certificate-body" />
+                <label htmlFor="certificate-generator-body" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">{c.body}</label>
+                <Textarea id="certificate-generator-body" rows={10} value={body} onChange={(e) => setBody(e.target.value)} data-testid="certificate-body" />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
