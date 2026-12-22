@@ -282,7 +282,7 @@ export function SkillsField({
                   setNotice(null);
                 }}
                 aria-label={`${copy.remove}: ${skill}`}
-                className="text-blue-400 hover:text-blue-700 dark:hover:text-blue-100"
+                className="-my-0.5 -mr-1.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-blue-500 hover:text-blue-700 dark:text-blue-300 dark:hover:text-blue-100"
               >
                 <X className="h-3 w-3" />
               </button>

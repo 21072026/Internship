@@ -303,8 +303,8 @@ export function AvailabilityEditor({ mentorId }: { mentorId?: string }) {
           </div>
           {oneOff ? (
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">{t.availability.date}</label>
-              <input type="date" required value={date} onChange={(e) => setDate(e.target.value)} data-testid="slot-date" className={timeInput} />
+              <label htmlFor="availability-editor-date" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">{t.availability.date}</label>
+              <input id="availability-editor-date" type="date" required value={date} onChange={(e) => setDate(e.target.value)} data-testid="slot-date" className={timeInput} />
             </div>
           ) : (
             <div className="min-w-[140px]">
@@ -313,16 +313,16 @@ export function AvailabilityEditor({ mentorId }: { mentorId?: string }) {
             </div>
           )}
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">{t.availability.from}</label>
-            <input type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} className={timeInput} />
+            <label htmlFor="availability-editor-from" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">{t.availability.from}</label>
+            <input id="availability-editor-from" type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} className={timeInput} />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">{t.availability.to}</label>
-            <input type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} className={timeInput} />
+            <label htmlFor="availability-editor-to" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">{t.availability.to}</label>
+            <input id="availability-editor-to" type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} className={timeInput} />
           </div>
           <div className="flex-1 min-w-[140px]">
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">{t.availability.note}</label>
-            <input type="text" value={note} maxLength={120} placeholder={t.availability.notePlaceholder} onChange={(e) => setNote(e.target.value)} className={`${timeInput} w-full`} />
+            <label htmlFor="availability-editor-note" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">{t.availability.note}</label>
+            <input id="availability-editor-note" type="text" value={note} maxLength={120} placeholder={t.availability.notePlaceholder} onChange={(e) => setNote(e.target.value)} className={`${timeInput} w-full`} />
           </div>
           <Button type="submit" loading={saving}>{t.availability.add}</Button>
         </form>
@@ -384,16 +384,16 @@ export function AvailabilityEditor({ mentorId }: { mentorId?: string }) {
         {awayError && <div className="mb-3 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{awayError}</div>}
         <form onSubmit={addAway} className="flex flex-wrap items-end gap-3 mb-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">{t.availability.away.from}</label>
-            <input type="date" required value={awayFrom} onChange={(e) => setAwayFrom(e.target.value)} data-testid="away-from" className={timeInput} />
+            <label htmlFor="availability-editor-away-from" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">{t.availability.away.from}</label>
+            <input id="availability-editor-away-from" type="date" required value={awayFrom} onChange={(e) => setAwayFrom(e.target.value)} data-testid="away-from" className={timeInput} />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">{t.availability.away.to}</label>
-            <input type="date" value={awayTo} min={awayFrom || undefined} onChange={(e) => setAwayTo(e.target.value)} data-testid="away-to" className={timeInput} />
+            <label htmlFor="availability-editor-away-to" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">{t.availability.away.to}</label>
+            <input id="availability-editor-away-to" type="date" value={awayTo} min={awayFrom || undefined} onChange={(e) => setAwayTo(e.target.value)} data-testid="away-to" className={timeInput} />
           </div>
           <div className="flex-1 min-w-[160px]">
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">{t.availability.away.reason}</label>
-            <input type="text" maxLength={120} value={awayReason} onChange={(e) => setAwayReason(e.target.value)} className={`${timeInput} w-full`} />
+            <label htmlFor="availability-editor-away-reason" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">{t.availability.away.reason}</label>
+            <input id="availability-editor-away-reason" type="text" maxLength={120} value={awayReason} onChange={(e) => setAwayReason(e.target.value)} className={`${timeInput} w-full`} />
           </div>
           <Button type="submit" variant="outline" data-testid="away-add">{t.availability.away.add}</Button>
         </form>

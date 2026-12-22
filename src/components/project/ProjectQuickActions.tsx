@@ -112,8 +112,8 @@ export function ProjectQuickActions({
 
       {showForm && (
         <div className="max-w-md space-y-2 rounded-xl border border-gray-200 p-3 dark:border-gray-800">
-          <label className="block text-xs font-medium text-gray-600 dark:text-gray-300">{t.projects.joinRole}</label>
-          <select
+          <label htmlFor="project-quick-actions-join-role" className="block text-xs font-medium text-gray-600 dark:text-gray-300">{t.projects.joinRole}</label>
+          <select id="project-quick-actions-join-role"
             value={functionalRole}
             onChange={(e) => setFunctionalRole(e.target.value as 'DEVELOPER' | 'TESTER' | 'MARKETING')}
             data-testid="join-role"

@@ -102,8 +102,8 @@ export function UserEraseForm({ userId, fullName, allowAnonymize, onDone, onCanc
         />
       </div>
       <div>
-        <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1">{c.adminPassword}</label>
-        <input
+        <label htmlFor="user-erase-form-admin-password" className="block text-xs text-gray-500 dark:text-gray-400 mb-1">{c.adminPassword}</label>
+        <input id="user-erase-form-admin-password"
           type="password"
           autoComplete="current-password"
           data-testid="erasure-admin-password"

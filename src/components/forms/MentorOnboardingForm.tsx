@@ -341,8 +341,8 @@ export function MentorOnboardingForm() {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">{t.availability.from}</label>
-              <input
+              <label htmlFor="mentor-onboarding-form-from" className="block text-sm font-medium text-gray-700 mb-1.5">{t.availability.from}</label>
+              <input id="mentor-onboarding-form-from"
                 type="time"
                 value={startTime}
                 onChange={(e) => setStartTime(e.target.value)}
@@ -350,8 +350,8 @@ export function MentorOnboardingForm() {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">{t.availability.to}</label>
-              <input
+              <label htmlFor="mentor-onboarding-form-to" className="block text-sm font-medium text-gray-700 mb-1.5">{t.availability.to}</label>
+              <input id="mentor-onboarding-form-to"
                 type="time"
                 value={endTime}
                 onChange={(e) => setEndTime(e.target.value)}

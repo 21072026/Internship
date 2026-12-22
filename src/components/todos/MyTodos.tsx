@@ -250,6 +250,7 @@ export function MyTodos({ myId, role }: { myId: string; role?: string }) {
                 onChange={(e) => setDraft(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }}
                 placeholder={t.todos.addPlaceholder}
+                aria-label={t.todos.addPlaceholder}
                 maxLength={TEXT_LIMITS.todoTitle}
                 data-testid="todo-input"
                 className="w-full min-w-0 rounded-lg border border-gray-300 px-3 py-2 pr-16 text-sm dark:border-gray-700 dark:bg-gray-900"

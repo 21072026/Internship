@@ -224,8 +224,8 @@ export function ProjectForm({
         <Input label={t.projects.name} required disabled={locked} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
         {locked && <p className="text-xs text-gray-400 -mt-2">{t.projects.ownerOnlyHint}</p>}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1.5">{t.projects.description}</label>
-          <Textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })}
+          <label htmlFor="project-form-description" className="block text-sm font-medium text-gray-700 mb-1.5">{t.projects.description}</label>
+          <Textarea id="project-form-description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })}
             rows={3} maxLength={5000} showCounter />
         </div>
         <Input label={t.projects.technologies} hint={t.projects.techHint} value={form.technologies} onChange={(e) => setForm({ ...form, technologies: e.target.value })} />
@@ -273,8 +273,8 @@ export function ProjectForm({
           </div>
         )}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1.5">{t.projects.goals}</label>
-          <Textarea value={form.goals} onChange={(e) => setForm({ ...form, goals: e.target.value })}
+          <label htmlFor="project-form-goals" className="block text-sm font-medium text-gray-700 mb-1.5">{t.projects.goals}</label>
+          <Textarea id="project-form-goals" value={form.goals} onChange={(e) => setForm({ ...form, goals: e.target.value })}
             rows={2} maxLength={5000} showCounter />
         </div>
 

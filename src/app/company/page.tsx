@@ -81,10 +81,11 @@ export default function CompanyOverviewPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t.company.searchPlaceholder}
+            aria-label={t.company.searchPlaceholder}
             className="min-h-11 flex-1 min-w-[180px] rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400"
           />
           <div className="w-56">
-            <Select value={stage} onChange={(e) => setStage(e.target.value)}
+            <Select aria-label={t.company.allStages} value={stage} onChange={(e) => setStage(e.target.value)}
               options={[{ value: '', label: t.company.allStages }, ...stages.map((s) => ({ value: s.key, label: s.label }))]} />
           </div>
         </div>

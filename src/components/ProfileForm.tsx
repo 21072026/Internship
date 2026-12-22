@@ -405,8 +405,8 @@ export function ProfileForm({ role }: { role: 'MENTOR' | 'MENTEE' }) {
                 />
               )}
               <div id={profileFieldAnchor('bio')} className="scroll-mt-24">
-                <label className="block text-sm font-medium text-gray-700 mb-1.5">{t.profileForm.bio}</label>
-                <Textarea
+                <label htmlFor="profile-form-bio" className="block text-sm font-medium text-gray-700 mb-1.5">{t.profileForm.bio}</label>
+                <Textarea id="profile-form-bio"
                   {...register('bio')}
                   rows={3}
                   maxLength={TEXT_LIMITS.bio}
