@@ -4,8 +4,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { useT, useLocale } from '@/i18n/client';
 import { formatDate } from '@/lib/relativeTime';
+import { loadJson } from '@/lib/loadJson';
 import { sendRequest } from '@/lib/sendRequest';
 import { useSave } from '@/lib/useSave';
 
@@ -29,21 +31,25 @@ export function MentorOffersPortalPanel() {
   const L = t.mentorOffers;
   const [open, setOpen] = useState<boolean | null>(null);
   const [offers, setOffers] = useState<PortalOffer[]>([]);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
 
-  const load = useCallback(() => {
-    fetch('/api/profile')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => setOpen(d?.user?.openToOffers === true))
-      .catch(() => setOpen(false));
-    fetch('/api/mentee/offers')
-      .then((r) => (r.ok ? r.json() : { offers: [] }))
-      .then((d) => setOffers(d.offers ?? []))
-      .catch(() => setOffers([]));
+  // Both reads or neither: a switch shown "off" without an answer would be
+  // turned on by a mentee who had it on, and a waiting offer would be missing.
+  const load = useCallback(async () => {
+    const [profile, waiting] = await Promise.all([
+      loadJson<{ user?: { openToOffers?: boolean } }>('/api/profile'),
+      loadJson<{ offers?: PortalOffer[] }>('/api/mentee/offers'),
+    ]);
+    const failed = profile.state === 'failed' || waiting.state === 'failed';
+    setLoadFailed(failed);
+    if (failed) return;
+    setOpen(profile.state === 'ok' && profile.data.user?.openToOffers === true);
+    setOffers(waiting.state === 'ok' ? waiting.data.offers ?? [] : []);
   }, []);
   useEffect(() => {
-    load();
+    void load();
   }, [load]);
 
   const toggle = async () => {
@@ -77,13 +83,14 @@ export function MentorOffersPortalPanel() {
         if (action === 'accept') router.refresh();
       } else {
         setFlash(t.common.error);
-        load();
+        await load();
       }
     } finally {
       setBusy(null);
     }
   };
 
+  if (loadFailed) return <LoadErrorCard onRetry={load} testId="mentor-offers-load-error" />;
   if (open === null) return null;
   return (
     <Card className="mb-6" data-testid="mentor-offers-portal">
