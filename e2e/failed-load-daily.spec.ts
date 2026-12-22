@@ -181,3 +181,63 @@ test('planning a meeting does not claim the rep has no leads', async ({ page }) 
     await prisma.organization.delete({ where: { id: org.id } }).catch(() => {});
   }
 });
+
+// #4220: offers, connected calendars and pickers.
+
+test('the portal says when an offer could not be read, and never shows the offers switch as off', async ({ page }) => {
+  const relation = await prisma.mentorshipRelation.findFirstOrThrow({ where: { menteeId } });
+  const offer = await prisma.offer.create({ data: { orgId, relationId: relation.id, status: 'SENT', position: 'Synthetic role', createdById: mentorId } });
+  await prisma.user.update({ where: { id: menteeId }, data: { openToOffers: true } });
+  try {
+    await signInAndSettle(page, menteeEmail, PASSWORD, '/portal');
+    const offers = await breakRequests(page, /\/api\/offers$/);
+    await gotoSettled(page, '/portal');
+    await expect(page.getByTestId('offer-load-error')).toBeVisible();
+    offers.restore();
+    await page.getByTestId('offer-load-error-retry').click();
+    await expect(page.getByText('Synthetic role').first()).toBeVisible();
+    await expect(page.getByTestId('offer-load-error')).toHaveCount(0);
+  } finally {
+    await prisma.offer.delete({ where: { id: offer.id } }).catch(() => {});
+  }
+});
+
+test('a mentee without a mentor: the offers switch waits for its stored value', async ({ page }) => {
+  const email = uniqueEmail('failed-daily-open');
+  const open = await seedUser(email, PASSWORD, 'MENTEE', 'Failed Daily Open', orgId);
+  await prisma.user.update({ where: { id: open.id }, data: { openToOffers: true } });
+  try {
+    await signInAndSettle(page, email, PASSWORD, '/portal');
+    const reads = await breakRequests(page, /\/api\/mentee\/offers$/);
+    await gotoSettled(page, '/portal');
+    await expect(page.getByTestId('mentor-offers-load-error')).toBeVisible();
+    await expect(page.getByTestId('open-to-offers-toggle')).toHaveCount(0);
+    reads.restore();
+    await page.getByTestId('mentor-offers-load-error-retry').click();
+    await expect(page.getByTestId('open-to-offers-toggle')).toHaveAttribute('aria-checked', 'true');
+  } finally {
+    await cleanupByEmail(email).catch(() => {});
+  }
+});
+
+test('the referrer picker and the connected calendars say when they could not be read', async ({ page }) => {
+  const source = await prisma.source.create({ data: { orgId, name: `Failed Daily Source ${stamp}` } });
+  try {
+    await signInAndSettle(page, mentorEmail, PASSWORD, '/mentor');
+    const sources = await breakRequests(page, /\/api\/sources$/);
+    await gotoSettled(page, '/mentor/mentees/new');
+    await expect(page.getByTestId('referrer-load-error')).toBeVisible();
+    sources.restore();
+    await page.getByTestId('referrer-load-error-retry').click();
+    await expect(page.locator(`option[value="source:${source.id}"]`)).toHaveCount(1);
+
+    const calendars = await breakRequests(page, /\/api\/integrations\/calendar\/status$/);
+    await gotoSettled(page, '/account');
+    await expect(page.getByTestId('connected-calendars-load-error')).toBeVisible();
+    calendars.restore();
+    await page.getByTestId('connected-calendars-load-error-retry').click();
+    await expect(page.getByTestId('connected-calendars-load-error')).toHaveCount(0);
+  } finally {
+    await prisma.source.delete({ where: { id: source.id } }).catch(() => {});
+  }
+});

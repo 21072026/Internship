@@ -6,6 +6,8 @@ import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
 import { useT } from '@/i18n/client';
 import { exportXlsxSheets } from '@/lib/excel';
 
@@ -35,6 +37,7 @@ export function RecruitingReport() {
   const [canExport, setCanExport] = useState(false);
   const [benchmark, setBenchmark] = useState<Benchmark | 'locked' | null>(null);
   const [roles, setRoles] = useState<{ id: string; title: string }[]>([]);
+  const [rolesFailed, setRolesFailed] = useState(false);
   const [draft, setDraft] = useState({ from: '', to: '', requisitionId: '' });
   const [applied, setApplied] = useState(draft);
   const [failed, setFailed] = useState(false);
@@ -61,12 +64,12 @@ export function RecruitingReport() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [applied]);
   useEffect(() => { void load(); }, [load]);
-  useEffect(() => {
-    fetch('/api/requisitions?pageSize=100')
-      .then((r) => (r.ok ? r.json() : { requisitions: [] }))
-      .then((body) => setRoles((body.requisitions ?? []).map((q: { id: string; title: string }) => ({ id: q.id, title: q.title }))))
-      .catch(() => {});
+  const loadRoles = useCallback(async () => {
+    const got = await loadJson<{ requisitions?: { id: string; title: string }[] }>('/api/requisitions?pageSize=100');
+    if (got.state === 'ok') setRoles((got.data.requisitions ?? []).map((q) => ({ id: q.id, title: q.title })));
+    setRolesFailed(got.state === 'failed');
   }, []);
+  useEffect(() => { void loadRoles(); }, [loadRoles]);
 
   const submit = (e: FormEvent) => { e.preventDefault(); setApplied(draft); };
   const days = (n: number | null) => (n === null ? R.none : R.days.replace('{n}', String(n)));
@@ -101,6 +104,7 @@ export function RecruitingReport() {
           options={[{ value: '', label: R.allRequisitions }, ...roles.map((q) => ({ value: q.id, label: q.title }))]} data-testid="recruiting-requisition" />
         <div className="flex items-end"><Button type="submit" data-testid="recruiting-apply">{R.apply}</Button></div>
       </form>
+      {rolesFailed && <LoadErrorLine onRetry={loadRoles} testId="recruiting-roles-load-error" />}
 
       {failed && <p className="text-sm text-red-600 dark:text-red-400" role="alert">{t.common.error}</p>}
       {data && (

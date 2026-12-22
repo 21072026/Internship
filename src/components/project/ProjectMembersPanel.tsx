@@ -64,6 +64,7 @@ export function ProjectMembersPanel({
   const [addFunc, setAddFunc] = useState<'DEVELOPER' | 'TESTER' | 'MARKETING'>('DEVELOPER');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [peopleFailed, setPeopleFailed] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
 
   const load = useCallback(async () => {
@@ -74,27 +75,26 @@ export function ProjectMembersPanel({
   }, [projectId]);
 
   useEffect(() => { load(); }, [load]);
-  useEffect(() => {
+  const loadPeople = useCallback(async () => {
     if (viewerRole === 'ADMIN') {
-      fetch('/api/users?view=picker')
-        .then((r) => (r.ok ? r.json() : { users: [] }))
-        .then((d) => {
-          const users = (d.users ?? []) as { id: string; fullName: string; role: string }[];
-          setMentors(users.filter((u) => u.role === 'MENTOR' || u.role === 'ADMIN'));
-          setMentees(users.filter((u) => u.role === 'MENTEE'));
-        })
-        .catch(() => {});
+      const got = await loadJson<{ users?: { id: string; fullName: string; role: string }[] }>('/api/users?view=picker');
+      if (got.state === 'ok') {
+        const users = got.data.users ?? [];
+        setMentors(users.filter((u) => u.role === 'MENTOR' || u.role === 'ADMIN'));
+        setMentees(users.filter((u) => u.role === 'MENTEE'));
+      }
+      setPeopleFailed(got.state === 'failed');
       return;
     }
-    fetch(`/api/projects/${projectId}/members/candidates`)
-      .then((r) => (r.ok ? r.json() : { candidates: [] }))
-      .then((d) => {
-        const people = (d.candidates ?? []) as { id: string; fullName: string; seats: string[] }[];
-        setMentors(people.filter((u) => u.seats.includes('MENTOR')));
-        setMentees(people.filter((u) => u.seats.includes('MENTEE')));
-      })
-      .catch(() => {});
+    const got = await loadJson<{ candidates?: { id: string; fullName: string; seats: string[] }[] }>(`/api/projects/${projectId}/members/candidates`);
+    if (got.state === 'ok') {
+      const people = got.data.candidates ?? [];
+      setMentors(people.filter((u) => u.seats.includes('MENTOR')));
+      setMentees(people.filter((u) => u.seats.includes('MENTEE')));
+    }
+    setPeopleFailed(got.state === 'failed');
   }, [viewerRole, projectId]);
+  useEffect(() => { void loadPeople(); }, [loadPeople]);
 
   const call = async (method: 'POST' | 'DELETE', body: Record<string, unknown>) => {
     setError('');
@@ -233,7 +233,8 @@ export function ProjectMembersPanel({
               {t.projects.add}
             </Button>
           </div>
-          {mentees.length === 0 && <p className="mt-1.5 text-xs text-gray-400">{t.projects.noMenteesToAdd}</p>}
+          {peopleFailed && <div className="mt-2"><LoadErrorLine onRetry={loadPeople} testId="project-people-load-error" /></div>}
+          {mentees.length === 0 && !peopleFailed && <p className="mt-1.5 text-xs text-gray-400">{t.projects.noMenteesToAdd}</p>}
         </div>
         {/* A mentee owner's pickers hold only the people they are connected to
             through their mentorship; anyone else still arrives by a join

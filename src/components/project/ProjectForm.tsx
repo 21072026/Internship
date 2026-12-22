@@ -1,11 +1,13 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
 import { useT } from '@/i18n/client';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 
@@ -108,6 +110,7 @@ export function ProjectForm({
   const [mentors, setMentors] = useState<{ id: string; fullName: string }[]>([]);
   const [mentees, setMentees] = useState<{ id: string; fullName: string }[]>([]);
   const [companies, setCompanies] = useState<{ id: string; name: string }[]>([]);
+  const [ownersFailed, setOwnersFailed] = useState(false);
   const [ownerType, setOwnerType] = useState(project?.ownerType ?? 'ADMIN');
   const [ownerUserId, setOwnerUserId] = useState(project?.ownerUser?.id ?? '');
   const [ownerCompanyId, setOwnerCompanyId] = useState(project?.ownerCompany?.id ?? '');
@@ -122,22 +125,21 @@ export function ProjectForm({
       .catch(() => {});
   }, [showTermsPicker]);
 
-  useEffect(() => {
-    if (!showOwnerPicker) return;
-    fetch('/api/users?view=picker')
-      .then((r) => (r.ok ? r.json() : { users: [] }))
-      .then((d) => {
-        const users = (d.users ?? []) as { id: string; fullName: string; role: string }[];
-        setMentors(users.filter((u) => u.role === 'MENTOR' || u.role === 'ADMIN'));
-        setMentees(users.filter((u) => u.role === 'MENTEE'));
-      })
-      .catch(() => {});
-    // `all=1`: the company picker offers every company, not one page (#2437).
-    fetch('/api/companies?all=1')
-      .then((r) => (r.ok ? r.json() : { companies: [] }))
-      .then((d) => setCompanies(d.companies ?? []))
-      .catch(() => {});
-  }, [showOwnerPicker]);
+  const loadOwners = useCallback(async () => {
+    const [people, all] = await Promise.all([
+      loadJson<{ users?: { id: string; fullName: string; role: string }[] }>('/api/users?view=picker'),
+      // `all=1`: the company picker offers every company, not one page (#2437).
+      loadJson<{ companies?: { id: string; name: string }[] }>('/api/companies?all=1'),
+    ]);
+    if (people.state === 'ok') {
+      const users = people.data.users ?? [];
+      setMentors(users.filter((u) => u.role === 'MENTOR' || u.role === 'ADMIN'));
+      setMentees(users.filter((u) => u.role === 'MENTEE'));
+    }
+    if (all.state === 'ok') setCompanies(all.data.companies ?? []);
+    setOwnersFailed(people.state === 'failed' || all.state === 'failed');
+  }, []);
+  useEffect(() => { if (showOwnerPicker) void loadOwners(); }, [showOwnerPicker, loadOwners]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -281,6 +283,7 @@ export function ProjectForm({
         {showOwnerPicker && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 border-t border-gray-100 pt-3">
             {editingId && <p className="sm:col-span-2 text-xs text-gray-500">{t.projects.transferHint}</p>}
+            {ownersFailed && <div className="sm:col-span-2"><LoadErrorLine onRetry={loadOwners} testId="project-owners-load-error" /></div>}
             <Select label={t.projects.owner} value={ownerType} onChange={(e) => { setOwnerType(e.target.value as typeof ownerType); setOwnerUserId(''); setOwnerCompanyId(''); }}
               options={[{ value: 'ADMIN', label: t.projects.ownerAdmin }, { value: 'MENTOR', label: t.projects.ownerMentor }, { value: 'MENTEE', label: t.projects.ownerMentee }, { value: 'COMPANY', label: t.projects.ownerCompany }]} />
             {ownerType === 'MENTOR' && (
