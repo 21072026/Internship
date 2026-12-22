@@ -6,6 +6,8 @@ import { PageLoading } from '@/components/ui/Skeleton';
 import { Badge } from '@/components/ui/Badge';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useT } from '@/i18n/client';
+import { loadJson, type LoadState } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 interface Item {
   id: string;
@@ -21,21 +23,24 @@ export function UserActivityPanel({ userId, flagInactive = false }: { userId: st
   const t = useT();
   const [items, setItems] = useState<Item[]>([]);
   const [lastActiveAt, setLastActiveAt] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [state, setState] = useState<LoadState | 'closed'>('loading');
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/users/${userId}/activity`);
-    if (res.ok) {
-      const d = await res.json();
-      setItems(d.items ?? []);
-      setLastActiveAt(d.lastActiveAt ?? null);
+    setState('loading');
+    const got = await loadJson<{ items?: Item[]; lastActiveAt?: string | null }>(`/api/users/${userId}/activity`);
+    if (got.state === 'ok') {
+      setItems(got.data.items ?? []);
+      setLastActiveAt(got.data.lastActiveAt ?? null);
     }
-    setLoading(false);
+    setState(got.state === 'ok' ? 'ready' : got.state);
   }, [userId]);
   useEffect(() => { load(); }, [load]);
 
   const daysSince = lastActiveAt ? Math.floor((Date.now() - new Date(lastActiveAt).getTime()) / 86_400_000) : null;
-  const inactive = flagInactive && (daysSince === null || daysSince >= 14);
+  // Only an answer may say somebody was never here (#4232).
+  const inactive = state === 'ready' && flagInactive && (daysSince === null || daysSince >= 14);
+
+  if (state === 'closed') return null;
 
   return (
     <Card>
@@ -47,7 +52,9 @@ export function UserActivityPanel({ userId, flagInactive = false }: { userId: st
         </div>
       )}
 
-      {loading ? (
+      {state === 'failed' ? (
+        <LoadErrorLine onRetry={() => void load()} testId="user-activity-load-error" />
+      ) : state === 'loading' ? (
         <PageLoading label={t.common.loading} rows={3} />
       ) : items.length === 0 ? (
         <p className="text-sm text-gray-400">{t.activityFeed.none}</p>

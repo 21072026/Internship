@@ -7,6 +7,8 @@ import { Select } from '@/components/ui/Select';
 import { useModalFocus } from '@/components/ui/useModalFocus';
 import { useToast } from '@/components/ui/Toast';
 import { useLocale, useT } from '@/i18n/client';
+import { loadJson, type LoadState } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { formatDate } from '@/lib/relativeTime';
 import { handoffNoteMissing, type HandoffAction } from '@/lib/leadHandoffRule';
 import { FollowUpFields, localDayFromToday } from '@/components/FollowUpFields';
@@ -86,17 +88,21 @@ export function useLeadHandoff(opts: {
   const [members, setMembers] = useState<TeamMember[]>([]);
   const [pending, setPending] = useState<Pending | null>(null);
 
+  const [teamFailed, setTeamFailed] = useState(false);
+  const [teamTry, setTeamTry] = useState(0);
+
   useEffect(() => {
     if (!active) return;
     let alive = true;
-    fetch('/api/sales/team')
-      .then((r) => (r.ok ? r.json() : { members: [] }))
-      .then((d) => alive && setMembers(((d.members ?? []) as TeamMember[]).filter((m) => includeSelf || !m.self)))
-      .catch(() => alive && setMembers([]));
+    void loadJson<{ members?: TeamMember[] }>('/api/sales/team').then((got) => {
+      if (!alive) return;
+      setTeamFailed(got.state === 'failed');
+      setMembers(got.state === 'ok' ? (got.data.members ?? []).filter((m) => includeSelf || !m.self) : []);
+    });
     return () => {
       alive = false;
     };
-  }, [includeSelf, active]);
+  }, [includeSelf, active, teamTry]);
 
   const open = useCallback(
     (relationId: string, recipientId: string | null) => {
@@ -114,7 +120,8 @@ export function useLeadHandoff(opts: {
   return {
     enabled,
     openFor: (relationId: string) => open(relationId, null),
-    strip: enabled ? <LeadHandoffStrip members={recipients} select={select} onDrop={(memberId, relationId) => open(relationId, memberId)} /> : null,
+    strip: enabled ? <LeadHandoffStrip members={recipients} select={select} onDrop={(memberId, relationId) => open(relationId, memberId)} />
+      : teamFailed ? <LoadErrorLine onRetry={() => setTeamTry((n) => n + 1)} testId="lead-handoff-team-error" /> : null,
     dialog: (
       <LeadHandoffDialog
         pending={pending}
@@ -346,6 +353,8 @@ function LeadHandoffDialog({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [current, setCurrent] = useState<Current | null>(null);
+  const [currentState, setCurrentState] = useState<LoadState>('loading');
+  const [currentTry, setCurrentTry] = useState(0);
   // Keeping the current follow-up is the default (feedback, #3976): a new one is the exception.
   const [keep, setKeep] = useState(true);
   // The new step's images (#3932): drafts on this record, sent as `imageIds`.
@@ -360,20 +369,27 @@ function LeadHandoffDialog({
     setDueAt('');
     setError(null);
     setKeep(true);
-    setCurrent(null);
     drafts.reset([]);
-    // Who has the record now, and the follow-up it carries (#3873). Read-only and
-    // best effort: without it the dialog is what it was, minus the keep option.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reset on a new dialog only
+  }, [pending]);
+
+  // Who has the record now, and the follow-up it carries (#3873). A hand-over
+  // waits for this answer (#4232): without it the "keep" choice is missing and
+  // the follow-up nobody saw would be replaced. Its retry keeps what was typed.
+  useEffect(() => {
+    if (!pending) return;
     let alive = true;
-    fetch(`/api/sales/leads/${pending.relationId}/handoff`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d: Current | null) => alive && setCurrent(d))
-      .catch(() => alive && setCurrent(null));
+    setCurrent(null);
+    setCurrentState('loading');
+    void loadJson<Current | null>(`/api/sales/leads/${pending.relationId}/handoff`).then((got) => {
+      if (!alive) return;
+      setCurrent(got.state === 'ok' ? got.data : null);
+      setCurrentState(got.state === 'failed' ? 'failed' : 'ready');
+    });
     return () => {
       alive = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- reset on a new dialog only
-  }, [pending]);
+  }, [pending, currentTry]);
 
   if (!pending) return null;
 
@@ -381,7 +397,7 @@ function LeadHandoffDialog({
   const hasFollowUp = !!current && (!!current.nextActionAt || !!current.nextActionNote);
   const keeping = keep && hasFollowUp;
   const noteRequired = !keeping && handoffNoteMissing(note);
-  const canSubmit = !!recipientId && recipientId !== current?.ownerId && !noteRequired && !busy && !drafts.uploading;
+  const canSubmit = currentState === 'ready' && !!recipientId && recipientId !== current?.ownerId && !noteRequired && !busy && !drafts.uploading;
   // One follow-up as a phrase: its day (a calendar day at UTC midnight), its note, or both.
   const followUpText = current
     ? [
@@ -447,6 +463,7 @@ function LeadHandoffDialog({
         </h2>
 
         <div className="space-y-4">
+          {currentState === 'failed' && <LoadErrorLine onRetry={() => setCurrentTry((n) => n + 1)} testId="lead-handoff-current-error" />}
           {current && (
             <p className="rounded-md bg-gray-50 px-3 py-2 text-sm text-gray-700 dark:bg-gray-900 dark:text-gray-300" data-testid="lead-handoff-current">
               {hasFollowUp
