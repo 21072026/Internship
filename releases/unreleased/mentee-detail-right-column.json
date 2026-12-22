@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "- **Mentee detail page uses its right column and has an \"On this page\" row** (#4175). `/mentor/mentees/[id]`: the pairing state, recurring 1:1, meeting requests, questions, kudos, certificate and activity moved into a second right-hand block (`mentee-detail-pair`, after the working panels in the DOM); the settings page's section row became the shared `ui/SectionNav` and links to each section here too. The mentor's question panel is titled \"Questions from your mentee\" instead of \"Ask your mentor\", and the pause / end buttons wrap in a narrow card. No panel was removed.",
+  "notes": {
+    "en": [
+      "A mentee's page is shorter on a computer: the pairing state, meeting requests, questions and thank-yous now sit in the right column. A new row at the top jumps straight to any section."
+    ],
+    "tr": [
+      "Mentee sayfası bilgisayarda kısaldı: eşleşme durumu, toplantı talepleri, sorular ve teşekkürler artık sağ sütunda. Üstteki yeni satır istediğin bölüme doğrudan götürür."
+    ],
+    "de": [
+      "Die Mentee-Seite ist am Computer kürzer: Status der Zuordnung, Terminanfragen, Fragen und Dankesnachrichten stehen jetzt in der rechten Spalte. Eine neue Zeile oben springt direkt zu jedem Abschnitt."
+    ]
+  }
+}

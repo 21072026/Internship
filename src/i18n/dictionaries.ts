@@ -705,6 +705,7 @@ const en = {
   },
   offline: { title: 'You are offline', body: 'Check your connection and try again. Some pages you have visited may still work.', home: 'Go to the home page' },
   common: {
+    onThisPage: 'On this page',
     exportLocked: 'Exports (CSV / Excel) are part of the Program plan.',
     // A stage move made by an unattended job, not a person (#2527).
     systemActor: 'System',
@@ -12369,7 +12370,7 @@ const en = {
     },
     notes: { title: 'My notes', privateHint: 'Private — only you can see these.', placeholder: 'Write a note…', add: 'Add note', none: 'No notes yet', noneInCategory: 'No notes in this category', added: 'Note added', updated: 'Note updated', deleted: 'Note deleted', convert: 'Turn lines into work', toGoal: '→ Goal', toTask: '→ Task', goalCreated: 'Goal created', taskCreated: 'Task created', alreadyConverted: 'That line is already done.', categories: { MEETING: 'Meeting Notes', FEEDBACK: 'Feedback', TASKS: 'Tasks', PERSONAL: 'Personal Notes' } },
     meetingRequests: { title: 'Request a meeting', titleManage: 'Meeting requests', topic: 'Topic', when: 'Proposed time', whenOther: 'Another time', pickSlot: 'Pick one of your mentor’s available hours', slotZone: '{name}’s hours are set in {zone}; the times above are shown on your own clock.', fromYourHours: '· from your posted hours', counterOf: 'Suggested instead of {when}', request: 'Request', accept: 'Accept', decline: 'Decline', none: 'No requests yet', noneManage: 'No pending requests', status: { PENDING: 'Pending', ACCEPTED: 'Accepted', DECLINED: 'Declined' } },
-    qa: { title: 'Ask your mentor', placeholder: 'Ask a question…', ask: 'Ask', none: 'No questions yet', noneAnswer: 'No open questions', answered: 'Answered', open: 'Open', answer: 'Answer', answerPlaceholder: 'Write an answer…' },
+    qa: { title: 'Ask your mentor', titleAnswer: 'Questions from your mentee', placeholder: 'Ask a question…', ask: 'Ask', none: 'No questions yet', noneAnswer: 'No open questions', answered: 'Answered', open: 'Open', answer: 'Answer', answerPlaceholder: 'Write an answer…' },
     projects: { title: 'My projects', subtitle: 'The internship projects you are working on.', none: 'You are not on a project yet', noneHint: 'Start your own, or wait until a mentor or admin adds you to one.', newProject: 'New project', ownedBadge: 'Your project', browseShowcase: 'Browse the project showcase', viewAll: 'View all' },
     assignedCompany: 'Assigned company',
     recentInteractions: 'Recent interactions',
@@ -14104,6 +14105,7 @@ const tr: Dict = {
   },
   offline: { title: 'Çevrimdışısın', body: 'Bağlantını kontrol edip tekrar dene. Daha önce ziyaret ettiğin bazı sayfalar yine de çalışabilir.', home: 'Ana sayfaya git' },
   common: {
+    onThisPage: 'Bu sayfada',
     exportLocked: 'Dışa aktarma (CSV / Excel) Program planına dahildir.',
     // A stage move made by an unattended job, not a person (#2527).
     systemActor: 'Sistem',
@@ -25551,7 +25553,7 @@ const tr: Dict = {
     },
     notes: { title: 'Notlarım', privateHint: 'Gizli — yalnızca sen görebilirsin.', placeholder: 'Bir not yaz…', add: 'Not ekle', none: 'Henüz not yok', noneInCategory: 'Bu kategoride not yok', added: 'Not eklendi', updated: 'Not güncellendi', deleted: 'Not silindi', convert: 'Satırları işe çevir', toGoal: '→ Hedef', toTask: '→ Görev', goalCreated: 'Hedef oluşturuldu', taskCreated: 'Görev oluşturuldu', alreadyConverted: 'Bu satır zaten çevrilmiş.', categories: { MEETING: 'Toplantı Notları', FEEDBACK: 'Geri Bildirim', TASKS: 'Görevler', PERSONAL: 'Kişisel Notlar' } },
     meetingRequests: { title: 'Toplantı iste', titleManage: 'Toplantı talepleri', topic: 'Konu', when: 'Önerilen zaman', whenOther: 'Başka bir saat', pickSlot: 'Mentörünün müsait saatlerinden birini seç', slotZone: '{name} saatlerini {zone} dilimine göre giriyor; yukarıdakiler senin saatinle gösteriliyor.', fromYourHours: '· senin girdiğin saatlerden', counterOf: '{when} yerine önerildi', request: 'Talep et', accept: 'Kabul et', decline: 'Reddet', none: 'Henüz talep yok', noneManage: 'Bekleyen talep yok', status: { PENDING: 'Bekliyor', ACCEPTED: 'Kabul edildi', DECLINED: 'Reddedildi' } },
-    qa: { title: 'Mentoruna sor', placeholder: 'Bir soru sor…', ask: 'Sor', none: 'Henüz soru yok', noneAnswer: 'Açık soru yok', answered: 'Yanıtlandı', open: 'Açık', answer: 'Yanıtla', answerPlaceholder: 'Bir yanıt yaz…' },
+    qa: { title: 'Mentoruna sor', titleAnswer: 'Mentee’nin soruları', placeholder: 'Bir soru sor…', ask: 'Sor', none: 'Henüz soru yok', noneAnswer: 'Açık soru yok', answered: 'Yanıtlandı', open: 'Açık', answer: 'Yanıtla', answerPlaceholder: 'Bir yanıt yaz…' },
     projects: { title: 'Projelerim', subtitle: 'Üzerinde çalıştığın staj projeleri.', none: 'Henüz bir projede değilsin', noneHint: 'Kendi projeni başlat ya da bir mentor veya yönetici seni bir projeye eklesin.', newProject: 'Yeni proje', ownedBadge: 'Senin projen', browseShowcase: 'Proje vitrinine göz at', viewAll: 'Tümünü gör' },
     assignedCompany: 'Atanan şirket',
     recentInteractions: 'Son etkileşimler',
@@ -27261,6 +27263,7 @@ const de: Dict = {
   },
   offline: { title: 'Du bist offline', body: 'Prüfe deine Verbindung und versuche es erneut. Bereits besuchte Seiten funktionieren womöglich weiter.', home: 'Zur Startseite' },
   common: {
+    onThisPage: 'Auf dieser Seite',
     exportLocked: 'Exporte (CSV / Excel) sind im Program-Tarif enthalten.',
     // A stage move made by an unattended job, not a person (#2527).
     systemActor: 'System',
@@ -38711,7 +38714,7 @@ const de: Dict = {
     },
     notes: { title: 'Meine Notizen', privateHint: 'Privat — nur du siehst diese.', placeholder: 'Notiz schreiben…', add: 'Notiz hinzufügen', none: 'Noch keine Notizen', noneInCategory: 'Keine Notizen in dieser Kategorie', added: 'Notiz hinzugefügt', updated: 'Notiz aktualisiert', deleted: 'Notiz gelöscht', convert: 'Zeilen in Arbeit verwandeln', toGoal: '→ Ziel', toTask: '→ Aufgabe', goalCreated: 'Ziel erstellt', taskCreated: 'Aufgabe erstellt', alreadyConverted: 'Diese Zeile ist bereits umgewandelt.', categories: { MEETING: 'Meeting-Notizen', FEEDBACK: 'Feedback', TASKS: 'Aufgaben', PERSONAL: 'Persönliche Notizen' } },
     meetingRequests: { title: 'Meeting anfragen', titleManage: 'Meeting-Anfragen', topic: 'Thema', when: 'Vorgeschlagene Zeit', whenOther: 'Andere Zeit', pickSlot: 'Wähle eine der freien Zeiten deiner Mentorin oder deines Mentors', slotZone: '{name} legt die Zeiten in {zone} fest; oben siehst du sie auf deiner eigenen Uhr.', fromYourHours: '· aus deinen eingetragenen Zeiten', counterOf: 'Vorgeschlagen statt {when}', request: 'Anfragen', accept: 'Annehmen', decline: 'Ablehnen', none: 'Noch keine Anfragen', noneManage: 'Keine offenen Anfragen', status: { PENDING: 'Ausstehend', ACCEPTED: 'Angenommen', DECLINED: 'Abgelehnt' } },
-    qa: { title: 'Frag deinen Mentor', placeholder: 'Stelle eine Frage…', ask: 'Fragen', none: 'Noch keine Fragen', noneAnswer: 'Keine offenen Fragen', answered: 'Beantwortet', open: 'Offen', answer: 'Antworten', answerPlaceholder: 'Antwort schreiben…' },
+    qa: { title: 'Frag deinen Mentor', titleAnswer: 'Fragen deines Mentees', placeholder: 'Stelle eine Frage…', ask: 'Fragen', none: 'Noch keine Fragen', noneAnswer: 'Keine offenen Fragen', answered: 'Beantwortet', open: 'Offen', answer: 'Antworten', answerPlaceholder: 'Antwort schreiben…' },
     projects: { title: 'Meine Projekte', subtitle: 'Die Praktikumsprojekte, an denen du arbeitest.', none: 'Du bist noch in keinem Projekt', noneHint: 'Starte dein eigenes Projekt oder warte, bis ein Mentor oder Admin dich hinzufügt.', newProject: 'Neues Projekt', ownedBadge: 'Dein Projekt', browseShowcase: 'Projekt-Schaufenster ansehen', viewAll: 'Alle ansehen' },
     assignedCompany: 'Zugewiesenes Unternehmen',
     recentInteractions: 'Letzte Interaktionen',

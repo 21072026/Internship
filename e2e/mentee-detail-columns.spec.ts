@@ -91,6 +91,25 @@ test('the mentee detail overview uses both columns at desktop widths', async ({ 
       await expect(sidebar.getByText(/Stage history/i)).toBeVisible();
       await expect(sidebar.getByText('Columns University')).toBeVisible();
       await expect(main.getByText(/Interaction Log/i)).toBeVisible();
+
+      // The pair's own cards continue the right column under the reference cards
+      // (#4175): same left edge, below the sidebar, and no gap between the two.
+      const pair = page.getByTestId('mentee-detail-pair');
+      await expect(pair.getByTestId('mentee-lifecycle-card')).toBeVisible();
+      const pairBox = (await pair.boundingBox())!;
+      expect(Math.abs(pairBox.x - sidebarBox.x)).toBeLessThanOrEqual(1);
+      expect(pairBox.y - (sidebarBox.y + sidebarBox.height)).toBeGreaterThanOrEqual(0);
+      expect(pairBox.y - (sidebarBox.y + sidebarBox.height)).toBeLessThanOrEqual(40);
+
+      // Every link of the "On this page" row leads to a section that exists.
+      const hrefs = await page
+        .getByTestId('mentee-sections')
+        .locator('a')
+        .evaluateAll((links) => links.map((a) => a.getAttribute('href')!));
+      expect(hrefs.length).toBeGreaterThan(5);
+      for (const href of hrefs) await expect(page.locator(href)).toHaveCount(1);
+      await page.getByTestId('mentee-sections').getByRole('link', { name: 'Documents' }).click();
+      await expect(page.locator('#documents')).toBeInViewport();
     }
 
     // Printing must not lose the profile. `globals.css` drops the app chrome

@@ -8,7 +8,7 @@ import { useSession } from 'next-auth/react';
 import { signOutEverywhere } from '@/lib/signOutClient';
 import { useRouter } from 'next/navigation';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
-import { AccountSectionNav } from '@/components/AccountSectionNav';
+import { SectionNav } from '@/components/ui/SectionNav';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
@@ -967,7 +967,9 @@ export function AccountSettings() {
       {msg && <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm">✓ {msg}</div>}
       {err && <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{err}</div>}
 
-      <AccountSectionNav
+      <SectionNav
+        testId="account-sections"
+        className="max-w-4xl"
         label={t.account.title}
         sections={[
           { id: 'profile', label: t.account.nameSection },
