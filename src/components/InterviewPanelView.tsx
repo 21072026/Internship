@@ -27,6 +27,8 @@ import { INTERVIEW_OUTCOMES, type InterviewOutcome } from '@/lib/interviewOutcom
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 import { sendRequest } from '@/lib/sendRequest';
 import { useSave } from '@/lib/useSave';
+import { loadJson } from '@/lib/loadJson';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 
 interface PanelData {
   panel: {
@@ -184,6 +186,7 @@ export function InterviewPanelView({ panelId }: { panelId: string }) {
   const locale = useLocale();
   const criterionLabel = useCriterionLabel();
   const [data, setData] = useState<PanelData | null>(null);
+  const [failed, setFailed] = useState(false);
   const [scores, setScores] = useState<Record<string, number>>({});
   const [comment, setComment] = useState('');
   const [busy, setBusy] = useState(false);
@@ -191,9 +194,10 @@ export function InterviewPanelView({ panelId }: { panelId: string }) {
   const [confirmSubmit, setConfirmSubmit] = useState(false);
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/interview-panels/${panelId}`);
-    if (!res.ok) return;
-    const d: PanelData = await res.json();
+    const got = await loadJson<PanelData>(`/api/interview-panels/${panelId}`);
+    setFailed(got.state === 'failed');
+    if (got.state !== 'ok') return;
+    const d = got.data;
     setData(d);
     if (d.own) {
       setScores(d.own.scores ?? {});
@@ -244,7 +248,7 @@ export function InterviewPanelView({ panelId }: { panelId: string }) {
     }
   };
 
-  if (!data) return null;
+  if (!data) return failed ? <LoadErrorCard onRetry={() => void load()} testId="interview-panel-error" /> : null;
   const { panel, criteria, roster, own, revealed } = data;
   const isMember = roster.some((r) => r.isMe);
   const submitted = !!own?.submittedAt;

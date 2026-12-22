@@ -241,3 +241,59 @@ test('the referrer picker and the connected calendars say when they could not be
     await prisma.source.delete({ where: { id: source.id } }).catch(() => {});
   }
 });
+
+test('a calendar link, a recurring meeting and a pair\'s records are not "none" without an answer (#4226)', async ({ page }) => {
+  test.setTimeout(120_000);
+  const relation = await prisma.mentorshipRelation.findFirstOrThrow({ where: { menteeId }, select: { id: true } });
+  await signInAndSettle(page, mentorEmail, PASSWORD, '/mentor');
+
+  // Pressing "create" here would replace the link a calendar is subscribed to.
+  const feed = await breakRequests(page, /\/api\/account\/ics-feed$/);
+  await gotoSettled(page, '/mentor/calendar');
+  await expect(page.getByTestId('ics-feed-error')).toBeVisible();
+  await expect(page.getByTestId('ics-feed-create')).toHaveCount(0);
+  feed.restore();
+  await page.getByTestId('ics-feed-error-retry').click();
+  await expect(page.getByTestId('ics-feed-create')).toBeVisible();
+
+  const series = await breakRequests(page, /\/api\/meeting-series\?/);
+  await gotoSettled(page, `/mentor/mentees/${relation.id}?tab=meetings`);
+  await expect(page.getByTestId('relation-series-error')).toBeVisible();
+  await expect(page.getByTestId('relation-series')).toHaveCount(0);
+  series.restore();
+  await page.getByTestId('relation-series-error-retry').click();
+  await expect(page.getByTestId('relation-series')).toBeVisible();
+});
+
+test('projects say when they could not be read (#4226)', async ({ page }) => {
+  await signInAndSettle(page, mentorEmail, PASSWORD, '/mentor');
+  const projects = await breakRequests(page, /\/api\/projects$/);
+  await gotoSettled(page, '/mentor/projects');
+  await expect(page.getByTestId('projects-load-error')).toBeVisible();
+  await expect(page.getByText('No projects yet')).toHaveCount(0);
+  projects.restore();
+  await page.getByTestId('projects-load-error-retry').click();
+  await expect(page.getByTestId('projects-load-error')).toHaveCount(0);
+});
+
+test('search does not answer "no results" when it got no answer, nor with an older query (#4226)', async ({ page }) => {
+  await signInAndSettle(page, mentorEmail, PASSWORD, '/mentor');
+  const search = await breakRequests(page, /\/api\/search\?/);
+  await page.keyboard.press('Control+k');
+  const palette = page.getByTestId('command-palette-empty');
+  await page.keyboard.type('zzqq');
+  await expect(palette).toContainText('Something went wrong');
+  search.restore();
+  await page.keyboard.type('x');
+  await expect(palette).not.toContainText('Something went wrong');
+});
+
+test('a reset link is not called invalid because the check got no answer (#4226)', async ({ page }) => {
+  const check = await breakRequests(page, /\/api\/auth\/reset\?/);
+  await page.goto('/auth/reset?token=anything');
+  await expect(page.getByTestId('reset-check-error')).toBeVisible();
+  await expect(page.getByText(/invalid or has expired|invalid or expired/i)).toHaveCount(0);
+  check.restore();
+  await page.getByTestId('reset-check-error-retry').click();
+  await expect(page.getByText(/invalid or has expired|invalid or expired/i)).toBeVisible();
+});

@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { CalendarCheck } from 'lucide-react';
 import { useLocale, useT } from '@/i18n/client';
 import { formatDate } from '@/lib/relativeTime';
+import { loadJson } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 // A pair's meeting rhythm (#2014): the promised interval, when they last met,
 // and whether that is inside it — on the relation record, for the mentor and
@@ -34,21 +36,21 @@ export function RelationCadencePanel({ relationId }: { relationId: string }) {
   const [extendError, setExtendError] = useState('');
   const s = t.relationSchedule;
   const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/mentorship/${relationId}/cadence`).catch(() => null);
-    if (res?.ok) {
-      const body = await res.json();
-      setData(body.cadence);
-      setSchedule(body.schedule ?? null);
-    }
+    const got = await loadJson<{ cadence: Cadence; schedule?: Schedule | null }>(`/api/mentorship/${relationId}/cadence`);
+    setFailed(got.state === 'failed');
+    if (got.state !== 'ok') return;
+    setData(got.data.cadence);
+    setSchedule(got.data.schedule ?? null);
   }, [relationId]);
 
   useEffect(() => {
     load();
   }, [load]);
 
-  if (!data) return null;
+  if (!data) return failed ? <LoadErrorLine onRetry={() => void load()} testId="relation-cadence-error" /> : null;
 
   const save = async (patch: Record<string, unknown>) => {
     setSaving(true);

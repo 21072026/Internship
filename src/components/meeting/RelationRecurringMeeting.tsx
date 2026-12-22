@@ -10,6 +10,8 @@ import { meetingDurationMinutes } from '@/lib/meetingDuration';
 import { MAX_INTERVAL_WEEKS, MAX_OCCURRENCES_LIMIT } from '@/lib/seriesRule';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 import { useSave } from '@/lib/useSave';
+import { loadJson } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 // A standing 1:1 on a relation (#2013). Slice 1 gave MeetingSeries a relation
 // context and a cadence (every N weeks, until a date or after N meetings); this
@@ -57,6 +59,7 @@ export function RelationRecurringMeeting({ relationId, canManage }: { relationId
   const locale = useLocale();
   const [series, setSeries] = useState<Series[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [form, setForm] = useState<Form | null>(null);
   const [saving, setSaving] = useState(false);
@@ -65,9 +68,10 @@ export function RelationRecurringMeeting({ relationId, canManage }: { relationId
   const [stopping, setStopping] = useState(false);
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/meeting-series?relationId=${encodeURIComponent(relationId)}`);
-    if (!res.ok) { setLoading(false); return; }
-    const d = await res.json();
+    const got = await loadJson<{ series?: (Series & { daysOfWeek: unknown })[] }>(`/api/meeting-series?relationId=${encodeURIComponent(relationId)}`);
+    setFailed(got.state === 'failed');
+    if (got.state !== 'ok') { setLoading(false); return; }
+    const d = got.data;
     setSeries(
       (d.series ?? []).map((s: Series & { daysOfWeek: unknown }) => ({
         ...s,
@@ -172,6 +176,8 @@ export function RelationRecurringMeeting({ relationId, canManage }: { relationId
   };
 
   if (loading) return null;
+  // Never "none set" for a read that failed: the form below would start a second one.
+  if (failed && series.length === 0) return <LoadErrorLine onRetry={() => void load()} testId="relation-series-error" />;
   if (series.length === 0 && !canManage) return null;
 
   const inputCls = 'rounded-lg border border-gray-300 px-2.5 py-1.5 text-sm dark:border-gray-700 dark:bg-gray-900';

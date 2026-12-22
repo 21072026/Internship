@@ -14,6 +14,8 @@ import { PersonHoverCard } from '@/components/PersonHoverCard';
 import { ProjectForm } from '@/components/project/ProjectForm';
 import { scrollBehavior } from '@/lib/motion';
 import { useSave } from '@/lib/useSave';
+import { loadJson } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 interface Task {
   id: string;
@@ -58,6 +60,7 @@ export function ProjectsManager({ isAdmin }: { isAdmin: boolean }) {
   const locale = useLocale();
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   // Card-first screen (#615): the create/edit form lives in a panel that only
   // opens via "Add project" or a card's edit action. The form itself is shared
   // with the portal now (#2270) — see components/project/ProjectForm.tsx.
@@ -67,9 +70,9 @@ export function ProjectsManager({ isAdmin }: { isAdmin: boolean }) {
   const [deleting, setDeleting] = useState(false);
 
   const load = useCallback(async () => {
-    const res = await fetch('/api/projects');
-    const d = await res.json();
-    setProjects(d.projects ?? []);
+    const got = await loadJson<{ projects?: Project[] }>('/api/projects');
+    setFailed(got.state === 'failed');
+    if (got.state !== 'failed') setProjects(got.state === 'ok' ? got.data.projects ?? [] : []);
     setLoading(false);
   }, []);
 
@@ -78,7 +81,7 @@ export function ProjectsManager({ isAdmin }: { isAdmin: boolean }) {
   const reset = () => { setEditing(null); setShowForm(false); };
 
   const [meId, setMeId] = useState('');
-  useEffect(() => { fetch('/api/profile').then((r) => r.json()).then(({ user }) => user && setMeId(user.id)); }, []);
+  useEffect(() => { void loadJson<{ user?: { id: string } }>('/api/profile').then((got) => { if (got.state === 'ok' && got.data.user) setMeId(got.data.user.id); }); }, []);
 
   const edit = (p: Project) => {
     setEditing(p);
@@ -160,11 +163,12 @@ export function ProjectsManager({ isAdmin }: { isAdmin: boolean }) {
         />
       )}
 
-      <h2 className="text-sm font-medium text-gray-500 mb-3">{t.projects.allProjects} {loading ? '' : `(${projects.length})`}</h2>
+      <h2 className="text-sm font-medium text-gray-500 mb-3">{t.projects.allProjects} {loading || (failed && projects.length === 0) ? '' : `(${projects.length})`}</h2>
+      {failed && <LoadErrorLine onRetry={() => void load()} testId="projects-load-error" />}
       {loading ? (
         <PageLoading label={t.common.loading} />
       ) : projects.length === 0 ? (
-        <Card><p className="text-center py-10 text-gray-400">{t.projects.none}</p></Card>
+        !failed && <Card><p className="text-center py-10 text-gray-400">{t.projects.none}</p></Card>
       ) : (
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
             {projects.map((p) => (

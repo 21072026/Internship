@@ -20,6 +20,8 @@ import { LinkRefusalNotice, MeetLinkHint, readLinkRefusal, type MeetingLinkRefus
 import { SuggestedTimes } from '@/components/meeting/SuggestedTimes';
 import { ConflictNotice, PolicyNotice, readConflict, readPolicy, type MeetingConflict, type MeetingPolicyRefusal } from '@/components/meeting/ConflictNotice';
 import { sendRequest } from '@/lib/sendRequest';
+import { loadJson } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 interface Meeting {
   id: string;
@@ -47,6 +49,7 @@ export function MeetingSchedulerPanel({
   const t = useT();
   const locale = useLocale();
   const [meetings, setMeetings] = useState<Meeting[]>([]);
+  const [failed, setFailed] = useState(false);
   const [title, setTitle] = useState('');
   const [date, setDate] = useState('');
   const [time, setTime] = useState('');
@@ -64,11 +67,9 @@ export function MeetingSchedulerPanel({
   const scheduledAt = date ? wallClockToInstantISO(date, time || '00:00') : '';
 
   const load = useCallback(async () => {
-    const r = await fetch('/api/meetings');
-    if (r.ok) {
-      const all: Meeting[] = (await r.json()).meetings ?? [];
-      setMeetings(all.filter((m) => m.relationId === relationId));
-    }
+    const got = await loadJson<{ meetings?: Meeting[] }>('/api/meetings');
+    setFailed(got.state === 'failed');
+    if (got.state === 'ok') setMeetings((got.data.meetings ?? []).filter((m) => m.relationId === relationId));
   }, [relationId]);
 
   useEffect(() => {
@@ -224,6 +225,7 @@ export function MeetingSchedulerPanel({
         )}
       </div>
 
+      {failed && <div className="mt-4"><LoadErrorLine onRetry={() => void load()} testId="pair-meetings-error" /></div>}
       {meetings.length > 0 && (
         <div className="mt-4 divide-y divide-gray-50 dark:divide-gray-800 border-t border-gray-100 dark:border-gray-800 pt-2">
           {meetings.map((m) => (

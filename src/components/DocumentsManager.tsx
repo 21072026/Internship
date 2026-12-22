@@ -14,6 +14,8 @@ import { useLocale, useT } from '@/i18n/client';
 import { formatDate } from '@/lib/relativeTime';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 import { useSave } from '@/lib/useSave';
+import { loadJson, type LoadState } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 interface Doc {
   id: string;
@@ -56,18 +58,18 @@ export function DocumentsManager({
   const [title, setTitle] = useState('');
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
+  const [state, setState] = useState<LoadState>('loading');
   const fileRef = useRef<HTMLInputElement>(null);
   const [pendingDelete, setPendingDelete] = useState<{ id: string; title: string } | null>(null);
   const [deleting, setDeleting] = useState(false);
 
   const query = templates ? 'templates=1' : `userId=${targetUserId ?? ''}`;
   const load = useCallback(async () => {
-    const res = await fetch(`/api/documents?${query}`);
-    if (res.ok) {
-      const data = await res.json();
-      setDocs(data.documents ?? []);
-      setRequirements(data.requirements ?? []);
-    }
+    const got = await loadJson<{ documents?: Doc[]; requirements?: Requirement[] }>(`/api/documents?${query}`);
+    setState(got.state === 'failed' ? 'failed' : 'ready');
+    if (got.state !== 'ok') return;
+    setDocs(got.data.documents ?? []);
+    setRequirements(got.data.requirements ?? []);
   }, [query]);
   useEffect(() => { load(); }, [load]);
 
@@ -119,8 +121,11 @@ export function DocumentsManager({
 
       {error && <div className="mb-3 p-2 bg-red-50 border border-red-200 rounded text-red-700 text-sm">{error}</div>}
 
+      {state === 'failed' && <LoadErrorLine onRetry={() => void load()} testId="documents-load-error" />}
       {docs.length === 0 ? (
-        templates ? (
+        state !== 'ready' ? (
+          state === 'loading' && <p className="py-4 text-sm text-gray-500">{t.common.loading}</p>
+        ) : templates ? (
           <EmptyState
             testId="document-templates"
             size="sm"

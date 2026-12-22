@@ -10,6 +10,7 @@ import { navAudienceAllows, navLinksForRole, visibleNavLinks, type NavRole } fro
 import type { VerticalCapability } from '@/lib/verticals';
 import { isMacPlatform, isTypingTarget, readSingleKeyShortcutsEnabled, writeSingleKeyShortcutsEnabled } from '@/lib/shortcuts';
 import { THEME_CYCLE, applyTheme, readStoredTheme } from '@/lib/theme';
+import { loadJson } from '@/lib/loadJson';
 
 interface UserHit { id: string; fullName: string; email: string; role: string; href: string }
 interface CompanyHit { id: string; name: string; href: string }
@@ -74,6 +75,7 @@ export function CommandPalette({
   const [users, setUsers] = useState<UserHit[]>([]);
   const [companies, setCompanies] = useState<CompanyHit[]>([]);
   const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
   const dialogRef = useModalFocus<HTMLDivElement>(open, () => setOpen(false));
@@ -137,23 +139,18 @@ export function CommandPalette({
   // Debounced people/company lookup, same 250 ms as the header search.
   useEffect(() => {
     if (!open || !canSearch || q.trim().length < 2) {
-      setUsers([]); setCompanies([]); setLoading(false);
+      setUsers([]); setCompanies([]); setFailed(false); setLoading(false);
       return;
     }
     setLoading(true);
     let cancelled = false;
     const id = setTimeout(async () => {
-      try {
-        const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
-        const d = await res.json();
-        if (cancelled) return;
-        setUsers(d.users ?? []);
-        setCompanies(d.companies ?? []);
-      } catch {
-        if (!cancelled) { setUsers([]); setCompanies([]); }
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
+      const got = await loadJson<{ users?: UserHit[]; companies?: CompanyHit[] }>(`/api/search?q=${encodeURIComponent(q)}`);
+      if (cancelled) return;
+      setFailed(got.state === 'failed');
+      setUsers(got.state === 'ok' ? got.data.users ?? [] : []);
+      setCompanies(got.state === 'ok' ? got.data.companies ?? [] : []);
+      setLoading(false);
     }, 250);
     return () => { cancelled = true; clearTimeout(id); };
   }, [q, open, canSearch]);
@@ -273,7 +270,7 @@ export function CommandPalette({
   const statusText = loading
     ? t.commandPalette.searching
     : showEmpty
-      ? t.commandPalette.noResults
+      ? (failed ? t.common.error : t.commandPalette.noResults)
       : t.commandPalette.resultCount.replace('{count}', String(options.length));
 
   return (
@@ -315,7 +312,7 @@ export function CommandPalette({
             <div ref={listRef} className="max-h-80 overflow-y-auto">
               {showEmpty ? (
                 <p data-testid="command-palette-empty" className="px-4 py-6 text-center text-sm text-gray-500">
-                  {loading ? t.commandPalette.searching : t.commandPalette.noResults}
+                  {loading ? t.commandPalette.searching : failed ? t.common.error : t.commandPalette.noResults}
                 </p>
               ) : (
                 <div id={LISTBOX_ID} role="listbox" aria-label={t.commandPalette.title}>

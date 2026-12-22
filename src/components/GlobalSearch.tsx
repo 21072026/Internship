@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Search } from 'lucide-react';
 import { useT } from '@/i18n/client';
+import { loadJson } from '@/lib/loadJson';
 
 // `href` comes from the server: only it knows which page this caller may open.
 interface UserHit { id: string; fullName: string; email: string; role: string; company?: string | null; href: string }
@@ -35,6 +36,7 @@ export function GlobalSearch({ surface, mobile = false }: { surface?: 'sales'; m
   // True once a query has actually come back, so the "no results" row only
   // appears after the debounce settles — not while the user is still typing.
   const [searched, setSearched] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const ref = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -42,26 +44,24 @@ export function GlobalSearch({ surface, mobile = false }: { surface?: 'sales'; m
 
   useEffect(() => {
     if (q.trim().length < 2) {
-      setUsers([]); setCompanies([]); setSearched(false); setLoading(false); setActiveIndex(-1);
+      setUsers([]); setCompanies([]); setSearched(false); setFailed(false); setLoading(false); setActiveIndex(-1);
       return;
     }
     setLoading(true);
+    let current = true;
     const id = setTimeout(async () => {
-      try {
-        const res = await fetch(`/api/search?q=${encodeURIComponent(q)}${surface === 'sales' ? '&surface=sales' : ''}`);
-        const d = await res.json();
-        setUsers(d.users ?? []);
-        setCompanies(d.companies ?? []);
-        setOpen(true);
-      } catch {
-        setUsers([]); setCompanies([]);
-      } finally {
-        setLoading(false);
-        setSearched(true);
-        setActiveIndex(-1);
-      }
+      const got = await loadJson<{ users?: UserHit[]; companies?: CompanyHit[] }>(`/api/search?q=${encodeURIComponent(q)}${surface === 'sales' ? '&surface=sales' : ''}`);
+      // An older query's answer must not land under a newer one.
+      if (!current) return;
+      setFailed(got.state === 'failed');
+      setUsers(got.state === 'ok' ? got.data.users ?? [] : []);
+      setCompanies(got.state === 'ok' ? got.data.companies ?? [] : []);
+      setOpen(true);
+      setLoading(false);
+      setSearched(true);
+      setActiveIndex(-1);
     }, 250);
-    return () => clearTimeout(id);
+    return () => { current = false; clearTimeout(id); };
   }, [q, surface]);
 
   useEffect(() => {
@@ -210,7 +210,7 @@ export function GlobalSearch({ surface, mobile = false }: { surface?: 'sales'; m
             </div>
           ) : (
             <p data-testid={`${idPrefix}-empty`} className="px-4 py-3 text-sm text-gray-500">
-              {loading ? t.search.searching : t.search.noResults}
+              {loading ? t.search.searching : failed ? t.common.error : t.search.noResults}
             </p>
           )}
         </div>
@@ -219,7 +219,7 @@ export function GlobalSearch({ surface, mobile = false }: { surface?: 'sales'; m
           debounced request has settled. */}
       <p role="status" aria-live="polite" className="sr-only" data-testid={`${idPrefix}-status`}>
         {searched && !loading && q.trim().length >= 2
-          ? (options.length === 0 ? t.search.noResults : t.search.resultCount.replace('{count}', String(options.length)))
+          ? (options.length === 0 ? (failed ? t.common.error : t.search.noResults) : t.search.resultCount.replace('{count}', String(options.length)))
           : ''}
       </p>
     </div>
