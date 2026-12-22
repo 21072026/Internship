@@ -67,6 +67,33 @@ test('every link on the MARKETING admin dashboard opens a page', { tag: '@smoke'
   await expect(page.getByTestId('onboarding-checklist')).toContainText('Create the first deal');
 });
 
+test('the launch list starts with people, opens the lead form and asks who receives requests (#4149)', async ({ page }) => {
+  await signInAsTenantActor(page, tenants.orgA.admin);
+  const stepsOf = async () => ((await (await page.request.get('/api/onboarding')).json()).steps as { key: string; done: boolean; href: string; optional?: boolean }[]);
+
+  const steps = await stepsOf();
+  expect(steps[0].key).toBe('inviteMentors');
+  expect(steps.find((s) => s.key === 'documentRequirements')?.optional).toBe(true);
+  // No website form on this tenant: nothing arrives, so nobody has to be chosen.
+  expect(steps.some((s) => s.key === 'leadOwner')).toBe(false);
+
+  const orgId = tenants.orgA.org.id;
+  await prisma.organization.update({ where: { id: orgId }, data: { publicHost: `launch-${Date.now()}.example.test` } });
+  try {
+    expect((await stepsOf()).find((s) => s.key === 'leadOwner')?.done).toBe(false);
+    await prisma.setting.create({ data: { orgId, key: 'defaultLeadOwnerId', value: tenants.orgA.mentor.id } });
+    expect((await stepsOf()).find((s) => s.key === 'leadOwner')?.done).toBe(true);
+    await gotoSettled(page, '/admin/settings#default-lead-owner');
+    await expect(page.getByTestId('default-lead-owner-select')).toBeFocused();
+  } finally {
+    await prisma.setting.deleteMany({ where: { orgId, key: 'defaultLeadOwnerId' } });
+    await prisma.organization.update({ where: { id: orgId }, data: { publicHost: null } });
+  }
+
+  await gotoSettled(page, steps.find((s) => s.key === 'inviteMentees')!.href);
+  await expect(page.getByRole('dialog')).toBeVisible();
+});
+
 /** Open the hover card of the rep/mentor on the recent-deals row and return its profile link. */
 async function mentorCardProfile(page: Page, mentorName: string) {
   await gotoSettled(page, '/admin');
