@@ -107,7 +107,7 @@ export function MenteeActivationPanel({
                 {mailFailed ? t.menteeActivation.mailFailedHint : t.menteeActivation.linkHint}
               </p>
               <div className="mt-2 flex items-center gap-2">
-                <input
+                <input aria-label={t.menteeActivation.linkHint}
                   readOnly
                   value={link}
                   onFocus={(ev) => ev.target.select()}

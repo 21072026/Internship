@@ -79,7 +79,7 @@ export function InterviewRequestForm({
         <div className="space-y-2">
           {slots.map((slot, index) => (
             <div key={index} className="flex items-center gap-2">
-              <Input
+              <Input aria-label={`${text.proposedSlots} ${index + 1}`}
                 type="datetime-local"
                 data-testid={`interview-request-slot-${index}`}
                 value={slot}

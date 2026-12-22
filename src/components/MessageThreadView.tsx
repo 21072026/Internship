@@ -873,7 +873,7 @@ export function MessageThreadView({ target }: { target: ThreadTarget }) {
                       <p className={`italic ${mine ? 'text-blue-100' : 'text-gray-400'}`}>{t.messages.deletedPlaceholder}</p>
                     ) : editId === m.id ? (
                       <div className="space-y-1.5">
-                        <Textarea
+                        <Textarea aria-label={t.messages.edit}
                           value={editBody}
                           onChange={(e) => setEditBody(e.target.value)}
                           rows={2}

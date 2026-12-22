@@ -95,7 +95,7 @@ function ScheduleForm({ item, slots, zone, locale, text, onDone }: {
         </label>
         {choice === 'other' && (
           <div className="pl-6">
-            <Input type="datetime-local" value={other} onChange={(e) => setOther(e.target.value)} data-testid="interview-slot-other-input" />
+            <Input aria-label={text.scheduleOther} type="datetime-local" value={other} onChange={(e) => setOther(e.target.value)} data-testid="interview-slot-other-input" />
             <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{text.scheduleOtherHint}</p>
           </div>
         )}

@@ -121,7 +121,7 @@ export function RelationNotesPanel({ relationId }: { relationId: string }) {
             <div key={n.id} className="rounded-lg border border-gray-100 dark:border-gray-800 p-3">
               {editingId === n.id ? (
                 <div>
-                  <Textarea
+                  <Textarea aria-label={t.common.edit}
                     value={editBody}
                     onChange={(e) => setEditBody(e.target.value)}
                     rows={3}
