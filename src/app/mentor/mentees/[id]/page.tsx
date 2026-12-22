@@ -60,6 +60,7 @@ import { TrialEndPanel } from '@/components/TrialEndPanel';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { RelationLifecycleBadge } from '@/components/ui/RelationLifecycleBadge';
 import { contentLang } from '@/lib/contentLanguage';
+import { PageLoading } from '@/components/ui/Skeleton';
 
 interface InteractionLog {
   id: string;
@@ -393,7 +394,7 @@ export default function MenteeDetailPage() {
   // The pair's health (#1904): the same score and reasons as the attention queue.
   const health = useRelationHealth(relation?.status === 'ACTIVE' ? [relation.id] : []);
 
-  if (loading) return <div className="text-center py-12 text-gray-400" data-testid="page-loading">{t.common.loading}</div>;
+  if (loading) return <PageLoading label={t.common.loading} />;
   if (loadError && !relation) return <LoadErrorCard onRetry={() => { setLoading(true); fetchRelation(); }} testId="mentee-load-error" />;
   if (!relation) return <div className="text-center py-12 text-gray-400">{t.mentor.relationNotFound}</div>;
 

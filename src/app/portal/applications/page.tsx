@@ -11,6 +11,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useLocale, useT } from '@/i18n/client';
 import { formatDate } from '@/lib/relativeTime';
 import { nextStages } from '@/lib/applications';
+import { PageLoading } from '@/components/ui/Skeleton';
 
 // The mentee's own applications (#1832): role, company, where it stands and
 // when they applied, with a withdraw that cannot be undone. Rows come from
@@ -57,7 +58,7 @@ export default function PortalApplicationsPage() {
       </div>
       {error && <p className="mb-3 text-sm text-red-600 dark:text-red-400" role="alert">{error}</p>}
       {rows === null ? (
-        <p className="py-10 text-center text-gray-600 dark:text-gray-400" data-testid="page-loading">{t.common.loading}</p>
+        <PageLoading label={t.common.loading} />
       ) : rows.length === 0 ? (
         <EmptyState testId="portal-applications-empty" icon={Send} title={A.empty} body={A.emptyHint} action={{ label: A.browse, href: '/portal/jobs' }} />
       ) : (

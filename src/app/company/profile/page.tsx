@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 import { useT } from '@/i18n/client';
 import { COMPANY_SELF_EDITABLE_FIELDS } from '@/lib/companyVerification';
+import { PageLoading } from '@/components/ui/Skeleton';
 
 // The text fields; `isPublicProfile` is the one boolean and has its own state.
 type Field = Exclude<(typeof COMPANY_SELF_EDITABLE_FIELDS)[number], 'isPublicProfile'>;
@@ -82,7 +83,7 @@ export default function CompanyProfilePage() {
       </div>
       <Card>
         {loading ? (
-          <p className="py-6 text-center text-gray-400">{t.common.loading}</p>
+          <PageLoading label={t.common.loading} />
         ) : (
           <form onSubmit={save} className="space-y-4" data-testid="company-profile-form">
             <div>

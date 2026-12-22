@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { SCREENING_LIMITS, type ScreeningQuestion } from '@/lib/screeningQuestions';
 import type { Locale } from '@/i18n/config';
+import { PageLoading } from '@/components/ui/Skeleton';
 
 // One open role on the mentee's job board (#1830). Anything not visible — a
 // draft, a full role, another org's — reads as "not open any more" (the API
@@ -40,7 +41,7 @@ export default function PortalJobDetailPage() {
     <div data-testid="portal-job-detail">
       <Link href="/portal/jobs" className="text-sm text-blue-700 dark:text-blue-300">← {J.back}</Link>
       {job === undefined ? (
-        <p className="py-10 text-center text-gray-600 dark:text-gray-400" data-testid="page-loading">{t.common.loading}</p>
+        <PageLoading label={t.common.loading} />
       ) : job === null ? (
         <p className="py-10 text-center text-gray-700 dark:text-gray-300" data-testid="portal-job-not-found">{J.notFound}</p>
       ) : (
