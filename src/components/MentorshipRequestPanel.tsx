@@ -14,6 +14,7 @@ import { TEXT_LIMITS } from '@/lib/textLimits';
 import { END_REASON_CODES } from '@/lib/relationLifecycle';
 import { useT } from '@/i18n/client';
 import { DynamicFields, useDynamicFields } from '@/components/forms/DynamicFields';
+import { apiFailure } from '@/lib/apiFailure';
 
 interface Gate { profile: boolean; cv: boolean; complete: boolean; missing: ('profile' | 'cv')[] }
 
@@ -189,7 +190,7 @@ export function MentorshipRequestPanel({ rematchRelationId }: { rematchRelationI
         else if (d.code === 'already_pending_rematch') setErr(rm.alreadyPending);
         else if (d.code === 'reason_required' || d.code === 'invalid_reason') setErr(rm.reasonRequired);
         else if (d.error === 'invalid_preferred_mentor') setErr(rm.invalidMentor);
-        else setErr(d.error || t.common.error);
+        else setErr(apiFailure(res, d, t));
       }
     } catch {
       setErr(t.common.error);
@@ -232,7 +233,7 @@ export function MentorshipRequestPanel({ rematchRelationId }: { rematchRelationI
         if (d.code === 'rate_limited') setErr(q.rateLimited);
         else if (d.code === 'already_pending') setErr(q.alreadyPending);
         else if (d.code === 'mentor_self_match_full') setErr(dir.selfMatchFullError);
-        else setErr(d.error || t.common.error);
+        else setErr(apiFailure(res, d, t));
       }
     } catch {
       setErr(t.common.error);

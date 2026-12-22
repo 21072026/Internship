@@ -10,6 +10,8 @@ import { useModalFocus } from '@/components/ui/useModalFocus';
 import { useToast } from '@/components/ui/Toast';
 import { useT } from '@/i18n/client';
 import { DEFAULT_MEETING_MINUTES, MEETING_DURATION_PRESETS } from '@/lib/meetingDuration';
+import { PastTimeNotice } from '@/components/meeting/PastTimeNotice';
+import { apiFailure } from '@/lib/apiFailure';
 
 // "Plan a meeting" with one of the rep's own leads (#3778) — on the sales
 // calendar ("New meeting") and on the lead page ("Plan meeting", prefilled).
@@ -163,9 +165,9 @@ function PlanMeetingDialog({
         onCreated();
         return;
       }
-      if (res.status === 409) setError(body.code === 'conflict' ? s.conflict : body.error || s.conflict);
+      if (res.status === 409) setError(body.code === 'conflict' ? s.conflict : apiFailure(res, body, t, { fallback: s.conflict }));
       else if (res.status === 404 || res.status === 403) setError(s.refused);
-      else setError(body.error && typeof body.error === 'string' && res.status === 400 ? body.error : s.error);
+      else setError(apiFailure(res, body, t, { fallback: s.error }));
     } catch {
       setError(s.error);
     } finally {
@@ -248,6 +250,7 @@ function PlanMeetingDialog({
               data-testid="plan-meeting-time"
             />
           </div>
+          <PastTimeNotice at={date && time ? `${date}T${time}` : ''} />
           <Select
             id="plan-meeting-duration"
             label={s.duration}

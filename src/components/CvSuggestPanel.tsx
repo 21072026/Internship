@@ -5,6 +5,7 @@ import { Sparkles, Check, Plus, Wand2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { AiBadge } from '@/components/AiBadge';
 import { useT } from '@/i18n/client';
+import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 
 interface Suggestions {
   phone?: string;
@@ -63,10 +64,10 @@ export function CvSuggestPanel({
     try {
       const res = await fetch(`/api/cv/${targetUserId}/suggest`);
       const body = await res.json();
-      if (!res.ok) throw new Error(body.error || c.failed);
+      if (!res.ok) throw new ShownError(apiFailure(res, body, t, { fallback: c.failed }));
       setSugg(body.suggestions as Suggestions);
     } catch (e) {
-      setError(e instanceof Error ? e.message : c.failed);
+      setError(shownMessage(e, c.failed));
     } finally {
       setLoading(false);
     }
@@ -77,11 +78,11 @@ export function CvSuggestPanel({
     try {
       const res = await fetch(`/api/cv/${targetUserId}/extract-ai`, { method: 'POST' });
       const body = await res.json();
-      if (res.status === 501) throw new Error(c.aiNotConfigured);
-      if (!res.ok) throw new Error(body.error || c.failed);
+      if (res.status === 501) throw new ShownError(c.aiNotConfigured);
+      if (!res.ok) throw new ShownError(apiFailure(res, body, t, { fallback: c.failed }));
       setAiSugg((body.suggestions ?? { skills: [] }) as AiSuggestions);
     } catch (e) {
-      setAiError(e instanceof Error ? e.message : c.failed);
+      setAiError(shownMessage(e, c.failed));
     } finally {
       setAiLoading(false);
     }

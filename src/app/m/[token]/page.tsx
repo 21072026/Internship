@@ -6,6 +6,7 @@ import { CheckCircle2, XCircle } from 'lucide-react';
 import { BrandMark } from '@/components/BrandMark';
 import { useLocale, useT } from '@/i18n/client';
 import { formatDate } from '@/lib/relativeTime';
+import { apiFailure } from '@/lib/apiFailure';
 
 // Landing page for the one-click links in a notification email (#1204):
 // "mark as read", the five emoji reactions and extending a pairing (#1786).
@@ -48,7 +49,7 @@ export default function EmailActionPage({ params }: { params: Promise<{ token: s
               ? { state: 'error', message: t.emailAction.expired }
               : data.code === 'stale'
                 ? { state: 'error', message: t.emailAction.extendStale }
-                : { state: 'error', message: data.error ?? t.emailAction.failed },
+                : { state: 'error', message: apiFailure(res, data, t, { fallback: t.emailAction.failed }) },
           );
           return;
         }

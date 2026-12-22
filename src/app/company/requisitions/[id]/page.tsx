@@ -26,6 +26,7 @@ import {
 } from '@/lib/applications';
 import { contentLang } from '@/lib/contentLanguage';
 import { PageLoading } from '@/components/ui/Skeleton';
+import { apiFailure } from '@/lib/apiFailure';
 
 // The applicant board of one requisition (#1838): a column per application
 // stage with the count the server computed (a groupBy, never the length of the
@@ -170,7 +171,7 @@ export default function CompanyRequisitionBoardPage() {
 
   const requestInterview = async (menteeId: string, payload: { note?: string; proposedSlots?: string[] }) => {
     const res = await fetch('/api/interview-requests', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ requisitionId: id, menteeId, ...payload }) });
-    if (!res.ok) setError((await res.json()).error ?? irText.errors.saveFailed); else await load();
+    if (!res.ok) setError(apiFailure(res, await res.json(), t, { fallback: irText.errors.saveFailed })); else await load();
   };
 
   const toggle = (cardId: string) => setSelected((prev) => {

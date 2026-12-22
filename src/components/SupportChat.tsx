@@ -25,6 +25,7 @@ import {
 import { RecordChip } from '@/components/affiliate/RecordChip';
 import type { RecordSummary } from '@/lib/affiliateRecordRefRule';
 import { contentLang } from '@/lib/contentLanguage';
+import { apiFailure } from '@/lib/apiFailure';
 
 interface SupportMsg { id: string; body: string; createdAt: string; senderId: string; sender: { fullName: string; role: string }; attachments: SupportAttachmentMeta[]; record?: RecordSummary | null }
 interface Ticket { id: string; status: 'OPEN' | 'IN_PROGRESS' | 'CLOSED'; subject?: string | null; createdAt: string; closedAt?: string | null; messages: SupportMsg[] }
@@ -98,7 +99,7 @@ export function SupportChat({ attach = null }: { attach?: { ref: string; summary
         if (fileRef.current) fileRef.current.value = '';
         await load();
       } else {
-        setErr((await res.json().catch(() => null))?.error || t.common.error);
+        setErr(apiFailure(res, await res.json().catch(() => null), t));
       }
     } catch {
       setErr(t.common.error);

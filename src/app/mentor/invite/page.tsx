@@ -26,6 +26,7 @@ import { useT, useLocale } from '@/i18n/client';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { locales } from '@/i18n/config';
 import { Select } from '@/components/ui/Select';
+import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 
 const schema = z.object({
   email: z.union([z.string().email('Invalid email'), z.literal('')]).optional(),
@@ -90,7 +91,7 @@ export default function MentorInvitePage() {
         }),
       });
       const body = await res.json();
-      if (!res.ok) throw new Error(body.error || 'Failed');
+      if (!res.ok) throw new ShownError(apiFailure(res, body, t));
       if (body.invitationId && body.registerUrl) setLinks((p) => ({ ...p, [body.invitationId]: body.registerUrl }));
       setSuccess(
         body.emailSent ? `${t.invite.emailedTo} ${data.email}` : data.email ? t.invite.createdNoEmail : t.invite.createdLinkOnly
@@ -98,7 +99,7 @@ export default function MentorInvitePage() {
       reset({ email: '', label: '', locale });
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Something went wrong');
+      setError(shownMessage(e, t.common.error));
     } finally {
       setLoading(false);
     }

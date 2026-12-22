@@ -5,6 +5,7 @@ import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
+import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 
 // Standalone 2FA setup shown at the enforcement gate (/security-setup) for users
 // whose role requires 2FA but who haven't enabled it yet. Reuses /api/account/2fa.
@@ -28,7 +29,7 @@ export function TwoFactorSetupGate({ home }: { home: string }) {
         body: JSON.stringify({ action, code }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed');
+      if (!res.ok) throw new ShownError(apiFailure(res, data, t));
       if (action === 'setup') setSetup({ secret: data.secret, otpauth: data.otpauth });
       // Enrolment mints the recovery codes and returns them in THIS response
       // and no other (#1542), so the gate has to stop and show them. Redirecting
@@ -41,7 +42,7 @@ export function TwoFactorSetupGate({ home }: { home: string }) {
         window.location.href = home; // enabled → the gate will let us through
       }
     } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Failed');
+      setErr(shownMessage(e, t.common.error));
     } finally {
       setBusy(false);
     }

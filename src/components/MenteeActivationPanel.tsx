@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { useToast } from '@/components/ui/Toast';
 import { useT } from '@/i18n/client';
+import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 
 const PLACEHOLDER_DOMAIN = '@import.local';
 
@@ -57,13 +58,13 @@ export function MenteeActivationPanel({
         body: JSON.stringify({ email: value }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || t.menteeActivation.failed);
+      if (!res.ok) throw new ShownError(apiFailure(res, data, t, { fallback: t.menteeActivation.failed }));
       setLink(data.setPasswordUrl ?? null);
       setMailFailed(data.emailSent === false);
       toast(t.menteeActivation.sent);
       await onUpdated();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t.menteeActivation.failed);
+      setError(shownMessage(err, t.menteeActivation.failed));
     } finally {
       setSaving(false);
     }

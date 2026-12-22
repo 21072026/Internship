@@ -5,6 +5,7 @@ import { X } from 'lucide-react';
 import { useT } from '@/i18n/client';
 import { MAX_TAGS_PER_USER, isValidTagName } from '@/lib/tags';
 import type { TagOption } from '@/components/TagFilter';
+import { apiFailure } from '@/lib/apiFailure';
 
 /**
  * The labels on one person, editable in place (#887).
@@ -42,7 +43,7 @@ export function TagEditor({ userId, initial }: { userId: string; initial: TagOpt
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        setError(data.code === 'user_limit' ? t.tags.limitUser : data.code === 'not_your_mentee' ? t.tags.notYourMentee : data.error || '');
+        setError(data.code === 'user_limit' ? t.tags.limitUser : data.code === 'not_your_mentee' ? t.tags.notYourMentee : apiFailure(res, data, t));
         return;
       }
       setMine((prev) => (action === 'add' ? [...prev.filter((x) => x.id !== tag.id), tag] : prev.filter((x) => x.id !== tag.id)));
@@ -63,7 +64,7 @@ export function TagEditor({ userId, initial }: { userId: string; initial: TagOpt
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.tag) {
-        setError(data.code === 'org_limit' ? t.tags.limitOrg : data.error || '');
+        setError(data.code === 'org_limit' ? t.tags.limitOrg : apiFailure(res, data, t));
         return;
       }
       setNewName('');

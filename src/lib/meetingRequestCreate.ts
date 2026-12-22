@@ -16,6 +16,7 @@ import { inCallerTenant } from '@/lib/tenantFilter';
 import { emailGroupAllowedForCategory } from '@/lib/emailGroups';
 import { sendMeetingRequestEmail } from '@/services/emailService';
 import { parseUserDateTime } from '@/lib/timezone';
+import { isPastTime } from '@/lib/pastTime';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { meetingEnd } from '@/lib/meetingDuration';
 import { conflictBody, findConflictFor, EXTERNAL_PAD_MS } from '@/lib/busyWindows';
@@ -64,6 +65,7 @@ export async function createMeetingRequest(session: Session, input: unknown): Pr
   });
   const proposedAt = parseUserDateTime(parsed.data.proposedAt, requester?.timezone);
   if (!proposedAt) return NextResponse.json({ error: 'Validation failed' }, { status: 400 });
+  if (isPastTime(proposedAt)) return NextResponse.json({ error: 'The proposed time has already passed', code: 'slot_in_past' }, { status: 400 });
 
   // Asking for an hour the pair already has booked is answered now, not when
   // the mentor tries to accept it (#1995). Accepting re-checks under a lock.

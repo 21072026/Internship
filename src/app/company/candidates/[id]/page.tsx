@@ -14,6 +14,7 @@ import { Textarea } from '@/components/ui/Textarea';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { cvViewHref } from '@/lib/cvLink';
 import { PageLoading } from '@/components/ui/Skeleton';
+import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 
 type InterestStatus = 'INTERESTED' | 'SHORTLISTED' | 'PASS';
 interface Interest { status: InterestStatus; note?: string | null }
@@ -88,11 +89,11 @@ export default function CompanyCandidateDetailPage() {
     fetch(`/api/company/candidates/${id}`)
       .then(async (r) => {
         const body = await r.json();
-        if (!r.ok) throw new Error(body.error || t.common.error);
+        if (!r.ok) throw new ShownError(apiFailure(r, body, t));
         setCandidate(body.candidate);
         setVerified(body.verified ?? null);
       })
-      .catch((e) => setError(e instanceof Error ? e.message : t.common.error))
+      .catch((e) => setError(shownMessage(e, t.common.error)))
       .finally(() => setLoading(false));
 
     fetch(`/api/company/interests?menteeId=${id}`)

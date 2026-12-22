@@ -10,6 +10,7 @@ import { PersonHoverCard } from '@/components/PersonHoverCard';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ApplyLinkBox } from '@/components/ApplyLinkBox';
 import { PageLoading } from '@/components/ui/Skeleton';
+import { apiFailure } from '@/lib/apiFailure';
 
 // The mentor's application inbox (#1188): public /apply submissions wait here
 // as pending requests until the mentor accepts (relation starts) or declines
@@ -52,7 +53,7 @@ export default function MentorApplicationsPage() {
         setFlash(action === 'accept' ? t.mentorApplications.accepted : t.mentorApplications.rejected);
       } else {
         const d = await res.json().catch(() => ({}));
-        setFlash(d.error ?? t.common.error);
+        setFlash(apiFailure(res, d, t));
       }
     } finally {
       setDeciding(null);

@@ -11,6 +11,7 @@ import { useRealtime } from '@/hooks/useRealtime';
 import { formatDate } from '@/lib/relativeTime';
 import { resolveItemText, resolveTemplateText, type AgendaTranslations } from '@/lib/agendasRule';
 import { TEXT_LIMITS } from '@/lib/textLimits';
+import { apiFailure } from '@/lib/apiFailure';
 
 // The session agenda of a mentorship (#1843): what the pair is going to talk
 // about, picked from the guide library (#1841) or started empty, ticked live
@@ -111,7 +112,7 @@ export function AgendaPanel({ relationId, readOnly = false }: { relationId: stri
       const res = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...init });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
-        setError(body.code === 'inactive_relation' ? t.agenda.archivedHint : body.error ?? t.common.error);
+        setError(body.code === 'inactive_relation' ? t.agenda.archivedHint : apiFailure(res, body, t));
         return null;
       }
       const body = await res.json().catch(() => ({}));
@@ -186,7 +187,7 @@ export function AgendaPanel({ relationId, readOnly = false }: { relationId: stri
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(body.code === 'inactive_relation' ? t.agenda.archivedHint : body.error ?? t.common.error);
+        setError(body.code === 'inactive_relation' ? t.agenda.archivedHint : apiFailure(res, body, t));
         return;
       }
       const lines: string[] = Array.isArray(body.proposals) ? body.proposals.filter((l: unknown) => typeof l === 'string') : [];

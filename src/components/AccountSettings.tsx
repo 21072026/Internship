@@ -42,6 +42,7 @@ import { IMPERSONATION_SESSION_MAX_MS, type ImpersonationSession } from '@/lib/i
 import { interpolate } from '@/lib/interpolate';
 import { SkillsField } from '@/components/ui/SkillsField';
 import { LinkRefusalNotice, MeetLinkHint, readLinkRefusal, type MeetingLinkRefusal } from '@/components/meeting/MeetLinkField';
+import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 
 // Universal account settings used by every role (admin/mentor/mentee/company):
 // change email, change password, and delete the account.
@@ -361,7 +362,7 @@ export function AccountSettings() {
         body: JSON.stringify({ action, code: twoFaCode }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed');
+      if (!res.ok) throw new ShownError(apiFailure(res, data, t));
       if (action === 'setup') setTwoFaSetup({ secret: data.secret, otpauth: data.otpauth });
       else if (action === 'enable') {
         setTwoFaEnabled(true); setTwoFaSetup(null); setTwoFaCode('');
@@ -378,7 +379,7 @@ export function AccountSettings() {
         flash(t.account.updated);
       }
     } catch (e2) {
-      flash(e2 instanceof Error ? e2.message : 'Failed', true);
+      flash(shownMessage(e2, t.common.error), true);
     } finally {
       setTwoFaBusy(false);
     }
@@ -491,7 +492,7 @@ export function AccountSettings() {
       if (!res.ok) throw new Error();
       flash(t.account.updated);
     } catch {
-      flash('Failed', true);
+      flash(t.common.error, true);
     } finally {
       setSavingExpertise(false);
     }
@@ -514,7 +515,7 @@ export function AccountSettings() {
       flash(t.account.timezoneSaved);
     } catch {
       setTimezone(previous);
-      flash('Failed', true);
+      flash(t.common.error, true);
     } finally {
       setSavingTz(false);
     }
@@ -541,7 +542,7 @@ export function AccountSettings() {
     } catch {
       setNotifPrefs(previousPrefs);
       setGroupPrefs(previousGroups);
-      flash('Failed', true);
+      flash(t.common.error, true);
     } finally {
       setSavingPrefs(false);
     }
@@ -588,7 +589,7 @@ export function AccountSettings() {
       flash(t.account.updated);
     } catch {
       setEmailNotifications(!next);
-      flash('Failed', true);
+      flash(t.common.error, true);
     } finally {
       setSavingPrefs(false);
     }
@@ -750,7 +751,7 @@ export function AccountSettings() {
     });
     const data = await res.json();
     // #4070: a wrong current password is answered as a code, worded here.
-    if (!res.ok) throw new Error(data.code === 'current_password_incorrect' ? t.account.currentPasswordIncorrect : passwordRefusalText(data, pw.policy, t.passwordPolicy) ?? data.error ?? (data.details && 'Validation failed') ?? 'Failed');
+    if (!res.ok) throw new ShownError(data.code === 'current_password_incorrect' ? t.account.currentPasswordIncorrect : passwordRefusalText(data, pw.policy, t.passwordPolicy) ?? apiFailure(res, data, t));
     return data;
   };
 
@@ -774,14 +775,14 @@ export function AccountSettings() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ fullName }),
       });
-      if (!res.ok) throw new Error(t.account.nameFailed);
+      if (!res.ok) throw new ShownError(t.account.nameFailed);
       setNameDraft(fullName);
       setMe((m) => (m ? { ...m, fullName } : m));
       await update();
       router.refresh();
       flash(t.account.updated);
     } catch (e2) {
-      flash(e2 instanceof Error ? e2.message : 'Failed', true);
+      flash(shownMessage(e2, t.common.error), true);
     } finally {
       setSavingName(false);
     }
@@ -797,7 +798,7 @@ export function AccountSettings() {
       router.refresh();
       flash(t.account.updated);
     } catch (e2) {
-      flash(e2 instanceof Error ? e2.message : 'Failed', true);
+      flash(shownMessage(e2, t.common.error), true);
     } finally {
       setSavingEmail(false);
     }
@@ -819,7 +820,7 @@ export function AccountSettings() {
       setTimeout(() => { void signOutEverywhere('/auth/signin'); }, 2500);
       return;
     } catch (e2) {
-      flash(e2 instanceof Error ? e2.message : 'Failed', true);
+      flash(shownMessage(e2, t.common.error), true);
     } finally {
       setSavingPw(false);
     }
@@ -833,7 +834,7 @@ export function AccountSettings() {
       // The current cookie is now invalid too — clear it and go to sign-in.
       await signOutEverywhere('/auth/signin');
     } catch {
-      flash('Failed', true);
+      flash(t.common.error, true);
       setSignOutBusy(false);
     }
   };
@@ -847,10 +848,10 @@ export function AccountSettings() {
         body: JSON.stringify({ currentPassword: deletePassword }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.code === 'current_password_incorrect' ? t.account.currentPasswordIncorrect : data.error || 'Failed');
+      if (!res.ok) throw new ShownError(data.code === 'current_password_incorrect' ? t.account.currentPasswordIncorrect : apiFailure(res, data, t));
       await signOutEverywhere('/');
     } catch (e2) {
-      flash(e2 instanceof Error ? e2.message : 'Failed', true);
+      flash(shownMessage(e2, t.common.error), true);
       setDeleting(false);
     }
   };

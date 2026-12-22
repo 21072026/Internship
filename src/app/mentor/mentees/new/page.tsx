@@ -13,6 +13,7 @@ import { useT } from '@/i18n/client';
 import { UpgradePrompt } from '@/components/UpgradePrompt';
 import { parseGateBody, type GateInfo } from '@/lib/upgradePrompt';
 import { copyToClipboard } from '@/lib/clipboard';
+import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 
 export default function NewMenteePage() {
   const t = useT();
@@ -63,7 +64,7 @@ export default function NewMenteePage() {
         setSaving(false);
         return;
       }
-      if (!res.ok) throw new Error(data.error || 'Failed');
+      if (!res.ok) throw new ShownError(apiFailure(res, data, t));
       setDuplicates([]);
       // With a real email, show the set-password link so the mentor can share
       // it if the email doesn't arrive; otherwise go straight to the list.
@@ -74,7 +75,7 @@ export default function NewMenteePage() {
         router.push('/mentor/mentees');
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed');
+      setError(shownMessage(err, t.common.error));
       setSaving(false);
     }
   };

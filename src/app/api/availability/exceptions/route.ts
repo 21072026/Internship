@@ -58,7 +58,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'An away window may last at most a year' }, { status: 400 });
   }
   if (endDate < mentorToday(await zoneOf(mentorId))) {
-    return NextResponse.json({ error: 'That window has already passed' }, { status: 400 });
+    return NextResponse.json({ error: 'That window has already passed', code: 'date_passed' }, { status: 400 });
   }
   const exception = await prisma.availabilityException.create({
     data: { mentorId, startDate, endDate, reason: parsed.data.reason || null },

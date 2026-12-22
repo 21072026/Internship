@@ -62,6 +62,7 @@ import { RelationLifecycleBadge } from '@/components/ui/RelationLifecycleBadge';
 import { contentLang } from '@/lib/contentLanguage';
 import { PageLoading } from '@/components/ui/Skeleton';
 import { SectionNav } from '@/components/ui/SectionNav';
+import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 
 interface InteractionLog {
   id: string;
@@ -247,12 +248,12 @@ export default function MenteeDetailPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(changes),
       });
-      if (!res.ok) throw new Error(apiErrorMessage(res, t.common, t.common.error));
+      if (!res.ok) throw new ShownError(apiErrorMessage(res, t.common, t.common.error));
       await fetchRelation().catch(() => {});
       closeForm();
       toast(t.mentor.interactionUpdated);
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : t.common.error);
+      setFormError(shownMessage(err, t.common.error));
     } finally {
       setSubmitting(false);
     }
@@ -279,7 +280,7 @@ export default function MenteeDetailPage() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ nextActionAt: followUpDate }),
         });
-        if (!fu.ok) throw new Error(t.followUp.saveError);
+        if (!fu.ok) throw new ShownError(t.followUp.saveError);
       }
       const res = await fetch('/api/interactions', {
         method: 'POST',
@@ -288,14 +289,14 @@ export default function MenteeDetailPage() {
       });
       if (!res.ok) {
         const body = await res.json();
-        throw new Error(body.error || 'Failed');
+        throw new ShownError(apiFailure(res, body, t));
       }
       setFollowUpDate('');
       await fetchRelation();
       closeForm();
       toast(t.mentor.interactionLogged);
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Failed');
+      setFormError(shownMessage(err, t.common.error));
     } finally {
       setSubmitting(false);
     }
@@ -355,12 +356,12 @@ export default function MenteeDetailPage() {
           return;
         }
         const body = await res.json();
-        throw new Error(body.error || 'Failed to update stage');
+        throw new ShownError(apiFailure(res, body, t));
       }
       await fetchRelation();
       toast(done);
     } catch (err) {
-      setStageError(err instanceof Error ? err.message : 'Failed to update stage');
+      setStageError(shownMessage(err, t.common.error));
     } finally {
       setSavingStage(false);
     }

@@ -12,6 +12,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Users } from 'lucide-react';
 import { useT } from '@/i18n/client';
 import { RelativeTime } from '@/components/ui/RelativeTime';
+import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 
 interface PanelRow {
   id: string;
@@ -76,14 +77,14 @@ export default function InterviewsPage() {
         }),
       });
       const body = await res.json();
-      if (!res.ok) throw new Error(body.error || 'Failed');
+      if (!res.ok) throw new ShownError(apiFailure(res, body, t));
       setSubjectId('');
       setChosen({});
       setTitle('');
       setScheduledAt('');
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed');
+      setError(shownMessage(e, t.common.error));
     } finally {
       setBusy(false);
     }

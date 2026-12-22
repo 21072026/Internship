@@ -16,6 +16,7 @@ import { useModalFocus } from '@/components/ui/useModalFocus';
 import { SkillsField } from '@/components/ui/SkillsField';
 import { splitSkillInput, REQUISITION_SKILL_LIMITS } from '@/lib/skills';
 import { SCREENING_LIMITS, SCREENING_QUESTION_TYPES, parseScreeningQuestions, type ScreeningQuestion, type ScreeningQuestionType } from '@/lib/screeningQuestions';
+import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 
 type Company = { id: string; name: string };
 type Owner = { id: string; fullName: string; companyId: string | null };
@@ -81,12 +82,12 @@ export function RequisitionsManager({ admin }: { admin: boolean }) {
     try {
       const res = await fetch(`/api/requisitions?${qs}`);
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || r.errors.loadFailed);
+      if (!res.ok) throw new ShownError(apiFailure(res, data, t, { fallback: r.errors.loadFailed }));
       setItems(data.requisitions ?? []);
       setCompanies(data.companies ?? []);
       setOwners(data.owners ?? []);
       setTotalPages(data.totalPages ?? 1);
-    } catch (e) { setError(e instanceof Error ? e.message : r.errors.loadFailed); }
+    } catch (e) { setError(shownMessage(e, r.errors.loadFailed)); }
     finally { setLoading(false); }
   }, [page, search, companyFilter, statusFilter, r.errors.loadFailed]);
 
@@ -122,9 +123,9 @@ export function RequisitionsManager({ admin }: { admin: boolean }) {
         method: editing ? 'PATCH' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || r.errors.saveFailed);
+      if (!res.ok) throw new ShownError(apiFailure(res, data, t, { fallback: r.errors.saveFailed }));
       setShowForm(false); setEditing(null); await load();
-    } catch (e) { setError(e instanceof Error ? e.message : r.errors.saveFailed); }
+    } catch (e) { setError(shownMessage(e, r.errors.saveFailed)); }
     finally { setSaving(false); }
   };
   const cancelItem = async (item: Requisition) => {

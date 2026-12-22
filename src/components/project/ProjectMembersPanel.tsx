@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/Badge';
 import { useT, useLocale } from '@/i18n/client';
 import { durationSince, formatDateTime } from '@/lib/relativeTime';
 import { PersonHoverCard } from '@/components/PersonHoverCard';
+import { apiFailure } from '@/lib/apiFailure';
 
 // Managing who is on the project (#617/#618/#51).
 //
@@ -99,7 +100,7 @@ export function ProjectMembersPanel({
     });
     if (!res.ok) {
       const d = await res.json().catch(() => ({}));
-      setError(d.code === 'last_owner' ? t.projects.lastOwnerError : d.error || t.common.error);
+      setError(d.code === 'last_owner' ? t.projects.lastOwnerError : apiFailure(res, d, t));
       return false;
     }
     await load();

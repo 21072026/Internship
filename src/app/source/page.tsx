@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/Badge';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { SkillsField } from '@/components/ui/SkillsField';
 import { useT } from '@/i18n/client';
+import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 
 interface Mentee {
   id: string;
@@ -48,13 +49,13 @@ export default function SourcePortal() {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...form, skills }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || t.common.error);
+      if (!res.ok) throw new ShownError(apiFailure(res, data, t));
       setForm({ fullName: '', email: '', university: '', department: '' });
       setSkills([]);
       setOk(t.sourcePortal.added);
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t.common.error);
+      setError(shownMessage(err, t.common.error));
     } finally {
       setSaving(false);
     }

@@ -34,6 +34,7 @@ import {
   type MessageTemplateDto,
 } from '@/lib/messageTemplates';
 import { contentLang } from '@/lib/contentLanguage';
+import { apiFailure } from '@/lib/apiFailure';
 
 interface Attachment {
   id: string;
@@ -567,7 +568,7 @@ export function MessageThreadView({ target }: { target: ThreadTarget }) {
         await load();
       } else {
         const data = await res.json().catch(() => ({}));
-        setAttachError(data.error || t.messages.sendFailed);
+        setAttachError(apiFailure(res, data, t, { fallback: t.messages.sendFailed }));
       }
     } finally {
       setSending(false);

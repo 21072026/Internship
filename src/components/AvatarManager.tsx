@@ -6,6 +6,7 @@ import { useSession } from 'next-auth/react';
 import { Upload, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
+import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 
 // Upload / replace / remove a profile picture.
 export function AvatarManager({
@@ -39,11 +40,11 @@ export function AvatarManager({
       fd.append('targetUserId', targetUserId);
       const res = await fetch('/api/avatar', { method: 'POST', body: fd });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Upload failed');
+      if (!res.ok) throw new ShownError(apiFailure(res, data, t));
       setAvatarUrl(`/api/avatar/${targetUserId}?t=${Date.now()}`);
       await refreshChrome();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Upload failed');
+      setError(shownMessage(e, t.common.error));
     } finally {
       setBusy(false);
       if (fileRef.current) fileRef.current.value = '';

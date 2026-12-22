@@ -12,6 +12,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { DOCUMENT_TYPES } from '@/lib/documentAccess';
 import { useLocale, useT } from '@/i18n/client';
 import { formatDate } from '@/lib/relativeTime';
+import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 
 interface Doc {
   id: string;
@@ -82,11 +83,11 @@ export function DocumentsManager({
       else if (targetUserId) fd.append('targetUserId', targetUserId);
       if (!templates && requirementId) fd.append('requirementId', requirementId);
       const res = await fetch('/api/documents', { method: 'POST', body: fd });
-      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || t.common.error);
+      if (!res.ok) throw new ShownError(apiFailure(res, await res.json().catch(() => ({})), t));
       setTitle(''); setRequirementId(''); if (fileRef.current) fileRef.current.value = '';
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t.common.error);
+      setError(shownMessage(err, t.common.error));
     } finally {
       setUploading(false);
     }

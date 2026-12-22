@@ -13,6 +13,7 @@ import { ConflictNotice, PolicyNotice, readConflict, readPolicy, type MeetingCon
 import { LinkRefusalNotice, readLinkRefusal, type MeetingLinkRefusal } from '@/components/meeting/MeetLinkField';
 import { filterBookedOccurrences } from '@/lib/busyWindowsRule';
 import { DEFAULT_MEETING_MINUTES } from '@/lib/meetingDuration';
+import { isPastTime } from '@/lib/pastTime';
 import { SuggestedTimes } from '@/components/meeting/SuggestedTimes';
 import { expandSlots, matchesSlot, type AvailabilityExceptionRange, type SlotOccurrence, type WeeklySlot } from '@/lib/availabilitySlots';
 
@@ -188,6 +189,9 @@ export function MeetingRequestsPanel({
       : [];
   const hasOffers = offers.length > 0;
 
+  // A request for a time that is over is refused by the server too (#4188).
+  const whenPassed = isPastTime(proposedInstantISO);
+
   const statusLabel = (s: string) => (t.portal.meetingRequests.status as Record<string, string>)[s] ?? s;
   const variant = (s: string) => (s === 'ACCEPTED' ? 'success' : s === 'DECLINED' ? 'danger' : 'warning');
   const pending = reqs.filter((r) => r.status === 'PENDING');
@@ -268,8 +272,9 @@ export function MeetingRequestsPanel({
               onChange={(e) => { setWhen(e.target.value); setPicked(null); }}
             />
           </div>
-          <Button type="submit" size="sm" loading={busy} disabled={!topic.trim() || (!when && !picked)}>{t.portal.meetingRequests.request}</Button>
-          {(when || picked) && counterpart && (
+          <Button type="submit" size="sm" loading={busy} disabled={!topic.trim() || (!when && !picked) || whenPassed}>{t.portal.meetingRequests.request}</Button>
+          {whenPassed && <p role="status" data-testid="meeting-request-past" className="w-full text-sm text-amber-700 dark:text-amber-300">{t.apiErrors.codes.slot_in_past}</p>}
+          {(when || picked) && !whenPassed && counterpart && (
             <div className="w-full">
               <AttendeeTimes
                 instantISO={picked ? picked.startISO : proposedInstantISO}
