@@ -80,9 +80,11 @@ export interface NotificationLinkIds {
   requisitionId: string;
   /** A `feedbackReport` link: the reporter's own list at that report (#3878). */
   reportId: string;
+  /** A `groupSession` link: the session's card (#4222). */
+  eventId: string;
 }
 
-export const LINK_ID_KEYS = ['relationId', 'menteeId', 'projectId', 'conversationId', 'requisitionId', 'reportId'] as const;
+export const LINK_ID_KEYS = ['relationId', 'menteeId', 'projectId', 'conversationId', 'requisitionId', 'reportId', 'eventId'] as const;
 
 export interface NotificationEventDef {
   /** Matches a key of `notifications.events` in src/i18n/dictionaries.ts. */
@@ -187,6 +189,7 @@ export const NOTIFICATION_EVENTS = [
   { key: 'event.cancelled', category: 'meetingReminders', emailGroup: 'meeting_invites', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: ['title', 'when'] },
   { key: 'event.updated', category: 'meetingReminders', emailGroup: 'meeting_invites', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: ['title', 'when'] },
   { key: 'event.placeChanged', category: 'meetingReminders', emailGroup: 'meeting_invites', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: ['title', 'when'] },
+  { key: 'event.reminder', category: 'meetingReminders', emailGroup: 'meeting_reminders', defaultChannels: ['inApp', 'push'], delivery: 'immediate', link: 'groupSession', params: ['title', 'when'] },
   // Meeting invite, reminder, move and call-off reach chat too (#1942): the
   // card carries the join link as a button and a move/cancel REWRITES the
   // earlier card (ChatCard.supersede). The mail for all of them is sent inline

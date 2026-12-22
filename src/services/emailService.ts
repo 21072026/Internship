@@ -2580,6 +2580,45 @@ export async function sendGroupEventEmail({
   });
 }
 
+/** The reminder before a group session (#4222), rendered for one person; src/lib/groupEventReminders.ts sends it. */
+export async function groupEventReminderMail({
+  event,
+  person,
+  isHost,
+}: {
+  event: { id: string; orgId: string | null; title: string; startsAt: Date; capacity: number | null; location: string | null; joinUrl: string | null };
+  person: { role: string; fullName: string | null; timezone: string | null; preferredLanguage: string | null; orgId: string | null };
+  isHost: boolean;
+}) {
+  const orgId = person.orgId ?? event.orgId;
+  const brand = await emailBrand(orgId);
+  const base = orgId ? brand.appUrl : appUrl();
+  const locale = resolveLocale(person.preferredLanguage);
+  const D = await emailDictionary(locale, orgId);
+  const E = D.notifications.groupEventEmail;
+  const when = formatInTimeZone(event.startsAt, person.timezone, { dateStyle: 'full', timeStyle: 'short' }, dateLocale(locale));
+  const link = `${base}${notificationLink(person.role as NotificationRole, 'groupSession', { eventId: event.id })}`;
+  const url = event.joinUrl ? esc(event.joinUrl) : null;
+  return {
+    locale,
+    fromName: brand.name,
+    subject: E.reminderSubject.replace('{title}', event.title),
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        ${worldHeading(brand, esc(event.title), `<h2 style="color: #2563eb;">${esc(event.title)}</h2>`)}
+        ${person.fullName ? `<p>${esc(D.notifications.meetingInviteEmail.greeting.replace('{name}', person.fullName))}</p>` : ''}
+        <p>${esc(isHost ? E.reminderHostBody : E.reminderBody)}</p>
+        <p><strong>${esc(E.when)}</strong> ${when}</p>
+        ${event.location ? `<p><strong>${esc(E.where)}</strong> ${esc(event.location)}</p>` : ''}
+        ${url ? `<p><strong>${esc(D.notifications.meetingReminderEmail.link)}</strong> <a href="${url}">${url}</a></p>` : ''}
+        ${!isHost && event.capacity != null ? `<p>${esc(E.reminderRelease)}</p>` : ''}
+        ${ctaBlock(brand, link, esc(E.open))}
+        ${timeZoneNote(person.timezone, locale, base)}
+      </div>
+    `,
+  };
+}
+
 // The guest siblings — see sendMeetingGuestInviteEmail for why they are separate
 // functions and not a flag: no saved zone (the organizer's clock, named), no
 // /account link, and the mail says who changed it.

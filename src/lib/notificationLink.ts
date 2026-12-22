@@ -18,7 +18,9 @@ export type LinkKind =
   | 'requisition'
   // A report the person sent with the feedback button (#3878): their own list,
   // scrolled to the report — the same page for every role.
-  | 'feedbackReport';
+  | 'feedbackReport'
+  // A group session (#4222): its card on the reader's own sessions page.
+  | 'groupSession';
 
 type LinkIds = {
   relationId?: string;
@@ -27,6 +29,7 @@ type LinkIds = {
   conversationId?: string;
   requisitionId?: string;
   reportId?: string;
+  eventId?: string;
 };
 
 const ROOTS: Record<NotificationRole, string> = {
@@ -70,6 +73,10 @@ export function notificationLink(
   if (kind === 'feedbackReport') {
     const reportId = validId(ids.reportId);
     return reportId ? `/account/feedback#report-${reportId}` : '/account/feedback';
+  }
+  if (kind === 'groupSession') {
+    const eventId = validId(ids.eventId);
+    return eventId && (role === 'MENTEE' || role === 'MENTOR' || role === 'ADMIN') ? `${root}/events?event=${eventId}` : root;
   }
   if (kind === 'weeklyReports') {
     if (role === 'MENTEE') return PORTAL_LINKS.weeklyReports;
