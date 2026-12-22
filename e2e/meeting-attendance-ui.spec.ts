@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { randomBytes } from 'node:crypto';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { signInAndSettle } from './helpers/auth';
+import { acceptConfirmDialog } from './helpers/confirm';
 
 // The attendance step and the relation's rhythm (#2014, part 2).
 //   • ending a pair meeting asks "who was there?" — everyone defaults to
@@ -40,8 +41,8 @@ test.describe('attendance UI', () => {
     });
     await signInAndSettle(page, mentor, PW, '/mentor');
     await expect(page.getByTestId('upcoming-meeting-banner')).toContainText(`Live ${stamp}`, { timeout: 20_000 });
-    page.once('dialog', (d) => void d.accept());
     await page.getByTestId('upcoming-meeting-end').click();
+    await acceptConfirmDialog(page);
 
     const step = page.getByTestId('attendance-step');
     await expect(step).toContainText(`MAUI Mentee ${stamp}`);

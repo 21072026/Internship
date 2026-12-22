@@ -5,6 +5,7 @@ import { Webhook as WebhookIcon } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { Input } from '@/components/ui/Input';
 import type { Dictionary } from '@/i18n/dictionaries';
 import { sendRequest } from '@/lib/sendRequest';
@@ -24,6 +25,7 @@ interface HookRow {
 }
 
 export function OwnerWebhooks({ endpoint, labels: c, onLocked }: { endpoint: string; labels: Dictionary['companyIntegrations']; onLocked: () => void }) {
+  const confirm = useConfirm();
   const [hooks, setHooks] = useState<HookRow[] | null>(null);
   const [eventTypes, setEventTypes] = useState<string[]>([]);
   const [url, setUrl] = useState('');
@@ -68,7 +70,7 @@ export function OwnerWebhooks({ endpoint, labels: c, onLocked }: { endpoint: str
   }
 
   async function remove(id: string) {
-    if (!window.confirm(c.hookDeleteConfirm)) return;
+    if (!(await confirm({ message: c.hookDeleteConfirm, confirmLabel: c.hookDelete, danger: true }))) return;
     const res = await sendRequest(`${endpoint}?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
     if (!res.ok) return setError(c.error);
     await load();

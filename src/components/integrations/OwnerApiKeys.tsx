@@ -6,6 +6,7 @@ import { KeyRound } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { Input } from '@/components/ui/Input';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useLocale } from '@/i18n/client';
@@ -51,6 +52,7 @@ export function OwnerApiKeys({
   extra?: (onLocked: () => void) => React.ReactNode;
 }) {
   const locale = useLocale();
+  const confirm = useConfirm();
   const [keys, setKeys] = useState<KeyRow[] | null>(null);
   const [blocked, setBlocked] = useState<Blocked>(null);
   const [error, setError] = useState(false);
@@ -100,7 +102,7 @@ export function OwnerApiKeys({
   }
 
   async function revoke(id: string) {
-    if (!window.confirm(c.revokeConfirm)) return;
+    if (!(await confirm({ message: c.revokeConfirm, confirmLabel: c.revoke, danger: true }))) return;
     const res = await sendRequest(`${endpoint}?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
     if (!res.ok) return setError(true);
     await load();

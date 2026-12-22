@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
+import { acceptConfirmDialog } from './helpers/confirm';
 import { signInAndSettle, signInAsFreshUser, gotoSettled } from './helpers/auth';
 
 // #1587 — "Who accessed my account". Impersonation has always written the audit
@@ -40,13 +41,13 @@ test('a mentee sees who impersonated their account, when and why', async ({ page
     await expect(page.getByTestId('access-history-card')).toBeVisible({ timeout: 10_000 });
     await expect(page.getByTestId('no-access-history')).toBeVisible();
 
-    // Start impersonating. The reason is collected through window.prompt, which
-    // Playwright dismisses (→ null) unless the dialog is answered.
-    page.once('dialog', (d) => d.accept(reason));
+    // Start impersonating. The reason is collected in the app's own dialog.
     await page.goto('/admin/users');
     const row = page.getByTestId(`user-row-${mentee.id}`);
     await expect(row).toBeVisible({ timeout: 10_000 });
     await row.getByRole('button', { name: 'Login as' }).click();
+    await page.getByTestId('confirm-dialog-input').fill(reason);
+    await acceptConfirmDialog(page);
     await page.waitForURL((u) => u.pathname.startsWith('/portal'), { timeout: 20_000 });
 
     // Mid-impersonation there is a start row and no stop row yet — and the
