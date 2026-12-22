@@ -4,7 +4,7 @@ import {
   BookOpenCheck,
   Activity, AlarmClock, BarChart3, BookOpen, Braces, BriefcaseBusiness, Building2, CalendarClock, CalendarDays,
   CalendarRange, ClipboardCheck, ClipboardList, Columns3, FileSignature, FileText, FolderGit2,
-  FolderKanban, GitMerge, GraduationCap, HeartHandshake, Inbox, Layers, LayoutDashboard, LifeBuoy, ListChecks, Lock,
+  FolderKanban, GitMerge, GraduationCap, HeartHandshake, Inbox, Layers, LayoutDashboard, LifeBuoy, List, ListChecks, Lock,
   BellRing, Handshake, HeartPulse, Mail, MailCheck, MailOpen, Megaphone, MessageSquare, MessageSquareQuote, MessageSquareText, Network, Quote, Radio,
   ScrollText, Settings, ShieldCheck, Smile, Tag as TagIcon, User, UserCheck, UserCog, UserPlus, Users, Video,
   Webhook,
@@ -441,6 +441,8 @@ export const PORTAL_NAV_LINKS: NavLink[] = [
 export const SALES_NAV_LINKS: NavLink[] = [
   { href: '/sales', icon: LayoutDashboard, key: 'dashboard', exact: true, capability: 'pipeline' },
   { href: '/sales/board', icon: Columns3, key: 'board', capability: 'pipeline' },
+  // The same records as a filterable table (#4153).
+  { href: '/sales/leads', icon: List, key: 'salesLeads', capability: 'pipeline' },
   // The rep's own meetings, follow-ups and trial ends (#3778).
   { href: '/sales/calendar', icon: CalendarDays, key: 'calendar', capability: 'pipeline' },
   // The team page (#3779): team totals, per-rep counts and the leaderboard — MARKETING only.

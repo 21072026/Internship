@@ -168,7 +168,10 @@ export default async function SalesDashboard() {
 
       <Card>
         <CardHeader>
-          <CardTitle>{s.records.title}</CardTitle>
+          <div className="flex items-center justify-between gap-2">
+            <CardTitle>{s.records.title}</CardTitle>
+            <Link href="/sales/leads" className="text-sm text-blue-600 hover:underline" data-testid="sales-records-all">{s.leads.toList}</Link>
+          </div>
         </CardHeader>
         {records.length === 0 ? (
           <p className="text-sm text-gray-500" data-testid="sales-records-empty">{s.records.empty}</p>
