@@ -1,9 +1,11 @@
 'use client';
 
-import { use, useEffect, useState } from 'react';
+import { use, useCallback, useEffect, useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { sendRequest } from '@/lib/sendRequest';
 import { useSave } from '@/lib/useSave';
 
 // The page a "how was it?" e-mail button opens (#1896). The click IS the
@@ -11,7 +13,7 @@ import { useSave } from '@/lib/useSave';
 // from the browser, because mail scanners prefetch links but do not run
 // scripts — and then offers an optional note. No login.
 
-type State = 'saving' | 'saved' | 'expired' | 'invalid';
+type State = 'saving' | 'saved' | 'expired' | 'invalid' | 'failed';
 
 export default function MeetingFeedbackPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = use(params);
@@ -24,23 +26,19 @@ export default function MeetingFeedbackPage({ params }: { params: Promise<{ toke
   const [noteSaved, setNoteSaved] = useState(false);
   const url = `/api/meeting-feedback/${encodeURIComponent(token)}`;
 
-  useEffect(() => {
-    let cancelled = false;
-    fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
-      .then(async (res) => {
-        if (cancelled) return;
-        if (res.status === 410) return setState('expired');
-        if (!res.ok) return setState('invalid');
-        const d = await res.json();
-        setRating(d.feedback?.happened ? d.feedback.helpfulness : 0);
-        setNote(d.feedback?.note ?? '');
-        setState('saved');
-      })
-      .catch(() => !cancelled && setState('invalid'));
-    return () => {
-      cancelled = true;
-    };
+  const record = useCallback(async () => {
+    setState('saving');
+    const res = await sendRequest(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    if (res.status === 410) return setState('expired');
+    // No answer about the link: the rating was not recorded, offer it again (#4230).
+    if (res.status === 429 || res.status >= 500) return setState('failed');
+    const d = res.ok ? await res.json().catch(() => null) : null;
+    if (!d) return setState(res.ok ? 'failed' : 'invalid');
+    setRating(d.feedback?.happened ? d.feedback.helpfulness : 0);
+    setNote(d.feedback?.note ?? '');
+    setState('saved');
   }, [url]);
+  useEffect(() => { void record(); }, [record]);
 
   const saveNote = async () => {
     const res = await sendSave(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ note }) });
@@ -51,6 +49,7 @@ export default function MeetingFeedbackPage({ params }: { params: Promise<{ toke
     <main className="mx-auto max-w-lg px-4 py-16" data-testid="meeting-feedback-page">
       <h1 className="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-4">{f.pageTitle}</h1>
       {state === 'saving' && <p className="text-gray-500">{f.saving}</p>}
+      {state === 'failed' && <LoadErrorLine onRetry={() => void record()} testId="meeting-feedback-failed" />}
       {state === 'expired' && <p className="text-gray-600" data-testid="meeting-feedback-expired">{f.expired}</p>}
       {state === 'invalid' && <p className="text-gray-600" data-testid="meeting-feedback-invalid">{f.invalid}</p>}
       {state === 'saved' && (

@@ -1,9 +1,11 @@
 'use client';
 
-import { use, useEffect, useRef, useState } from 'react';
+import { use, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Clock, Lock, MailCheck, MailX, Undo2, XCircle } from 'lucide-react';
 import { useT } from '@/i18n/client';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { sendRequest } from '@/lib/sendRequest';
 import { isLocale, type Locale } from '@/i18n/config';
 // The whole dictionary set, not just the ambient one: this page is read signed
 // out, so the locale it must render in only arrives with the API answer (see
@@ -52,6 +54,9 @@ type GroupState = { id: EmailGroupId; enabled: boolean; essential: boolean };
 type Phase =
   | { state: 'pending' }
   | { state: 'ready'; group: string; applied: boolean }
+  // No answer from the server: nothing was written, and nothing is known about
+  // the link, so it is offered again instead of being called invalid (#4230).
+  | { state: 'failed' }
   | { state: 'error'; message: 'gone' | 'invalid' | 'rateLimited' };
 
 type UnsubResponse = {
@@ -92,11 +97,9 @@ export default function UnsubscribePage({ params }: { params: Promise<{ token: s
   // render forever — a trap this repo has already been caught by. Every string
   // below is translated at render time instead, which is also what makes a
   // language change repaint this page without re-POSTing anything.
-  useEffect(() => {
-    if (fired.current) return;
-    fired.current = true;
-
-    fetch('/api/unsubscribe', {
+  const apply = useCallback(() => {
+    setPhase({ state: 'pending' });
+    sendRequest('/api/unsubscribe', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ token }),
@@ -107,6 +110,7 @@ export default function UnsubscribePage({ params }: { params: Promise<{ token: s
         // readable too. It only travels with a 200 today, so this is a no-op
         // there — but it costs nothing and cannot mislead.
         if (isLocale(data.locale ?? undefined)) setRecipientLocale(data.locale as Locale);
+        if (res.status >= 500) return setPhase({ state: 'failed' });
         if (!res.ok) {
           setPhase({
             state: 'error',
@@ -122,8 +126,13 @@ export default function UnsubscribePage({ params }: { params: Promise<{ token: s
           applied: data.applied === true,
         });
       })
-      .catch(() => setPhase({ state: 'error', message: 'invalid' }));
+      .catch(() => setPhase({ state: 'failed' }));
   }, [token]);
+  useEffect(() => {
+    if (fired.current) return;
+    fired.current = true;
+    apply();
+  }, [apply]);
 
   // The root layout stamped <html lang> from the ambient locale, which for a
   // signed-out visitor is the default one. Once the API has told us what
@@ -219,6 +228,12 @@ export default function UnsubscribePage({ params }: { params: Promise<{ token: s
             <p data-testid="unsub-pending" className="text-sm text-gray-500 dark:text-gray-400">
               {t.unsubscribe.working}
             </p>
+          </div>
+        )}
+
+        {phase.state === 'failed' && (
+          <div className="rounded-2xl bg-white dark:bg-gray-900 p-6 sm:p-8 shadow-sm">
+            <LoadErrorLine onRetry={apply} testId="unsubscribe-failed" />
           </div>
         )}
 

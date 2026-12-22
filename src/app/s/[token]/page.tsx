@@ -1,9 +1,13 @@
 'use client';
 
-import { use, useEffect, useState } from 'react';
+import { use, useCallback, useEffect, useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { BrandTile } from '@/components/BrandMark';
 import { useT } from '@/i18n/client';
+import { apiFailure } from '@/lib/apiFailure';
+import { scrollBehavior } from '@/lib/motion';
+import { sendRequest } from '@/lib/sendRequest';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { isSurveyQuestionType, validateSurveyAnswer } from '@/lib/surveySchema';
 
 // Answering a survey from the mailed link, no login (#1881). The RSVP page's
@@ -41,16 +45,20 @@ export default function SurveyRespondPage({ params }: { params: Promise<{ token:
   const [step, setStep] = useState(0);
   const [sending, setSending] = useState(false);
   const [done, setDone] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [sendError, setSendError] = useState('');
 
-  useEffect(() => {
-    fetch(`/api/surveys/respond?token=${encodeURIComponent(token)}`)
-      .then(async (res) => (res.status === 429 ? { state: 'invalid' as const } : ((await res.json()) as SurveyPayload)))
-      .then((d) => {
-        setData(d);
-        if (d.prefill) setAnswers((a) => ({ ...d.prefill, ...a }));
-      })
-      .catch(() => setData({ state: 'invalid' }));
+  const load = useCallback(async () => {
+    setLoadFailed(false);
+    const res = await sendRequest(`/api/surveys/respond?token=${encodeURIComponent(token)}`);
+    const d = (await res.json().catch(() => null)) as SurveyPayload | null;
+    // Only an answer with a state may say the link is invalid or expired; a 429,
+    // a 500 or a dropped connection says nothing about the link (#4230).
+    if (!d?.state) return setLoadFailed(true);
+    setData(d);
+    if (d.prefill) setAnswers((a) => ({ ...d.prefill, ...a }));
   }, [token]);
+  useEffect(() => { void load(); }, [load]);
 
   const questions = data?.survey?.questions ?? [];
   const errorText = (key: string) => (r.errors as Record<string, string>)[key] ?? r.errors.invalid_type;
@@ -70,31 +78,46 @@ export default function SurveyRespondPage({ params }: { params: Promise<{ token:
     setStep((s) => Math.min(s + 1, questions.length - 1));
   };
 
+  /** Marks the refused answers and brings the first one into view. */
+  const showErrors = (found: Record<string, string>) => {
+    setErrors(found);
+    const first = questions.findIndex((q) => found[q.key]);
+    if (first < 0) return false;
+    setStep(first);
+    requestAnimationFrame(() => {
+      document.getElementById(`survey-q-${questions[first].key}`)?.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
+    });
+    return true;
+  };
+
   const submit = async () => {
+    setSendError('');
     const found: Record<string, string> = {};
     for (const q of questions) {
       const error = check(q);
       if (error) found[q.key] = errorText(error);
     }
     if (Object.keys(found).length) {
-      setErrors(found);
-      setStep(questions.findIndex((q) => found[q.key]));
+      showErrors(found);
       return;
     }
     setSending(true);
-    const res = await fetch('/api/surveys/respond', {
+    const res = await sendRequest('/api/surveys/respond', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ token, answers }),
-    }).catch(() => null);
+    });
     setSending(false);
-    const body = res ? await res.json().catch(() => ({})) : {};
+    const body = (await res.json().catch(() => null)) ?? {};
     if (body.state === 'answered') return setDone(true);
     if (body.state === 'invalid_answers') {
-      setErrors(Object.fromEntries(Object.entries(body.errors ?? {}).map(([k, v]) => [k, errorText(String(v))])));
+      const refused = Object.fromEntries(Object.entries(body.errors ?? {}).map(([k, v]) => [k, errorText(String(v))]));
+      if (!showErrors(refused)) setSendError(Object.values(refused)[0] ?? apiFailure(res, body, t));
       return;
     }
-    if (body.state) setData((d) => ({ ...(d ?? {}), state: body.state }));
+    if (body.state) return setData((d) => ({ ...(d ?? {}), state: body.state }));
+    // The answers stay on the screen: nothing was recorded, so say it.
+    setSendError(apiFailure(res, body, t));
   };
 
   const message =
@@ -107,7 +130,9 @@ export default function SurveyRespondPage({ params }: { params: Promise<{ token:
           <BrandTile />
         </div>
         <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 sm:p-8" data-testid="survey-respond">
-          {data === null ? (
+          {loadFailed ? (
+            <LoadErrorLine onRetry={() => void load()} testId="survey-load-error" />
+          ) : data === null ? (
             <p className="text-gray-500 text-center">…</p>
           ) : done ? (
             <div className="flex flex-col items-center gap-2 text-center" data-testid="survey-thanks">
@@ -129,7 +154,7 @@ export default function SurveyRespondPage({ params }: { params: Promise<{ token:
               </p>
               <div className="mt-4 space-y-6">
                 {questions.map((q, i) => (
-                  <fieldset key={q.key} className={i === step ? 'block' : 'hidden sm:block'} data-testid={`survey-q-${q.key}`}>
+                  <fieldset key={q.key} id={`survey-q-${q.key}`} className={i === step ? 'block' : 'hidden sm:block'} data-testid={`survey-q-${q.key}`}>
                     <legend className="font-medium text-gray-900">
                       {q.label}
                       {q.required && <span className="text-red-500"> *</span>}
@@ -142,6 +167,7 @@ export default function SurveyRespondPage({ params }: { params: Promise<{ token:
                   </fieldset>
                 ))}
               </div>
+              {sendError && <p className="mt-6 text-sm text-red-600" role="alert" data-testid="survey-send-error">{sendError}</p>}
               <div className="mt-6 flex items-center justify-between gap-3">
                 <button type="button" onClick={() => setStep((s) => Math.max(0, s - 1))} disabled={step === 0} className="sm:hidden text-sm text-gray-600 disabled:opacity-40">
                   {r.back}
@@ -199,8 +225,8 @@ function Field({ q, value, onChange, t }: { q: Question; value: unknown; onChang
     case 'BOOLEAN':
       return (
         <div className="flex gap-2">
-          <button type="button" onClick={() => onChange(true)} className={pill(value === true)}>{r.yes}</button>
-          <button type="button" onClick={() => onChange(false)} className={pill(value === false)}>{r.no}</button>
+          <button type="button" aria-pressed={value === true} onClick={() => onChange(true)} className={pill(value === true)}>{r.yes}</button>
+          <button type="button" aria-pressed={value === false} onClick={() => onChange(false)} className={pill(value === false)}>{r.no}</button>
         </div>
       );
     case 'SELECT':
