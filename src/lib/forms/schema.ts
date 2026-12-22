@@ -4,8 +4,6 @@
 // all call the same validateResponse(), so a value the browser accepts is a
 // value the server accepts. Do not write a second validator next to this one.
 
-import { z } from 'zod';
-
 export const FORM_FIELD_TYPES = ['TEXT', 'LONG_TEXT', 'SELECT', 'MULTI_SELECT', 'NUMBER', 'BOOLEAN', 'DATE', 'SCALE'] as const;
 export type FormFieldType = (typeof FORM_FIELD_TYPES)[number];
 
@@ -44,45 +42,45 @@ export const DEFAULT_SCALE = { min: 1, max: 5 } as const;
 const isEmpty = (value: unknown) =>
   value === undefined || value === null || (typeof value === 'string' && value.trim() === '') || (Array.isArray(value) && value.length === 0);
 
-/** The zod schema for one field's (non-empty) value. */
-export function fieldSchema(field: FormFieldDef): z.ZodType<unknown> {
+/**
+ * The rule for one field's (non-empty) value, in plain code on purpose: this
+ * file runs in the browser under every configurable form, and a schema library
+ * here put 24 KB on the mentee portal (e2e/web-vitals-budget.spec.ts).
+ */
+function valueError(field: FormFieldDef, value: unknown): ValidationErrorKey | null {
   const options = new Set((field.options ?? []).map((o) => o.value));
   const scale = field.scale ?? DEFAULT_SCALE;
   switch (field.type) {
     case 'TEXT':
-      return z.string({ error: 'invalid_type' }).max(TEXT_MAX, 'too_long');
     case 'LONG_TEXT':
-      return z.string({ error: 'invalid_type' }).max(LONG_TEXT_MAX, 'too_long');
+      if (typeof value !== 'string') return 'invalid_type';
+      // Code points, not UTF-16 units: an emoji is one character of the limit.
+      return [...value].length > (field.type === 'TEXT' ? TEXT_MAX : LONG_TEXT_MAX) ? 'too_long' : null;
     case 'SELECT':
-      return z.string({ error: 'invalid_type' }).refine((v) => options.has(v), 'not_an_option');
+      if (typeof value !== 'string') return 'invalid_type';
+      return options.has(value) ? null : 'not_an_option';
     case 'MULTI_SELECT':
-      return z
-        .array(z.string({ error: 'invalid_type' }), { error: 'invalid_type' })
-        .refine((vs) => vs.every((v) => options.has(v)) && new Set(vs).size === vs.length, 'not_an_option');
+      if (!Array.isArray(value) || value.some((v) => typeof v !== 'string')) return 'invalid_type';
+      return value.every((v) => options.has(v)) && new Set(value).size === value.length ? null : 'not_an_option';
     case 'NUMBER':
-      return z.number({ error: 'invalid_type' }).finite('invalid_type');
+      return Number.isFinite(value) ? null : 'invalid_type';
     case 'BOOLEAN':
-      return z.boolean({ error: 'invalid_type' });
+      return typeof value === 'boolean' ? null : 'invalid_type';
     case 'DATE':
-      return z
-        .string({ error: 'invalid_type' })
-        .regex(/^\d{4}-\d{2}-\d{2}$/, 'invalid_date')
-        .refine((v) => !Number.isNaN(Date.parse(`${v}T00:00:00Z`)), 'invalid_date');
+      if (typeof value !== 'string') return 'invalid_type';
+      return /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`)) ? null : 'invalid_date';
     case 'SCALE':
-      return z
-        .number({ error: 'invalid_type' })
-        .int('invalid_type')
-        .min(scale.min, 'out_of_range')
-        .max(scale.max, 'out_of_range');
+      if (!Number.isSafeInteger(value)) return 'invalid_type';
+      return (value as number) < scale.min || (value as number) > scale.max ? 'out_of_range' : null;
+    default:
+      return 'invalid_type';
   }
 }
 
 /** null when the value is acceptable; otherwise the first error key. */
 export function validateResponse(field: FormFieldDef, value: unknown): ValidationErrorKey | null {
   if (isEmpty(value)) return field.required ? 'required' : null;
-  const result = fieldSchema(field).safeParse(value);
-  if (result.success) return null;
-  return (result.error.issues[0]?.message as ValidationErrorKey) ?? 'invalid_type';
+  return valueError(field, value);
 }
 
 /**

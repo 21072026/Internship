@@ -85,14 +85,5 @@ export function interviewRequestActorWhere(actor: {
   }
 }
 
-/** The BCP 47 tag a stored preferredLanguage renders dates in (#1422). */
-export function intlLocaleFor(preferredLanguage: string | null | undefined): string {
-  switch (preferredLanguage) {
-    case 'tr':
-      return 'tr-TR';
-    case 'de':
-      return 'de-DE';
-    default:
-      return 'en-GB';
-  }
-}
+// Lives in a dependency-free file so a client component can import it alone.
+export { intlLocaleFor } from '@/lib/intlLocale';
