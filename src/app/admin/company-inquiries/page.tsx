@@ -6,11 +6,12 @@ import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { useT } from '@/i18n/client';
+import { useLocale, useT } from '@/i18n/client';
+import { isLocale } from '@/i18n/config';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { ConvertInquiryModal, type ConvertibleInquiry } from '@/components/admin/ConvertInquiryModal';
 import { useVertical } from '@/lib/verticalClient';
-import { Building2, Mail, Phone, UserPlus, Kanban } from 'lucide-react';
+import { Building2, Mail, Phone, UserPlus, Kanban, Reply } from 'lucide-react';
 import { ContactForgetForm } from '@/components/ContactForgetForm';
 
 interface InquiryRow {
@@ -21,6 +22,7 @@ interface InquiryRow {
   phone: string | null;
   openRoles: string | null;
   message: string | null;
+  locale: string | null;
   status: 'NEW' | 'CONTACTED' | 'CLOSED';
   createdAt: string;
   handledAt: string | null;
@@ -54,6 +56,7 @@ const STATUS_VARIANT: Record<string, 'warning' | 'info' | 'success'> = {
 export default function CompanyInquiriesPage() {
   const t = useT();
   const a = t.companyInquiriesAdmin;
+  const uiLocale = useLocale();
   const [statusFilter, setStatusFilter] = useState<(typeof STATUS_TABS)[number]>('NEW');
   const [rows, setRows] = useState<InquiryRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -179,7 +182,19 @@ export default function CompanyInquiriesPage() {
                     {r.handledBy ? ` · ${a.handledBy.replace('{name}', r.handledBy.fullName)}` : ''}
                   </p>
                 </div>
-                <div className="flex gap-2 flex-shrink-0 flex-wrap">
+                <div className="flex items-center gap-3 flex-shrink-0 flex-wrap">
+                  {/* The first thing a new request needs is an answer. Opens the
+                      admin's own mail program; nothing is sent from here. */}
+                  {r.status === 'NEW' && !r.email.endsWith('@erased.local') && (
+                    <a
+                      href={`mailto:${r.email}?subject=${encodeURIComponent(a.replySubject.replace('{company}', r.companyName))}`}
+                      data-testid={`inquiry-reply-${r.id}`}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700"
+                    >
+                      <Reply className="h-4 w-4" aria-hidden="true" />
+                      {a.reply}
+                    </a>
+                  )}
                   {/* Offered on every enquiry that has not been converted yet,
                       including a manually closed one: a lead that went cold and
                       came back is exactly the case where somebody would
@@ -233,7 +248,14 @@ export default function CompanyInquiriesPage() {
                 )}
                 {r.phone && (
                   <p className="flex items-center gap-2 text-gray-700">
-                    <Phone className="h-4 w-4 text-gray-400" />{r.phone}
+                    <Phone className="h-4 w-4 text-gray-400" />
+                    <a href={`tel:${r.phone.replace(/[^+\d]/g, '')}`} aria-label={`${a.call}: ${r.phone}`} className="text-blue-600 hover:underline">{r.phone}</a>
+                  </p>
+                )}
+                {isLocale(r.locale) && r.locale !== uiLocale && (
+                  <p className="text-gray-700" data-testid={`inquiry-language-${r.id}`}>
+                    <span className="text-gray-500">{a.language}:</span>{' '}
+                    {new Intl.DisplayNames([uiLocale], { type: 'language' }).of(r.locale)}
                   </p>
                 )}
                 {r.convertedCompany && (
