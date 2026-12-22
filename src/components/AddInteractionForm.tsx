@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Textarea } from '@/components/ui/Textarea';
+import { apiFailure } from '@/lib/apiFailure';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { useLocale, useT } from '@/i18n/client';
 import { INTERACTION_TYPES, type InteractionType } from '@/lib/interactionTypes';
@@ -249,7 +250,7 @@ export function AddInteractionForm({
         const advance = stageAdvanceFrom(await res.json().catch(() => null));
         if (advance) stageAdvanceToast(relationId, advance, onAdded);
       } else {
-        setError(t.logInteraction.failed);
+        setError(apiFailure(res, await res.json().catch(() => null), t, { fallback: t.logInteraction.failed }));
       }
     } catch {
       setError(t.logInteraction.failed);
@@ -300,6 +301,7 @@ export function AddInteractionForm({
           <input
             type="datetime-local"
             value={date}
+            max={`${localDateTimeValue(new Date()).slice(0, 10)}T23:59`}
             required
             onChange={(e) => setDate(e.target.value)}
             className="rounded-lg border border-gray-300 px-2 py-1 text-sm"

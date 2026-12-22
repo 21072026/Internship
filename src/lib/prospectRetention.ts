@@ -101,7 +101,7 @@ async function factsFor(orgId: string, cutoff: Date, companyId?: string): Promis
 
     const [won, lastContacts, letters, liveLetters, addressBook, inquiries] = await Promise.all([
       relationsEverWon(relations),
-      getLastContacts(relations),
+      getLastContacts(relations, { withFutureLogs: true }),
       prisma.postCampaignRecipient.groupBy({
         by: ['companyId'],
         where: { companyId: { in: ids }, sentAt: { not: null } },

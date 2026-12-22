@@ -3,6 +3,7 @@
 // which is dependency-free so it can be unit-tested; everything it exports is
 // re-exported here so call sites need only one import.
 
+import { latestLogDate } from '@/lib/futureLogRule';
 import { CONTACT_INTERACTION_WHERE } from '@/lib/interactionOutcome';
 import { prisma } from '@/lib/prisma';
 import { resolveLastContacts, type LastContact, type LastContactRelation } from '@/lib/lastContactRule';
@@ -17,6 +18,8 @@ export * from '@/lib/lastContactRule';
  */
 export async function getLastContacts(
   relations: LastContactRelation[],
+  /** Count rows dated ahead too: the erasure list, where an unclear date must keep a record (#4193). */
+  { withFutureLogs = false }: { withFutureLogs?: boolean } = {},
 ): Promise<Map<string, LastContact>> {
   if (relations.length === 0) return new Map();
 
@@ -27,7 +30,8 @@ export async function getLastContacts(
     prisma.interactionLog.groupBy({
       by: ['relationId'],
       // Contact only: an unanswered call is an attempt, not contact (#3902).
-      where: { relationId: { in: relationIds }, ...CONTACT_INTERACTION_WHERE },
+      // A row dated ahead by a typo is no contact either (#4193).
+      where: { relationId: { in: relationIds }, ...(withFutureLogs ? {} : { date: { lte: latestLogDate() } }), ...CONTACT_INTERACTION_WHERE },
       _max: { date: true },
     }),
     prisma.message.groupBy({

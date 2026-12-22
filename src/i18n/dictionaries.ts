@@ -711,6 +711,7 @@ const en = {
     pastInvite: 'This time has already passed. The invitation would still go out.',
     codes: {
       no_connection: 'No connection. This did not go through. Check your connection and try again.',
+      date_in_future: 'The date is in the future. Log an interaction after it took place.',
       already_decided: 'This request has already been answered.',
       already_pending: 'There is already an open request.',
       already_member: 'This person is already a member.',
@@ -14135,6 +14136,7 @@ const tr: Dict = {
     pastInvite: 'Bu saat geçti. Davet yine de gönderilir.',
     codes: {
       no_connection: 'Bağlantı yok, işlem tamamlanmadı. Bağlantını kontrol edip tekrar dene.',
+      date_in_future: 'Tarih gelecekte. Etkileşimi gerçekleştikten sonra kaydet.',
       already_decided: 'Bu talep zaten yanıtlandı.',
       already_pending: 'Zaten açık bir talep var.',
       already_member: 'Bu kişi zaten üye.',
@@ -27317,6 +27319,7 @@ const de: Dict = {
     pastInvite: 'Dieser Termin ist bereits vorbei. Die Einladung wird trotzdem verschickt.',
     codes: {
       no_connection: 'Keine Verbindung. Der Vorgang wurde nicht abgeschlossen. Prüfe deine Verbindung und versuche es erneut.',
+      date_in_future: 'Das Datum liegt in der Zukunft. Trage eine Interaktion ein, nachdem sie stattgefunden hat.',
       already_decided: 'Diese Anfrage wurde bereits beantwortet.',
       already_pending: 'Es gibt bereits eine offene Anfrage.',
       already_member: 'Diese Person ist bereits Mitglied.',

@@ -47,6 +47,7 @@ import { RelativeTime } from '@/components/ui/RelativeTime';
 import { Textarea } from '@/components/ui/Textarea';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { cvViewHref } from '@/lib/cvLink';
+import { localDateTimeValue } from '@/components/AddInteractionForm';
 import { apiErrorMessage } from '@/lib/apiErrorMessage';
 import { RelationHealthBadge, useRelationHealth } from '@/components/HealthBadge';
 import { AutoLoggedBadge } from '@/components/AutoLoggedBadge';
@@ -248,7 +249,7 @@ export default function MenteeDetailPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(changes),
       });
-      if (!res.ok) throw new ShownError(apiErrorMessage(res, t.common, t.common.error));
+      if (!res.ok) throw new ShownError(apiFailure(res, await res.json().catch(() => null), t));
       await fetchRelation().catch(() => {});
       closeForm();
       toast(t.mentor.interactionUpdated);
@@ -731,6 +732,7 @@ export default function MenteeDetailPage() {
                     label={t.mentor.date}
                     type="date"
                     data-testid="interaction-log-date"
+                    max={localDateTimeValue(new Date()).slice(0, 10)}
                     value={formData.date}
                     onChange={(e) => setFormData((p) => ({ ...p, date: e.target.value }))}
                   />
