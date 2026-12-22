@@ -1,14 +1,24 @@
 /**
- * The table of contents of the settings page (#4155), which is a dozen cards
- * long: plain anchors, so a link to one section can be shared and works before
+ * The table of contents of a page that is a dozen cards long — account settings
+ * (#4155), a mentee's record (#4175): plain anchors, so a link to one section can be shared and works before
  * the page has hydrated. One scrolling row on a phone, wrapped from `sm` up.
  */
-export function AccountSectionNav({ label, sections }: { label: string; sections: { id: string; label: string }[] }) {
+export function SectionNav({
+  label,
+  sections,
+  testId,
+  className = '',
+}: {
+  label: string;
+  sections: { id: string; label: string }[];
+  testId?: string;
+  className?: string;
+}) {
   return (
     <nav
       aria-label={label}
-      className="mb-6 flex max-w-4xl gap-2 overflow-x-auto py-1 sm:flex-wrap"
-      data-testid="account-sections"
+      className={`no-print mb-6 flex gap-2 overflow-x-auto py-1 sm:flex-wrap ${className}`}
+      data-testid={testId}
     >
       {sections.map((s) => (
         <a

@@ -140,7 +140,7 @@ export function RelationLifecycleControls({
 
   return (
     <div data-testid={`lifecycle-controls-${relationId}`}>
-      <div className="flex flex-col gap-2 w-full sm:w-auto sm:flex-row" role="group" aria-label={L.actions}>
+      <div className="flex flex-col gap-2 w-full sm:w-auto sm:flex-row sm:flex-wrap" role="group" aria-label={L.actions}>
         {state === 'ACTIVE' && (
           <Button variant="outline" size="sm" className="w-full sm:w-auto" data-testid="lifecycle-pause" onClick={() => open('pause')}>
             {L.pause}

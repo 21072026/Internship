@@ -74,7 +74,7 @@ export function QuestionsPanel({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2"><HelpCircle className="h-4 w-4 text-gray-400" />{t.portal.qa.title}</CardTitle>
+        <CardTitle className="flex items-center gap-2"><HelpCircle className="h-4 w-4 text-gray-400" />{mode === 'answer' ? t.portal.qa.titleAnswer : t.portal.qa.title}</CardTitle>
       </CardHeader>
 
       {mode === 'ask' && !readOnly && (
