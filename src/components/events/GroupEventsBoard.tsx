@@ -17,6 +17,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { Textarea } from '@/components/ui/Textarea';
+import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { PageLoading } from '@/components/ui/Skeleton';
@@ -26,7 +27,7 @@ import { loadJson, type LoadState } from '@/lib/loadJson';
 import { formatDateTimeWithZone } from '@/lib/relativeTime';
 import { parseWallClockInZone, timeZoneOptions, viewerTimeZone, wallClockAt } from '@/lib/timezone';
 import { useLatestRequest } from '@/lib/useLatestRequest';
-import { EVENT_ATTENDANCE_STATES, EVENT_AUDIENCES, eventPhase } from '@/lib/groupEventRule';
+import { EVENT_ATTENDANCE_STATES, EVENT_AUDIENCES, attendanceOpen, eventPhase } from '@/lib/groupEventRule';
 import { sendRequest } from '@/lib/sendRequest';
 
 interface MyRegistration {
@@ -78,6 +79,7 @@ export function GroupEventsBoard({ canCreate = false, isAdmin = false }: { canCr
   const t = useT();
   const g = t.groupEvents;
   const locale = useLocale();
+  const confirm = useConfirm();
   const [when, setWhen] = useState<'upcoming' | 'past'>('upcoming');
   const [events, setEvents] = useState<EventItem[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -149,7 +151,12 @@ export function GroupEventsBoard({ canCreate = false, isAdmin = false }: { canCr
 
   const register = (e: EventItem) =>
     act(e.id, `/api/events/${e.id}/register`, { method: 'POST' }, (b) => (b.state === 'WAITLISTED' ? g.waitlisted : g.registered));
-  const unregister = (e: EventItem) => act(e.id, `/api/events/${e.id}/register`, { method: 'DELETE' });
+  const unregister = async (e: EventItem) => {
+    // A seat of a capped session goes to the waitlist in the same request.
+    const holdsSeat = e.capacity != null && e.myRegistration?.state === 'REGISTERED';
+    if (holdsSeat && !(await confirm({ message: fill(g.leaveConfirm, { title: e.title }), confirmLabel: g.cancelRegistration, danger: true }))) return;
+    await act(e.id, `/api/events/${e.id}/register`, { method: 'DELETE' }, () => g.left);
+  };
   const publish = (e: EventItem) =>
     act(e.id, `/api/events/${e.id}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ publish: true }) });
 
@@ -190,10 +197,8 @@ export function GroupEventsBoard({ canCreate = false, isAdmin = false }: { canCr
 
       <div className="space-y-4">
         {events?.map((e) => {
-          const phase = eventPhase(
-            { startsAt: new Date(e.startsAt), durationMinutes: e.durationMinutes, publishedAt: e.publishedAt ? new Date(e.publishedAt) : null, cancelledAt: e.cancelledAt ? new Date(e.cancelledAt) : null },
-            new Date(),
-          );
+          const shape = { startsAt: new Date(e.startsAt), durationMinutes: e.durationMinutes, publishedAt: e.publishedAt ? new Date(e.publishedAt) : null, cancelledAt: e.cancelledAt ? new Date(e.cancelledAt) : null };
+          const phase = eventPhase(shape, new Date());
           const mine = e.myRegistration?.state === 'CANCELLED' ? null : e.myRegistration;
           const isHost = e.canManage;
           const started = new Date(e.startsAt).getTime() <= Date.now();
@@ -316,7 +321,7 @@ export function GroupEventsBoard({ canCreate = false, isAdmin = false }: { canCr
                 />
               )}
 
-              {isHost && open === e.id && <ParticipantsPanel event={e} attendanceOpen={phase === 'live' || phase === 'past'} />}
+              {isHost && open === e.id && <ParticipantsPanel event={e} attendanceOpen={attendanceOpen(shape, new Date())} />}
             </Card>
           );
         })}

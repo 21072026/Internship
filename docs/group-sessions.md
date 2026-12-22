@@ -54,6 +54,12 @@ also mailed through `sendEmail()` (`sendGroupEventEmail()`, category `meeting-in
 person's meeting-invitation opt-out, the lane and the outbound-approval entry all already
 apply). A publish is never mailed: the audience can be the whole org.
 
+**Reminders** (#4222): the quarter-hourly job `meetings.groupSessionReminders`
+(`src/lib/groupEventReminders.ts`) tells the host and every REGISTERED person at the
+organization's `meetingReminderLeadsMinutes`, else a day and an hour before — bell and push, plus a
+mail under `meeting_reminders`. There is no stamp on the session: the ledger's dedupe key (session,
+start, lead, person) is the single shot, so a session that moved is reminded again.
+
 ## Video
 
 JaaS is 1:1 only (`src/lib/meetingRoom.ts`), so a group session without a pasted link falls
@@ -65,6 +71,7 @@ says so and opens the call in a new tab or asks for the host's own conferencing 
 - `/api/calendar-events` lists a session as `type: 'group'` for its host and for people with a
   **confirmed** place (an admin: every live session of the org). The entry links to the
   session's page, never to the call — the join link stays the events API's to hand out.
+- The personal ICS feed carries the same sessions, title and time only.
 - A `GROUP_SESSION` journey step (#1852) may carry `payload.eventId`: one upcoming session of
   the **same programme** (`stepColumns()` refuses anything else with `invalid_event`).
   Delivering the step publishes the session if it is still a draft (guarded on
