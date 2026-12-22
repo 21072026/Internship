@@ -14,6 +14,7 @@ import { locales, type Locale } from '@/i18n/config';
 import { getDictionary } from '@/i18n/dictionaries';
 import { BULK_DRAFT_MAX_RECIPIENTS } from '@/lib/outreachRules';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
+import { sendRequest } from '@/lib/sendRequest';
 
 interface EmailDraft {
   subject: string;
@@ -267,7 +268,7 @@ export function TargetedEmailComposer() {
     setResult(null);
     try {
       const translations = Object.fromEntries(written.map((l) => [l, drafts[l]]));
-      const res = await fetch('/api/mentor/email', {
+      const res = await sendRequest('/api/mentor/email', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ relationIds: chosen, translations }),

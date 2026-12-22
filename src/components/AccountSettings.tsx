@@ -43,6 +43,7 @@ import { interpolate } from '@/lib/interpolate';
 import { SkillsField } from '@/components/ui/SkillsField';
 import { LinkRefusalNotice, MeetLinkHint, readLinkRefusal, type MeetingLinkRefusal } from '@/components/meeting/MeetLinkField';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
+import { sendRequest } from '@/lib/sendRequest';
 
 // Universal account settings used by every role (admin/mentor/mentee/company):
 // change email, change password, and delete the account.
@@ -744,7 +745,7 @@ export function AccountSettings() {
   };
 
   const call = async (body: object) => {
-    const res = await fetch('/api/account', {
+    const res = await sendRequest('/api/account', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),

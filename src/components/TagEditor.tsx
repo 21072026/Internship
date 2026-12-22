@@ -6,6 +6,7 @@ import { useT } from '@/i18n/client';
 import { MAX_TAGS_PER_USER, isValidTagName } from '@/lib/tags';
 import type { TagOption } from '@/components/TagFilter';
 import { apiFailure } from '@/lib/apiFailure';
+import { sendRequest } from '@/lib/sendRequest';
 
 /**
  * The labels on one person, editable in place (#887).
@@ -36,7 +37,7 @@ export function TagEditor({ userId, initial }: { userId: string; initial: TagOpt
     setBusy(true);
     setError('');
     try {
-      const res = await fetch('/api/tags/assign', {
+      const res = await sendRequest('/api/tags/assign', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ userId, tagId: tag.id, action }),
@@ -57,7 +58,7 @@ export function TagEditor({ userId, initial }: { userId: string; initial: TagOpt
     setBusy(true);
     setError('');
     try {
-      const res = await fetch('/api/tags', {
+      const res = await sendRequest('/api/tags', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: newName }),

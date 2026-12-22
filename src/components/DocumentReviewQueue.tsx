@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 import { Badge } from '@/components/ui/Badge';
 import { useLocale, useT } from '@/i18n/client';
+import { sendRequest } from '@/lib/sendRequest';
 
 // The review steps waiting on the signed-in person (#1859), from
 // GET /api/document-reviews: approve or reject the current step of a
@@ -77,7 +78,7 @@ function QueueRow({ item, onDone }: { item: Item; onDone: () => Promise<void> })
     if (decision === 'REJECTED' && !note.trim()) { setError(text.reasonRequired); return; }
     setBusy(true);
     try {
-      const res = await fetch(`/api/documents/${item.documentId}/review`, {
+      const res = await sendRequest(`/api/documents/${item.documentId}/review`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ step: item.step, decision, ...(note.trim() ? { note: note.trim() } : {}) }),
@@ -94,7 +95,7 @@ function QueueRow({ item, onDone }: { item: Item; onDone: () => Promise<void> })
     setError(''); setMessage('');
     setBusy(true);
     try {
-      const res = await fetch(`/api/documents/${item.documentId}/review/invite`, {
+      const res = await sendRequest(`/api/documents/${item.documentId}/review/invite`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email }),

@@ -19,6 +19,7 @@ import { DEFAULT_MEETING_MINUTES } from '@/lib/meetingDuration';
 import { LinkRefusalNotice, MeetLinkHint, readLinkRefusal, type MeetingLinkRefusal } from '@/components/meeting/MeetLinkField';
 import { SuggestedTimes } from '@/components/meeting/SuggestedTimes';
 import { ConflictNotice, PolicyNotice, readConflict, readPolicy, type MeetingConflict, type MeetingPolicyRefusal } from '@/components/meeting/ConflictNotice';
+import { sendRequest } from '@/lib/sendRequest';
 
 interface Meeting {
   id: string;
@@ -91,7 +92,7 @@ export function MeetingSchedulerPanel({
     setRefusal(null);
     setLinkRefusal(null);
     try {
-      const res = await fetch('/api/meetings', {
+      const res = await sendRequest('/api/meetings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         // `timeZone`: the clock the date/time inputs were read on (#1210).

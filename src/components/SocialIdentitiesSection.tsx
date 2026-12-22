@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/Button';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { fillTemplate } from '@/components/ui/fillTemplate';
 import { useT } from '@/i18n/client';
+import { sendRequest } from '@/lib/sendRequest';
 
 // The person's own social sign-in identities (#1962), inside the sessions card
 // on /account. Reads /api/account/identities; "Connect" goes through the
@@ -42,7 +43,7 @@ export function SocialIdentitiesSection() {
     setBusy(id);
     setError('');
     try {
-      const res = await fetch(`/api/account/identities?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+      const res = await sendRequest(`/api/account/identities?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
       if (res.status === 409) setError(a.socialLastMethod);
       else if (!res.ok) setError(a.socialUnlinkFailed);
       await load();

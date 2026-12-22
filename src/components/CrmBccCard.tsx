@@ -5,6 +5,7 @@ import { Copy, Mail, RefreshCw } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
+import { useSave } from '@/lib/useSave';
 
 type State = { enabled: boolean; explicit: boolean; address: string | null; domainConfigured: boolean };
 
@@ -13,6 +14,7 @@ type State = { enabled: boolean; explicit: boolean; address: string | null; doma
 // account. Rotating makes the old address dead at once — the answer to a leak.
 export function CrmBccCard() {
   const t = useT();
+  const sendSave = useSave();
   const s = t.settings;
   const [state, setState] = useState<State | null>(null);
   const [busy, setBusy] = useState(false);
@@ -32,7 +34,7 @@ export function CrmBccCard() {
     if (action === 'rotate' && !window.confirm(s.crmBccRotateConfirm)) return;
     setBusy(true);
     try {
-      const res = await fetch('/api/admin/crm-bcc', {
+      const res = await sendSave('/api/admin/crm-bcc', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action }),

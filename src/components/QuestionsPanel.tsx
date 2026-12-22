@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Textarea } from '@/components/ui/Textarea';
 import { useT } from '@/i18n/client';
+import { useSave } from '@/lib/useSave';
 
 interface Q {
   id: string;
@@ -30,6 +31,7 @@ export function QuestionsPanel({
   readOnly?: boolean;
 }) {
   const t = useT();
+  const sendSave = useSave();
   const [items, setItems] = useState<Q[]>([]);
   const [question, setQuestion] = useState('');
   const [drafts, setDrafts] = useState<Record<string, string>>({});
@@ -46,7 +48,7 @@ export function QuestionsPanel({
     if (!question.trim()) return;
     setBusy(true);
     try {
-      const res = await fetch('/api/questions', {
+      const res = await sendSave('/api/questions', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ relationId, question }),
       });
       if (res.ok) { setQuestion(''); await load(); }
@@ -60,7 +62,7 @@ export function QuestionsPanel({
     if (!a) return;
     setBusy(true);
     try {
-      const res = await fetch(`/api/questions/${id}`, {
+      const res = await sendSave(`/api/questions/${id}`, {
         method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ answer: a }),
       });
       if (res.ok) { setDrafts((p) => ({ ...p, [id]: '' })); await load(); }

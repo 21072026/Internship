@@ -20,6 +20,7 @@ import {
   GOAL_VISIBILITIES,
   type GoalVisibility,
 } from '@/lib/goalVisibilityRule';
+import { useSave } from '@/lib/useSave';
 
 const ARCHIVE_PAGE_SIZE = 10;
 
@@ -81,6 +82,7 @@ function parseProgress(raw: string): number | null {
 // page): the pool route would answer 403 on every visit.
 export function GoalsPanel({ relationId, readOnly = false, starterGoals = true }: { relationId: string; readOnly?: boolean; starterGoals?: boolean }) {
   const t = useT();
+  const sendSave = useSave();
   const locale = useLocale();
   const criteriaId = useId();
   const editCriteriaId = useId();
@@ -117,7 +119,7 @@ export function GoalsPanel({ relationId, readOnly = false, starterGoals = true }
     if (!poolPick) return;
     setSaving(true);
     try {
-      const res = await fetch('/api/goals', {
+      const res = await sendSave('/api/goals', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ relationId, templateId: poolPick }),
@@ -146,7 +148,7 @@ export function GoalsPanel({ relationId, readOnly = false, starterGoals = true }
     setSaving(true);
     try {
       const progress = parseProgress(details.progress);
-      const res = await fetch('/api/goals', {
+      const res = await sendSave('/api/goals', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -166,7 +168,7 @@ export function GoalsPanel({ relationId, readOnly = false, starterGoals = true }
   };
 
   const toggle = async (g: Goal) => {
-    await fetch(`/api/goals/${g.id}`, {
+    await sendSave(`/api/goals/${g.id}`, {
       method: 'PATCH', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ status: g.status === 'DONE' ? 'OPEN' : 'DONE' }),
     });
@@ -179,7 +181,7 @@ export function GoalsPanel({ relationId, readOnly = false, starterGoals = true }
     if (!pendingDelete || deleting) return;
     setDeleting(true);
     try {
-      await fetch(`/api/goals/${pendingDelete.id}`, { method: 'DELETE' });
+      await sendSave(`/api/goals/${pendingDelete.id}`, { method: 'DELETE' });
       await load();
     } finally {
       setDeleting(false);
@@ -205,7 +207,7 @@ export function GoalsPanel({ relationId, readOnly = false, starterGoals = true }
     if (!editTitle.trim()) return;
     setEditSaving(true);
     try {
-      const res = await fetch(`/api/goals/${g.id}`, {
+      const res = await sendSave(`/api/goals/${g.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

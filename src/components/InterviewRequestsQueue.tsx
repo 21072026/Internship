@@ -17,6 +17,7 @@ import { Textarea } from '@/components/ui/Textarea';
 import { PersonHoverCard } from '@/components/PersonHoverCard';
 import { InterviewDeclineDialog } from '@/components/InterviewDeclineDialog';
 import { apiFailure } from '@/lib/apiFailure';
+import { sendRequest } from '@/lib/sendRequest';
 
 type Item = {
   id: string;
@@ -62,7 +63,7 @@ function ScheduleForm({ item, slots, zone, locale, text, onDone }: {
     const guestEmails = guests.split(/[,;\s]+/).map((v) => v.trim()).filter(Boolean);
     setBusy(true);
     try {
-      const res = await fetch(`/api/interview-requests/${item.id}/schedule`, {
+      const res = await sendRequest(`/api/interview-requests/${item.id}/schedule`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ slot, timeZone, ...(guestEmails.length ? { guestEmails } : {}), ...(choice === 'other' ? { override: true } : {}) }),
@@ -123,7 +124,7 @@ function CancelForm({ item, text, onDone }: { item: Item; text: Text; onDone: ()
     setBusy(true);
     setError('');
     try {
-      const res = await fetch(`/api/interview-requests/${item.id}/cancel`, {
+      const res = await sendRequest(`/api/interview-requests/${item.id}/cancel`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(reason.trim() ? { reason: reason.trim() } : {}),
@@ -179,7 +180,7 @@ export function InterviewRequestsQueue({ mentor = false }: { mentor?: boolean })
     setSavingId(id);
     setError('');
     try {
-      const res = await fetch(`/api/interview-requests/${id}`, {
+      const res = await sendRequest(`/api/interview-requests/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

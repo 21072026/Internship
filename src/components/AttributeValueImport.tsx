@@ -5,6 +5,7 @@ import { Eye, Upload } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
+import { sendRequest } from '@/lib/sendRequest';
 
 // The attribute-value import panel (#1920, part 2) on /admin/attributes: paste
 // or pick a CSV, preview it (the same run without writes), then apply. The
@@ -44,7 +45,7 @@ export function AttributeValueImport({ onApplied }: { onApplied: () => void }) {
     setBusy(apply ? 'apply' : 'preview');
     setError('');
     try {
-      const res = await fetch('/api/admin/attributes/import', {
+      const res = await sendRequest('/api/admin/attributes/import', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text, apply }),

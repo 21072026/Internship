@@ -11,6 +11,7 @@ import { TEXT_LIMITS } from '@/lib/textLimits';
 import { openInteractionDraft } from './interactionDraft';
 import { ContactActions, type ContactFollowUp } from '@/components/ContactActions';
 import { EmailTemplatePicker, emailHref, useEmailTemplates } from './EmailTemplatePicker';
+import { sendRequest } from '@/lib/sendRequest';
 
 // The lead's contact on its record page (#3655): the account's primary contact
 // — name, position, e-mail, phone — shown and, for the record's rep (or an
@@ -103,7 +104,7 @@ export function LeadContactEditor({
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(`/api/sales/leads/${relationId}/contact`, {
+      const res = await sendRequest(`/api/sales/leads/${relationId}/contact`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(form),

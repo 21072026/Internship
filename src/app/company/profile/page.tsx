@@ -9,6 +9,7 @@ import { Textarea } from '@/components/ui/Textarea';
 import { useT } from '@/i18n/client';
 import { COMPANY_SELF_EDITABLE_FIELDS } from '@/lib/companyVerification';
 import { PageLoading } from '@/components/ui/Skeleton';
+import { sendRequest } from '@/lib/sendRequest';
 
 // The text fields; `isPublicProfile` is the one boolean and has its own state.
 type Field = Exclude<(typeof COMPANY_SELF_EDITABLE_FIELDS)[number], 'isPublicProfile'>;
@@ -57,7 +58,7 @@ export default function CompanyProfilePage() {
     setSaving(true);
     setMessage(null);
     try {
-      const res = await fetch(`/api/companies/${companyId}`, {
+      const res = await sendRequest(`/api/companies/${companyId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...form, isPublicProfile: isPublic }),

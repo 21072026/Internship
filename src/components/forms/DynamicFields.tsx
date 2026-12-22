@@ -5,6 +5,7 @@ import { useLocale, useT } from '@/i18n/client';
 import { FormFieldInput, fieldError, localized, type RenderedField } from '@/components/forms/FormFieldInput';
 import type { FormSurface } from '@/lib/forms/definitionRule';
 import type { LocalizedText } from '@/lib/forms/schema';
+import { sendRequest } from '@/lib/sendRequest';
 
 // The admin-defined questions of one surface, inside a form that already
 // exists (#1803). ONE renderer for every surface: the host form owns its own
@@ -77,7 +78,7 @@ export function useDynamicFields(surface: FormSurface, opts: { publicQuery?: str
       // Every asked field is sent, a cleared one as null — so clearing an
       // optional answer removes it rather than leaving the old one standing.
       const body = Object.fromEntries(form.fields.map((f) => [f.key, answers[form.key]?.[f.key] ?? null]));
-      const res = await fetch('/api/forms/responses', {
+      const res = await sendRequest('/api/forms/responses', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ definitionId: form.id, answers: body }),

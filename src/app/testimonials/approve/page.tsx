@@ -5,12 +5,14 @@ import { Quote, Check, X } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
+import { useSave } from '@/lib/useSave';
 
 // The author's approval screen (#1098): the exact excerpt an admin wants to
 // publish, approve or decline. Reached from the in-app notification; works
 // for any signed-in role since any participant can author an evaluation.
 export default function TestimonialApprovePage() {
   const t = useT();
+  const sendSave = useSave();
   const [pending, setPending] = useState<{ id: string; publicExcerpt: string }[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -27,7 +29,7 @@ export default function TestimonialApprovePage() {
   const decide = async (id: string, approve: boolean) => {
     setBusy(id);
     try {
-      const res = await fetch('/api/testimonials/approve', {
+      const res = await sendSave('/api/testimonials/approve', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ evaluationId: id, approve }),

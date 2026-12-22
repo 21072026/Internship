@@ -8,6 +8,7 @@ import { Textarea } from '@/components/ui/Textarea';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useT } from '@/i18n/client';
+import { useSave } from '@/lib/useSave';
 
 interface Note {
   id: string;
@@ -21,6 +22,7 @@ interface Note {
 // never sees this panel or its data (EPIC: mentor private notes).
 export function RelationNotesPanel({ relationId }: { relationId: string }) {
   const t = useT();
+  const sendSave = useSave();
   const c = t.relationNotes;
   const [notes, setNotes] = useState<Note[]>([]);
   const [body, setBody] = useState('');
@@ -41,7 +43,7 @@ export function RelationNotesPanel({ relationId }: { relationId: string }) {
     if (!body.trim()) return;
     setSaving(true);
     try {
-      const res = await fetch('/api/relation-notes', {
+      const res = await sendSave('/api/relation-notes', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ relationId, body }),
@@ -58,7 +60,7 @@ export function RelationNotesPanel({ relationId }: { relationId: string }) {
     if (!deleteId || deleting) return;
     setDeleting(true);
     try {
-      await fetch(`/api/relation-notes/${deleteId}`, { method: 'DELETE' });
+      await sendSave(`/api/relation-notes/${deleteId}`, { method: 'DELETE' });
       await load();
     } finally {
       setDeleting(false);
@@ -72,7 +74,7 @@ export function RelationNotesPanel({ relationId }: { relationId: string }) {
     if (!editBody.trim()) return;
     setSaving(true);
     try {
-      const res = await fetch(`/api/relation-notes/${id}`, {
+      const res = await sendSave(`/api/relation-notes/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ body: editBody }),

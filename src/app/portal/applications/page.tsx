@@ -12,6 +12,7 @@ import { useLocale, useT } from '@/i18n/client';
 import { formatDate } from '@/lib/relativeTime';
 import { nextStages } from '@/lib/applications';
 import { PageLoading } from '@/components/ui/Skeleton';
+import { sendRequest } from '@/lib/sendRequest';
 
 // The mentee's own applications (#1832): role, company, where it stands and
 // when they applied, with a withdraw that cannot be undone. Rows come from
@@ -44,7 +45,7 @@ export default function PortalApplicationsPage() {
 
   const withdraw = async (row: Row) => {
     setError('');
-    const res = await fetch(`/api/applications/${row.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'withdraw' }) });
+    const res = await sendRequest(`/api/applications/${row.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'withdraw' }) });
     if (!res.ok) setError(A.failed);
     setPending(null);
     await load();

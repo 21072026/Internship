@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
 import { useDurationText } from '@/components/meeting/ConflictNotice';
 import { POLICY_LIMITS, type BookingPolicy } from '@/lib/bookingPolicyRule';
+import { sendRequest } from '@/lib/sendRequest';
 
 // The ONLY place a mentor's five booking rules are edited (#2003). Stored in
 // minutes; notice is typed in hours because that is how a person thinks about
@@ -67,7 +68,7 @@ export function BookingRulesCard({ mentorId }: { mentorId?: string } = {}) {
       return;
     }
     setStatus('saving');
-    const res = await fetch('/api/availability/policy', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, ...(mentorId ? { mentorId } : {}) }) });
+    const res = await sendRequest('/api/availability/policy', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, ...(mentorId ? { mentorId } : {}) }) });
     if (!res.ok) {
       setStatus('idle');
       setError(t.common.error);

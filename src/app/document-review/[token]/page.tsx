@@ -6,6 +6,7 @@ import { BrandTile } from '@/components/BrandMark';
 import { Button } from '@/components/ui/Button';
 import { Textarea } from '@/components/ui/Textarea';
 import { useT } from '@/i18n/client';
+import { sendRequest } from '@/lib/sendRequest';
 
 // The external reviewer's page (#1859): one document, one step, approve or
 // reject — and nothing else. No navigation, no session; the emailed token is
@@ -36,7 +37,7 @@ export default function DocumentReviewTokenPage({ params }: { params: Promise<{ 
     if (decision === 'REJECTED' && !note.trim()) { setError(text.reasonRequired); return; }
     setBusy(true);
     try {
-      const res = await fetch(`/api/document-review/${token}`, {
+      const res = await sendRequest(`/api/document-review/${token}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ step: review.step, decision, ...(note.trim() ? { note: note.trim() } : {}) }),

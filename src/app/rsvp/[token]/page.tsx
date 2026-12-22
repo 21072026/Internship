@@ -7,6 +7,8 @@ import { BrandTile } from '@/components/BrandMark';
 import { useT, useLocale } from '@/i18n/client';
 import { formatDateTime } from '@/lib/relativeTime';
 import { browserTimeZone } from '@/lib/timezone';
+import { sendRequest } from '@/lib/sendRequest';
+import { useSave } from '@/lib/useSave';
 
 interface Meeting {
   title: string;
@@ -21,6 +23,7 @@ interface Meeting {
 export default function RsvpPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = use(params);
   const t = useT();
+  const sendSave = useSave();
   const locale = useLocale();
   const autoResp = useSearchParams().get('r'); // 'yes' | 'no' from the email links
   const [meeting, setMeeting] = useState<Meeting | null | undefined>(undefined);
@@ -36,7 +39,7 @@ export default function RsvpPage({ params }: { params: Promise<{ token: string }
     e.preventDefault();
     if (!counterAt) return;
     setSuggestFailed(false);
-    const res = await fetch('/api/rsvp', {
+    const res = await sendRequest('/api/rsvp', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       // The wall clock as typed, with the clock it was typed on.
@@ -49,14 +52,14 @@ export default function RsvpPage({ params }: { params: Promise<{ token: string }
 
   const respond = useCallback(
     async (response: 'yes' | 'no') => {
-      const res = await fetch('/api/rsvp', {
+      const res = await sendSave('/api/rsvp', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ token, response }),
       });
       if (res.ok) setDone(response === 'yes' ? 'ACCEPTED' : 'DECLINED');
     },
-    [token]
+    [token, sendSave]
   );
 
   useEffect(() => {

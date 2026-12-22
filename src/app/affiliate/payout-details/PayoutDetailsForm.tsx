@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { useToast } from '@/components/ui/Toast';
 import { useT } from '@/i18n/client';
+import { sendRequest } from '@/lib/sendRequest';
 
 // Entering new bank details (#3117). The fields are emptied after a save: the
 // full IBAN is never read back, so the form never shows it again.
@@ -41,7 +42,7 @@ export function PayoutDetailsForm({
     setBusy(true);
     setIssues(new Set());
     try {
-      const res = await fetch('/api/affiliate/me/payout-details', {
+      const res = await sendRequest('/api/affiliate/me/payout-details', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ iban, holder, stepUp: stepUp === 'totp' ? { code: proof } : { password: proof } }),

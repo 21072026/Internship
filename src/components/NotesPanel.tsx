@@ -11,6 +11,8 @@ import { useT } from '@/i18n/client';
 import { useToast } from '@/components/ui/Toast';
 import { useFloatingNotes } from '@/components/meeting/FloatingNotes';
 import { apiErrorMessage } from '@/lib/apiErrorMessage';
+import { apiFailure } from '@/lib/apiFailure';
+import { sendRequest } from '@/lib/sendRequest';
 
 type Category = 'MEETING' | 'FEEDBACK' | 'TASKS' | 'PERSONAL';
 const CATEGORIES: Category[] = ['MEETING', 'FEEDBACK', 'TASKS', 'PERSONAL'];
@@ -63,10 +65,11 @@ export function NotesPanel() {
     if (!body.trim()) return;
     setSaving(true);
     try {
-      const res = await fetch('/api/notes', {
+      const res = await sendRequest('/api/notes', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ body, category }),
       });
       if (res.ok) { setBody(''); setCategory('PERSONAL'); await load(); toast(t.portal.notes.added); }
+      else toast(apiFailure(res, await res.json().catch(() => null), t), 'error');
     } finally {
       setSaving(false);
     }

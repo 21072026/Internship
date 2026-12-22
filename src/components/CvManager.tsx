@@ -6,11 +6,13 @@ import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
 import { cvViewHref } from '@/lib/cvLink';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
+import { useSave } from '@/lib/useSave';
 
 // Upload / view / replace / delete a CV. Used by the mentee (self) on the
 // portal profile and by mentor/admin on a mentee's detail page.
 export function CvManager({ targetUserId, initialCvUrl, onChange }: { targetUserId?: string; initialCvUrl?: string | null; onChange?: (url: string | null) => void }) {
   const t = useT();
+  const sendSave = useSave();
   const [cvUrl, setCvUrl] = useState<string | null>(initialCvUrl ?? null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -44,7 +46,8 @@ export function CvManager({ targetUserId, initialCvUrl, onChange }: { targetUser
     setBusy(true);
     try {
       const base = cvUrl.split('?')[0];
-      await fetch(base, { method: 'DELETE' });
+      const res = await sendSave(base, { method: 'DELETE' });
+      if (!res.ok) return;
       setCvUrl(null);
       onChange?.(null);
     } finally {

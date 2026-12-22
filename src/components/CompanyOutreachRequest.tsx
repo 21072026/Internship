@@ -6,6 +6,7 @@ import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Ca
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
 import { MAX_FIRST_MESSAGE } from '@/lib/outreachRule';
+import { sendRequest } from '@/lib/sendRequest';
 
 // A company's "ask to message this candidate" (#1840) on the candidate page.
 // The server decides everything — shortlisted, consented, quota, cooldown —
@@ -34,7 +35,7 @@ export function CompanyOutreachRequest({ menteeId }: { menteeId: string }) {
     setBusy(true);
     setError('');
     try {
-      const res = await fetch('/api/company/outreach', {
+      const res = await sendRequest('/api/company/outreach', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ menteeId, message }),

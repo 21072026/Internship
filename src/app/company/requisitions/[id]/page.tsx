@@ -27,6 +27,7 @@ import {
 import { contentLang } from '@/lib/contentLanguage';
 import { PageLoading } from '@/components/ui/Skeleton';
 import { apiFailure } from '@/lib/apiFailure';
+import { sendRequest } from '@/lib/sendRequest';
 
 // The applicant board of one requisition (#1838): a column per application
 // stage with the count the server computed (a groupBy, never the length of the
@@ -128,7 +129,7 @@ export default function CompanyRequisitionBoardPage() {
   const writeReasons = async () => {
     setError(''); setNotice(''); setWritingReasons(true);
     try {
-      const res = await fetch(`/api/company/requisitions/${id}/fit-reasons`, { method: 'POST' });
+      const res = await sendRequest(`/api/company/requisitions/${id}/fit-reasons`, { method: 'POST' });
       const body = res.ok ? await res.json() : null;
       if (!body || body.ai !== 'ok') setNotice(body?.ai === 'not_entitled' ? text.fit.locked : text.fit.unavailable);
       else await load();
@@ -139,7 +140,7 @@ export default function CompanyRequisitionBoardPage() {
 
   const move = async (card: Card, toStage: string, dispositionCode?: string) => {
     setError(''); setNotice('');
-    const res = await fetch(`/api/applications/${card.id}/stage`, {
+    const res = await sendRequest(`/api/applications/${card.id}/stage`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ toStage, expectedStage: card.stage, ...(dispositionCode ? { dispositionCode } : {}) }),
@@ -151,7 +152,7 @@ export default function CompanyRequisitionBoardPage() {
 
   const bulkMove = async () => {
     setError(''); setNotice('');
-    const res = await fetch('/api/applications/bulk-stage', {
+    const res = await sendRequest('/api/applications/bulk-stage', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ids: [...selected], toStage: bulkStage, ...(bulkStage === 'REJECTED' ? { dispositionCode: bulkReason } : {}) }),
@@ -165,12 +166,12 @@ export default function CompanyRequisitionBoardPage() {
 
   const addCandidate = async () => {
     setError('');
-    const res = await fetch('/api/company/interests', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ requisitionId: id, menteeId: addId, status: 'SHORTLISTED', note: addNote }) });
+    const res = await sendRequest('/api/company/interests', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ requisitionId: id, menteeId: addId, status: 'SHORTLISTED', note: addNote }) });
     if (!res.ok) setError(irText.errors.saveFailed); else { setAddId(''); setAddNote(''); await load(); }
   };
 
   const requestInterview = async (menteeId: string, payload: { note?: string; proposedSlots?: string[] }) => {
-    const res = await fetch('/api/interview-requests', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ requisitionId: id, menteeId, ...payload }) });
+    const res = await sendRequest('/api/interview-requests', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ requisitionId: id, menteeId, ...payload }) });
     if (!res.ok) setError(apiFailure(res, await res.json(), t, { fallback: irText.errors.saveFailed })); else await load();
   };
 

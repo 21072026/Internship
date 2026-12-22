@@ -16,6 +16,9 @@ import { DEFAULT_MEETING_MINUTES } from '@/lib/meetingDuration';
 import { isPastTime } from '@/lib/pastTime';
 import { SuggestedTimes } from '@/components/meeting/SuggestedTimes';
 import { expandSlots, matchesSlot, type AvailabilityExceptionRange, type SlotOccurrence, type WeeklySlot } from '@/lib/availabilitySlots';
+import { apiFailure } from '@/lib/apiFailure';
+import { useToast } from '@/components/ui/Toast';
+import { sendRequest } from '@/lib/sendRequest';
 
 interface MReq {
   id: string;
@@ -53,6 +56,7 @@ export function MeetingRequestsPanel({
 }) {
   const t = useT();
   const locale = useLocale();
+  const toast = useToast();
   const [reqs, setReqs] = useState<MReq[]>([]);
   const [topic, setTopic] = useState('');
   const [when, setWhen] = useState('');
@@ -110,21 +114,32 @@ export function MeetingRequestsPanel({
     return () => { cancelled = true; };
   }, [availabilityUrl]);
 
+  // The reason shows next to the form when the answer names one; any other
+  // refusal, or a dropped connection, is a toast (#4191).
+  const sayWhy = (res: Response, body: unknown) => {
+    const taken = readConflict(body);
+    const policy = readPolicy(body);
+    const link = readLinkRefusal(body);
+    setConflict(taken);
+    setRefusal(policy);
+    setLinkRefusal(link);
+    if (!res.ok && !taken && !policy && !link) toast(apiFailure(res, body, t), 'error');
+  };
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const proposedAt = picked ? picked.startISO : when ? new Date(when).toISOString() : '';
     if (!topic.trim() || !proposedAt) return;
     setBusy(true);
     try {
-      const res = await fetch('/api/meeting-requests', {
+      const res = await sendRequest('/api/meeting-requests', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ relationId, topic, proposedAt }),
       });
       // The hour is already taken (#1995), or a booking rule says no (#2003):
       // say which instead of a silent no-op.
-      const body = res.status === 409 ? await res.json().catch(() => null) : null;
-      setConflict(readConflict(body));
-      setRefusal(readPolicy(body));
+      const body = await res.json().catch(() => null);
+      sayWhy(res, body);
       if (res.ok) { setTopic(''); setWhen(''); setPicked(null); await load(); }
     } finally {
       setBusy(false);
@@ -140,25 +155,20 @@ export function MeetingRequestsPanel({
       const counter = reqs.find((r) => r.id === id)?.counterOfMeeting;
       if (action === 'accept' && counter) {
         const proposedAt = reqs.find((r) => r.id === id)!.proposedAt;
-        const moved = await fetch(`/api/meetings/${encodeURIComponent(counter.id)}`, {
+        const moved = await sendRequest(`/api/meetings/${encodeURIComponent(counter.id)}`, {
           method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ scheduledAt: proposedAt }),
         });
         if (!moved.ok) {
-          const body = moved.status === 409 ? await moved.json().catch(() => null) : null;
-          setConflict(readConflict(body));
-          setRefusal(readPolicy(body));
+          sayWhy(moved, await moved.json().catch(() => null));
           return;
         }
       }
-      const res = await fetch(`/api/meeting-requests/${id}`, {
+      const res = await sendRequest(`/api/meeting-requests/${id}`, {
         method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action }),
       });
       // Taken since it was asked for, or against the rules: the request stays
       // pending, the reason shows.
-      const body = res.status === 409 || res.status === 422 ? await res.json().catch(() => null) : null;
-      setConflict(readConflict(body));
-      setRefusal(readPolicy(body));
-      setLinkRefusal(readLinkRefusal(body));
+      sayWhy(res, await res.json().catch(() => null));
       await load();
     } finally {
       setBusy(false);

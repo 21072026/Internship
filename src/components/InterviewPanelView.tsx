@@ -25,6 +25,8 @@ import type { ResolvedCriterion } from '@/lib/evaluation';
 import { DISPOSITION_CODES } from '@/lib/applications';
 import { INTERVIEW_OUTCOMES, type InterviewOutcome } from '@/lib/interviewOutcome';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
+import { sendRequest } from '@/lib/sendRequest';
+import { useSave } from '@/lib/useSave';
 
 interface PanelData {
   panel: {
@@ -108,7 +110,7 @@ function OutcomeCard({ panelId, panel, applications, text, dispositionText, onDo
     setBusy(true);
     setError('');
     try {
-      const res = await fetch(`/api/interview-panels/${panelId}/outcome`, {
+      const res = await sendRequest(`/api/interview-panels/${panelId}/outcome`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -178,6 +180,7 @@ function OutcomeCard({ panelId, panel, applications, text, dispositionText, onDo
 
 export function InterviewPanelView({ panelId }: { panelId: string }) {
   const t = useT();
+  const sendSave = useSave();
   const locale = useLocale();
   const criterionLabel = useCriterionLabel();
   const [data, setData] = useState<PanelData | null>(null);
@@ -224,7 +227,7 @@ export function InterviewPanelView({ panelId }: { panelId: string }) {
   const closePanel = async () => {
     setBusy(true);
     try {
-      await fetch(`/api/interview-panels/${panelId}/close`, { method: 'POST' });
+      await sendSave(`/api/interview-panels/${panelId}/close`, { method: 'POST' });
       await load();
     } finally {
       setBusy(false);
@@ -234,7 +237,7 @@ export function InterviewPanelView({ panelId }: { panelId: string }) {
   const reopenPanel = async () => {
     setBusy(true);
     try {
-      await fetch(`/api/interview-panels/${panelId}/reopen`, { method: 'POST' });
+      await sendSave(`/api/interview-panels/${panelId}/reopen`, { method: 'POST' });
       await load();
     } finally {
       setBusy(false);

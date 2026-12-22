@@ -16,6 +16,7 @@ import { Select } from '@/components/ui/Select';
 import { SCREENING_LIMITS, type ScreeningQuestion } from '@/lib/screeningQuestions';
 import type { Locale } from '@/i18n/config';
 import { PageLoading } from '@/components/ui/Skeleton';
+import { sendRequest } from '@/lib/sendRequest';
 
 // One open role on the mentee's job board (#1830). Anything not visible — a
 // draft, a full role, another org's — reads as "not open any more" (the API
@@ -106,7 +107,7 @@ function ApplyForm({ jobId, questions, locale, onApplied }: { jobId: string; que
     setBusy(true);
     try {
       const screeningAnswers = Object.fromEntries(Object.entries(answers).filter(([, v]) => v !== ''));
-      const res = await fetch('/api/applications', {
+      const res = await sendRequest('/api/applications', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ requisitionId: jobId, ...(note.trim() ? { coverNote: note.trim() } : {}), screeningAnswers }),

@@ -15,6 +15,7 @@ import { TEXT_LIMITS } from '@/lib/textLimits';
 import { cvViewHref } from '@/lib/cvLink';
 import { PageLoading } from '@/components/ui/Skeleton';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
+import { sendRequest } from '@/lib/sendRequest';
 
 type InterestStatus = 'INTERESTED' | 'SHORTLISTED' | 'PASS';
 interface Interest { status: InterestStatus; note?: string | null }
@@ -107,7 +108,7 @@ export default function CompanyCandidateDetailPage() {
   // POST the interest (create/update). The server only re-notifies the mentor
   // when the status actually changes, so note-only saves stay silent.
   const persist = useCallback(async (status: InterestStatus, noteVal: string): Promise<Interest | null> => {
-    const res = await fetch('/api/company/interests', {
+    const res = await sendRequest('/api/company/interests', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ menteeId: id, status, note: noteVal }),

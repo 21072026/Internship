@@ -20,6 +20,7 @@ import {
   isTerminal,
   type RelationLifecycleState,
 } from '@/lib/relationLifecycle';
+import { sendRequest } from '@/lib/sendRequest';
 
 type Action = 'pause' | 'end' | 'reopen';
 
@@ -86,7 +87,7 @@ export function RelationLifecycleControls({
     setSaving(true);
     setError('');
     try {
-      const res = await fetch(`/api/mentorship/${relationId}/lifecycle`, {
+      const res = await sendRequest(`/api/mentorship/${relationId}/lifecycle`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ to, ...body }),

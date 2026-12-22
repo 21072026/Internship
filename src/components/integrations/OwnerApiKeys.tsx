@@ -11,6 +11,7 @@ import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useLocale } from '@/i18n/client';
 import { formatDate } from '@/lib/relativeTime';
 import type { Dictionary } from '@/i18n/dictionaries';
+import { sendRequest } from '@/lib/sendRequest';
 
 // The self-serve API key screen of a non-admin owner (#2006) — a COMPANY
 // (/company/integrations) or a SOURCE (/source/integrations). Everything that
@@ -81,7 +82,7 @@ export function OwnerApiKeys({
     try {
       // End of the chosen day, in the browser's own zone.
       const expiresAt = new Date(`${expires}T23:59:59`).toISOString();
-      const res = await fetch(endpoint, {
+      const res = await sendRequest(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: name.trim(), scopes, expiresAt }),
@@ -100,7 +101,7 @@ export function OwnerApiKeys({
 
   async function revoke(id: string) {
     if (!window.confirm(c.revokeConfirm)) return;
-    const res = await fetch(`${endpoint}?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+    const res = await sendRequest(`${endpoint}?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
     if (!res.ok) return setError(true);
     await load();
   }

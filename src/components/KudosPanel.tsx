@@ -12,6 +12,7 @@ import { fillTemplate } from '@/components/ui/fillTemplate';
 import { interpolate } from '@/lib/interpolate';
 import { KUDO_PRESETS, type KudoPreset } from '@/lib/kudosRule';
 import { TEXT_LIMITS } from '@/lib/textLimits';
+import { sendRequest } from '@/lib/sendRequest';
 
 export interface KudoView {
   id: string;
@@ -57,7 +58,7 @@ export function KudosPanel({
     if (!recipient || !reason.trim()) return;
     setSaving(true);
     try {
-      const res = await fetch('/api/kudos', {
+      const res = await sendRequest('/api/kudos', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ relationId, recipientId: recipient.id, reason, presetKey: preset }),

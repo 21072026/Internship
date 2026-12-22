@@ -18,6 +18,7 @@ import { splitSkillInput, REQUISITION_SKILL_LIMITS } from '@/lib/skills';
 import { SCREENING_LIMITS, SCREENING_QUESTION_TYPES, parseScreeningQuestions, type ScreeningQuestion, type ScreeningQuestionType } from '@/lib/screeningQuestions';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 import { useLatestRequest } from '@/lib/useLatestRequest';
+import { sendRequest } from '@/lib/sendRequest';
 
 type Company = { id: string; name: string };
 type Owner = { id: string; fullName: string; companyId: string | null };
@@ -133,7 +134,7 @@ export function RequisitionsManager({ admin }: { admin: boolean }) {
     finally { setSaving(false); }
   };
   const cancelItem = async (item: Requisition) => {
-    const res = await fetch(`/api/requisitions/${item.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'CANCELLED' }) });
+    const res = await sendRequest(`/api/requisitions/${item.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'CANCELLED' }) });
     if (res.ok) await load(); else setError(r.errors.saveFailed);
   };
 

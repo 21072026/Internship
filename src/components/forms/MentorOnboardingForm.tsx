@@ -14,6 +14,7 @@ import { DynamicFields, useDynamicFields } from '@/components/forms/DynamicField
 import { useT } from '@/i18n/client';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
+import { sendRequest } from '@/lib/sendRequest';
 
 const step1Schema = z.object({
   fullName: z.string().min(1, 'Full name is required'),
@@ -116,7 +117,7 @@ export function MentorOnboardingForm() {
   const saveProfile = async () => {
     const skillsArray = skills;
 
-    const res = await fetch('/api/profile', {
+    const res = await sendRequest('/api/profile', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({

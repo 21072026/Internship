@@ -11,6 +11,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { ApplyLinkBox } from '@/components/ApplyLinkBox';
 import { PageLoading } from '@/components/ui/Skeleton';
 import { apiFailure } from '@/lib/apiFailure';
+import { sendRequest } from '@/lib/sendRequest';
 
 // The mentor's application inbox (#1188): public /apply submissions wait here
 // as pending requests until the mentor accepts (relation starts) or declines
@@ -43,7 +44,7 @@ export default function MentorApplicationsPage() {
     setDeciding(id);
     setFlash(null);
     try {
-      const res = await fetch('/api/mentor/applications', {
+      const res = await sendRequest('/api/mentor/applications', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ requestId: id, action }),

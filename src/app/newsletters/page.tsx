@@ -8,6 +8,7 @@ import { SkeletonRows } from '@/components/ui/Skeleton';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useT } from '@/i18n/client';
 import { useLatestRequest } from '@/lib/useLatestRequest';
+import { useSave } from '@/lib/useSave';
 
 /**
  * The reader's newsletter archive (#1469).
@@ -46,6 +47,7 @@ const PAGE_SIZE = 10;
 
 export default function NewslettersPage() {
   const t = useT();
+  const sendSave = useSave();
   const n = t.newsletter;
   const [items, setItems] = useState<Issue[]>([]);
   const [total, setTotal] = useState(0);
@@ -84,7 +86,7 @@ export default function NewslettersPage() {
   // the master e-mail switch off it stays off, and the banner must not claim
   // otherwise.
   const resubscribe = async () => {
-    const res = await fetch('/api/newsletter/subscription', {
+    const res = await sendSave('/api/newsletter/subscription', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ subscribed: true }),
