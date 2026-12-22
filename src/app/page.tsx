@@ -221,12 +221,20 @@ async function HomePage() {
               </div>
             ))}
           </div>
+          {/* The fourth side: whoever RUNS a programme. A line, not a card —
+              the three cards are the loop, this is its organiser. */}
+          <p className="mt-8 text-center text-gray-600" data-testid="program-door">
+            {t.signup.landingDoor}{' '}
+            <Link href="/signup" className="font-medium text-blue-600 hover:underline">
+              {t.signup.landingDoorCta} →
+            </Link>
+          </p>
           {/* Live status strip (#1099): real numbers, computed — never written
               into copy by hand (§4.3). A zero piece is not rendered; with all
               three at zero the strip is not in the DOM at all ("0 open
               projects" is worse than nothing). */}
           {livePieces.length > 0 && (
-            <p className="mt-8 text-center text-sm text-gray-500" data-testid="hero-live-strip">
+            <p className="mt-4 text-center text-sm text-gray-500" data-testid="hero-live-strip">
               <span className="font-medium">{L.liveNow}</span>{' '}
               {livePieces.join(' · ')}
             </p>

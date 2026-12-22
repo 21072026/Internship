@@ -305,7 +305,7 @@ function RegisterForm({ social }: { social: { id: string; label: string }[] }) {
               type="email"
               required
               autoComplete="email"
-              hint={t.auth.emailMatchHint}
+              hint={showToken ? t.auth.emailMatchHint : undefined}
               {...register('email')}
               error={errors.email?.message}
             />

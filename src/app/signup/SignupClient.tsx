@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { MailCheck } from 'lucide-react';
 import { useLocale, useT } from '@/i18n/client';
+import { CompanyInquiryForm } from '@/components/CompanyInquiryForm';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { PasswordRules } from '@/components/auth/PasswordRules';
@@ -125,19 +126,14 @@ export function SignupClient() {
   );
 }
 
-/** Flag off: say so, and offer the way in that exists today. */
+/** Flag off: we open the organization by hand, so ask for what that takes — here, not on the employers' page. */
 export function SignupSoon() {
   const s = useT().signup;
   return (
-    <div className="rounded-2xl border border-gray-200 bg-white p-8 text-center" data-testid="signup-opening-soon">
+    <div id="talk" className="scroll-mt-20" data-testid="signup-opening-soon">
       <h2 className="text-xl font-semibold text-gray-900">{s.soonTitle}</h2>
-      <p className="mt-2 text-gray-600">{s.soonBody}</p>
-      <Link
-        href="/for-companies#talk"
-        className="mt-6 inline-flex items-center justify-center rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700"
-      >
-        {s.soonCta}
-      </Link>
+      <p className="mt-2 mb-6 text-gray-600">{s.soonBody}</p>
+      <CompanyInquiryForm variant="program" />
     </div>
   );
 }
