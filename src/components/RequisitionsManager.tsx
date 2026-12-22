@@ -18,6 +18,7 @@ import { splitSkillInput, REQUISITION_SKILL_LIMITS } from '@/lib/skills';
 import { SCREENING_LIMITS, SCREENING_QUESTION_TYPES, parseScreeningQuestions, type ScreeningQuestion, type ScreeningQuestionType } from '@/lib/screeningQuestions';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 import { useLatestRequest } from '@/lib/useLatestRequest';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { sendRequest } from '@/lib/sendRequest';
 
 type Company = { id: string; name: string };
@@ -66,6 +67,10 @@ export function RequisitionsManager({ admin }: { admin: boolean }) {
   const [statusFilter, setStatusFilter] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  // The form is a dialog over the page, so its refusal is said inside it (#4195).
+  const [formError, setFormError] = useState('');
+  const [closing, setClosing] = useState<Requisition | null>(null);
+  const [closeBusy, setCloseBusy] = useState(false);
   const [editing, setEditing] = useState<Requisition | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -100,8 +105,9 @@ export function RequisitionsManager({ admin }: { admin: boolean }) {
   useEffect(() => { setPage(1); }, [search, companyFilter, statusFilter]);
 
   const availableOwners = useMemo(() => owners.filter((o) => !form.companyId || o.companyId === form.companyId), [owners, form.companyId]);
-  const openCreate = () => { setEditing(null); setQuestions([]); setForm({ ...emptyForm, companyId: admin ? '' : companies[0]?.id ?? '' }); setShowForm(true); };
+  const openCreate = () => { setFormError(''); setEditing(null); setQuestions([]); setForm({ ...emptyForm, companyId: admin ? '' : companies[0]?.id ?? '' }); setShowForm(true); };
   const openEdit = (item: Requisition) => {
+    setFormError('');
     setEditing(item);
     setQuestions(parseScreeningQuestions(item.screeningQuestions).map(toDraft));
     setForm({
@@ -113,7 +119,7 @@ export function RequisitionsManager({ admin }: { admin: boolean }) {
     setShowForm(true);
   };
   const save = async (event: React.FormEvent) => {
-    event.preventDefault(); setSaving(true); setError('');
+    event.preventDefault(); setSaving(true); setFormError('');
     const payload = {
       ...form, openings: Number(form.openings), filled: Number(form.filled),
       requiredSkills: splitSkillInput(form.requiredSkills),
@@ -122,20 +128,27 @@ export function RequisitionsManager({ admin }: { admin: boolean }) {
       ownerId: form.ownerId || null,
       screeningQuestions: questions.map(fromDraft),
     };
-    if (editing) delete (payload as Partial<typeof payload>).companyId;
+    // A company user's requisition is their own company's: the server knows which.
+    // Sending it refused the save when the form was opened before the list had loaded.
+    if (editing || !admin) delete (payload as Partial<typeof payload>).companyId;
     try {
       const res = await fetch(editing ? `/api/requisitions/${editing.id}` : '/api/requisitions', {
         method: editing ? 'PATCH' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
       });
       const data = await res.json();
-      if (!res.ok) throw new ShownError(apiFailure(res, data, t, { fallback: r.errors.saveFailed }));
+      if (!res.ok) throw new ShownError(apiFailure(res, data, t, { fallback: r.errors.saveFailed, codes: { filled_exceeds_openings: r.validation.filledExceedsOpenings, invalid_owner: r.validation.ownerInvalid, company_not_verified: r.validation.companyNotVerified, invalid_required_skills: r.validation.requiredSkillsInvalid } }));
       setShowForm(false); setEditing(null); await load();
-    } catch (e) { setError(shownMessage(e, r.errors.saveFailed)); }
+    } catch (e) { setFormError(shownMessage(e, r.errors.saveFailed)); }
     finally { setSaving(false); }
   };
-  const cancelItem = async (item: Requisition) => {
-    const res = await sendRequest(`/api/requisitions/${item.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'CANCELLED' }) });
-    if (res.ok) await load(); else setError(r.errors.saveFailed);
+  const confirmClose = async () => {
+    if (!closing || closeBusy) return;
+    setCloseBusy(true);
+    const res = await sendRequest(`/api/requisitions/${closing.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'CANCELLED' }) });
+    if (res.ok) await load();
+    else setError(apiFailure(res, await res.json().catch(() => null), t, { fallback: r.errors.saveFailed }));
+    setCloseBusy(false);
+    setClosing(null);
   };
 
   return <div data-testid={admin ? 'admin-requisitions' : 'company-requisitions'}>
@@ -165,7 +178,7 @@ export function RequisitionsManager({ admin }: { admin: boolean }) {
         <CardHeader><div className="flex min-w-0 items-start justify-between gap-3"><div className="min-w-0"><CardTitle className="break-words">{item.title}</CardTitle><p className="text-sm text-gray-500 dark:text-gray-400">{item.company.name}</p></div><Badge variant={badgeVariant[item.status] ?? 'default'}>{statusLabel(item.status)}</Badge></div></CardHeader>
         <div className="space-y-3 text-sm"><div className="flex flex-wrap gap-x-6 gap-y-1 text-gray-600 dark:text-gray-300"><span>{r.filled}: <strong>{item.filled}/{item.openings}</strong></span>{item.owner && <span>{r.owner}: {item.owner.fullName}</span>}{item.city && <span>{r.city}: {item.city}</span>}</div>
         {Array.isArray(item.requiredSkills) && item.requiredSkills.length > 0 && <div className="flex flex-wrap gap-1">{item.requiredSkills.map((skill) => <Badge key={String(skill)}>{String(skill)}</Badge>)}</div>}
-        <div className="flex flex-wrap gap-2"><Link className="inline-flex items-center rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 dark:text-gray-200" href={admin ? `/admin/requisitions/${item.id}` : `/company/requisitions/${item.id}`} data-testid={`requisition-details-${item.id}`}>{r.details}</Link><Button size="sm" variant="outline" onClick={() => openEdit(item)}><Pencil className="h-4 w-4" />{r.edit}</Button>{!['CANCELLED', 'FILLED'].includes(item.status) && <Button size="sm" variant="ghost" onClick={() => void cancelItem(item)}><XCircle className="h-4 w-4" />{r.close}</Button>}</div></div>
+        <div className="flex flex-wrap gap-2"><Link className="inline-flex items-center rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 dark:text-gray-200" href={admin ? `/admin/requisitions/${item.id}` : `/company/requisitions/${item.id}`} data-testid={`requisition-details-${item.id}`}>{r.details}</Link><Button size="sm" variant="outline" onClick={() => openEdit(item)}><Pencil className="h-4 w-4" />{r.edit}</Button>{!['CANCELLED', 'FILLED'].includes(item.status) && <Button size="sm" variant="ghost" onClick={() => setClosing(item)} data-testid={`requisition-close-${item.id}`}><XCircle className="h-4 w-4" />{r.close}</Button>}</div></div>
       </Card>)}</div>}
     {(totalPages > 1 || page > 1) && <div className="mt-5 flex items-center justify-center gap-3"><Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>{r.pagination.previous}</Button><span className="text-sm text-gray-500">{r.pagination.page.replace('{page}', String(page)).replace('{total}', String(totalPages))}</span><Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>{r.pagination.next}</Button></div>}
     {showForm && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"><form ref={formDialogRef} role="dialog" aria-modal="true" aria-labelledby="requisition-form-title" tabIndex={-1} onSubmit={save} className="max-h-[90vh] w-full max-w-2xl space-y-4 overflow-y-auto rounded-2xl bg-white p-6 dark:bg-gray-900">
@@ -210,7 +223,19 @@ export function RequisitionsManager({ admin }: { admin: boolean }) {
           onClick={() => setQuestions((all) => [...all, { id: `q${Date.now().toString(36)}${all.length}`, type: 'TEXT', en: '', tr: '', de: '', options: '', required: false }])}
           data-testid="requisition-add-question">{r.screening.add}</Button>
       </fieldset>
+      {formError && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300" data-testid="requisition-form-error">{formError}</p>}
       <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => setShowForm(false)}>{r.cancel}</Button><Button type="submit" loading={saving}>{r.save}</Button></div>
     </form></div>}
+    <ConfirmDialog
+      open={!!closing}
+      title={r.close}
+      message={closing ? r.closeConfirm.replace('{title}', () => closing.title) : ''}
+      confirmLabel={r.close}
+      cancelLabel={r.closeKeep}
+      variant="danger"
+      loading={closeBusy}
+      onConfirm={() => void confirmClose()}
+      onCancel={() => { if (!closeBusy) setClosing(null); }}
+    />
   </div>;
 }
