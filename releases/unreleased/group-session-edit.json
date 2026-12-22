@@ -1,0 +1,21 @@
+{
+  "bump": "minor",
+  "changelog": "- **Group sessions can be edited, and the board says what happened** (#4202). The host (or an admin) edits title, text, time, place, link, length and seats of a session that has not started, in the creation form; `PATCH /api/events/[id]` can now also turn a call into an in-person session. Registered people hear about a changed place or link (`event.placeChanged`), as they did about a new time. `GET /api/events` lists a session as upcoming until it ends and never under both tabs; a draft whose start has passed cannot be published (`starts_in_past`); `?event=<id>` finds a session under Past. Refusals name their reason, and a dropped connection is said on the card instead of nowhere.",
+  "notes": {
+    "en": [
+      "✏️ **Edit a group session**: change the title, time, place, link or seats without calling the session off. Registered people are told when the time, place or link changes.",
+      "🗓️ **Past sessions leave the Upcoming list as soon as they end**, and a notification link opens the right tab.",
+      "🔁 **Clear messages**: if registering, publishing or saving does not work, you see why."
+    ],
+    "tr": [
+      "✏️ **Grup oturumunu düzenle**: oturumu iptal etmeden başlığı, saati, yeri, bağlantıyı veya kontenjanı değiştir. Saat, yer veya bağlantı değişirse kayıtlı kişilere haber verilir.",
+      "🗓️ **Biten oturumlar hemen Yaklaşanlar listesinden çıkar**; bildirimdeki bağlantı doğru sekmeyi açar.",
+      "🔁 **Açık mesajlar**: kayıt, yayımlama veya kaydetme olmadığında nedenini görürsün."
+    ],
+    "de": [
+      "✏️ **Gruppensitzung bearbeiten**: Titel, Zeit, Ort, Link oder Plätze ändern, ohne die Sitzung abzusagen. Angemeldete werden informiert, wenn sich Zeit, Ort oder Link ändern.",
+      "🗓️ **Beendete Sitzungen verschwinden sofort aus den anstehenden**, und der Link in einer Benachrichtigung öffnet den richtigen Tab.",
+      "🔁 **Klare Meldungen**: Klappt Anmelden, Veröffentlichen oder Speichern nicht, siehst du den Grund."
+    ]
+  }
+}

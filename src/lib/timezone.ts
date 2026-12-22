@@ -136,6 +136,13 @@ export function parseWallClockInZone(value: string, tz?: string | null): Date | 
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
+// The inverse: what a clock in `tz` shows at this instant, in the shape an
+// `<input type="datetime-local">` takes and `parseWallClockInZone()` reads back.
+export function wallClockAt(instant: Date | string, tz?: string | null): string {
+  const date = new Date(instant);
+  return new Date(date.getTime() + offsetAt(date, resolveTimeZone(tz))).toISOString().slice(0, 16);
+}
+
 // Accepts either form and always returns a real instant: zone-qualified input is
 // taken at face value, a bare wall clock is anchored to `tz`. Use this wherever
 // an API takes a user-entered date/time.
