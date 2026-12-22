@@ -6489,7 +6489,6 @@ const en = {
     allSegments: 'All segments side by side',
     noAttributes: 'Define attributes under Attributes to slice reports by department, location, tenure and more.',
     empty: 'Nothing to show yet.',
-    locked: 'Reports are part of advanced analytics, which your plan does not include.',
     unavailable: 'This report is not available for your organization.',
   },
   // Org-defined segmentation attributes (#1920), /admin/attributes.
@@ -19759,7 +19758,6 @@ const tr: Dict = {
     allSegments: 'Tüm segmentler yan yana',
     noAttributes: 'Raporları bölüm, konum, kıdem ve daha fazlasına göre kırmak için Öznitelikler altında öznitelik tanımlayın.',
     empty: 'Henüz gösterilecek bir şey yok.',
-    locked: 'Raporlar, planınızın içermediği gelişmiş analitiğin parçasıdır.',
     unavailable: 'Bu rapor kurumunuz için kullanılamıyor.',
   },
   // Org-defined segmentation attributes (#1920), /admin/attributes.
@@ -32919,7 +32917,6 @@ const de: Dict = {
     allSegments: 'Alle Segmente nebeneinander',
     noAttributes: 'Legen Sie unter „Attribute“ Attribute an, um Berichte nach Abteilung, Standort, Betriebszugehörigkeit und mehr aufzuschlüsseln.',
     empty: 'Noch nichts anzuzeigen.',
-    locked: 'Berichte gehören zur erweiterten Analyse, die Ihr Tarif nicht enthält.',
     unavailable: 'Dieser Bericht ist für Ihre Organisation nicht verfügbar.',
   },
   // Org-defined segmentation attributes (#1920), /admin/attributes.

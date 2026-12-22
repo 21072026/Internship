@@ -6,6 +6,9 @@ import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Ca
 import { Select } from '@/components/ui/Select';
 import { Input } from '@/components/ui/Input';
 import { SkeletonRows } from '@/components/ui/Skeleton';
+import { PremiumAnalyticsLocked } from '@/components/admin/PremiumAnalyticsLocked';
+import { parseGateError } from '@/lib/upgradePrompt';
+import type { PremiumFeature } from '@/lib/entitlementsCatalog';
 import { useT, useLocale } from '@/i18n/client';
 import { REPORT_DEFINITIONS } from '@/lib/reports/definitions';
 import { pick } from '@/lib/reports/render';
@@ -48,6 +51,8 @@ export default function AdminReportsPage() {
   const [report, setReport] = useState<Report | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  // The entitlement a refusal named: the plan notice takes the report's place.
+  const [locked, setLocked] = useState<PremiumFeature | null>(null);
 
   useEffect(() => {
     fetch('/api/admin/attributes')
@@ -72,11 +77,14 @@ export default function AdminReportsPage() {
     setLoading(true);
     setError('');
     const res = await fetch(`${base}?${query}`);
-    const body = await res.json().catch(() => ({}));
-    if (res.ok) setReport(body);
-    else {
+    if (res.ok) {
+      setReport(await res.json());
+      setLocked(null);
+    } else {
+      const wall = await parseGateError(res);
       setReport(null);
-      setError(body.code === 'feature_locked' ? L.locked : res.status === 404 ? L.unavailable : t.common.error);
+      setLocked(wall?.code === 'feature_locked' ? wall.feature : null);
+      setError(res.status === 404 ? L.unavailable : t.common.error);
     }
     setLoading(false);
   }, [base, query, L, t.common.error]);
@@ -143,6 +151,7 @@ export default function AdminReportsPage() {
         {attributes.length === 0 && <p className="mt-3 text-xs text-gray-500">{L.noAttributes}</p>}
       </Card>
 
+      {locked ? <PremiumAnalyticsLocked feature={locked} /> : (
       <Card>
         <CardHeader>
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -210,6 +219,7 @@ export default function AdminReportsPage() {
           </div>
         ) : null}
       </Card>
+      )}
     </div>
   );
 }

@@ -72,7 +72,7 @@ export function MentorLimitsImport({ onApplied }: { onApplied: () => void }) {
   const changes = report?.rows.filter((r) => r.status === 'UPDATE') ?? [];
 
   return (
-    <Card className="mb-6 max-w-4xl">
+    <Card className="mt-6 max-w-4xl">
       <CardHeader>
         <CardTitle>{L.title}</CardTitle>
         <CardDescription>{L.hint}</CardDescription>

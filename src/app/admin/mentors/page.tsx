@@ -119,8 +119,6 @@ export default function MentorsPage() {
         <p className="text-gray-500 mt-1">{t.mentors.subtitle}</p>
       </div>
 
-      <MentorLimitsImport onApplied={load} />
-
       <input
         type="search"
         data-testid="mentors-search"
@@ -228,6 +226,8 @@ export default function MentorsPage() {
           </div>
         )}
       </Card>
+
+      <MentorLimitsImport onApplied={load} />
 
       {editing && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
