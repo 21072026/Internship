@@ -189,7 +189,6 @@ export default function NotificationsPage() {
             type="search"
             data-testid="notifications-search"
             placeholder={t.notifications.searchPlaceholder}
-            hint={t.notifications.searchHint}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -231,6 +230,12 @@ export default function NotificationsPage() {
           {t.notifications.markAllRead}
         </Button>
       </div>
+      {/* Under the row, and only while it matters: inside the search column it
+          wrapped to five lines and pushed the filters out of line (#4155). An
+          empty result says it in its own card below. */}
+      {searching && items.length > 0 && (
+        <p className="-mt-2 mb-4 text-xs text-gray-600 dark:text-gray-400">{t.notifications.searchHint}</p>
+      )}
 
       {loading ? (
         <Card>

@@ -8,6 +8,7 @@ import { useSession } from 'next-auth/react';
 import { signOutEverywhere } from '@/lib/signOutClient';
 import { useRouter } from 'next/navigation';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
+import { AccountSectionNav } from '@/components/AccountSectionNav';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
@@ -966,8 +967,28 @@ export function AccountSettings() {
       {msg && <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm">✓ {msg}</div>}
       {err && <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{err}</div>}
 
+      <AccountSectionNav
+        label={t.account.title}
+        sections={[
+          { id: 'profile', label: t.account.nameSection },
+          ...(impersonating
+            ? []
+            : [
+                { id: 'email', label: t.account.emailSection },
+                { id: 'password', label: t.account.passwordSection },
+              ]),
+          ...(role === 'MENTOR' ? [{ id: 'expertise', label: t.account.expertiseSection }] : []),
+          ...(impersonating ? [] : [{ id: 'two-factor', label: t.account.twoFactorSection }]),
+          { id: 'personal-room', label: t.account.videoSection },
+          { id: 'timezone', label: t.account.timezoneSection },
+          { id: 'notifications', label: t.account.notificationsSection },
+          { id: 'appearance', label: `${t.account.language} · ${t.account.themeLabel}` },
+          { id: 'data', label: t.account.dataSection },
+        ]}
+      />
+
       {me && (
-        <Card className="mb-6 max-w-4xl" data-testid="account-name-card">
+        <Card className="mb-6 max-w-4xl scroll-mt-20" id="profile" data-testid="account-name-card">
           <CardHeader><CardTitle>{t.account.nameSection}</CardTitle></CardHeader>
           <form onSubmit={submitName} className="flex flex-wrap items-end gap-3">
             <div className="min-w-0 flex-1 basis-64">
@@ -1005,7 +1026,7 @@ export function AccountSettings() {
 
       {!impersonating && (
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 max-w-4xl">
-        <Card>
+        <Card id="email" className="scroll-mt-20">
           <CardHeader><CardTitle>{t.account.emailSection}</CardTitle></CardHeader>
           <form method="post" onSubmit={submitEmail} className="space-y-4">
             <Input label={t.account.email} type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
@@ -1014,7 +1035,7 @@ export function AccountSettings() {
           </form>
         </Card>
 
-        <Card>
+        <Card id="password" className="scroll-mt-20">
           <CardHeader><CardTitle>{t.account.passwordSection}</CardTitle></CardHeader>
           <form method="post" onSubmit={submitPassword} className="space-y-4">
             <Input label={t.account.currentPassword} type="password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} required />
@@ -1028,7 +1049,7 @@ export function AccountSettings() {
       )}
 
       {role === 'MENTOR' && (
-        <Card className="mt-6 max-w-4xl">
+        <Card className="mt-6 max-w-4xl scroll-mt-20" id="expertise">
           <CardHeader><CardTitle>{t.account.expertiseSection}</CardTitle></CardHeader>
           <form onSubmit={saveExpertise} className="space-y-4 max-w-lg">
             <div>
@@ -1087,7 +1108,7 @@ export function AccountSettings() {
       )}
 
       {!impersonating && (
-      <Card className="mt-6 max-w-4xl" data-testid="two-factor-card">
+      <Card className="mt-6 max-w-4xl scroll-mt-20" id="two-factor" data-testid="two-factor-card">
         <CardHeader><CardTitle>{t.account.twoFactorSection}</CardTitle></CardHeader>
         {twoFaEnabled ? (
           <div className="space-y-3 max-w-md">
@@ -1248,7 +1269,7 @@ export function AccountSettings() {
         <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">{t.account.notesAutoOpenHint}</p>
       </Card>
 
-      <Card className="mt-6 max-w-4xl" id="personal-room" data-testid="personal-room-card">
+      <Card className="mt-6 max-w-4xl scroll-mt-20" id="personal-room" data-testid="personal-room-card">
         <CardHeader><CardTitle>{t.account.videoSection}</CardTitle></CardHeader>
         <p className="text-sm text-gray-600 mb-4 max-w-lg">{t.account.personalRoomHint}</p>
         <form
@@ -1310,7 +1331,7 @@ export function AccountSettings() {
       {/* `id` so the "wrong zone?" footer under every emailed meeting time can
           link straight here (/account#timezone) instead of dropping the reader
           at the top of a long settings page. */}
-      <Card className="mt-6 max-w-4xl" id="timezone" data-testid="timezone-card">
+      <Card className="mt-6 max-w-4xl scroll-mt-20" id="timezone" data-testid="timezone-card">
         <CardHeader><CardTitle>{t.account.timezoneSection}</CardTitle></CardHeader>
         <p className="text-sm text-gray-600 mb-4 max-w-lg">{t.account.timezoneHint}</p>
         <div className="max-w-md">
@@ -1360,7 +1381,7 @@ export function AccountSettings() {
         </div>
       </Card>
 
-      <Card className="mt-6 max-w-4xl">
+      <Card className="mt-6 max-w-4xl scroll-mt-20" id="notifications">
         <CardHeader><CardTitle>{t.account.notificationsSection}</CardTitle></CardHeader>
         <label className="flex items-center gap-3 text-sm text-gray-700">
           <input
@@ -1578,7 +1599,7 @@ export function AccountSettings() {
           </div>
         )}
 
-        <div className="mt-4 pt-4 border-t border-gray-100 grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-md">
+        <div id="appearance" className="scroll-mt-20 mt-4 pt-4 border-t border-gray-100 grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-md">
           <div>
             {/* `htmlFor`/`id` rather than an `aria-label`: the visible text and
                 the accessible name then cannot drift apart, and the label
@@ -1678,7 +1699,7 @@ export function AccountSettings() {
 
       <ChatConnectionsCard />
 
-      <Card className="mt-6 max-w-4xl">
+      <Card className="mt-6 max-w-4xl scroll-mt-20" id="data">
         <CardHeader><CardTitle>{t.account.dataSection}</CardTitle></CardHeader>
         <p className="text-sm text-gray-600 mb-4">{t.account.dataHint}</p>
         <a
