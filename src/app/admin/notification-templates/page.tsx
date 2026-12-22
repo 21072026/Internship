@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { fillTemplate } from '@/components/ui/fillTemplate';
 import { useT, useLocale } from '@/i18n/client';
+import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { locales, type Locale } from '@/i18n/config';
 import type { EmailGroupId } from '@/lib/emailGroups';
 
@@ -156,6 +157,7 @@ export default function NotificationTemplatesPage() {
       return { ...g, events: !needle || hit(name) ? g.events : g.events.filter((e) => hit(label(e)) || hit(e.locales[uiLocale]?.subject)) };
     })
     .filter((g) => g.events.length > 0);
+  useFilterAnnouncement(groups && needle ? resultCountMessage(t.a11y, shownGroups.reduce((sum, g) => sum + g.events.length, 0)) : null);
   const anyOverride = (e: EventRow) => locales.some((l) => e.locales[l].overridden);
 
   return (
