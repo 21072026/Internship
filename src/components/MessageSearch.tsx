@@ -44,6 +44,7 @@ export function MessageSearch() {
       setAsked(query);
     } catch {
       setError(t.messages.search.failed);
+      setHits(null);
     } finally {
       setBusy(false);
     }

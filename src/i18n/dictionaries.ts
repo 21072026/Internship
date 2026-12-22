@@ -9313,6 +9313,7 @@ const en = {
     deleteEveryoneConfirm: 'Delete this message for everyone? This cannot be undone.',
     deletedPlaceholder: 'This message was deleted',
     loadOlder: 'Load older messages',
+    newBelow: 'New messages',
     inboxFilters: {
       label: 'Filter conversations',
       all: 'All',
@@ -22581,6 +22582,7 @@ const tr: Dict = {
     deleteEveryoneConfirm: 'Bu mesaj herkesten silinsin mi? Bu işlem geri alınamaz.',
     deletedPlaceholder: 'Bu mesaj silindi',
     loadOlder: 'Daha eski mesajları yükle',
+    newBelow: 'Yeni mesajlar',
     inboxFilters: {
       label: 'Sohbetleri filtrele',
       all: 'Tümü',
@@ -35787,6 +35789,7 @@ const de: Dict = {
     deleteEveryoneConfirm: 'Diese Nachricht für alle löschen? Das kann nicht rückgängig gemacht werden.',
     deletedPlaceholder: 'Diese Nachricht wurde gelöscht',
     loadOlder: 'Ältere Nachrichten laden',
+    newBelow: 'Neue Nachrichten',
     inboxFilters: {
       label: 'Unterhaltungen filtern',
       all: 'Alle',
