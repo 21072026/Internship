@@ -12,27 +12,27 @@ const ids = { relationId: 'rel_1', menteeId: 'mentee_1', projectId: 'project_1' 
 const expected = {
   ADMIN: {
     relation: '/admin/candidates/mentee_1', thread: '/messages/rel_1', mentee: '/admin/candidates/mentee_1',
-    support: '/messages/support', project: '/projects/project_1', dashboard: '/admin', requisition: '/admin', feedbackReport: '/account/feedback',
+    support: '/messages/support', project: '/projects/project_1', dashboard: '/admin', requisition: '/admin', feedbackReport: '/account/feedback', weeklyReports: '/admin',
   },
   MENTOR: {
     relation: '/mentor/mentees/rel_1', thread: '/messages/rel_1', mentee: '/mentor/mentees/rel_1',
-    support: '/messages/support', project: '/projects/project_1', dashboard: '/mentor', requisition: '/mentor', feedbackReport: '/account/feedback',
+    support: '/messages/support', project: '/projects/project_1', dashboard: '/mentor', requisition: '/mentor', feedbackReport: '/account/feedback', weeklyReports: '/mentor/mentees/rel_1?tab=reports',
   },
   MENTEE: {
     relation: '/portal', thread: '/messages/rel_1', mentee: '/portal',
-    support: '/messages/support', project: '/projects/project_1', dashboard: '/portal', requisition: '/portal', feedbackReport: '/account/feedback',
+    support: '/messages/support', project: '/projects/project_1', dashboard: '/portal', requisition: '/portal', feedbackReport: '/account/feedback', weeklyReports: '/portal/goals#weekly-reports',
   },
   COMPANY: {
     relation: '/company', thread: '/messages/rel_1', mentee: '/company',
-    support: '/messages/support', project: '/projects/project_1', dashboard: '/company', requisition: '/company', feedbackReport: '/account/feedback',
+    support: '/messages/support', project: '/projects/project_1', dashboard: '/company', requisition: '/company', feedbackReport: '/account/feedback', weeklyReports: '/company',
   },
   SOURCE: {
     relation: '/source', thread: '/messages/rel_1', mentee: '/source',
-    support: '/messages/support', project: '/projects/project_1', dashboard: '/source', requisition: '/source', feedbackReport: '/account/feedback',
+    support: '/messages/support', project: '/projects/project_1', dashboard: '/source', requisition: '/source', feedbackReport: '/account/feedback', weeklyReports: '/source',
   },
   AFFILIATE: {
     relation: '/affiliate', thread: '/messages/rel_1', mentee: '/affiliate',
-    support: '/messages/support', project: '/projects/project_1', dashboard: '/affiliate', requisition: '/affiliate', feedbackReport: '/account/feedback',
+    support: '/messages/support', project: '/projects/project_1', dashboard: '/affiliate', requisition: '/affiliate', feedbackReport: '/account/feedback', weeklyReports: '/affiliate',
   },
 } as const satisfies Record<NotificationRole, Record<LinkKind, string>>;
 

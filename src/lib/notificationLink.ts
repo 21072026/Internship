@@ -1,5 +1,6 @@
 import type { VerticalCapability } from '@/lib/verticals';
 import { salesRecordLink } from '@/lib/salesSurface';
+import { PORTAL_LINKS } from '@/lib/portalLinks';
 
 export type NotificationRole = 'ADMIN' | 'MENTOR' | 'MENTEE' | 'COMPANY' | 'SOURCE' | 'AFFILIATE';
 
@@ -10,6 +11,8 @@ export type LinkKind =
   | 'support'
   | 'project'
   | 'dashboard'
+  // The weekly reports of a pair (#4198): the mentee's panel, or the mentor's tab.
+  | 'weeklyReports'
   // A hiring role (#1944): the applicant board for the company that owns it,
   // the requisition record for an admin, the role's root for everybody else.
   | 'requisition'
@@ -67,6 +70,11 @@ export function notificationLink(
   if (kind === 'feedbackReport') {
     const reportId = validId(ids.reportId);
     return reportId ? `/account/feedback#report-${reportId}` : '/account/feedback';
+  }
+  if (kind === 'weeklyReports') {
+    if (role === 'MENTEE') return PORTAL_LINKS.weeklyReports;
+    if (role === 'MENTOR' && relationId) return `/mentor/mentees/${relationId}?tab=reports`;
+    return root;
   }
   if (kind === 'support') return '/messages/support';
   if (kind === 'project') return projectId ? `/projects/${projectId}` : root;

@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
+import { loadJson, type LoadState } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
@@ -82,9 +84,11 @@ export function MeetingRequestsPanel({
   // the meeting by the offset between them.
   const [picked, setPicked] = useState<SlotOccurrence | null>(null);
 
+  const [loadState, setLoadState] = useState<LoadState>('loading');
   const load = useCallback(async () => {
-    const res = await fetch(`/api/meeting-requests?relationId=${relationId}`);
-    if (res.ok) setReqs((await res.json()).requests ?? []);
+    const got = await loadJson<{ requests?: MReq[] }>(`/api/meeting-requests?relationId=${relationId}`);
+    if (got.state === 'ok') setReqs(got.data.requests ?? []);
+    setLoadState(got.state === 'failed' ? 'failed' : 'ready');
   }, [relationId]);
   useEffect(() => { load(); }, [load]);
 
@@ -298,8 +302,9 @@ export function MeetingRequestsPanel({
         </form>
       )}
 
+      {loadState === 'failed' && <LoadErrorLine onRetry={() => void load()} testId="meeting-requests-load-error" />}
       {list.length === 0 ? (
-        <p className="text-sm text-gray-400">{mode === 'manage' ? t.portal.meetingRequests.noneManage : t.portal.meetingRequests.none}</p>
+        loadState === 'ready' && <p className="text-sm text-gray-400">{mode === 'manage' ? t.portal.meetingRequests.noneManage : t.portal.meetingRequests.none}</p>
       ) : (
         <div className="space-y-2">
           {list.map((r) => (

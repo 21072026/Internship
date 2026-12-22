@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, useSearchParams } from 'next/navigation';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge, StatusBadge } from '@/components/ui/Badge';
 import { InteractionTypeBadge } from '@/components/InteractionTypeBadge';
@@ -167,6 +167,9 @@ export default function MenteeDetailPage() {
   const [deleteInteractionId, setDeleteInteractionId] = useState<string | null>(null);
   const [deletingInteraction, setDeletingInteraction] = useState(false);
   const [activeTab, setActiveTab] = useState<'overview' | 'reports'>('overview');
+  // "… handed in a weekly report" opens this page on its reports tab (#4198).
+  const askedTab = useSearchParams().get('tab');
+  useEffect(() => { if (askedTab === 'reports') setActiveTab('reports'); }, [askedTab]);
 
   // A failed load is its own state (#1374). A 404 still reads as "not found"
   // below; anything else that is not ok is an error with a retry, never an

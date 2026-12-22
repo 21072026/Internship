@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { HelpCircle } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
+import { loadJson, type LoadState } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Textarea } from '@/components/ui/Textarea';
@@ -37,9 +39,11 @@ export function QuestionsPanel({
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
 
+  const [loadState, setLoadState] = useState<LoadState>('loading');
   const load = useCallback(async () => {
-    const res = await fetch(`/api/questions?relationId=${relationId}`);
-    if (res.ok) setItems((await res.json()).questions ?? []);
+    const got = await loadJson<{ questions?: Q[] }>(`/api/questions?relationId=${relationId}`);
+    if (got.state === 'ok') setItems(got.data.questions ?? []);
+    setLoadState(got.state === 'failed' ? 'failed' : 'ready');
   }, [relationId]);
   useEffect(() => { load(); }, [load]);
 
@@ -93,8 +97,9 @@ export function QuestionsPanel({
         </form>
       )}
 
+      {loadState === 'failed' && <LoadErrorLine onRetry={() => void load()} testId="questions-load-error" />}
       {shown.length === 0 ? (
-        <p className="text-sm text-gray-400">{mode === 'answer' ? t.portal.qa.noneAnswer : t.portal.qa.none}</p>
+        loadState === 'ready' && <p className="text-sm text-gray-400">{mode === 'answer' ? t.portal.qa.noneAnswer : t.portal.qa.none}</p>
       ) : (
         <div className="space-y-3">
           {shown.map((q) => (

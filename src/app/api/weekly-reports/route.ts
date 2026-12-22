@@ -10,7 +10,7 @@ import { emit } from '@/lib/events/emit';
 import { withTenantScope } from '@/lib/orgContext';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { utcWeekStart } from '@/lib/week';
-import { canReadWeeklyReports, reportOrganizationId, weeklyReportRelation } from '@/lib/weeklyReports';
+import { canReadWeeklyReports, reportOrganizationId, tellMentorOfWeeklyReport, weeklyReportRelation } from '@/lib/weeklyReports';
 
 const createSchema = z.strictObject({
   relationId: z.string().min(1),
@@ -79,6 +79,7 @@ export async function POST(request: Request) {
       });
       if (report.status === 'SUBMITTED') {
         await emit('weekly_report.submitted', { reportId: report.id, relationId: relation.id, weekStart: report.weekStart.toISOString(), resubmission: false }, { orgId, actor: { id: session.user.id, type: 'user' } });
+        await tellMentorOfWeeklyReport(relation, session.user.name);
       }
       return NextResponse.json({ report }, { status: 201 });
     } catch (error) {
