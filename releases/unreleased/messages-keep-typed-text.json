@@ -1,6 +1,6 @@
 {
   "bump": "patch",
-  "changelog": "- **Messages keep what you typed** (#4224). A suggested reply, the mentor's draft and the openers are added below typed text instead of replacing it (read at arrival, not at the click). The support chat does not read replies in a hidden tab, stays where it is read on a refresh, and keeps text typed while a message is sent. Support tickets return their newest 100 messages, not the oldest. The composer refuses a wrong or oversized file when it is picked, by name (`lib/documentFileRule.ts`), and a removed file can be picked again. A failed \"Load older messages\" says so.",
+  "changelog": "- **Messages keep what you typed** (#4224). A suggested reply, the mentor's draft and the openers are added below typed text instead of replacing it (read at arrival, not at the click). The support chat does not read replies in a hidden tab, stays where it is read on a refresh, and keeps text typed while a message is sent. Support tickets return their newest 100 messages, not the oldest. The composer refuses a wrong or oversized file when it is picked, by name (`lib/documentFileRule.ts`), and a removed file can be picked again. A failed \"Load older messages\" says so. Group session reminders go out as bell and push only; their mail is off by default.",
   "notes": {
     "en": [
       "A suggested reply no longer replaces what you have already typed: it is added below it.",
