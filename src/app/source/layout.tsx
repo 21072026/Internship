@@ -2,7 +2,6 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { offersPartnerPortal } from '@/lib/affiliatePortal';
 import { notFound, redirect } from 'next/navigation';
-import Link from 'next/link';
 import { BetaBadge } from '@/components/BetaBadge';
 import { AccountMenu } from '@/components/AccountMenu';
 import { LayoutDashboard, KeyRound, BarChart3 } from 'lucide-react';
@@ -10,6 +9,7 @@ import { getServerDictionary } from '@/i18n/server';
 import { APP_VERSION } from '@/lib/version';
 import { ResponsiveShell } from '@/components/ResponsiveShell';
 import { BrandWordmark } from '@/components/BrandWordmark';
+import { SidebarLink } from '@/components/SidebarLink';
 import { InstallAppButton } from '@/components/InstallAppButton';
 import { prisma } from '@/lib/prisma';
 import { is2faRequiredFor } from '@/lib/twoFactorPolicy';
@@ -48,28 +48,9 @@ async function SourceLayout({ children }: { children: React.ReactNode }) {
           </div>
 
           <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
-            <Link
-              href="/source"
-              className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-700 hover:bg-blue-50 hover:text-blue-700 transition-colors group"
-            >
-              <LayoutDashboard className="h-5 w-5 text-gray-400 group-hover:text-blue-600" />
-              {t.nav.dashboard}
-            </Link>
-            <Link
-              href="/source/outcomes"
-              data-testid="source-nav-outcomes"
-              className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-700 hover:bg-blue-50 hover:text-blue-700 transition-colors group"
-            >
-              <BarChart3 className="h-5 w-5 text-gray-400 group-hover:text-blue-600" />
-              {t.sourceOutcomes.navLink}
-            </Link>
-            <Link
-              href="/source/integrations"
-              className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-700 hover:bg-blue-50 hover:text-blue-700 transition-colors group"
-            >
-              <KeyRound className="h-5 w-5 text-gray-400 group-hover:text-blue-600" />
-              {t.sourceIntegrations.navLink}
-            </Link>
+            <SidebarLink href="/source" exact icon={<LayoutDashboard />}>{t.nav.dashboard}</SidebarLink>
+            <SidebarLink href="/source/outcomes" testId="source-nav-outcomes" icon={<BarChart3 />}>{t.sourceOutcomes.navLink}</SidebarLink>
+            <SidebarLink href="/source/integrations" icon={<KeyRound />}>{t.sourceIntegrations.navLink}</SidebarLink>
             <InstallAppButton />
           </nav>
 

@@ -215,7 +215,7 @@ test('the team room: two reps write, the admin reads both; a deactivated rep los
   }
 });
 
-test('/messages wears the sales menu for a rep: messages, to-dos and notifications, no /mentor link, no global search', async ({ page, baseURL }) => {
+test('/messages wears the sales menu for a rep: messages, to-dos and notifications, the sales search, no /mentor link', async ({ page, baseURL }) => {
   await page.context().setExtraHTTPHeaders(host);
   await page.context().addCookies([{ name: 'locale', value: 'en', url: baseURL! }]);
   await signInAndSettle(page, mail.repA, PW, '/sales');
@@ -228,7 +228,9 @@ test('/messages wears the sales menu for a rep: messages, to-dos and notificatio
   await expect(nav.locator('a[href="/notifications"]')).toBeVisible();
   await expect(nav.locator('a[href="/sales"]')).toBeVisible();
   await expect(page.locator('a[href^="/mentor"]')).toHaveCount(0);
-  await expect(page.getByTestId('global-search-input')).toHaveCount(0);
+  // The search came with #4143: the same one as on /sales, over the rep's own book
+  // (what it may return and where it links is e2e/sales-search.spec.ts).
+  await expect(page.getByTestId('global-search-input')).toHaveCount(1);
 
   await gotoSettled(page, '/todos');
   await expect(page.getByTestId('sales-nav')).toBeVisible();

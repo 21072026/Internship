@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
-import { Menu, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
+import { Menu, Search, X } from 'lucide-react';
 import { EmailVerificationBanner } from '@/components/EmailVerificationBanner';
 import { NotificationBell } from '@/components/NotificationBell';
 import { MessagesButton } from '@/components/MessagesButton';
@@ -15,12 +16,16 @@ export function ResponsiveShell({
   sidebar,
   children,
   headerExtra,
+  mobileSearch,
   brand,
   mobileChrome = true,
 }: {
   sidebar: React.ReactNode;
   children: React.ReactNode;
   headerExtra?: React.ReactNode;
+  // The search box of a phone: `headerExtra` is desktop-only, so without this a
+  // phone had no search at all. Opened from the bar, mounted only while open.
+  mobileSearch?: React.ReactNode;
   // White-label wordmark for the mobile top bar (#546); falls back to the
   // product name when not provided.
   brand?: React.ReactNode;
@@ -34,6 +39,10 @@ export function ResponsiveShell({
 }) {
   const t = useT();
   const [open, setOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const pathname = usePathname();
+  // Picking a result navigates; the box has done its job.
+  useEffect(() => setSearchOpen(false), [pathname]);
 
   return (
     // `min-h-screen` is 100vh, which on a phone is taller than the 100dvh a
@@ -51,6 +60,18 @@ export function ResponsiveShell({
           <div className="flex items-center gap-1 flex-shrink-0">
             {/* Only visible while a meeting is actually running (#51 follow-up). */}
             <JoinMeetingPill />
+            {mobileSearch && (
+              <button
+                type="button"
+                onClick={() => setSearchOpen((v) => !v)}
+                aria-label={t.search.placeholder}
+                aria-expanded={searchOpen}
+                data-testid="mobile-search-toggle"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center text-gray-600 hover:text-gray-900"
+              >
+                {searchOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Search className="h-5 w-5" aria-hidden="true" />}
+              </button>
+            )}
             <MessagesButton />
             <NotificationBell />
             {/* No negative margin: `-mr-2` pushed the icon 8px past the bar's px-4 and
@@ -59,6 +80,12 @@ export function ResponsiveShell({
               <Menu className="h-6 w-6" />
             </button>
           </div>
+        </div>
+      )}
+
+      {mobileChrome && mobileSearch && searchOpen && (
+        <div data-app-chrome className="no-print lg:hidden sticky top-14 z-20 border-b border-gray-200 bg-white p-2 dark:border-gray-800 dark:bg-gray-900">
+          {mobileSearch}
         </div>
       )}
 
@@ -98,8 +125,10 @@ export function ResponsiveShell({
       </div>
 
       <main id="main-content" className="flex-1 overflow-auto min-w-0">
-        {/* Desktop-only top strip for search + notifications */}
-        <div className="hidden lg:flex items-center justify-end gap-3 px-8 pt-4 no-print">
+        {/* Desktop-only top strip for search + notifications. Its height is held
+            (16px + one 44px button): the buttons appear only once the session is
+            known in the browser, and the whole page used to jump down by them. */}
+        <div className="hidden lg:flex min-h-[60px] items-center justify-end gap-3 px-8 pt-4 no-print">
           {headerExtra}
           <JoinMeetingPill />
           <MessagesButton />

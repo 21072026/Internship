@@ -3,7 +3,6 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { offersPartnerPortal } from '@/lib/affiliatePortal';
 import { redirect } from 'next/navigation';
-import Link from 'next/link';
 import { BetaBadge } from '@/components/BetaBadge';
 import { AccountMenu } from '@/components/AccountMenu';
 import { LayoutDashboard, Sparkles, BarChart3, BriefcaseBusiness, CalendarDays, KeyRound, Building2, Users } from 'lucide-react';
@@ -11,6 +10,7 @@ import { getServerDictionary } from '@/i18n/server';
 import { APP_VERSION } from '@/lib/version';
 import { ResponsiveShell } from '@/components/ResponsiveShell';
 import { BrandWordmark } from '@/components/BrandWordmark';
+import { SidebarLink } from '@/components/SidebarLink';
 import { InstallAppButton } from '@/components/InstallAppButton';
 import { prisma } from '@/lib/prisma';
 import { hasFeature } from '@/lib/entitlements';
@@ -68,64 +68,16 @@ async function CompanyLayout({ children }: { children: React.ReactNode }) {
           </div>
 
           <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
-            <Link
-              href="/company"
-              className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-700 hover:bg-blue-50 hover:text-blue-700 transition-colors group"
-            >
-              <LayoutDashboard className="h-5 w-5 text-gray-400 group-hover:text-blue-600" />
-              {t.nav.dashboard}
-            </Link>
-            <Link
-              href="/company/requisitions"
-              className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-700 hover:bg-blue-50 hover:text-blue-700 transition-colors group"
-            >
-              <BriefcaseBusiness className="h-5 w-5 text-gray-400 group-hover:text-blue-600" />
-              {t.nav.requisitions}
-            </Link>
-            <Link
-              href="/company/calendar"
-              className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-700 hover:bg-blue-50 hover:text-blue-700 transition-colors group"
-            >
-              <CalendarDays className="h-5 w-5 text-gray-400 group-hover:text-blue-600" />
-              {t.nav.calendar}
-            </Link>
+            <SidebarLink href="/company" exact icon={<LayoutDashboard />}>{t.nav.dashboard}</SidebarLink>
+            <SidebarLink href="/company/requisitions" icon={<BriefcaseBusiness />}>{t.nav.requisitions}</SidebarLink>
+            <SidebarLink href="/company/calendar" icon={<CalendarDays />}>{t.nav.calendar}</SidebarLink>
             {showTalentPool && (
-              <Link
-                href="/company/talent-pool"
-                className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-700 hover:bg-blue-50 hover:text-blue-700 transition-colors group"
-              >
-                <Sparkles className="h-5 w-5 text-gray-400 group-hover:text-blue-600" />
-                {t.talentPool.navLink}
-              </Link>
+              <SidebarLink href="/company/talent-pool" icon={<Sparkles />}>{t.talentPool.navLink}</SidebarLink>
             )}
-            <Link
-              href="/company/analytics"
-              className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-700 hover:bg-blue-50 hover:text-blue-700 transition-colors group"
-            >
-              <BarChart3 className="h-5 w-5 text-gray-400 group-hover:text-blue-600" />
-              {t.nav.analytics}
-            </Link>
-            <Link
-              href="/company/team"
-              className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-700 hover:bg-blue-50 hover:text-blue-700 transition-colors group"
-            >
-              <Users className="h-5 w-5 text-gray-400 group-hover:text-blue-600" />
-              {t.companyTeam.navLink}
-            </Link>
-            <Link
-              href="/company/profile"
-              className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-700 hover:bg-blue-50 hover:text-blue-700 transition-colors group"
-            >
-              <Building2 className="h-5 w-5 text-gray-400 group-hover:text-blue-600" />
-              {t.companyProfile.navLink}
-            </Link>
-            <Link
-              href="/company/integrations"
-              className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-700 hover:bg-blue-50 hover:text-blue-700 transition-colors group"
-            >
-              <KeyRound className="h-5 w-5 text-gray-400 group-hover:text-blue-600" />
-              {t.companyIntegrations.navLink}
-            </Link>
+            <SidebarLink href="/company/analytics" icon={<BarChart3 />}>{t.nav.analytics}</SidebarLink>
+            <SidebarLink href="/company/team" icon={<Users />}>{t.companyTeam.navLink}</SidebarLink>
+            <SidebarLink href="/company/profile" icon={<Building2 />}>{t.companyProfile.navLink}</SidebarLink>
+            <SidebarLink href="/company/integrations" icon={<KeyRound />}>{t.companyIntegrations.navLink}</SidebarLink>
             <InstallAppButton />
         </nav>
 
