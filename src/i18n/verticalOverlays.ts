@@ -1030,9 +1030,6 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         subtitle: 'Your recurring weekly slots for lead meetings',
         zoneUnset: 'You have not set a time zone yet, so these hours are read as {zone}. Set yours so leads see the right time.',
       },
-      apiDocs: {
-        candidatesHint: 'Returns up to 200 leads with their current pipeline stage.',
-      },
       projects: {
         subtitle: 'Projects — account-backed or team-run',
         ownerMentor: 'A sales rep',
@@ -2072,9 +2069,6 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       availability: {
         subtitle: 'Müşteri adayı toplantıları için haftalık tekrarlayan saatlerin',
         zoneUnset: 'Henüz bir saat dilimi seçmedin, bu yüzden bu saatler {zone} kabul ediliyor. Müşteri adaylarının doğru saati görmesi için kendi dilimini ayarla.',
-      },
-      apiDocs: {
-        candidatesHint: 'En fazla 200 müşteri adayını mevcut pipeline aşamasıyla döner.',
       },
       mentorAvailability: {
         notAccepting: 'Müşteri adayı almıyor',
@@ -3168,9 +3162,6 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       availability: {
         subtitle: 'Deine wiederkehrenden wöchentlichen Zeitfenster für Lead-Meetings',
         zoneUnset: 'Du hast noch keine Zeitzone gesetzt, daher gelten diese Zeiten als {zone}. Setze deine eigene, damit Leads die richtige Zeit sehen.',
-      },
-      apiDocs: {
-        candidatesHint: 'Gibt bis zu 200 Leads mit aktueller Pipeline-Phase zurück.',
       },
       projects: {
         subtitle: 'Projekte — von Accounts unterstützt oder im Team',
