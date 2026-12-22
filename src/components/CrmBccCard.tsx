@@ -78,7 +78,7 @@ export function CrmBccCard() {
             <p className="text-sm text-amber-700 dark:text-amber-300" data-testid="crm-bcc-no-domain">{s.crmBccNoDomain}</p>
           ) : (
             <div className="flex items-center gap-2">
-              <input
+              <input aria-label={s.crmBccTitle}
                 readOnly
                 value={state.address}
                 onFocus={(e) => e.target.select()}

@@ -100,7 +100,7 @@ export default function NewMenteePage() {
           <div className="space-y-4">
             <p className="text-sm text-gray-600">{t.mentor.setPwLinkHint}</p>
             <div className="flex items-center gap-2">
-              <input
+              <input aria-label={t.mentor.setPwLinkHint}
                 readOnly
                 value={setPasswordUrl}
                 className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm bg-gray-50 text-gray-700"

@@ -71,7 +71,7 @@ export function ContactForgetForm({ email, onDone }: { email: string; onDone: ()
         <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1">
           {c.forgetContactTypeEmail.replace('{email}', email)}
         </label>
-        <input
+        <input aria-label={c.forgetContactTypeEmail.replace('{email}', email)}
           type="email"
           data-testid="forget-contact-confirm-email"
           value={confirmEmail}

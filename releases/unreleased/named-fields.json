@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **Every field on a daily screen has a name** (#4228): survey answers, message, note and to-do edits, project member and goal pickers, interview slots, meeting times, copyable links. `e2e/field-names.unit.spec.ts` fails on a new nameless field outside the admin area. The interviewer checkboxes on /interviews got full-height rows.",
+  "notes": {
+    "en": [
+      "Screen readers and voice control now name every field in surveys, messages, projects and to-dos."
+    ],
+    "tr": [
+      "Ekran okuyucular ve sesli komut artık anketlerde, mesajlarda, projelerde ve yapılacaklarda her alanı adıyla okuyor."
+    ],
+    "de": [
+      "Screenreader und Sprachsteuerung nennen jetzt jedes Feld in Umfragen, Nachrichten, Projekten und Aufgaben beim Namen."
+    ]
+  }
+}

@@ -135,11 +135,12 @@ export default function InterviewsPage() {
               <span className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
                 {t.interviewPanel.interviewers}
               </span>
-              <div className="max-h-48 overflow-y-auto space-y-1" data-testid="panel-interviewers">
+              <div className="max-h-56 overflow-y-auto" data-testid="panel-interviewers">
                 {interviewers.map((u) => (
-                  <label key={u.id} className="flex items-center gap-2 text-sm">
+                  <label key={u.id} className="flex min-h-9 cursor-pointer items-center gap-3 rounded-md px-2 text-sm hover:bg-gray-50 dark:hover:bg-gray-800">
                     <input
                       type="checkbox"
+                      className="h-4 w-4 shrink-0"
                       checked={!!chosen[u.id]}
                       onChange={(e) => setChosen((p) => ({ ...p, [u.id]: e.target.checked }))}
                     />

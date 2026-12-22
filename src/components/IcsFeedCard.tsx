@@ -89,7 +89,7 @@ export function IcsFeedCard() {
       ) : (
         <div className="space-y-3">
           <div className="flex items-center gap-2">
-            <input
+            <input aria-label={t.portal.icsFeed.title}
               readOnly
               value={feedUrl ?? ''}
               onFocus={(e) => e.target.select()}

@@ -287,7 +287,7 @@ export function ProjectWeeklyMeeting({
             })}
           </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-            <input
+            <input aria-label={t.projects.meetingTime}
               type="time"
               value={form.timeOfDay}
               onChange={(e) => setForm({ ...form, timeOfDay: e.target.value })}

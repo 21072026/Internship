@@ -232,7 +232,7 @@ function Field({ q, value, onChange, t }: { q: Question; value: unknown; onChang
     }
     case 'NUMBER':
       return (
-        <input
+        <input aria-label={q.label}
           type="number"
           value={typeof value === 'number' ? value : ''}
           onChange={(e) => onChange(e.target.value === '' ? undefined : Number(e.target.value))}
@@ -240,10 +240,10 @@ function Field({ q, value, onChange, t }: { q: Question; value: unknown; onChang
         />
       );
     case 'DATE':
-      return <input type="date" value={typeof value === 'string' ? value : ''} onChange={(e) => onChange(e.target.value)} className="rounded-lg border border-gray-300 px-3 py-2 text-sm" />;
+      return <input aria-label={q.label} type="date" value={typeof value === 'string' ? value : ''} onChange={(e) => onChange(e.target.value)} className="rounded-lg border border-gray-300 px-3 py-2 text-sm" />;
     case 'LONG_TEXT':
       return (
-        <textarea
+        <textarea aria-label={q.label}
           value={typeof value === 'string' ? value : ''}
           onChange={(e) => onChange(e.target.value)}
           rows={4}
@@ -254,7 +254,7 @@ function Field({ q, value, onChange, t }: { q: Question; value: unknown; onChang
       );
     default:
       return (
-        <input
+        <input aria-label={q.label}
           type="text"
           value={typeof value === 'string' ? value : ''}
           onChange={(e) => onChange(e.target.value)}

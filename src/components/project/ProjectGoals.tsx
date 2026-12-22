@@ -312,7 +312,7 @@ export function ProjectGoals({
               data-testid="goal-input"
               className="w-full min-w-0 rounded-lg border border-gray-300 px-2.5 py-1.5 text-sm dark:border-gray-700 dark:bg-gray-900 sm:flex-1"
             />
-            <select
+            <select aria-label={t.projects.selectMember}
               value={draftAssignee}
               onChange={(e) => setDraftAssignee(e.target.value)}
               title={t.projects.assignedGoalsHint}
@@ -423,6 +423,7 @@ export function ProjectGoals({
                           <input
                             type="checkbox"
                             checked={picked.includes(tpl.id)}
+                            aria-label={resolveTemplateTitle(tpl, locale)}
                             onChange={(e) =>
                               setPicked((prev) => (e.target.checked ? [...prev, tpl.id] : prev.filter((id) => id !== tpl.id)))
                             }
@@ -474,7 +475,7 @@ export function ProjectGoals({
                 )}
                 <p className="text-xs text-gray-400">{t.projects.templateRetired}</p>
                 <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-                  <select
+                  <select aria-label={t.projects.selectMember}
                     value={templateTarget}
                     onChange={(e) => setTemplateTarget(e.target.value)}
                     data-testid="template-target"

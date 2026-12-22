@@ -93,7 +93,7 @@ export function UserEraseForm({ userId, fullName, allowAnonymize, onDone, onCanc
         <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1">
           {c.typeNameToConfirm.replace('{name}', fullName)}
         </label>
-        <input
+        <input aria-label={c.typeNameToConfirm.replace('{name}', fullName)}
           type="text"
           data-testid="erasure-confirm-name"
           value={confirmName}

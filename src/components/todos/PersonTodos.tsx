@@ -196,6 +196,7 @@ export function PersonTodos({
                     <input
                       type="checkbox"
                       checked={picked.includes(tpl.id)}
+                      aria-label={resolveTemplateTitle(tpl, locale)}
                       onChange={(e) => setPicked((prev) => (e.target.checked ? [...prev, tpl.id] : prev.filter((id) => id !== tpl.id)))}
                       data-testid={`pool-template-${tpl.id}`}
                     />
