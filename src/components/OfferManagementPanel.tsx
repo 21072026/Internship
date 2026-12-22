@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
+import { PageLoading } from '@/components/ui/Skeleton';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
@@ -208,7 +209,7 @@ export function OfferManagementPanel({
       )}
 
       {loading ? (
-        <p className="text-sm text-gray-400 py-4 text-center">{t.common.loading}</p>
+        <PageLoading label={t.common.loading} rows={3} />
       ) : offers.length === 0 ? (
         <p className="text-sm text-gray-400 py-4 text-center">{t.offers.none}</p>
       ) : (

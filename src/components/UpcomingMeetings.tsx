@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Video, CalendarPlus, Check, X } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
+import { PageLoading } from '@/components/ui/Skeleton';
 import { useT, useLocale } from '@/i18n/client';
 
 // "When is my meeting, what's the link?" answered on the mentee's first screen
@@ -92,7 +93,7 @@ export function UpcomingMeetings({ canRequestMeeting }: { canRequestMeeting: boo
 
       {/* Loading ≠ empty (#891): no "no meetings" while the fetch is in flight. */}
       {meetings === null ? (
-        <p className="py-4 text-sm text-gray-600 dark:text-gray-400" data-testid="upcoming-meetings-loading">{t.common.loading}</p>
+        <PageLoading label={t.common.loading} rows={2} />
       ) : failed ? (
         <p className="py-4 text-sm text-red-500">{t.common.error}</p>
       ) : upcoming.length === 0 && linkOnly.length === 0 ? (

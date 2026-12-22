@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
+import { PageLoading } from '@/components/ui/Skeleton';
 import { Badge } from '@/components/ui/Badge';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useT } from '@/i18n/client';
@@ -47,7 +48,7 @@ export function UserActivityPanel({ userId, flagInactive = false }: { userId: st
       )}
 
       {loading ? (
-        <p className="text-sm text-gray-400">{t.common.loading}</p>
+        <PageLoading label={t.common.loading} rows={3} />
       ) : items.length === 0 ? (
         <p className="text-sm text-gray-400">{t.activityFeed.none}</p>
       ) : (

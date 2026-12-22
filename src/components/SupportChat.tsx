@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { LifeBuoy } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
+import { PageLoading } from '@/components/ui/Skeleton';
 import { Badge } from '@/components/ui/Badge';
 import { useT } from '@/i18n/client';
 import { RelativeTime } from '@/components/ui/RelativeTime';
@@ -136,7 +137,7 @@ export function SupportChat({ attach = null }: { attach?: { ref: string; summary
       <div data-testid="support-chat" className="flex min-h-0 flex-1 flex-col lg:block">
         <Card className="mb-3 flex min-h-0 flex-1 flex-col overflow-hidden p-3 lg:mb-4 lg:block lg:p-6">
           {tickets === null ? (
-          <p className="text-center py-10 text-gray-400" data-testid="page-loading">{t.common.loading}</p>
+          <PageLoading label={t.common.loading} rows={3} />
         ) : tickets.length === 0 ? (
           <p className="text-center py-10 text-gray-400">{s.empty}</p>
         ) : (

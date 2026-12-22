@@ -5,6 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useSession } from 'next-auth/react';
 import { FileText, Download, MoreVertical, Check, CheckCheck, SmilePlus, Users2, FolderOpen, MessageSquareQuote, X } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
+import { PageLoading } from '@/components/ui/Skeleton';
 import { Button } from '@/components/ui/Button';
 import { useT, useLocale } from '@/i18n/client';
 import { RelativeTime } from '@/components/ui/RelativeTime';
@@ -685,7 +686,7 @@ export function MessageThreadView({ target }: { target: ThreadTarget }) {
           ? t.projects.roleMentorMember
           : null;
 
-  if (loading) return <p className="text-center py-12 text-gray-400">{t.common.loading}</p>;
+  if (loading) return <PageLoading label={t.common.loading} />;
   if (forbidden) return <p className="text-center py-12 text-gray-400">{t.common.notFound}</p>;
 
   return (

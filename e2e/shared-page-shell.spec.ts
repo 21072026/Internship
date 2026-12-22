@@ -63,3 +63,29 @@ test('the profile form keeps a zone its list lacks, and offers the browser\'s wh
     await cleanupByEmail(email);
   }
 });
+
+// #4180: a menu longer than the window opened at its top on every page.
+test('the menu opens on the active row, and a page ends clear of the feedback button', async ({ page }) => {
+  const email = uniqueEmail('shell-menu');
+  await seedUser(email, 'Shell123!', 'MENTOR', 'Shell Menu');
+  try {
+    await page.setViewportSize({ width: 1280, height: 620 });
+    await signInAndSettle(page, email, 'Shell123!', '/mentor');
+    await gotoSettled(page, '/mentor/feedback');
+    const row = page.locator('aside a[aria-current="page"]');
+    await expect(row).toHaveAttribute('href', '/mentor/feedback');
+    await expect(row).toBeInViewport({ ratio: 1 });
+    // The menu scrolled, the page did not.
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await gotoSettled(page, '/account');
+    const button = page.getByTestId('feedback-open');
+    await expect(button).toBeVisible();
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const last = (await page.locator('#main-content .rounded-xl').last().boundingBox())!;
+    expect(last.y + last.height).toBeLessThanOrEqual((await button.boundingBox())!.y);
+  } finally {
+    await cleanupByEmail(email);
+  }
+});
