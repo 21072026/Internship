@@ -74,24 +74,22 @@ export default async function SalesLeadsPage({ searchParams }: { searchParams: P
 
   const now = new Date();
   const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  const mine: Prisma.MentorshipRelationWhereInput = state.team ? {} : { mentorId: session.user.id };
   const filter = (extra: Record<string, unknown> = {}) =>
-    withinTenant(
-      { AND: [state.team ? {} : { mentorId: session.user.id }, leadListWhere(state, closedStages, today), extra] } as Prisma.MentorshipRelationWhereInput,
-      tenant,
-    );
+    ({ AND: [mine, leadListWhere(state, closedStages, today), extra] }) as Prisma.MentorshipRelationWhereInput;
   const orderBy = leadListOrderBy(state) as Prisma.MentorshipRelationOrderByWithRelationInput[];
   const halves = leadListHasSortValue(state.sort);
   const [total, presentCount] = await Promise.all([
-    prisma.mentorshipRelation.count({ where: filter() }),
-    halves ? prisma.mentorshipRelation.count({ where: filter(halves.present) }) : null,
+    prisma.mentorshipRelation.count({ where: withinTenant(filter(), tenant) }),
+    halves ? prisma.mentorshipRelation.count({ where: withinTenant(filter(halves.present), tenant) }) : null,
   ]);
   const pages = Math.max(1, Math.ceil(total / LEAD_PAGE_SIZE));
   const page = Math.min(state.page, pages);
   const slice = splitPage(page, presentCount ?? total);
   const [first, rest] = await Promise.all([
-    prisma.mentorshipRelation.findMany({ where: filter(halves?.present), orderBy, ...slice.present, select: SELECT }),
+    prisma.mentorshipRelation.findMany({ where: withinTenant(filter(halves?.present), tenant), orderBy, ...slice.present, select: SELECT }),
     halves && slice.missing.take > 0
-      ? prisma.mentorshipRelation.findMany({ where: filter(halves.missing), orderBy: [{ startDate: 'desc' }, { id: 'asc' }], ...slice.missing, select: SELECT })
+      ? prisma.mentorshipRelation.findMany({ where: withinTenant(filter(halves.missing), tenant), orderBy: [{ startDate: 'desc' }, { id: 'asc' }], ...slice.missing, select: SELECT })
       : [],
   ]);
   const rows = [...first, ...rest];
