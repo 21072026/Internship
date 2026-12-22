@@ -95,7 +95,9 @@ export default function AdminUsersPage() {
 
   const loginAs = async (u: AdminUser) => {
     if (busyId) return; // guard against a double-click firing two grants at once
-    const reason = window.prompt(t.usersAdmin.impersonateReason) ?? undefined;
+    // Cancel means cancel (#4208); an empty reason is still allowed.
+    const reason = window.prompt(t.usersAdmin.impersonateReason);
+    if (reason === null) return;
     setBusyId(u.id);
     setImpersonateError(null);
     try {

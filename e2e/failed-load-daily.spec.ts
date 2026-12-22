@@ -1,0 +1,140 @@
+import { test, expect, type Page } from '@playwright/test';
+import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
+import { gotoSettled, signInAndSettle } from './helpers/auth';
+
+// #4208, the rest of #4200: the wizards, the availability editor, the talent
+// pool and the company's candidate page. A read without an answer is said, with
+// a retry; it is never "none", and never blanks that a save writes over the record.
+
+const PASSWORD = 'FailedDaily123';
+const stamp = Date.now();
+const mentorEmail = uniqueEmail('failed-daily-mentor');
+const menteeEmail = uniqueEmail('failed-daily-mentee');
+const companyEmail = uniqueEmail('failed-daily-company');
+let orgId = '';
+let companyId = '';
+let mentorId = '';
+let menteeId = '';
+let formId = '';
+
+test.beforeAll(async () => {
+  orgId = (await prisma.organization.create({ data: { name: `Failed Daily ${stamp}`, slug: `failed-daily-${stamp}` } })).id;
+  companyId = (await prisma.company.create({ data: { name: `Failed Daily Co ${stamp}`, orgId } })).id;
+  mentorId = (await seedUser(mentorEmail, PASSWORD, 'MENTOR', 'Failed Daily Mentor', orgId)).id;
+  menteeId = (await seedUser(menteeEmail, PASSWORD, 'MENTEE', 'Failed Daily Mentee', orgId)).id;
+  await prisma.user.update({ where: { id: menteeId }, data: { phone: '+49 30 1234', university: 'TU Berlin', department: 'Physics', graduationYear: 2024, skills: ['React'] } });
+  const companyUser = await seedUser(companyEmail, PASSWORD, 'COMPANY', 'Failed Daily Company', orgId);
+  await prisma.user.update({ where: { id: companyUser.id }, data: { companyId } });
+  await prisma.companyEntitlement.create({ data: { companyId, feature: 'TALENT_POOL_SEARCH' } });
+  await prisma.mentorshipRelation.create({ data: { mentorId, menteeId, companyId, orgId, pipelineStatus: 'INTERVIEW_PENDING_250' } });
+  await prisma.companyInterest.create({ data: { companyId, menteeId, status: 'SHORTLISTED', note: 'Ask about the thesis', scopeKey: `legacy:${companyId}:${menteeId}` } });
+  await prisma.availabilitySlot.create({ data: { mentorId, weekday: 2, startTime: '14:00', endTime: '15:00' } });
+  formId = (await prisma.formDefinition.create({
+    data: {
+      orgId, key: `onb_${stamp}`, audience: 'MENTEE', surface: 'ONBOARDING', publishedAt: new Date(),
+      fields: { create: [{ key: 'about', type: 'TEXT', labels: { en: 'Favourite topic', tr: 'Konu', de: 'Thema' } }] },
+    },
+  })).id;
+  await prisma.formResponse.create({ data: { orgId, userId: menteeId, definitionId: formId, fieldKey: 'about', value: 'Optics' } });
+});
+
+test.afterAll(async () => {
+  await prisma.formDefinition.deleteMany({ where: { orgId } }).catch(() => {});
+  await prisma.mentorshipRelation.deleteMany({ where: { menteeId } }).catch(() => {});
+  for (const email of [companyEmail, menteeEmail, mentorEmail]) await cleanupByEmail(email).catch(() => {});
+  await prisma.company.delete({ where: { id: companyId } }).catch(() => {});
+  await prisma.organization.delete({ where: { id: orgId } }).catch(() => {});
+  await prisma.$disconnect();
+});
+
+/** `method` requests to `url` answer 500 until `restore()`; everything else passes. */
+async function breakRequests(page: Page, url: RegExp, method = 'GET') {
+  let down = true;
+  await page.route(url, (route) =>
+    down && route.request().method() === method
+      ? route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"boom"}' })
+      : route.continue());
+  return { restore: () => { down = false; } };
+}
+
+test('the mentee wizard starts from the stored profile and answers, or not at all', async ({ page }) => {
+  await signInAndSettle(page, menteeEmail, PASSWORD, '/portal');
+  const profile = await breakRequests(page, /\/api\/profile$/);
+  const answers = await breakRequests(page, /\/api\/forms\/responses\?/);
+  await gotoSettled(page, '/onboarding');
+  await expect(page.getByTestId('onboarding-load-error')).toBeVisible();
+  await expect(page.locator('input[name="fullName"]')).toHaveCount(0);
+
+  profile.restore();
+  await page.getByTestId('onboarding-load-error-retry').click();
+  await expect(page.locator('input[name="fullName"]')).toHaveValue('Failed Daily Mentee');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.locator('input[name="university"]')).toHaveValue('TU Berlin');
+  await page.getByRole('button', { name: 'Continue' }).click();
+
+  // The stored answers are unknown: Finish sends nothing, and says why.
+  let puts = 0;
+  page.on('request', (r) => { if (r.method() === 'PUT') puts++; });
+  const finish = page.locator('form button[type="submit"]');
+  await expect(page.getByTestId('dynamic-fields-load-error')).toBeVisible();
+  await finish.click();
+  await expect(page.getByTestId('dynamic-fields-load-error')).toBeVisible();
+  expect(puts).toBe(0);
+
+  answers.restore();
+  await page.getByTestId('dynamic-fields-load-error-retry').click();
+  await expect(page.getByLabel('Favourite topic')).toHaveValue('Optics');
+  await finish.click();
+  await page.waitForURL((u) => u.pathname.startsWith('/portal'));
+  expect(await prisma.user.findUniqueOrThrow({ where: { id: menteeId }, select: { phone: true, university: true, department: true, graduationYear: true, skills: true } }))
+    .toEqual({ phone: '+49 30 1234', university: 'TU Berlin', department: 'Physics', graduationYear: 2024, skills: ['React'] });
+  expect((await prisma.formResponse.findFirstOrThrow({ where: { userId: menteeId, fieldKey: 'about' } })).value).toBe('Optics');
+});
+
+test('the availability editor does not call a failed read "no hours", nor a saved slot a failure', async ({ page }) => {
+  await signInAndSettle(page, mentorEmail, PASSWORD, '/mentor');
+  const reads = await breakRequests(page, /\/api\/availability$/);
+  await gotoSettled(page, '/mentor/availability');
+  await expect(page.getByTestId('availability-load-error')).toBeVisible();
+  await expect(page.getByTestId('availability-away-load-error')).toBeVisible();
+  await expect(page.getByText('No availability set')).toHaveCount(0);
+  reads.restore();
+  await page.getByTestId('availability-load-error-retry').click();
+  await expect(page.getByText('14:00–15:00')).toBeVisible();
+  await expect(page.getByTestId('availability-load-error')).toHaveCount(0);
+});
+
+test('the talent pool is not "empty" without an answer', async ({ page }) => {
+  await signInAndSettle(page, companyEmail, PASSWORD, '/company');
+  const reads = await breakRequests(page, /\/api\/company\/talent-pool\?/);
+  await gotoSettled(page, '/company/talent-pool');
+  await expect(page.getByTestId('talent-pool-load-error')).toBeVisible();
+  await expect(page.getByTestId('talent-pool-empty-state')).toHaveCount(0);
+  reads.restore();
+  await page.getByTestId('talent-pool-load-error-retry').click();
+  await expect(page.getByTestId('talent-pool-empty-state')).toBeVisible();
+});
+
+test('a candidate\'s stored note survives a failed read, and a refused save is said', async ({ page }) => {
+  await signInAndSettle(page, companyEmail, PASSWORD, '/company');
+  const reads = await breakRequests(page, /\/api\/company\/interests\?/);
+  await gotoSettled(page, `/company/candidates/${menteeId}`);
+  await expect(page.getByTestId('company-interest-load-error')).toBeVisible();
+  const interested = page.getByRole('button', { name: 'Interested', exact: true });
+  await expect(interested).toBeDisabled();
+  reads.restore();
+  await page.getByTestId('company-interest-load-error-retry').click();
+  const note = page.locator('textarea').last();
+  await expect(note).toHaveValue('Ask about the thesis');
+  await expect(interested).toBeEnabled();
+
+  const saves = await breakRequests(page, /\/api\/company\/interests$/, 'POST');
+  await note.fill('Ask about the thesis and Berlin');
+  const failure = page.getByTestId('company-interest-error');
+  await expect(failure).toBeVisible();
+  saves.restore();
+  await failure.getByRole('button').click();
+  await expect(failure).toHaveCount(0);
+  await expect.poll(async () => (await prisma.companyInterest.findFirstOrThrow({ where: { companyId, menteeId } })))
+    .toMatchObject({ status: 'SHORTLISTED', note: 'Ask about the thesis and Berlin' });
+});

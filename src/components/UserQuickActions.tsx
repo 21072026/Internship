@@ -7,6 +7,7 @@ import { MessageSquare, LogIn } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
 import { roleHome } from '@/lib/roleHome';
+import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 
 // Shortcuts on a person's profile (#51): message them, and — for an admin — view
 // the app as them. Both actions existed somewhere else (the messages inbox, the
@@ -38,10 +39,10 @@ export function UserQuickActions({
         body: JSON.stringify({ userId }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.conversation?.id) throw new Error(data.error || t.common.error);
+      if (!res.ok || !data.conversation?.id) throw new ShownError(res.ok ? t.common.error : apiFailure(res, data, t));
       router.push(`/messages/c/${data.conversation.id}`);
     } catch (e) {
-      setError(e instanceof Error ? e.message : t.common.error);
+      setError(shownMessage(e, t.common.error));
     } finally {
       setBusy('');
     }
@@ -50,7 +51,9 @@ export function UserQuickActions({
   // Same flow as the user list: a grant from /api/admin/impersonate is exchanged
   // for a session through the 'impersonate' provider.
   const loginAs = async () => {
-    const reason = window.prompt(t.usersAdmin.impersonateReason) ?? undefined;
+    // Cancel means cancel (#4208); an empty reason is still allowed.
+    const reason = window.prompt(t.usersAdmin.impersonateReason);
+    if (reason === null) return;
     setBusy('impersonate');
     setError('');
     try {
@@ -60,13 +63,13 @@ export function UserQuickActions({
         body: JSON.stringify({ targetUserId: userId, reason }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || t.usersAdmin.impersonateFailed);
+      if (!res.ok) throw new ShownError(apiFailure(res, data, t, { fallback: t.usersAdmin.impersonateFailed }));
       const signed = await signIn('impersonate', { grant: data.grant, redirect: false });
-      if (!signed?.ok) throw new Error(t.usersAdmin.impersonateFailed);
+      if (!signed?.ok) throw new ShownError(t.usersAdmin.impersonateFailed);
       router.push(roleHome(role));
       router.refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : t.usersAdmin.impersonateFailed);
+      setError(shownMessage(e, t.usersAdmin.impersonateFailed));
       setBusy('');
     }
   };

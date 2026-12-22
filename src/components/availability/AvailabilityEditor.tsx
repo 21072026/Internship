@@ -13,6 +13,9 @@ import { calendarDate } from '@/lib/availabilitySlots';
 import { BookingRulesCard } from '@/components/availability/BookingRulesCard';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 import { sendRequest } from '@/lib/sendRequest';
+import { loadJson, type LoadState } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { SkeletonRows } from '@/components/ui/Skeleton';
 
 interface Slot { id: string; weekday: number; startTime: string; endTime: string; date?: string | null; note?: string | null }
 interface Away { id: string; startDate: string; endDate: string; reason?: string | null }
@@ -34,6 +37,9 @@ export function AvailabilityEditor({ mentorId }: { mentorId?: string }) {
   const days = t.availability.days as string[];
   const [slots, setSlots] = useState<Slot[]>([]);
   const [away, setAway] = useState<Away[]>([]);
+  // "No hours yet" and "not away" are the server's answers, never a failed read's (#4208).
+  const [slotsState, setSlotsState] = useState<LoadState>('loading');
+  const [awayState, setAwayState] = useState<LoadState>('loading');
   const [oneOff, setOneOff] = useState(false);
   const [weekday, setWeekday] = useState('1');
   const [date, setDate] = useState('');
@@ -65,18 +71,17 @@ export function AvailabilityEditor({ mentorId }: { mentorId?: string }) {
   // a remove needs.
   const forMentor = mentorId ? `?mentorId=${encodeURIComponent(mentorId)}` : '';
   const load = useCallback(async () => {
-    const [res, awayRes] = await Promise.all([
-      fetch(`/api/availability${forMentor}`),
-      mentorId ? fetch(`/api/availability/exceptions${forMentor}`) : Promise.resolve(null),
+    const [got, awayGot] = await Promise.all([
+      loadJson<{ slots?: Slot[]; exceptions?: Away[]; timezone?: string; timezoneSet?: boolean }>(`/api/availability${forMentor}`),
+      mentorId ? loadJson<{ exceptions?: Away[] }>(`/api/availability/exceptions${forMentor}`) : null,
     ]);
-    if (!res.ok) return;
-    const d = await res.json();
+    const awayRead = awayGot ?? got;
+    setSlotsState(got.state === 'ok' ? 'ready' : 'failed');
+    setAwayState(awayRead.state === 'ok' ? 'ready' : 'failed');
+    if (awayRead.state === 'ok') setAway(awayRead.data.exceptions ?? []);
+    if (got.state !== 'ok') return;
+    const d = got.data;
     setSlots(d.slots ?? []);
-    if (awayRes) {
-      if (awayRes.ok) setAway((await awayRes.json()).exceptions ?? []);
-    } else {
-      setAway(d.exceptions ?? []);
-    }
     setZone(d.timezone ?? '');
     setZoneSet(d.timezoneSet !== false);
     // The delete box below describes this list and has no dismiss control of
@@ -208,11 +213,11 @@ export function AvailabilityEditor({ mentorId }: { mentorId?: string }) {
       setDeleting(false);
       setDeleteId(null);
     }
-    // Outside the try, and swallowing its own error: a reload that throws must
-    // not be reported as a failed delete after the slot is already gone. It runs
+    // Outside the try: a reload that fails must not be reported as a failed
+    // delete after the slot is already gone; it says so on its own line. It runs
     // on the failure path too, so a slot the server no longer has (404) stops
     // being listed instead of sitting there failing on every retry.
-    await load().catch(() => {});
+    await load();
     // After load(), which clears the box — a successful reload says nothing
     // about whether this delete worked.
     if (failure) setDeleteError(failure);
@@ -326,7 +331,7 @@ export function AvailabilityEditor({ mentorId }: { mentorId?: string }) {
       <BookingRulesCard mentorId={mentorId} />
 
       <Card className="mb-6">
-        <CardHeader><CardTitle>{mentorId ? t.adminAvailability.mentorSlots : t.availability.yourSlots} ({slots.length})</CardTitle></CardHeader>
+        <CardHeader><CardTitle>{mentorId ? t.adminAvailability.mentorSlots : t.availability.yourSlots}{slotsState === 'ready' && ` (${slots.length})`}</CardTitle></CardHeader>
         {deleteError && (
           <div
             data-testid="availability-delete-error"
@@ -335,8 +340,10 @@ export function AvailabilityEditor({ mentorId }: { mentorId?: string }) {
             {deleteError}
           </div>
         )}
+        {slotsState === 'failed' && <LoadErrorLine onRetry={() => void load()} testId="availability-load-error" />}
+        {slotsState === 'loading' && <SkeletonRows rows={2} />}
         {slots.length === 0 ? (
-          <p className="text-center py-8 text-gray-400">{t.availability.none}</p>
+          slotsState === 'ready' && <p className="text-center py-8 text-gray-400">{t.availability.none}</p>
         ) : (
           /* Grouped by day rather than one flat list (#1363): the day name used
              to repeat on every row, which at a glance read as noise instead of
@@ -390,8 +397,9 @@ export function AvailabilityEditor({ mentorId }: { mentorId?: string }) {
           </div>
           <Button type="submit" variant="outline" data-testid="away-add">{t.availability.away.add}</Button>
         </form>
+        {awayState === 'failed' && <LoadErrorLine onRetry={() => void load()} testId="availability-away-load-error" />}
         {away.length === 0 ? (
-          <p className="text-sm text-gray-400">{t.availability.away.none}</p>
+          awayState === 'ready' && <p className="text-sm text-gray-400">{t.availability.away.none}</p>
         ) : (
           <ul className="divide-y divide-gray-100 dark:divide-gray-800">
             {away.map((a) => (

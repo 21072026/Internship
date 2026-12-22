@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -13,6 +13,9 @@ import { DynamicFields, useDynamicFields } from '@/components/forms/DynamicField
 import { SkillsField } from '@/components/ui/SkillsField';
 import { useT } from '@/i18n/client';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
+import { loadJson, type LoadState } from '@/lib/loadJson';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { SkeletonRows } from '@/components/ui/Skeleton';
 
 // Graduation-year bounds: allow well before 2020, cap at this year + 5.
 const MIN_GRAD_YEAR = 2010;
@@ -38,6 +41,17 @@ type Step2Data = z.infer<typeof step2Schema>;
 type Step3Data = z.infer<typeof step3Schema>;
 
 
+interface StoredProfile {
+  id: string;
+  fullName?: string | null;
+  phone?: string | null;
+  university?: string | null;
+  department?: string | null;
+  graduationYear?: number | null;
+  cvUrl?: string | null;
+  skills?: unknown;
+}
+
 export function OnboardingForm() {
   const t = useT();
   const steps = [t.onboarding.personalInfo, t.onboarding.education, t.onboarding.skillsCv];
@@ -47,6 +61,7 @@ export function OnboardingForm() {
   const [allData, setAllData] = useState<Partial<Step1Data & Step2Data & Step3Data>>({});
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [profileState, setProfileState] = useState<LoadState>('loading');
   const [userId, setUserId] = useState('');
   const [initialCv, setInitialCv] = useState<string | null>(null);
   // Skills are a list, not a comma-joined string — see @/lib/skills (#2314).
@@ -69,35 +84,37 @@ export function OnboardingForm() {
   });
 
   // Prefill from the user's existing profile (e.g. the full name they entered
-  // at registration) so the wizard isn't blank.
-  useEffect(() => {
-    fetch('/api/profile')
-      .then((r) => r.json())
-      .then(({ user }) => {
-        if (!user) return;
-        setUserId(user.id);
-        setInitialCv(user.cvUrl || null);
-        const seed = {
-          fullName: user.fullName || '',
-          phone: user.phone || '',
-          university: user.university || '',
-          department: user.department || '',
-          graduationYear: user.graduationYear || undefined,
-          cvUrl: user.cvUrl || '',
-        };
-        setAllData(seed);
-        setSkills(Array.isArray(user.skills) ? user.skills : []);
-        step1Form.reset({ fullName: seed.fullName, phone: seed.phone });
-        step2Form.reset({
-          university: seed.university,
-          department: seed.department,
-          graduationYear: seed.graduationYear as number | undefined,
-        });
-        step3Form.reset({ cvUrl: seed.cvUrl });
-      })
-      .catch(() => {});
+  // at registration) so the wizard isn't blank. The steps wait for it (#4208):
+  // Finish sends every field, so a wizard started from blanks would write them
+  // over the stored profile.
+  const loadProfile = useCallback(async () => {
+    setProfileState('loading');
+    const got = await loadJson<{ user?: StoredProfile | null }>('/api/profile');
+    const user = got.state === 'ok' ? got.data.user : null;
+    if (!user) { setProfileState('failed'); return; }
+    setUserId(user.id);
+    setInitialCv(user.cvUrl || null);
+    const seed = {
+      fullName: user.fullName || '',
+      phone: user.phone || '',
+      university: user.university || '',
+      department: user.department || '',
+      graduationYear: user.graduationYear || undefined,
+      cvUrl: user.cvUrl || '',
+    };
+    setAllData(seed);
+    setSkills(Array.isArray(user.skills) ? user.skills : []);
+    step1Form.reset({ fullName: seed.fullName, phone: seed.phone });
+    step2Form.reset({
+      university: seed.university,
+      department: seed.department,
+      graduationYear: seed.graduationYear as number | undefined,
+    });
+    step3Form.reset({ cvUrl: seed.cvUrl });
+    setProfileState('ready');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  useEffect(() => { void loadProfile(); }, [loadProfile]);
 
   const handleStep1 = step1Form.handleSubmit((data) => {
     setAllData((prev) => ({ ...prev, ...data }));
@@ -199,8 +216,11 @@ export function OnboardingForm() {
         </div>
       )}
 
+      {profileState === 'loading' && <SkeletonRows rows={3} />}
+      {profileState === 'failed' && <LoadErrorCard onRetry={() => void loadProfile()} testId="onboarding-load-error" />}
+
       {/* Step 1 */}
-      {currentStep === 0 && (
+      {profileState === 'ready' && currentStep === 0 && (
         <form onSubmit={handleStep1} className="space-y-4">
           <h2 className="text-xl font-semibold text-gray-900">{t.onboarding.personalInformation}</h2>
           <Input

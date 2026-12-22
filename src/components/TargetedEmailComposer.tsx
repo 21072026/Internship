@@ -15,6 +15,10 @@ import { getDictionary } from '@/i18n/dictionaries';
 import { BULK_DRAFT_MAX_RECIPIENTS } from '@/lib/outreachRules';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { sendRequest } from '@/lib/sendRequest';
+import { loadJson } from '@/lib/loadJson';
+import { useLatestRequest } from '@/lib/useLatestRequest';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { useToast } from '@/components/ui/Toast';
 
 interface EmailDraft {
   subject: string;
@@ -54,7 +58,10 @@ export function TargetedEmailComposer() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [serverSearch, setServerSearch] = useState('');
-  const [listLoading, setListLoading] = useState(false);
+  const [listLoading, setListLoading] = useState(true);
+  // The page whose read failed, so the retry asks for that one again (#4208).
+  const [failedPage, setFailedPage] = useState<number | null>(null);
+  const toast = useToast();
   // The pick, keyed by relation id, kept with what the screen shows for it — so
   // a recipient stays picked (and counted, and in the language mix) after the
   // search moves on to other people.
@@ -102,21 +109,22 @@ export function TargetedEmailComposer() {
     return () => clearTimeout(id);
   }, [search]);
 
+  const beginRequest = useLatestRequest();
   const load = useCallback(
     async (nextPage: number) => {
+      const isLatest = beginRequest();
       setListLoading(true);
-      try {
-        const res = await fetch(recipientsUrl({ page: String(nextPage) }));
-        const data = await res.json();
-        const rows = (data.recipients ?? []) as Relation[];
-        setRelations((prev) => (nextPage === 1 ? rows : [...prev, ...rows.filter((r) => !prev.some((p) => p.id === r.id))]));
-        setTotal(typeof data.total === 'number' ? data.total : rows.length);
-        setPage(nextPage);
-      } finally {
-        setListLoading(false);
-      }
+      setFailedPage(null);
+      const got = await loadJson<{ recipients?: Relation[]; total?: number }>(recipientsUrl({ page: String(nextPage) }));
+      if (!isLatest()) return;
+      setListLoading(false);
+      if (got.state !== 'ok') { setFailedPage(nextPage); return; }
+      const rows = got.data.recipients ?? [];
+      setRelations((prev) => (nextPage === 1 ? rows : [...prev, ...rows.filter((r) => !prev.some((p) => p.id === r.id))]));
+      setTotal(typeof got.data.total === 'number' ? got.data.total : rows.length);
+      setPage(nextPage);
     },
-    [recipientsUrl]
+    [recipientsUrl, beginRequest]
   );
 
   useEffect(() => {
@@ -125,7 +133,7 @@ export function TargetedEmailComposer() {
 
   // The search box re-filters the list in place and moves no focus, so a
   // screen reader hears how many recipients it left (WCAG 4.1.3).
-  useFilterAnnouncement(serverSearch && !listLoading ? resultCountMessage(t.a11y, total) : null);
+  useFilterAnnouncement(serverSearch && !listLoading && failedPage === null ? resultCountMessage(t.a11y, total) : null);
 
   const chosenRelations = Object.values(selected);
   const chosen = chosenRelations.map((r) => r.id);
@@ -150,6 +158,7 @@ export function TargetedEmailComposer() {
       setAllFor({ search: forSearch, ids: rows.map((r) => r.id) });
     } catch {
       setAllFor(null);
+      toast(t.common.error, 'error');
     }
   };
   // One body goes to everyone selected, so the sender should see the languages
@@ -303,7 +312,8 @@ export function TargetedEmailComposer() {
           <CardHeader>
             <CardTitle>{t.mentorEmail.recipients} ({chosen.length}/{total})</CardTitle>
           </CardHeader>
-          {total === 0 && !serverSearch && !listLoading ? (
+          {failedPage !== null && <LoadErrorLine onRetry={() => void load(failedPage)} testId="email-recipients-load-error" />}
+          {total === 0 && !serverSearch && !listLoading && failedPage === null ? (
             <p className="text-sm text-gray-400">{t.mentor.noMenteesAssigned}</p>
           ) : (
             <div className="space-y-1">
