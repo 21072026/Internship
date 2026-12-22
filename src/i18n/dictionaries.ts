@@ -4333,6 +4333,8 @@ const en = {
     pickMentorD: 'You already help people. Here you stop keeping track of it in your head.',
     pickCompanyT: 'I am looking for talent',
     pickCompanyD: 'Meet the candidate through the mentor who worked with them for months.',
+    // The page title in search results and shares: under 60 characters.
+    audCompanyMetaTitle: 'For companies: hire juniors you have seen at work',
     audCompanyTitle: 'Meet the candidate through the mentor who worked with them for months, not through a CV.',
     audCompanySubtitle: 'Follow your interns from day one and make the hiring decision from a written record spanning months instead of two interviews. We are in a pilot: we open the account, we charge nothing, there is no contract.',
     audCompany1T: 'Where is your intern, and how is it going?',
@@ -17618,6 +17620,8 @@ const tr: Dict = {
     pickMentorD: 'Zaten insanlara yardım ediyorsun. Burada bunu aklında tutmayı bırakıyorsun.',
     pickCompanyT: 'Yetenek arıyorum',
     pickCompanyD: 'Adayı, onunla aylarca çalışmış mentorundan tanı.',
+    // The page title in search results and shares: under 60 characters.
+    audCompanyMetaTitle: 'Firmalar için: iş başında gördüğünüz gençleri işe alın',
     audCompanyTitle: 'Adayı CV’sinden değil, onunla aylarca çalışan mentorundan tanıyın.',
     audCompanySubtitle: 'Stajyerlerinizi ilk günden izleyin, işe alım kararını iki mülakata değil aylara yayılmış yazılı bir kayda bakarak verin. Pilot dönemdeyiz: hesabı biz açıyoruz, ücret almıyoruz, sözleşme yok.',
     audCompany1T: 'Stajyeriniz nerede, ne durumda?',
@@ -30737,6 +30741,8 @@ const de: Dict = {
     pickMentorD: 'Du hilfst ohnehin schon Leuten. Hier musst du dir nicht mehr merken, wer wo steht.',
     pickCompanyT: 'Ich suche Talente',
     pickCompanyD: 'Lernen Sie den Bewerber über den Mentor kennen, der monatelang mit ihm gearbeitet hat.',
+    // The page title in search results and shares: under 60 characters.
+    audCompanyMetaTitle: 'Für Unternehmen: Nachwuchs einstellen, den Sie kennen',
     audCompanyTitle: 'Lernen Sie den Bewerber nicht über seinen Lebenslauf kennen, sondern über den Mentor, der monatelang mit ihm gearbeitet hat.',
     audCompanySubtitle: 'Begleiten Sie Ihre Praktikanten ab dem ersten Tag und treffen Sie die Einstellungsentscheidung anhand einer über Monate gewachsenen schriftlichen Aufzeichnung statt anhand zweier Gespräche. Wir sind im Pilotbetrieb: Wir legen den Zugang an, wir berechnen nichts, es gibt keinen Vertrag.',
     audCompany1T: 'Wo steht Ihr Praktikant, und wie läuft es?',
