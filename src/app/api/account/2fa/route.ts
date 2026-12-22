@@ -68,9 +68,15 @@ export async function POST(request: Request) {
   if (!user) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
   if (action === 'setup') {
-    // Generate (or regenerate while still disabled) a pending secret.
+    // Generate (or regenerate while still disabled) a pending secret. Only while
+    // disabled (#4206): writing a new secret over a live one switches the factor
+    // off, and that is `disable`'s job — with a code, a log row and a notice.
+    // Conditional, so an `enable` landing in between is not undone either.
     const secret = generateSecret();
-    await prisma.user.update({ where: { id: session.user.id }, data: { twoFactorSecret: secret, twoFactorEnabled: false } });
+    const pending = await prisma.user.updateMany({ where: { id: session.user.id, twoFactorEnabled: false }, data: { twoFactorSecret: secret } });
+    if (pending.count !== 1) {
+      return NextResponse.json({ error: 'Two-factor sign-in is already on', code: 'two_factor_on' }, { status: 409 });
+    }
     // The authenticator entry is filed under the account's OWN product
     // (docs/worlds.md): a MARKETING factor must never sit in the phone as
     // "Internship CRM: <address>", and one address holding an account in each

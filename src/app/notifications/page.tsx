@@ -8,9 +8,11 @@ import { Select } from '@/components/ui/Select';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { SkeletonRows } from '@/components/ui/Skeleton';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { NotificationTypeIcon } from '@/components/NotificationTypeIcon';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useT, useLocale } from '@/i18n/client';
+import { useSave } from '@/lib/useSave';
 import { renderNotification } from '@/lib/notificationText';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 
@@ -40,6 +42,7 @@ const ROW_INTERACTIVE_CLASSES =
 export default function NotificationsPage() {
   const t = useT();
   const locale = useLocale();
+  const save = useSave();
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [total, setTotal] = useState(0);
   const [types, setTypes] = useState<string[]>([]);
@@ -121,15 +124,19 @@ export default function NotificationsPage() {
   // Tell "you have no notifications" apart from "this search matched none".
   const searching = query !== '';
 
-  const markRead = async (id: string) => {
-    setItems((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
-    await fetch('/api/notifications', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
+  // Shown as read at once; taken back, with the reason, when it did not go through.
+  const mark = async (body: { id?: string }) => {
+    const affected = new Set(items.filter((n) => !n.read && (!body.id || n.id === body.id)).map((n) => n.id));
+    setItems((prev) => prev.map((n) => (affected.has(n.id) ? { ...n, read: true } : n)));
+    const res = await save('/api/notifications', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) setItems((prev) => prev.map((n) => (affected.has(n.id) ? { ...n, read: false } : n)));
   };
-
-  const markAllRead = async () => {
-    setItems((prev) => prev.map((n) => ({ ...n, read: true })));
-    await fetch('/api/notifications', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
-  };
+  const markRead = (id: string) => mark({ id });
+  const markAllRead = () => mark({});
 
   const clearFilters = () => {
     setReadFilter('all');
@@ -242,9 +249,7 @@ export default function NotificationsPage() {
           <SkeletonRows rows={6} />
         </Card>
       ) : error ? (
-        <Card>
-          <p className="text-sm text-red-500 text-center py-10">{t.notifications.loadError}</p>
-        </Card>
+        <LoadErrorCard onRetry={() => void load()} testId="notifications-load-error" />
       ) : items.length === 0 ? (
         <Card>
           <p

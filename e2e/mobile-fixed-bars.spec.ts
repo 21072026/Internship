@@ -32,15 +32,18 @@ async function scrollToBottom(page: Page) {
 async function expectClearOfBanner(page: Page, target: Locator) {
   const banner = page.getByTestId('cookie-banner');
   await expect(banner).toBeVisible();
-  await scrollToBottom(page);
-
-  const bannerBox = await banner.boundingBox();
-  const targetBox = await target.boundingBox();
-  expect(bannerBox, 'banner has a box').not.toBeNull();
-  expect(targetBox, 'target has a box').not.toBeNull();
-  // 1px of slack: the reserved inset is the rounded-up banner height, so the two
-  // edges meet exactly when the page is scrolled all the way down.
-  expect(targetBox!.y + targetBox!.height).toBeLessThanOrEqual(bannerBox!.y + 1);
+  // Panels that load after the first paint make the page longer, so "the end" is
+  // wherever it is once they are in: scroll there again until it holds.
+  await expect(async () => {
+    await scrollToBottom(page);
+    const bannerBox = await banner.boundingBox();
+    const targetBox = await target.boundingBox();
+    expect(bannerBox, 'banner has a box').not.toBeNull();
+    expect(targetBox, 'target has a box').not.toBeNull();
+    // 1px of slack: the reserved inset is the rounded-up banner height, so the two
+    // edges meet exactly when the page is scrolled all the way down.
+    expect(targetBox!.y + targetBox!.height).toBeLessThanOrEqual(bannerBox!.y + 1);
+  }).toPass({ timeout: 10_000 });
 }
 
 test('mobile: the cookie banner never covers the register CTA', async ({ page }) => {
