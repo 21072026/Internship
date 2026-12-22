@@ -56,8 +56,8 @@ apply). A publish is never mailed: the audience can be the whole org.
 
 **Reminders** (#4222): the quarter-hourly job `meetings.groupSessionReminders`
 (`src/lib/groupEventReminders.ts`) tells the host and every REGISTERED person at the
-organization's `meetingReminderLeadsMinutes`, else a day and an hour before — bell and push, plus a
-mail under `meeting_reminders`. There is no stamp on the session: the ledger's dedupe key (session,
+organization's `meetingReminderLeadsMinutes`, else a day and an hour before — bell and push. A
+mail under `meeting_reminders` is built but off (`{ email: true }`, not passed by the job). There is no stamp on the session: the ledger's dedupe key (session,
 start, lead, person) is the single shot, so a session that moved is reminded again.
 
 ## Video

@@ -62,7 +62,8 @@ export async function GET(request: Request) {
       requester: { select: { id: true, fullName: true, email: true, role: true } },
       assignedAdmin: { select: { id: true, fullName: true } },
       messages: {
-        orderBy: { createdAt: 'asc' },
+        // The newest 100, put back in reading order below.
+        orderBy: { createdAt: 'desc' },
         take: 100,
         select: {
           id: true, body: true, createdAt: true, senderId: true, readAt: true, recordRef: true,
@@ -81,7 +82,7 @@ export async function GET(request: Request) {
   return NextResponse.json({
     tickets: tickets.map((t) => ({
       ...t,
-      messages: t.messages.map(({ recordRef, ...m }) => ({ ...m, record: (recordRef && records.get(recordRef)) || null })),
+      messages: t.messages.reverse().map(({ recordRef, ...m }) => ({ ...m, record: (recordRef && records.get(recordRef)) || null })),
     })),
     me: session.user.id,
   });

@@ -278,19 +278,26 @@ test.describe('group sessions', () => {
     const bells = (userId: string, id = session.id) => prisma.notification.count({ where: { userId, type: 'event.reminder', link: { contains: id } } });
     const mails = () => prisma.notificationDelivery.count({ where: { userId: ids.a, eventKey: 'event.reminder', channel: 'email' } });
 
-    await sendGroupEventReminders(new Date(now));
-    await sendGroupEventReminders(new Date(now + 15 * 60_000));
+    await sendGroupEventReminders(new Date(now), { email: true });
+    await sendGroupEventReminders(new Date(now + 15 * 60_000), { email: true });
     expect([await bells(ids.host), await bells(ids.a), await bells(ids.b)]).toEqual([1, 1, 0]);
     expect(await mails()).toBe(1);
     for (const s of silent) expect(await bells(ids.a, s.id)).toBe(0);
     expect((await prisma.notification.findFirstOrThrow({ where: { userId: ids.a, type: 'event.reminder' } })).link).toBe(`/portal/events?event=${session.id}`);
 
     // The hour-before lead is its own reminder; so is the same lead on a new date.
-    await sendGroupEventReminders(new Date(now + (22 * 60 + 15) * 60_000));
+    await sendGroupEventReminders(new Date(now + (22 * 60 + 15) * 60_000), { email: true });
     expect(await bells(ids.a)).toBe(2);
     await prisma.programEvent.update({ where: { id: session.id }, data: { startsAt: new Date(now + 47 * 60 * 60_000) } });
-    await sendGroupEventReminders(new Date(now + 24 * 60 * 60_000));
+    await sendGroupEventReminders(new Date(now + 24 * 60 * 60_000), { email: true });
     expect(await bells(ids.a)).toBe(3);
+    expect(await mails()).toBe(3);
+
+    // As the job calls it: bell, no mail.
+    const quiet = await seed('Bell only', 50);
+    await sendGroupEventReminders(new Date(now));
+    await sendGroupEventReminders(new Date(now));
+    expect(await bells(ids.a, quiet.id)).toBe(1);
     expect(await mails()).toBe(3);
   });
 

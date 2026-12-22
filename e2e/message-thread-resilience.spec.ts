@@ -144,3 +144,33 @@ test('reading back is not interrupted by a new message; a button leads to it', a
   await expect(page.getByText('And one more')).toBeInViewport();
   await expect(button).toHaveCount(0);
 });
+
+test('a file the thread cannot take is refused when it is picked, by name, and a removed one can be picked again (#4224)', async ({ page }) => {
+  await openThread(page);
+  const input = page.getByTestId('message-attachment-input');
+  const pdf = { name: 'notes.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 notes') };
+  await input.setInputFiles([pdf, { name: 'huge.pdf', mimeType: 'application/pdf', buffer: Buffer.alloc(10 * 1024 * 1024 + 1) }]);
+  await expect(page.getByTestId('thread-error')).toContainText('huge.pdf');
+  await expect(page.getByTestId('thread-error')).toContainText('10 MB');
+  await expect(page.getByTestId('pending-attachments')).toContainText('notes.pdf');
+  await expect(page.getByTestId('pending-attachment-remove')).toHaveCount(1);
+
+  await page.getByTestId('pending-attachment-remove').click();
+  await expect(page.getByTestId('pending-attachments')).toHaveCount(0);
+  expect(await input.evaluate((el: HTMLInputElement) => el.value)).toBe('');
+  await input.setInputFiles(pdf);
+  await expect(page.getByTestId('pending-attachments')).toContainText('notes.pdf');
+  await expect(page.getByTestId('thread-error')).toHaveCount(0);
+});
+
+test('older messages that do not load say so (#4224)', async ({ page }) => {
+  const old = Date.now() - 7 * 24 * 3600_000;
+  await prisma.message.createMany({
+    data: Array.from({ length: 40 }, (_, i) => ({ conversationId, senderId: pair.mentorId, body: `Old ${i}`, createdAt: new Date(old + i * 1000), readAt: new Date() })),
+  });
+  await openThread(page);
+  await page.route((url) => threadRead(url) && url.searchParams.has('before'), (route) => route.abort());
+  await page.getByTestId('thread-load-older').click();
+  await expect(page.getByTestId('thread-error')).toContainText('No connection');
+  await expect(page.getByTestId('thread-messages')).toContainText('Earlier message 29');
+});

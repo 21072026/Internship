@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Sparkles, RefreshCw, X } from 'lucide-react';
 import { useT } from '@/i18n/client';
 import { AiText } from '@/components/ai/AiText';
@@ -103,6 +103,21 @@ export function SuggestReply({ conversationId, onDraft }: { conversationId: stri
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const ref = useRef<HTMLSpanElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setOpen(false);
+      toggleRef.current?.focus();
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); };
+  }, [open]);
+
   const run = async (tone: 'brief' | 'warm' | 'formal') => {
     setBusy(tone);
     setError(null);
@@ -113,8 +128,9 @@ export function SuggestReply({ conversationId, onDraft }: { conversationId: stri
   };
 
   return (
-    <span className="relative inline-flex items-center">
+    <span ref={ref} className="relative inline-flex items-center">
       <button
+        ref={toggleRef}
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}

@@ -26,6 +26,7 @@ import { RecordChip } from '@/components/affiliate/RecordChip';
 import type { RecordSummary } from '@/lib/affiliateRecordRefRule';
 import { contentLang } from '@/lib/contentLanguage';
 import { apiFailure } from '@/lib/apiFailure';
+import { sendRequest } from '@/lib/sendRequest';
 import { loadJson } from '@/lib/loadJson';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
@@ -71,18 +72,29 @@ export function SupportChat({ attach = null }: { attach?: { ref: string; summary
   // An admin reply writes a `support.replied` notification, which reaches us on
   // the live stream (#1464) — so this thread refreshes itself like any other
   // instead of only on mount. `tick` covers the polling fallback.
+  //
+  // Not in a hidden tab: the read marks the reply read and clears its bell row,
+  // and nobody is looking (#4224). Coming back emits a `tick`.
   useRealtime((signal) => {
+    if (document.visibilityState === 'hidden') return;
     if (signal.type === 'notification' || signal.type === 'tick') void load();
   });
-  useEffect(() => { bottomRef.current?.scrollIntoView({ block: 'end' }); }, [tickets]);
+  // Only a new message moves the list; a refresh with the same ones does not.
+  const newestId = (tickets ?? []).flatMap((ticket) => ticket.messages).reduce<SupportMsg | null>((a, m) => (!a || m.createdAt > a.createdAt ? m : a), null)?.id ?? null;
+  useEffect(() => { bottomRef.current?.scrollIntoView({ block: 'end' }); }, [newestId]);
+  const bodyNowRef = useRef(body);
+  bodyNowRef.current = body;
 
   const send = async () => {
+    // The box stays open meanwhile: only what was sent is taken out of it.
+    const sentBody = body;
+    const sentFiles = attachments;
     const text = body.trim();
     if (!text && attachments.length === 0) return;
     setBusy(true);
     setErr('');
     try {
-      const res = await fetch('/api/support', {
+      const res = await sendRequest('/api/support', {
         method: 'POST',
         body: (() => {
           const form = new FormData();
@@ -97,28 +109,24 @@ export function SupportChat({ attach = null }: { attach?: { ref: string; summary
         })(),
       });
       if (res.ok) {
-        setBody('');
+        const now = bodyNowRef.current;
+        setBody(now.startsWith(sentBody) ? now.slice(sentBody.length).trimStart() : now);
         setRecord(null);
-        attachments.forEach(({ url }) => URL.revokeObjectURL(url));
-        setAttachments([]);
-        if (fileRef.current) fileRef.current.value = '';
+        sentFiles.forEach(({ url }) => URL.revokeObjectURL(url));
+        setAttachments((prev) => prev.filter((a) => !sentFiles.some((f) => f.url === a.url)));
         await load();
       } else {
         setErr(apiFailure(res, await res.json().catch(() => null), t));
       }
-    } catch {
-      setErr(t.common.error);
     } finally {
       setBusy(false);
     }
   };
 
-  const addFiles = async (selected: FileList | null) => {
-    if (!selected?.length) return;
+  const addFiles = async (selected: File[]) => {
     const result = await appendSupportAttachments(attachments, selected, s);
     setAttachments(result.attachments);
     setErr(result.error);
-    if (fileRef.current) fileRef.current.value = '';
   };
 
   const statusLabel: Record<Ticket['status'], string> = {
@@ -172,7 +180,7 @@ export function SupportChat({ attach = null }: { attach?: { ref: string; summary
         </Card>
 
         <div className="shrink-0">
-        {err && <p className="text-xs text-red-600 mb-2">{err}</p>}
+        {err && <p role="alert" className="text-xs text-red-600 mb-2 dark:text-red-400" data-testid="support-error">{err}</p>}
         {record && (
           <div className="mb-2">
             <RecordChip record={record.summary} onRemove={() => setRecord(null)} />

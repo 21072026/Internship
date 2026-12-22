@@ -35,6 +35,7 @@ import {
 } from '@/lib/messageTemplates';
 import { contentLang } from '@/lib/contentLanguage';
 import { apiFailure } from '@/lib/apiFailure';
+import { docFileRefusal } from '@/lib/documentFileRule';
 import { sendRequest } from '@/lib/sendRequest';
 import { loadJson, type LoadState } from '@/lib/loadJson';
 import { useLatestRequest } from '@/lib/useLatestRequest';
@@ -129,6 +130,7 @@ export function MessageThreadView({ target }: { target: ThreadTarget }) {
   // The last AI-suggested reply put into the box (#2048). Marked ✨ while the
   // box still holds exactly that text; any edit makes it the author's own.
   const [aiDraft, setAiDraft] = useState<string | null>(null);
+  const aiDraftRef = useRef<string | null>(null);
   // Pending attachments (picked files + pasted images), each with an object URL
   // for an instant thumbnail/preview. Uploaded with the message on send.
   const [attachments, setAttachments] = useState<PendingMessageAttachment[]>([]);
@@ -406,8 +408,11 @@ export function MessageThreadView({ target }: { target: ThreadTarget }) {
     loadingOlderRef.current = true;
     setLoadingOlder(true);
     try {
-      const res = await fetch(`/api/messages?${threadQuery}&before=${encodeURIComponent(encodePageCursor(oldest))}`);
-      if (!res.ok) return false;
+      const res = await sendRequest(`/api/messages?${threadQuery}&before=${encodeURIComponent(encodePageCursor(oldest))}`);
+      if (!res.ok) {
+        setAttachError(apiFailure(res, await res.json().catch(() => null), t));
+        return false;
+      }
       const d = await res.json();
       const el = scrollerRef.current;
       if (el) keepFromBottomRef.current = el.scrollHeight - el.scrollTop;
@@ -420,7 +425,7 @@ export function MessageThreadView({ target }: { target: ThreadTarget }) {
       loadingOlderRef.current = false;
       setLoadingOlder(false);
     }
-  }, [threadQuery, showMessages, showHasOlder]);
+  }, [threadQuery, showMessages, showHasOlder, t]);
 
   // Put the reader back where they were once the older page has rendered.
   const firstMessageId = messages.length ? messages[0].id : null;
@@ -545,8 +550,12 @@ export function MessageThreadView({ target }: { target: ThreadTarget }) {
     })();
   }, [loading, loadOlder]);
 
-  const addFiles = (list: FileList | File[]) => {
-    const picked = Array.from(list).filter(Boolean);
+  const addFiles = (list: File[]) => {
+    // Refused here, by name, instead of after the whole upload.
+    const refusals = list.map((file) => ({ file, refusal: docFileRefusal(file) }));
+    const refused = refusals.find((r) => r.refusal);
+    setAttachError(refused ? `${refused.file.name}: ${apiFailure({ status: 400 }, refused.refusal, t)}` : '');
+    const picked = refusals.filter((r) => !r.refusal).map((r) => r.file);
     if (picked.length === 0) return;
     setAttachments((prev) => [...prev, ...picked.map((file) => ({ file, url: URL.createObjectURL(file) }))]);
   };
@@ -716,7 +725,20 @@ export function MessageThreadView({ target }: { target: ThreadTarget }) {
   // No explicit caret handling — writing a new `value` into a textarea puts the
   // caret at the end by itself, which is where an unfinished opener continues.
   const applySuggestion = (text: string) => {
-    changeBody(text);
+    offerText(text, (now) => suggestions.some((s) => s.text === now));
+    bodyRef.current?.focus();
+  };
+  // Offered text never costs the writer theirs. The box is read now, not when
+  // the draft was asked for: people keep typing while it is being written. An
+  // earlier, untouched offer is replaced; anything else is kept, on top.
+  const offerText = (text: string, isOffer: (now: string) => boolean) => {
+    const now = bodyNowRef.current;
+    changeBody(!now.trim() || isOffer(now) ? text : `${now.trimEnd()}\n\n${text}`);
+  };
+  const applyDraft = (text: string) => {
+    offerText(text, (now) => now === aiDraftRef.current);
+    aiDraftRef.current = text;
+    setAiDraft(text);
     bodyRef.current?.focus();
   };
 
@@ -1178,7 +1200,7 @@ export function MessageThreadView({ target }: { target: ThreadTarget }) {
         {target.kind === 'conversation' && messages.length > 0 && (
           <SuggestReply
             conversationId={target.id}
-            onDraft={(text) => { changeBody(text); setAiDraft(text); bodyRef.current?.focus(); }}
+            onDraft={applyDraft}
           />
         )}
         {/* The mentor's grounded draft — first message, check-in or outcome
@@ -1186,7 +1208,7 @@ export function MessageThreadView({ target }: { target: ThreadTarget }) {
         {mentorshipId && myId && myId === mentorId && (
           <MentorDraft
             relationId={mentorshipId}
-            onDraft={(text) => { changeBody(text); setAiDraft(text); bodyRef.current?.focus(); }}
+            onDraft={applyDraft}
           />
         )}
         {/* Keyboard-only hint — no room for it on a phone. */}
