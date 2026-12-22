@@ -8,6 +8,7 @@ import { requestHostHeader, resolvePublicInquiryTarget } from '@/lib/publicHostO
 import { readInquiryAttribution } from '@/lib/inquiryAttribution';
 import { resolveDefaultLeadOwner } from '@/lib/leadOwner';
 import { convertInquiryToMarketingLead } from '@/lib/inquiryLead';
+import { inquiryPlan, inquirySubjectLine } from '@/lib/inquiryPlan';
 import { enforceRateLimit } from '@/lib/rateLimit';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { notify } from '@/lib/notify';
@@ -39,6 +40,12 @@ const schema = z.object({
   // on an internship host, like `openRoles` is ignored on a marketing one.
   marketplaces: z.string().max(300).optional(),
   message: z.string().max(TEXT_LIMITS.publicContactMessage).optional(),
+  // What the request is about: somebody who runs a mentoring programme (/signup)
+  // instead of a hiring company, and the plan they came from. `topic` is
+  // internship only; an unknown plan is dropped, never refused — a stale link must not cost us
+  // the enquiry.
+  topic: z.enum(['program']).optional(),
+  plan: z.string().max(40).optional(),
   // Consent to the privacy notice. Checked server-side too — a UI-only check is
   // not a consent record (GDPR Art. 7).
   consent: z.boolean(),
@@ -94,9 +101,15 @@ export async function POST(request: Request) {
 
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
-  const { companyName, contactName, email, phone, message, consent, locale, website, renderedAt } = parsed.data;
+  const { companyName, contactName, email, phone, consent, locale, website, renderedAt } = parsed.data;
   // Each vertical keeps only the field its own form shows.
   const openRoles = isMarketing ? null : parsed.data.openRoles || null;
+  // Kept as the first line of the message, so the admin list and the
+  // notification mail both show it without a column of its own.
+  const isProgram = !isMarketing && parsed.data.topic === 'program';
+  const audience = isMarketing ? 'MARKETING' : isProgram ? 'PROGRAM' : 'EMPLOYER';
+  const subject = inquirySubjectLine(isProgram, inquiryPlan(parsed.data.plan, audience));
+  const message = [subject, parsed.data.message?.trim()].filter(Boolean).join('\n\n');
   const marketplaces = isMarketing ? parsed.data.marketplaces?.trim() || null : null;
 
   if (!consent) return NextResponse.json({ error: 'Consent is required' }, { status: 400 });

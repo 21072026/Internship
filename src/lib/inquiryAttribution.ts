@@ -1,3 +1,4 @@
+// i18n-scopes: no-dictionary — `referrer` here is the browser's, not the namespace.
 // Where a public enquiry came from — campaign parameters and referrer (#2569).
 //
 // ZERO imports, so the rule is unit-tested without Next or a database

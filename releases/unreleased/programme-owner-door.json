@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "**The paying side has a door** (#4137): programme plans, the programme card on `/pricing` and `/signup` (while `SELF_SERVE_SIGNUP` is off) end in a programme variant of `CompanyInquiryForm` instead of the employers' hiring form; employer plans keep `/for-companies`, the free employer plan opens `/for-companies/signup`. No plan button links to `/auth/register` any more (it only creates mentees). `?plan=` is validated by `src/lib/inquiryPlan.ts` and stored as the first line of the message. The landing and footer link to `/signup`, which joins the sitemap. The internship form now posts `utm_*`/referrer, and `src/lib/landingAttribution.ts` keeps the landing campaign in module memory (no cookie, no storage) until a form is opened. Fixed: the success text no longer mentions a confirmation mail nobody sends; `/auth/register` shows the invitation e-mail hint only with an invitation.",
+  "notes": {
+    "en": ["Running a mentoring programme? You can now ask for your own organization straight from the home page, the price list or the new programme page, and we see which plan you chose."],
+    "tr": ["Bir mentorluk programı mı yürütüyorsunuz? Artık ana sayfadan, fiyat listesinden veya program sayfasından doğrudan kendi organizasyonunuzu isteyebilirsiniz; hangi planı seçtiğinizi biz de görüyoruz."],
+    "de": ["Sie führen ein Mentoring-Programm? Ihre eigene Organisation können Sie jetzt direkt über die Startseite, die Preisliste oder die Programmseite anfragen, und wir sehen, welchen Plan Sie gewählt haben."]
+  }
+}
