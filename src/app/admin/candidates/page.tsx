@@ -737,7 +737,7 @@ export default function CandidatesPage() {
                     <div className="flex min-w-0 items-center gap-1.5">
                       <Link
                         href={`/admin/candidates/${candidate.id}`}
-                        className="block break-words font-semibold text-gray-900 dark:text-gray-100 hover:text-blue-700 dark:hover:text-blue-300 hover:underline"
+                        className="block min-w-0 break-words font-semibold text-gray-900 dark:text-gray-100 hover:text-blue-700 dark:hover:text-blue-300 hover:underline"
                       >
                         {candidate.fullName}
                       </Link>
@@ -819,7 +819,7 @@ export default function CandidatesPage() {
                     <div className="min-w-0">
                       <Link
                         href={`/admin/candidates/${candidate.id}`}
-                        className="font-semibold text-gray-900 hover:text-blue-700 hover:underline"
+                        className="block break-words font-semibold text-gray-900 hover:text-blue-700 hover:underline"
                       >
                         {candidate.fullName}
                       </Link>
