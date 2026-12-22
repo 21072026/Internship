@@ -13,6 +13,8 @@ import { MeetingDurationSelect } from '@/components/meeting/MeetingDurationSelec
 import { DEFAULT_MEETING_MINUTES, meetingDurationMinutes } from '@/lib/meetingDuration';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 import { useSave } from '@/lib/useSave';
+import { loadJson } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 // The project's recurring meeting (#51).
 //
@@ -65,6 +67,7 @@ export function ProjectWeeklyMeeting({
   const locale = useLocale();
   const [series, setSeries] = useState<Series[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -74,9 +77,10 @@ export function ProjectWeeklyMeeting({
   const [stopping, setStopping] = useState(false);
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/meeting-series?projectId=${projectId}`);
-    if (!res.ok) { setLoading(false); return; }
-    const d = await res.json();
+    const got = await loadJson<{ series?: (Series & { daysOfWeek: unknown })[] }>(`/api/meeting-series?projectId=${projectId}`);
+    setFailed(got.state === 'failed');
+    if (got.state !== 'ok') { setLoading(false); return; }
+    const d = got.data;
     setSeries(
       (d.series ?? []).map((s: Series & { daysOfWeek: unknown }) => ({
         ...s,
@@ -186,6 +190,8 @@ export function ProjectWeeklyMeeting({
   };
 
   if (loading) return null;
+  // Never "none set" for a read that failed: the form below would start a second one.
+  if (failed && series.length === 0) return <LoadErrorLine onRetry={() => void load()} testId="weekly-meeting-error" />;
   // `|| canStartInstant`: a MENTOR member who may summon the team but can't edit
   // the schedule still needs somewhere to press the button (#1055).
   if (series.length === 0 && !canManage && !canStartInstant) return null;

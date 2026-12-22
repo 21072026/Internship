@@ -10,6 +10,8 @@ import { resolveTemplateTitle } from '@/lib/goalTemplates';
 import type { TeamMember } from '@/lib/projectTeam';
 import { PersonHoverCard } from '@/components/PersonHoverCard';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
+import { loadJson } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 // Project goals, per person (#51).
 //
@@ -64,6 +66,8 @@ export function ProjectGoals({
   const [team, setTeam] = useState<TeamMember[]>([]);
   const [templates, setTemplates] = useState<Template[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [templatesFailed, setTemplatesFailed] = useState(false);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [draft, setDraft] = useState('');
@@ -78,19 +82,19 @@ export function ProjectGoals({
   const [templateDraft, setTemplateDraft] = useState<Partial<Record<Locale, string>>>({});
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/projects/${projectId}`);
-    if (!res.ok) { setLoading(false); return; }
-    const { project } = await res.json();
+    const got = await loadJson<{ project?: { tasks?: Task[]; team?: TeamMember[] } }>(`/api/projects/${projectId}`);
+    setFailed(got.state === 'failed');
+    if (got.state !== 'ok') { setLoading(false); return; }
+    const { project } = got.data;
     setTasks(project?.tasks ?? []);
     setTeam(project?.team ?? []);
     setLoading(false);
   }, [projectId]);
 
   const loadTemplates = useCallback(async () => {
-    const res = await fetch(`/api/projects/${projectId}/task-templates`);
-    if (!res.ok) return;
-    const d = await res.json();
-    setTemplates(d.templates ?? []);
+    const got = await loadJson<{ templates?: Template[] }>(`/api/projects/${projectId}/task-templates`);
+    setTemplatesFailed(got.state === 'failed');
+    if (got.state === 'ok') setTemplates(got.data.templates ?? []);
   }, [projectId]);
 
   useEffect(() => { load(); }, [load]);
@@ -254,6 +258,8 @@ export function ProjectGoals({
   );
 
   if (loading) return null;
+  // Without the list there is no progress to show and nothing to add to.
+  if (failed && tasks.length === 0) return <LoadErrorLine onRetry={() => void load()} testId="project-goals-error" />;
 
   const doneCount = tasks.filter((tk) => tk.done).length;
   const pct = tasks.length ? Math.round((doneCount / tasks.length) * 100) : 0;
@@ -350,7 +356,9 @@ export function ProjectGoals({
                     <Plus className="mr-1 h-3.5 w-3.5" /> {t.projects.add}
                   </Button>
                 </div>
+                {templatesFailed && <LoadErrorLine onRetry={() => void loadTemplates()} testId="project-templates-error" />}
                 {templates.length === 0 ? (
+                  !templatesFailed &&
                   <p className="text-xs text-gray-400">{t.projects.noTemplates}</p>
                 ) : (
                   <>

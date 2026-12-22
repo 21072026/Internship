@@ -9,6 +9,8 @@ import { Button } from '@/components/ui/Button';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { interpolate } from '@/lib/interpolate';
 import { sendRequest } from '@/lib/sendRequest';
+import { loadJson } from '@/lib/loadJson';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 
 // The unassigned lead pool on /sales (src/lib/leadClaim.ts): leads the Klaviyo
 // connector brought in that nobody has taken yet. "Take it" puts one on the
@@ -31,6 +33,7 @@ export function LeadPoolCard() {
   const router = useRouter();
   const [leads, setLeads] = useState<PoolLead[] | null>(null);
   const [total, setTotal] = useState(0);
+  const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   // An empty pool says so only to someone who just saw it run empty; otherwise it is
@@ -38,12 +41,10 @@ export function LeadPoolCard() {
   const hadLeads = useRef(false);
 
   const load = useCallback(async () => {
-    const res = await fetch('/api/sales/pool');
-    if (!res.ok) {
-      setLeads([]);
-      return;
-    }
-    const data = await res.json();
+    const got = await loadJson<{ leads?: PoolLead[]; total?: number }>('/api/sales/pool');
+    setFailed(got.state === 'failed');
+    if (got.state === 'failed') return;
+    const data = got.state === 'ok' ? got.data : {};
     if ((data.leads ?? []).length > 0) hadLeads.current = true;
     setLeads(data.leads ?? []);
     setTotal(data.total ?? 0);
@@ -70,6 +71,7 @@ export function LeadPoolCard() {
     }
   };
 
+  if (leads === null && failed) return <LoadErrorCard onRetry={() => void load()} testId="lead-pool-error" />;
   if (leads === null || (leads.length === 0 && total === 0)) {
     return leads === null || !hadLeads.current ? null : (
       <Card className="mb-8" id="lead-pool" data-testid="lead-pool">

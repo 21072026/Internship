@@ -1,6 +1,8 @@
 'use client';
 
-import { Suspense, useEffect, useState } from 'react';
+import { loadJson } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { Suspense, useCallback, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { BrandTile } from '@/components/BrandMark';
@@ -19,6 +21,7 @@ function ResetForm() {
   const token = useSearchParams().get('token') || '';
 
   const [valid, setValid] = useState<boolean | null>(null);
+  const [checkFailed, setCheckFailed] = useState(false);
   const [password, setPassword] = useState('');
   // The account's org decides the rule; the form shows and checks the same one
   // the API enforces (#1544).
@@ -27,16 +30,19 @@ function ResetForm() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
+  const check = useCallback(async () => {
     if (!token) {
       setValid(false);
       return;
     }
-    fetch(`/api/auth/reset?token=${encodeURIComponent(token)}`)
-      .then((r) => r.json())
-      .then((d) => setValid(!!d.valid))
-      .catch(() => setValid(false));
+    setCheckFailed(false);
+    const got = await loadJson<{ valid?: boolean }>(`/api/auth/reset?token=${encodeURIComponent(token)}`);
+    // No answer is not "this link is invalid": it would send someone with a
+    // good link back to ask for another.
+    if (got.state === 'failed') setCheckFailed(true);
+    else setValid(got.state === 'ok' && !!got.data.valid);
   }, [token]);
+  useEffect(() => { void check(); }, [check]);
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -82,6 +88,8 @@ function ResetForm() {
             <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
               {t.auth.resetInvalid}
             </div>
+          ) : checkFailed ? (
+            <LoadErrorLine onRetry={() => void check()} testId="reset-check-error" />
           ) : valid === null ? (
             <p className="text-gray-500 text-sm">…</p>
           ) : (

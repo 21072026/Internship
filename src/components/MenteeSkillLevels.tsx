@@ -9,6 +9,8 @@ import { useToast } from '@/components/ui/Toast';
 import { useLocale, useT } from '@/i18n/client';
 import { apiFailure } from '@/lib/apiFailure';
 import { sendRequest } from '@/lib/sendRequest';
+import { loadJson } from '@/lib/loadJson';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 
 interface SkillLevelRow {
   skillId: string;
@@ -27,14 +29,16 @@ export function MenteeSkillLevels({ relationId }: { relationId: string }) {
   const locale = useLocale();
   const toast = useToast();
   const [rows, setRows] = useState<SkillLevelRow[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const [canConfirm, setCanConfirm] = useState(false);
   const [draft, setDraft] = useState<Record<string, number>>({});
   const [busy, setBusy] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/mentorship/${relationId}/skills?locale=${locale}`);
-    if (!res.ok) return setRows([]);
-    const data = await res.json();
+    const got = await loadJson<{ skills?: SkillLevelRow[]; canConfirm?: boolean }>(`/api/mentorship/${relationId}/skills?locale=${locale}`);
+    setFailed(got.state === 'failed');
+    if (got.state === 'failed') return;
+    const data = got.state === 'ok' ? got.data : {};
     setRows(data.skills ?? []);
     setCanConfirm(Boolean(data.canConfirm));
     setDraft({});
@@ -63,7 +67,7 @@ export function MenteeSkillLevels({ relationId }: { relationId: string }) {
     }
   }
 
-  if (rows === null) return null;
+  if (rows === null) return failed ? <LoadErrorCard onRetry={() => void load()} testId="skill-levels-error" /> : null;
   return (
     <Card data-testid="mentee-skill-levels">
       <CardHeader>
