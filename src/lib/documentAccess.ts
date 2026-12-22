@@ -30,12 +30,4 @@ export async function canAccessUserDocs(user: SessionUser, ownerId: string) {
 
 export const DOCUMENT_TYPES = ['CV', 'CONTRACT', 'CERTIFICATE', 'OTHER'] as const;
 
-export const ALLOWED_DOC_MIME = new Set([
-  'application/pdf',
-  'application/msword',
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  'image/png',
-  'image/jpeg',
-]);
-
-export const MAX_DOC_BYTES = 10 * 1024 * 1024; // 10 MB
+export { ALLOWED_DOC_MIME, MAX_DOC_BYTES } from '@/lib/documentFileRule';

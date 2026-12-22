@@ -1,0 +1,21 @@
+{
+  "bump": "patch",
+  "changelog": "- **Messages keep what you typed** (#4224). A suggested reply, the mentor's draft and the openers are added below typed text instead of replacing it (read at arrival, not at the click). The support chat does not read replies in a hidden tab, stays where it is read on a refresh, and keeps text typed while a message is sent. Support tickets return their newest 100 messages, not the oldest. The composer refuses a wrong or oversized file when it is picked, by name (`lib/documentFileRule.ts`), and a removed file can be picked again. A failed \"Load older messages\" says so.",
+  "notes": {
+    "en": [
+      "A suggested reply no longer replaces what you have already typed: it is added below it.",
+      "A file that is too large or of the wrong type is refused when you pick it, not after the upload.",
+      "A reply from support stays unread until you really look at it."
+    ],
+    "tr": [
+      "Önerilen yanıt artık yazdığının yerine geçmiyor, altına ekleniyor.",
+      "Çok büyük ya da desteklenmeyen dosya, yüklendikten sonra değil seçildiği anda reddediliyor.",
+      "Destekten gelen yanıt, sen gerçekten bakana kadar okunmamış kalıyor."
+    ],
+    "de": [
+      "Ein Antwortvorschlag ersetzt nicht mehr, was du schon geschrieben hast, sondern wird darunter eingefügt.",
+      "Eine zu große oder nicht unterstützte Datei wird schon bei der Auswahl abgelehnt, nicht erst nach dem Hochladen.",
+      "Eine Antwort vom Support bleibt ungelesen, bis du sie wirklich ansiehst."
+    ]
+  }
+}
