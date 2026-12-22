@@ -467,8 +467,19 @@ test('the dialog shows who has the lead and its follow-up, and can hand it on wi
   await page.context().setExtraHTTPHeaders(asHost(MARKETING_HOST));
   await signInAndSettle(page, mail.rep1, PW, '/sales');
   await gotoSettled(page, `/sales/leads/${relId}`);
+  // #4232: without the lead's current state the hand-over waits; it must not
+  // replace a follow-up the dialog could not show.
+  let down = true;
+  await page.route(new RegExp(`${handoffPath(relId)}$`), (route) =>
+    down && route.request().method() === 'GET' ? route.abort() : route.continue());
   await page.getByTestId('sales-lead-handoff').click();
   const dialog = page.getByTestId('lead-handoff-dialog');
+  await expect(dialog.getByTestId('lead-handoff-current-error')).toBeVisible();
+  await dialog.getByTestId('lead-handoff-recipient').selectOption(ids.rep2);
+  await dialog.getByTestId('lead-handoff-note').fill('A new step');
+  await expect(dialog.getByTestId('lead-handoff-confirm')).toBeDisabled();
+  down = false;
+  await dialog.getByTestId('lead-handoff-current-error-retry').click();
   const current = dialog.getByTestId('lead-handoff-current');
   await expect(current).toContainText(`Currently with Handoff rep1 ${STAMP}`);
   await expect(current).toContainText(`Send the contract ${STAMP}`);

@@ -182,6 +182,26 @@ test('planning a meeting does not claim the rep has no leads', async ({ page }) 
   }
 });
 
+// #4232: what a person did, and what waits for a decision.
+test('a failed read never says a mentee was never active, and never hides waiting requests', async ({ page }) => {
+  const relation = await prisma.mentorshipRelation.findFirstOrThrow({ where: { menteeId, mentorId } });
+  await signInAndSettle(page, mentorEmail, PASSWORD, '/mentor');
+  const reads = await breakRequests(page, /\/api\/users\/[^/]+\/activity$/);
+  await gotoSettled(page, `/mentor/mentees/${relation.id}`);
+  await expect(page.getByTestId('user-activity-load-error')).toBeVisible();
+  await expect(page.getByText('No recorded activity yet.')).toHaveCount(0);
+  reads.restore();
+  await page.getByTestId('user-activity-load-error-retry').click();
+  await expect(page.getByTestId('user-activity-load-error')).toHaveCount(0);
+
+  const outreach = await breakRequests(page, /\/api\/company\/outreach$/);
+  await gotoSettled(page, '/messages');
+  await expect(page.getByTestId('outreach-load-error')).toBeVisible();
+  outreach.restore();
+  await page.getByTestId('outreach-load-error-retry').click();
+  await expect(page.getByTestId('outreach-load-error')).toHaveCount(0);
+});
+
 // #4220: offers, connected calendars and pickers.
 
 test('the portal says when an offer could not be read, and never shows the offers switch as off', async ({ page }) => {
