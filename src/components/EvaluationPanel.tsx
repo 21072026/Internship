@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
+import { loadJson, type LoadState } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Textarea } from '@/components/ui/Textarea';
@@ -18,6 +20,11 @@ import { useT } from '@/i18n/client';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { fillTemplate } from '@/components/ui/fillTemplate';
 import { sendRequest } from '@/lib/sendRequest';
+
+interface EvaluationsAnswer {
+  evaluations?: Evaluation[];
+  templates?: Record<string, ResolvedCriterion[]>;
+}
 
 interface Evaluation {
   id: string;
@@ -71,13 +78,14 @@ export function EvaluationPanel({
   const formCriteria = useCriteria(audience === 'MENTOR' ? 'MENTOR' : 'MENTEE');
   const criterionLabel = useCriterionLabel();
 
+  const [loadState, setLoadState] = useState<LoadState>('loading');
   const load = useCallback(async () => {
-    const res = await fetch(`/api/evaluations?relationId=${relationId}`);
-    if (res.ok) {
-      const data = await res.json();
-      setItems(data.evaluations ?? []);
-      setTemplates(data.templates ?? {});
+    const got = await loadJson<EvaluationsAnswer>(`/api/evaluations?relationId=${relationId}`);
+    if (got.state === 'ok') {
+      setItems(got.data.evaluations ?? []);
+      setTemplates(got.data.templates ?? {});
     }
+    setLoadState(got.state === 'failed' ? 'failed' : 'ready');
   }, [relationId]);
   useEffect(() => { load(); }, [load]);
 
@@ -230,8 +238,9 @@ export function EvaluationPanel({
         </form>
       )}
 
+      {loadState === 'failed' && <LoadErrorLine onRetry={() => void load()} testId="evaluations-load-error" />}
       {items.length === 0 ? (
-        <p className="text-sm text-gray-400">{t.evaluation.none}</p>
+        loadState === 'ready' && <p className="text-sm text-gray-400">{t.evaluation.none}</p>
       ) : (
         <div className="space-y-3">
           {(() => {

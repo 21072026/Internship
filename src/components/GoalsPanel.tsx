@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useId, useState } from 'react';
 import { Archive, Check, Circle, Lock, Pencil, Trash2, Users } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
+import { loadJson, type LoadState } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 import { Button } from '@/components/ui/Button';
@@ -130,9 +132,11 @@ export function GoalsPanel({ relationId, readOnly = false, starterGoals = true }
     }
   };
 
+  const [loadState, setLoadState] = useState<LoadState>('loading');
   const load = useCallback(async () => {
-    const res = await fetch(`/api/goals?relationId=${relationId}`);
-    if (res.ok) setGoals((await res.json()).goals ?? []);
+    const got = await loadJson<{ goals?: Goal[] }>(`/api/goals?relationId=${relationId}`);
+    if (got.state === 'ok') setGoals(got.data.goals ?? []);
+    setLoadState(got.state === 'failed' ? 'failed' : 'ready');
   }, [relationId]);
   useEffect(() => { load(); }, [load]);
 
@@ -458,8 +462,9 @@ export function GoalsPanel({ relationId, readOnly = false, starterGoals = true }
         </div>
       )}
 
+      {loadState === 'failed' && <LoadErrorLine onRetry={() => void load()} testId="goals-load-error" />}
       {activeGoals.length === 0 ? (
-        <p className="text-sm text-gray-400 mb-4">{goals.length === 0 ? t.goals.none : t.goals.noneActive}</p>
+        loadState === 'ready' && <p className="text-sm text-gray-400 mb-4">{goals.length === 0 ? t.goals.none : t.goals.noneActive}</p>
       ) : (
         <div data-testid="active-goals" className="space-y-2 mb-4">
           {activeGoals.map((g) => goalRow(g, true))}

@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Check, Circle, History, ListTodo, NotebookPen, Pencil, Plus, X } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
+import { loadJson, type LoadState } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { Textarea } from '@/components/ui/Textarea';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
@@ -59,6 +61,13 @@ interface Note {
   actionItems: ActionItemLink[];
 }
 
+interface SessionNotesAnswer {
+  notes?: Note[];
+  writable?: boolean;
+  participants?: Person[];
+  meetings?: MeetingOption[];
+}
+
 interface MeetingOption {
   id: string;
   title: string;
@@ -86,16 +95,17 @@ export function SessionNotePanel({ relationId, readOnly = false }: { relationId:
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
 
+  const [loadState, setLoadState] = useState<LoadState>('loading');
   const load = useCallback(async () => {
-    const res = await fetch(`/api/session-notes?relationId=${relationId}`, { cache: 'no-store' });
-    if (res.ok) {
-      const body = await res.json();
-      setNotes(body.notes ?? []);
-      setWritable(body.writable === true);
-      setParticipants(body.participants ?? []);
-      setMeetings(body.meetings ?? []);
+    const got = await loadJson<SessionNotesAnswer>(`/api/session-notes?relationId=${relationId}`, { cache: 'no-store' });
+    if (got.state === 'ok') {
+      setNotes(got.data.notes ?? []);
+      setWritable(got.data.writable === true);
+      setParticipants(got.data.participants ?? []);
+      setMeetings(got.data.meetings ?? []);
     }
-    setLoaded(true);
+    if (got.state !== 'failed') setLoaded(true);
+    setLoadState(got.state === 'failed' ? 'failed' : 'ready');
   }, [relationId]);
   useEffect(() => { load(); }, [load]);
 
@@ -231,6 +241,7 @@ export function SessionNotePanel({ relationId, readOnly = false }: { relationId:
         </form>
       )}
 
+      {loadState === 'failed' && <LoadErrorLine onRetry={() => void load()} testId="session-notes-load-error" />}
       {!loaded ? null : notes.length === 0 ? (
         <div className="flex items-start gap-3 text-sm text-gray-500">
           <NotebookPen className="mt-0.5 h-5 w-5 flex-shrink-0 text-gray-400" aria-hidden="true" />

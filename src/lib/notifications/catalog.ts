@@ -165,7 +165,7 @@ export const NOTIFICATION_EVENTS = [
   { key: 'contract.endsToday', category: 'deadlines', emailGroup: 'task_reminders', defaultChannels: ['inApp'], delivery: 'immediate', link: 'relation', params: ['company'] },
   // An expired trial's decision window closes in a week (#2843): one bell, in-app.
   { key: 'trial.decisionWindowClosing', category: 'deadlines', emailGroup: 'task_reminders', defaultChannels: ['inApp'], delivery: 'immediate', link: 'relation', params: ['company', 'date'] },
-  { key: 'weekly_report_reminder.due', category: 'weeklyReports', emailGroup: 'task_reminders', defaultChannels: ['inApp', 'email'], delivery: 'batched', link: 'dashboard', params: [] },
+  { key: 'weekly_report_reminder.due', category: 'weeklyReports', emailGroup: 'task_reminders', defaultChannels: ['inApp', 'email'], delivery: 'batched', link: 'weeklyReports', params: [] },
   // The document review chain (#1859): the owner hears the verdict and the expiry, the programme hears the expiry.
   { key: 'document.approved', category: 'documents', emailGroup: 'task_reminders', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: ['requirement'] },
   { key: 'document.rejected', category: 'documents', emailGroup: 'task_reminders', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: ['requirement', 'reason'] },
@@ -476,8 +476,10 @@ export const NOTIFICATION_EVENTS = [
   { key: 'project.joinApproved', category: 'mentorship', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'project', params: ['project'] },
   { key: 'project.joinRejected', category: 'mentorship', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'project', params: ['project'] },
   { key: 'project.memberAdded', category: 'mentorship', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'project', params: ['project'] },
-  { key: 'weekly_report_review.approved', category: 'weeklyReports', emailGroup: 'task_reminders', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: [] },
-  { key: 'weekly_report_review.changes', category: 'weeklyReports', emailGroup: 'task_reminders', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: [] },
+  { key: 'weekly_report_review.approved', category: 'weeklyReports', emailGroup: 'task_reminders', defaultChannels: ['inApp'], delivery: 'immediate', link: 'weeklyReports', params: [] },
+  // The mentor's half (#4198): a handed-in report waits for them.
+  { key: 'weekly_report_review.submitted', category: 'weeklyReports', emailGroup: 'task_reminders', defaultChannels: ['inApp'], delivery: 'immediate', link: 'weeklyReports', params: ['menteeName'] },
+  { key: 'weekly_report_review.changes', category: 'weeklyReports', emailGroup: 'task_reminders', defaultChannels: ['inApp'], delivery: 'immediate', link: 'weeklyReports', params: [] },
 
   // Round-ups and admin-facing counters: in-app only, batchable by nature.
   { key: 'retention.adminSummary', category: 'digest', emailGroup: 'reports_analytics', defaultChannels: ['inApp'], delivery: 'batched', link: 'dashboard', params: ['count'] },

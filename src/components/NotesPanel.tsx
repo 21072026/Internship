@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Trash2, Lock, Pencil, PictureInPicture2, ListChecks } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
+import { loadJson, type LoadState } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Textarea } from '@/components/ui/Textarea';
@@ -54,9 +56,11 @@ export function NotesPanel() {
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
 
+  const [loadState, setLoadState] = useState<LoadState>('loading');
   const load = useCallback(async () => {
-    const res = await fetch('/api/notes');
-    if (res.ok) setNotes((await res.json()).notes ?? []);
+    const got = await loadJson<{ notes?: Note[] }>('/api/notes');
+    if (got.state === 'ok') setNotes(got.data.notes ?? []);
+    setLoadState(got.state === 'failed' ? 'failed' : 'ready');
   }, []);
   useEffect(() => { load(); }, [load]);
 
@@ -100,7 +104,7 @@ export function NotesPanel() {
     // kept — this route answers 403 (not 404) for a note that no longer exists,
     // so without the reload a note deleted from another tab would stay listed
     // and 403 forever.
-    await load().catch(() => {});
+    await load();
     if (deleted) toast(t.portal.notes.deleted);
     else toast(failure, 'error');
   };
@@ -242,8 +246,9 @@ export function NotesPanel() {
         </div>
       )}
 
+      {loadState === 'failed' && <LoadErrorLine onRetry={() => void load()} testId="notes-load-error" />}
       {notes.length === 0 ? (
-        <p className="text-sm text-gray-400">{t.portal.notes.none}</p>
+        loadState === 'ready' && <p className="text-sm text-gray-400">{t.portal.notes.none}</p>
       ) : shown.length === 0 ? (
         <p className="text-sm text-gray-400">{t.portal.notes.noneInCategory}</p>
       ) : (

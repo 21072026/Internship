@@ -19,6 +19,7 @@ import { pushMeetingInBackground, pushableSelect } from '@/lib/googleCalendarSyn
 import { meetingEnd } from '@/lib/meetingDuration';
 import { bookWithoutConflict, conflictBody } from '@/lib/busyWindows';
 import { findPolicyViolation, loadBookingPolicy, policyBody, policyExempt } from '@/lib/bookingPolicy';
+import { PORTAL_LINKS } from '@/lib/portalLinks';
 
 const schema = z.object({ action: z.enum(['accept', 'decline']) });
 
@@ -83,7 +84,7 @@ export async function decideMeetingRequest(session: Session, id: string, input: 
   const requesterLink = req.requestedById === rel.mentorId
     ? `/mentor/mentees/${rel.id}`
     : req.requestedById === rel.menteeId
-      ? '/portal'
+      ? PORTAL_LINKS.meetingRequests
       : `/messages/${rel.id}`;
 
   if (parsed.data.action === 'decline') {

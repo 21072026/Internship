@@ -68,11 +68,11 @@ export default async function PortalGoalsPage() {
               gives about their mentor is most likely to be written once the
               mentorship is over, and /api/evaluations accepts it. Only the
               actions that need a live mentorship are closed above and below. */}
-          <EvaluationPanel relationId={relation.id} audience="MENTOR" />
-          <WeeklyReportsPanel relationId={relation.id} mode="mentee" readOnly={isArchived} />
+          <div id="evaluations" className="scroll-mt-20"><EvaluationPanel relationId={relation.id} audience="MENTOR" /></div>
+          <div id="weekly-reports" className="scroll-mt-20"><WeeklyReportsPanel relationId={relation.id} mode="mentee" readOnly={isArchived} /></div>
           {/* A thank-you to the mentor (#1868) — still open on an archive: the
               end of a mentorship is exactly when one is written. */}
-          <KudosPanel relationId={relation.id} recipient={relation.mentor} />
+          <div id="kudos" className="scroll-mt-20"><KudosPanel relationId={relation.id} recipient={relation.mentor} /></div>
         </div>
       ) : (
         <Card>

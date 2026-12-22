@@ -22,6 +22,7 @@ import { meetingEnd } from '@/lib/meetingDuration';
 import { conflictBody, findConflictFor, EXTERNAL_PAD_MS } from '@/lib/busyWindows';
 import { providerBusy } from '@/lib/calendarFreeBusy';
 import { findPolicyViolation, loadBookingPolicy, policyBody, policyExempt } from '@/lib/bookingPolicy';
+import { PORTAL_LINKS } from '@/lib/portalLinks';
 
 const schema = z.object({
   relationId: z.string().min(1),
@@ -94,7 +95,7 @@ export async function createMeetingRequest(session: Session, input: unknown): Pr
   // Notify the other party (the mentor) of the request.
   const recipient = otherParticipant(rel, session.user.id);
   if (recipient && recipient !== session.user.id) {
-    const link = recipient === rel.mentorId ? `/mentor/mentees/${rel.id}` : '/portal';
+    const link = recipient === rel.mentorId ? `/mentor/mentees/${rel.id}` : PORTAL_LINKS.meetingRequests;
     const requesterName = session.user.name;
     await notify(
       recipient,

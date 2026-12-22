@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowRightCircle, Check, Circle, ListChecks, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
+import { loadJson, type LoadState } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
@@ -71,14 +73,15 @@ export function AgendaPanel({ relationId, readOnly = false }: { relationId: stri
   const [error, setError] = useState('');
   const [draft, setDraft] = useState<{ lines: string[]; picked: boolean[]; source: 'ai' | 'template' | 'empty'; reason: string | null } | null>(null);
 
+  const [loadState, setLoadState] = useState<LoadState>('loading');
   const load = useCallback(async () => {
-    const res = await fetch(`/api/agendas?relationId=${relationId}`, { cache: 'no-store' });
-    if (res.ok) {
-      const body = await res.json();
-      setAgendas(body.agendas ?? []);
-      setWritable(body.writable !== false);
+    const got = await loadJson<{ agendas?: Agenda[]; writable?: boolean }>(`/api/agendas?relationId=${relationId}`, { cache: 'no-store' });
+    if (got.state === 'ok') {
+      setAgendas(got.data.agendas ?? []);
+      setWritable(got.data.writable !== false);
     }
-    setLoaded(true);
+    if (got.state !== 'failed') setLoaded(true);
+    setLoadState(got.state === 'failed' ? 'failed' : 'ready');
   }, [relationId]);
   useEffect(() => { load(); }, [load]);
 
@@ -256,6 +259,7 @@ export function AgendaPanel({ relationId, readOnly = false }: { relationId: stri
         </div>
       </CardHeader>
 
+      {loadState === 'failed' && <LoadErrorLine onRetry={() => void load()} testId="agenda-load-error" />}
       {!loaded ? null : !current ? (
         <div className="space-y-4">
           <div className="flex items-start gap-3 text-sm text-gray-500">

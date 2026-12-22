@@ -11,6 +11,7 @@ import { inCallerTenant } from '@/lib/tenantFilter';
 import { notifyIfAllowed } from '@/lib/notify';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { canReadKudos, isKudoPreset, kudoSendRefusal } from '@/lib/kudosRule';
+import { PORTAL_LINKS } from '@/lib/portalLinks';
 
 // Kudos (#1868) — a written, attributed thank-you inside a pairing. Who may
 // send to whom and who reads is src/lib/kudosRule.ts; this route only resolves
@@ -109,7 +110,7 @@ export async function POST(request: Request) {
 
     // The recipient's own preference for mentorship news decides; the link
     // fits their side of the pair.
-    const link = recipientId === rel.menteeId ? '/portal' : `/mentor/mentees/${rel.id}`;
+    const link = recipientId === rel.menteeId ? PORTAL_LINKS.kudos : `/mentor/mentees/${rel.id}`;
     await notifyIfAllowed(recipientId, 'mentorship', 'kudo.received', { from: kudo.sender.fullName }, link);
 
     return NextResponse.json({ kudo }, { status: 201 });
