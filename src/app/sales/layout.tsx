@@ -9,6 +9,7 @@ import { AccountMenu } from '@/components/AccountMenu';
 import { ResponsiveShell } from '@/components/ResponsiveShell';
 import { BrandWordmark } from '@/components/BrandWordmark';
 import { InstallAppButton } from '@/components/InstallAppButton';
+import { GlobalSearch } from '@/components/GlobalSearch';
 import { MentorNav } from '@/components/MentorNav';
 import { getServerDictionary } from '@/i18n/server';
 import { APP_VERSION } from '@/lib/version';
@@ -36,8 +37,8 @@ export const metadata = NO_INDEX;
 // for a record that is not the rep's, and under a Suspense boundary that would
 // be a not-found screen served with a 200 (see src/app/(unstreamed)/admin).
 //
-// Nothing admin-only is mounted: no command palette and no global search (both
-// route to admin/mentor pages), no mode switcher. Settings, users, invites,
+// Nothing admin-only is mounted: no command palette (it routes to admin/mentor
+// pages). The search box is the sales one (#4143): the rep's leads and accounts. Settings, users, invites,
 // imports and deletes stay behind their ADMIN-only routes server-side. The mode
 // switch appears only for an ADMIN who also sells (admin ↔ sales).
 async function SalesLayout({ children }: { children: React.ReactNode }) {
@@ -73,6 +74,8 @@ async function SalesLayout({ children }: { children: React.ReactNode }) {
   return (
     <ResponsiveShell
       brand={<BrandWordmark oneLine href={'/sales'} />}
+      headerExtra={<GlobalSearch surface="sales" />}
+      mobileSearch={<GlobalSearch mobile surface="sales" />}
       sidebar={
         <aside className="w-64 h-full bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 flex flex-col">
           <div className="p-6 border-b border-gray-200">

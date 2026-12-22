@@ -76,6 +76,7 @@ async function AdminLayout({ children }: { children: React.ReactNode }) {
     <ResponsiveShell
       brand={<BrandWordmark oneLine href={'/admin'} />}
       headerExtra={<GlobalSearch />}
+      mobileSearch={<GlobalSearch mobile />}
       sidebar={
         <aside className="w-64 h-full bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 flex flex-col">
         <div className="p-6 border-b border-gray-200">

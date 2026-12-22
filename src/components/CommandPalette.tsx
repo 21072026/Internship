@@ -11,8 +11,8 @@ import type { VerticalCapability } from '@/lib/verticals';
 import { isMacPlatform, isTypingTarget, readSingleKeyShortcutsEnabled, writeSingleKeyShortcutsEnabled } from '@/lib/shortcuts';
 import { THEME_CYCLE, applyTheme, readStoredTheme } from '@/lib/theme';
 
-interface UserHit { id: string; fullName: string; email: string; role: string; relationId?: string | null }
-interface CompanyHit { id: string; name: string }
+interface UserHit { id: string; fullName: string; email: string; role: string; href: string }
+interface CompanyHit { id: string; name: string; href: string }
 
 type GroupId = 'goTo' | 'search' | 'actions';
 
@@ -33,9 +33,6 @@ const optionDomId = (key: string) => `command-palette-option-${key}`;
 const groupHeadingId = (group: GroupId) => `command-palette-group-${group}`;
 /** How many destinations to show before the user has typed anything. */
 const GOTO_PREVIEW = 6;
-
-const userHref = (u: UserHit) =>
-  u.relationId ? `/mentor/mentees/${u.relationId}` : u.role === 'MENTEE' ? `/admin/candidates/${u.id}` : '/admin/users';
 
 /**
  * ⌘K command palette (#2079), mounted once per authenticated shell.
@@ -223,10 +220,10 @@ export function CommandPalette({
 
     const hits: PaletteOption[] = [
       ...users.map((u) => ({
-        key: `user-${u.id}`, group: 'search' as const, label: u.fullName, hint: u.email, icon: UserIcon, href: userHref(u),
+        key: `user-${u.id}`, group: 'search' as const, label: u.fullName, hint: u.email, icon: UserIcon, href: u.href,
       })),
       ...companies.map((c) => ({
-        key: `company-${c.id}`, group: 'search' as const, label: c.name, hint: t.search.company, icon: Building2, href: '/admin/companies',
+        key: `company-${c.id}`, group: 'search' as const, label: c.name, hint: t.search.company, icon: Building2, href: c.href,
       })),
     ];
 

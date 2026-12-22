@@ -74,8 +74,8 @@ export async function RoleShell({
   const capabilities = await shellCapabilities(session.user.orgId);
   // A sales rep (a MENTOR of a vertical with the sales surface) wears the sales
   // menu on the shared pages (/messages, /todos, /notifications), exactly like
-  // the /sales layout: no command palette and no global search, both of which
-  // lead into /mentor pages that only bounce back to /sales. An ADMIN keeps the
+  // the /sales layout: its own search, and no command palette, which leads into
+  // /mentor pages that only bounce back to /sales. An ADMIN keeps the
   // admin shell here, as in every vertical.
   const isSalesRep = isMentor && hasSalesSurface(role, capabilities);
   // Where the wordmark leads (#4035): this shell's own home.
@@ -87,7 +87,8 @@ export async function RoleShell({
       <ResponsiveShell
         mobileChrome={mobileChrome}
         brand={<BrandWordmark oneLine href={shellHome} />}
-        headerExtra={(isAdmin || isMentor) && !isSalesRep ? <GlobalSearch /> : undefined}
+        headerExtra={isAdmin || isMentor ? <GlobalSearch surface={isSalesRep ? 'sales' : undefined} /> : undefined}
+        mobileSearch={isAdmin || isMentor ? <GlobalSearch mobile surface={isSalesRep ? 'sales' : undefined} /> : undefined}
         sidebar={
           <aside className="w-64 h-full bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 flex flex-col">
             <div className="p-6 border-b border-gray-200 dark:border-gray-800">

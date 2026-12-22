@@ -10647,6 +10647,7 @@ const en = {
     noResults: 'No results',
     searching: 'Searching…',
     resultCount: '{count} results',
+    roles: { ADMIN: 'Admin', MENTOR: 'Mentor', MENTEE: 'Mentee', COMPANY: 'Company', SOURCE: 'Source', AFFILIATE: 'Partner' },
   },
   commandPalette: {
     title: 'Command palette',
@@ -23819,6 +23820,7 @@ const tr: Dict = {
     noResults: 'Sonuç yok',
     searching: 'Aranıyor…',
     resultCount: '{count} sonuç',
+    roles: { ADMIN: 'Yönetici', MENTOR: 'Mentor', MENTEE: 'Mentee', COMPANY: 'Şirket', SOURCE: 'Kaynak', AFFILIATE: 'Partner' },
   },
   commandPalette: {
     title: 'Komut paleti',
@@ -36946,6 +36948,7 @@ const de: Dict = {
     noResults: 'Keine Ergebnisse',
     searching: 'Suche läuft…',
     resultCount: '{count} Ergebnisse',
+    roles: { ADMIN: 'Admin', MENTOR: 'Mentor', MENTEE: 'Mentee', COMPANY: 'Unternehmen', SOURCE: 'Quelle', AFFILIATE: 'Partner' },
   },
   commandPalette: {
     title: 'Befehlspalette',

@@ -284,6 +284,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           thanks: 'Thank you for the time and care you gave. Your other leads are unaffected.',
         },
       },
+      search: { roles: { MENTOR: 'Rep', MENTEE: 'Lead' } },
       usersAdmin: {
         mentor: 'Rep',
         mentee: 'Lead',
@@ -1463,6 +1464,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           thanks: 'Ayırdığınız zaman ve emek için teşekkürler. Diğer müşteri adaylarınız bundan etkilenmiyor.',
         },
       },
+      search: { roles: { MENTOR: 'Temsilci', MENTEE: 'Müşteri adayı' } },
       usersAdmin: {
         mentor: 'Temsilci',
         mentee: 'Müşteri adayı',
@@ -2507,6 +2509,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           thanks: 'Danke für deine Zeit und deine Sorgfalt. Deine anderen Leads sind davon nicht betroffen.',
         },
       },
+      search: { roles: { MENTOR: 'Vertriebsmitarbeiter', MENTEE: 'Lead' } },
       usersAdmin: {
         mentor: 'Vertriebsmitarbeiter',
         mentee: 'Lead',
