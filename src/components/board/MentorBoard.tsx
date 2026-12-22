@@ -4,7 +4,7 @@ import { AffiliateSourceBadge } from '@/components/AffiliateSourceBadge';
 import { useState, useEffect, useCallback, useRef, useMemo, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { GraduationCap, LayoutGrid, Search } from 'lucide-react';
+import { Building2, LayoutGrid, MessageSquare, Search } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { useResolvedStages, useStageLabel } from '@/lib/pipelineStagesClient';
@@ -65,6 +65,8 @@ interface Relation {
   // The trial end (#2553): a chip on a trial-stage card, or the "date missing" badge.
   trialEndsAt?: string | null;
   mentee: Mentee;
+  /** The account behind the record — on a sales card it is what the rep knows the lead by. */
+  company?: { id: string; name: string } | null;
   // Not on a team-view row (GET /api/sales/team-book carries no counts).
   _count?: { interactions: number };
 }
@@ -87,7 +89,8 @@ function teamRowToRelation(row: SalesTeamBook['rows'][number]): Relation {
     pipelineStatus: row.pipelineStatus,
     daysInStage: row.daysInStage,
     trialEndsAt: row.trialEndsAt,
-    mentee: { id: row.id, fullName: row.leadName, university: row.companyName ?? undefined },
+    mentee: { id: row.id, fullName: row.leadName },
+    company: row.companyName ? { id: row.id, name: row.companyName } : null,
   };
 }
 
@@ -467,6 +470,12 @@ export function MentorBoard({
       {r.mentee.university && (
         <p className="text-xs text-gray-500 truncate mt-0.5">{r.mentee.university}</p>
       )}
+      {surface === 'sales' && r.company && (
+        <p className="mt-0.5 flex items-center gap-1 text-xs text-gray-500" data-testid="board-card-company">
+          <Building2 className="h-3 w-3 shrink-0" aria-hidden="true" />
+          <span className="truncate">{r.company.name}</span>
+        </p>
+      )}
       {(manyOwners || teamView) && r.mentor && (
         <p className="mt-1 flex items-center gap-1 truncate text-xs text-gray-500" data-testid="board-card-owner">
           <span
@@ -482,7 +491,7 @@ export function MentorBoard({
       <AffiliateSourceBadge partnerName={r.affiliatePartner} className="mt-1 text-[10px]" />
       {r._count && (
         <div className="flex items-center gap-1 text-xs text-gray-400 mt-2">
-          <GraduationCap className="h-3 w-3" />
+          <MessageSquare className="h-3 w-3" aria-hidden="true" />
           {r._count.interactions} {t.mentor.interactions}
         </div>
       )}

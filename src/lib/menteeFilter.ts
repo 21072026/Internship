@@ -38,6 +38,8 @@ export interface MenteeFilterRow {
     email?: string | null;
     university?: string | null;
   };
+  /** The account behind the record; both surfaces show its name. */
+  company?: { name?: string | null } | null;
 }
 
 export interface MenteeFilters {
@@ -73,7 +75,7 @@ export function foldSearchText(value: string): string {
 /** Does one row match an already-folded query? An empty query matches everything. */
 export function matchesMenteeQuery(row: MenteeFilterRow, foldedQuery: string): boolean {
   if (!foldedQuery) return true;
-  return [row.mentee.fullName, row.mentee.email, row.mentee.university].some(
+  return [row.mentee.fullName, row.mentee.email, row.mentee.university, row.company?.name].some(
     (field) => !!field && foldSearchText(field).includes(foldedQuery),
   );
 }

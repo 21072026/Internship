@@ -2598,6 +2598,8 @@ const en = {
       back: 'My companies',
     },
     lead: {
+      stagePath: 'Stage',
+      moveToStage: 'Move to “{stage}”',
       readOnlyBanner: 'This record belongs to {owner}. You are only viewing it.',
       notesForYou: {
         title: 'A note was sent to you on this lead',
@@ -15947,6 +15949,8 @@ const tr: Dict = {
       back: 'Firmalarım',
     },
     lead: {
+      stagePath: 'Aşama',
+      moveToStage: '“{stage}” aşamasına taşı',
       readOnlyBanner: 'Bu kayıt {owner} adına. Yalnızca görüntülüyorsun.',
       notesForYou: {
         title: 'Bu lead\'de sana bir not gönderildi',
@@ -29069,6 +29073,8 @@ const de: Dict = {
       back: 'Meine Unternehmen',
     },
     lead: {
+      stagePath: 'Phase',
+      moveToStage: 'Nach „{stage}“ verschieben',
       readOnlyBanner: 'Dieser Datensatz gehört {owner}. Sie sehen ihn nur an.',
       notesForYou: {
         title: 'Zu diesem Lead wurde Ihnen eine Notiz geschickt',
