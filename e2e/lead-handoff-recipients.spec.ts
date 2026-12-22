@@ -134,7 +134,10 @@ test('the admin directory switches it, and the board neither offers nor accepts 
   await signInAndSettle(page, emails.admin, PW, '/admin');
   await gotoSettled(page, '/admin/users');
   await expect(page.getByTestId(`lead-handoffs-closed-badge-${ids.rep2}`)).toBeVisible();
+  await page.getByTestId(`user-actions-${ids.rep2}`).click();
   await expect(page.getByTestId(`lead-handoffs-toggle-${ids.rep2}`)).toHaveText('Open lead hand-offs');
+  await page.keyboard.press('Escape');
+  await page.getByTestId(`user-actions-${ids.rep1}`).click();
   await expect(page.getByTestId(`lead-handoffs-toggle-${ids.rep1}`)).toHaveText('Close lead hand-offs');
 
   // On the admin board: rep2 is not on the strip, the dialog's list leaves them out.
@@ -152,8 +155,10 @@ test('the admin directory switches it, and the board neither offers nor accepts 
   // Reopened from the directory: the confirm, then the badge is gone.
   await gotoSettled(page, '/admin/users');
   page.once('dialog', (d) => d.accept());
+  await page.getByTestId(`user-actions-${ids.rep2}`).click();
   await page.getByTestId(`lead-handoffs-toggle-${ids.rep2}`).click();
   await expect(page.getByTestId(`lead-handoffs-closed-badge-${ids.rep2}`)).toHaveCount(0);
+  await page.getByTestId(`user-actions-${ids.rep2}`).click();
   await expect(page.getByTestId(`lead-handoffs-toggle-${ids.rep2}`)).toHaveText('Close lead hand-offs');
   expect(await prisma.auditLog.count({ where: { orgId, action: 'sales.handoffs_opened', targetId: ids.rep2 } })).toBe(2);
 });

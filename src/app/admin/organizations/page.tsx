@@ -709,6 +709,29 @@ export default function AdminOrganizationsPage() {
     }
   };
 
+  // The one organization the settings section below edits.
+  const [settingsOrgId, setSettingsOrgId] = useState('');
+  const [settingsTab, setSettingsTab] = useState<'branding' | 'sso' | 'conferencing' | 'impersonation' | 'lifecycle'>('branding');
+  const settingsOrg = orgs.find((o) => o.id === settingsOrgId) ?? null;
+  const settingsTabs = [
+    ['branding', t.organizations.branding],
+    ['sso', t.organizations.sso],
+    ['conferencing', t.organizations.conferencing],
+    ['impersonation', t.organizations.impersonationTitle],
+    ['lifecycle', superAdmin ? t.orgLifecycle.title : t.orgLifecycle.exportTitle],
+  ] as const;
+  const selectSettingsOrg = (id: string) => {
+    setSettingsOrgId(id);
+    selectBrandOrg(id);
+    selectSsoOrg(id);
+  };
+  // A tenant admin has exactly one organization: nothing to pick.
+  const onlyOrgId = orgs.length === 1 ? orgs[0].id : null;
+  useEffect(() => {
+    if (onlyOrgId) selectSettingsOrg(onlyOrgId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per org, not on every refetch: that would drop unsaved edits
+  }, [onlyOrgId]);
+
   const q = search.trim().toLowerCase();
   const filtered = orgs.filter((o) => !q || o.name.toLowerCase().includes(q) || o.slug.toLowerCase().includes(q));
   // WCAG 4.1.3 (#2864): the list is rewritten in place without moving focus,
@@ -740,373 +763,6 @@ export default function AdminOrganizationsPage() {
         </Link>
       )}
 
-      {superAdmin && (
-      <Card className="mb-6 max-w-2xl" data-testid="new-org-card">
-        <CardHeader>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <CardTitle>{t.organizations.newOrg}</CardTitle>
-            {/* The full flow — plan, branding, starter pack, first admin (#2065).
-                The quick form below stays for a bare tenant. */}
-            <Link href="/admin/organizations/new" data-testid="new-org-wizard-link" className="text-sm font-medium text-blue-600 hover:underline">
-              {t.organizations.newOrgWizard}
-            </Link>
-          </div>
-        </CardHeader>
-        <form onSubmit={create} className="flex flex-wrap items-end gap-3">
-          <div className="flex-1 min-w-[180px]">
-            <Input label={t.organizations.name} value={name} onChange={(e) => setName(e.target.value)} required />
-          </div>
-          <div className="flex-1 min-w-[160px]">
-            <Input label={t.organizations.slug} value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="acme-inc" />
-          </div>
-          <div className="flex-1 min-w-[160px]">
-            <label className="block text-sm font-medium text-gray-700 mb-1.5" htmlFor="new-org-vertical">
-              {t.organizations.vertical}
-            </label>
-            <select
-              id="new-org-vertical"
-              data-testid="new-org-vertical"
-              value={vertical}
-              onChange={(e) => setVertical(e.target.value)}
-              required
-              className="block w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm"
-            >
-              {verticals.map((v) => <option key={v} value={v}>{v}</option>)}
-            </select>
-          </div>
-          <Button type="submit" loading={saving}>{t.organizations.create}</Button>
-        </form>
-        <p className="text-xs text-gray-500 mt-2">{t.organizations.slugHint}</p>
-        {error && <p className="text-sm text-red-600 mt-2">{error}</p>}
-      </Card>
-      )}
-
-      {orgs.length > 0 && (
-        <Card className="mb-6 max-w-2xl">
-          <CardHeader><CardTitle>{t.organizations.branding}</CardTitle></CardHeader>
-          <p className="text-sm text-gray-500 mb-3">{t.organizations.brandingHint}</p>
-          <form onSubmit={saveBranding} className="space-y-3">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">{t.organizations.title}</label>
-              <select
-                value={brandOrgId}
-                data-testid="brand-org-select"
-                onChange={(e) => selectBrandOrg(e.target.value)}
-                required
-                className="block w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm"
-              >
-                <option value="">—</option>
-                {orgs.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
-              </select>
-            </div>
-            {brandLocked && <LockedNote testId="branding-locked" text={t.organizations.brandingLocked} />}
-            {brandLocked && brandStored && (
-              <Button type="button" variant="outline" loading={saving} onClick={clearBranding} data-testid="brand-clear">
-                {t.organizations.brandingClear}
-              </Button>
-            )}
-            {brandOrgId && (
-              <div className="flex flex-wrap gap-3">
-                <div className="flex-1 min-w-[160px]"><Input label={t.organizations.brandName} value={brandName} disabled={brandLocked} onChange={(e) => setBrandName(e.target.value)} placeholder="Internship CRM" /></div>
-                <div className="flex-1 min-w-[160px]"><Input label={t.organizations.brandColor} value={brandColor} disabled={brandLocked} onChange={(e) => setBrandColor(e.target.value)} placeholder="#2563eb" /></div>
-                <div className="flex-1 min-w-[220px]"><Input label={t.organizations.brandLogoUrl} value={brandLogoUrl} disabled={brandLocked} onChange={(e) => setBrandLogoUrl(e.target.value)} placeholder="https://…/logo.svg" /></div>
-                <div className="flex-1 min-w-[200px]"><Input label={t.organizations.brandSupportEmail} type="email" value={brandSupport} disabled={brandLocked} onChange={(e) => setBrandSupport(e.target.value)} placeholder="help@acme.com" /></div>
-              </div>
-            )}
-            {brandOrgId && (
-              <div className="flex flex-wrap gap-3">
-                <div className="flex-1 min-w-[160px]">
-                  <Input label={t.organizations.brandTileColor} value={brandTile} disabled={brandLocked} onChange={(e) => setBrandTile(e.target.value)} placeholder="#1e293b" data-testid="brand-tile" />
-                </div>
-                <div className="flex-1 min-w-[160px]">
-                  <label className="block text-sm font-medium text-gray-700 mb-1.5" htmlFor="brand-accent">{t.organizations.brandAccent}</label>
-                  <select
-                    id="brand-accent"
-                    data-testid="brand-accent"
-                    value={brandAccent}
-                    disabled={brandLocked}
-                    onChange={(e) => setBrandAccent(e.target.value)}
-                    className="block w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm"
-                  >
-                    <option value="">{t.organizations.brandAccentDefault}</option>
-                    {ACCENT_COLORS.map((c) => (
-                      <option key={c} value={c}>{(t.account.accentColors as Record<string, string>)[c] ?? c}</option>
-                    ))}
-                    <option value={BRAND_ACCENT}>{t.organizations.brandAccentBrand}</option>
-                  </select>
-                </div>
-                {superAdmin && (
-                  <div className="w-full">
-                    <Input
-                      label={t.organizations.brandPalette}
-                      value={brandPalette}
-                      disabled={brandLocked}
-                      onChange={(e) => setBrandPalette(e.target.value)}
-                      placeholder="#eff6ff,#dbeafe,#bfdbfe,#93c5fd,#60a5fa,#3b82f6,#2563eb,#1d4ed8,#1e40af,#1e3a8a"
-                      data-testid="brand-palette"
-                    />
-                    <p className="text-xs text-gray-500 mt-1">{t.organizations.brandPaletteHint}</p>
-                  </div>
-                )}
-              </div>
-            )}
-            {brandOrgId && (
-              // The welcome page `/` shows on the org's verified domain (#1664).
-              // Plain text — the page renders it as text, never as HTML.
-              <div className="space-y-2" data-testid="welcome-section">
-                <Input
-                  label={t.organizations.welcomeTitle}
-                  value={welcomeTitle}
-                  disabled={brandLocked}
-                  maxLength={TEXT_LIMITS.orgWelcomeTitle}
-                  onChange={(e) => setWelcomeTitle(e.target.value)}
-                  data-testid="welcome-title"
-                />
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300" htmlFor="welcome-body">{t.organizations.welcomeBody}</label>
-                <Textarea
-                  id="welcome-body"
-                  showCounter
-                  value={welcomeBody}
-                  disabled={brandLocked}
-                  maxLength={TEXT_LIMITS.orgWelcomeBody}
-                  rows={5}
-                  onChange={(e) => setWelcomeBody(e.target.value)}
-                  data-testid="welcome-body"
-                />
-                <p className="text-xs text-gray-500">{t.organizations.welcomeHint}</p>
-              </div>
-            )}
-            {brandOrgId && (
-              <div className="rounded-lg border border-gray-200 dark:border-gray-700 p-3" data-testid="brand-mark-section">
-                <p className="text-sm font-medium text-gray-700 mb-1">{t.organizations.brandMark}</p>
-                <p className="text-xs text-gray-500 mb-3">{t.organizations.brandMarkHint}</p>
-                <div className="flex flex-wrap items-center gap-3">
-                  {isBrandVersion(markVersion) ? (
-                    <span
-                      className="w-14 h-14 rounded-2xl flex items-center justify-center flex-shrink-0"
-                      style={{ backgroundColor: brandTile || brandColor || undefined }}
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element -- a generated, versioned PNG served by /brand/<v>/… */}
-                      <img src={brandAssetPath(markVersion, 'mark-128')} alt={t.organizations.brandMark} className="h-9 w-9" data-testid="brand-mark-preview" />
-                    </span>
-                  ) : (
-                    <span className="text-xs text-gray-500">{t.organizations.brandMarkNone}</span>
-                  )}
-                  <input
-                    key={markInputKey}
-                    type="file"
-                    accept=".svg,image/svg+xml,image/png,image/webp"
-                    disabled={brandLocked}
-                    aria-label={t.organizations.brandMark}
-                    data-testid="brand-mark-file"
-                    onChange={(e) => setMarkFile(e.target.files?.[0] ?? null)}
-                    className="text-sm"
-                  />
-                  <Button type="button" variant="outline" loading={saving} disabled={brandLocked || !markFile} onClick={uploadMark} data-testid="brand-mark-upload">
-                    {t.organizations.brandMarkUpload}
-                  </Button>
-                  {isBrandVersion(markVersion) && (
-                    <Button type="button" variant="outline" loading={saving} onClick={removeMark} data-testid="brand-mark-remove">
-                      {t.organizations.brandMarkRemove}
-                    </Button>
-                  )}
-                </div>
-              </div>
-            )}
-            {brandOrgId && <Button type="submit" loading={saving} disabled={brandLocked} data-testid="brand-save">{t.common.save}</Button>}
-          </form>
-          {brandMsg && <p className="text-sm text-gray-600 mt-2">{brandMsg}</p>}
-        </Card>
-      )}
-
-      {orgs.length > 0 && (
-        <Card className="mb-6 max-w-2xl">
-          <CardHeader><CardTitle>{t.organizations.sso}</CardTitle></CardHeader>
-          <p className="text-sm text-gray-500 mb-3">{t.organizations.ssoHint}</p>
-          <form onSubmit={saveSso} className="space-y-3">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">{t.organizations.title}</label>
-              <select
-                value={ssoOrgId}
-                data-testid="sso-org-select"
-                onChange={(e) => selectSsoOrg(e.target.value)}
-                required
-                className="block w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm"
-              >
-                <option value="">—</option>
-                {orgs.map((o) => <option key={o.id} value={o.id}>{o.name}{o.sso.active ? ' • SSO' : ''}</option>)}
-              </select>
-            </div>
-            {ssoLocked && <LockedNote testId="sso-locked" text={t.organizations.ssoLocked} />}
-            {!ssoLocked && !superAdmin && ssoOrgId && <LockedNote testId="sso-trust-operator-only" text={t.organizations.ssoTrustOperatorOnly} />}
-            {ssoLocked && ssoOrg?.sso.ssoEnabled && (
-              <Button type="button" variant="outline" loading={saving} onClick={disableSso} data-testid="sso-disable">
-                {t.organizations.ssoDisable}
-              </Button>
-            )}
-            {ssoOrgId && (
-              <>
-                {(() => {
-                  const o = orgs.find((x) => x.id === ssoOrgId);
-                  if (!o) return null;
-                  return (
-                    <div data-testid="sp-details" className="rounded-lg border border-gray-200 bg-gray-50 p-3 space-y-2">
-                      <p className="text-sm font-medium text-gray-700">{t.organizations.spDetails}</p>
-                      {ssoProvider === 'oidc' ? (
-                        <>
-                          {/* What an OIDC customer registers (#1929): one redirect URI. */}
-                          <p className="text-xs text-gray-500">{t.organizations.oidcDetailsHint}</p>
-                          <SpRow label={t.organizations.oidcRedirectUri} value={o.sso.oidcRedirectUri} testId="oidc-redirect-uri" />
-                        </>
-                      ) : (
-                        <>
-                          <p className="text-xs text-gray-500">{t.organizations.spDetailsHint}</p>
-                          <SpRow label={t.organizations.spEntityId} value={o.sso.spEntityId} testId="sp-entity-id" />
-                          <SpRow label={t.organizations.spAcsUrl} value={o.sso.acsUrl} testId="sp-acs-url" />
-                          <SpRow label={t.organizations.spMetadataUrl} value={o.sso.metadataUrl} testId="sp-metadata-url" link />
-                          <SpRow label={t.organizations.spSloUrl} value={o.sso.sloUrl} testId="sp-slo-url" />
-                        </>
-                      )}
-                    </div>
-                  );
-                })()}
-                <div className="flex flex-wrap gap-3">
-                  <div className="min-w-[140px]">
-                    <label className="block text-sm font-medium text-gray-700 mb-1.5">{t.organizations.ssoProvider}</label>
-                    <select value={ssoProvider} disabled={ssoTrustLocked} onChange={(e) => setSsoProvider(e.target.value)} className="block w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm">
-                      <option value="">—</option>
-                      <option value="saml">SAML</option>
-                      <option value="oidc">{t.organizations.ssoProviderOidc}</option>
-                    </select>
-                  </div>
-                  <div className="flex-1 min-w-[200px]"><Input label={t.organizations.ssoIssuer} value={ssoIssuer} disabled={ssoTrustLocked} onChange={(e) => setSsoIssuer(e.target.value)} placeholder="https://idp.example.com/metadata" /></div>
-                  {ssoProvider !== 'oidc' && (
-                    <>
-                      <div className="flex-1 min-w-[220px]"><Input label={t.organizations.ssoEntryPoint} value={ssoEntryPoint} disabled={ssoTrustLocked} onChange={(e) => setSsoEntryPoint(e.target.value)} placeholder="https://idp.example.com/sso" /></div>
-                      <div className="flex-1 min-w-[220px]"><Input label={t.organizations.ssoLogoutUrl} value={ssoLogoutUrl} disabled={ssoTrustLocked} onChange={(e) => setSsoLogoutUrl(e.target.value)} placeholder="https://idp.example.com/slo" data-testid="sso-logout-url" /></div>
-                    </>
-                  )}
-                </div>
-                {ssoProvider === 'oidc' && (
-                  <div className="flex flex-wrap gap-3" data-testid="sso-oidc-fields">
-                    <div className="flex-1 min-w-[220px]"><Input label={t.organizations.ssoDiscoveryUrl} value={ssoDiscoveryUrl} disabled={ssoTrustLocked} onChange={(e) => setSsoDiscoveryUrl(e.target.value)} placeholder="https://login.example.com/.well-known/openid-configuration" data-testid="sso-discovery-url" /></div>
-                    <div className="flex-1 min-w-[180px]"><Input label={t.organizations.ssoClientId} value={ssoClientId} disabled={ssoTrustLocked} onChange={(e) => setSsoClientId(e.target.value)} data-testid="sso-client-id" /></div>
-                    <div className="flex-1 min-w-[180px]">
-                      <Input
-                        label={t.organizations.ssoClientSecret}
-                        type="password"
-                        autoComplete="off"
-                        value={ssoClientSecret}
-                        disabled={ssoTrustLocked}
-                        onChange={(e) => setSsoClientSecret(e.target.value)}
-                        placeholder={ssoOrg?.sso.ssoClientSecretSet ? t.organizations.ssoClientSecretKeep : ''}
-                        data-testid="sso-client-secret"
-                      />
-                    </div>
-                    <div className="flex-1 min-w-[180px]"><Input label={t.organizations.ssoScopes} value={ssoScopes} disabled={ssoTrustLocked} onChange={(e) => setSsoScopes(e.target.value)} placeholder={t.organizations.ssoScopesPlaceholder} /></div>
-                  </div>
-                )}
-                {!ssoTrustLocked && ssoProvider !== 'oidc' && (
-                  <SsoMetadataImport
-                    key={`import-${ssoOrgId}`}
-                    orgId={ssoOrgId}
-                    onApply={(v) => {
-                      setSsoProvider(v.ssoProvider);
-                      setSsoIssuer(v.ssoIssuer);
-                      setSsoEntryPoint(v.ssoEntryPoint);
-                      if (v.ssoCertificate) setSsoCertificate(v.ssoCertificate);
-                      // The IdP's SingleLogoutService, when its metadata names one (#1952).
-                      if (v.sloUrl) setSsoLogoutUrl(v.sloUrl);
-                    }}
-                  />
-                )}
-                {ssoProvider !== 'oidc' && (
-                <div>
-                  <div className="flex flex-wrap items-center gap-2 mb-1.5">
-                    <label className="block text-sm font-medium text-gray-700">{t.organizations.ssoCertificate}</label>
-                    <SsoCertificateBadge certificate={ssoOrg?.sso.certificate ?? null} />
-                  </div>
-                  <textarea
-                    value={ssoCertificate}
-                    disabled={ssoTrustLocked}
-                    onChange={(e) => setSsoCertificate(e.target.value)}
-                    rows={3}
-                    placeholder="-----BEGIN CERTIFICATE-----"
-                    className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-xs font-mono"
-                  />
-                  <p className="text-xs text-gray-400 mt-1">{t.organizations.ssoCertHint}</p>
-                </div>
-                )}
-                {ssoProvider === 'saml' && (
-                  <div className="space-y-2" data-testid="sso-saml-hardening">
-                    <label className="flex items-start gap-2 text-sm">
-                      <input type="checkbox" className="mt-1" data-testid="sso-sign-requests" disabled={ssoLocked} checked={ssoSignRequests} onChange={(e) => setSsoSignRequests(e.target.checked)} />
-                      <span>
-                        {t.organizations.ssoSignRequests}
-                        <span className="block text-xs text-amber-700 dark:text-amber-300">{t.organizations.ssoSignRequestsWarn}</span>
-                      </span>
-                    </label>
-                    <label className="flex items-start gap-2 text-sm">
-                      <input type="checkbox" className="mt-1" data-testid="sso-require-in-response-to" disabled={ssoLocked} checked={ssoRequireInResponseTo} onChange={(e) => setSsoRequireInResponseTo(e.target.checked)} />
-                      <span>
-                        {t.organizations.ssoRequireInResponseTo}
-                        <span className="block text-xs text-amber-700 dark:text-amber-300">{t.organizations.ssoRequireInResponseToWarn}</span>
-                      </span>
-                    </label>
-                  </div>
-                )}
-                <label className="flex items-center gap-2 text-sm">
-                  <input type="checkbox" data-testid="sso-enabled" disabled={ssoLocked} checked={ssoEnabled} onChange={(e) => setSsoEnabled(e.target.checked)} />
-                  {t.organizations.ssoEnable}
-                </label>
-                <Button type="submit" loading={saving} disabled={ssoLocked} data-testid="sso-save">{t.common.save}</Button>
-                {!ssoLocked && <SsoTestConnection key={`test-${ssoOrgId}`} orgId={ssoOrgId} />}
-                {/* Enforcement is not part of the form above: it is saved on
-                    its own, immediately, because it ends live sessions. */}
-                <div data-testid="sso-enforce-block" className="rounded-lg border border-amber-200 bg-amber-50 p-3 space-y-1.5">
-                  <label className="flex items-center gap-2 text-sm font-medium text-amber-900">
-                    <input
-                      type="checkbox"
-                      data-testid="sso-enforced"
-                      disabled={ssoLocked || saving}
-                      checked={ssoOrg?.sso.ssoEnforced ?? false}
-                      onChange={(e) => toggleEnforcement(e.target.checked)}
-                    />
-                    {t.organizations.ssoEnforce}
-                  </label>
-                  <p className="text-xs text-amber-800">{t.organizations.ssoEnforceHint}</p>
-                  <p className="text-xs text-amber-800" data-testid="sso-enforce-readiness">
-                    {t.organizations.ssoExemptAdmins.replace('{count}', String(ssoOrg?.sso.exemptAdmins ?? 0))}
-                    {' · '}
-                    {t.organizations.ssoEnforceSessions.replace('{count}', String(ssoOrg?.sso.sessionsToEnd ?? 0))}
-                  </p>
-                </div>
-              </>
-            )}
-          </form>
-          {ssoMsg && <p className="text-sm text-gray-600 mt-2">{ssoMsg}</p>}
-          {/* Keyed by org so switching the selector reloads its own mapping (#1940). */}
-          {ssoOrgId && <SsoRoleMappings key={ssoOrgId} orgId={ssoOrgId} locked={ssoLocked} />}
-          {ssoOrgId && <SsoAttributeMappings key={`attr-${ssoOrgId}`} orgId={ssoOrgId} locked={ssoLocked} />}
-        </Card>
-      )}
-
-      {/* Which video room this tenant's meetings get (#2007). Its own card and
-          its own route: an org admin sets it for their own tenant, no plan gate. */}
-      {orgs.length > 0 && <ConferencingPolicyCard orgs={orgs.map((o) => ({ id: o.id, name: o.name }))} />}
-
-      {orgs.length > 0 && (
-        <OrgLifecycleCard
-          orgs={orgs.map((o) => ({
-            id: o.id, name: o.name, slug: o.slug, ssoEnabled: o.sso.ssoEnabled, archivedAt: o.archivedAt,
-            deletionRequestedAt: o.deletionRequestedAt, deletionEligibleAt: o.deletionEligibleAt,
-          }))}
-          onChanged={load}
-          superAdmin={superAdmin}
-          hardDelete={hardDelete}
-        />
-      )}
-
       {!loading && orgs.length > 0 && (
         <div className="flex items-center mb-4">
           <input
@@ -1119,8 +775,6 @@ export default function AdminOrganizationsPage() {
           />
         </div>
       )}
-
-      {orgs.length > 0 && <ImpersonationPolicyCard orgs={orgs.map((o) => ({ id: o.id, name: o.name }))} />}
 
       {superAdmin && inviteOrg && (
         <div id="invite-admin-anchor">
@@ -1151,7 +805,7 @@ export default function AdminOrganizationsPage() {
                   <th className="py-2 pr-4">{t.organizations.companies}</th>
                   <th className="py-2 pr-4">{t.organizations.cohorts}</th>
                   <th className="py-2 pr-4">{t.organizations.sources}</th>
-                  <th className="py-2 pr-4">{t.organizations.pipeline}</th>
+                  <th className="py-2 pr-4">{t.organizations.orgSettingsOpen}</th>
                   {superAdmin && <th className="py-2 pr-4">{t.organizations.admins}</th>}
                 </tr>
               </thead>
@@ -1205,6 +859,17 @@ export default function AdminOrganizationsPage() {
                     <td className="py-2 pr-4">{o.counts.cohorts}</td>
                     <td className="py-2 pr-4">{o.counts.sources}</td>
                     <td className="py-2 pr-4">
+                      <button
+                        type="button"
+                        data-testid={`org-settings-open-${o.id}`}
+                        onClick={() => {
+                          selectSettingsOrg(o.id);
+                          document.getElementById('org-settings')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        }}
+                        className="mr-3 text-xs text-blue-600 hover:underline"
+                      >
+                        {t.organizations.orgSettingsOpen}
+                      </button>
                       <Link href={`/admin/organizations/${o.id}/pipeline`} className="text-blue-600 hover:underline text-xs">
                         {t.organizations.editPipeline}
                       </Link>
@@ -1236,6 +901,390 @@ export default function AdminOrganizationsPage() {
           </div>
         )}
       </Card>
+
+      {superAdmin && (
+      <Card className="mt-6 max-w-3xl" data-testid="new-org-card">
+        <CardHeader>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <CardTitle>{t.organizations.newOrg}</CardTitle>
+            {/* The full flow — plan, branding, starter pack, first admin (#2065).
+                The quick form below stays for a bare tenant. */}
+            <Link href="/admin/organizations/new" data-testid="new-org-wizard-link" className="text-sm font-medium text-blue-600 hover:underline">
+              {t.organizations.newOrgWizard}
+            </Link>
+          </div>
+        </CardHeader>
+        <form onSubmit={create} className="flex flex-wrap items-end gap-3">
+          <div className="flex-1 min-w-[180px]">
+            <Input label={t.organizations.name} value={name} onChange={(e) => setName(e.target.value)} required />
+          </div>
+          <div className="flex-1 min-w-[160px]">
+            <Input label={t.organizations.slug} value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="acme-inc" />
+          </div>
+          <div className="flex-1 min-w-[160px]">
+            <label className="block text-sm font-medium text-gray-700 mb-1.5" htmlFor="new-org-vertical">
+              {t.organizations.vertical}
+            </label>
+            <select
+              id="new-org-vertical"
+              data-testid="new-org-vertical"
+              value={vertical}
+              onChange={(e) => setVertical(e.target.value)}
+              required
+              className="block w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm"
+            >
+              {verticals.map((v) => <option key={v} value={v}>{v}</option>)}
+            </select>
+          </div>
+          <Button type="submit" loading={saving}>{t.organizations.create}</Button>
+        </form>
+        <p className="text-xs text-gray-500 mt-2">{t.organizations.slugHint}</p>
+        {error && <p className="text-sm text-red-600 mt-2">{error}</p>}
+      </Card>
+      )}
+
+      {/* Everything about ONE organization, behind one selector (#4158). */}
+      {orgs.length > 0 && (
+        <section id="org-settings" data-testid="org-settings" className="mt-8 scroll-mt-20">
+          <div className="mb-4 flex flex-wrap items-center gap-3">
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">{t.organizations.orgSettings}</h2>
+            <select
+              aria-label={t.organizations.orgSettingsFor}
+              data-testid="org-settings-select"
+              value={settingsOrgId}
+              onChange={(e) => selectSettingsOrg(e.target.value)}
+              className="w-full sm:w-72 rounded-lg border border-gray-300 dark:border-gray-700 dark:bg-gray-800 px-3 py-2 text-sm"
+            >
+              <option value="">{t.organizations.orgSettingsPick}</option>
+              {orgs.map((o) => <option key={o.id} value={o.id}>{o.archivedAt ? `${o.name} (${t.orgLifecycle.archivedBadge})` : o.name}</option>)}
+            </select>
+          </div>
+          {settingsOrg && (
+            <>
+              <div role="tablist" aria-label={t.organizations.orgSettings} className="mb-6 flex gap-1 overflow-x-auto whitespace-nowrap border-b border-gray-200 dark:border-gray-800">
+                {settingsTabs.map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    role="tab"
+                    aria-selected={settingsTab === key}
+                    data-testid={`org-settings-tab-${key}`}
+                    onClick={() => setSettingsTab(key)}
+                    className={`border-b-2 px-3 py-2 text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 ${
+                      settingsTab === key
+                        ? 'border-blue-600 text-blue-700 dark:text-blue-300'
+                        : 'border-transparent text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+
+              {settingsTab === 'branding' && (
+                <Card className="mb-6 max-w-3xl">
+                  <CardHeader><CardTitle>{t.organizations.branding}</CardTitle></CardHeader>
+                  <p className="text-sm text-gray-500 mb-3">{t.organizations.brandingHint}</p>
+                  <form onSubmit={saveBranding} className="space-y-3">
+                    {brandLocked && <LockedNote testId="branding-locked" text={t.organizations.brandingLocked} />}
+                    {brandLocked && brandStored && (
+                      <Button type="button" variant="outline" loading={saving} onClick={clearBranding} data-testid="brand-clear">
+                        {t.organizations.brandingClear}
+                      </Button>
+                    )}
+                    {brandOrgId && (
+                      <div className="flex flex-wrap gap-3">
+                        <div className="flex-1 min-w-[160px]"><Input label={t.organizations.brandName} value={brandName} disabled={brandLocked} onChange={(e) => setBrandName(e.target.value)} placeholder="Internship CRM" /></div>
+                        <div className="flex-1 min-w-[160px]"><Input label={t.organizations.brandColor} value={brandColor} disabled={brandLocked} onChange={(e) => setBrandColor(e.target.value)} placeholder="#2563eb" /></div>
+                        <div className="flex-1 min-w-[220px]"><Input label={t.organizations.brandLogoUrl} value={brandLogoUrl} disabled={brandLocked} onChange={(e) => setBrandLogoUrl(e.target.value)} placeholder="https://…/logo.svg" /></div>
+                        <div className="flex-1 min-w-[200px]"><Input label={t.organizations.brandSupportEmail} type="email" value={brandSupport} disabled={brandLocked} onChange={(e) => setBrandSupport(e.target.value)} placeholder="help@acme.com" /></div>
+                      </div>
+                    )}
+                    {brandOrgId && (
+                      <div className="flex flex-wrap gap-3">
+                        <div className="flex-1 min-w-[160px]">
+                          <Input label={t.organizations.brandTileColor} value={brandTile} disabled={brandLocked} onChange={(e) => setBrandTile(e.target.value)} placeholder="#1e293b" data-testid="brand-tile" />
+                        </div>
+                        <div className="flex-1 min-w-[160px]">
+                          <label className="block text-sm font-medium text-gray-700 mb-1.5" htmlFor="brand-accent">{t.organizations.brandAccent}</label>
+                          <select
+                            id="brand-accent"
+                            data-testid="brand-accent"
+                            value={brandAccent}
+                            disabled={brandLocked}
+                            onChange={(e) => setBrandAccent(e.target.value)}
+                            className="block w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm"
+                          >
+                            <option value="">{t.organizations.brandAccentDefault}</option>
+                            {ACCENT_COLORS.map((c) => (
+                              <option key={c} value={c}>{(t.account.accentColors as Record<string, string>)[c] ?? c}</option>
+                            ))}
+                            <option value={BRAND_ACCENT}>{t.organizations.brandAccentBrand}</option>
+                          </select>
+                        </div>
+                        {superAdmin && (
+                          <div className="w-full">
+                            <Input
+                              label={t.organizations.brandPalette}
+                              value={brandPalette}
+                              disabled={brandLocked}
+                              onChange={(e) => setBrandPalette(e.target.value)}
+                              placeholder="#eff6ff,#dbeafe,#bfdbfe,#93c5fd,#60a5fa,#3b82f6,#2563eb,#1d4ed8,#1e40af,#1e3a8a"
+                              data-testid="brand-palette"
+                            />
+                            <p className="text-xs text-gray-500 mt-1">{t.organizations.brandPaletteHint}</p>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                    {brandOrgId && (
+                      // The welcome page `/` shows on the org's verified domain (#1664).
+                      // Plain text — the page renders it as text, never as HTML.
+                      <div className="space-y-2" data-testid="welcome-section">
+                        <Input
+                          label={t.organizations.welcomeTitle}
+                          value={welcomeTitle}
+                          disabled={brandLocked}
+                          maxLength={TEXT_LIMITS.orgWelcomeTitle}
+                          onChange={(e) => setWelcomeTitle(e.target.value)}
+                          data-testid="welcome-title"
+                        />
+                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300" htmlFor="welcome-body">{t.organizations.welcomeBody}</label>
+                        <Textarea
+                          id="welcome-body"
+                          showCounter
+                          value={welcomeBody}
+                          disabled={brandLocked}
+                          maxLength={TEXT_LIMITS.orgWelcomeBody}
+                          rows={5}
+                          onChange={(e) => setWelcomeBody(e.target.value)}
+                          data-testid="welcome-body"
+                        />
+                        <p className="text-xs text-gray-500">{t.organizations.welcomeHint}</p>
+                      </div>
+                    )}
+                    {brandOrgId && (
+                      <div className="rounded-lg border border-gray-200 dark:border-gray-700 p-3" data-testid="brand-mark-section">
+                        <p className="text-sm font-medium text-gray-700 mb-1">{t.organizations.brandMark}</p>
+                        <p className="text-xs text-gray-500 mb-3">{t.organizations.brandMarkHint}</p>
+                        <div className="flex flex-wrap items-center gap-3">
+                          {isBrandVersion(markVersion) ? (
+                            <span
+                              className="w-14 h-14 rounded-2xl flex items-center justify-center flex-shrink-0"
+                              style={{ backgroundColor: brandTile || brandColor || undefined }}
+                            >
+                              {/* eslint-disable-next-line @next/next/no-img-element -- a generated, versioned PNG served by /brand/<v>/… */}
+                              <img src={brandAssetPath(markVersion, 'mark-128')} alt={t.organizations.brandMark} className="h-9 w-9" data-testid="brand-mark-preview" />
+                            </span>
+                          ) : (
+                            <span className="text-xs text-gray-500">{t.organizations.brandMarkNone}</span>
+                          )}
+                          <input
+                            key={markInputKey}
+                            type="file"
+                            accept=".svg,image/svg+xml,image/png,image/webp"
+                            disabled={brandLocked}
+                            aria-label={t.organizations.brandMark}
+                            data-testid="brand-mark-file"
+                            onChange={(e) => setMarkFile(e.target.files?.[0] ?? null)}
+                            className="min-w-0 max-w-full text-sm"
+                          />
+                          <Button type="button" variant="outline" loading={saving} disabled={brandLocked || !markFile} onClick={uploadMark} data-testid="brand-mark-upload">
+                            {t.organizations.brandMarkUpload}
+                          </Button>
+                          {isBrandVersion(markVersion) && (
+                            <Button type="button" variant="outline" loading={saving} onClick={removeMark} data-testid="brand-mark-remove">
+                              {t.organizations.brandMarkRemove}
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                    {brandOrgId && <Button type="submit" loading={saving} disabled={brandLocked} data-testid="brand-save">{t.common.save}</Button>}
+                  </form>
+                  {brandMsg && <p className="text-sm text-gray-600 mt-2">{brandMsg}</p>}
+                </Card>
+              )}
+
+              {settingsTab === 'sso' && (
+                <Card className="mb-6 max-w-3xl">
+                  <CardHeader><CardTitle>{t.organizations.sso}</CardTitle></CardHeader>
+                  <p className="text-sm text-gray-500 mb-3">{t.organizations.ssoHint}</p>
+                  <form onSubmit={saveSso} className="space-y-3">
+                    {ssoLocked && <LockedNote testId="sso-locked" text={t.organizations.ssoLocked} />}
+                    {!ssoLocked && !superAdmin && ssoOrgId && <LockedNote testId="sso-trust-operator-only" text={t.organizations.ssoTrustOperatorOnly} />}
+                    {ssoLocked && ssoOrg?.sso.ssoEnabled && (
+                      <Button type="button" variant="outline" loading={saving} onClick={disableSso} data-testid="sso-disable">
+                        {t.organizations.ssoDisable}
+                      </Button>
+                    )}
+                    {ssoOrgId && (
+                      <>
+                        {(() => {
+                          const o = orgs.find((x) => x.id === ssoOrgId);
+                          if (!o) return null;
+                          return (
+                            <div data-testid="sp-details" className="rounded-lg border border-gray-200 bg-gray-50 p-3 space-y-2">
+                              <p className="text-sm font-medium text-gray-700">{t.organizations.spDetails}</p>
+                              {ssoProvider === 'oidc' ? (
+                                <>
+                                  {/* What an OIDC customer registers (#1929): one redirect URI. */}
+                                  <p className="text-xs text-gray-500">{t.organizations.oidcDetailsHint}</p>
+                                  <SpRow label={t.organizations.oidcRedirectUri} value={o.sso.oidcRedirectUri} testId="oidc-redirect-uri" />
+                                </>
+                              ) : (
+                                <>
+                                  <p className="text-xs text-gray-500">{t.organizations.spDetailsHint}</p>
+                                  <SpRow label={t.organizations.spEntityId} value={o.sso.spEntityId} testId="sp-entity-id" />
+                                  <SpRow label={t.organizations.spAcsUrl} value={o.sso.acsUrl} testId="sp-acs-url" />
+                                  <SpRow label={t.organizations.spMetadataUrl} value={o.sso.metadataUrl} testId="sp-metadata-url" link />
+                                  <SpRow label={t.organizations.spSloUrl} value={o.sso.sloUrl} testId="sp-slo-url" />
+                                </>
+                              )}
+                            </div>
+                          );
+                        })()}
+                        <div className="flex flex-wrap gap-3">
+                          <div className="min-w-[140px]">
+                            <label className="block text-sm font-medium text-gray-700 mb-1.5">{t.organizations.ssoProvider}</label>
+                            <select value={ssoProvider} disabled={ssoTrustLocked} onChange={(e) => setSsoProvider(e.target.value)} className="block w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm">
+                              <option value="">—</option>
+                              <option value="saml">SAML</option>
+                              <option value="oidc">{t.organizations.ssoProviderOidc}</option>
+                            </select>
+                          </div>
+                          <div className="flex-1 min-w-[200px]"><Input label={t.organizations.ssoIssuer} value={ssoIssuer} disabled={ssoTrustLocked} onChange={(e) => setSsoIssuer(e.target.value)} placeholder="https://idp.example.com/metadata" /></div>
+                          {ssoProvider !== 'oidc' && (
+                            <>
+                              <div className="flex-1 min-w-[220px]"><Input label={t.organizations.ssoEntryPoint} value={ssoEntryPoint} disabled={ssoTrustLocked} onChange={(e) => setSsoEntryPoint(e.target.value)} placeholder="https://idp.example.com/sso" /></div>
+                              <div className="flex-1 min-w-[220px]"><Input label={t.organizations.ssoLogoutUrl} value={ssoLogoutUrl} disabled={ssoTrustLocked} onChange={(e) => setSsoLogoutUrl(e.target.value)} placeholder="https://idp.example.com/slo" data-testid="sso-logout-url" /></div>
+                            </>
+                          )}
+                        </div>
+                        {ssoProvider === 'oidc' && (
+                          <div className="flex flex-wrap gap-3" data-testid="sso-oidc-fields">
+                            <div className="flex-1 min-w-[220px]"><Input label={t.organizations.ssoDiscoveryUrl} value={ssoDiscoveryUrl} disabled={ssoTrustLocked} onChange={(e) => setSsoDiscoveryUrl(e.target.value)} placeholder="https://login.example.com/.well-known/openid-configuration" data-testid="sso-discovery-url" /></div>
+                            <div className="flex-1 min-w-[180px]"><Input label={t.organizations.ssoClientId} value={ssoClientId} disabled={ssoTrustLocked} onChange={(e) => setSsoClientId(e.target.value)} data-testid="sso-client-id" /></div>
+                            <div className="flex-1 min-w-[180px]">
+                              <Input
+                                label={t.organizations.ssoClientSecret}
+                                type="password"
+                                autoComplete="off"
+                                value={ssoClientSecret}
+                                disabled={ssoTrustLocked}
+                                onChange={(e) => setSsoClientSecret(e.target.value)}
+                                placeholder={ssoOrg?.sso.ssoClientSecretSet ? t.organizations.ssoClientSecretKeep : ''}
+                                data-testid="sso-client-secret"
+                              />
+                            </div>
+                            <div className="flex-1 min-w-[180px]"><Input label={t.organizations.ssoScopes} value={ssoScopes} disabled={ssoTrustLocked} onChange={(e) => setSsoScopes(e.target.value)} placeholder={t.organizations.ssoScopesPlaceholder} /></div>
+                          </div>
+                        )}
+                        {!ssoTrustLocked && ssoProvider !== 'oidc' && (
+                          <SsoMetadataImport
+                            key={`import-${ssoOrgId}`}
+                            orgId={ssoOrgId}
+                            onApply={(v) => {
+                              setSsoProvider(v.ssoProvider);
+                              setSsoIssuer(v.ssoIssuer);
+                              setSsoEntryPoint(v.ssoEntryPoint);
+                              if (v.ssoCertificate) setSsoCertificate(v.ssoCertificate);
+                              // The IdP's SingleLogoutService, when its metadata names one (#1952).
+                              if (v.sloUrl) setSsoLogoutUrl(v.sloUrl);
+                            }}
+                          />
+                        )}
+                        {ssoProvider !== 'oidc' && (
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                            <label className="block text-sm font-medium text-gray-700">{t.organizations.ssoCertificate}</label>
+                            <SsoCertificateBadge certificate={ssoOrg?.sso.certificate ?? null} />
+                          </div>
+                          <textarea
+                            value={ssoCertificate}
+                            disabled={ssoTrustLocked}
+                            onChange={(e) => setSsoCertificate(e.target.value)}
+                            rows={3}
+                            placeholder="-----BEGIN CERTIFICATE-----"
+                            className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-xs font-mono"
+                          />
+                          <p className="text-xs text-gray-400 mt-1">{t.organizations.ssoCertHint}</p>
+                        </div>
+                        )}
+                        {ssoProvider === 'saml' && (
+                          <div className="space-y-2" data-testid="sso-saml-hardening">
+                            <label className="flex items-start gap-2 text-sm">
+                              <input type="checkbox" className="mt-1" data-testid="sso-sign-requests" disabled={ssoLocked} checked={ssoSignRequests} onChange={(e) => setSsoSignRequests(e.target.checked)} />
+                              <span>
+                                {t.organizations.ssoSignRequests}
+                                <span className="block text-xs text-amber-700 dark:text-amber-300">{t.organizations.ssoSignRequestsWarn}</span>
+                              </span>
+                            </label>
+                            <label className="flex items-start gap-2 text-sm">
+                              <input type="checkbox" className="mt-1" data-testid="sso-require-in-response-to" disabled={ssoLocked} checked={ssoRequireInResponseTo} onChange={(e) => setSsoRequireInResponseTo(e.target.checked)} />
+                              <span>
+                                {t.organizations.ssoRequireInResponseTo}
+                                <span className="block text-xs text-amber-700 dark:text-amber-300">{t.organizations.ssoRequireInResponseToWarn}</span>
+                              </span>
+                            </label>
+                          </div>
+                        )}
+                        <label className="flex items-center gap-2 text-sm">
+                          <input type="checkbox" data-testid="sso-enabled" disabled={ssoLocked} checked={ssoEnabled} onChange={(e) => setSsoEnabled(e.target.checked)} />
+                          {t.organizations.ssoEnable}
+                        </label>
+                        <Button type="submit" loading={saving} disabled={ssoLocked} data-testid="sso-save">{t.common.save}</Button>
+                        {!ssoLocked && <SsoTestConnection key={`test-${ssoOrgId}`} orgId={ssoOrgId} />}
+                        {/* Enforcement is not part of the form above: it is saved on
+                            its own, immediately, because it ends live sessions. */}
+                        <div data-testid="sso-enforce-block" className="rounded-lg border border-amber-200 bg-amber-50 p-3 space-y-1.5">
+                          <label className="flex items-center gap-2 text-sm font-medium text-amber-900">
+                            <input
+                              type="checkbox"
+                              data-testid="sso-enforced"
+                              disabled={ssoLocked || saving}
+                              checked={ssoOrg?.sso.ssoEnforced ?? false}
+                              onChange={(e) => toggleEnforcement(e.target.checked)}
+                            />
+                            {t.organizations.ssoEnforce}
+                          </label>
+                          <p className="text-xs text-amber-800">{t.organizations.ssoEnforceHint}</p>
+                          <p className="text-xs text-amber-800" data-testid="sso-enforce-readiness">
+                            {t.organizations.ssoExemptAdmins.replace('{count}', String(ssoOrg?.sso.exemptAdmins ?? 0))}
+                            {' · '}
+                            {t.organizations.ssoEnforceSessions.replace('{count}', String(ssoOrg?.sso.sessionsToEnd ?? 0))}
+                          </p>
+                        </div>
+                      </>
+                    )}
+                  </form>
+                  {ssoMsg && <p className="text-sm text-gray-600 mt-2">{ssoMsg}</p>}
+                  {/* Keyed by org so switching the selector reloads its own mapping (#1940). */}
+                  {ssoOrgId && <SsoRoleMappings key={ssoOrgId} orgId={ssoOrgId} locked={ssoLocked} />}
+                  {ssoOrgId && <SsoAttributeMappings key={`attr-${ssoOrgId}`} orgId={ssoOrgId} locked={ssoLocked} />}
+                </Card>
+              )}
+
+              {/* Which video room this tenant's meetings get (#2007): an org admin
+                  sets it for their own tenant, no plan gate. */}
+              {settingsTab === 'conferencing' && <ConferencingPolicyCard orgId={settingsOrg.id} />}
+              {settingsTab === 'impersonation' && <ImpersonationPolicyCard orgId={settingsOrg.id} />}
+              {settingsTab === 'lifecycle' && (
+                <OrgLifecycleCard
+                  key={settingsOrg.id}
+                  org={{
+                    id: settingsOrg.id, name: settingsOrg.name, slug: settingsOrg.slug, ssoEnabled: settingsOrg.sso.ssoEnabled, archivedAt: settingsOrg.archivedAt,
+                    deletionRequestedAt: settingsOrg.deletionRequestedAt, deletionEligibleAt: settingsOrg.deletionEligibleAt,
+                  }}
+                  onChanged={load}
+                  superAdmin={superAdmin}
+                  hardDelete={hardDelete}
+                />
+              )}
+            </>
+          )}
+        </section>
+      )}
     </div>
   );
 }

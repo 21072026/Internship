@@ -6,15 +6,14 @@ import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
 import { CONFERENCING_POLICIES, type ConferencingPolicyKey } from '@/lib/conferencingRule';
 
-// The tenant's conferencing policy (#2007), from /admin/organizations: pick
-// an organization, see which video room its meetings get, change it. Reads
+// The tenant's conferencing policy (#2007), from /admin/organizations: see
+// which video room the selected organization's meetings get, change it. Reads
 // and writes /api/admin/organizations/[id]/conferencing, so it carries its own
-// state and needs nothing from the organizations list beyond id and name.
+// state and needs nothing from the organizations list beyond the id.
 
-export function ConferencingPolicyCard({ orgs }: { orgs: { id: string; name: string }[] }) {
+export function ConferencingPolicyCard({ orgId }: { orgId: string }) {
   const t = useT();
   const s = t.organizations;
-  const [orgId, setOrgId] = useState('');
   const [policy, setPolicy] = useState<ConferencingPolicyKey | null>(null);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -65,19 +64,6 @@ export function ConferencingPolicyCard({ orgs }: { orgs: { id: string; name: str
       <CardHeader><CardTitle>{s.conferencing}</CardTitle></CardHeader>
       <p className="text-sm text-gray-500 mb-3">{s.conferencingHint}</p>
       <form onSubmit={save} className="space-y-3">
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1.5">{s.title}</label>
-          <select
-            value={orgId}
-            data-testid="conferencing-org-select"
-            onChange={(e) => setOrgId(e.target.value)}
-            required
-            className="block w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm"
-          >
-            <option value="">—</option>
-            {orgs.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
-          </select>
-        </div>
         {orgId && policy && (
           <fieldset className="space-y-2">
             <legend className="sr-only">{s.conferencing}</legend>

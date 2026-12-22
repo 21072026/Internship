@@ -27,8 +27,11 @@ test('admin erases a mentor account from the user list; a wrong admin password i
 
     // Admin rows carry no erase button — the endpoint refuses ADMIN targets, so
     // the last admin account can't be erased out from under the tenant.
+    await page.getByTestId(`user-actions-${admin.id}`).click();
+    await expect(page.getByTestId(`sso-exempt-toggle-${admin.id}`)).toBeVisible();
     await expect(page.getByTestId(`erase-user-${admin.id}`)).toHaveCount(0);
 
+    await page.getByTestId(`user-actions-${mentor.id}`).click();
     await page.getByTestId(`erase-user-${mentor.id}`).click();
     // Anonymizing only preserves pipeline history for candidates, so a mentor
     // gets permanent deletion or nothing.
