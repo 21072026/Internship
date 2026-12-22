@@ -1,6 +1,6 @@
 {
   "bump": "patch",
-  "changelog": "- **Shorter portal dashboard, honest company overview** (#4145). `JourneyTracker` gets a `summary` form for `/portal`: current stage, guidance and clock, with a link to the full list on `/portal/journey`; the mentor card sits above the mentoring agreement. The company overview shows its count only once loaded, a retry card when the load fails, and the board's stage paint.",
+  "changelog": "- **Shorter portal dashboard, honest company overview** (#4145). `JourneyTracker` gets a `summary` form for `/portal`: current stage, guidance and clock, with a link to the full list on `/portal/journey`; the mentor card sits above the mentoring agreement and the referral card moved to the end. The company overview shows its count only once loaded, a retry card when the load fails, and the board's stage paint.",
   "notes": {
     "en": [
       "Your portal start page is shorter: your current stage and your mentor come first, all stages are one tap away."

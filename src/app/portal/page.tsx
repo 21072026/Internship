@@ -141,10 +141,6 @@ async function PortalDashboard({
       {/* Half an hour before a meeting, and for as long as it runs (#51 follow-up). */}
       <UpcomingMeetingBanner />
 
-      {/* "Invite your circle" (#51): anyone who signs up through this link is
-          credited to this mentee as their source. */}
-      <ReferralLinkCard />
-
       {missingDocuments.length > 0 && (
         <Card className="mb-6 border-amber-200 dark:border-amber-800" data-testid="missing-documents-card">
           <CardHeader><div className="flex items-center gap-2"><FileWarning className="h-5 w-5 text-amber-600 dark:text-amber-400" /><CardTitle>{t.documentRequirements.portalTitle}</CardTitle></div></CardHeader>
@@ -362,9 +358,12 @@ async function PortalDashboard({
         </div>
       )}
 
-      <div className="mt-6">
+      <div className="my-6">
         <AnnouncementsCard />
       </div>
+      {/* "Invite your circle" (#51): anyone who signs up through this link is
+          credited to this mentee as their source. */}
+      <ReferralLinkCard />
     </div>
   );
 }

@@ -148,8 +148,6 @@ async function MentorDashboard() {
 
       <MentorAttentionQueue items={attention.items} dormantCount={attention.dormantCount} t={t} locale={locale} />
 
-      <ReferralLinkCard />
-
       {/* Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-8">
         <Card>
@@ -189,12 +187,6 @@ async function MentorDashboard() {
             </div>
           </div>
         </Card>
-      </div>
-
-      {impact && <MentorImpactCard impact={impact} t={t} />}
-
-      <div className="mb-6">
-        <AnnouncementsCard />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -315,6 +307,15 @@ async function MentorDashboard() {
             </Link>
           </div>
         </Card>
+      </div>
+
+      {/* The people first; what is only read now and then comes after them. */}
+      <div className="mt-8">
+        {impact && <MentorImpactCard impact={impact} t={t} />}
+        <div className="mb-6">
+          <AnnouncementsCard />
+        </div>
+        <ReferralLinkCard />
       </div>
     </div>
   );
