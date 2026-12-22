@@ -2727,6 +2727,7 @@ const en = {
     },
   },
   companiesPage: {
+    moreActions: 'More actions',
     verification: {
       filterLabel: 'Verification',
       all: 'All verification states',
@@ -7141,6 +7142,7 @@ const en = {
     errorGeneric: "That did not work. Please try again.",
   },
   skillAdmin: {
+    showMore: 'Show more ({shown} of {total})',
     title: 'Skills',
     subtitle: 'The skill vocabulary your organisation matches on. Fix a label in all three languages, add the spellings people type, merge two skills that are one, retire one nobody should pick any more, and record which skills are close neighbours.',
     tabVocabulary: 'Vocabulary',
@@ -12416,6 +12418,8 @@ const en = {
   },
   // The notification template editor (#1719, /admin/notification-templates).
   notificationTemplates: {
+    search: 'Search e-mails…',
+    noMatch: 'No e-mail matches.',
     title: 'Notification e-mails',
     subtitle: 'Change the words of the e-mails the platform sends, per language. Anything you leave alone keeps the shipped wording.',
     scope: 'Applies to',
@@ -16109,6 +16113,7 @@ const tr: Dict = {
     },
   },
   companiesPage: {
+    moreActions: 'Diğer işlemler',
     verification: {
       filterLabel: 'Doğrulama',
       all: 'Tüm doğrulama durumları',
@@ -20408,6 +20413,7 @@ const tr: Dict = {
     errorGeneric: "Bu işlem olmadı. Lütfen tekrar dene.",
   },
   skillAdmin: {
+    showMore: 'Daha fazla göster ({shown} / {total})',
     title: 'Beceriler',
     subtitle: 'Kurumunun eşleştirmede kullandığı beceri sözlüğü. Etiketi üç dilde düzelt, insanların yazdığı yazımları ekle, aynı olan iki beceriyi birleştir, artık seçilmemesi gerekeni emekliye ayır ve hangi becerilerin yakın komşu olduğunu kaydet.',
     tabVocabulary: 'Sözlük',
@@ -25598,6 +25604,8 @@ const tr: Dict = {
   },
   // The notification template editor (#1719, /admin/notification-templates).
   notificationTemplates: {
+    search: 'E-posta ara…',
+    noMatch: 'Eşleşen e-posta yok.',
     title: 'Bildirim e-postaları',
     subtitle: 'Platformun gönderdiği e-postaların metnini her dil için değiştirin. Dokunmadığınız her şey varsayılan metinle kalır.',
     scope: 'Kapsam',
@@ -29266,6 +29274,7 @@ const de: Dict = {
     },
   },
   companiesPage: {
+    moreActions: 'Weitere Aktionen',
     verification: {
       filterLabel: 'Verifizierung',
       all: 'Alle Verifizierungsstatus',
@@ -33567,6 +33576,7 @@ const de: Dict = {
     errorGeneric: "Das hat nicht geklappt. Bitte erneut versuchen.",
   },
   skillAdmin: {
+    showMore: 'Mehr anzeigen ({shown} von {total})',
     title: 'Skills',
     subtitle: 'Das Skill-Vokabular, nach dem deine Organisation abgleicht. Bezeichnungen in allen drei Sprachen korrigieren, die Schreibweisen ergänzen, die Leute tippen, zwei gleiche Skills zusammenführen, einen nicht mehr wählbaren stilllegen und festhalten, welche Skills enge Nachbarn sind.',
     tabVocabulary: 'Vokabular',
@@ -38758,6 +38768,8 @@ const de: Dict = {
   },
   // The notification template editor (#1719, /admin/notification-templates).
   notificationTemplates: {
+    search: 'E-Mail suchen…',
+    noMatch: 'Keine passende E-Mail.',
     title: 'Benachrichtigungs-E-Mails',
     subtitle: 'Ändern Sie den Text der E-Mails, die die Plattform verschickt, je Sprache. Was Sie nicht anfassen, behält den Standardtext.',
     scope: 'Gilt für',

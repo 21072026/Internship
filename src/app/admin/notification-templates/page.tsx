@@ -43,6 +43,7 @@ export default function NotificationTemplatesPage() {
   const [groups, setGroups] = useState<Group[] | null>(null);
   const [programs, setPrograms] = useState<Program[]>([]);
   const [programId, setProgramId] = useState('');
+  const [filter, setFilter] = useState('');
   const [selected, setSelected] = useState<string | null>(null);
   const [lang, setLang] = useState<Locale>(uiLocale);
   const [subject, setSubject] = useState('');
@@ -146,6 +147,15 @@ export default function NotificationTemplatesPage() {
   };
 
   const label = (e: EventRow) => e.locales[uiLocale]?.defaultSubject || e.key;
+  // Matches the sentence on screen, the text it was changed to, and the group's name.
+  const needle = filter.trim().toLocaleLowerCase(uiLocale);
+  const shownGroups = (groups ?? [])
+    .map((g) => {
+      const name = (t.emailGroups as Record<string, { name: string }>)[g.group]?.name ?? '';
+      const hit = (text: string | null | undefined) => !!text?.toLocaleLowerCase(uiLocale).includes(needle);
+      return { ...g, events: !needle || hit(name) ? g.events : g.events.filter((e) => hit(label(e)) || hit(e.locales[uiLocale]?.subject)) };
+    })
+    .filter((g) => g.events.length > 0);
   const anyOverride = (e: EventRow) => locales.some((l) => e.locales[l].overridden);
 
   return (
@@ -182,8 +192,20 @@ export default function NotificationTemplatesPage() {
           {!groups ? (
             <p className="text-sm text-gray-500">{n.loading}</p>
           ) : (
-            <div className="space-y-4" data-testid="templates-list">
-              {groups.map((g) => (
+            <>
+            <input
+              type="search"
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+              placeholder={n.search}
+              aria-label={n.search}
+              data-testid="templates-search"
+              className="mb-3 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-800"
+            />
+            {shownGroups.length === 0 && <p className="text-sm text-gray-500">{n.noMatch}</p>}
+            {/* Scrolls on its own, so the editor stays in reach: beside it, or right below on a phone. */}
+            <div className="max-h-[45vh] space-y-4 overflow-y-auto lg:max-h-[70vh]" data-testid="templates-list">
+              {shownGroups.map((g) => (
                 <div key={g.group}>
                   <h3 className="mb-1 text-xs font-semibold uppercase text-gray-500 dark:text-gray-400">
                     {(t.emailGroups as Record<string, { name: string }>)[g.group]?.name ?? g.group}
@@ -209,6 +231,7 @@ export default function NotificationTemplatesPage() {
                 </div>
               ))}
             </div>
+            </>
           )}
         </Card>
 

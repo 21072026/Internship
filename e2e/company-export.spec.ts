@@ -289,9 +289,10 @@ test('the export button on /admin/companies downloads the file, and each downloa
   await gotoSettled(page, '/admin/companies');
   // The grid is paged; search so the seeded company is on the first page.
   await page.getByTestId('companies-search').fill(String(stamp));
+  await page.getByTestId(`company-actions-${companyId}`).click();
   const button = page.getByTestId(`export-company-${companyId}`);
   await expect(button).toBeVisible({ timeout: 15_000 });
-  await expect(button).toHaveAttribute('aria-label', 'Export all data (JSON)');
+  await expect(button).toHaveText('Export all data (JSON)');
 
   const downloadStarted = page.waitForEvent('download', { timeout: 20_000 });
   await button.click();
