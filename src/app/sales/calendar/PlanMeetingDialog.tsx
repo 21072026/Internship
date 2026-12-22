@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { CalendarPlus } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
@@ -12,6 +12,8 @@ import { useT } from '@/i18n/client';
 import { DEFAULT_MEETING_MINUTES, MEETING_DURATION_PRESETS } from '@/lib/meetingDuration';
 import { PastTimeNotice } from '@/components/meeting/PastTimeNotice';
 import { apiFailure } from '@/lib/apiFailure';
+import { loadJson } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 // "Plan a meeting" with one of the rep's own leads (#3778) — on the sales
 // calendar ("New meeting") and on the lead page ("Plan meeting", prefilled).
@@ -100,6 +102,7 @@ function PlanMeetingDialog({
   const toast = useToast();
   const dialogRef = useModalFocus<HTMLDivElement>(true, onClose);
   const [leads, setLeads] = useState<LeadOption[] | null>(relationId ? [{ id: relationId, name: leadName ?? '' }] : null);
+  const [leadsFailed, setLeadsFailed] = useState(false);
   const [leadId, setLeadId] = useState(relationId ?? '');
   const [title, setTitle] = useState('');
   const [titleTouched, setTitleTouched] = useState(false);
@@ -111,24 +114,18 @@ function PlanMeetingDialog({
   const [error, setError] = useState('');
 
   // The rep's own open records — the same list their board reads.
-  useEffect(() => {
+  const loadLeads = useCallback(async () => {
     if (relationId) return;
-    let cancelled = false;
-    fetch('/api/mentorship?status=ACTIVE')
-      .then((r) => (r.ok ? r.json() : { relations: [] }))
-      .then((d: { relations?: Array<{ id: string; mentee?: { fullName?: string | null } | null }> }) => {
-        if (cancelled) return;
-        setLeads(
-          (d.relations ?? [])
-            .map((r) => ({ id: r.id, name: r.mentee?.fullName ?? '' }))
-            .sort((a, b) => a.name.localeCompare(b.name)),
-        );
-      })
-      .catch(() => !cancelled && setLeads([]));
-    return () => {
-      cancelled = true;
-    };
+    setLeadsFailed(false);
+    const got = await loadJson<{ relations?: Array<{ id: string; mentee?: { fullName?: string | null } | null }> }>('/api/mentorship?status=ACTIVE');
+    if (got.state === 'failed') { setLeadsFailed(true); return; }
+    setLeads(
+      (got.state === 'ok' ? got.data.relations ?? [] : [])
+        .map((r) => ({ id: r.id, name: r.mentee?.fullName ?? '' }))
+        .sort((a, b) => a.name.localeCompare(b.name)),
+    );
   }, [relationId]);
+  useEffect(() => { void loadLeads(); }, [loadLeads]);
 
   const pickedName = leads?.find((l) => l.id === leadId)?.name ?? '';
   // The title follows the picked lead until the rep writes their own.
@@ -201,6 +198,8 @@ function PlanMeetingDialog({
             <p className="text-sm text-gray-700 dark:text-gray-200" data-testid="plan-meeting-lead-fixed">
               <span className="font-medium">{s.lead}:</span> {leadName}
             </p>
+          ) : leadsFailed ? (
+            <LoadErrorLine onRetry={() => void loadLeads()} testId="plan-meeting-load-error" />
           ) : leads && leads.length === 0 ? (
             <p className="text-sm text-gray-600 dark:text-gray-300" data-testid="plan-meeting-no-leads">
               {s.noLeads}

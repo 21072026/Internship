@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
-import { gotoSettled, signInAndSettle } from './helpers/auth';
+import { asHost, gotoSettled, MARKETING_HOST, signInAndSettle } from './helpers/auth';
 
 // #4208, the rest of #4200: the wizards, the availability editor, the talent
 // pool and the company's candidate page. A read without an answer is said, with
@@ -137,4 +137,47 @@ test('a candidate\'s stored note survives a failed read, and a refused save is s
   await expect(failure).toHaveCount(0);
   await expect.poll(async () => (await prisma.companyInterest.findFirstOrThrow({ where: { companyId, menteeId } })))
     .toMatchObject({ status: 'SHORTLISTED', note: 'Ask about the thesis and Berlin' });
+});
+
+test('a waiting mentor request does not look unsent without an answer', async ({ page }) => {
+  const email = uniqueEmail('failed-daily-request');
+  const waiting = await seedUser(email, PASSWORD, 'MENTEE', 'Failed Daily Waiting', orgId);
+  await prisma.mentorshipRequest.create({ data: { menteeId: waiting.id, status: 'PENDING' } });
+  try {
+    await signInAndSettle(page, email, PASSWORD, '/portal');
+    const reads = await breakRequests(page, /\/api\/mentorship-requests$/);
+    await gotoSettled(page, '/portal');
+    await expect(page.getByTestId('mentorship-request-load-error')).toBeVisible();
+    await expect(page.getByTestId('mentorship-request')).toHaveCount(0);
+    reads.restore();
+    await page.getByTestId('mentorship-request-load-error-retry').click();
+    await expect(page.getByTestId('mentorship-request')).toBeVisible();
+    await expect(page.getByTestId('mentorship-request-load-error')).toHaveCount(0);
+  } finally {
+    await cleanupByEmail(email).catch(() => {});
+  }
+});
+
+test('planning a meeting does not claim the rep has no leads', async ({ page }) => {
+  const [repEmail, leadEmail] = ['rep', 'lead'].map((k) => uniqueEmail(`failed-daily-${k}`));
+  const org = await prisma.organization.create({ data: { name: `Failed Sales ${stamp}`, slug: `failed-sales-${stamp}`, vertical: 'MARKETING' } });
+  const rep = await seedUser(repEmail, PASSWORD, 'MENTOR', 'Failed Daily Rep', org.id);
+  const lead = await seedUser(leadEmail, PASSWORD, 'MENTEE', 'Failed Daily Lead', org.id);
+  const relation = await prisma.mentorshipRelation.create({ data: { orgId: org.id, mentorId: rep.id, menteeId: lead.id } });
+  try {
+    await page.context().setExtraHTTPHeaders(asHost(MARKETING_HOST));
+    await signInAndSettle(page, repEmail, PASSWORD, '/sales');
+    await gotoSettled(page, '/sales/calendar');
+    const reads = await breakRequests(page, /\/api\/mentorship\?status=ACTIVE$/);
+    await page.getByTestId('sales-calendar-new-meeting').click();
+    await expect(page.getByTestId('plan-meeting-load-error')).toBeVisible();
+    await expect(page.getByTestId('plan-meeting-no-leads')).toHaveCount(0);
+    reads.restore();
+    await page.getByTestId('plan-meeting-load-error-retry').click();
+    await expect(page.getByTestId('plan-meeting-lead').locator(`option[value="${relation.id}"]`)).toHaveCount(1);
+  } finally {
+    await prisma.mentorshipRelation.deleteMany({ where: { id: relation.id } }).catch(() => {});
+    for (const email of [repEmail, leadEmail]) await cleanupByEmail(email).catch(() => {});
+    await prisma.organization.delete({ where: { id: org.id } }).catch(() => {});
+  }
 });

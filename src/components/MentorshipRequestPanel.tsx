@@ -15,6 +15,8 @@ import { END_REASON_CODES } from '@/lib/relationLifecycle';
 import { useT } from '@/i18n/client';
 import { DynamicFields, useDynamicFields } from '@/components/forms/DynamicFields';
 import { apiFailure } from '@/lib/apiFailure';
+import { loadJson } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 interface Gate { profile: boolean; cv: boolean; complete: boolean; missing: ('profile' | 'cv')[] }
 
@@ -71,6 +73,7 @@ export function MentorshipRequestPanel({ rematchRelationId }: { rematchRelationI
   const requestedMentorId = searchParams.get('mentor') ?? '';
   const [requests, setRequests] = useState<RequestRow[] | null>(null);
   const [gate, setGate] = useState<Gate | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [message, setMessage] = useState('');
   // Matching preferences (#939): free-text field, comma-separated languages,
   // and an optional preferred mentor from the consent-gated directory.
@@ -85,13 +88,16 @@ export function MentorshipRequestPanel({ rematchRelationId }: { rematchRelationI
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
 
-  const load = () =>
-    fetch('/api/mentorship-requests')
-      .then((r) => (r.ok ? r.json() : { requests: [] }))
-      .then((d) => { setRequests(d.requests ?? []); setGate(d.gate ?? null); })
-      .catch(() => setRequests([]));
+  const load = async () => {
+    const got = await loadJson<{ requests?: RequestRow[]; gate?: Gate | null }>('/api/mentorship-requests');
+    setLoadFailed(got.state === 'failed');
+    // Shown as a failure: a request that is waiting must not look unsent.
+    if (got.state === 'failed') return;
+    setRequests(got.state === 'ok' ? got.data.requests ?? [] : []);
+    setGate(got.state === 'ok' ? got.data.gate ?? null : null);
+  };
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { void load(); }, []);
 
   // Only directory-visible mentors are offered — the same set the server
   // accepts as preferredMentorId. A failed fetch just leaves the picker empty.
@@ -135,7 +141,7 @@ export function MentorshipRequestPanel({ rematchRelationId }: { rematchRelationI
     setPreferredMentorId((current) => current || requestedMentor.id);
   }, [requestedMentor]);
 
-  if (!requests) return null;
+  if (!requests || loadFailed) return loadFailed ? <LoadErrorLine onRetry={() => void load()} testId="mentorship-request-load-error" /> : null;
   // The resolved mentor may sit past the picker's first page, so it is merged
   // into the options — otherwise the deep link would preselect a value the
   // <Select> cannot render, and the "pick another one" advice below would point
