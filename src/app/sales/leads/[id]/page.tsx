@@ -30,6 +30,7 @@ import { SalesRecordPanels } from '@/components/sales/SalesRecordPanels';
 import { PlanMeetingButton } from '@/app/sales/calendar/PlanMeetingDialog';
 import { LeadNoteCard, SalesInteractionsCard, type LeadSystemEvent } from '@/components/sales/SalesInteractionsCard';
 import { StageBadge } from '@/components/ui/StageBadge';
+import { LeadEnquiryCard } from '@/components/sales/LeadEnquiryCard';
 import { LeadStageControl } from '@/components/sales/LeadStageControl';
 import { LeadContactEditor } from '@/components/sales/LeadContactEditor';
 import { shownEmail } from '@/lib/leadEmail';
@@ -314,6 +315,17 @@ export default async function SalesLeadPage({ params }: { params: Promise<{ id: 
     phone: contactShown ? company?.contactPhone ?? relation.mentee.phone : null,
     position: company?.contactPosition ?? null,
   };
+  // What the prospect wrote on the public form (#4213): their own words may hold
+  // a phone or an address, so it follows the contact's e-mail and phone.
+  const enquiries =
+    contactShown && company
+      ? await prisma.companyInquiry.findMany({
+          where: withinTenant({ convertedCompanyId: company.id }, tenant),
+          orderBy: { createdAt: 'desc' },
+          take: 3,
+          select: { id: true, contactName: true, message: true, marketplaces: true, locale: true, createdAt: true },
+        })
+      : [];
   // Who may log a contact here (#3748) and move the trial end (status and stage
   // are not part of it: when the record forbids the edit, the panel says why) —
   // the write rule above, which POST /api/interactions and PATCH …/trial apply too.
@@ -424,6 +436,8 @@ export default async function SalesLeadPage({ params }: { params: Promise<{ id: 
         pipelineStatus={relation.pipelineStatus}
         canEdit={writable && relation.status === 'ACTIVE'}
       />
+
+      <LeadEnquiryCard enquiries={enquiries} locale={locale} L={s.enquiry} />
 
       <SalesRecordPanels
         relationId={relation.id}

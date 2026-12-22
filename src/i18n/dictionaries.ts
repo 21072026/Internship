@@ -2649,6 +2649,12 @@ const en = {
       stagePath: 'Stage',
       moveToStage: 'Move to “{stage}”',
       readOnlyBanner: 'This record belongs to {owner}. You are only viewing it.',
+      enquiry: {
+        title: 'What they wrote',
+        from: '{name}, website form, {when}',
+        marketplaces: 'Marketplaces they sell on',
+        language: 'Language they used',
+      },
       notesForYou: {
         title: 'A note was sent to you on this lead',
         from: '{by}, {when}',
@@ -16084,6 +16090,12 @@ const tr: Dict = {
       stagePath: 'Aşama',
       moveToStage: '“{stage}” aşamasına taşı',
       readOnlyBanner: 'Bu kayıt {owner} adına. Yalnızca görüntülüyorsun.',
+      enquiry: {
+        title: 'Talepte ne yazdı',
+        from: '{name}, web sitesi formu, {when}',
+        marketplaces: 'Satış yaptığı pazaryerleri',
+        language: 'Kullandığı dil',
+      },
       notesForYou: {
         title: 'Bu lead\'de sana bir not gönderildi',
         from: '{by}, {when}',
@@ -29292,6 +29304,12 @@ const de: Dict = {
       stagePath: 'Phase',
       moveToStage: 'Nach „{stage}“ verschieben',
       readOnlyBanner: 'Dieser Datensatz gehört {owner}. Sie sehen ihn nur an.',
+      enquiry: {
+        title: 'Was in der Anfrage steht',
+        from: '{name}, Website-Formular, {when}',
+        marketplaces: 'Genutzte Marktplätze',
+        language: 'Verwendete Sprache',
+      },
       notesForYou: {
         title: 'Zu diesem Lead wurde Ihnen eine Notiz geschickt',
         from: '{by}, {when}',
