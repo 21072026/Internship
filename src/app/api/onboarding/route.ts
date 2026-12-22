@@ -146,7 +146,7 @@ export async function GET() {
           // Only where the org's own website has a demo form: without a default
           // owner each request waits until an admin places it (#2580).
           ...(isSales && org?.publicHost
-            ? [{ key: 'leadOwner', done: leadOwner !== null, href: '/admin/settings#default-lead-owner' }]
+            ? [{ key: 'leadOwner', done: leadOwner !== null, href: '/admin/settings?tab=sales#default-lead-owner' }]
             : []),
           // Optional: custom stages are a premium feature and the built-in
           // pipeline is a perfectly good answer, so an org that keeps the
@@ -159,10 +159,10 @@ export async function GET() {
             href: orgId ? `/admin/organizations/${orgId}/pipeline` : '/admin/organizations',
             optional: true,
           },
-          { key: 'setStageSlas', done: slas > 0, href: '/admin/settings' },
+          { key: 'setStageSlas', done: slas > 0, href: '/admin/settings?tab=pipeline' },
           // A sales team need not collect paperwork at all.
           { key: 'documentRequirements', done: documentRequirements > 0, href: '/admin/documents', optional: isSales || undefined },
-          ...(hasEvaluations ? [{ key: 'evaluationTemplate', done: evaluationTemplates > 0, href: '/admin/settings' }] : []),
+          ...(hasEvaluations ? [{ key: 'evaluationTemplate', done: evaluationTemplates > 0, href: '/admin/settings?tab=evaluation' }] : []),
         ]),
       });
     }

@@ -82,7 +82,7 @@ test('the sample file: preview writes nothing, apply lands it, a second apply is
   try {
     await page.context().setExtraHTTPHeaders(asHost(MARKETING_HOST)); // MARKETING-org account => marketing host only (#2590)
     await signInAndSettle(page, adminEmail, PW, '/admin');
-    await gotoSettled(page, '/admin/settings');
+    await gotoSettled(page, '/admin/settings?tab=data');
 
     // A MARKETING org opens the panel on its own product's import.
     await expect(page.getByTestId('import-mode-marketing')).toHaveAttribute('aria-pressed', 'true');
@@ -179,7 +179,7 @@ test('INTERNSHIP never sees the mode and gets 403 vertical_mismatch; a MARKETING
   const body = { text: readFileSync(FIXTURE, 'utf8') };
   try {
     await signInAndSettle(page, intAdminEmail, PW, '/admin');
-    await gotoSettled(page, '/admin/settings');
+    await gotoSettled(page, '/admin/settings?tab=data');
     // The mentee importer is there, the marketing mode is not.
     await expect(page.getByPlaceholder(/fullName,email/)).toBeVisible();
     await expect(page.getByTestId('import-mode-marketing')).toHaveCount(0);

@@ -167,7 +167,7 @@ test('a rep sees their own wins this month; the leaderboard is on for reps by de
 test('the admin sets a target, switches the board off for reps, and always sees it', async ({ page }) => {
   test.slow();
   await signInMarketing(page, E.adminA, '/admin');
-  await gotoSettled(page, '/admin/settings');
+  await gotoSettled(page, '/admin/settings?tab=sales');
   const target = page.getByTestId('sales-won-target');
   await expect(target).toBeEnabled({ timeout: 20_000 });
   await expect(page.getByTestId('sales-leaderboard-for-reps')).toBeChecked();

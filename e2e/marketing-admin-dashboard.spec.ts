@@ -83,8 +83,11 @@ test('the launch list starts with people, opens the lead form and asks who recei
     expect((await stepsOf()).find((s) => s.key === 'leadOwner')?.done).toBe(false);
     await prisma.setting.create({ data: { orgId, key: 'defaultLeadOwnerId', value: tenants.orgA.mentor.id } });
     expect((await stepsOf()).find((s) => s.key === 'leadOwner')?.done).toBe(true);
-    await gotoSettled(page, '/admin/settings#default-lead-owner');
-    await expect(page.getByTestId('default-lead-owner-select')).toBeFocused();
+    // The launch list's link, and the bare anchor it used before the tabs.
+    for (const link of ['/admin/settings?tab=sales#default-lead-owner', '/admin/settings#default-lead-owner']) {
+      await gotoSettled(page, link);
+      await expect(page.getByTestId('default-lead-owner-select')).toBeFocused();
+    }
   } finally {
     await prisma.setting.deleteMany({ where: { orgId, key: 'defaultLeadOwnerId' } });
     await prisma.organization.update({ where: { id: orgId }, data: { publicHost: null } });

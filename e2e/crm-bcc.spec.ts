@@ -122,7 +122,7 @@ test('BCC-to-CRM logs a sent mail on the account, once, and only for the org’s
     // 3. The admin sees the card, rotates the address, then switches it off.
     await page.context().setExtraHTTPHeaders(asHost(MARKETING_HOST));
     await signInAndSettle(page, adminEmail, PW, '/admin');
-    await gotoSettled(page, '/admin/settings');
+    await gotoSettled(page, '/admin/settings?tab=email');
     await expect(page.getByTestId('crm-bcc-card')).toBeVisible({ timeout: 20_000 });
     const state = await (await page.request.get('/api/admin/crm-bcc')).json();
     expect(state).toMatchObject({ enabled: true, explicit: false });

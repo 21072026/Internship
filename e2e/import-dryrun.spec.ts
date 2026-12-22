@@ -107,7 +107,7 @@ test('the settings importer previews on the shared engine, then writes exactly w
     expect(dry).toMatchObject({ willCreate: 1, errors: 1, report: { dryRun: true, counts: { CREATE: 1, ERROR: 1 } } });
     expect(dry.report.rows.map((r: { status: string }) => r.status)).toEqual(['CREATE', 'ERROR']);
 
-    await page.goto('/admin/settings');
+    await page.goto('/admin/settings?tab=data');
     await page.getByTestId('import-csv').fill(csv);
     await page.getByTestId('import-dry-run').click();
     const preview = page.getByTestId('import-preview');

@@ -54,7 +54,7 @@ test('the starter pack fills an empty tenant once, keeps the tenant’s edits, a
     await prisma.evaluationCriterion.update({ where: { id: criterion.id }, data: { labels: { en: 'Ours', tr: 'Bizim', de: 'Unser' } } });
 
     // …and applying again — through the settings screen — adds nothing and keeps every edit.
-    await page.goto('/admin/settings');
+    await page.goto('/admin/settings?tab=data');
     await page.getByTestId('starter-pack-apply').click();
     const summary = page.getByTestId('starter-pack-summary');
     for (const m of ['stages', 'slas', 'documentRequirements', 'evaluationTemplates', 'goalTemplates']) {
@@ -104,7 +104,7 @@ test('the sample programme is labelled, mail-proof, added once, and removed as e
 
     await signInAndSettle(page, adminEmail, PW, '/admin');
     // Through the settings card, with the sample box ticked.
-    await page.goto('/admin/settings');
+    await page.goto('/admin/settings?tab=data');
     await page.getByTestId('starter-pack-sample').check();
     await page.getByTestId('starter-pack-apply').click();
     await expect(page.getByTestId('starter-pack-sampleProgram')).not.toHaveAttribute('data-created', '0');

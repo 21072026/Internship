@@ -444,7 +444,7 @@ export default function AdminAnalyticsPage() {
                     <AlertTriangle className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
                     <span>
                       {t.analytics.signupFunnel.warning}{' '}
-                      <Link href="/admin/settings#email" className="underline hover:text-amber-900">
+                      <Link href="/admin/settings?tab=email" className="underline hover:text-amber-900">
                         {t.analytics.signupFunnel.warningCta}
                       </Link>
                     </span>

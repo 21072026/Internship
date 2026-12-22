@@ -134,7 +134,7 @@ test('an admin sets a service level from settings and it comes back', async ({ p
   const orgId = admin?.orgId ?? null;
   try {
     await signInAndSettle(page, ADMIN_EMAIL, ADMIN_PASSWORD, '/admin');
-    await page.goto('/admin/settings');
+    await page.goto('/admin/settings?tab=pipeline');
     const input = page.getByTestId('sla-APPROVAL_PENDING_220');
     await expect(input).toBeVisible({ timeout: 20_000 });
     await input.fill('7');

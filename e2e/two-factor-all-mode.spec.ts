@@ -243,7 +243,7 @@ test('switching to a stricter mode shows the coverage and asks for confirmation 
   try {
     await setPolicy('off');
     await signInAndSettle(page, adminEmail, PW, '/admin');
-    await gotoSettled(page, '/admin/settings');
+    await gotoSettled(page, '/admin/settings?tab=security');
     const form = page.getByTestId('settings-form');
     // 30s: the first visit compiles the page and two API routes under `next dev`
     // (CI serves a production build, where this is instant).

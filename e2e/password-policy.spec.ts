@@ -173,7 +173,7 @@ test('an admin changes the policy on /admin/settings; a minimum under the floor 
     // The controls render the stored values.
     // gotoSettled: /admin/settings streams its Suspense copy, and a bare goto
     // let the testid resolve to both copies (strict-mode violation, e2e-full).
-    await gotoSettled(page, '/admin/settings');
+    await gotoSettled(page, '/admin/settings?tab=security');
     await expect(page.getByTestId('password-min-length')).toHaveValue('10');
     await expect(page.getByTestId('password-require-symbol')).toBeChecked();
     await expect(page.getByTestId('password-require-digit')).not.toBeChecked();

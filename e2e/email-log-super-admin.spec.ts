@@ -54,7 +54,7 @@ test('the delivery log is the super admin\'s: a tenant admin gets 403 and no sec
     expect(denied.status()).toBe(403);
     expect(await denied.text()).not.toContain(otherTenantRecipient);
 
-    await gotoSettled(page, '/admin/settings');
+    await gotoSettled(page, '/admin/settings?tab=email');
     await expect(page.getByTestId('settings-form')).toHaveAttribute('data-state', 'ready', { timeout: 20_000 });
     await expect(page.getByTestId('email-log-section')).toHaveCount(0);
     expect(await page.locator('body').innerText()).not.toContain(otherTenantRecipient);
@@ -73,7 +73,7 @@ test('the delivery log is the super admin\'s: a tenant admin gets 403 and no sec
     expect(ids.has(bothMkt.id)).toBe(false);
     expect(ids.has(bothUnknown.id)).toBe(false);
 
-    await gotoSettled(page, '/admin/settings');
+    await gotoSettled(page, '/admin/settings?tab=email');
     await expect(page.getByTestId('email-log-section')).toBeVisible({ timeout: 20_000 });
   } finally {
     await prisma.emailLog.deleteMany({ where: { id: { in: [row.id, mktRow.id, bothIntern.id, bothMkt.id, bothUnknown.id] } } });

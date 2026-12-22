@@ -93,7 +93,7 @@ test('the settings page shows where a value comes from, its history, and reverts
   test.setTimeout(180_000);
   const a = await tenant('ui');
   await signInAndSettle(page, a.email, PW, '/admin');
-  await gotoSettled(page, '/admin/settings');
+  await gotoSettled(page, '/admin/settings?tab=notifications');
 
   await expect(page.getByTestId('settings-form')).toHaveAttribute('data-state', 'ready', { timeout: 90_000 });
   const badge = page.getByTestId(`setting-source-${KEY}`);
