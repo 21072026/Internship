@@ -84,11 +84,23 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       if (startsAt && startsAt.getTime() <= Date.now()) {
         return NextResponse.json({ error: 'The session must start in the future', code: 'starts_in_past' }, { status: 400 });
       }
-      let joinUrl: string | undefined;
-      if (input.joinUrl) {
-        const link = await resolveMeetingLink({ inviteeCount: event.capacity, orgId, organizerId: event.hostId, pastedLink: input.joinUrl });
-        if (!link.ok) return meetingLinkRefusal(link);
-        joinUrl = link.link;
+      const publishing = input.publish === true && !event.publishedAt;
+      // Publishing tells the whole audience: not about a session that is over.
+      if (publishing && (startsAt ?? event.startsAt).getTime() <= Date.now()) {
+        return NextResponse.json({ error: 'The session must start in the future', code: 'starts_in_past' }, { status: 400 });
+      }
+      // The room follows creation's rule: a pasted link, or none for a session
+      // with a place, or a room of ours. Untouched fields leave it alone.
+      let joinUrl: string | null | undefined;
+      const location = input.location === undefined ? event.location : input.location || null;
+      const wanted = input.joinUrl === undefined ? event.joinUrl : input.joinUrl || null;
+      if (wanted !== event.joinUrl || (!wanted && !location && input.location !== undefined)) {
+        if (!wanted && location) joinUrl = null;
+        else {
+          const link = await resolveMeetingLink({ inviteeCount: event.capacity, orgId, organizerId: event.hostId, pastedLink: wanted });
+          if (!link.ok) return meetingLinkRefusal(link);
+          joinUrl = link.link;
+        }
       }
       // The cap first: it is the only field with a refusal of its own, and it
       // runs under the event's row lock with the waitlist fill.
@@ -96,7 +108,6 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         const cap = await setEventCapacity(id, input.capacity);
         if (!cap.ok) return NextResponse.json({ error: 'Fewer seats than people already registered', code: cap.code }, { status: 409 });
       }
-      const publishing = input.publish === true && !event.publishedAt;
       const updated = await prisma.programEvent.update({
         where: { id },
         data: {
@@ -112,14 +123,16 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         select: eventSelect,
       });
       await logActivity({ action: publishing ? 'event.published' : 'event.updated', actorId: actor.userId, targetType: 'ProgramEvent', targetId: id, orgId });
+      const moved = updated.startsAt.getTime() !== event.startsAt.getTime();
+      const placeChanged = updated.location !== event.location || updated.joinUrl !== event.joinUrl;
       if (publishing) {
         await noticeEvent(id, await audienceUserIds(updated), 'event.published');
-      } else if (event.publishedAt && startsAt && startsAt.getTime() !== event.startsAt.getTime()) {
+      } else if (event.publishedAt && (moved || placeChanged)) {
         const people = await prisma.eventRegistration.findMany({
           where: { eventId: id, state: { in: ['REGISTERED', 'WAITLISTED'] } },
           select: { userId: true },
         });
-        await noticeEvent(id, people.map((p) => p.userId), 'event.updated');
+        await noticeEvent(id, people.map((p) => p.userId), moved ? 'event.updated' : 'event.placeChanged');
       }
       const waitlisted = await prisma.eventRegistration.count({ where: { eventId: id, state: 'WAITLISTED' } });
       return NextResponse.json({ event: eventView(updated, { manage: true, mine: null, waitlisted }) });

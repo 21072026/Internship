@@ -281,7 +281,7 @@ export function eventLinkFor(role: string, eventId: string): string {
   return `/mentor/events?event=${eventId}`;
 }
 
-type EventNotice = 'event.promoted' | 'event.cancelled' | 'event.published' | 'event.updated';
+type EventNotice = 'event.promoted' | 'event.cancelled' | 'event.published' | 'event.updated' | 'event.placeChanged';
 
 /**
  * In-app, on each recipient's clock and in their language — plus, for a
