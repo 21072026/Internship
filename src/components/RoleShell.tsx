@@ -7,6 +7,7 @@ import { AccountMenu } from '@/components/AccountMenu';
 import { getServerDictionary } from '@/i18n/server';
 import { APP_VERSION } from '@/lib/version';
 import { ResponsiveShell } from '@/components/ResponsiveShell';
+import { isPartnerRole, PartnerShell } from '@/components/PartnerShell';
 import { CommandPalette } from '@/components/CommandPalette';
 import { shellCapabilities } from '@/lib/shellCapabilities';
 import { BrandWordmark } from '@/components/BrandWordmark';
@@ -66,6 +67,16 @@ export async function RoleShell({
 
   if (!session.user.impersonatorId && !me?.twoFactorEnabled && (await is2faRequiredFor(session.user.role, await settingsOrgOf(session)))) {
     redirect('/security-setup');
+  }
+
+  // A company or a referral partner wears its own portal's menu here, never the
+  // mentee's this shell would fall through to.
+  if (!forcedRole && isPartnerRole(session.user.role)) {
+    return (
+      <PartnerShell session={session} role={session.user.role} mobileChrome={mobileChrome}>
+        <PipelineStagesProvider stages={customStages}>{children}</PipelineStagesProvider>
+      </PartnerShell>
+    );
   }
 
   const isAdmin = role === 'ADMIN';

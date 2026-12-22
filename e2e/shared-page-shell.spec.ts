@@ -3,7 +3,7 @@ import { prisma, seedUser, uniqueEmail, cleanupByEmail } from './helpers/db';
 import { signInAndSettle, gotoSettled } from './helpers/auth';
 
 // #4155: /account and /notifications wear the reader's own menu, like /todos and
-// /messages; a role RoleShell does not draw keeps the bare frame with a way back.
+// /messages; a company wears its own portal's menu there (#4169).
 
 test('a mentor keeps the menu on /notifications and /account, and jumps to a settings section', async ({ page }) => {
   const email = uniqueEmail('shared-shell');
@@ -27,18 +27,39 @@ test('a mentor keeps the menu on /notifications and /account, and jumps to a set
   }
 });
 
-test('a company login gets the way back instead of somebody else\'s menu', async ({ page }) => {
+test('a company login wears its own menu on the shared pages, never the mentee\'s', async ({ page }) => {
   const email = uniqueEmail('shared-shell-co');
   const company = await prisma.company.create({ data: { name: `Shell Co ${Date.now()}` } });
   const user = await seedUser(email, 'Shell123!', 'COMPANY', 'Shell Company');
   await prisma.user.update({ where: { id: user.id }, data: { companyId: company.id } });
   try {
     await signInAndSettle(page, email, 'Shell123!', '/company');
-    await gotoSettled(page, '/notifications');
-    await expect(page.locator('aside')).toHaveCount(0);
-    await expect(page.getByTestId('shared-page-back')).toHaveAttribute('href', '/company');
+    for (const path of ['/messages', '/todos', '/notifications', '/announcements', '/account']) {
+      await gotoSettled(page, path);
+      await expect(page.locator('aside a[href="/company/requisitions"]').first(), path).toBeVisible();
+      await expect(page.locator('aside a[href^="/portal"]'), path).toHaveCount(0);
+    }
   } finally {
     await cleanupByEmail(email);
     await prisma.company.delete({ where: { id: company.id } }).catch(() => {});
+  }
+});
+
+test('the profile form keeps a zone its list lacks, and offers the browser\'s when none is saved', async ({ browser }) => {
+  const email = uniqueEmail('shared-shell-tz');
+  const user = await seedUser(email, 'Shell123!', 'MENTOR', 'Zone Mentor');
+  await prisma.user.update({ where: { id: user.id }, data: { timezone: 'UTC' } });
+  const context = await browser.newContext({ timezoneId: 'Europe/Berlin' });
+  const page = await context.newPage();
+  try {
+    await signInAndSettle(page, email, 'Shell123!', '/mentor');
+    await gotoSettled(page, '/mentor/profile');
+    await expect(page.locator('select[name="timezone"]')).toHaveValue('UTC');
+    await prisma.user.update({ where: { id: user.id }, data: { timezone: null } });
+    await gotoSettled(page, '/mentor/profile');
+    await expect(page.locator('select[name="timezone"]')).toHaveValue('Europe/Berlin');
+  } finally {
+    await context.close();
+    await cleanupByEmail(email);
   }
 });

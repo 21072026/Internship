@@ -423,7 +423,7 @@ function CreateEventForm({ isAdmin, onClose, onCreated }: { isAdmin: boolean; on
         </label>
         <div className="grid gap-3 sm:grid-cols-2">
           <Input label={f.startsAt} type="datetime-local" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} required data-testid="event-starts-at" />
-          <Select label={f.timeZone} value={timeZone} onChange={(e) => setTimeZone(e.target.value)} options={timeZoneOptions()} />
+          <Select label={f.timeZone} value={timeZone} onChange={(e) => setTimeZone(e.target.value)} options={timeZoneOptions(timeZone)} />
           <Input label={f.duration} type="number" min={5} max={480} value={duration} onChange={(e) => setDuration(e.target.value)} />
           <Input label={f.capacity} type="number" min={1} max={1000} value={capacity} onChange={(e) => setCapacity(e.target.value)} hint={f.capacityHint} data-testid="event-capacity" />
           <Select

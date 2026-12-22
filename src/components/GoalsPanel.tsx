@@ -77,7 +77,9 @@ function parseProgress(raw: string): number | null {
 // company observer) only see progress; participants can add/toggle/remove.
 // The sharing scope is rendered here but ENFORCED in /api/goals (#1858): a
 // goal the viewer may not see never reaches this component.
-export function GoalsPanel({ relationId, readOnly = false }: { relationId: string; readOnly?: boolean }) {
+// `starterGoals={false}` where the reader hands out no goals (the mentee's own
+// page): the pool route would answer 403 on every visit.
+export function GoalsPanel({ relationId, readOnly = false, starterGoals = true }: { relationId: string; readOnly?: boolean; starterGoals?: boolean }) {
   const t = useT();
   const locale = useLocale();
   const criteriaId = useId();
@@ -104,12 +106,12 @@ export function GoalsPanel({ relationId, readOnly = false }: { relationId: strin
   const [pool, setPool] = useState<{ id: string; title: string; translations: Partial<Record<string, string>> }[]>([]);
   const [poolPick, setPoolPick] = useState('');
   useEffect(() => {
-    if (readOnly) return;
+    if (readOnly || !starterGoals) return;
     fetch('/api/todos/templates')
       .then((r) => (r.ok ? r.json() : { templates: [] }))
       .then((d) => setPool(d.templates ?? []))
       .catch(() => setPool([]));
-  }, [readOnly]);
+  }, [readOnly, starterGoals]);
 
   const addFromPool = async () => {
     if (!poolPick) return;
@@ -418,7 +420,7 @@ export function GoalsPanel({ relationId, readOnly = false }: { relationId: strin
         <div className="flex flex-wrap items-center justify-between gap-3">
           <CardTitle>{t.goals.title}</CardTitle>
           <div className="flex items-center gap-2">
-            <div className="w-36">
+            <div className="w-44">
               <Select
                 aria-label={t.goals.sortBy}
                 value={sortOrder}

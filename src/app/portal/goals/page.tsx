@@ -59,7 +59,7 @@ export default async function PortalGoalsPage() {
       {relation ? (
         <div className="space-y-6">
           {isArchived && <ArchivedNotice title={t.portal.archived.title} hint={t.portal.archived.hint} />}
-          <GoalsPanel relationId={relation.id} readOnly={isArchived} />
+          <GoalsPanel relationId={relation.id} readOnly={isArchived} starterGoals={false} />
           {/* The session agenda (#1843), the same list the mentor sees, ticked
               live from either side; read-only once the mentorship is over. */}
           <AgendaPanel relationId={relation.id} readOnly={isArchived} />

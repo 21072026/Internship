@@ -3,6 +3,12 @@
 @tailwind utilities;
 
 @layer base {
+  /* A bare <select> with a border but no background of its own is drawn grey by
+     the browser and reads as disabled. Any bg-* utility still wins; the dark
+     colour is set further down. */
+  select {
+    background-color: #fff;
+  }
   :root {
     --background: 0 0% 100%;
     --foreground: 222.2 84% 4.9%;

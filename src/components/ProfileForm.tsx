@@ -24,7 +24,7 @@ import { Textarea } from '@/components/ui/Textarea';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { SKILL_LIMITS, parseSkills } from '@/lib/skills';
 import { resolveSkill as resolveSeedSkill, skillLabel as seedSkillLabel } from '@/lib/skillVocabulary';
-import { FALLBACK_TIMEZONE, timeZoneOptions } from '@/lib/timezone';
+import { browserTimeZone, FALLBACK_TIMEZONE, isValidTimeZone, timeZoneOptions } from '@/lib/timezone';
 import { ProfileProgressMeter } from '@/components/ProfileProgressMeter';
 import { DynamicFields, useDynamicFields } from '@/components/forms/DynamicFields';
 import { ProfileDigestCard } from '@/components/ProfileDigestCard';
@@ -84,10 +84,11 @@ type ProfileFormData = z.infer<typeof profileSchema>;
 const MIN_GRAD_YEAR = 2010;
 const MAX_GRAD_YEAR = new Date().getFullYear() + 5;
 // Shared with the /account picker and the scheduling previews (#1210).
-const timezoneOptions = timeZoneOptions();
+// Nothing saved: offer the clock this person is looking at, which every screen
+// already uses for them, not the deployment's default.
 function resolveTimezone(tz: string | null | undefined): string {
-  if (!tz) return FALLBACK_TIMEZONE;
-  return timezoneOptions.some((opt) => opt.value === tz) ? tz : FALLBACK_TIMEZONE;
+  if (isValidTimeZone(tz)) return tz;
+  return browserTimeZone() ?? FALLBACK_TIMEZONE;
 }
 
 export function ProfileForm({ role }: { role: 'MENTOR' | 'MENTEE' }) {
@@ -137,6 +138,7 @@ export function ProfileForm({ role }: { role: 'MENTOR' | 'MENTEE' }) {
     handleSubmit,
     reset,
     setValue,
+    watch,
     formState: { errors },
   } = useForm<z.input<typeof profileSchema>, unknown, ProfileFormData>({
     resolver: zodResolver(profileSchema),
@@ -405,7 +407,7 @@ export function ProfileForm({ role }: { role: 'MENTOR' | 'MENTEE' }) {
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Input label={t.profileForm.country} {...register('country')} error={errors.country?.message} />
-                <Select label={t.profileForm.timezone} options={timezoneOptions} {...register('timezone')} error={errors.timezone?.message} />
+                <Select label={t.profileForm.timezone} options={timeZoneOptions(watch('timezone'))} {...register('timezone')} error={errors.timezone?.message} />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Input label="LinkedIn" type="url" placeholder="https://linkedin.com/in/..." maxLength={TEXT_LIMITS.profileUrl} {...register('linkedinUrl')} error={errors.linkedinUrl?.message} />
