@@ -22,7 +22,8 @@ export default function ApiDocsPage() {
   }, []);
 
   return (
-    <div>
+    // The bottom padding keeps the last link clear of the fixed feedback button.
+    <div className="pb-16">
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{t.apiDocs.title}</h1>
         <p className="text-gray-500 mt-1">{t.apiDocs.subtitle}</p>

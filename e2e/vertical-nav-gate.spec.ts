@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { signInAndSettle, asHost, MARKETING_HOST } from './helpers/auth';
 
@@ -13,7 +13,8 @@ test.afterAll(async () => {
 });
 
 // The mentorship/placement/sourcing links a MARKETING org must NOT see, by the
-// exact-name they render under in the admin sidebar.
+// exact name they carry in the admin menu. Some are tabs behind a row (#4138),
+// so the sidebar's own search is what lists each of them.
 const HIDDEN_FOR_MARKETING = ['Mentors', 'Mentorships', 'Mentor Applications', 'Offers', 'Sources'];
 // Core CRM links every vertical keeps.
 const KEPT = ['Companies', 'Organizations', 'Settings'];
@@ -31,15 +32,20 @@ async function makeUser(
   await prisma.user.update({ where: { id: user.id }, data: { orgId: org.id } });
   return { org, email };
 }
+/** Type `name` into the sidebar's search, which looks through every page of the menu. */
+async function findInMenu(page: Page, name: string) {
+  const nav = page.locator('aside nav').first();
+  await nav.getByRole('searchbox').fill(name);
+  return nav.getByRole('link', { name, exact: true });
+}
 const makeAdmin = (v: 'INTERNSHIP' | 'MARKETING') => makeUser(v, 'ADMIN');
 
 test('an INTERNSHIP admin sees the full sidebar — the gate is a no-op', async ({ page }) => {
   const { org, email } = await makeAdmin('INTERNSHIP');
   try {
     await signInAndSettle(page, email, 'NavPass123', '/admin');
-    const nav = page.locator('aside nav').first();
     for (const name of [...HIDDEN_FOR_MARKETING, ...KEPT]) {
-      await expect(nav.getByRole('link', { name, exact: true })).toBeVisible();
+      await expect(await findInMenu(page, name)).toBeVisible();
     }
   } finally {
     await cleanupByEmail(email);
@@ -61,7 +67,7 @@ test('a MARKETING admin loses the mentorship/placement/sourcing links, keeps the
     // the names the MARKETING overlay gives the same links, so the check still
     // bites now that the overlay renames them.
     for (const name of [...HIDDEN_FOR_MARKETING, 'Sales reps', 'Sales Rep Applications']) {
-      await expect(nav.getByRole('link', { name, exact: true })).toHaveCount(0);
+      await expect(await findInMenu(page, name)).toHaveCount(0);
     }
   } finally {
     await cleanupByEmail(email);
