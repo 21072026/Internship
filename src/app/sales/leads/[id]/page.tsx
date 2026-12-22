@@ -29,6 +29,8 @@ import { Badge } from '@/components/ui/Badge';
 import { SalesRecordPanels } from '@/components/sales/SalesRecordPanels';
 import { PlanMeetingButton } from '@/app/sales/calendar/PlanMeetingDialog';
 import { LeadNoteCard, SalesInteractionsCard, type LeadSystemEvent } from '@/components/sales/SalesInteractionsCard';
+import { StageBadge } from '@/components/ui/StageBadge';
+import { LeadStageControl } from '@/components/sales/LeadStageControl';
 import { LeadContactEditor } from '@/components/sales/LeadContactEditor';
 import { shownEmail } from '@/lib/leadEmail';
 import { LeadPageHandoff } from '@/components/sales/LeadPageHandoff';
@@ -409,18 +411,19 @@ export default async function SalesLeadPage({ params }: { params: Promise<{ id: 
           {/* The stage wears the board column's paint (#3976): the same rule,
               boardColumnPaint(), so a lead reads the same color on the board and
               here, in both themes. Only the tint and the border, no top bar. */}
-          <span
-            className={`ui-badge inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium text-gray-800 dark:text-gray-100 ${stagePaint.className}`}
-            style={stagePaint.style ? { backgroundColor: stagePaint.style.backgroundColor, borderColor: stagePaint.style.borderColor } : undefined}
-            data-testid="sales-lead-stage"
-          >
-            {stageLabel(stages, relation.pipelineStatus, locale)}
-          </span>
+          <StageBadge label={stageLabel(stages, relation.pipelineStatus, locale)} paint={stagePaint} testId="sales-lead-stage" />
           <Badge variant={relation.status === 'ACTIVE' ? 'success' : 'default'}>
             {relation.status === 'ACTIVE' ? s.statusActive : s.statusCompleted}
           </Badge>
         </div>
       </div>
+
+      {/* The funnel, and the move along it: the only way on a phone, where no card can be dragged. */}
+      <LeadStageControl
+        relationId={relation.id}
+        pipelineStatus={relation.pipelineStatus}
+        canEdit={writable && relation.status === 'ACTIVE'}
+      />
 
       <SalesRecordPanels
         relationId={relation.id}

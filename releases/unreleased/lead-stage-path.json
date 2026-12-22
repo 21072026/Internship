@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "- **A lead's stage moves from its own page** (#4139). `LeadStageControl` on `/sales/leads/[id]` shows the funnel as a path and moves the record through the board's own write (`PUT /api/mentorship/[id]`: off-path reason, stage gate, undo); a native select below `md`, where the board has no drag. Read-only on a colleague's, closed or lost record. The sales dashboard leads with its numbers, counts only non-terminal stages as open and lists closed records last; `StageBadge` shares the board's stage paint. Board cards name the account, and the board search matches it. The team page's week/month labels no longer collide.",
+  "notes": {
+    "en": ["Move a lead to its next stage right on the lead page, also on your phone.", "The sales dashboard starts with your key numbers, and won or lost deals no longer count as open.", "Board cards show the account, and you can search for it."],
+    "tr": ["Bir lead'i sonraki aşamaya artık doğrudan lead sayfasından taşıyabilirsin; telefonda da.", "Satış paneli önemli sayılarla açılıyor; kazanılan ya da kaybedilen anlaşmalar artık açık sayılmıyor.", "Pano kartlarında hesap adı görünüyor ve hesap adıyla arama yapılabiliyor."],
+    "de": ["Leads lassen sich jetzt direkt auf der Lead-Seite in die nächste Phase verschieben, auch am Handy.", "Das Vertriebs-Dashboard beginnt mit den wichtigsten Zahlen; gewonnene oder verlorene Deals zählen nicht mehr als offen.", "Board-Karten zeigen den Account, und die Suche findet ihn."]
+  }
+}

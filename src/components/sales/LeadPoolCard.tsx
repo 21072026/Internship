@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Inbox } from 'lucide-react';
 import { useT } from '@/i18n/client';
@@ -32,6 +32,9 @@ export function LeadPoolCard() {
   const [total, setTotal] = useState(0);
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  // An empty pool says so only to someone who just saw it run empty; otherwise it is
+  // one more card of nothing above the rep's own work.
+  const hadLeads = useRef(false);
 
   const load = useCallback(async () => {
     const res = await fetch('/api/sales/pool');
@@ -40,6 +43,7 @@ export function LeadPoolCard() {
       return;
     }
     const data = await res.json();
+    if ((data.leads ?? []).length > 0) hadLeads.current = true;
     setLeads(data.leads ?? []);
     setTotal(data.total ?? 0);
   }, []);
@@ -66,7 +70,7 @@ export function LeadPoolCard() {
   };
 
   if (leads === null || (leads.length === 0 && total === 0)) {
-    return leads === null ? null : (
+    return leads === null || !hadLeads.current ? null : (
       <Card className="mb-8" id="lead-pool" data-testid="lead-pool">
         <CardHeader>
           <CardTitle>{p.title}</CardTitle>
