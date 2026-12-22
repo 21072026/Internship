@@ -79,9 +79,18 @@ test('a failed impersonation attempt shows an inline error and re-enables the bu
     await page.waitForURL((u) => u.pathname.startsWith('/admin'), { timeout: 20_000 });
 
     await page.goto('/admin/users');
-    page.once('dialog', (d) => d.dismiss());
     const row = page.getByTestId(`user-row-${otherAdmin.id}`);
     await expect(row).toBeVisible({ timeout: 10_000 });
+
+    // Cancelling the reason asks the server for nothing (#4208).
+    let grants = 0;
+    page.on('request', (r) => { if (r.url().endsWith('/api/admin/impersonate')) grants++; });
+    page.once('dialog', (d) => d.dismiss());
+    await row.getByRole('button', { name: 'Login as' }).click();
+    await expect(row.getByRole('button', { name: 'Login as' })).toBeEnabled();
+    expect(grants).toBe(0);
+
+    page.once('dialog', (d) => d.accept());
     await row.getByRole('button', { name: 'Login as' }).click();
 
     await expect(row.getByText(/cannot impersonate an admin/i)).toBeVisible({ timeout: 10_000 });

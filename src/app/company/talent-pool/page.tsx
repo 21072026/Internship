@@ -11,6 +11,7 @@ import { useT } from '@/i18n/client';
 import { UpgradePrompt } from '@/components/UpgradePrompt';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { sendRequest } from '@/lib/sendRequest';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 
 type IntroStatus = 'PENDING' | 'APPROVED' | 'DECLINED' | 'CLOSED';
 
@@ -37,6 +38,7 @@ export default function TalentPoolPage() {
   const [skill, setSkill] = useState('');
   const [candidates, setCandidates] = useState<Candidate[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [locked, setLocked] = useState(false);
   // The endpoint used to return an unpaginated, silently truncated list (#1392).
   // `total` is now the count of the whole matching set, so the page can say how
@@ -62,6 +64,7 @@ export default function TalentPoolPage() {
   const load = useCallback(async () => {
     const isLatest = beginRequest();
     setLoading(true);
+    setFailed(false);
     try {
       const params = new URLSearchParams();
       if (q) params.set('q', q);
@@ -71,14 +74,15 @@ export default function TalentPoolPage() {
       const res = await fetch(`/api/company/talent-pool?${params.toString()}`);
       if (!isLatest()) return;
       if (res.status === 403) { setLocked(true); return; }
+      if (!res.ok) throw new Error(String(res.status));
       const d = await res.json();
       if (!isLatest()) return;
       setLocked(false);
       setCandidates(d.candidates ?? []);
       setTotal(typeof d.total === 'number' ? d.total : (d.candidates?.length ?? 0));
     } catch {
-      if (!isLatest()) return;
-      /* ignore */
+      // Not "the pool is empty" (#4208): the company would stop looking.
+      if (isLatest()) setFailed(true);
     } finally {
       if (isLatest()) setLoading(false);
     }
@@ -136,6 +140,8 @@ export default function TalentPoolPage() {
 
       {loading ? (
         <Card><SkeletonRows rows={4} /></Card>
+      ) : failed ? (
+        <LoadErrorCard onRetry={() => void load()} testId="talent-pool-load-error" />
       ) : candidates.length === 0 ? (
         <Card
           data-testid="talent-pool-empty-state"

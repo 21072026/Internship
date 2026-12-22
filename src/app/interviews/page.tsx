@@ -38,6 +38,7 @@ export default function InterviewsPage() {
   const [loadState, setLoadState] = useState<LoadState>('loading');
   const [candidates, setCandidates] = useState<{ id: string; fullName: string }[]>([]);
   const [interviewers, setInterviewers] = useState<{ id: string; fullName: string }[]>([]);
+  const [peopleFailed, setPeopleFailed] = useState(false);
   const [subjectId, setSubjectId] = useState('');
   const [chosen, setChosen] = useState<Record<string, boolean>>({});
   const [title, setTitle] = useState('');
@@ -54,16 +55,15 @@ export default function InterviewsPage() {
     load();
   }, [load]);
 
-  useEffect(() => {
-    fetch('/api/users')
-      .then((r) => (r.ok ? r.json() : { users: [] }))
-      .then((d) => {
-        const users = (d.users ?? []) as { id: string; fullName: string; role: string; isActive?: boolean }[];
-        setCandidates(users.filter((u) => u.role === 'MENTEE'));
-        setInterviewers(users.filter((u) => u.role === 'MENTOR' || u.role === 'ADMIN'));
-      })
-      .catch(() => {});
+  const loadPeople = useCallback(async () => {
+    const got = await loadJson<{ users?: { id: string; fullName: string; role: string }[] }>('/api/users');
+    setPeopleFailed(got.state === 'failed');
+    if (got.state !== 'ok') return;
+    const users = got.data.users ?? [];
+    setCandidates(users.filter((u) => u.role === 'MENTEE'));
+    setInterviewers(users.filter((u) => u.role === 'MENTOR' || u.role === 'ADMIN'));
   }, []);
+  useEffect(() => { void loadPeople(); }, [loadPeople]);
 
   const create = async () => {
     setBusy(true);
@@ -112,6 +112,7 @@ export default function InterviewsPage() {
             </div>
           </CardHeader>
           {error && <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>}
+          {peopleFailed && <LoadErrorLine onRetry={() => void loadPeople()} testId="interview-people-load-error" />}
           <div className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5" htmlFor="panel-subject">

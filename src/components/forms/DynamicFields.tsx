@@ -6,6 +6,8 @@ import { FormFieldInput, fieldError, localized, type RenderedField } from '@/com
 import type { FormSurface } from '@/lib/forms/definitionRule';
 import type { LocalizedText } from '@/lib/forms/schema';
 import { sendRequest } from '@/lib/sendRequest';
+import { loadJson } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 // The admin-defined questions of one surface, inside a form that already
 // exists (#1803). ONE renderer for every surface: the host form owns its own
@@ -28,7 +30,14 @@ export interface DynamicFieldsState {
   answers: Record<string, Record<string, unknown>>;
   setAnswer: (formKey: string, fieldKey: string, value: unknown) => void;
   showErrors: boolean;
-  /** Client-side check with the shared validator; reveals the messages. */
+  /** The questions or the stored answers could not be read (#4208); `reload()` asks again. */
+  loadFailed: boolean;
+  reload: () => void;
+  /**
+   * Client-side check with the shared validator; reveals the messages. False
+   * while the stored answers are unknown: `save()` sends every field, so it
+   * would write blanks over them.
+   */
   validate: () => boolean;
   /** Save every form's answers; null on success, else the API's code. */
   save: () => Promise<string | null>;
@@ -46,23 +55,28 @@ export function useDynamicFields(surface: FormSurface, opts: { publicQuery?: str
   const [forms, setForms] = useState<ActiveForm[]>([]);
   const [answers, setAnswers] = useState<Record<string, Record<string, unknown>>>({});
   const [showErrors, setShowErrors] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const reload = useCallback(() => setAttempt((n) => n + 1), []);
 
   useEffect(() => {
     let live = true;
-    Promise.all([
-      fetch(publicQuery ? `/api/forms/public?${publicQuery}` : `/api/forms/active?surface=${surface}`).then((r) => (r.ok ? r.json() : { forms: [] })),
-      publicQuery ? Promise.resolve({ answers: {} }) : fetch(`/api/forms/responses?surface=${surface}`).then((r) => (r.ok ? r.json() : { answers: {} })),
-    ])
-      .then(([a, b]) => {
-        if (!live) return;
-        setForms(Array.isArray(a.forms) ? a.forms : []);
-        setAnswers(b.answers && typeof b.answers === 'object' ? b.answers : {});
-      })
-      .catch(() => {});
+    void Promise.all([
+      loadJson<{ forms?: ActiveForm[] }>(publicQuery ? `/api/forms/public?${publicQuery}` : `/api/forms/active?surface=${surface}`),
+      publicQuery
+        ? Promise.resolve({ state: 'closed' } as const)
+        : loadJson<{ answers?: Record<string, Record<string, unknown>> }>(`/api/forms/responses?surface=${surface}`),
+    ]).then(([asked, stored]) => {
+      if (!live) return;
+      setLoadFailed(asked.state === 'failed' || stored.state === 'failed');
+      if (asked.state === 'failed' || stored.state === 'failed') return;
+      setForms(asked.state === 'ok' && Array.isArray(asked.data.forms) ? asked.data.forms : []);
+      setAnswers(stored.state === 'ok' && stored.data.answers && typeof stored.data.answers === 'object' ? stored.data.answers : {});
+    });
     return () => {
       live = false;
     };
-  }, [surface, publicQuery]);
+  }, [surface, publicQuery, attempt]);
 
   const setAnswer = useCallback((formKey: string, fieldKey: string, value: unknown) => {
     setAnswers((prev) => ({ ...prev, [formKey]: { ...prev[formKey], [fieldKey]: value } }));
@@ -70,8 +84,10 @@ export function useDynamicFields(surface: FormSurface, opts: { publicQuery?: str
 
   const validate = useCallback(() => {
     setShowErrors(true);
+    // A public form stores nothing yet, and its own request is validated by the server.
+    if (loadFailed && !publicQuery) return false;
     return forms.every((f) => f.fields.every((field) => !fieldError(field, answers[f.key]?.[field.key])));
-  }, [forms, answers]);
+  }, [forms, answers, loadFailed, publicQuery]);
 
   const save = useCallback(async () => {
     for (const form of forms) {
@@ -93,12 +109,13 @@ export function useDynamicFields(surface: FormSurface, opts: { publicQuery?: str
     [forms, answers],
   );
 
-  return { forms, answers, setAnswer, showErrors, validate, save, payload };
+  return { forms, answers, setAnswer, showErrors, loadFailed, reload, validate, save, payload };
 }
 
 export function DynamicFields({ state, testIdPrefix = 'custom-field' }: { state: DynamicFieldsState; testIdPrefix?: string }) {
   const t = useT();
   const locale = useLocale();
+  if (state.loadFailed) return <LoadErrorLine onRetry={state.reload} testId="dynamic-fields-load-error" />;
   if (state.forms.length === 0) return null;
   return (
     <div className="space-y-6" data-testid="dynamic-fields">

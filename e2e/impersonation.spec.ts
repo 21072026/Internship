@@ -6,6 +6,12 @@ test.afterAll(async () => {
   await prisma.$disconnect();
 });
 
+// "Login as" asks for a reason first; an empty one is fine, Cancel stops it (#4208).
+// Playwright dismisses a dialog nobody answers, which is a Cancel.
+test.beforeEach(async ({ page }) => {
+  page.on('dialog', (d) => d.accept());
+});
+
 test('impersonating a company user loads that company\'s candidates', async ({ page }) => {
   const adminEmail = uniqueEmail('impco-admin');
   const companyEmail = uniqueEmail('impco-company');
