@@ -11,9 +11,10 @@ import { MoreHorizontal } from 'lucide-react';
  *
  * On a phone the panel spans the nearest positioned ancestor (make the row
  * `relative`), so it can never leave the screen sideways, and the button sits in
- * the row's top right corner (give the row's title `max-sm:pr-12`).
+ * the row's top right corner (give the row's title `max-sm:pr-12`). With `inline`
+ * the button stays where it is placed at every width and the panel hangs off it.
  */
-export function MoreMenu({ label, testId, children }: { label: string; testId?: string; children: React.ReactNode }) {
+export function MoreMenu({ label, testId, inline = false, children }: { label: string; testId?: string; inline?: boolean; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -33,7 +34,7 @@ export function MoreMenu({ label, testId, children }: { label: string; testId?: 
   }, [open]);
 
   return (
-    <div ref={ref} className="sm:relative">
+    <div ref={ref} className={inline ? 'relative' : 'sm:relative'}>
       <button
         ref={trigger}
         type="button"
@@ -43,7 +44,7 @@ export function MoreMenu({ label, testId, children }: { label: string; testId?: 
         aria-label={label}
         title={label}
         data-testid={testId}
-        className="max-sm:absolute max-sm:right-0 max-sm:top-1 inline-flex h-9 w-9 max-lg:h-11 max-lg:w-11 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-100"
+        className={`${inline ? '' : 'max-sm:absolute max-sm:right-0 max-sm:top-1'} inline-flex h-9 w-9 max-lg:h-11 max-lg:w-11 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-100`}
       >
         <MoreHorizontal className="h-5 w-5" aria-hidden />
       </button>
@@ -51,7 +52,7 @@ export function MoreMenu({ label, testId, children }: { label: string; testId?: 
         <div
           id={id}
           onClick={(e) => { if (!(e.target as HTMLElement).closest('[data-keep-open]')) setOpen(false); }}
-          className="absolute inset-x-0 z-20 mt-1 rounded-lg border border-gray-200 bg-white p-1 shadow-lg dark:border-gray-700 dark:bg-gray-900 sm:left-auto sm:right-0 sm:w-72 [&_[data-keep-open]>button]:w-full [&_[data-keep-open]>button]:justify-start [&>button]:w-full [&>button]:justify-start"
+          className={`absolute ${inline ? 'right-0 w-64' : 'inset-x-0 sm:left-auto sm:right-0 sm:w-72'} z-20 mt-1 rounded-lg border border-gray-200 bg-white p-1 shadow-lg dark:border-gray-700 dark:bg-gray-900 [&_[data-keep-open]>button]:w-full [&_[data-keep-open]>button]:justify-start [&>button]:w-full [&>button]:justify-start`}
         >
           {children}
         </div>
