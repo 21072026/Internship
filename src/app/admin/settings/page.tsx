@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { useSearchParams } from 'next/navigation';
+import { TabStrip, useUrlTab } from '@/components/ui/UrlTabs';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -129,16 +129,7 @@ export default function AdminSettingsPage() {
   const tabs = SETTINGS_TABS.filter((key) =>
     key === 'sales' ? hasTrialStage : key === 'evaluation' ? verticalHasCapability(vertical, 'evaluations') : true,
   );
-  // The URL carries the tab, so it can be linked to and survives a reload. The
-  // state beside it changes synchronously, which `reveal` below depends on.
-  const urlTab = useSearchParams().get('tab');
-  const [chosenTab, setChosenTab] = useState(urlTab);
-  useEffect(() => { setChosenTab(urlTab); }, [urlTab]);
-  const tab: SettingsTab = tabs.find((key) => key === chosenTab) ?? 'general';
-  const selectTab = useCallback((key: SettingsTab) => {
-    setChosenTab(key);
-    window.history.replaceState(null, '', key === 'general' ? window.location.pathname : `?tab=${key}`);
-  }, []);
+  const [tab, selectTab] = useUrlTab<SettingsTab>(tabs);
   // A tab's own cards mount on the first visit and then stay, so an unsaved
   // edit in one of them is not lost by looking at another tab.
   const [visited, setVisited] = useState<ReadonlySet<SettingsTab>>(new Set());
@@ -540,31 +531,15 @@ export default function AdminSettingsPage() {
       {/* One tab per subject (#4138), addressable as `?tab=`. The form below spans
           several of them: its state survives a tab change and one save stores
           every change, whichever tab it was made on. */}
-      <div
-        role="tablist"
-        aria-label={t.settings.title}
-        data-testid="settings-tabs"
-        className="mb-6 flex gap-1 overflow-x-auto whitespace-nowrap border-b border-gray-200 dark:border-gray-800"
-      >
-        {tabs.map((key) => (
-          <button
-            key={key}
-            type="button"
-            role="tab"
-            id={`settings-tab-${key}`}
-            aria-selected={tab === key}
-            data-testid={`settings-tab-${key}`}
-            onClick={() => selectTab(key)}
-            className={`border-b-2 px-3 py-2 text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 ${
-              tab === key
-                ? 'border-blue-600 text-blue-700 dark:text-blue-300'
-                : 'border-transparent text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100'
-            }`}
-          >
-            {t.settings.tabs[key]}
-          </button>
-        ))}
-      </div>
+      <TabStrip
+        className="mb-6"
+        label={t.settings.title}
+        tabs={tabs.map((key) => ({ key, label: t.settings.tabs[key] }))}
+        active={tab}
+        onSelect={selectTab}
+        idPrefix="settings-tab"
+        testId="settings-tabs"
+      />
 
       <div className="max-w-4xl">
         <Card className={FORM_TABS.has(tab) ? '' : 'hidden'}>

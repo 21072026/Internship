@@ -300,7 +300,7 @@ function AffiliatePayments() {
               {data && !data.priceList && (
                 <p className="text-xs text-amber-700 dark:text-amber-400" data-testid="affiliate-payment-no-price-list">
                   {L.noPriceList}{' '}
-                  <Link href="/admin/affiliates/settings" className="underline">{L.noPriceListLink}</Link>
+                  <Link href="/admin/affiliates/settings?tab=tracking" className="underline">{L.noPriceListLink}</Link>
                 </p>
               )}
             </div>

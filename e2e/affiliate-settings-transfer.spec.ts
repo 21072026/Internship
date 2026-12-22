@@ -266,7 +266,7 @@ test('a file just under the limit is read whole; one just over is refused as too
 test('the screen names a busy import and an oversized file for what they are (#3728)', async ({ page }) => {
   await page.context().setExtraHTTPHeaders(host);
   await signInAndSettle(page, emails.b, PW, '/admin');
-  await gotoSettled(page, '/admin/affiliates/settings');
+  await gotoSettled(page, '/admin/affiliates/settings?tab=transfer');
   const file = page.getByTestId('affiliate-settings-import-file');
 
   // Another import of this programme is running: 409 busy, not "not a settings file".
