@@ -144,20 +144,22 @@ export default function MentorAnalyticsPage() {
         {/* `no-print` is what the existing global @media print block keys off,
             so the controls disappear from the printed report with no new CSS. */}
         <div className="flex flex-wrap items-center gap-2 no-print">
-          <Select
-            aria-label={t.analytics.dateRange}
-            className="w-auto"
-            value={range}
-            onChange={(e) => setRange(e.target.value as RangePreset)}
-            data-testid="mentor-analytics-range"
-            options={[
-              { value: '30', label: t.analytics.last30 },
-              { value: '90', label: t.analytics.last90 },
-              { value: '6m', label: t.analytics.last6m },
-              { value: '12m', label: t.analytics.last12m },
-              { value: 'all', label: t.analytics.allTime },
-            ]}
-          />
+          {/* Select fills its parent; unboxed it pushed the buttons to a second line. */}
+          <div className="w-40">
+            <Select
+              aria-label={t.analytics.dateRange}
+              value={range}
+              onChange={(e) => setRange(e.target.value as RangePreset)}
+              data-testid="mentor-analytics-range"
+              options={[
+                { value: '30', label: t.analytics.last30 },
+                { value: '90', label: t.analytics.last90 },
+                { value: '6m', label: t.analytics.last6m },
+                { value: '12m', label: t.analytics.last12m },
+                { value: 'all', label: t.analytics.allTime },
+              ]}
+            />
+          </div>
           <Button
             variant="outline"
             size="sm"

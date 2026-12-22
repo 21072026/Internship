@@ -13,6 +13,7 @@ import { StartMeetingButton } from '@/components/meeting/StartMeetingButton';
 import { browserTimeZone, wallClockToInstantISO } from '@/lib/timezone';
 import { AttendeeTimes } from '@/components/meeting/AttendeeTimes';
 import { useSearchParams } from 'next/navigation';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { AsyncSection } from '@/components/ui/AsyncSection';
 import { PersonHoverCard } from '@/components/PersonHoverCard';
 import { GuestInviteField, type PendingGuest } from '@/components/meeting/GuestInviteField';
@@ -313,7 +314,7 @@ export function MeetingsManager() {
         <Card>
           <CardHeader>
             <div className="flex items-center gap-2">
-              <CardTitle>{t.meetings.schedule} ({chosen.length})</CardTitle>
+              <CardTitle>{t.meetings.schedule}{chosen.length > 0 ? ` (${chosen.length})` : ''}</CardTitle>
               {/* Same selection, the other intent: skip the date/time and open a
                   room for everyone ticked, right now (#1053). */}
               {chosen.length > 0 && (
@@ -427,7 +428,7 @@ export function MeetingsManager() {
             error={loadError ? t.meetings.loadError : null}
             errorDisplay="none"
             empty={meetings.length === 0}
-            emptyText={<p className="text-sm text-gray-400">{t.meetings.none}</p>}
+            emptyText={<EmptyState testId="meetings" size="sm" icon={CalendarClock} title={t.meetings.none} />}
             testIdPrefix="meetings-list"
           >
             <div className="divide-y divide-gray-50 dark:divide-gray-800">
