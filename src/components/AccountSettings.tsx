@@ -217,7 +217,7 @@ export function AccountSettings() {
     setDetectedTz(browserTimeZone());
     setNow(new Date());
   }, []);
-  const timezoneChoices = timeZoneOptions();
+  const timezoneChoices = timeZoneOptions(resolveTimeZone(timezone));
 
   useEffect(() => {
     fetch('/api/profile')
@@ -1350,12 +1350,6 @@ export function AccountSettings() {
             onChange={(e) => changeTimezone(e.target.value)}
             className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
           >
-            {/* A zone the runtime doesn't list (an old alias, or a value seeded
-                elsewhere) still has to appear, or picking nothing would silently
-                rewrite it on the next save. */}
-            {!timezoneChoices.some((o) => o.value === resolveTimeZone(timezone)) && (
-              <option value={resolveTimeZone(timezone)}>{resolveTimeZone(timezone)}</option>
-            )}
             {timezoneChoices.map((o) => (
               <option key={o.value} value={o.value}>{o.label}</option>
             ))}

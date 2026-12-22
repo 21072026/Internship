@@ -245,9 +245,16 @@ export function supportedTimeZones(): string[] {
   return cachedZones;
 }
 
-/** `<Select>` options for the zone picker. */
-export function timeZoneOptions(): { value: string; label: string }[] {
-  return supportedTimeZones().map((tz) => ({ value: tz, label: tz }));
+/**
+ * `<Select>` options for the zone picker. `current` is the value the picker
+ * holds: the runtime's list leaves out `UTC` and every alias, and a `<select>`
+ * whose value is not among its options shows the first one instead, so a zone
+ * the list lacks is put in front of it rather than silently rewritten on save.
+ */
+export function timeZoneOptions(current?: string | null): { value: string; label: string }[] {
+  const zones = supportedTimeZones();
+  const missing = [...new Set([current, 'UTC'])].filter((tz): tz is string => isValidTimeZone(tz) && !zones.includes(tz));
+  return [...missing, ...zones].map((tz) => ({ value: tz, label: tz }));
 }
 
 /**

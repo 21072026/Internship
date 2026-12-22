@@ -95,7 +95,7 @@ function ScheduleForm({ item, slots, zone, locale, text, onDone }: {
         )}
       </div>
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-        <Select label={text.scheduleTimeZone} value={timeZone} onChange={(e) => setTimeZone(e.target.value)} options={timeZoneOptions()} data-testid="interview-timezone" />
+        <Select label={text.scheduleTimeZone} value={timeZone} onChange={(e) => setTimeZone(e.target.value)} options={timeZoneOptions(timeZone)} data-testid="interview-timezone" />
         <div>
           <Input label={text.scheduleGuests} value={guests} onChange={(e) => setGuests(e.target.value)} placeholder="name@company.example" data-testid="interview-guests" />
           <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{text.scheduleGuestsHint}</p>
