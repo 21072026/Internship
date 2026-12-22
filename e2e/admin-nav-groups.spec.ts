@@ -2,10 +2,10 @@ import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { signInAndSettle, gotoSettled, asHost, MARKETING_HOST } from './helpers/auth';
 
-// The grouped admin sidebar (#3752, iOS-Settings style): daily items on top,
-// collapsible groups below (button + aria-expanded, remembered per browser),
-// the active page's group always open, and a "More" row per group leading to a
-// hub page that lists the group's rarely used pages from the same nav list.
+// The grouped admin sidebar (#3752): daily items on top, collapsible groups
+// below (button + aria-expanded, remembered per browser), the active page's
+// group always open. Related pages share one row and are tabs on the page
+// itself (#4138), each under its own URL.
 
 test.afterAll(async () => {
   await prisma.$disconnect();
@@ -73,32 +73,44 @@ test('the group of the current page is always open, even after it was closed', a
   }
 });
 
-test('the "More" row opens the group hub, and its rows lead to their pages', async ({ page }) => {
+test('pages of one row are tabs above the page, and the row stays marked', async ({ page }) => {
   const { org, email } = await makeAdmin('INTERNSHIP');
   try {
     await signInAndSettle(page, email, PW, '/admin');
     const nav = page.locator('aside nav').first();
-    // A hub-only page is not a sidebar link…
-    await expect(nav.getByRole('link', { name: 'Tags', exact: true })).toHaveCount(0);
-    await nav.getByTestId('nav-hub-settings').click();
-    await page.waitForURL('**/admin/hub/settings');
-    const hub = page.getByTestId('nav-hub-page-settings');
-    await expect(hub).toBeVisible();
-    // …and the hub lists it (and the internship-only rows, for INTERNSHIP).
-    await expect(hub.getByTestId('nav-hub-row-billing')).toBeVisible();
-    await expect(nav.getByTestId('nav-group-toggle-settings')).toHaveAttribute('aria-expanded', 'true');
-    await hub.getByTestId('nav-hub-row-tags').click();
-    await page.waitForURL('**/admin/tags');
+    await expect(page.getByTestId('admin-section-tabs')).toHaveCount(0);
+    // A page behind a tab is not a row of its own…
+    await expect(nav.getByRole('link', { name: 'Offers', exact: true })).toHaveCount(0);
+    const row = nav.getByTestId('nav-family-hiring');
+    await row.click();
+    await page.waitForURL('**/admin/hiring');
+    const tabs = page.getByTestId('admin-section-tabs');
+    await tabs.getByRole('link', { name: 'Offers', exact: true }).click();
+    await page.waitForURL('**/admin/offers');
+    await expect(tabs.getByRole('link', { name: 'Offers', exact: true })).toHaveAttribute('aria-current', 'page');
+    await expect(row).toHaveAttribute('aria-current', 'true');
 
-    // The sidebar search still finds a hub-only page.
-    await page.getByPlaceholder(/Filter menu/i).fill('tags');
+    // …also on the one member that wears the shared shell instead of /admin's.
+    await tabs.getByRole('link', { name: 'Interview panels', exact: true }).click();
+    await page.waitForURL('**/interviews');
+    await expect(tabs.getByRole('link', { name: 'Interview panels', exact: true })).toHaveAttribute('aria-current', 'page');
+
+    // The sidebar search finds a page by its own name and by its section's.
+    const search = page.getByPlaceholder(/Filter menu/i);
+    await search.fill('tags');
     await expect(nav.getByRole('link', { name: 'Tags', exact: true })).toBeVisible();
+    await search.fill('compliance');
+    await expect(nav.getByRole('link', { name: 'Retention', exact: true })).toBeVisible();
+
+    // An old hub bookmark does not end on a 404.
+    await page.goto('/admin/hub/settings');
+    await page.waitForURL((u) => u.pathname === '/admin');
   } finally {
     await cleanup(org, email);
   }
 });
 
-test('MARKETING: no Mentoring group, no empty group, no internship row on a hub', async ({ page }) => {
+test('MARKETING: no Mentoring group, no empty group, no internship tab', async ({ page }) => {
   const { org, email } = await makeAdmin('MARKETING');
   try {
     await page.context().setExtraHTTPHeaders(asHost(MARKETING_HOST)); // MARKETING account => marketing host (#2590)
@@ -110,13 +122,13 @@ test('MARKETING: no Mentoring group, no empty group, no internship row on a hub'
     expect(count).toBeGreaterThan(0);
     for (let i = 0; i < count; i += 1) {
       const id = (await groups.nth(i).getAttribute('data-testid'))!.replace('nav-group-toggle-', '');
-      // Every group shown carries at least one link (a page or its "More" row).
+      // Every group shown carries at least one link.
       await expect(nav.locator(`#nav-group-items-${id} a`).first()).toBeVisible();
     }
-    await gotoSettled(page, '/admin/hub/settings');
-    const hub = page.getByTestId('nav-hub-page-settings');
-    await expect(hub.getByTestId('nav-hub-row-tags')).toBeVisible();
-    await expect(hub.getByTestId('nav-hub-row-billing')).toHaveCount(0);
+    await gotoSettled(page, '/admin/tags');
+    const tabs = page.getByTestId('admin-section-tabs');
+    await expect(tabs.getByRole('link', { name: 'Attributes', exact: true })).toBeVisible();
+    await expect(tabs.getByRole('link', { name: 'Skills', exact: true })).toHaveCount(0);
   } finally {
     await cleanup(org, email);
   }

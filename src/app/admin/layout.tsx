@@ -11,6 +11,8 @@ import { ResponsiveShell } from '@/components/ResponsiveShell';
 import { CommandPalette } from '@/components/CommandPalette';
 import { BrandWordmark } from '@/components/BrandWordmark';
 import { AdminNav } from '@/components/AdminNav';
+import { AdminNavProvider } from '@/components/AdminNavProvider';
+import { AdminSectionTabs } from '@/components/AdminSectionTabs';
 import { isSuperAdmin } from '@/lib/superAdmin';
 import { adminTierFor } from '@/lib/authzRule';
 import { resolveQueueScope } from '@/lib/mailQueueAdmin';
@@ -73,6 +75,7 @@ async function AdminLayout({ children }: { children: React.ReactNode }) {
           while impersonating — the tour belongs to the person, not to whoever is looking. */}
       {/* Mounted once per authenticated shell: ⌘K / Ctrl+K and `?` (#2079). */}
       <CommandPalette role="ADMIN" capabilities={capabilities} superAdmin={superAdmin} operator={operator} />
+    <AdminNavProvider capabilities={capabilities} superAdmin={superAdmin} operator={operator} adminTier={adminTierFor(session.user.role, session.user.adminLevel)}>
     <ResponsiveShell
       brand={<BrandWordmark oneLine href={'/admin'} />}
       headerExtra={<GlobalSearch />}
@@ -87,7 +90,7 @@ async function AdminLayout({ children }: { children: React.ReactNode }) {
           <p className="text-xs text-gray-500 mt-1">{t.panel.admin}</p>
         </div>
 
-        <AdminNav capabilities={capabilities} superAdmin={superAdmin} operator={operator} adminTier={adminTierFor(session.user.role, session.user.adminLevel)} />
+        <AdminNav />
 
         <ModeSwitcher modes={modes} />
 
@@ -105,6 +108,7 @@ async function AdminLayout({ children }: { children: React.ReactNode }) {
         </aside>
       }
     >
+      <AdminSectionTabs />
       <PipelineStagesProvider stages={customStages}>
         <EvaluationCriteriaProvider criteria={customCriteria}>
           {/* The capability list the sidebar and palette already read, for the
@@ -113,6 +117,7 @@ async function AdminLayout({ children }: { children: React.ReactNode }) {
         </EvaluationCriteriaProvider>
       </PipelineStagesProvider>
     </ResponsiveShell>
+    </AdminNavProvider>
     </TourProvider>
   );
 }
