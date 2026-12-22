@@ -12322,7 +12322,7 @@ const en = {
     viewCv: 'View CV',
     editProfile: 'Edit profile',
     viewPublicProfile: 'View public profile',
-    journey: { title: 'My journey', next: 'Next', whatNow: 'What to do now', milestoneReached: '🎉 Milestone reached!' },
+    journey: { title: 'My journey', next: 'Next', whatNow: 'What to do now', milestoneReached: '🎉 Milestone reached!', allStages: 'See all stages' },
     journeyOutcome: {
       noMatch: {
         title: 'Where things stand',
@@ -19643,7 +19643,7 @@ const tr: Dict = {
     backHome: 'Ana sayfaya dön',
     noPublic: 'Henüz herkese açık proje yok.',
     noPublicHint: 'Bir projeye katılmak mı istiyorsun? Mentörüne katılabileceğin projeleri sor.',
-    by: '·',
+    by: 'Yürüten:',
     confirmDelete: '"{name}" projesini silmek istiyor musun? Bu işlem geri alınamaz.',
     confirmDeleteTask: '"{title}" görevini silmek istiyor musun?',
     viewDetail: 'Detay',
@@ -25480,7 +25480,7 @@ const tr: Dict = {
     viewCv: 'CV göster',
     editProfile: 'Profili düzenle',
     viewPublicProfile: 'Herkese açık profili gör',
-    journey: { title: 'Sürecim', next: 'Sonraki', whatNow: 'Şimdi ne yapmalısın', milestoneReached: '🎉 Önemli adım!' },
+    journey: { title: 'Sürecim', next: 'Sonraki', whatNow: 'Şimdi ne yapmalısın', milestoneReached: '🎉 Önemli adım!', allStages: 'Tüm aşamaları gör' },
     journeyOutcome: {
       noMatch: {
         title: 'Durum ne',
@@ -38616,7 +38616,7 @@ const de: Dict = {
     viewCv: 'Lebenslauf ansehen',
     editProfile: 'Profil bearbeiten',
     viewPublicProfile: 'Öffentliches Profil ansehen',
-    journey: { title: 'Mein Weg', next: 'Nächste', whatNow: 'Was du jetzt tun solltest', milestoneReached: '🎉 Meilenstein erreicht!' },
+    journey: { title: 'Mein Weg', next: 'Nächste', whatNow: 'Was du jetzt tun solltest', milestoneReached: '🎉 Meilenstein erreicht!', allStages: 'Alle Phasen ansehen' },
     journeyOutcome: {
       noMatch: {
         title: 'Wie es steht',

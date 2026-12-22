@@ -208,6 +208,7 @@ async function PortalDashboard({
       {relation && relation.kind !== 'COACHING' && (
         <div className="mb-6">
           <JourneyTracker
+            summary
             status={relation.pipelineStatus}
             /* An archived (COMPLETED) mentorship has no running clock — see
                StageClockChip for the same rule on the mentor's side. */
@@ -224,8 +225,6 @@ async function PortalDashboard({
       {/* Compact mentor card: who my mentor is + the two actions a mentee
           reaches for daily. Company details and the interaction history moved
           to /portal/journey. */}
-      {relation && agreement && <AgreementCard relationId={relation.id} agreement={agreement} />}
-
       <Card className="mb-6">
         <CardHeader>
           <div className="flex items-center gap-2">
@@ -307,6 +306,8 @@ async function PortalDashboard({
           </div>
         )}
       </Card>
+
+      {relation && agreement && <AgreementCard relationId={relation.id} agreement={agreement} />}
 
       {/* Re-match (#1801): a mentee with a LIVE pairing used to have no way to
           say "this isn't working" — the `!relation || isArchived` gate above

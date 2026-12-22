@@ -63,7 +63,8 @@ test('issue #1415 journey tracker stages meet AA contrast in both themes', async
     await signInAsFreshUser(page, menteeEmail, password, '/portal');
 
     for (const dark of [false, true]) {
-      await page.goto('/portal');
+      // The full stage list lives here; the dashboard shows the short form (#4145).
+      await page.goto('/portal/journey');
       await forceTheme(page, dark);
 
       const future = page.locator('[data-testid="journey-stage-label"][data-stage-state="future"]');
