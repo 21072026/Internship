@@ -52,11 +52,14 @@ one notice to `ALERT_EMAIL_TO` (org name and slug only).
 - **`/signup`** (`src/app/signup/`): a 404 on a vertical without `mentorship`.
   The Community terms come from `getPlan('community')`, never from a typed
   number. The flag on → `SignupClient` (posts, then shows "check your email");
-  off → `SignupSoon` ("opening soon" + `/for-companies#talk`). The client also
+  off → `SignupSoon`: we open the organization by hand, and the page carries the
+  programme variant of `CompanyInquiryForm` (`topic: 'program'`, plus the plan from
+  `/pricing` as `?plan=`, `src/lib/inquiryPlan.ts`). The client also
   falls back to `SignupSoon` on a 503 `not_enabled`.
 - **Entry points** (cosmetic; the endpoint is the control): the public header's
-  "Start free" (`PublicShell` → `showSignup`) and the Community column on
-  `/pricing`, both only while the flag is on.
+  "Start free" (`PublicShell` → `showSignup`), only while the flag is on; and,
+  always, the programme plans on `/pricing`, the programme line on the landing and
+  the footer. No plan button links to `/auth/register`: that door only makes mentees.
 - **First-run panel** (`src/components/FirstRunPanel.tsx`): on `/admin`, while
   the org has **no** mentorship relation in any state and its product has
   `mentorship`. It stands in for the pipeline card and the two recent lists,

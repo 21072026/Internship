@@ -1,0 +1,17 @@
+import { getPlan, type PlanAudience } from '@/lib/plans';
+
+// The plan an enquiry came from (`?plan=` on the pricing buttons). Shared by the
+// form, which shows it, and the route, which trusts nothing the form sent.
+export type InquiryPlan = { key: string; name: string };
+
+/** The plan, if it exists and is sold to this audience; otherwise null. */
+export function inquiryPlan(key: unknown, audience: PlanAudience): InquiryPlan | null {
+  const plan = getPlan(key);
+  return plan && plan.audience === audience ? { key: plan.key, name: plan.name } : null;
+}
+
+/** The line an admin reads above the visitor's own message, or null for a plain company enquiry. */
+export function inquirySubjectLine(isProgram: boolean, plan: InquiryPlan | null): string | null {
+  const parts = [isProgram ? 'Mentoring programme' : null, plan ? `Plan: ${plan.name}` : null].filter(Boolean);
+  return parts.length > 0 ? `[${parts.join(' · ')}]` : null;
+}

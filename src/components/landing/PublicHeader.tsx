@@ -13,6 +13,7 @@ import { GITHUB_URL } from './links';
 import { useProductName } from '@/lib/brandClient';
 import { localizeHref, splitLocalePrefix } from '@/lib/localePath';
 import type { Locale } from '@/i18n/config';
+import { rememberLandingAttribution } from '@/lib/landingAttribution';
 
 /**
  * The one header every public page wears (#1197).
@@ -75,6 +76,8 @@ export function PublicHeader({
   // Navigating with the menu open (or widening past the breakpoint that hides
   // the toggle) would otherwise leave an orphaned panel on screen.
   useEffect(() => setOpen(false), [pathname]);
+  // The campaign that brought this visit, kept for an enquiry form opened later.
+  useEffect(() => rememberLandingAttribution(window.location.search), []);
   useEffect(() => {
     if (!open) return;
     const mq = window.matchMedia('(min-width: 1024px)');

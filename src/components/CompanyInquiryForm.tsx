@@ -8,20 +8,23 @@ import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 import { Button } from '@/components/ui/Button';
 import { useT, useLocale } from '@/i18n/client';
-import { utmFromSearch } from '@/lib/inquiryAttribution';
+import { landingAttribution } from '@/lib/landingAttribution';
+import { inquiryPlan, type InquiryPlan } from '@/lib/inquiryPlan';
 
 // Demo/contact form for companies (#1104). Anti-spam is server-side (honeypot +
 // minimum render-to-submit time + rate limit); here we only capture the honeypot
 // and the render time. No external captcha — the CSP blocks third-party scripts.
 //
-// Two variants of ONE form (#2569). `internship` is the /for-companies enquiry
-// (open roles). `marketing` is the demo form on the MARKETING landing: no open
+// Three variants of ONE form (#2569). `internship` is the /for-companies enquiry
+// (open roles). `program` is the same request from somebody who RUNS a mentoring
+// programme (/signup while self-serve is off): an organization, no open roles. `marketing` is the demo form on the MARKETING landing: no open
 // roles, "marketplaces you sell on" instead, a SEPARATE product-news box that
 // starts unchecked, and the campaign parameters + referrer the visitor arrived
 // with. Which tenant receives it is decided by the server from the host, never
 // by anything this component sends.
-export function CompanyInquiryForm({ variant = 'internship' }: { variant?: 'internship' | 'marketing' } = {}) {
+export function CompanyInquiryForm({ variant = 'internship' }: { variant?: 'internship' | 'marketing' | 'program' } = {}) {
   const isMarketing = variant === 'marketing';
+  const isProgram = variant === 'program';
   const t = useT();
   const locale = useLocale();
   const c = t.forCompanies;
@@ -37,10 +40,14 @@ export function CompanyInquiryForm({ variant = 'internship' }: { variant?: 'inte
   // visitor came from. The server keeps only what it can defend storing
   // (src/lib/inquiryAttribution.ts drops the referrer's query string).
   const attribution = useRef<{ utm: Record<string, string>; referrer: string }>({ utm: {}, referrer: '' });
+  // The plan whose button on /pricing brought them here (`?plan=`). Only a plan
+  // sold to this form's audience counts.
+  const [plan, setPlan] = useState<InquiryPlan | null>(null);
   useEffect(() => {
-    if (!isMarketing) return;
-    attribution.current = { utm: utmFromSearch(window.location.search), referrer: document.referrer || '' };
-  }, [isMarketing]);
+    const search = window.location.search;
+    attribution.current = { utm: landingAttribution(search), referrer: document.referrer || '' };
+    if (!isMarketing) setPlan(inquiryPlan(new URLSearchParams(search).get('plan'), isProgram ? 'PROGRAM' : 'EMPLOYER'));
+  }, [isMarketing, isProgram]);
   const [message, setMessage] = useState('');
   const [consent, setConsent] = useState(false);
   const [website, setWebsite] = useState(''); // honeypot
@@ -64,14 +71,15 @@ export function CompanyInquiryForm({ variant = 'internship' }: { variant?: 'inte
           contactName,
           email,
           phone: phone || undefined,
+          utm: attribution.current.utm,
+          referrer: attribution.current.referrer || undefined,
           ...(isMarketing
-            ? {
-                marketplaces: marketplaces || undefined,
-                marketingOptIn,
-                utm: attribution.current.utm,
-                referrer: attribution.current.referrer || undefined,
-              }
-            : { openRoles: openRoles || undefined }),
+            ? { marketplaces: marketplaces || undefined, marketingOptIn }
+            : {
+                openRoles: openRoles || undefined,
+                topic: isProgram ? 'program' : undefined,
+                plan: plan?.key,
+              }),
           message: message || undefined,
           consent,
           locale,
@@ -116,8 +124,13 @@ export function CompanyInquiryForm({ variant = 'internship' }: { variant?: 'inte
       {error && (
         <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>
       )}
+      {plan && (
+        <p className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-700" data-testid="inquiry-plan">
+          {c.selectedPlan.replace('{plan}', plan.name)}
+        </p>
+      )}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <Input label={c.fieldCompany} required value={companyName} onChange={(e) => setCompanyName(e.target.value)} />
+        <Input label={isProgram ? c.fieldOrganization : c.fieldCompany} required value={companyName} onChange={(e) => setCompanyName(e.target.value)} />
         <Input label={c.fieldContact} required value={contactName} onChange={(e) => setContactName(e.target.value)} />
         <Input label={c.fieldEmail} type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
         <Input label={c.fieldPhone} value={phone} onChange={(e) => setPhone(e.target.value)} />
@@ -131,12 +144,12 @@ export function CompanyInquiryForm({ variant = 'internship' }: { variant?: 'inte
           onChange={(e) => setMarketplaces(e.target.value)}
           data-testid="inquiry-marketplaces"
         />
-      ) : (
+      ) : isProgram ? null : (
         <Input label={c.fieldRoles} value={openRoles} onChange={(e) => setOpenRoles(e.target.value)} />
       )}
       <div>
         <label htmlFor="inquiry-message" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
-          {c.fieldMessage}
+          {isProgram ? c.fieldProgramMessage : c.fieldMessage}
         </label>
         <Textarea
           id="inquiry-message"
@@ -184,7 +197,7 @@ export function CompanyInquiryForm({ variant = 'internship' }: { variant?: 'inte
       )}
 
       <Button type="submit" size="lg" className="w-full" loading={status === 'sending'}>
-        <Send className="h-4 w-4" /> {status === 'sending' ? c.sending : c.submit}
+        <Send className="h-4 w-4" /> {status === 'sending' ? c.sending : isProgram ? c.submitProgram : c.submit}
       </Button>
     </form>
   );

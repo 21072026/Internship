@@ -41,6 +41,8 @@ export async function PublicFooter() {
         // mentor application and the contributor-IP terms describe the
         // mentoring product, not a sales CRM.
         ...(isMarketing ? [] : [{ href: '/for-companies', label: n.forCompanies }]),
+        // The programme owner's door — the one who runs the thing and pays for it.
+        ...(isMarketing ? [] : [{ href: '/signup', label: n.startProgram }]),
         // #1732 — the price is a Product answer, not a legal one, and the
         // footer is where a visitor who scrolled past the band looks for it.
         // Un-parked with the header entry now that the page exists (#1730).

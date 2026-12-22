@@ -58,7 +58,10 @@ const client = readFileSync(new URL('../../src/app/signup/SignupClient.tsx', imp
 test('/signup shows the form only while the flag is on, and the opening-soon state otherwise', () => {
   assert.match(page, /selfServeSignupEnabled\(\)\s*\?\s*<SignupClient \/>\s*:\s*<SignupSoon \/>/);
   assert.match(client, /res\.status === 503 && body\?\.code === 'not_enabled'/);
-  assert.match(client, /href="\/for-companies#talk"/);
+  // The way in while it is off is the programme's own enquiry form, on this
+  // page — not the employers' hiring form.
+  assert.match(client, /<CompanyInquiryForm variant="program" \/>/);
+  assert.doesNotMatch(client, /for-companies/);
 });
 
 test('/signup never signs anyone in', () => {

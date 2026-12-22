@@ -7,7 +7,6 @@ import {
 } from 'lucide-react';
 import { getServerDictionary, resolveRequestVertical } from '@/i18n/server';
 import { PublicShell } from '@/components/landing/PublicShell';
-import { selfServeSignupEnabled } from '@/lib/selfServeSignup';
 import {
   ADDONS,
   EDUCATION_DISCOUNT_RATE,
@@ -76,7 +75,6 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function PricingPage() {
   const { locale, t } = await getServerDictionary();
   const p = t.pricing;
-  const selfServe = selfServeSignupEnabled();
 
   const eur = (amount: number) => formatEur(amount, locale);
   const pct = (share: number) => formatPercent(share, locale);
@@ -233,7 +231,7 @@ export default async function PricingPage() {
           </div>
           <div className="mt-8 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5">
             {programPlans.map((plan) => (
-              <PlanCard key={plan.key} plan={plan} p={p} eur={eur} count={count} locale={locale} selfServe={selfServe} />
+              <PlanCard key={plan.key} plan={plan} p={p} eur={eur} count={count} locale={locale} />
             ))}
           </div>
           <p className="mt-6 text-center text-sm text-gray-500">{p.vatNote}</p>
@@ -382,7 +380,7 @@ export default async function PricingPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
             {[
               { icon: Building2, t: p.ctaEmployerT, d: p.ctaEmployerD, a: p.ctaEmployerA, href: '/for-companies#talk' },
-              { icon: Users, t: p.ctaInstitutionT, d: p.ctaInstitutionD, a: p.ctaInstitutionA, href: '/for-companies#talk' },
+              { icon: Users, t: p.ctaInstitutionT, d: p.ctaInstitutionD, a: p.ctaInstitutionA, href: '/signup' },
               { icon: UserPlus, t: p.ctaMenteeT, d: p.ctaMenteeD, a: p.ctaMenteeA, href: '/auth/register' },
               { icon: GraduationCap, t: p.ctaMentorT, d: p.ctaMentorD, a: p.ctaMentorA, href: '/apply-as-mentor' },
             ].map((c) => (
@@ -513,11 +511,9 @@ function addonPrice(addon: Addon, p: PricingCopy, eur: (n: number) => string): s
  * a different thing.
  */
 function PlanCard({
-  plan, p, eur, count, locale, selfServe = false,
+  plan, p, eur, count, locale,
 }: {
   plan: Plan;
-  /** Self-serve signup is on (#1751): Community's button opens /signup. */
-  selfServe?: boolean;
   p: PricingCopy;
   eur: (n: number) => string;
   count: (v: number | null) => string;
@@ -525,12 +521,16 @@ function PlanCard({
 }) {
   const monthlyEquivalent = annualMonthlyEur(plan.key);
   const isFree = plan.prices.YEARLY === 0 && plan.prices.MONTHLY === 0;
-  // The programme's free tier is a whole tenant: with self-serve on, it starts
-  // at /signup. Off, it keeps the open registration it always linked.
-  const freeHref = selfServe && plan.key === 'community' ? '/signup' : '/auth/register';
   const saving = annualSavingEur(plan.key);
   const months = annualMonthsFree(plan.key);
   const isProgram = plan.audience === 'PROGRAM';
+  // Never /auth/register: that door only makes MENTEES. A programme starts at
+  // /signup (the form while self-serve is on, an enquiry while it is off), an
+  // employer at its own sign-up; a paid plan travels along so the enquiry says
+  // which one it is about.
+  const ctaHref = isProgram
+    ? isFree ? '/signup' : `/signup?plan=${plan.key}`
+    : isFree ? '/for-companies/signup' : `/for-companies?plan=${plan.key}#talk`;
 
   const rows: { label: string; value: string }[] = isProgram
     ? [
@@ -606,7 +606,7 @@ function PlanCard({
       </div>
 
       <Link
-        href={isFree ? freeHref : '/for-companies#talk'}
+        href={ctaHref}
         data-testid={`plan-cta-${plan.key}`}
         className={`mt-5 inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 ${
           isFree
