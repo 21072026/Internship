@@ -88,8 +88,14 @@ test('names follow the team read, contact details stay inside the own book', asy
 
 test('a rep opens a lead from the search box, on desktop and on a phone', async ({ page }) => {
   await signIn(page);
-  await page.getByTestId('global-search-input').fill(`Quillon Mine ${STAMP}`);
-  await page.getByRole('option', { name: /Quillon Mine/ }).click();
+  const option = page.getByRole('option', { name: /Quillon Mine/ });
+  // A value typed before hydration is dropped with it, so type until it answers.
+  await expect(async () => {
+    await page.getByTestId('global-search-input').fill('');
+    await page.getByTestId('global-search-input').fill(`Quillon Mine ${STAMP}`);
+    await expect(option).toBeVisible({ timeout: 5_000 });
+  }).toPass({ timeout: 40_000 });
+  await option.click();
   await page.waitForURL((u) => u.pathname === `/sales/leads/${ids.mine}`);
 
   await page.setViewportSize({ width: 320, height: 720 });
