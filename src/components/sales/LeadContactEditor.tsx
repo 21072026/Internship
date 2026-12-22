@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { telHref } from '@/lib/telHref';
 import { useToast } from '@/components/ui/Toast';
 import { useLocale, useT } from '@/i18n/client';
 import { TEXT_LIMITS } from '@/lib/textLimits';
@@ -48,11 +49,6 @@ function Row({ label, value, testId, href, onOpen, custom, wide, after }: { labe
   );
 }
 
-/** A `tel:` target from a phone as people type it: digits and a leading +, nothing else. */
-export function telHref(phone: string): string | undefined {
-  const digits = phone.trim().replace(/(?!^\+)[^\d]/g, '');
-  return /^\+?\d{3,}$/.test(digits) ? `tel:${digits}` : undefined;
-}
 
 export function LeadContactEditor({
   relationId,

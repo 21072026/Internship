@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "- **Account detail leads with the deals and the last interactions** (#4183). `CompanyDetailView` (sales and admin): both blocks moved above contacts, sales channels and contact permission; the contact's e-mail and phone are `mailto:` / `tel:` links (`lib/telHref.ts`, shared with the lead editor); a reader without editors no longer gets a contact list that repeats the primary contact, nor an empty open-positions card. Mentor analytics keeps its header controls on one line; the meeting form's title counts only chosen people.",
+  "notes": {
+    "en": [
+      "An account now opens with its deals and last interactions, and its contact's e-mail and phone can be clicked."
+    ],
+    "tr": [
+      "Bir hesabın sayfası artık anlaşmalar ve son etkileşimlerle başlıyor; ilgili kişinin e-postası ve telefonu tıklanabilir."
+    ],
+    "de": [
+      "Ein Account öffnet jetzt mit seinen Deals und letzten Interaktionen; E-Mail und Telefon des Ansprechpartners sind anklickbar."
+    ]
+  }
+}
