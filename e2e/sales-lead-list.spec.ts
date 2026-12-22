@@ -86,6 +86,8 @@ test('views, sorting and search on the own book', async ({ page }) => {
   await page.waitForURL(/view=overdue/);
   await expect(page.locator('[data-testid^="sales-leads-row-"]')).toHaveCount(1);
   expect(await rows(page)).toEqual(['late']);
+  // The count is spoken: the list changed without moving focus.
+  await expect(page.getByTestId('live-region-polite')).toHaveText('1 result shown');
 
   await gotoSettled(page, '/sales/leads?view=noNextStep');
   expect(await rows(page)).toEqual(['none']);

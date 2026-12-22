@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { getServerSession } from 'next-auth';
-import { ArrowDown, ArrowUp, Columns3, Search } from 'lucide-react';
+import { ArrowDown, ArrowUp, Columns3 } from 'lucide-react';
 import type { Prisma } from '@prisma/client';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
@@ -30,6 +30,7 @@ import { getServerDictionary } from '@/i18n/server';
 import { Card } from '@/components/ui/Card';
 import { StageBadge } from '@/components/ui/StageBadge';
 import { NewSalesLeadButton } from '@/components/sales/NewSalesLeadButton';
+import { SalesLeadSearchField } from '@/components/sales/SalesLeadSearchField';
 
 // The lead list (#4153): the table next to the board. The whole state lives in
 // the URL (src/lib/salesLeadListRule.ts), so a view can be bookmarked and the
@@ -162,18 +163,7 @@ export default async function SalesLeadsPage({ searchParams }: { searchParams: P
         {state.view !== 'open' && <input type="hidden" name="view" value={state.view} />}
         {state.sort !== 'newest' && <input type="hidden" name="sort" value={state.sort} />}
         {state.desc && <input type="hidden" name="dir" value="desc" />}
-        <div className="relative w-full sm:w-72">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" aria-hidden="true" />
-          <input
-            type="search"
-            name="q"
-            defaultValue={state.q}
-            aria-label={s.search}
-            placeholder={s.search}
-            data-testid="sales-leads-search"
-            className="min-h-11 w-full rounded-lg border border-gray-300 py-1.5 pl-9 pr-3 text-sm focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100"
-          />
-        </div>
+        <SalesLeadSearchField defaultValue={state.q} label={s.search} total={total} filtered={state.q !== '' || state.stage !== '' || state.view !== 'open'} />
         <select
           name="stage"
           defaultValue={state.stage}
