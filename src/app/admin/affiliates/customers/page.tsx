@@ -15,6 +15,7 @@ import { formatMinorAmount } from '@/lib/money';
 import { formatDate } from '@/lib/relativeTime';
 import { interpolate } from '@/lib/interpolate';
 import { AffiliateTabs } from '../AffiliateTabs';
+import { useLatestRequest } from '@/lib/useLatestRequest';
 
 // The programme's referred customers, one row each (docs/affiliate-module.md
 // § Customers, #3538). Payments are recorded, and the partner-facing label edited,
@@ -57,13 +58,18 @@ export default function AffiliateCustomersPage() {
   const [busy, setBusy] = useState(false);
   const toast = useToast();
 
+  const beginRequest = useLatestRequest();
   const load = useCallback(async () => {
+    const isLatest = beginRequest();
     const res = await fetch(`/api/admin/affiliate/customers?page=${page}${archived ? '&archived=1' : ''}`).catch(() => null);
+    if (!isLatest()) return;
     if (!res) return setFailed(true);
     if (res.status === 403) return setForbidden(true);
     if (!res.ok) return setFailed(true);
-    setData(await res.json());
-  }, [page, archived]);
+    const body = await res.json();
+    if (!isLatest()) return;
+    setData(body);
+  }, [page, archived, beginRequest]);
 
   useEffect(() => {
     void load();

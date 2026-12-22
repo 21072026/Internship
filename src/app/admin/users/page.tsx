@@ -21,6 +21,7 @@ import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnno
 import { useVertical } from '@/lib/verticalClient';
 import { verticalCapabilities } from '@/lib/verticals';
 import { hasSalesSurface } from '@/lib/salesSurface';
+import { useLatestRequest } from '@/lib/useLatestRequest';
 
 interface AdminUser {
   id: string;
@@ -122,7 +123,9 @@ export default function AdminUsersPage() {
   // tenant — email, phone, university, the lot — and slice it in the browser.
   // It now asks for one page of the `directory` field set, so a single request
   // can no longer walk off with the whole PII table.
+  const beginRequest = useLatestRequest();
   const load = useCallback(async () => {
+    const isLatest = beginRequest();
     const params = new URLSearchParams({
       view: 'directory',
       page: String(page),
@@ -134,6 +137,7 @@ export default function AdminUsersPage() {
 
     const res = await fetch(`/api/users?${params}`);
     const data = await res.json();
+    if (!isLatest()) return;
     setUsers(data.users ?? []);
     setTotal(data.total ?? 0);
     setArchivedCount(data.archivedCount ?? 0);
@@ -142,6 +146,7 @@ export default function AdminUsersPage() {
     try {
       const lockRes = await fetch('/api/admin/lockouts');
       const lockData = await lockRes.json();
+      if (!isLatest()) return;
       setLockedIds(
         new Set(
           ((lockData.lockouts ?? []) as { userId: string | null }[])
@@ -150,10 +155,11 @@ export default function AdminUsersPage() {
         ),
       );
     } catch {
+      if (!isLatest()) return;
       // ignored on purpose — see above
     }
     setLoading(false);
-  }, [page, statusView, filter, debouncedSearch]);
+  }, [page, statusView, filter, debouncedSearch, beginRequest]);
 
   useEffect(() => {
     load();

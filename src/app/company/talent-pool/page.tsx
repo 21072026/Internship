@@ -9,6 +9,7 @@ import { SkeletonRows } from '@/components/ui/Skeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { useT } from '@/i18n/client';
 import { UpgradePrompt } from '@/components/UpgradePrompt';
+import { useLatestRequest } from '@/lib/useLatestRequest';
 
 type IntroStatus = 'PENDING' | 'APPROVED' | 'DECLINED' | 'CLOSED';
 
@@ -56,7 +57,9 @@ export default function TalentPoolPage() {
   const hasFilters = Boolean(q.trim() || skill.trim());
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
+  const beginRequest = useLatestRequest();
   const load = useCallback(async () => {
+    const isLatest = beginRequest();
     setLoading(true);
     try {
       const params = new URLSearchParams();
@@ -65,17 +68,20 @@ export default function TalentPoolPage() {
       params.set('page', String(page));
       params.set('pageSize', String(PAGE_SIZE));
       const res = await fetch(`/api/company/talent-pool?${params.toString()}`);
+      if (!isLatest()) return;
       if (res.status === 403) { setLocked(true); return; }
       const d = await res.json();
+      if (!isLatest()) return;
       setLocked(false);
       setCandidates(d.candidates ?? []);
       setTotal(typeof d.total === 'number' ? d.total : (d.candidates?.length ?? 0));
     } catch {
+      if (!isLatest()) return;
       /* ignore */
     } finally {
-      setLoading(false);
+      if (isLatest()) setLoading(false);
     }
-  }, [q, skill, page]);
+  }, [q, skill, page, beginRequest]);
 
   // Any filter change goes back to page 1. Without this, retyping a filter while
   // on page 3 asks for page 3 of a smaller result set and renders an empty grid

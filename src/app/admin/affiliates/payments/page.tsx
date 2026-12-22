@@ -22,6 +22,7 @@ import { PAYMENT_LIST, hasListFilter, listQueryParams } from '@/lib/affiliateLis
 import { listPriceMinor, type PriceList } from '@/lib/affiliatePriceListRule';
 import { defaultPaymentRef } from '@/lib/affiliatePaymentBaseRule';
 import Link from 'next/link';
+import { useLatestRequest } from '@/lib/useLatestRequest';
 
 // Customer payments (docs/affiliate-module.md, #3116): record one by hand, see
 // the commission the plan gave it. The writer decides everything; the amount is
@@ -105,8 +106,11 @@ function AffiliatePayments() {
   // Counting needs a price list; without one only the amount can be entered.
   const mode = chosenMode === 'count' && data?.priceList ? 'count' : 'amount';
 
+  const beginRequest = useLatestRequest();
   const load = useCallback(async () => {
+    const isLatest = beginRequest();
     const [p, q] = await Promise.all([fetch(`/api/admin/affiliate/payments?${qs}`), fetch('/api/admin/affiliate/partners')]);
+    if (!isLatest()) return;
     if (p.status === 403 || q.status === 403) {
       setForbidden(true);
       return;
@@ -117,7 +121,7 @@ function AffiliatePayments() {
     }
     setData(await p.json());
     setPartners((await q.json()).partners);
-  }, [qs]);
+  }, [qs, beginRequest]);
 
   useEffect(() => {
     void load();

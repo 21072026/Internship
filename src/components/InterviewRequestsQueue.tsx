@@ -172,7 +172,7 @@ export function InterviewRequestsQueue({ mentor = false }: { mentor?: boolean })
       setItems(data.requests ?? []);
       setTimezone(data.viewerTimezone ?? null);
     } else setError(apiFailure(res, data, t, { fallback: text.errors.loadFailed }));
-  }, [text.errors.loadFailed]);
+  }, [t, text.errors.loadFailed]);
 
   useEffect(() => { void load(); }, [load]);
   const decide = async (id: string, action: 'approve' | 'decline', declineReasonCode?: string, declineNote?: string) => {

@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useT } from '@/i18n/client';
+import { useLatestRequest } from '@/lib/useLatestRequest';
 
 /**
  * The reader's newsletter archive (#1469).
@@ -53,21 +54,25 @@ export default function NewslettersPage() {
   const [subscribed, setSubscribed] = useState(true);
   const [resubscribed, setResubscribed] = useState(false);
 
+  const beginRequest = useLatestRequest();
   const load = useCallback(async () => {
+    const isLatest = beginRequest();
     setLoading(true);
     try {
       const res = await fetch(`/api/newsletters?page=${page}&pageSize=${PAGE_SIZE}`);
       if (!res.ok) throw new Error('failed');
       const data = await res.json();
+      if (!isLatest()) return;
       setItems(data.newsletters ?? []);
       setTotal(data.total ?? 0);
       setSubscribed(data.subscribed !== false);
     } catch {
+      if (!isLatest()) return;
       setItems([]);
     } finally {
-      setLoading(false);
+      if (isLatest()) setLoading(false);
     }
-  }, [page]);
+  }, [page, beginRequest]);
 
   useEffect(() => {
     load();

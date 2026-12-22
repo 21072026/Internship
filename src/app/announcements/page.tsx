@@ -7,6 +7,7 @@ import { ImageLightbox, useImageLightbox } from '@/components/ui/ImageLightbox';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { useT } from '@/i18n/client';
 import { RelativeTime } from '@/components/ui/RelativeTime';
+import { useLatestRequest } from '@/lib/useLatestRequest';
 
 interface AnnouncementItem {
   id: string;
@@ -36,21 +37,25 @@ export default function AnnouncementsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
+  const beginRequest = useLatestRequest();
   const load = useCallback(async () => {
+    const isLatest = beginRequest();
     setLoading(true);
     setError(false);
     try {
       const res = await fetch(`/api/announcements?page=${page}&pageSize=${PAGE_SIZE}`);
       if (!res.ok) throw new Error('failed');
       const data = await res.json();
+      if (!isLatest()) return;
       setItems(data.announcements ?? []);
       setTotal(data.total ?? 0);
     } catch {
+      if (!isLatest()) return;
       setError(true);
     } finally {
-      setLoading(false);
+      if (isLatest()) setLoading(false);
     }
-  }, [page]);
+  }, [page, beginRequest]);
 
   useEffect(() => {
     load();

@@ -13,6 +13,7 @@ import { useT, useLocale } from '@/i18n/client';
 import { REPORT_DEFINITIONS } from '@/lib/reports/definitions';
 import { pick } from '@/lib/reports/render';
 import { attributeLabel } from '@/lib/orgAttributesRule';
+import { useLatestRequest } from '@/lib/useLatestRequest';
 
 // The report registry, readable and sliceable (#1920, part 3): pick a named
 // report, optionally slice it by one of the org's attributes (all segments
@@ -73,21 +74,27 @@ export default function AdminReportsPage() {
   }, [attr, segment, def.segmentSubject]);
   const base = `/api/admin/reports/${encodeURIComponent(def.key)}`;
 
+  const beginRequest = useLatestRequest();
   const load = useCallback(async () => {
+    const isLatest = beginRequest();
     setLoading(true);
     setError('');
     const res = await fetch(`${base}?${query}`);
+    if (!isLatest()) return;
     if (res.ok) {
-      setReport(await res.json());
+      const body = await res.json();
+      if (!isLatest()) return;
+      setReport(body);
       setLocked(null);
     } else {
       const wall = await parseGateError(res);
+      if (!isLatest()) return;
       setReport(null);
       setLocked(wall?.code === 'feature_locked' ? wall.feature : null);
       setError(res.status === 404 ? L.unavailable : t.common.error);
     }
     setLoading(false);
-  }, [base, query, L, t.common.error]);
+  }, [base, query, L, t.common.error, beginRequest]);
   useEffect(() => { load(); }, [load]);
 
   const exportHref = (format: 'csv' | 'xlsx') => `${base}?${query ? `${query}&` : ''}format=${format}`;

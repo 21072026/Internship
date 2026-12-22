@@ -102,7 +102,7 @@ export default function CompanyCandidateDetailPage() {
         if (d.interest) { setInterest(d.interest); setNote(d.interest.note ?? ''); savedNote.current = d.interest.note ?? ''; }
       })
       .catch(() => {});
-  }, [id, t.common.error]);
+  }, [id, t]);
 
   // POST the interest (create/update). The server only re-notifies the mentor
   // when the status actually changes, so note-only saves stay silent.

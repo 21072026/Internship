@@ -10,6 +10,7 @@ import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useLocale, useT } from '@/i18n/client';
 import { formatUsd, recentPeriods, successRate, type TaskUsage, type UsageTotals } from '@/lib/ai/consoleRules';
+import { useLatestRequest } from '@/lib/useLatestRequest';
 
 // /admin/ai (#2030) — what AI costs this organisation. Reads
 // GET /api/admin/ai/usage (the month and the one before, aggregated in SQL)
@@ -105,10 +106,13 @@ export default function AdminAiPage() {
   const [policyBusy, setPolicyBusy] = useState('');
   const [policyMsg, setPolicyMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
+  const beginRequest = useLatestRequest();
   const load = useCallback(async () => {
+    const isLatest = beginRequest();
     setFailed(false);
     try {
       const [u, s, p] = await Promise.all([fetch(`/api/admin/ai/usage?month=${encodeURIComponent(period)}`), fetch('/api/admin/ai/status'), fetch('/api/admin/ai/policy')]);
+      if (!isLatest()) return;
       if (!u.ok || !s.ok || !p.ok) throw new Error('load');
       const body = (await u.json()) as UsageBody;
       setUsage(body);
@@ -118,9 +122,10 @@ export default function AdminAiPage() {
       setQuotaDrafts(Object.fromEntries(pol.tasks.map((x) => [x.id, x.monthlyQuota === null ? '' : String(x.monthlyQuota)])));
       setQuotaInput(String(body.quota.quota));
     } catch {
+      if (!isLatest()) return;
       setFailed(true);
     }
-  }, [period]);
+  }, [period, beginRequest]);
 
   useEffect(() => {
     void load();

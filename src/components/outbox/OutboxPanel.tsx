@@ -12,6 +12,7 @@ import { useLocale, useT } from '@/i18n/client';
 import { formatDateTimeWithZone } from '@/lib/relativeTime';
 import { viewerTimeZone } from '@/lib/timezone';
 import { OUTBOUND_TRIGGERS } from '@/lib/outboundApprovalRule';
+import { useLatestRequest } from '@/lib/useLatestRequest';
 
 // The outbox (#2960): automated mail to leads and customers that the org holds
 // for approval. One component for both doors — /admin/outbox (every draft of
@@ -85,7 +86,9 @@ export function OutboxPanel() {
 
   useEffect(() => setTz(viewerTimeZone()), []);
 
+  const beginRequest = useLatestRequest();
   const load = useCallback(async () => {
+    const isLatest = beginRequest();
     setLoading(true);
     setLoadError(false);
     try {
@@ -94,6 +97,7 @@ export function OutboxPanel() {
       const res = await fetch(`/api/admin/outbox?${params}`);
       if (!res.ok) throw new Error(String(res.status));
       const data = await res.json();
+      if (!isLatest()) return;
       setRows(data.drafts ?? []);
       setTotal(data.total ?? 0);
       setApprovalOn(!!data.approvalOn);
@@ -101,11 +105,12 @@ export function OutboxPanel() {
       setScope(data.scope === 'own' ? 'own' : 'org');
       setSelected(new Set());
     } catch {
+      if (!isLatest()) return;
       setLoadError(true);
     } finally {
-      setLoading(false);
+      if (isLatest()) setLoading(false);
     }
-  }, [status, trigger]);
+  }, [status, trigger, beginRequest]);
 
   useEffect(() => {
     void load();
