@@ -2,6 +2,7 @@
 import { useLocale, useT } from "@/i18n/client";
 
 import { useState, useEffect } from 'react';
+import { PageLoading } from '@/components/ui/Skeleton';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -306,7 +307,7 @@ export function ProfileForm({ role }: { role: 'MENTOR' | 'MENTEE' }) {
     control?.focus({ preventScroll: true });
   }, [loading]);
 
-  if (loading) return <div className="text-center py-12 text-gray-600 dark:text-gray-400">{t.common.loading}</div>;
+  if (loading) return <PageLoading label={t.common.loading} />;
 
   return (
     <div>

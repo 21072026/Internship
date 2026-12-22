@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { PageLoading } from '@/components/ui/Skeleton';
 import { Plus, Pencil, XCircle, Briefcase } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -142,7 +143,7 @@ export function RequisitionsManager({ admin }: { admin: boolean }) {
       <Select aria-label={r.status} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} options={[{ value: '', label: r.filters.allStatuses }, ...STATUSES.map((s) => ({ value: s, label: statusLabel(s) }))]} />
     </div>
     {error && <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300">{error}</div>}
-    {loading ? <p className="py-10 text-center text-gray-500">{t.common.loading}</p> : items.length === 0 ? <Card><EmptyState
+    {loading ? <PageLoading label={t.common.loading} /> : items.length === 0 ? <Card><EmptyState
         testId="requisitions"
         icon={Briefcase}
         role={admin ? 'ADMIN' : 'COMPANY'}
@@ -160,7 +161,7 @@ export function RequisitionsManager({ admin }: { admin: boolean }) {
         {Array.isArray(item.requiredSkills) && item.requiredSkills.length > 0 && <div className="flex flex-wrap gap-1">{item.requiredSkills.map((skill) => <Badge key={String(skill)}>{String(skill)}</Badge>)}</div>}
         <div className="flex flex-wrap gap-2"><Link className="inline-flex items-center rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 dark:text-gray-200" href={admin ? `/admin/requisitions/${item.id}` : `/company/requisitions/${item.id}`} data-testid={`requisition-details-${item.id}`}>{r.details}</Link><Button size="sm" variant="outline" onClick={() => openEdit(item)}><Pencil className="h-4 w-4" />{r.edit}</Button>{!['CANCELLED', 'FILLED'].includes(item.status) && <Button size="sm" variant="ghost" onClick={() => void cancelItem(item)}><XCircle className="h-4 w-4" />{r.close}</Button>}</div></div>
       </Card>)}</div>}
-    <div className="mt-5 flex items-center justify-center gap-3"><Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>{r.pagination.previous}</Button><span className="text-sm text-gray-500">{r.pagination.page.replace('{page}', String(page)).replace('{total}', String(totalPages))}</span><Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>{r.pagination.next}</Button></div>
+    {(totalPages > 1 || page > 1) && <div className="mt-5 flex items-center justify-center gap-3"><Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>{r.pagination.previous}</Button><span className="text-sm text-gray-500">{r.pagination.page.replace('{page}', String(page)).replace('{total}', String(totalPages))}</span><Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>{r.pagination.next}</Button></div>}
     {showForm && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"><form ref={formDialogRef} role="dialog" aria-modal="true" aria-labelledby="requisition-form-title" tabIndex={-1} onSubmit={save} className="max-h-[90vh] w-full max-w-2xl space-y-4 overflow-y-auto rounded-2xl bg-white p-6 dark:bg-gray-900">
       <div className="flex items-center justify-between"><h2 id="requisition-form-title" className="text-xl font-bold text-gray-900 dark:text-gray-100">{editing ? r.edit : r.create}</h2><button type="button" aria-label={r.cancel} onClick={() => setShowForm(false)}><XCircle className="h-5 w-5" /></button></div>
       {admin && !editing && <Select required label={r.company} value={form.companyId} onChange={(e) => setForm({ ...form, companyId: e.target.value, ownerId: '' })} options={companies.map((c) => ({ value: c.id, label: c.name }))} placeholder={r.validation.companyRequired} />}

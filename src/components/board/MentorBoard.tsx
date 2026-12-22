@@ -1,6 +1,7 @@
 'use client';
 
 import { AffiliateSourceBadge } from '@/components/AffiliateSourceBadge';
+import { PageLoading } from '@/components/ui/Skeleton';
 import { useState, useEffect, useCallback, useRef, useMemo, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -398,7 +399,7 @@ export function MentorBoard({
       : null,
   );
 
-  if (loading) return <div className="text-center py-12 text-gray-400" data-testid="page-loading">{t.common.loading}</div>;
+  if (loading) return <PageLoading label={t.common.loading} />;
   if (loadError && relations.length === 0) {
     return <LoadErrorCard onRetry={() => { setLoading(true); fetchRelations(); }} testId="board-load-error" />;
   }

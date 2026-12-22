@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { PageLoading } from '@/components/ui/Skeleton';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
@@ -159,7 +160,7 @@ export function ProjectsManager({ isAdmin }: { isAdmin: boolean }) {
 
       <h2 className="text-sm font-medium text-gray-500 mb-3">{t.projects.allProjects} {loading ? '' : `(${projects.length})`}</h2>
       {loading ? (
-        <p className="text-center py-10 text-gray-400">{t.common.loading}</p>
+        <PageLoading label={t.common.loading} />
       ) : projects.length === 0 ? (
         <Card><p className="text-center py-10 text-gray-400">{t.projects.none}</p></Card>
       ) : (
