@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **Partner pages share as themselves; German marketing copy says Sie throughout** (#4235). `/partner`, `/partner/apply` and `/partner/terms` build their metadata with `pageMetadata()`, so a shared link shows the programme's title and text. The German MARKETING overlay of the feature catalogue and the trust page no longer mixes `du` into pages that say `Sie`.",
+  "notes": {
+    "en": [
+      "A shared link to the partner programme now previews with the programme's own title and text."
+    ],
+    "tr": [
+      "Partner programının linki paylaşıldığında önizlemede artık programın kendi başlığı ve metni görünüyor."
+    ],
+    "de": [
+      "Ein geteilter Link zum Partnerprogramm zeigt in der Vorschau jetzt Titel und Text des Programms."
+    ]
+  }
+}
