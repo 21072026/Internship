@@ -7,6 +7,7 @@ import { Phone, Mail } from 'lucide-react';
 import { getServerDictionary } from '@/i18n/server';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { PartnerFooter } from './PartnerFooter';
+import { pageMetadata } from '@/lib/pageMetadata';
 import { hostBrand } from '@/lib/hostBrand';
 import { brandAssetPath } from '@/lib/brandRule';
 import { formatMinorPrice } from '@/lib/money';
@@ -34,7 +35,8 @@ export async function generateMetadata(): Promise<Metadata> {
   const { t, locale } = await getServerDictionary();
   if (!programme) return { title: t.affiliateLanding.metaTitle, robots: { index: false, follow: false } };
   const copy = landingCopyFor(programme.landing, locale);
-  return { title: copy.heroTitle ?? t.affiliateLanding.metaTitle, description: copy.intro?.slice(0, 160) };
+  // The share card too: partners pass this link on in chats and on LinkedIn.
+  return pageMetadata(() => ({ title: copy.heroTitle ?? t.affiliateLanding.metaTitle, description: copy.intro?.slice(0, 160) }));
 }
 
 const APPLY_HREF = '/partner/apply';

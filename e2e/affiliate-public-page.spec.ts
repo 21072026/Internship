@@ -87,6 +87,9 @@ test('the marketing host shows the org’s copy, a table from its plan and every
 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Acme Sales partner programme');
   await expect(page.getByText('Synthetic introduction for a test run.')).toBeVisible();
+  // A link a partner passes on previews as the programme, not as the product (#4235).
+  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', 'Acme Sales partner programme');
+  await expect(page.locator('meta[property="og:description"]')).toHaveAttribute('content', /Synthetic introduction/);
 
   const rows = page.getByTestId('partner-commission-table').locator('tbody tr');
   await expect(rows).toHaveCount(3);

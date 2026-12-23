@@ -9,3 +9,12 @@
   part to its own file and re-export it, so existing importers stay as they are.
 - `next build` and `next lint` side by side take over 10 minutes in the container; run them one after the other.
 - After pages were removed on `main`, `tsc` reports errors only under `.next/types`: delete `.next`, the source is fine.
+
+## 2026-12-23: a look at the live marketing site (#4235)
+
+- **Read the version in the footer before you review a live site.** A public marketing host can be
+  a deployment this repository's workflows do not touch, and then it shows an older build. Review
+  the preview host for the current code, and report the old build as its own finding.
+- A 404 page without our design on a live host comes from the proxy in front of it, not from the app.
+- Overlays only cover what someone overrode: in German, a base string that says "du" shows on a
+  page that otherwise says "Sie". Search the rendered text, imperatives included.
