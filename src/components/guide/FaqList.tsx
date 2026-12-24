@@ -3,11 +3,14 @@
 import { useEffect, useId, useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
 import { faqAnchor, filterFaq, type FaqItem } from '@/lib/affiliateFaq';
+import { useT } from '@/i18n/client';
+import { resultCountMessage, useFilterAnnouncement } from '@/hooks/useFilterAnnouncement';
 
 // The searchable FAQ of a guide page (#4243). The page reads the questions on the
 // server and passes them in as props, so the dictionary block never ships to the
 // browser; this component only filters and opens them. A question is a <details>
-// with the id `faq-<id>`, and an address ending in that anchor opens it.
+// with the id `faq-<id>`, and an address ending in that anchor opens it. The
+// result count of a search is spoken through the shared live region (WCAG 4.1.3).
 
 export function FaqList({
   items,
@@ -24,6 +27,8 @@ export function FaqList({
   const [openId, setOpenId] = useState<string | null>(null);
   const inputId = useId();
   const shown = useMemo(() => filterFaq(items, query), [items, query]);
+  const t = useT();
+  useFilterAnnouncement(query.trim() ? resultCountMessage(t.a11y, shown.length) : null);
 
   // Open the question the address points at, now and on every later anchor jump.
   useEffect(() => {
@@ -53,7 +58,7 @@ export function FaqList({
         />
       </div>
       {shown.length === 0 ? (
-        <p className="text-sm text-gray-600 dark:text-gray-400" role="status">{noResults}</p>
+        <p className="text-sm text-gray-600 dark:text-gray-400" data-testid={`${testId}-empty`}>{noResults}</p>
       ) : (
         <ul className="divide-y divide-gray-200 dark:divide-gray-800">
           {shown.map((item) => (

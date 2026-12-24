@@ -60,7 +60,7 @@ test('the guide: a tab of its own, every section in the contents and behind its 
   await page.getByTestId('affiliate-guide-faq-list-search').fill('same file twice');
   await expect(faq.locator('details')).toHaveCount(1);
   await page.getByTestId('affiliate-guide-faq-list-search').fill('nothing matches this');
-  await expect(faq.getByRole('status')).toHaveText('No question matches your search.');
+  await expect(page.getByTestId('affiliate-guide-faq-list-empty')).toHaveText('No question matches your search.');
   await page.getByTestId('affiliate-guide-faq-list-search').fill('');
   await page.goto('/admin/affiliates/help#faq-payPartner');
   await expect(page.locator('details#faq-payPartner')).toHaveAttribute('open', '');
