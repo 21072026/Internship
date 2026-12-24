@@ -18,6 +18,8 @@ import { CustomerName } from '@/components/affiliate/CustomerName';
 import { AffiliateListToolbar, SortHeader, useAffiliateListQuery } from '@/components/affiliate/AffiliateListControls';
 import { PAYOUT_LIST, hasListFilter, listQueryParams } from '@/lib/affiliateListQueryRule';
 import { useLatestRequest } from '@/lib/useLatestRequest';
+import { HelpTip } from '@/components/guidance/HelpTip';
+import { affiliateGuideHref } from '@/lib/affiliateGuide';
 
 // Payouts (docs/affiliate-module.md, #3116): after the bank transfer, record it —
 // the selected APPROVED commissions of one partner become PAID together, or
@@ -162,7 +164,7 @@ function AffiliatePayouts() {
       {payouts?.canWrite && (
         <Card>
           <CardHeader>
-            <CardTitle>{L.record}</CardTitle>
+            <CardTitle className="flex items-center gap-1">{L.record} <HelpTip helpKey="affiliatePayouts" moreHref={affiliateGuideHref('payouts')} /></CardTitle>
             <p className="text-sm text-gray-600 dark:text-gray-400">{L.recordHint}</p>
           </CardHeader>
           <div className="space-y-4">

@@ -13,6 +13,8 @@ import { useT } from '@/i18n/client';
 import { interpolate } from '@/lib/interpolate';
 import { DATA_SHEETS, type DataIssue, type DataSheet } from '@/lib/affiliateDataImportRule';
 import { AffiliateTabs } from '../AffiliateTabs';
+import { HelpTip } from '@/components/guidance/HelpTip';
+import { affiliateGuideHref } from '@/lib/affiliateGuide';
 
 // The unified affiliate data import (#4080, docs/affiliate-module.md § Unified data
 // import): one workbook → a check (what each sheet would do, every issue) → the
@@ -99,7 +101,7 @@ export default function AffiliateDataImportPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>{L.title}</CardTitle>
+          <CardTitle className="flex items-center gap-1">{L.title} <HelpTip helpKey="affiliateImport" moreHref={affiliateGuideHref('import')} /></CardTitle>
           <p className="text-sm text-gray-600 dark:text-gray-400">{L.intro}</p>
           <p className="text-sm">
             <a className="text-blue-700 underline dark:text-blue-300" href="/api/admin/affiliate/data-import/template" data-testid="data-import-template">

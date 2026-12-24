@@ -23,6 +23,8 @@ import { listPriceMinor, type PriceList } from '@/lib/affiliatePriceListRule';
 import { defaultPaymentRef } from '@/lib/affiliatePaymentBaseRule';
 import Link from 'next/link';
 import { useLatestRequest } from '@/lib/useLatestRequest';
+import { HelpTip } from '@/components/guidance/HelpTip';
+import { affiliateGuideHref } from '@/lib/affiliateGuide';
 
 // Customer payments (docs/affiliate-module.md, #3116): record one by hand, see
 // the commission the plan gave it. The writer decides everything; the amount is
@@ -255,7 +257,7 @@ function AffiliatePayments() {
       {data?.canWrite && (
         <Card>
           <CardHeader>
-            <CardTitle>{L.add}</CardTitle>
+            <CardTitle className="flex items-center gap-1">{L.add} <HelpTip helpKey="affiliatePayments" moreHref={affiliateGuideHref('payments')} /></CardTitle>
             <p className="text-sm text-gray-600 dark:text-gray-400">{L.addHint}</p>
           </CardHeader>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">

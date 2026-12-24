@@ -23,6 +23,8 @@ import type { PriceList } from '@/lib/affiliatePriceListRule';
 import { SettingsTransfer } from './SettingsTransfer';
 import type { Landing } from '@/lib/affiliateLandingRule';
 import type { ThemeMedia } from '@/lib/partnerThemeLook';
+import { HelpTip } from '@/components/guidance/HelpTip';
+import { affiliateGuideHref } from '@/lib/affiliateGuide';
 
 // The programme's settings (docs/affiliate-module.md, #3116): the commission plan,
 // the referral address, the transaction price list (#3843), the customer-status thresholds (#3542), the public page's content (#3359), the partner contract and moving them all between environments (#3622). The server is the judge (parseCommissionPlan,
@@ -347,7 +349,7 @@ export default function AffiliateSettingsPage() {
       <div {...panel('plan')}>
         <Card>
           <CardHeader>
-            <CardTitle>{L.planTitle}</CardTitle>
+            <CardTitle className="flex items-center gap-1">{L.planTitle} <HelpTip helpKey="affiliatePlan" moreHref={affiliateGuideHref('plan')} /></CardTitle>
             <p className="text-sm text-gray-600 dark:text-gray-400">{L.planHint}</p>
             <p className="text-xs text-gray-500" data-testid="affiliate-plan-version">
               {settings.planVersion > 0 ? interpolate(L.planVersion, { n: String(settings.planVersion) }) : L.planNone}
@@ -358,7 +360,7 @@ export default function AffiliateSettingsPage() {
 
             <section className="space-y-3 rounded-lg border border-amber-200 bg-amber-50 p-4 dark:border-amber-800" data-testid="affiliate-plan-phase-oneoff">
               <div>
-                <h3 className="font-semibold text-amber-900 dark:text-amber-200">{L.phaseOneOffTitle}</h3>
+                <h3 className="flex items-center gap-1 font-semibold text-amber-900 dark:text-amber-200">{L.phaseOneOffTitle} <HelpTip helpKey="affiliatePhaseOneOff" moreHref={affiliateGuideHref('plan')} /></h3>
                 <p className="text-xs text-amber-800 dark:text-amber-300">{L.phaseOneOffHint}</p>
               </div>
               <p className="text-sm font-medium text-gray-700 dark:text-gray-300">{L.tiers}</p>
@@ -405,7 +407,7 @@ export default function AffiliateSettingsPage() {
 
             <section className="space-y-3 rounded-lg border border-blue-200 bg-blue-50 p-4 dark:border-blue-800" data-testid="affiliate-plan-phase-percent">
               <div>
-                <h3 className="font-semibold text-blue-900 dark:text-blue-200">{L.phasePercentTitle}</h3>
+                <h3 className="flex items-center gap-1 font-semibold text-blue-900 dark:text-blue-200">{L.phasePercentTitle} <HelpTip helpKey="affiliatePhasePercent" moreHref={affiliateGuideHref('plan')} /></h3>
                 <p className="text-xs text-blue-800 dark:text-blue-300">{L.phasePercentHint}</p>
               </div>
               <Input label={L.percent} hint={L.percentHint} inputMode="decimal" value={form.percent} error={err('percentBps')} onChange={(e) => set({ percent: e.target.value })} />
@@ -466,7 +468,7 @@ export default function AffiliateSettingsPage() {
       <div {...panel('tracking')}>
         <Card>
           <CardHeader>
-            <CardTitle>{L.referralTitle}</CardTitle>
+            <CardTitle className="flex items-center gap-1">{L.referralTitle} <HelpTip helpKey="affiliateReferral" moreHref={affiliateGuideHref('settings')} /></CardTitle>
             <p className="text-sm text-gray-600 dark:text-gray-400">{L.referralHint}</p>
           </CardHeader>
           <fieldset disabled={readOnly} className="space-y-3">
@@ -536,7 +538,7 @@ export default function AffiliateSettingsPage() {
       <div {...panel('contract')}>
         <Card>
           <CardHeader>
-            <CardTitle>{L.contractTitle}</CardTitle>
+            <CardTitle className="flex items-center gap-1">{L.contractTitle} <HelpTip helpKey="affiliateContract" moreHref={affiliateGuideHref('setup')} /></CardTitle>
             <p className="text-sm text-gray-600 dark:text-gray-400">{L.contractHint}</p>
             <p className="text-xs text-gray-500" data-testid="affiliate-contract-version">
               {settings.contractVersion > 0 ? interpolate(L.contractVersion, { n: String(settings.contractVersion) }) : L.contractNone}

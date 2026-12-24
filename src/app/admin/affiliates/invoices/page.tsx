@@ -15,6 +15,8 @@ import { interpolate } from '@/lib/interpolate';
 import { distinctColumnValues, importBlockedReason, transactionsLookLikeAmounts, type InvoiceColumns } from '@/lib/affiliateInvoiceImportRule';
 import { parseDelimited, type ParsedTable } from '@/lib/importPreview';
 import { AffiliateTabs } from '../AffiliateTabs';
+import { HelpTip } from '@/components/guidance/HelpTip';
+import { affiliateGuideHref } from '@/lib/affiliateGuide';
 
 // The monthly invoice CSV (#3846, docs/affiliate-module.md § Monthly invoice
 // import): choose the file, say which column holds what (the last choice comes
@@ -184,7 +186,7 @@ export default function AffiliateInvoicesPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>{L.title}</CardTitle>
+          <CardTitle className="flex items-center gap-1">{L.title} <HelpTip helpKey="affiliateInvoices" moreHref={affiliateGuideHref('invoices')} /></CardTitle>
           <p className="text-sm text-gray-600 dark:text-gray-400">{L.hint}</p>
         </CardHeader>
         <div className="space-y-4">

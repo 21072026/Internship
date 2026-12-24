@@ -18,6 +18,8 @@ import { CustomerName } from '@/components/affiliate/CustomerName';
 import { AffiliateListToolbar, SortHeader, useAffiliateListQuery } from '@/components/affiliate/AffiliateListControls';
 import { COMMISSION_LIST, hasListFilter, listQueryParams } from '@/lib/affiliateListQueryRule';
 import { useLatestRequest } from '@/lib/useLatestRequest';
+import { HelpTip } from '@/components/guidance/HelpTip';
+import { affiliateGuideHref } from '@/lib/affiliateGuide';
 
 // Commissions (docs/affiliate-module.md, #3116): by status, oldest due first;
 // approve / reject / back to pending in bulk; and the drift list — frozen rows
@@ -208,7 +210,10 @@ function AffiliateCommissions() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{t.affiliateAdmin.title}</h1>
+      <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900 dark:text-gray-100">
+        {t.affiliateAdmin.title}
+        <HelpTip helpKey="affiliateCommissions" moreHref={affiliateGuideHref('commissions')} />
+      </h1>
       <AffiliateTabs />
       {data && !data.canWrite && <p className="text-sm text-gray-600 dark:text-gray-400">{L.readOnly}</p>}
 
@@ -338,7 +343,7 @@ function AffiliateCommissions() {
 
       <Card>
         <CardHeader>
-          <CardTitle>{L.driftTitle}</CardTitle>
+          <CardTitle className="flex items-center gap-1">{L.driftTitle} <HelpTip helpKey="affiliateDrift" moreHref={affiliateGuideHref('commissions')} /></CardTitle>
           <p className="text-sm text-gray-600 dark:text-gray-400">{L.driftHint}</p>
         </CardHeader>
         {!drift ? (
