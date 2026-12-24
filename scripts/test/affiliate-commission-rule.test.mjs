@@ -364,6 +364,76 @@ test('a period that starts after every payment changes nothing already earned', 
   assert.equal(after.current.paying, 0);
 });
 
+// ── RESUME (#4239) ──────────────────────────────────────────────────────────
+// Plan threshold 3. A pays under the plan; B and C during a special campaign
+// (25 %, from customer 1); then the plan again, RESUMING the count from before
+// the campaign: D is the plan's 2nd customer, E its 3rd (the switch).
+const CAMPAIGN = { effectiveFrom: at(50), kind: 'SPECIAL', percentBps: 2_500, switchAtCustomer: 1, windowMonths: 60, counter: 'CONTINUE' };
+const resumeAfter = (counter, from = 100) => [CAMPAIGN, { effectiveFrom: at(from), kind: 'STANDARD', percentBps: null, switchAtCustomer: null, windowMonths: null, counter }];
+function campaign() {
+  return [
+    pay('A', 0, 1_000), // plan, 1st
+    pay('B', 60, 2_000), // campaign
+    pay('C', 70, 2_000), // campaign
+    pay('A', 80, 1_000), // A again, during the campaign
+    pay('D', 120, 2_000), // plan again
+    pay('E', 130, 2_000),
+    pay('A', 140, 1_000),
+    pay('D', 150, 2_000),
+  ];
+}
+
+test('RESUME: the campaign customers keep their terms but do not count; the plan count carries on', () => {
+  const ev = evaluatePartner(plan(), { ...ACTIVE, termPeriods: resumeAfter('RESUME') }, campaign());
+  assert.deepEqual(outcomes(ev), [
+    'TIER:300', // A: plan customer no. 1
+    'PERCENT:500', // B: campaign, 25 % from its 1st customer
+    'PERCENT:500', // C: 25 %
+    'NONE:BEFORE_SWITCH', // A: the plan count (A alone) has not switched — B and C do not count
+    'TIER:700', // D: plan customer no. 2
+    'PERCENT:300', // E: no. 3 = the plan's threshold → 15 %
+    'PERCENT:150', // A: its count switched with E
+    'PERCENT:300', // D: likewise
+  ]);
+  assert.deepEqual(ev.payments.map((p) => p.customerOrdinal), [1, 2, 3, 1, 2, 3, 1, 2]);
+  assert.equal(ev.current.paying, 3);
+  assert.equal(ev.switchedAt.toISOString(), at(130).toISOString());
+  // The campaign customers keep their own window, after the campaign too.
+  assert.equal(ev.payments[1].windowEndsAt.toISOString(), addMonthsUtc(at(60), 60).toISOString());
+});
+
+test('RESUME versus CONTINUE and RESTART on the same history', () => {
+  const kinds = (counter) => evaluatePartner(plan(), { ...ACTIVE, termPeriods: resumeAfter(counter) }, campaign()).payments.map((p) => p.customerOrdinal);
+  assert.deepEqual(kinds('CONTINUE'), [1, 2, 3, 1, 4, 5, 1, 4]); // D is no. 4
+  assert.deepEqual(kinds('RESTART'), [1, 2, 3, 1, 1, 2, 1, 1]); // D is no. 1
+  assert.deepEqual(kinds('RESUME'), [1, 2, 3, 1, 2, 3, 1, 2]); // D is no. 2
+});
+
+test('RESUME: a plan count that had switched before the campaign stays switched', () => {
+  const h = [pay('A', 0, 1_000), pay('B', 5, 1_000), pay('C', 10, 1_000), pay('X', 60, 2_000), pay('D', 120, 2_000)];
+  const ev = evaluatePartner(plan(), { ...ACTIVE, termPeriods: resumeAfter('RESUME') }, h);
+  assert.deepEqual(outcomes(ev), ['TIER:300', 'TIER:300', 'PERCENT:150', 'PERCENT:500', 'PERCENT:300']);
+  assert.deepEqual(ev.payments.map((p) => p.customerOrdinal), [1, 2, 3, 4, 4]); // X: 4th of the campaign's own (continued) count; D: 4th of the resumed one
+});
+
+test('RESUME skips every period between it and the STANDARD period it resumes', () => {
+  const periods = [
+    CAMPAIGN,
+    { effectiveFrom: at(65), kind: 'SPECIAL', percentBps: 3_000, switchAtCustomer: 1, windowMonths: null, counter: 'RESTART' },
+    { effectiveFrom: at(100), kind: 'STANDARD', percentBps: null, switchAtCustomer: null, windowMonths: null, counter: 'RESUME' },
+  ];
+  const ev = evaluatePartner(plan(), { ...ACTIVE, termPeriods: periods }, campaign());
+  // B in the first campaign, C in the second (its own count): D is still no. 2.
+  assert.deepEqual(ev.payments.map((p) => p.customerOrdinal), [1, 2, 1, 1, 2, 3, 1, 2]);
+  assert.deepEqual(outcomes(ev).slice(1, 3), ['PERCENT:500', 'PERCENT:600']);
+});
+
+test('RESUME without a campaign before it counts like CONTINUE', () => {
+  const only = [{ effectiveFrom: at(100), kind: 'STANDARD', percentBps: null, switchAtCustomer: null, windowMonths: null, counter: 'RESUME' }];
+  const h = campaign();
+  assert.deepEqual(outcomes(evaluatePartner(plan(), { ...ACTIVE, termPeriods: only }, h)), outcomes(evaluatePartner(plan(), ACTIVE, h)));
+});
+
 test('a special period without a value inherits the plan for it', () => {
   const ev = evaluatePartner(plan(), { ...ACTIVE, termPeriods: [{ ...SPECIAL, switchAtCustomer: null, windowMonths: null }] }, history());
   // Threshold stays the plan's 3: A and B one-off, C (3rd) 25 %.

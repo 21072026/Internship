@@ -124,6 +124,17 @@ test('special terms until a date, then programme terms counted from zero; old cu
   expect(actions.filter((a) => a.endsWith('.remove'))).toHaveLength(1);
 });
 
+test('RESUME (#4239): a programme-terms counting option only; one that moves nothing earned is stored', async () => {
+  const special = await api.post(terms(), { headers: host, data: { effectiveFrom: '2027-03-01', kind: 'SPECIAL', percentBps: 2_500, counter: 'RESUME' } });
+  expect(special.status()).toBe(400);
+  expect((await special.json()).issues).toEqual([{ field: 'counter', code: 'combination' }]);
+  const resume = await api.post(terms(), { headers: host, data: { effectiveFrom: '2027-03-01', kind: 'STANDARD', counter: 'RESUME' } });
+  expect(resume.status()).toBe(201);
+  const list = await (await api.get(terms(), { headers: host })).json();
+  expect(list.rows.at(-1)).toMatchObject({ effectiveFrom: '2027-03-01', kind: 'STANDARD', counter: 'RESUME', removable: true });
+  expect((await api.delete(`${terms()}/${(await resume.json()).id}`, { headers: host })).status()).toBe(200);
+});
+
 test('another organisation’s partner is a 404, read and write', async () => {
   expect((await api.get(terms(otherPartnerId), { headers: host })).status()).toBe(404);
   expect((await api.post(terms(otherPartnerId), { headers: host, data: { effectiveFrom: '2027-01-01', kind: 'STANDARD', counter: 'RESTART' } })).status()).toBe(404);
