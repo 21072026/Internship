@@ -18,6 +18,7 @@ import {
   Table2,
   RefreshCw,
   Zap,
+  HelpCircle,
   type LucideIcon,
   ShieldAlert,
   FileSearch,
@@ -469,6 +470,8 @@ export const AFFILIATE_NAV_LINKS: NavLink[] = [
   // Questions about a row (#3353) go to the ordinary support channel, kept inside the portal.
   { href: '/affiliate/support', icon: LifeBuoy, key: 'affiliateSupport', capability: 'affiliate' },
   { href: '/affiliate/contract', icon: FileSignature, key: 'affiliateContract', capability: 'affiliate' },
+  // The partner guide (#4242).
+  { href: '/affiliate/help', icon: HelpCircle, key: 'affiliateHelp', capability: 'affiliate' },
 ];
 
 /** Roles that get a sidebar (and therefore a "Go to" group in the palette). */
