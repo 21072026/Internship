@@ -773,6 +773,21 @@ const en = {
     contents: 'Contents',
     openScreen: 'Open this page',
     backToTop: 'Back to the top',
+    faq: {
+      title: 'Frequently asked questions',
+      search: 'Search the questions',
+      noResults: 'No question matches your search.',
+      items: {
+        whenEarn: { q: 'When do I earn a commission?', a: 'As soon as a customer you brought pays an invoice, the commission is calculated and shown as pending. Once we have checked and approved it, it is paid with one of the next transfers.' },
+        tierPercent: { q: 'What do the fixed amount and the percentage mean?', a: 'At first you earn a fixed amount once for each new paying customer. Once you reach the number of paying customers in your terms, you earn a percentage of what your customers pay from then on. “Your commission terms” on the home page shows your exact values.' },
+        howLong: { q: 'For how long does a customer earn me commission?', a: 'For the commission period in your terms (for example 24 months), counted from that customer’s first payment. My customers shows the day it ends.' },
+        specialEnd: { q: 'When do my special terms end?', a: '“Your commission terms” lists your periods with their dates. A period lasts until the next one starts, and each customer keeps the terms of the period in which it first paid.' },
+        customerMissing: { q: 'Why is a customer not in my list?', a: 'A customer appears once it signed up through your link. If someone used another link first, they belong to that partner. If you are unsure, write to us under Support.' },
+        whenPaid: { q: 'When and how am I paid?', a: 'We pay approved commissions by bank transfer. Every transfer appears under Payouts with its date and amount.' },
+        changeBank: { q: 'How do I change my bank details?', a: 'Under Bank details. For your security a change may ask you to confirm it again, and you are notified whenever your bank details change.' },
+        severalLinks: { q: 'Can I use more than one link?', a: 'Yes. Under “Links per channel” on the home page you can create a link for each place you post in. All of them count for your account.' },
+      },
+    },
     sections: {
       start: {
         title: 'Getting started',
@@ -1803,6 +1818,23 @@ const en = {
     contents: 'Contents',
     openScreen: 'Open this screen',
     backToTop: 'Back to the top',
+    faq: {
+      title: 'Frequently asked questions',
+      search: 'Search the questions',
+      noResults: 'No question matches your search.',
+      items: {
+        addPartner: { q: 'How do I add a new partner?', a: 'Either approve an application on the Applications screen, or use “Invite a partner” on the Partners screen. The person becomes a partner once they accept the invitation and the contract.' },
+        specialTerms: { q: 'How do I give a partner special terms?', a: 'Partners → “…” → Commission terms → new period: the start day, “Special terms” or “Programme terms”, and for special terms the percentage, threshold and commission window you want to change, plus how paying customers are counted.' },
+        counter: { q: 'What is the difference between “keep counting” and “count from zero”?', a: 'Example (made up): Partner A has customer X under the plan, then Y and Z in a special period, then returns to the plan. The first customer after the return is no. 4 with “keep counting” (Y and Z count too) and no. 1 with “count from zero”.' },
+        pastDate: { q: 'Why can’t I add a period with a past date?', a: 'A new period must start after the partner’s latest payment, so that no commission already calculated changes. Two periods also cannot start on the same day.' },
+        removePeriod: { q: 'Why can’t I remove a period?', a: 'Once a payment falls on or after its start, a period is permanent. Only periods that have not had a payment yet can be removed.' },
+        planChange: { q: 'What happens when I change the commission plan?', a: 'A new plan version is created and pending commissions are recalculated. Approved and paid commissions stay as they are; “Check for differences” on Commissions shows where the current plan would calculate them differently.' },
+        importHow: { q: 'How do I import payments and invoices?', a: 'On the Import screen, download the template and fill it in. Run the check (dry run) first, correct the file until the check is clean, then import.' },
+        importAgain: { q: 'If I import the same file twice, is anything recorded twice?', a: 'No. Invoices already recorded are skipped as unchanged and unpaid invoices are not taken. For a later delivery it is enough to add the invoices paid since.' },
+        payPartner: { q: 'How is a partner paid?', a: 'Approve the commissions on Commissions. Then transfer the money from your bank and record the payout on Partner payouts; the partner sees it as paid in its portal.' },
+        refund: { q: 'What should I do when a customer gets a refund?', a: 'Refunds are not handled automatically yet. If the commission is still pending, reject it; if it is already approved or paid, keep a note until refunds are supported.' },
+      },
+    },
     sections: {
       flow: {
         title: 'How the programme works',
@@ -14480,6 +14512,21 @@ const tr: Dict = {
     contents: 'İçindekiler',
     openScreen: 'Bu sayfayı aç',
     backToTop: 'Başa dön',
+    faq: {
+      title: 'Sık sorulan sorular',
+      search: 'Sorularda ara',
+      noResults: 'Aramanızla eşleşen soru yok.',
+      items: {
+        whenEarn: { q: 'Komisyonu ne zaman kazanırım?', a: 'Getirdiğiniz bir müşteri bir faturayı ödediğinde komisyon hesaplanır ve “Bekliyor” olarak görünür. Kontrol edip onayladıktan sonra sonraki havalelerden biriyle ödenir.' },
+        tierPercent: { q: 'Sabit tutar ve yüzde ne demek?', a: 'Başlangıçta ödeme yapan her yeni müşteri için bir kez sabit bir tutar kazanırsınız. Koşullarınızdaki ödeme yapan müşteri sayısına ulaştığınızda, o andan itibaren müşterilerinizin ödediğinin yüzdesini kazanırsınız. Tam değerleriniz ana sayfadaki “Komisyon koşullarınız”da yazar.' },
+        howLong: { q: 'Bir müşteriden ne kadar süre komisyon alırım?', a: 'Koşullarınızdaki komisyon süresi boyunca (örneğin 24 ay), o müşterinin ilk ödemesinden itibaren. Bitiş gününü Müşterilerim sayfasında görürsünüz.' },
+        specialEnd: { q: 'Özel koşullarım ne zaman bitiyor?', a: '“Komisyon koşullarınız” dönemlerinizi tarihleriyle listeler. Bir dönem bir sonraki başlayana kadar sürer ve her müşteri ilk ödemesinin düştüğü dönemin koşullarını korur.' },
+        customerMissing: { q: 'Bir müşteri neden listemde yok?', a: 'Müşteri, linkinizle kaydolduğunda listeye girer. Biri önce başka bir link kullandıysa o partnere aittir. Emin değilseniz Destek altından bize yazın.' },
+        whenPaid: { q: 'Ne zaman ve nasıl ödeme alırım?', a: 'Onaylanan komisyonları banka havalesiyle öderiz. Her havale tarihi ve tutarıyla Hak ediş ödemeleri altında görünür.' },
+        changeBank: { q: 'Banka bilgilerimi nasıl değiştiririm?', a: 'Banka bilgileri altından. Güvenliğiniz için bir değişiklik sizden yeniden onay isteyebilir ve banka bilgileriniz her değiştiğinde size bildirim gelir.' },
+        severalLinks: { q: 'Birden fazla link kullanabilir miyim?', a: 'Evet. Ana sayfadaki “Kanal başına link” bölümünde paylaştığınız her yer için bir link oluşturabilirsiniz. Hepsi sizin hesabınıza sayılır.' },
+      },
+    },
     sections: {
       start: {
         title: 'Başlarken',
@@ -15506,6 +15553,23 @@ const tr: Dict = {
     contents: 'İçindekiler',
     openScreen: 'Bu ekranı aç',
     backToTop: 'Başa dön',
+    faq: {
+      title: 'Sık sorulan sorular',
+      search: 'Sorularda ara',
+      noResults: 'Aramanızla eşleşen soru yok.',
+      items: {
+        addPartner: { q: 'Yeni bir partner nasıl eklenir?', a: 'Başvurular ekranında bir başvuruyu onaylayın ya da Partnerler ekranında partner davet edin. Kişi daveti ve sözleşmeyi kabul ettiğinde partner olur.' },
+        specialTerms: { q: 'Bir partnere özel şart nasıl verilir?', a: 'Partnerler → “…” → Komisyon şartları → yeni dönem: başlangıç günü, “Özel şartlar” veya “Program şartları”; özel şartlarda değiştirmek istediğiniz yüzde, eşik ve komisyon süresi ile ödeme yapan müşterilerin nasıl sayılacağı.' },
+        counter: { q: '“sayılmaya devam eder” ile “sıfırdan sayılır” arasındaki fark nedir?', a: 'Örnek (uydurma): Partner A’nın plana göre X müşterisi var, sonra özel bir dönemde Y ve Z geliyor, ardından plana dönülüyor. Dönüşten sonraki ilk müşteri “sayılmaya devam eder” ile 4. (Y ve Z de sayılır), “sıfırdan sayılır” ile 1. olur.' },
+        pastDate: { q: 'Neden geçmiş tarihli bir dönem ekleyemiyorum?', a: 'Yeni bir dönem partnerin son ödemesinden sonra başlamalıdır; böylece hesaplanmış hiçbir komisyon değişmez. İki dönem aynı gün de başlayamaz.' },
+        removePeriod: { q: 'Bir dönemi neden silemiyorum?', a: 'Başlangıcında veya sonrasında bir ödeme olan dönem kalıcıdır. Yalnızca henüz ödeme almamış dönemler silinebilir.' },
+        planChange: { q: 'Komisyon planını değiştirince ne olur?', a: 'Yeni bir plan sürümü oluşur ve bekleyen komisyonlar yeniden hesaplanır. Onaylanmış ve ödenmiş komisyonlar olduğu gibi kalır; Komisyonlar ekranındaki “Farkları kontrol et”, güncel planın bunları nerede farklı hesaplayacağını gösterir.' },
+        importHow: { q: 'Ödemeleri ve faturaları nasıl aktarırım?', a: 'İçe aktar ekranında şablonu indirip doldurun. Önce kontrolü (deneme çalıştırması) başlatın, kontrol temiz çıkana kadar dosyayı düzeltin, sonra içe aktarın.' },
+        importAgain: { q: 'Aynı dosyayı iki kez aktarırsam kayıtlar çoğalır mı?', a: 'Hayır. Daha önce kaydedilmiş faturalar değişmedi olarak atlanır, ödenmemiş faturalar alınmaz. Sonraki bir teslimatta o zamandan beri ödenen faturaları eklemek yeterlidir.' },
+        payPartner: { q: 'Partnere ödeme nasıl yapılır?', a: 'Komisyonları Komisyonlar ekranında onaylayın. Sonra parayı bankanızdan gönderin ve havaleyi Partner ödemeleri ekranında kaydedin; partner bunu portalında ödendi olarak görür.' },
+        refund: { q: 'Müşteri iade alırsa ne yapmalıyım?', a: 'İadeler henüz otomatik işlenmiyor. Komisyon hâlâ “Bekleyen” durumundaysa reddedin; onaylanmış veya ödenmişse iadeler desteklenene kadar not alın.' },
+      },
+    },
     sections: {
       flow: {
         title: 'Program nasıl işler',
@@ -27941,6 +28005,21 @@ const de: Dict = {
     contents: 'Inhalt',
     openScreen: 'Diese Seite öffnen',
     backToTop: 'Nach oben',
+    faq: {
+      title: 'Häufige Fragen',
+      search: 'Fragen durchsuchen',
+      noResults: 'Keine Frage passt zu Ihrer Suche.',
+      items: {
+        whenEarn: { q: 'Wann erhalte ich eine Provision?', a: 'Sobald ein von Ihnen geworbener Kunde eine Rechnung bezahlt, wird die Provision berechnet und als „Ausstehend“ angezeigt. Nachdem wir sie geprüft und freigegeben haben, wird sie mit einer der nächsten Überweisungen ausgezahlt.' },
+        tierPercent: { q: 'Was bedeuten der feste Betrag und der Prozentsatz?', a: 'Zunächst erhalten Sie für jeden neuen zahlenden Kunden einmal einen festen Betrag. Sobald Sie die Zahl zahlender Kunden aus Ihren Bedingungen erreichen, erhalten Sie ab dann einen Prozentsatz dessen, was Ihre Kunden zahlen. Ihre genauen Werte stehen in „Ihre Provisionsbedingungen“ auf der Startseite.' },
+        howLong: { q: 'Wie lange bringt mir ein Kunde Provision?', a: 'Für die Provisionslaufzeit aus Ihren Bedingungen (zum Beispiel 24 Monate), gerechnet ab der ersten Zahlung dieses Kunden. Unter Meine Kunden sehen Sie, wann sie endet.' },
+        specialEnd: { q: 'Wann enden meine eigenen Bedingungen?', a: '„Ihre Provisionsbedingungen“ listen Ihre Zeiträume mit ihren Daten auf. Ein Zeitraum gilt, bis der nächste beginnt, und jeder Kunde behält die Bedingungen des Zeitraums, in dem er zum ersten Mal gezahlt hat.' },
+        customerMissing: { q: 'Warum fehlt ein Kunde in meiner Liste?', a: 'Ein Kunde erscheint, sobald er sich über Ihren Link registriert hat. Hat jemand zuerst einen anderen Link benutzt, gehört er zu diesem Partner. Wenn Sie unsicher sind, schreiben Sie uns unter Support.' },
+        whenPaid: { q: 'Wann und wie werde ich ausgezahlt?', a: 'Wir zahlen freigegebene Provisionen per Banküberweisung aus. Jede Überweisung erscheint mit Datum und Betrag unter Auszahlungen.' },
+        changeBank: { q: 'Wie ändere ich meine Bankverbindung?', a: 'Unter Bankverbindung. Zu Ihrer Sicherheit werden Sie bei einer Änderung unter Umständen um eine erneute Bestätigung gebeten, und bei jeder Änderung erhalten Sie eine Benachrichtigung.' },
+        severalLinks: { q: 'Kann ich mehr als einen Link verwenden?', a: 'Ja. Unter „Ein Link pro Kanal“ auf der Startseite können Sie für jeden Ort, an dem Sie posten, einen eigenen Link erstellen. Alle zählen für Ihr Konto.' },
+      },
+    },
     sections: {
       start: {
         title: 'Erste Schritte',
@@ -28967,6 +29046,23 @@ const de: Dict = {
     contents: 'Inhalt',
     openScreen: 'Diese Ansicht öffnen',
     backToTop: 'Nach oben',
+    faq: {
+      title: 'Häufige Fragen',
+      search: 'Fragen durchsuchen',
+      noResults: 'Keine Frage passt zu Ihrer Suche.',
+      items: {
+        addPartner: { q: 'Wie lege ich einen neuen Partner an?', a: 'Geben Sie entweder in der Ansicht Bewerbungen eine Bewerbung frei, oder laden Sie in der Ansicht Partner einen Partner ein. Partner wird die Person, sobald sie die Einladung und den Vertrag annimmt.' },
+        specialTerms: { q: 'Wie gebe ich einem Partner eigene Konditionen?', a: 'Partner → „…“ → Provisionskonditionen → neuer Zeitraum: der Starttag, „Sonderkonditionen“ oder „Programmkonditionen“ und bei Sonderkonditionen der Prozentsatz, die Schwelle und die Provisionslaufzeit, die Sie ändern möchten, sowie wie zahlende Kunden gezählt werden.' },
+        counter: { q: 'Was ist der Unterschied zwischen „werden weitergezählt“ und „werden neu gezählt“?', a: 'Beispiel (erfunden): Partner A hat Kunde X nach dem Plan, dann Y und Z in einem Sonderzeitraum und kehrt dann zum Plan zurück. Der erste Kunde nach der Rückkehr ist bei „werden weitergezählt“ Nr. 4 (Y und Z zählen mit) und bei „werden neu gezählt“ Nr. 1.' },
+        pastDate: { q: 'Warum kann ich keinen Zeitraum mit einem vergangenen Datum anlegen?', a: 'Ein neuer Zeitraum muss nach der letzten Zahlung des Partners beginnen, damit sich keine bereits berechnete Provision ändert. Zwei Zeiträume können auch nicht am selben Tag beginnen.' },
+        removePeriod: { q: 'Warum kann ich einen Zeitraum nicht löschen?', a: 'Sobald eine Zahlung auf oder nach seinen Beginn fällt, ist ein Zeitraum dauerhaft. Nur Zeiträume ohne Zahlung können gelöscht werden.' },
+        planChange: { q: 'Was passiert, wenn ich den Provisionsplan ändere?', a: 'Es entsteht eine neue Planversion, und offene Provisionen werden neu berechnet. Freigegebene und ausgezahlte Provisionen bleiben, wie sie sind; „Auf Abweichungen prüfen“ unter Provisionen zeigt, wo der aktuelle Plan sie anders berechnen würde.' },
+        importHow: { q: 'Wie importiere ich Zahlungen und Rechnungen?', a: 'Laden Sie in der Ansicht Import die Vorlage herunter und füllen Sie sie aus. Starten Sie zuerst die Prüfung (Probelauf), korrigieren Sie die Datei, bis die Prüfung sauber ist, und importieren Sie dann.' },
+        importAgain: { q: 'Wird etwas doppelt erfasst, wenn ich dieselbe Datei zweimal importiere?', a: 'Nein. Bereits erfasste Rechnungen werden als unverändert übersprungen, unbezahlte nicht übernommen. Für eine spätere Lieferung genügt es, die seither bezahlten Rechnungen hinzuzufügen.' },
+        payPartner: { q: 'Wie wird ein Partner ausgezahlt?', a: 'Geben Sie die Provisionen unter Provisionen frei. Überweisen Sie dann das Geld von Ihrer Bank und erfassen Sie die Auszahlung unter Partnerauszahlungen; der Partner sieht sie in seinem Portal als ausgezahlt.' },
+        refund: { q: 'Was tue ich, wenn ein Kunde eine Erstattung erhält?', a: 'Erstattungen werden noch nicht automatisch verarbeitet. Ist die Provision noch offen, lehnen Sie sie ab; ist sie schon freigegeben oder ausgezahlt, notieren Sie den Fall, bis Erstattungen unterstützt werden.' },
+      },
+    },
     sections: {
       flow: {
         title: 'So funktioniert das Programm',

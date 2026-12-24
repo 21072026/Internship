@@ -1,7 +1,9 @@
 import Link from 'next/link';
 import { Card } from '@/components/ui/Card';
+import { FaqList } from '@/components/guide/FaqList';
 import { getServerDictionary } from '@/i18n/server';
 import { portalPartner } from '@/lib/affiliatePortal';
+import { AFFILIATE_PARTNER_FAQ } from '@/lib/affiliateFaq';
 import { AFFILIATE_PARTNER_GUIDE_SECTIONS } from '@/lib/affiliatePartnerGuide';
 
 // The partner guide (#4242): how the programme works for the partner, one section
@@ -21,6 +23,8 @@ export default async function AffiliateHelpPage() {
 
   const G = t.affiliatePartnerGuide;
   const sections = G.sections as Record<string, GuideSection>;
+  const faqText = G.faq.items as Record<string, { q: string; a: string }>;
+  const faq = AFFILIATE_PARTNER_FAQ.map((id) => ({ id, ...faqText[id] }));
 
   return (
     <div className="space-y-6">
@@ -38,6 +42,9 @@ export default async function AffiliateHelpPage() {
                 <a href={`#${id}`} className="text-blue-700 hover:underline dark:text-blue-300">{sections[id].title}</a>
               </li>
             ))}
+            <li>
+              <a href="#faq" className="text-blue-700 hover:underline dark:text-blue-300">{G.faq.title}</a>
+            </li>
           </ol>
         </nav>
       </Card>
@@ -68,6 +75,16 @@ export default async function AffiliateHelpPage() {
           </section>
         );
       })}
+
+      <section id="faq" aria-labelledby="faq-title" className="scroll-mt-20" data-testid="partner-guide-faq">
+        <Card className="space-y-3 p-5">
+          <h2 id="faq-title" className="text-lg font-semibold text-gray-900 dark:text-gray-100">{G.faq.title}</h2>
+          <FaqList items={faq} searchLabel={G.faq.search} noResults={G.faq.noResults} testId="partner-guide-faq-list" />
+          <div className="pt-1 text-sm">
+            <a href="#top" className="text-gray-500 hover:underline dark:text-gray-400">{G.backToTop}</a>
+          </div>
+        </Card>
+      </section>
     </div>
   );
 }

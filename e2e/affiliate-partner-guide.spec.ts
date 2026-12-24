@@ -3,6 +3,7 @@ import { test, expect } from '@playwright/test';
 import { prisma, seedUser, uniqueEmail, cleanupByEmail } from './helpers/db';
 import { signInAndSettle, gotoSettled, MARKETING_HOST, asHost } from './helpers/auth';
 import { AFFILIATE_PARTNER_GUIDE_SECTIONS } from '../src/lib/affiliatePartnerGuide';
+import { AFFILIATE_PARTNER_FAQ } from '../src/lib/affiliateFaq';
 
 /**
  * The partner guide (#4242, /affiliate/help): in the portal menu, open before the
@@ -45,13 +46,22 @@ test('the partner guide: in the menu, open before the contract, every section be
   await expect(page.getByRole('heading', { level: 1, name: 'Help' })).toBeVisible();
 
   const contents = page.getByTestId('partner-guide-contents').getByRole('link');
-  await expect(contents).toHaveCount(AFFILIATE_PARTNER_GUIDE_SECTIONS.length);
+  // Every section plus the FAQ (#4243).
+  await expect(contents).toHaveCount(AFFILIATE_PARTNER_GUIDE_SECTIONS.length + 1);
   for (const { id } of AFFILIATE_PARTNER_GUIDE_SECTIONS) await expect(page.locator(`section#${id}`)).toHaveCount(1);
 
   await page.getByTestId('partner-guide-contents').getByRole('link', { name: 'How your commission is calculated' }).click();
   await expect(page).toHaveURL(/#commission$/);
   await expect(page.getByTestId('partner-guide-commission')).toBeInViewport();
   await expect(page.getByTestId('partner-guide-payoutDetails').getByRole('link', { name: /Open this page/ })).toHaveAttribute('href', '/affiliate/payout-details');
+
+  // The FAQ (#4243): every question listed, the search narrows them, an anchor opens one.
+  const faq = page.getByTestId('partner-guide-faq-list');
+  await expect(faq.locator('details')).toHaveCount(AFFILIATE_PARTNER_FAQ.length);
+  await page.getByTestId('partner-guide-faq-list-search').fill('bank details');
+  await expect(faq.locator('details')).toHaveCount(1);
+  await page.goto('/affiliate/help#faq-whenPaid');
+  await expect(page.locator('details#faq-whenPaid')).toHaveAttribute('open', '');
 
   // The guide does not lift the contract gate: the home page still sends the partner to the contract.
   await gotoSettled(page, '/affiliate');
