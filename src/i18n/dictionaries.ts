@@ -15344,7 +15344,7 @@ const tr: Dict = {
           'Müşteri ödeme yaptığında ödeme CRM’e ulaşır (kaynak sistemden, bir içe aktarmayla ya da elle girilerek) ve komisyon hemen hesaplanır. Komisyon sonra üç durumdan geçer. Banka havalesinin kendisi her zaman CRM dışında yapılır.',
         ],
         steps: [
-          'Beklemede: hesaplandı, kontrolünüzü bekliyor.',
+          'Bekleyen: hesaplandı, kontrolünüzü bekliyor.',
           'Onaylandı: kontrol ettiniz, partnere borçlusunuz.',
           'Ödendi: parayı gönderdiniz ve havaleyi burada kaydettiniz. Ödenmiş bir komisyon bir daha değişmez.',
         ],
@@ -15470,7 +15470,7 @@ const tr: Dict = {
       limits: {
         title: 'Bilinen sınırlar',
         steps: [
-          'İadeler ve iptaller henüz işlenmiyor. İade edilen bir ödemenin komisyonu hâlâ beklemedeyse reddedin; değilse iadeler desteklenene kadar not alın.',
+          'İadeler ve iptaller henüz işlenmiyor. İade edilen bir ödemenin komisyonu hâlâ “Bekleyen” durumundaysa reddedin; değilse iadeler desteklenene kadar not alın.',
           'Kısmen ödenmiş bir fatura, ödenen tutarla kaydedilir. Kalanın sonradan ödenmesi henüz eklenmiyor.',
           'Tutarlar yalnızca euro cinsindendir.',
         ],
