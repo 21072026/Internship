@@ -102,6 +102,24 @@ API `GET/POST /api/admin/affiliate/partners/[id]/terms`, `DELETE …/terms/[term
   instants are per segment (`evaluatePartner()`). Consequence, by design: the
   customers before a `RESTART` stay in their own count — if it had not reached its
   threshold, it no longer will (the dialog says so).
+- `RESUME` (#4239, STANDARD periods only) is the campaign case: it carries on the
+  count of the nearest STANDARD period before it (or the plan before the first
+  period) and leaves out the customers of every period in between. Those customers
+  keep their own count and special terms for their whole window; they never bring
+  the standard count to its threshold, and the standard customers before the
+  campaign switch with the resumed count. Example, plan threshold 10: customer A
+  under the plan, B and C in a 25 %-from-customer-1 campaign, then a RESUME period —
+  the next customer D is no. 2 (one-off commission), A keeps the plan's 24 months,
+  B and C keep 25 % for 60 months. `CONTINUE` would make D no. 4 (B and C
+  count, so the plan's threshold comes two customers earlier); `RESTART` would
+  make D no. 1 and drop A from the count. Because RESUME also changes how customers
+  BEFORE it are counted, it is the one period that can move an earned outcome:
+  `addPartnerTerms()` evaluates the partner with and without it
+  (`changedPaymentIds()`, src/lib/affiliatePartnerTermsRule.ts) and refuses it with
+  `changes_past` if any existing payment's outcome would differ — typically when
+  the campaign customers had already brought a standard customer to its threshold.
+  Set the campaign up with its end and RESUME from the start (the import's
+  `after_counter = RESUME`) and the question never arises.
 - A threshold into a 0 % phase switches nothing: the engine reads a merged
   `switchAtCustomer` only with a rate above 0, and the writer refuses a period that
   would merge into that pair (a special threshold on a tier-only plan).
@@ -1480,7 +1498,7 @@ run only after a clean dry run of exactly the files it checked.
 - **Special terms** (#4076) — optional partner columns `special_from`,
   `special_percent` ("25" or "12,5"), `special_switch_at_customer`,
   `special_window_months` (empty = the programme's value), `special_until`
-  (inclusive) and `after_counter` (`CONTINUE`, default, or `RESTART`). They become
+  (inclusive) and `after_counter` (`CONTINUE`, default, `RESTART` or `RESUME`). They become
   the partner's term periods (#4075, "Partner term periods" above): a SPECIAL period
   from `special_from` and, with `special_until`, a STANDARD period from the next day.
   Written in the migration's transaction BEFORE the payments, so a period may start

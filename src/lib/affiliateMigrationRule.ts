@@ -129,7 +129,7 @@ export interface MigrationTermPeriod {
   percentBps: number | null;
   switchAtCustomer: number | null;
   windowMonths: number | null;
-  counter: 'CONTINUE' | 'RESTART';
+  counter: 'CONTINUE' | 'RESTART' | 'RESUME';
 }
 
 /**
@@ -137,7 +137,7 @@ export interface MigrationTermPeriod {
  * special period starts on `special_from` with whichever of the three values are
  * given (empty = the programme's); `special_until` (inclusive) ends it with a
  * programme-terms period from the next day, counted per `after_counter`
- * (CONTINUE, the default, or RESTART). The values go through the term periods'
+ * (CONTINUE, the default, RESTART or RESUME). The values go through the term periods'
  * own gate (parseTermPeriod), so the import accepts exactly what the admin dialog does.
  */
 export function readTermColumns(get: (column: string) => string): { periods: MigrationTermPeriod[]; issues: { subject: string; code: MigrationIssueCode }[] } {
@@ -153,7 +153,7 @@ export function readTermColumns(get: (column: string) => string): { periods: Mig
   if (from && until && until.getTime() < from.getTime()) issues.push({ subject: 'special_until', code: 'until_before_from' });
   const counter = (raw.after_counter || 'CONTINUE').toUpperCase();
   if (raw.after_counter && !raw.special_until) issues.push({ subject: 'after_counter', code: 'invalid_terms' });
-  if (counter !== 'CONTINUE' && counter !== 'RESTART') issues.push({ subject: 'after_counter', code: 'invalid_terms' });
+  if (counter !== 'CONTINUE' && counter !== 'RESTART' && counter !== 'RESUME') issues.push({ subject: 'after_counter', code: 'invalid_terms' });
 
   // "25" or "25,5" percent → basis points; whole numbers for the other two.
   const percent = raw.special_percent === '' ? null : /^\d{1,3}([.,]\d{1,2})?$/.test(raw.special_percent) ? Math.round(Number(raw.special_percent.replace(',', '.')) * 100) : NaN;
@@ -181,7 +181,7 @@ export function readTermColumns(get: (column: string) => string): { periods: Mig
   ];
   if (until) {
     const next = new Date(until.getTime() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-    periods.push({ effectiveFrom: next, kind: 'STANDARD', percentBps: null, switchAtCustomer: null, windowMonths: null, counter: counter as 'CONTINUE' | 'RESTART' });
+    periods.push({ effectiveFrom: next, kind: 'STANDARD', percentBps: null, switchAtCustomer: null, windowMonths: null, counter: counter as 'CONTINUE' | 'RESTART' | 'RESUME' });
   }
   return { periods, issues };
 }

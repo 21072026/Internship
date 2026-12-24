@@ -17,7 +17,7 @@ import { affiliateGuideHref } from '@/lib/affiliateGuide';
 // (src/lib/affiliatePartnerTermsRule.ts); this dialog only shows its answers.
 
 type Kind = 'STANDARD' | 'SPECIAL';
-type Counter = 'CONTINUE' | 'RESTART';
+type Counter = 'CONTINUE' | 'RESTART' | 'RESUME';
 interface TermsRow {
   id: string;
   effectiveFrom: string;
@@ -124,7 +124,7 @@ export function PartnerTermsDialog({ partnerId, partnerName, canWrite, onClose }
       const codes: { field: string; code: string }[] = body.issues ?? [];
       setIssues(new Set(codes.map((i) => i.field)));
       const first = codes[0]?.code;
-      toast(first === 'past' ? L.termsErrPast : first === 'duplicate' ? L.termsErrDuplicate : first === 'combination' ? L.termsErrCombination : L.invalid, 'error');
+      toast(first === 'past' ? L.termsErrPast : first === 'duplicate' ? L.termsErrDuplicate : first === 'combination' ? L.termsErrCombination : first === 'changes_past' ? L.termsErrChangesPast : L.invalid, 'error');
     } finally {
       setBusy(false);
     }
@@ -208,7 +208,11 @@ export function PartnerTermsDialog({ partnerId, partnerName, canWrite, onClose }
                 label={L.termsKind}
                 labelAside={<HelpTip helpKey="affiliateTermsKind" moreHref={affiliateGuideHref('terms')} />}
                 value={form.kind}
-                onChange={(e) => setForm({ ...form, kind: e.target.value as Kind })}
+                onChange={(e) => {
+                  const kind = e.target.value as Kind;
+                  // RESUME resumes the programme count: a special period cannot carry it.
+                  setForm({ ...form, kind, counter: kind === 'SPECIAL' && form.counter === 'RESUME' ? 'CONTINUE' : form.counter });
+                }}
                 options={[
                   { value: 'SPECIAL', label: L.termsKindSPECIAL },
                   { value: 'STANDARD', label: L.termsKindSTANDARD },
@@ -223,6 +227,7 @@ export function PartnerTermsDialog({ partnerId, partnerName, canWrite, onClose }
                 options={[
                   { value: 'CONTINUE', label: L.termsCounterCONTINUE },
                   { value: 'RESTART', label: L.termsCounterRESTART },
+                  ...(form.kind === 'STANDARD' ? [{ value: 'RESUME', label: L.termsCounterRESUME }] : []),
                 ]}
                 data-testid="affiliate-terms-counter"
               />
