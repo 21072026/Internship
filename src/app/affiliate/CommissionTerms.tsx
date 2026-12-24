@@ -5,6 +5,8 @@ import { bpsToPercentText, type PlanTermsView } from '@/lib/affiliatePlanTerms';
 import { formatMinorAmount } from '@/lib/money';
 import { interpolate } from '@/lib/interpolate';
 import { formatDate } from '@/lib/relativeTime';
+import { HelpTip } from '@/components/guidance/HelpTip';
+import { affiliatePartnerGuideHref } from '@/lib/affiliatePartnerGuide';
 
 // The partner's read-only "Your commission terms" box (#3349): the organisation's
 // current plan, as data. Nothing here writes; the partner and its org come from the
@@ -48,7 +50,7 @@ export function CommissionTerms({
   return (
     <Card data-testid="affiliate-terms">
       <CardHeader>
-        <CardTitle>{L.termsTitle}</CardTitle>
+        <CardTitle className="flex items-center gap-1">{L.termsTitle} <HelpTip helpKey="partnerTerms" moreHref={affiliatePartnerGuideHref('commission')} /></CardTitle>
       </CardHeader>
       {!terms ? (
         <p className="text-sm text-gray-600 dark:text-gray-400" data-testid="affiliate-terms-none">{L.termsNone}</p>
@@ -94,7 +96,7 @@ export function CommissionTerms({
 
           {periods.length > 0 && (
             <section aria-labelledby="affiliate-terms-periods" className="space-y-1" data-testid="affiliate-terms-periods">
-              <h3 id="affiliate-terms-periods" className="font-medium text-gray-900 dark:text-gray-100">{L.termsPeriodsTitle}</h3>
+              <h3 className="flex items-center gap-1 font-medium text-gray-900 dark:text-gray-100"><span id="affiliate-terms-periods">{L.termsPeriodsTitle}</span> <HelpTip helpKey="partnerTermsPeriods" moreHref={affiliatePartnerGuideHref('terms')} /></h3>
               <p className="text-gray-600 dark:text-gray-400">{L.termsPeriodsHint}</p>
               <ul className="space-y-1">
                 {periods.map((p) => (

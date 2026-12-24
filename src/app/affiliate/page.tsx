@@ -15,6 +15,8 @@ import { CampaignsCard, EarningsPerClickCard, TrendCard } from './PerformanceCar
 import { ThresholdCard } from './ThresholdCard';
 import { partnerLeadsByStage } from '@/lib/affiliateLeadSource';
 import { resolvePipelineStages, stageLabel } from '@/lib/pipelineStages';
+import { HelpTip } from '@/components/guidance/HelpTip';
+import { affiliatePartnerGuideHref } from '@/lib/affiliatePartnerGuide';
 
 // The partner portal's home (docs/affiliate-module.md, #3117): the referral link
 // (the click-counting /r/<code> link with the direct one beside it, #3541),
@@ -82,7 +84,7 @@ export default async function AffiliateHomePage({ searchParams }: { searchParams
 
       <Card>
         <CardHeader>
-          <CardTitle>{L.linkTitle}</CardTitle>
+          <CardTitle className="flex items-center gap-1">{L.linkTitle} <HelpTip helpKey="partnerLink" moreHref={affiliatePartnerGuideHref('link')} /></CardTitle>
         </CardHeader>
         {summary.trackedLink && summary.link ? (
           <div className="space-y-4">
@@ -108,7 +110,7 @@ export default async function AffiliateHomePage({ searchParams }: { searchParams
       </Card>
 
       <section aria-labelledby="affiliate-overview" className="space-y-3">
-        <h2 id="affiliate-overview" className="text-lg font-semibold text-gray-900 dark:text-gray-100">{L.overview}</h2>
+        <h2 className="flex items-center gap-1 text-lg font-semibold text-gray-900 dark:text-gray-100"><span id="affiliate-overview">{L.overview}</span> <HelpTip helpKey="partnerFigures" moreHref={affiliatePartnerGuideHref('figures')} /></h2>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {tiles.map(([key, label, value]) => (
             <Card key={key} data-testid={`affiliate-total-${key}`}>

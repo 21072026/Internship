@@ -15,6 +15,7 @@ export function SidebarLink({
   exact = false,
   children,
   testId,
+  tourId,
 }: {
   href: string;
   /** An icon element without a size or a color; both come from here. */
@@ -22,6 +23,8 @@ export function SidebarLink({
   exact?: boolean;
   children: React.ReactNode;
   testId?: string;
+  /** The `data-tour-id` a tour step points at (src/lib/tours.ts), e.g. `nav-dashboard`. */
+  tourId?: string;
 }) {
   const pathname = usePathname();
   const active = pathname === href || (!exact && pathname.startsWith(`${href}/`));
@@ -30,6 +33,7 @@ export function SidebarLink({
       href={href}
       aria-current={active ? 'page' : undefined}
       data-testid={testId}
+      data-tour-id={tourId}
       className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors group ${
         active ? 'bg-blue-50 text-blue-700 font-medium' : 'text-gray-700 hover:bg-blue-50 hover:text-blue-700'
       }`}
