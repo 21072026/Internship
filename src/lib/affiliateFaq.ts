@@ -9,6 +9,7 @@ export const AFFILIATE_ADMIN_FAQ = [
   'addPartner',
   'specialTerms',
   'counter',
+  'resumeRefused',
   'pastDate',
   'removePeriod',
   'planChange',
