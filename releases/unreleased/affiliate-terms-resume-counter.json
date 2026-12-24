@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "- **Partner term periods: a third counting option, RESUME** (#4239). A programme-terms period with `counter = RESUME` carries on the count of the nearest programme-terms period before it and leaves out the customers of the periods in between (a special campaign): they keep their own terms, but never count towards the standard threshold. Engine: `resumedPeriodOf()` + a resumed count list in `evaluatePartner()` (`affiliateCommissionRule.ts`); `CONTINUE` and `RESTART` unchanged. Because RESUME also changes how earlier customers count, `addPartnerTerms()` refuses it with `changes_past` when `changedPaymentIds()` finds an existing payment whose outcome would move. `AffiliateTermsCounter` gains `RESUME` (additive enum value); the admin dialog (programme terms only), the migration and the unified import's `after_counter` accept it.",
+  "notes": {
+    "en": [
+      "Partner special terms can now end with \"carry on, without the special period\": customers won during the campaign keep their special terms, and the programme count continues from where it stood before."
+    ],
+    "tr": [
+      "Partnere özel şartlar artık \"özel dönem hariç devam eder\" seçeneğiyle bitebiliyor: kampanyada kazanılan müşteriler özel şartlarını korur, program sayımı kampanyadan önceki yerinden devam eder."
+    ],
+    "de": [
+      "Sonderbedingungen eines Partners können jetzt mit „weiter, ohne den Sonderzeitraum“ enden: Im Sonderzeitraum gewonnene Kunden behalten ihre Bedingungen, die Programmzählung läuft dort weiter, wo sie vorher stand."
+    ]
+  }
+}
