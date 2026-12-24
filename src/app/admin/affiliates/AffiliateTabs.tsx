@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useT } from '@/i18n/client';
+import { AFFILIATE_ADMIN_GUIDE_PATH } from '@/lib/affiliateGuide';
 
 /** Fired by the applications screen after a decision, so the tab's badge re-reads. */
 export const APPLICATIONS_CHANGED = 'affiliate-applications-changed';
@@ -60,6 +61,8 @@ export function AffiliateTabs() {
     // The workbook import (#4080); the one-off takeover (#3118) is linked from it.
     { href: '/admin/affiliates/import', also: '/admin/affiliates/migration', label: t.affiliateAdmin.groupImport },
     { href: '/admin/affiliates/settings', label: L.settings },
+    // The in-app guide (#4241); its text is read on the server, only the label is here.
+    { href: AFFILIATE_ADMIN_GUIDE_PATH, label: t.affiliateAdmin.guideTab },
   ];
   const isActive = (tab: Tab) => (tab.exact ? pathname === tab.href : !!pathname?.startsWith(tab.href) || (!!tab.also && !!pathname?.startsWith(tab.also)));
   const openGroup = items.find((i): i is Extract<Item, { group: string }> => 'group' in i && i.tabs.some(isActive));

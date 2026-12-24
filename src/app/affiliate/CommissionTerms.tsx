@@ -13,7 +13,7 @@ import { formatDate } from '@/lib/relativeTime';
 export interface TermsPeriodView {
   from: string;
   kind: 'STANDARD' | 'SPECIAL';
-  counter: 'CONTINUE' | 'RESTART';
+  counter: 'CONTINUE' | 'RESTART' | 'RESUME';
   percentBps: number;
   switchAtCustomer: number | null;
   windowMonths: number | null;

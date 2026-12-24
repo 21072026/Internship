@@ -959,6 +959,7 @@ const en = {
     termsPeriodNoWindow: 'without a time limit',
     termsPeriodCONTINUE: 'Earlier customers keep counting.',
     termsPeriodRESTART: 'The count of paying customers starts again.',
+    termsPeriodRESUME: 'The count of the programme terms carries on; customers won during the special terms are not counted.',
     termsPeriodCurrent: 'in effect',
     customersCount: 'Customers',
     statusPENDING: 'Pending',
@@ -1483,9 +1484,12 @@ const en = {
     termsCounter: 'Paying customers',
     termsCounterCONTINUE: 'keep counting',
     termsCounterRESTART: 'count from zero',
+    termsCounterRESUME: 'carry on, without the special period',
     termsCounterHintCONTINUE: 'Earlier customers keep counting towards this period\'s threshold. If the partner has already reached it, new customers earn the percent at once.',
     termsErrBusy: 'A payment of this partner is being recorded right now. Please try again in a moment.',
     termsCounterHintRESTART: 'The count starts again: the partner earns one-off commissions until this period\'s threshold is reached. Earlier customers stay in their own count; if it had not reached its threshold, it no longer will.',
+    termsCounterHintRESUME: 'The programme count carries on from before the special period: the customers won during it keep their special terms but do not count towards the threshold. Example: one customer before, two during the special period — the next customer is no. 2.',
+    termsErrChangesPast: 'This would change commissions the partner has already earned (the special customers already counted towards the threshold). Use another counting option.',
     termsValues: '{percent} % from paying customer no. {n}, {window}',
     termsNoPercent: 'one-off commissions only',
     termsWindowMonths: '{n} months per customer',
@@ -1793,7 +1797,159 @@ const en = {
     readOnly: 'You can view the payouts; recording them needs an organisation admin.',
     failed: 'That did not work. Reload and try again.',
   },
+  // The affiliate admin guide (#4241, /admin/affiliates/help). Read on the server
+  // only (getServerDictionary), so it is never shipped to the browser. Section
+  // order and anchors: src/lib/affiliateGuide.ts. Examples are made up — never a
+  // real partner, customer or price.
+  affiliateGuide: {
+    title: 'Affiliate guide',
+    intro: 'How the affiliate programme works and how each screen is used. Every section links to its screen.',
+    contents: 'Contents',
+    openScreen: 'Open this screen',
+    backToTop: 'Back to the top',
+    sections: {
+      flow: {
+        title: 'How the programme works',
+        body: [
+          'A partner shares its link. A visitor who signs up through it becomes the partner’s customer: the link’s code arrives with the account and links the customer to the partner automatically. A customer has one partner; the first link wins.',
+          'When the customer pays, the payment reaches the CRM (from the source system, through an import or entered by hand) and the commission is calculated at once. It then moves through three states. The bank transfer itself always happens outside the CRM.',
+        ],
+        steps: [
+          'Pending: calculated, waiting for your check.',
+          'Approved: you have checked it and it is owed to the partner.',
+          'Paid: you transferred the money and recorded the payout here. A paid commission never changes again.',
+        ],
+      },
+      setup: {
+        title: 'Setting up the programme',
+        body: ['Until the programme can start, the Overview lists what is still missing: the commission plan, the partner contract and the first partner.'],
+        steps: [
+          'Settings: write the commission plan (next section).',
+          'Settings: write the partner contract in each language you offer. Every change creates a new version, and every partner must accept the current version before its portal opens.',
+          'Settings: set the referral base URL and, if you like, the text and look of the public programme page.',
+          'Partners: invite the first partner.',
+        ],
+      },
+      plan: {
+        title: 'The commission plan',
+        body: [
+          'One plan applies to every partner of the organisation, unless a partner has special terms. It has two phases.',
+          'One-off phase: each new paying customer earns one fixed amount, on its first payment. The band is chosen by the month’s list price. Later payments of that customer earn nothing in this phase.',
+          'Percent phase: from the partner’s Nth paying customer on (the threshold), every payment of all its customers earns a percentage of the amount paid, earlier customers included, but never retroactively. Each customer earns for a set number of months from its own first payment (the commission window).',
+          'Example (made up): threshold 10, 20 %, 24 months. Partner A’s first nine customers each earn one fixed amount. With the tenth customer Partner A switches: from then on every payment of all its customers earns 20 %, each customer for 24 months from its first payment.',
+          'With “Count in calendar months” on, the switch and the windows start at the beginning of the calendar month. A change to the plan creates a new plan version and recalculates pending commissions; approved and paid ones stay as they are. “Check for differences” on Commissions shows where the current plan would calculate them differently.',
+        ],
+      },
+      partners: {
+        title: 'Partners',
+        body: [
+          'Invite a partner by e-mail address. The partner chooses its referral code when it registers, or you set one under Advanced. Once the account exists or the code has been used, the code is permanent. It may contain letters, digits and . @ - _.',
+          'A partner can be suspended and reactivated at any time. Ending a partner needs the day it ends and is final: a partner who comes back gets a new record and a new code. Whether its customers keep earning after the end follows the plan’s notice rule.',
+          'Showing a partner’s full IBAN is recorded in the audit log.',
+        ],
+      },
+      applications: {
+        title: 'Applications',
+        body: [
+          'The “become a partner” form on the public programme page creates an application, never an account. You decide on the Applications screen.',
+          'Approving sends the normal partner invitation. The person becomes a partner only after accepting the invitation and the contract.',
+        ],
+      },
+      terms: {
+        title: 'Special terms for a partner',
+        body: [
+          'A partner can have terms of its own, in dated periods: Partners → “…” → Commission terms. A period with “Special terms” can change the percentage, the threshold and the commission window; a period with “Programme terms” returns to the plan. A period lasts until the next one starts.',
+          'Each customer keeps the terms of the period in which it first paid, for its whole window. A later period never changes it.',
+          'Under “Paying customers” you choose how customers count towards the threshold. “keep counting”: customers of earlier periods count too. “count from zero”: the count starts again at zero.',
+          'Example (made up): Partner A has customer X under the plan, then customers Y and Z in a special period, then returns to the plan. The first customer after the return is no. 4 with “keep counting” and no. 1 with “count from zero”.',
+          'A new period must start after the partner’s latest payment, and two periods cannot start on the same day, so adding a period never changes a commission already calculated. A period can be removed only while no payment falls on or after its start.',
+        ],
+      },
+      customers: {
+        title: 'Customer list',
+        body: [
+          'One row per referred customer: its partner, first and last payment, number of payments, the end of its commission window and the commission it earned. The partner sees the same window end in its portal.',
+          'A customer without payments or commissions can be deleted. One with money on it can only be archived: it leaves the list, everything else stays, and a later payment still lands on it.',
+        ],
+      },
+      payments: {
+        title: 'Customer payments',
+        body: ['Payments usually arrive on their own, from the source system or through an import. Enter one by hand only when it came another way.'],
+        steps: [
+          'Customer payments: add a payment.',
+          'Enter the customer number, the amount as you write it (19,99) and the day it was received.',
+          'A new customer number needs its partner; a known one keeps its own.',
+          'The commission is calculated as soon as you save.',
+        ],
+      },
+      invoices: {
+        title: 'Monthly invoice import',
+        body: [
+          'Once a month you can import last month’s invoices as one CSV file. You choose, from the file’s header, which column holds the invoice number, the date, the customer number and the paid gross amount. The choice is remembered for next month.',
+          'Always read the preview first. Rows that are not paid, are zero or are credit notes are skipped, and the import is offered only after a preview of exactly that file.',
+        ],
+      },
+      import: {
+        title: 'Data import (workbook)',
+        body: [
+          'One workbook for the first takeover and every later delivery: partners, customers, invoices, commissions up to the cut-off day and payouts, each table recognised by its columns. The template on the Import screen explains every column in English, German and Turkish.',
+          'Invoices paid on or before the cut-off day, or that carry a commission row, are taken over as history, as they are. Invoices paid later are calculated by the plan and the partners’ terms.',
+          'You can upload the same file again: what is already recorded stays unchanged and unpaid invoices are skipped, so a later delivery only adds what was paid since. Any problem anywhere blocks the whole delivery; nothing is written halfway.',
+        ],
+        steps: [
+          'Choose the file and the cut-off day.',
+          'Run the check (dry run) and read the result.',
+          'Correct the file until the check is clean, then import.',
+        ],
+      },
+      migration: {
+        title: 'Moving from a previous system',
+        body: ['The one-off takeover with three CSV files (partners, commissions, payouts) is linked from the Import screen. For a new takeover, prefer the workbook. Partners are invited; no password from another system is taken over.'],
+      },
+      commissions: {
+        title: 'Approving commissions',
+        body: [
+          'Commissions lists every commission by status, the oldest due first. Select rows to approve or reject them, or to move approved ones back to pending, up to 200 at a time. A rejection is final.',
+          'Check before you approve: is the customer real and paying, is the amount right? Approved means owed to the partner.',
+          '“Check for differences” lists frozen commissions the current plan would calculate differently. It only reads; nothing is changed.',
+        ],
+      },
+      payouts: {
+        title: 'Recording a payout',
+        body: [
+          'First transfer the money from your bank, then record it here. The CRM does not send money.',
+          'A partner without payout details can still be recorded, after a confirmation, because the transfer may have gone another way.',
+        ],
+        steps: [
+          'Partner payouts: choose the partner.',
+          'Select its approved commissions. The sum shown is always the selection.',
+          'Enter the transfer day and, if you like, the bank reference.',
+          'Save. The commissions become paid and the partner sees the payout in its portal.',
+        ],
+      },
+      funnel: {
+        title: 'Funnel',
+        body: ['One row per partner: clicks, unique clicks, registrations, paying, active and passive customers, the conversion rates, earnings per click and the customers left to the threshold. Badges point out, for example, clicks without sign-ups or mostly passive customers. Period, sort and page are part of the address, so a link opens the same view.'],
+      },
+      settings: {
+        title: 'Settings',
+        body: [
+          'Besides the plan and the contract: the referral base URL, the public programme page (text per language, contact details, look), the price list and the customer-status thresholds (free months, passive after so many days). The thresholds are not part of the plan; changing them recalculates nothing.',
+          'Settings can be exported to a file and imported into another organisation, for example from a test environment.',
+        ],
+      },
+      limits: {
+        title: 'Known limits',
+        steps: [
+          'Refunds and cancellations are not handled yet. If a refunded payment’s commission is still pending, reject it; otherwise keep a note until refunds are supported.',
+          'A partly paid invoice is recorded with what was paid. A later payment of the rest is not added yet.',
+          'Amounts are in euro only.',
+        ],
+      },
+    },
+  },
   affiliateAdmin: {
+    guideTab: 'Guide',
     title: 'Affiliate programme',
     groupCustomers: 'Customers',
     groupPartners: 'Partners',
@@ -14514,6 +14670,7 @@ const tr: Dict = {
     termsPeriodNoWindow: 'süre sınırı olmadan',
     termsPeriodCONTINUE: 'Önceki müşteriler sayılmaya devam eder.',
     termsPeriodRESTART: 'Ödeme yapan müşteri sayımı yeniden başlar.',
+    termsPeriodRESUME: 'Program şartlarının sayımı devam eder; özel şartlarla kazanılan müşteriler sayılmaz.',
     termsPeriodCurrent: 'geçerli',
     customersCount: 'Müşteriler',
     statusPENDING: 'Bekliyor',
@@ -15038,9 +15195,12 @@ const tr: Dict = {
     termsCounter: 'Ödeme yapan müşteriler',
     termsCounterCONTINUE: 'sayılmaya devam eder',
     termsCounterRESTART: 'sıfırdan sayılır',
+    termsCounterRESUME: 'özel dönem hariç devam eder',
     termsCounterHintCONTINUE: 'Önceki müşteriler bu dönemin eşiğine sayılmaya devam eder. Partner eşiğe zaten ulaştıysa yeni müşteriler hemen yüzde kazandırır.',
     termsErrBusy: 'Bu partnerin bir ödemesi şu anda kaydediliyor. Lütfen biraz sonra tekrar deneyin.',
     termsCounterHintRESTART: 'Sayım yeniden başlar: partner bu dönemin eşiğine ulaşana kadar tek seferlik komisyon alır. Önceki müşteriler kendi sayımlarında kalır; o sayım eşiğe ulaşmadıysa artık ulaşmaz.',
+    termsCounterHintRESUME: 'Program sayımı özel dönemden önceki yerinden devam eder: özel dönemde kazanılan müşteriler özel şartlarını korur ama eşiğe sayılmaz. Örnek: öncesinde bir, özel dönemde iki müşteri varsa sıradaki müşteri 2. olur.',
+    termsErrChangesPast: 'Bu, partnerin zaten kazandığı komisyonları değiştirir (özel dönem müşterileri eşiğe çoktan sayıldı). Başka bir sayım seçeneği kullanın.',
     termsValues: '{n}. ödeme yapan müşteriden itibaren %{percent}, {window}',
     termsNoPercent: 'yalnızca tek seferlik komisyon',
     termsWindowMonths: 'müşteri başına {n} ay',
@@ -15348,7 +15508,155 @@ const tr: Dict = {
     readOnly: 'Partner ödemelerini görüntüleyebilirsiniz; kaydetmek için organizasyon yöneticisi olmanız gerekir.',
     failed: 'İşlem yapılamadı. Sayfayı yenileyip tekrar deneyin.',
   },
+  affiliateGuide: {
+    title: 'Affiliate kılavuzu',
+    intro: 'Affiliate programının nasıl işlediği ve her ekranın nasıl kullanıldığı. Her bölümden ilgili ekrana gidebilirsiniz.',
+    contents: 'İçindekiler',
+    openScreen: 'Bu ekranı aç',
+    backToTop: 'Başa dön',
+    sections: {
+      flow: {
+        title: 'Program nasıl işler',
+        body: [
+          'Partner kendi linkini paylaşır. Bu linkle kaydolan ziyaretçi partnerin müşterisi olur: linkteki kod hesapla birlikte gelir ve müşteriyi partnere otomatik bağlar. Bir müşterinin tek partneri vardır; ilk link geçerlidir.',
+          'Müşteri ödeme yaptığında ödeme CRM’e ulaşır (kaynak sistemden, bir içe aktarmayla ya da elle girilerek) ve komisyon hemen hesaplanır. Komisyon sonra üç durumdan geçer. Banka havalesinin kendisi her zaman CRM dışında yapılır.',
+        ],
+        steps: [
+          'Bekleyen: hesaplandı, kontrolünüzü bekliyor.',
+          'Onaylandı: kontrol ettiniz, partnere borçlusunuz.',
+          'Ödendi: parayı gönderdiniz ve havaleyi burada kaydettiniz. Ödenmiş bir komisyon bir daha değişmez.',
+        ],
+      },
+      setup: {
+        title: 'Programı kurmak',
+        body: ['Program başlayana kadar Genel bakış eksik kalanları listeler: komisyon planı, partner sözleşmesi ve ilk partner.'],
+        steps: [
+          'Ayarlar: komisyon planını yazın (sonraki bölüm).',
+          'Ayarlar: partner sözleşmesini sunduğunuz her dilde yazın. Her değişiklik yeni bir sürüm oluşturur ve her partner, portalı açılmadan önce güncel sürümü kabul etmelidir.',
+          'Ayarlar: referans linkinin temel adresini ve isterseniz herkese açık program sayfasının metnini ve görünümünü ayarlayın.',
+          'Partnerler: ilk partneri davet edin.',
+        ],
+      },
+      plan: {
+        title: 'Komisyon planı',
+        body: [
+          'Bir partnerin özel şartları yoksa organizasyonun tüm partnerleri için tek bir plan geçerlidir. Planın iki aşaması vardır.',
+          'Tek seferlik aşama: ödeme yapan her yeni müşteri, ilk ödemesinde bir kez sabit bir tutar kazandırır. Kademeyi o ayın liste fiyatı belirler. Aynı müşterinin sonraki ödemeleri bu aşamada komisyon kazandırmaz.',
+          'Yüzde aşaması: partnerin N. ödeme yapan müşterisinden (eşik) itibaren, tüm müşterilerinin her ödemesi ödenen tutarın yüzdesini kazandırır; önceki müşteriler dahil, ama geriye dönük değil. Her müşteri, kendi ilk ödemesinden itibaren belirli bir ay sayısı boyunca kazandırır (komisyon süresi).',
+          'Örnek (uydurma): eşik 10, %20, 24 ay. Partner A’nın ilk dokuz müşterisi birer sabit tutar kazandırır. Onuncu müşteriyle Partner A yüzde aşamasına geçer: o andan itibaren tüm müşterilerinin her ödemesi %20 kazandırır, her müşteri kendi ilk ödemesinden itibaren 24 ay boyunca.',
+          '“Takvim ayına göre say” açıksa geçiş ve süreler takvim ayının başından başlar. Planı değiştirmek yeni bir plan sürümü oluşturur ve bekleyen komisyonları yeniden hesaplar; onaylanmış ve ödenmiş olanlar olduğu gibi kalır. Komisyonlar ekranındaki “Farkları kontrol et”, güncel planın bunları nerede farklı hesaplayacağını gösterir.',
+        ],
+      },
+      partners: {
+        title: 'Partnerler',
+        body: [
+          'Bir partneri e-posta adresiyle davet edin. Partner referans kodunu kaydolurken kendisi seçer ya da siz “Gelişmiş” altında belirlersiniz. Hesap oluştuktan veya kod kullanıldıktan sonra kod kalıcıdır. Harf, rakam ve . @ - _ içerebilir.',
+          'Bir partner her zaman askıya alınabilir ve yeniden etkinleştirilebilir. Bir partnerle çalışmayı bitirmek bitiş gününü ister ve kalıcıdır: geri dönen partner yeni bir kayıt ve yeni bir kod alır. Bitişten sonra müşterilerinin kazandırmaya devam edip etmeyeceği planın fesih kuralına göre belirlenir.',
+          'Bir partnerin tam IBAN’ını görüntülemek denetim kaydına yazılır.',
+        ],
+      },
+      applications: {
+        title: 'Başvurular',
+        body: [
+          'Herkese açık program sayfasındaki “partner ol” formu bir başvuru oluşturur, asla bir hesap değil. Kararı Başvurular ekranında siz verirsiniz.',
+          'Onay, normal partner davetini gönderir. Kişi ancak daveti ve sözleşmeyi kabul ettikten sonra partner olur.',
+        ],
+      },
+      terms: {
+        title: 'Partnere özel şartlar',
+        body: [
+          'Bir partnerin tarihli dönemlerle kendine özel şartları olabilir: Partnerler → “…” → Komisyon şartları. “Özel şartlar” dönemi yüzdeyi, eşiği ve komisyon süresini değiştirebilir; “Program şartları” dönemi plana döner. Bir dönem, bir sonraki dönem başlayana kadar sürer.',
+          'Her müşteri, ilk ödemesinin düştüğü dönemin şartlarını tüm süresi boyunca korur. Sonraki bir dönem bunu değiştirmez.',
+          '“Ödeme yapan müşteriler” seçeneği, müşterilerin eşiğe nasıl sayılacağını belirler. “sayılmaya devam eder”: önceki dönemlerin müşterileri de sayılır. “sıfırdan sayılır”: sayım yeniden sıfırdan başlar.',
+          'Örnek (uydurma): Partner A’nın plana göre X müşterisi var, sonra özel bir dönemde Y ve Z müşterileri geliyor, ardından plana dönülüyor. Dönüşten sonraki ilk müşteri “sayılmaya devam eder” ile 4., “sıfırdan sayılır” ile 1. olur.',
+          'Yeni bir dönem partnerin son ödemesinden sonra başlamalıdır ve iki dönem aynı gün başlayamaz; böylece dönem eklemek, hesaplanmış hiçbir komisyonu değiştirmez. Bir dönem, başlangıcında veya sonrasında hiç ödeme yokken silinebilir.',
+        ],
+      },
+      customers: {
+        title: 'Müşteri listesi',
+        body: [
+          'Getirilen her müşteri için bir satır: partneri, ilk ve son ödemesi, ödeme sayısı, komisyon süresinin bitişi ve kazandırdığı komisyon. Partner aynı bitiş tarihini kendi portalında görür.',
+          'Ödemesi ve komisyonu olmayan bir müşteri silinebilir. Üzerinde para olan bir müşteri yalnızca arşivlenebilir: listeden kalkar, geri kalan her şey durur ve sonraki bir ödeme yine ona işlenir.',
+        ],
+      },
+      payments: {
+        title: 'Müşteri ödemeleri',
+        body: ['Ödemeler genellikle kendiliğinden gelir: kaynak sistemden ya da bir içe aktarmayla. Bir ödemeyi yalnızca başka bir yoldan geldiyse elle girin.'],
+        steps: [
+          'Müşteri ödemeleri: yeni bir ödeme ekleyin.',
+          'Müşteri numarasını, tutarı yazdığınız gibi (19,99) ve ödemenin alındığı günü girin.',
+          'Yeni bir müşteri numarası partnerini ister; bilinen bir numara kendi partnerini korur.',
+          'Kaydettiğiniz anda komisyon hesaplanır.',
+        ],
+      },
+      invoices: {
+        title: 'Aylık fatura içe aktarma',
+        body: [
+          'Ayda bir, geçen ayın faturalarını tek bir CSV dosyası olarak içe aktarabilirsiniz. Dosyanın başlık satırından hangi sütunun fatura numarası, tarih, müşteri numarası ve ödenen brüt tutar olduğunu seçersiniz. Seçim bir sonraki ay için hatırlanır.',
+          'Önce mutlaka önizlemeyi okuyun. Ödenmemiş, sıfır veya iade faturası olan satırlar atlanır ve içe aktarma ancak tam o dosyanın önizlemesinden sonra sunulur.',
+        ],
+      },
+      import: {
+        title: 'Veri aktarımı (çalışma kitabı)',
+        body: [
+          'İlk devir ve sonraki her teslimat için tek bir çalışma kitabı: partnerler, müşteriler, faturalar, kesim gününe kadarki komisyonlar ve havaleler; her tablo sütunlarından tanınır. İçe aktar ekranındaki şablon her sütunu İngilizce, Almanca ve Türkçe açıklar.',
+          'Kesim gününde veya öncesinde ödenmiş ya da bir komisyon satırı olan faturalar geçmiş olarak, olduğu gibi alınır. Daha sonra ödenen faturalar plana ve partnerlerin şartlarına göre hesaplanır.',
+          'Aynı dosyayı yeniden yükleyebilirsiniz: zaten kayıtlı olanlar değişmeden kalır, ödenmemiş faturalar atlanır; yani sonraki bir teslimat yalnızca o zamandan beri ödenenleri ekler. Herhangi bir yerdeki bir sorun tüm teslimatı durdurur; hiçbir şey yarım yazılmaz.',
+        ],
+        steps: [
+          'Dosyayı ve kesim gününü seçin.',
+          'Kontrolü (deneme çalıştırması) başlatın ve sonucu okuyun.',
+          'Kontrol temiz çıkana kadar dosyayı düzeltin, sonra içe aktarın.',
+        ],
+      },
+      migration: {
+        title: 'Önceki sistemden taşıma',
+        body: ['Üç CSV dosyasıyla (partnerler, komisyonlar, havaleler) yapılan tek seferlik devir İçe aktar ekranından açılır. Yeni bir devir için çalışma kitabını tercih edin. Partnerler davet edilir; başka bir sistemden hiçbir parola alınmaz.'],
+      },
+      commissions: {
+        title: 'Komisyonları onaylamak',
+        body: [
+          'Komisyonlar ekranı tüm komisyonları duruma göre, vadesi en eski olan önce listeler. Satırları seçip onaylayabilir, reddedebilir ya da onaylananları beklemeye geri alabilirsiniz; tek seferde en fazla 200. Reddetmek kalıcıdır.',
+          'Onaylamadan önce kontrol edin: müşteri gerçek ve ödeme yapıyor mu, tutar doğru mu? Onaylandı, partnere borçlu olduğunuz anlamına gelir.',
+          '“Farkları kontrol et”, güncel planın farklı hesaplayacağı dondurulmuş komisyonları listeler. Yalnızca okur; hiçbir şey değişmez.',
+        ],
+      },
+      payouts: {
+        title: 'Havaleyi kaydetmek',
+        body: [
+          'Önce parayı bankanızdan gönderin, sonra burada kaydedin. CRM para göndermez.',
+          'Ödeme bilgileri olmayan bir partner için de, bir onaydan sonra kayıt yapılabilir; çünkü havale başka bir yoldan yapılmış olabilir.',
+        ],
+        steps: [
+          'Partner ödemeleri: partneri seçin.',
+          'Onaylanmış komisyonlarını seçin. Gösterilen toplam her zaman seçimin toplamıdır.',
+          'Havale gününü ve isterseniz banka referansını girin.',
+          'Kaydedin. Komisyonlar ödendi olur ve partner havaleyi kendi portalında görür.',
+        ],
+      },
+      funnel: {
+        title: 'Huni',
+        body: ['Her partner için bir satır: tıklamalar, tekil tıklamalar, kayıtlar, ödeme yapan, aktif ve pasif müşteriler, dönüşüm oranları, tıklama başına kazanç ve eşiğe kalan müşteri sayısı. Rozetler örneğin kayıtsız tıklamalara veya çoğu pasif müşterilere dikkat çeker. Dönem, sıralama ve sayfa adreste durur; bir link aynı görünümü açar.'],
+      },
+      settings: {
+        title: 'Ayarlar',
+        body: [
+          'Plan ve sözleşmenin yanında: referans linkinin temel adresi, herkese açık program sayfası (her dilde metin, iletişim bilgileri, görünüm), fiyat listesi ve müşteri durumu eşikleri (ücretsiz aylar, kaç gün sonra pasif). Eşikler planın parçası değildir; değiştirmek hiçbir şeyi yeniden hesaplamaz.',
+          'Ayarlar bir dosyaya aktarılıp başka bir organizasyona, örneğin bir test ortamından, içe aktarılabilir.',
+        ],
+      },
+      limits: {
+        title: 'Bilinen sınırlar',
+        steps: [
+          'İadeler ve iptaller henüz işlenmiyor. İade edilen bir ödemenin komisyonu hâlâ “Bekleyen” durumundaysa reddedin; değilse iadeler desteklenene kadar not alın.',
+          'Kısmen ödenmiş bir fatura, ödenen tutarla kaydedilir. Kalanın sonradan ödenmesi henüz eklenmiyor.',
+          'Tutarlar yalnızca euro cinsindendir.',
+        ],
+      },
+    },
+  },
   affiliateAdmin: {
+    guideTab: 'Kılavuz',
     title: 'Partner programı',
     groupCustomers: 'Müşteriler',
     groupPartners: 'Partnerler',
@@ -27827,6 +28135,7 @@ const de: Dict = {
     termsPeriodNoWindow: 'ohne zeitliche Begrenzung',
     termsPeriodCONTINUE: 'Frühere Kunden zählen weiter.',
     termsPeriodRESTART: 'Die Zählung der zahlenden Kunden beginnt neu.',
+    termsPeriodRESUME: 'Die Zählung der Programmbedingungen läuft weiter; während der Sonderbedingungen gewonnene Kunden zählen nicht mit.',
     termsPeriodCurrent: 'gilt jetzt',
     customersCount: 'Kunden',
     statusPENDING: 'Ausstehend',
@@ -28351,9 +28660,12 @@ const de: Dict = {
     termsCounter: 'Zahlende Kunden',
     termsCounterCONTINUE: 'werden weitergezählt',
     termsCounterRESTART: 'werden neu gezählt',
+    termsCounterRESUME: 'weiter, ohne den Sonderzeitraum',
     termsCounterHintCONTINUE: 'Frühere Kunden zählen weiter zur Schwelle dieses Zeitraums. Hat der Partner sie schon erreicht, bringen neue Kunden sofort Prozent.',
     termsErrBusy: 'Gerade wird eine Zahlung dieses Partners erfasst. Bitte versuchen Sie es gleich noch einmal.',
     termsCounterHintRESTART: 'Die Zählung beginnt neu: Der Partner erhält Einmalprovisionen, bis die Schwelle dieses Zeitraums erreicht ist. Frühere Kunden bleiben in ihrer eigenen Zählung; hat diese ihre Schwelle nicht erreicht, erreicht sie sie nicht mehr.',
+    termsCounterHintRESUME: 'Die Programmzählung läuft dort weiter, wo sie vor dem Sonderzeitraum stand: Die darin gewonnenen Kunden behalten ihre Sonderbedingungen, zählen aber nicht zur Schwelle. Beispiel: ein Kunde davor, zwei im Sonderzeitraum – der nächste Kunde ist Nr. 2.',
+    termsErrChangesPast: 'Das würde Provisionen ändern, die der Partner schon verdient hat (die Sonderkunden haben bereits zur Schwelle gezählt). Bitte eine andere Zählweise wählen.',
     termsValues: '{percent} % ab dem {n}. zahlenden Kunden, {window}',
     termsNoPercent: 'nur Einmalprovisionen',
     termsWindowMonths: '{n} Monate je Kunde',
@@ -28661,7 +28973,155 @@ const de: Dict = {
     readOnly: 'Sie können die Auszahlungen ansehen; das Erfassen erfordert Administratorrechte der Organisation.',
     failed: 'Die Aktion ist fehlgeschlagen. Bitte laden Sie die Seite neu und versuchen Sie es erneut.',
   },
+  affiliateGuide: {
+    title: 'Affiliate-Leitfaden',
+    intro: 'Wie das Affiliate-Programm funktioniert und wie Sie die einzelnen Ansichten nutzen. Jeder Abschnitt führt zur passenden Ansicht.',
+    contents: 'Inhalt',
+    openScreen: 'Diese Ansicht öffnen',
+    backToTop: 'Nach oben',
+    sections: {
+      flow: {
+        title: 'So funktioniert das Programm',
+        body: [
+          'Ein Partner teilt seinen Link. Wer sich darüber registriert, wird Kunde des Partners: Der Code im Link kommt mit dem Konto an und ordnet den Kunden automatisch dem Partner zu. Ein Kunde hat einen Partner; der erste Link gilt.',
+          'Zahlt der Kunde, erreicht die Zahlung das CRM (aus dem Quellsystem, über einen Import oder von Hand erfasst), und die Provision wird sofort berechnet. Danach durchläuft sie drei Status. Die Überweisung selbst erfolgt immer außerhalb des CRM.',
+        ],
+        steps: [
+          'Offen: berechnet, wartet auf Ihre Prüfung.',
+          'Freigegeben: Sie haben sie geprüft, sie steht dem Partner zu.',
+          'Ausgezahlt: Sie haben das Geld überwiesen und die Auszahlung hier erfasst. Eine ausgezahlte Provision ändert sich nie wieder.',
+        ],
+      },
+      setup: {
+        title: 'Das Programm einrichten',
+        body: ['Bis das Programm starten kann, zeigt die Übersicht, was noch fehlt: der Provisionsplan, der Partnervertrag und der erste Partner.'],
+        steps: [
+          'Einstellungen: Legen Sie den Provisionsplan an (nächster Abschnitt).',
+          'Einstellungen: Verfassen Sie den Partnervertrag in jeder angebotenen Sprache. Jede Änderung erzeugt eine neue Version, und jeder Partner muss die aktuelle Version annehmen, bevor sich sein Portal öffnet.',
+          'Einstellungen: Legen Sie die Basisadresse der Empfehlungslinks fest und, wenn Sie möchten, Text und Aussehen der öffentlichen Programmseite.',
+          'Partner: Laden Sie den ersten Partner ein.',
+        ],
+      },
+      plan: {
+        title: 'Der Provisionsplan',
+        body: [
+          'Ein Plan gilt für alle Partner der Organisation, sofern ein Partner keine eigenen Konditionen hat. Er hat zwei Phasen.',
+          'Einmalphase: Jeder neue zahlende Kunde bringt bei seiner ersten Zahlung einmal einen festen Betrag. Die Stufe richtet sich nach dem Listenpreis des Monats. Spätere Zahlungen dieses Kunden bringen in dieser Phase nichts.',
+          'Prozentphase: Ab dem N-ten zahlenden Kunden des Partners (der Schwelle) bringt jede Zahlung aller seiner Kunden einen Prozentsatz des gezahlten Betrags, frühere Kunden eingeschlossen, aber nie rückwirkend. Jeder Kunde bringt Provision für eine feste Zahl von Monaten ab seiner eigenen ersten Zahlung (die Provisionslaufzeit).',
+          'Beispiel (erfunden): Schwelle 10, 20 %, 24 Monate. Die ersten neun Kunden von Partner A bringen je einen festen Betrag. Mit dem zehnten Kunden wechselt Partner A: Ab dann bringt jede Zahlung aller seiner Kunden 20 %, jeder Kunde für 24 Monate ab seiner ersten Zahlung.',
+          'Ist „In Kalendermonaten zählen“ eingeschaltet, beginnen Wechsel und Laufzeiten am Monatsanfang. Eine Planänderung erzeugt eine neue Planversion und berechnet offene Provisionen neu; freigegebene und ausgezahlte bleiben, wie sie sind. „Auf Abweichungen prüfen“ unter Provisionen zeigt, wo der aktuelle Plan sie anders berechnen würde.',
+        ],
+      },
+      partners: {
+        title: 'Partner',
+        body: [
+          'Laden Sie einen Partner per E-Mail-Adresse ein. Der Partner wählt seinen Empfehlungscode bei der Registrierung, oder Sie legen ihn unter „Erweitert“ fest. Sobald das Konto besteht oder der Code benutzt wurde, ist er dauerhaft. Er darf Buchstaben, Ziffern und . @ - _ enthalten.',
+          'Ein Partner kann jederzeit gesperrt und wieder aktiviert werden. Eine Beendigung braucht den Tag, an dem sie wirksam wird, und ist endgültig: Ein Partner, der zurückkommt, erhält einen neuen Datensatz und einen neuen Code. Ob seine Kunden nach dem Ende weiter Provision bringen, regelt die Kündigungsregel des Plans.',
+          'Das Anzeigen der vollständigen IBAN eines Partners wird im Audit-Log festgehalten.',
+        ],
+      },
+      applications: {
+        title: 'Bewerbungen',
+        body: [
+          'Das Formular „Partner werden“ auf der öffentlichen Programmseite erzeugt eine Bewerbung, nie ein Konto. Sie entscheiden in der Ansicht Bewerbungen.',
+          'Eine Zusage verschickt die normale Partnereinladung. Partner wird die Person erst, wenn sie die Einladung und den Vertrag annimmt.',
+        ],
+      },
+      terms: {
+        title: 'Eigene Konditionen für einen Partner',
+        body: [
+          'Ein Partner kann eigene Konditionen in datierten Zeiträumen haben: Partner → „…“ → Provisionskonditionen. Ein Zeitraum mit „Sonderkonditionen“ kann den Prozentsatz, die Schwelle und die Provisionslaufzeit ändern; ein Zeitraum mit „Programmkonditionen“ kehrt zum Plan zurück. Ein Zeitraum gilt, bis der nächste beginnt.',
+          'Jeder Kunde behält die Konditionen des Zeitraums, in dem er zum ersten Mal gezahlt hat, für seine gesamte Laufzeit. Ein späterer Zeitraum ändert daran nichts.',
+          'Unter „Zahlende Kunden“ wählen Sie, wie Kunden zur Schwelle zählen. „werden weitergezählt“: Kunden früherer Zeiträume zählen mit. „werden neu gezählt“: Die Zählung beginnt wieder bei null.',
+          'Beispiel (erfunden): Partner A hat Kunde X nach dem Plan, dann die Kunden Y und Z in einem Sonderzeitraum und kehrt dann zum Plan zurück. Der erste Kunde nach der Rückkehr ist bei „werden weitergezählt“ Nr. 4 und bei „werden neu gezählt“ Nr. 1.',
+          'Ein neuer Zeitraum muss nach der letzten Zahlung des Partners beginnen, und zwei Zeiträume können nicht am selben Tag beginnen. Ein neuer Zeitraum ändert daher nie eine bereits berechnete Provision. Ein Zeitraum kann nur gelöscht werden, solange keine Zahlung auf oder nach seinen Beginn fällt.',
+        ],
+      },
+      customers: {
+        title: 'Kundenliste',
+        body: [
+          'Eine Zeile pro geworbenem Kunden: sein Partner, erste und letzte Zahlung, Zahl der Zahlungen, das Ende seiner Provisionslaufzeit und die Provision, die er gebracht hat. Der Partner sieht dasselbe Laufzeitende in seinem Portal.',
+          'Ein Kunde ohne Zahlungen und Provisionen kann gelöscht werden. Ein Kunde mit Umsätzen kann nur archiviert werden: Er verschwindet aus der Liste, alles andere bleibt, und eine spätere Zahlung wird ihm weiterhin zugeordnet.',
+        ],
+      },
+      payments: {
+        title: 'Kundenzahlungen',
+        body: ['Zahlungen kommen in der Regel von selbst, aus dem Quellsystem oder über einen Import. Erfassen Sie eine Zahlung nur dann von Hand, wenn sie auf anderem Weg kam.'],
+        steps: [
+          'Kundenzahlungen: Fügen Sie eine Zahlung hinzu.',
+          'Geben Sie die Kundennummer, den Betrag so, wie Sie ihn schreiben (19,99), und den Eingangstag ein.',
+          'Eine neue Kundennummer braucht ihren Partner; eine bekannte behält ihren eigenen.',
+          'Die Provision wird beim Speichern sofort berechnet.',
+        ],
+      },
+      invoices: {
+        title: 'Monatlicher Rechnungsimport',
+        body: [
+          'Einmal im Monat können Sie die Rechnungen des Vormonats als eine CSV-Datei importieren. Sie wählen aus der Kopfzeile der Datei, welche Spalte die Rechnungsnummer, das Datum, die Kundennummer und den gezahlten Bruttobetrag enthält. Die Auswahl wird für den nächsten Monat gespeichert.',
+          'Lesen Sie immer zuerst die Vorschau. Zeilen, die nicht bezahlt, null oder Gutschriften sind, werden übersprungen, und der Import wird erst nach einer Vorschau genau dieser Datei angeboten.',
+        ],
+      },
+      import: {
+        title: 'Datenimport (Arbeitsmappe)',
+        body: [
+          'Eine Arbeitsmappe für die erste Übernahme und jede spätere Lieferung: Partner, Kunden, Rechnungen, Provisionen bis zum Stichtag und Auszahlungen, jede Tabelle an ihren Spalten erkannt. Die Vorlage in der Ansicht Import erklärt jede Spalte auf Englisch, Deutsch und Türkisch.',
+          'Rechnungen, die am oder vor dem Stichtag bezahlt wurden oder eine Provisionszeile haben, werden als Historie unverändert übernommen. Später bezahlte Rechnungen werden nach dem Plan und den Konditionen der Partner berechnet.',
+          'Sie können dieselbe Datei erneut hochladen: Bereits Erfasstes bleibt unverändert, unbezahlte Rechnungen werden übersprungen, sodass eine spätere Lieferung nur das seither Bezahlte hinzufügt. Ein Problem an irgendeiner Stelle stoppt die ganze Lieferung; nichts wird halb geschrieben.',
+        ],
+        steps: [
+          'Wählen Sie die Datei und den Stichtag.',
+          'Starten Sie die Prüfung (Probelauf) und lesen Sie das Ergebnis.',
+          'Korrigieren Sie die Datei, bis die Prüfung sauber ist, und importieren Sie dann.',
+        ],
+      },
+      migration: {
+        title: 'Umzug aus einem früheren System',
+        body: ['Die einmalige Übernahme mit drei CSV-Dateien (Partner, Provisionen, Auszahlungen) ist in der Ansicht Import verlinkt. Nutzen Sie für eine neue Übernahme lieber die Arbeitsmappe. Partner werden eingeladen; Passwörter aus einem anderen System werden nie übernommen.'],
+      },
+      commissions: {
+        title: 'Provisionen freigeben',
+        body: [
+          'Die Ansicht Provisionen listet alle Provisionen nach Status, die am längsten fälligen zuerst. Wählen Sie Zeilen aus, um sie freizugeben, abzulehnen oder freigegebene zurück auf offen zu setzen, bis zu 200 auf einmal. Eine Ablehnung ist endgültig.',
+          'Prüfen Sie vor der Freigabe: Ist der Kunde echt und zahlt er, stimmt der Betrag? Freigegeben heißt: Die Provision steht dem Partner zu.',
+          '„Auf Abweichungen prüfen“ listet eingefrorene Provisionen, die der aktuelle Plan anders berechnen würde. Es wird nur gelesen; nichts wird geändert.',
+        ],
+      },
+      payouts: {
+        title: 'Eine Auszahlung erfassen',
+        body: [
+          'Überweisen Sie das Geld zuerst von Ihrer Bank und erfassen Sie es dann hier. Das CRM verschickt kein Geld.',
+          'Auch für einen Partner ohne Auszahlungsdaten kann nach einer Bestätigung eine Auszahlung erfasst werden, denn die Überweisung kann auf anderem Weg erfolgt sein.',
+        ],
+        steps: [
+          'Partnerauszahlungen: Wählen Sie den Partner.',
+          'Wählen Sie seine freigegebenen Provisionen. Die angezeigte Summe ist immer die der Auswahl.',
+          'Geben Sie den Überweisungstag und, wenn Sie möchten, die Bankreferenz ein.',
+          'Speichern Sie. Die Provisionen gelten als ausgezahlt, und der Partner sieht die Auszahlung in seinem Portal.',
+        ],
+      },
+      funnel: {
+        title: 'Funnel',
+        body: ['Eine Zeile pro Partner: Klicks, eindeutige Klicks, Registrierungen, zahlende, aktive und passive Kunden, die Konversionsraten, der Ertrag pro Klick und die bis zur Schwelle fehlenden Kunden. Markierungen weisen zum Beispiel auf Klicks ohne Registrierungen oder überwiegend passive Kunden hin. Zeitraum, Sortierung und Seite stehen in der Adresse, sodass ein Link dieselbe Ansicht öffnet.'],
+      },
+      settings: {
+        title: 'Einstellungen',
+        body: [
+          'Neben Plan und Vertrag: die Basisadresse der Empfehlungslinks, die öffentliche Programmseite (Text je Sprache, Kontaktdaten, Aussehen), die Preisliste und die Schwellen des Kundenstatus (kostenlose Monate, passiv nach so vielen Tagen). Die Schwellen gehören nicht zum Plan; eine Änderung berechnet nichts neu.',
+          'Die Einstellungen lassen sich in eine Datei exportieren und in eine andere Organisation importieren, zum Beispiel aus einer Testumgebung.',
+        ],
+      },
+      limits: {
+        title: 'Bekannte Grenzen',
+        steps: [
+          'Erstattungen und Stornierungen werden noch nicht verarbeitet. Ist die Provision einer erstatteten Zahlung noch offen, lehnen Sie sie ab; sonst notieren Sie den Fall, bis Erstattungen unterstützt werden.',
+          'Eine teilweise bezahlte Rechnung wird mit dem gezahlten Betrag erfasst. Eine spätere Zahlung des Rests wird noch nicht hinzugefügt.',
+          'Beträge gibt es nur in Euro.',
+        ],
+      },
+    },
+  },
   affiliateAdmin: {
+    guideTab: 'Leitfaden',
     title: 'Partnerprogramm',
     groupCustomers: 'Kunden',
     groupPartners: 'Partner',
