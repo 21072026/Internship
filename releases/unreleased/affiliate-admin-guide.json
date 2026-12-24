@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "Affiliate: in-app admin guide at `/admin/affiliates/help` (new \"Guide\" tab) — how the programme works and how each screen is used, one anchored section per topic with a link to its screen; text EN/TR/DE, read on the server only (#4241).",
+  "notes": {
+    "en": [
+      "Affiliate: a new Guide tab explains how the programme works and how each screen is used, with a link from every section to its screen."
+    ],
+    "tr": [
+      "Affiliate: yeni Kılavuz sekmesi programın nasıl işlediğini ve her ekranın nasıl kullanıldığını anlatıyor; her bölümden ilgili ekrana gidebilirsiniz."
+    ],
+    "de": [
+      "Affiliate: Der neue Reiter Leitfaden erklärt, wie das Programm funktioniert und wie Sie die einzelnen Ansichten nutzen – mit einem Link von jedem Abschnitt zur passenden Ansicht."
+    ]
+  }
+}
