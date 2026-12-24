@@ -63,6 +63,7 @@ const ICONS: Record<string, string> = {
   affiliatePayoutDetails: 'card',
   affiliateSupport: 'help-buoy',
   affiliateContract: 'document-text',
+  affiliateHelp: 'help-circle',
   activity: 'pulse',
   audit: 'finger-print',
   agreements: 'document-lock',

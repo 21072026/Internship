@@ -99,6 +99,7 @@ const en = {
     affiliatePayoutDetails: 'Bank details',
     affiliateSupport: 'Support',
     affiliateContract: 'Contract',
+    affiliateHelp: 'Help',
     subscribers: 'Product news subscribers',
     notificationTemplates: 'Notification e-mails',
   },
@@ -761,6 +762,92 @@ const en = {
     sessionExpired: 'Your session has expired. Please sign in again.',
     forbidden: 'You are not allowed to do that.',
     alreadyGone: 'That record is no longer there — it may have been removed already.',
+  },
+  // The partner guide (#4242, /affiliate/help). Read on the server only
+  // (getServerDictionary), so it is never shipped to the browser. Section order
+  // and anchors: src/lib/affiliatePartnerGuide.ts. Plain, everyday language;
+  // examples are made up — never a real partner, customer or price.
+  affiliatePartnerGuide: {
+    title: 'Help',
+    intro: 'How the partner programme works for you: sharing your link, how your commission is calculated, and when and how you are paid.',
+    contents: 'Contents',
+    openScreen: 'Open this page',
+    backToTop: 'Back to the top',
+    sections: {
+      start: {
+        title: 'Getting started',
+        body: ['Three things before you start sharing:'],
+        steps: [
+          'Read and accept the partner contract. The portal opens once you have accepted the current version.',
+          'Enter your bank details, so that we can transfer your commissions.',
+          'Copy your referral link on the home page and share it.',
+        ],
+      },
+      link: {
+        title: 'Your referral link',
+        body: [
+          'Your link is on the home page. Anyone who signs up through it becomes your customer, and you earn commission on their payments. A customer belongs to one partner only: the one whose link they used first.',
+          'If two links are shown, share the first one: it also counts how many people clicked it. The older link keeps working, and customers who come through it are still yours.',
+          'Under “Links per channel” you can give each place you post in its own link, and download it as a QR code. The campaign table then shows how many clicks came from where.',
+        ],
+      },
+      commission: {
+        title: 'How your commission is calculated',
+        body: [
+          '“Your commission terms” on the home page shows exactly which terms apply to you. Most programmes work in two steps.',
+          'First, each new paying customer earns you a fixed amount once, on its first payment. The amount depends on the price the customer pays.',
+          'Once you have a certain number of paying customers, you earn a percentage of every payment of all your customers, the earlier ones included, from then on (not backwards). “Towards the percent phase” on the home page shows how far you are.',
+          'Each customer earns you commission for a set number of months from its own first payment.',
+          'Example (made up): 10 customers, 20 %, 24 months. Your first nine customers each earn you a fixed amount. From your tenth customer on, every payment of all your customers earns you 20 %, each customer for 24 months from its first payment.',
+          'If the programme’s terms change, the change applies only to later payments.',
+        ],
+      },
+      terms: {
+        title: 'Your own terms',
+        body: ['Some partners have terms of their own for a period, for example a campaign with a higher percentage. If you have them, “Your commission terms” lists the periods with their dates. A customer keeps the terms of the period in which it first paid, for as long as it earns you commission.'],
+      },
+      statuses: {
+        title: 'What the commission statuses mean',
+        body: ['Your commission terms also say within how many days after a payment a commission is due.'],
+        steps: [
+          'Pending: calculated after your customer paid; we are checking it.',
+          'Approved: checked; it is paid with one of the next transfers.',
+          'Paid: transferred to your account. You find the transfer under Payouts.',
+          'Rejected: not paid, for example because the payment was not valid. If you are unsure why, ask us about that row.',
+        ],
+      },
+      customers: {
+        title: 'Your customers',
+        body: [
+          'My customers shows every customer you brought, with its first and last payment, the commission it earned and, where it applies, the day its commission period ends. We let you know shortly before a customer’s commission period ends.',
+          'The status shows where a customer stands: “Free period” (signed up, not paid yet, still in the free months), “Left without paying” (never paid, and the free period is over or the account was closed), “Active” (pays regularly) and “Passive” (has paid before, but not recently, or closed the account).',
+        ],
+      },
+      figures: {
+        title: 'Your figures',
+        body: ['The home page shows how your link is doing, for this month, the last 12 months or all time: clicks, sign-ups and paying customers.'],
+      },
+      payouts: {
+        title: 'Payouts',
+        body: ['We pay approved commissions by bank transfer. Each transfer appears under Payouts with its date, amount and bank reference; open it to see which commissions it paid.'],
+      },
+      payoutDetails: {
+        title: 'Your bank details',
+        body: ['Under Bank details you enter the account we transfer your commissions to. For your security, the saved IBAN is only shown in part, and a change may ask you to confirm it again, for example with your second factor. You are notified whenever your bank details change.'],
+      },
+      questions: {
+        title: 'Questions about a commission or a customer',
+        body: ['Use “Ask” next to a commission or a customer: your question reaches us with that row attached. For anything else, write to us under Support.'],
+      },
+      contract: {
+        title: 'Your contract',
+        body: ['Under Contract you can read the contract you accepted at any time. If it changes, you are asked to accept the new version before you continue in the portal.'],
+      },
+      ending: {
+        title: 'Suspension and end of the partnership',
+        body: ['If your partnership is suspended or ending, the home page says so. What happens after the end is in “Your commission terms”: depending on the programme, either no more commission accrues, or the customers you brought before the end keep earning until their commission period is over.'],
+      },
+    },
   },
   affiliatePortal: {
     backToPanel: 'Back to my panel',
@@ -13607,6 +13694,7 @@ const tr: Dict = {
     affiliatePayoutDetails: 'Banka bilgileri',
     affiliateSupport: 'Destek',
     affiliateContract: 'Sözleşme',
+    affiliateHelp: 'Yardım',
     subscribers: 'Haber aboneleri',
     notificationTemplates: 'Bildirim e-postaları',
   },
@@ -14233,6 +14321,88 @@ const tr: Dict = {
     sessionExpired: 'Oturumunuzun süresi doldu. Lütfen tekrar giriş yapın.',
     forbidden: 'Bunu yapma yetkiniz yok.',
     alreadyGone: 'Bu kayıt artık mevcut değil — daha önce kaldırılmış olabilir.',
+  },
+  affiliatePartnerGuide: {
+    title: 'Yardım',
+    intro: 'Partner programı sizin için nasıl işler: linkinizi paylaşmak, komisyonunuzun nasıl hesaplandığı ve ödemenin ne zaman, nasıl yapıldığı.',
+    contents: 'İçindekiler',
+    openScreen: 'Bu sayfayı aç',
+    backToTop: 'Başa dön',
+    sections: {
+      start: {
+        title: 'Başlarken',
+        body: ['Paylaşmaya başlamadan önce üç şey:'],
+        steps: [
+          'Partner sözleşmesini okuyup kabul edin. Portal, güncel sürümü kabul ettiğinizde açılır.',
+          'Komisyonlarınızı gönderebilmemiz için banka bilgilerinizi girin.',
+          'Ana sayfadaki referans linkinizi kopyalayıp paylaşın.',
+        ],
+      },
+      link: {
+        title: 'Referans linkiniz',
+        body: [
+          'Linkiniz ana sayfadadır. Bu linkle kaydolan herkes sizin müşteriniz olur ve onun ödemelerinden komisyon kazanırsınız. Bir müşteri yalnızca bir partnere aittir: ilk kullandığı linkin sahibine.',
+          'İki link görüyorsanız ilkini paylaşın: o link kaç kişinin tıkladığını da sayar. Eski link çalışmaya devam eder ve onunla gelen müşteriler de sizindir.',
+          '“Kanal başına link” bölümünde paylaştığınız her yere ayrı bir link verebilir ve onu QR kodu olarak indirebilirsiniz. Kampanya tablosu hangi yerden kaç tıklama geldiğini gösterir.',
+        ],
+      },
+      commission: {
+        title: 'Komisyonunuz nasıl hesaplanır',
+        body: [
+          'Ana sayfadaki “Komisyon koşullarınız” size hangi koşulların geçerli olduğunu tam olarak gösterir. Çoğu program iki adımda işler.',
+          'Önce, ödeme yapan her yeni müşteri ilk ödemesinde size bir kez sabit bir tutar kazandırır. Tutar, müşterinin ödediği fiyata göre belirlenir.',
+          'Belirli sayıda ödeme yapan müşteriye ulaştığınızda, o andan itibaren (geriye dönük değil) tüm müşterilerinizin, öncekiler dahil, her ödemesinden yüzde kazanırsınız. Ana sayfadaki “Yüzde dönemine doğru” ne kadar kaldığını gösterir.',
+          'Her müşteri, kendi ilk ödemesinden itibaren belirli bir ay sayısı boyunca size komisyon kazandırır.',
+          'Örnek (uydurma): 10 müşteri, %20, 24 ay. İlk dokuz müşteriniz size birer sabit tutar kazandırır. Onuncu müşterinizden itibaren tüm müşterilerinizin her ödemesi size %20 kazandırır; her müşteri kendi ilk ödemesinden itibaren 24 ay boyunca.',
+          'Programın koşulları değişirse değişiklik yalnızca sonraki ödemelere uygulanır.',
+        ],
+      },
+      terms: {
+        title: 'Size özel koşullar',
+        body: ['Bazı partnerlerin belirli bir dönem için kendine özel koşulları olur; örneğin daha yüksek yüzdeli bir kampanya. Sizde varsa “Komisyon koşullarınız” dönemleri tarihleriyle listeler. Bir müşteri, ilk ödemesinin düştüğü dönemin koşullarını size komisyon kazandırdığı sürece korur.'],
+      },
+      statuses: {
+        title: 'Komisyon durumları ne anlama gelir',
+        body: ['Komisyon koşullarınız, bir komisyonun ödemeden kaç gün sonra vadesinin geldiğini de söyler.'],
+        steps: [
+          'Bekliyor: müşteriniz ödedikten sonra hesaplandı; kontrol ediyoruz.',
+          'Onaylandı: kontrol edildi; sonraki havalelerden biriyle ödenir.',
+          'Ödendi: hesabınıza gönderildi. Havaleyi Hak ediş ödemeleri altında bulursunuz.',
+          'Reddedildi: ödenmez; örneğin ödeme geçerli olmadığı için. Nedeninden emin değilseniz o satır hakkında bize soru sorun.',
+        ],
+      },
+      customers: {
+        title: 'Müşterileriniz',
+        body: [
+          'Müşterilerim sayfası getirdiğiniz her müşteriyi ilk ve son ödemesiyle, kazandırdığı komisyonla ve geçerliyse komisyon süresinin bittiği günle gösterir. Bir müşterinin komisyon süresi bitmeden kısa süre önce size haber veririz.',
+          'Durum, müşterinin nerede olduğunu gösterir: “Ücretsiz dönemde” (kaydoldu, henüz ödemedi, ücretsiz aylar sürüyor), “Ödemeden ayrıldı” (hiç ödemedi; ücretsiz dönem bitti ya da hesap kapandı), “Aktif” (düzenli ödüyor) ve “Pasif” (daha önce ödedi ama son zamanlarda ödemedi ya da hesabını kapattı).',
+        ],
+      },
+      figures: {
+        title: 'Rakamlarınız',
+        body: ['Ana sayfa linkinizin bu ay, son 12 ay veya tüm zamanlar için nasıl gittiğini gösterir: tıklamalar, kayıtlar ve ödeme yapan müşteriler.'],
+      },
+      payouts: {
+        title: 'Hak ediş ödemeleri',
+        body: ['Onaylanan komisyonları banka havalesiyle öderiz. Her havale tarihi, tutarı ve banka referansıyla Hak ediş ödemeleri altında görünür; açtığınızda hangi komisyonları ödediğini görürsünüz.'],
+      },
+      payoutDetails: {
+        title: 'Banka bilgileriniz',
+        body: ['Komisyonlarınızı göndereceğimiz hesabı Banka bilgileri altında girersiniz. Güvenliğiniz için kayıtlı IBAN yalnızca kısmen gösterilir ve bir değişiklik sizden yeniden onay isteyebilir, örneğin ikinci doğrulama adımınızla. Banka bilgileriniz her değiştiğinde size bildirim gelir.'],
+      },
+      questions: {
+        title: 'Bir komisyon veya müşteri hakkında soru',
+        body: ['Bir komisyonun veya müşterinin yanındaki “Soru sorun”u kullanın: sorunuz o satırla birlikte bize ulaşır. Başka her şey için Destek altından bize yazın.'],
+      },
+      contract: {
+        title: 'Sözleşmeniz',
+        body: ['Kabul ettiğiniz sözleşmeyi Sözleşme altında her zaman okuyabilirsiniz. Sözleşme değişirse portalda devam etmeden önce yeni sürümü kabul etmeniz istenir.'],
+      },
+      ending: {
+        title: 'Askıya alma ve ortaklığın sona ermesi',
+        body: ['Ortaklığınız askıya alınırsa veya sona eriyorsa ana sayfa bunu belirtir. Sona erdikten sonra ne olacağı “Komisyon koşullarınız”da yazar: programa göre ya artık komisyon oluşmaz ya da sona ermeden önce getirdiğiniz müşteriler komisyon süreleri bitene kadar kazandırmaya devam eder.'],
+      },
+    },
   },
   affiliatePortal: {
     backToPanel: 'Kendi panelime dön',
@@ -26837,6 +27007,7 @@ const de: Dict = {
     affiliatePayoutDetails: 'Bankverbindung',
     affiliateSupport: 'Support',
     affiliateContract: 'Vertrag',
+    affiliateHelp: 'Hilfe',
     subscribers: 'News-Abonnenten',
     notificationTemplates: 'Benachrichtigungs-E-Mails',
   },
@@ -27463,6 +27634,88 @@ const de: Dict = {
     sessionExpired: 'Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.',
     forbidden: 'Dazu bist du nicht berechtigt.',
     alreadyGone: 'Dieser Eintrag existiert nicht mehr – er wurde vermutlich bereits entfernt.',
+  },
+  affiliatePartnerGuide: {
+    title: 'Hilfe',
+    intro: 'So funktioniert das Partnerprogramm für Sie: Ihren Link teilen, wie Ihre Provision berechnet wird und wann und wie Sie ausgezahlt werden.',
+    contents: 'Inhalt',
+    openScreen: 'Diese Seite öffnen',
+    backToTop: 'Nach oben',
+    sections: {
+      start: {
+        title: 'Erste Schritte',
+        body: ['Drei Dinge, bevor Sie Ihren Link teilen:'],
+        steps: [
+          'Lesen und akzeptieren Sie den Partnervertrag. Das Portal öffnet sich, sobald Sie die aktuelle Version akzeptiert haben.',
+          'Geben Sie Ihre Bankverbindung ein, damit wir Ihre Provisionen überweisen können.',
+          'Kopieren Sie Ihren Empfehlungslink auf der Startseite und teilen Sie ihn.',
+        ],
+      },
+      link: {
+        title: 'Ihr Empfehlungslink',
+        body: [
+          'Ihr Link steht auf der Startseite. Wer sich darüber registriert, wird Ihr Kunde, und Sie erhalten Provision auf seine Zahlungen. Ein Kunde gehört nur zu einem Partner: zu dem, dessen Link er zuerst benutzt hat.',
+          'Sehen Sie zwei Links, teilen Sie den ersten: Er zählt auch, wie viele Personen darauf geklickt haben. Der ältere Link funktioniert weiter, und Kunden, die darüber kommen, gehören weiterhin zu Ihnen.',
+          'Unter „Ein Link pro Kanal“ können Sie jedem Ort, an dem Sie posten, einen eigenen Link geben und ihn als QR-Code herunterladen. Die Kampagnentabelle zeigt dann, woher wie viele Klicks kamen.',
+        ],
+      },
+      commission: {
+        title: 'So wird Ihre Provision berechnet',
+        body: [
+          '„Ihre Provisionsbedingungen“ auf der Startseite zeigen genau, welche Bedingungen für Sie gelten. Die meisten Programme arbeiten in zwei Schritten.',
+          'Zuerst bringt Ihnen jeder neue zahlende Kunde bei seiner ersten Zahlung einmal einen festen Betrag. Der Betrag richtet sich nach dem Preis, den der Kunde zahlt.',
+          'Sobald Sie eine bestimmte Zahl zahlender Kunden erreicht haben, erhalten Sie ab dann (nicht rückwirkend) einen Prozentsatz jeder Zahlung aller Ihrer Kunden, auch der früheren. „Auf dem Weg zur Prozentphase“ auf der Startseite zeigt, wie weit Sie sind.',
+          'Jeder Kunde bringt Ihnen für eine feste Zahl von Monaten ab seiner eigenen ersten Zahlung Provision.',
+          'Beispiel (erfunden): 10 Kunden, 20 %, 24 Monate. Ihre ersten neun Kunden bringen Ihnen je einen festen Betrag. Ab Ihrem zehnten Kunden bringt Ihnen jede Zahlung aller Ihrer Kunden 20 %, jeder Kunde für 24 Monate ab seiner ersten Zahlung.',
+          'Ändern sich die Bedingungen des Programms, gilt die Änderung nur für spätere Zahlungen.',
+        ],
+      },
+      terms: {
+        title: 'Ihre eigenen Bedingungen',
+        body: ['Manche Partner haben für einen Zeitraum eigene Bedingungen, zum Beispiel eine Kampagne mit einem höheren Prozentsatz. Haben Sie solche, listen „Ihre Provisionsbedingungen“ die Zeiträume mit ihren Daten auf. Ein Kunde behält die Bedingungen des Zeitraums, in dem er zum ersten Mal gezahlt hat, solange er Ihnen Provision bringt.'],
+      },
+      statuses: {
+        title: 'Was die Provisionsstatus bedeuten',
+        body: ['Ihre Provisionsbedingungen nennen auch, wie viele Tage nach einer Zahlung eine Provision fällig ist.'],
+        steps: [
+          'Ausstehend: berechnet, nachdem Ihr Kunde gezahlt hat; wir prüfen sie.',
+          'Freigegeben: geprüft; sie wird mit einer der nächsten Überweisungen ausgezahlt.',
+          'Ausgezahlt: auf Ihr Konto überwiesen. Die Überweisung finden Sie unter Auszahlungen.',
+          'Abgelehnt: wird nicht ausgezahlt, zum Beispiel weil die Zahlung nicht gültig war. Wenn Sie unsicher sind, warum, stellen Sie uns zu dieser Zeile eine Frage.',
+        ],
+      },
+      customers: {
+        title: 'Ihre Kunden',
+        body: [
+          'Meine Kunden zeigt jeden Kunden, den Sie geworben haben, mit erster und letzter Zahlung, der Provision, die er gebracht hat, und, wo es zutrifft, dem Tag, an dem seine Provisionslaufzeit endet. Kurz bevor die Provisionslaufzeit eines Kunden endet, geben wir Ihnen Bescheid.',
+          'Der Status zeigt, wo ein Kunde steht: „Gratisphase“ (registriert, noch nicht gezahlt, die kostenlosen Monate laufen), „Ohne Zahlung gegangen“ (nie gezahlt, und die Gratisphase ist vorbei oder das Konto wurde geschlossen), „Aktiv“ (zahlt regelmäßig) und „Passiv“ (hat schon gezahlt, aber nicht in letzter Zeit, oder hat das Konto geschlossen).',
+        ],
+      },
+      figures: {
+        title: 'Ihre Zahlen',
+        body: ['Die Startseite zeigt, wie Ihr Link läuft, für diesen Monat, die letzten 12 Monate oder die gesamte Zeit: Klicks, Registrierungen und zahlende Kunden.'],
+      },
+      payouts: {
+        title: 'Auszahlungen',
+        body: ['Wir zahlen freigegebene Provisionen per Banküberweisung aus. Jede Überweisung erscheint unter Auszahlungen mit Datum, Betrag und Bankreferenz; öffnen Sie sie, um zu sehen, welche Provisionen damit ausgezahlt wurden.'],
+      },
+      payoutDetails: {
+        title: 'Ihre Bankverbindung',
+        body: ['Unter Bankverbindung geben Sie das Konto an, auf das wir Ihre Provisionen überweisen. Zu Ihrer Sicherheit wird die gespeicherte IBAN nur teilweise angezeigt, und bei einer Änderung werden Sie unter Umständen um eine erneute Bestätigung gebeten, zum Beispiel mit Ihrem zweiten Faktor. Bei jeder Änderung Ihrer Bankverbindung erhalten Sie eine Benachrichtigung.'],
+      },
+      questions: {
+        title: 'Fragen zu einer Provision oder einem Kunden',
+        body: ['Nutzen Sie „Frage stellen“ neben einer Provision oder einem Kunden: Ihre Frage erreicht uns zusammen mit dieser Zeile. Für alles andere schreiben Sie uns unter Support.'],
+      },
+      contract: {
+        title: 'Ihr Vertrag',
+        body: ['Unter Vertrag können Sie den akzeptierten Vertrag jederzeit lesen. Ändert er sich, werden Sie gebeten, die neue Version zu akzeptieren, bevor Sie im Portal weitermachen.'],
+      },
+      ending: {
+        title: 'Sperrung und Ende der Partnerschaft',
+        body: ['Ist Ihre Partnerschaft gesperrt oder endet sie, steht das auf der Startseite. Was nach dem Ende geschieht, steht in „Ihre Provisionsbedingungen“: Je nach Programm entsteht entweder keine Provision mehr, oder die Kunden, die Sie vor dem Ende geworben haben, bringen weiter Provision, bis ihre Laufzeit endet.'],
+      },
+    },
   },
   affiliatePortal: {
     backToPanel: 'Zurück zu meinem Bereich',

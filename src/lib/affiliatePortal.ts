@@ -6,7 +6,8 @@
 // already admits only an account with a linked partner record (any role, #4015)
 // or an AFFILIATE, inside a vertical with the module.
 //
-// Every portal page except the contract page calls `requirePortalPartner()`,
+// Every portal page except the contract page and the help page (#4242, static text)
+// calls `requirePortalPartner()`,
 // which sends a partner who has not accepted the current contract to
 // /affiliate/contract. A page is a convenience, never the check: the API refuses
 // the same partner with 409 `contract_not_accepted`.
