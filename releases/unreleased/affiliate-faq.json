@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "Affiliate: searchable FAQ on both guide pages (`/admin/affiliates/help#faq`, `/affiliate/help#faq`) — 10 admin and 8 partner questions, accent-insensitive search (`filterFaq`, unit-tested), each question behind its own anchor `#faq-<id>`; text EN/TR/DE, read on the server and passed to the list as props (#4243).",
+  "notes": {
+    "en": ["Affiliate: both help pages now end with searchable frequently asked questions."],
+    "tr": ["Affiliate: her iki yardım sayfasının sonunda artık aranabilir sık sorulan sorular var."],
+    "de": ["Affiliate: Beide Hilfeseiten enden jetzt mit durchsuchbaren häufigen Fragen."]
+  }
+}

@@ -3,6 +3,7 @@ import { test, expect } from '@playwright/test';
 import { prisma, seedUser, uniqueEmail, cleanupByEmail } from './helpers/db';
 import { signInAndSettle, gotoSettled, MARKETING_HOST, asHost } from './helpers/auth';
 import { AFFILIATE_ADMIN_GUIDE_SECTIONS } from '../src/lib/affiliateGuide';
+import { AFFILIATE_ADMIN_FAQ } from '../src/lib/affiliateFaq';
 
 /**
  * The affiliate admin guide (#4241, /admin/affiliates/help): reachable from the
@@ -41,7 +42,8 @@ test('the guide: a tab of its own, every section in the contents and behind its 
   await expect(page.getByRole('heading', { name: 'Affiliate guide' })).toBeVisible();
 
   const contents = page.getByTestId('affiliate-guide-contents').getByRole('link');
-  await expect(contents).toHaveCount(AFFILIATE_ADMIN_GUIDE_SECTIONS.length);
+  // Every section plus the FAQ (#4243).
+  await expect(contents).toHaveCount(AFFILIATE_ADMIN_GUIDE_SECTIONS.length + 1);
   for (const { id } of AFFILIATE_ADMIN_GUIDE_SECTIONS) await expect(page.locator(`section#${id}`)).toHaveCount(1);
 
   await page.getByTestId('affiliate-guide-contents').getByRole('link', { name: 'Special terms for a partner' }).click();
@@ -51,4 +53,15 @@ test('the guide: a tab of its own, every section in the contents and behind its 
 
   // A section without a screen of its own carries no screen link.
   await expect(page.getByTestId('affiliate-guide-limits').getByRole('link', { name: /Open this screen/ })).toHaveCount(0);
+
+  // The FAQ (#4243): every question listed, the search narrows them, an anchor opens one.
+  const faq = page.getByTestId('affiliate-guide-faq-list');
+  await expect(faq.locator('details')).toHaveCount(AFFILIATE_ADMIN_FAQ.length);
+  await page.getByTestId('affiliate-guide-faq-list-search').fill('same file twice');
+  await expect(faq.locator('details')).toHaveCount(1);
+  await page.getByTestId('affiliate-guide-faq-list-search').fill('nothing matches this');
+  await expect(page.getByTestId('affiliate-guide-faq-list-empty')).toHaveText('No question matches your search.');
+  await page.getByTestId('affiliate-guide-faq-list-search').fill('');
+  await page.goto('/admin/affiliates/help#faq-payPartner');
+  await expect(page.locator('details#faq-payPartner')).toHaveAttribute('open', '');
 });
