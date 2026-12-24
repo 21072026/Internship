@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "Partner portal: a first-run tour (`affiliate-first-run`, six steps over the portal menu; offered once after the contract is accepted, never under impersonation; skip/finish recorded through `/api/guidance`; restartable from `/affiliate/help`) and “?” help tips on the home page cards and the customers, commissions, payouts and bank-details pages, each linking to its section of the partner guide (#4245). `TourDef.role` gains `AFFILIATE` (the shell, not the account role); `SidebarLink` gains `tourId`; new `StartTourButton`.",
+  "notes": {
+    "en": ["Partners get a short tour of their portal on their first visit, and “?” tips on every page that link to the matching part of the help."],
+    "tr": ["Partnerler ilk girişlerinde portallarında kısa bir tur görüyor; her sayfadaki “?” ipuçları yardımdaki ilgili bölüme bağlanıyor."],
+    "de": ["Partner erhalten beim ersten Besuch eine kurze Tour durch ihr Portal und auf jeder Seite „?“-Hinweise, die auf den passenden Teil der Hilfe verweisen."]
+  }
+}

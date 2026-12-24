@@ -4,6 +4,8 @@ import type { Dictionary } from '@/i18n/dictionaries';
 import { bpsToPercentText } from '@/lib/affiliatePlanTerms';
 import { interpolate } from '@/lib/interpolate';
 import { formatDate } from '@/lib/relativeTime';
+import { HelpTip } from '@/components/guidance/HelpTip';
+import { affiliatePartnerGuideHref } from '@/lib/affiliatePartnerGuide';
 
 // "7 / 10 paying customers" (#3543): the partner's progress towards the plan's
 // switch to a percent, counted by the commission engine's own ordinal
@@ -24,7 +26,7 @@ export function ThresholdCard({
   return (
     <Card data-testid="affiliate-threshold">
       <CardHeader>
-        <CardTitle>{L.thresholdTitle}</CardTitle>
+        <CardTitle className="flex items-center gap-1">{L.thresholdTitle} <HelpTip helpKey="partnerThreshold" moreHref={affiliatePartnerGuideHref('commission')} /></CardTitle>
       </CardHeader>
       <div className="space-y-2 text-sm">
         <p className="text-lg font-semibold text-gray-900 dark:text-gray-100" data-testid="affiliate-threshold-count">

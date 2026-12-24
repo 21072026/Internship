@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Card } from '@/components/ui/Card';
 import { FaqList } from '@/components/guide/FaqList';
+import { StartTourButton } from '@/components/guidance/StartTourButton';
 import { getServerDictionary } from '@/i18n/server';
 import { portalPartner } from '@/lib/affiliatePortal';
 import { AFFILIATE_PARTNER_FAQ } from '@/lib/affiliateFaq';
@@ -31,6 +32,8 @@ export default async function AffiliateHelpPage() {
       <div className="space-y-2" id="top">
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{G.title}</h1>
         <p className="text-sm text-gray-600 dark:text-gray-400">{G.intro}</p>
+        {/* The first-run tour again (#4245); it points at the portal menu, so not before the contract is accepted. */}
+        {!portal.contract.mustAccept && <StartTourButton tourId="affiliate-first-run" label={G.tourStart} testId="partner-guide-tour" />}
       </div>
 
       <Card className="p-4">

@@ -8,6 +8,8 @@ import { partnerPayouts } from '@/lib/affiliatePartnerView';
 import { formatMinorAmount } from '@/lib/money';
 import { formatDate } from '@/lib/relativeTime';
 import { PortalPager } from '../PortalPager';
+import { HelpTip } from '@/components/guidance/HelpTip';
+import { affiliatePartnerGuideHref } from '@/lib/affiliatePartnerGuide';
 
 // The partner's own payouts (#3117), newest transfer first.
 export default async function AffiliatePayoutsPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
@@ -19,7 +21,7 @@ export default async function AffiliatePayoutsPage({ searchParams }: { searchPar
   const data = await partnerPayouts(portal.partner, (await searchParams).page);
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{L.payoutsTitle}</h1>
+      <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900 dark:text-gray-100">{L.payoutsTitle} <HelpTip helpKey="partnerPayouts" moreHref={affiliatePartnerGuideHref('payouts')} /></h1>
       {data.total === 0 ? (
         <EmptyState testId="affiliate-payouts" icon={Wallet} title={L.payoutsEmpty} />
       ) : (
