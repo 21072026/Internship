@@ -9,6 +9,8 @@ import { useToast } from '@/components/ui/Toast';
 import { useLocale, useT } from '@/i18n/client';
 import { formatDate } from '@/lib/relativeTime';
 import { interpolate } from '@/lib/interpolate';
+import { HelpTip } from '@/components/guidance/HelpTip';
+import { affiliateGuideHref } from '@/lib/affiliateGuide';
 
 // A partner's dated commission terms (#4075): the list, and adding / removing a
 // period. The rules (who may start when, what a period changes) are the server's
@@ -156,8 +158,9 @@ export function PartnerTermsDialog({ partnerId, partnerName, canWrite, onClose }
         data-testid="affiliate-terms-dialog"
       >
         <div className="mb-3 flex items-start justify-between gap-3">
-          <h2 id="affiliate-terms-title" className="text-base font-semibold text-gray-900 dark:text-gray-100">
+          <h2 id="affiliate-terms-title" className="flex items-center gap-1 text-base font-semibold text-gray-900 dark:text-gray-100">
             {interpolate(L.termsTitle, { partner: partnerName })}
+            <HelpTip helpKey="affiliateTerms" moreHref={affiliateGuideHref('terms')} />
           </h2>
           <Button type="button" size="sm" variant="ghost" onClick={onClose} data-testid="affiliate-terms-close">
             {L.cancel}
@@ -203,6 +206,7 @@ export function PartnerTermsDialog({ partnerId, partnerName, canWrite, onClose }
               />
               <Select
                 label={L.termsKind}
+                labelAside={<HelpTip helpKey="affiliateTermsKind" moreHref={affiliateGuideHref('terms')} />}
                 value={form.kind}
                 onChange={(e) => setForm({ ...form, kind: e.target.value as Kind })}
                 options={[
@@ -213,6 +217,7 @@ export function PartnerTermsDialog({ partnerId, partnerName, canWrite, onClose }
               />
               <Select
                 label={L.termsCounter}
+                labelAside={<HelpTip helpKey="affiliateTermsCounter" align="right" moreHref={affiliateGuideHref('terms')} />}
                 value={form.counter}
                 onChange={(e) => setForm({ ...form, counter: e.target.value as Counter })}
                 options={[
@@ -226,6 +231,7 @@ export function PartnerTermsDialog({ partnerId, partnerName, canWrite, onClose }
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <Input
                   label={L.termsPercent}
+                  labelAside={<HelpTip helpKey="affiliateTermsPercent" moreHref={affiliateGuideHref('terms')} />}
                   inputMode="decimal"
                   hint={plan ? interpolate(L.termsInherit, { value: `${percentText(plan.percentBps, locale)} %` }) : undefined}
                   value={form.percent}
@@ -235,6 +241,7 @@ export function PartnerTermsDialog({ partnerId, partnerName, canWrite, onClose }
                 />
                 <Input
                   label={L.termsSwitchAt}
+                  labelAside={<HelpTip helpKey="affiliateTermsSwitch" moreHref={affiliateGuideHref('terms')} />}
                   inputMode="numeric"
                   hint={plan?.switchAtCustomer ? interpolate(L.termsInherit, { value: String(plan.switchAtCustomer) }) : undefined}
                   value={form.switchAt}
@@ -244,6 +251,7 @@ export function PartnerTermsDialog({ partnerId, partnerName, canWrite, onClose }
                 />
                 <Input
                   label={L.termsWindow}
+                  labelAside={<HelpTip helpKey="affiliateTermsWindow" align="right" moreHref={affiliateGuideHref('terms')} />}
                   inputMode="numeric"
                   hint={plan ? interpolate(L.termsInherit, { value: plan.windowMonths === null ? L.termsWindowNone : String(plan.windowMonths) }) : undefined}
                   value={form.windowMonths}

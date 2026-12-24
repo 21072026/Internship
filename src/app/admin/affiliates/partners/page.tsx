@@ -22,6 +22,8 @@ import { PartnerTermsDialog } from './PartnerTermsDialog';
 import { AffiliateListToolbar, SortHeader, useAffiliateListQuery } from '@/components/affiliate/AffiliateListControls';
 import { PARTNER_LIST, hasListFilter, listQueryParams } from '@/lib/affiliateListQueryRule';
 import { useLatestRequest } from '@/lib/useLatestRequest';
+import { HelpTip } from '@/components/guidance/HelpTip';
+import { affiliateGuideHref } from '@/lib/affiliateGuide';
 
 // The programme's partners (docs/affiliate-module.md, #3116): list with totals,
 // add a partner, suspend / reactivate / terminate, and reveal the payout IBAN for
@@ -230,7 +232,10 @@ function AffiliatePartners() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{t.affiliateAdmin.title}</h1>
+      <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900 dark:text-gray-100">
+        {t.affiliateAdmin.title}
+        <HelpTip helpKey="affiliatePartners" moreHref={affiliateGuideHref('partners')} />
+      </h1>
       <AffiliateTabs />
       {rows && !canWrite && <p className="text-sm text-gray-600 dark:text-gray-400">{L.readOnly}</p>}
 

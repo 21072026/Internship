@@ -65,3 +65,25 @@ test('the guide: a tab of its own, every section in the contents and behind its 
   await page.goto('/admin/affiliates/help#faq-payPartner');
   await expect(page.locator('details#faq-payPartner')).toHaveAttribute('open', '');
 });
+
+test('a help tip on an affiliate screen opens, closes on Escape and links to its guide section (#4244)', async ({ page }) => {
+  await page.context().setExtraHTTPHeaders(asHost(MARKETING_HOST));
+  await signInAndSettle(page, email, PW, '/admin');
+  await gotoSettled(page, '/admin/affiliates/commissions');
+
+  const button = page.getByTestId('helptip-affiliateCommissions');
+  const text = page.getByTestId('helptip-affiliateCommissions-text');
+  await expect(button).toHaveAttribute('aria-label', 'What is this?');
+  await expect(text).toBeHidden();
+  await button.click();
+  await expect(text).toBeVisible();
+  await expect(text).toContainText('A rejection is final.');
+  await page.keyboard.press('Escape');
+  await expect(text).toBeHidden();
+  await expect(button).toBeFocused();
+
+  await button.click();
+  await page.getByTestId('helptip-affiliateCommissions-more').click();
+  await page.waitForURL('**/admin/affiliates/help#commissions');
+  await expect(page.getByTestId('affiliate-guide-commissions')).toBeInViewport();
+});
