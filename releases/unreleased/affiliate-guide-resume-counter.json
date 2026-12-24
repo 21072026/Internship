@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "Affiliate admin guide and FAQ explain the third counting option “carry on, without the special period” (RESUME, #4239): its example number, that it is offered only for a programme-terms period and why it is refused when it would change an earned commission; the counter help tip names all three options.",
+  "notes": {
+    "en": ["The affiliate guide and FAQ now explain the counting option “carry on, without the special period”."],
+    "tr": ["Affiliate kılavuzu ve SSS artık “özel dönem hariç devam eder” sayım seçeneğini de açıklıyor."],
+    "de": ["Leitfaden und FAQ des Affiliate-Programms erklären jetzt auch die Zählweise „weiter, ohne den Sonderzeitraum“."]
+  }
+}
