@@ -195,7 +195,8 @@ test('the rep adds when it may close and how likely it is; both survive a price-
   expect(await stored()).toMatchObject({ valueMinor: 123450, probability: 40, expectedCloseOn: new Date('2099-03-15T00:00:00.000Z') });
 
   // A client that only knows the price leaves both alone.
-  expect((await page.request.put(url, { data: { valueMinor: 123450 } })).ok()).toBeTruthy();
+  const priceOnly = await page.request.put(url, { data: { valueMinor: 123450 } });
+  expect(priceOnly.status(), await priceOnly.text()).toBe(200);
   expect(await stored()).toMatchObject({ probability: 40, expectedCloseOn: new Date('2099-03-15T00:00:00.000Z') });
   // Refused, never rounded or rolled over.
   for (const [data, code] of [

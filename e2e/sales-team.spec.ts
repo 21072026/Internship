@@ -242,7 +242,7 @@ test('the forecast weighs open deals by their chance, month by month (#4162)', a
   await expect(march).toContainText('€600.00');
   // The won deal (€999.99) is no forecast, and the dollar deal has no date.
   await expect(page.getByTestId('sales-team-forecast')).not.toContainText('999.99');
-  await expect(page.getByTestId('forecast-USD-undated')).toContainText('$50.00');
+  await expect(page.getByTestId('forecast-USD-undated')).toContainText('USD 50.00');
 });
 
 test("the stage counts are the reps' boards added up", async ({ browser }) => {

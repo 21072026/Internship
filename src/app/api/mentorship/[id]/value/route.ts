@@ -42,8 +42,10 @@ const bodySchema = z.object({
   // Loose here on purpose; validateDealValue() is the rule (integer, bounded).
   valueMinor: z.unknown(),
   currency: z.string().max(8).optional(),
-  expectedCloseOn: z.unknown(),
-  probability: z.unknown(),
+  // `.optional()`: zod 4 refuses a body whose `z.unknown()` key is absent, and
+  // a price-only body is the common one.
+  expectedCloseOn: z.unknown().optional(),
+  probability: z.unknown().optional(),
 });
 
 const VALUE_SELECT = { valueMinor: true, currency: true, source: true, updatedAt: true, expectedCloseOn: true, probability: true } as const;
