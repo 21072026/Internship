@@ -152,17 +152,17 @@ test('the tabs come in two groups; the open group shows its screens', async ({ p
   await expect(page).toHaveURL(/\/admin\/affiliates\/customers$/);
   await expect(page.getByTestId('affiliate-group-customers')).toHaveAttribute('aria-current', 'true');
   const sub = page.getByTestId('affiliate-subtabs');
-  await expect(sub.getByRole('link', { name: 'Customer list' })).toHaveAttribute('aria-current', 'page');
+  await expect(sub.getByRole('link', { name: 'List' })).toHaveAttribute('aria-current', 'page');
   await expect(page.getByTestId('affiliate-customer-row')).toHaveCount(2);
   await expect(page.getByTestId('affiliate-customer-table').getByText('Alpha Partner')).toBeVisible();
 
-  await sub.getByRole('link', { name: 'Customer payments' }).click();
+  await sub.getByRole('link', { name: 'Payments' }).click();
   await expect(page).toHaveURL(/\/admin\/affiliates\/payments$/);
-  await expect(page.getByTestId('affiliate-subtabs').getByRole('link', { name: 'Customer payments' })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByTestId('affiliate-subtabs').getByRole('link', { name: 'Payments' })).toHaveAttribute('aria-current', 'page');
 
   await page.getByTestId('affiliate-group-partners').click();
   await expect(page).toHaveURL(/\/admin\/affiliates\/partners$/);
-  await expect(page.getByTestId('affiliate-subtabs').getByRole('link', { name: 'Partner payouts' })).toBeVisible();
+  await expect(page.getByTestId('affiliate-subtabs').getByRole('link', { name: 'Payouts' })).toBeVisible();
   await expect(page.getByTestId('affiliate-group-partners')).toHaveAttribute('aria-current', 'true');
 });
 

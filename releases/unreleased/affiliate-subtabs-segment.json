@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "Affiliate admin: the open group's screens are a segmented control under the section tabs, so the two tab levels differ by shape; sub-tab labels no longer repeat the group name (“List”, “Payments”, “Payouts”) (#4256).",
+  "notes": {
+    "en": ["Affiliate admin: the second row of tabs is now a compact switcher, so section and page are easy to tell apart."],
+    "tr": ["Affiliate yönetimi: ikinci sekme satırı artık kompakt bir seçici; bölüm ile sayfa kolayca ayırt ediliyor."],
+    "de": ["Affiliate-Verwaltung: Die zweite Reiterzeile ist jetzt ein kompakter Umschalter, Bereich und Seite sind leicht zu unterscheiden."]
+  }
+}
