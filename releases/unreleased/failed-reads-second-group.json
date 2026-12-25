@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **More reads that say they failed** (#4212): the lead list in \"Plan a meeting\", the mentor request panel, the deal value panel and the side lists of a role's applicant board. Changing a project's members on a dropped connection is reported.",
-  "notes": {
-    "en": ["When your leads or your mentor request cannot be loaded, the page says so and offers a retry, instead of looking as if there were none."],
-    "tr": ["Müşteri adaylarınız ya da mentör talebiniz yüklenemediğinde sayfa hiç yokmuş gibi görünmüyor, bunu söyleyip yeniden denemenizi öneriyor."],
-    "de": ["Lassen sich Ihre Leads oder Ihre Mentoring-Anfrage nicht laden, sagt die Seite das und bietet einen neuen Versuch an, statt so auszusehen, als gäbe es keine."]
-  }
-}

@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **A list shows the answer to the filter on screen** (#4190). Lists that reload when a tab, filter, search or page changes let a slower, older answer overwrite the newer one: `/admin/users` could show active accounts under the Archived tab. 26 lists now share one guard, `useLatestRequest()` (`src/lib/useLatestRequest.ts`), so only the newest request writes state. Regression test: `e2e/stale-list-response.spec.ts`.",
-  "notes": {
-    "en": ["Switching filters or tabs quickly no longer leaves a list showing the previous result."],
-    "tr": ["Filtre veya sekme hızlı değiştirildiğinde liste artık önceki sonucu göstermiyor."],
-    "de": ["Beim schnellen Wechsel von Filtern oder Tabs zeigt eine Liste nicht mehr das vorherige Ergebnis."]
-  }
-}

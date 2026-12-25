@@ -1,9 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "- **Mentor area: the stage on every mentee card, a sectioned sidebar** (#4144). The mentee cards on `/mentor` and `/mentor/mentees` wear a `StageBadge` in the board's paint instead of a constant \"Active\", icons instead of emojis, and no dangling separator when the department is empty; the dashboard's third figure counts completed pairs, and its mentee list comes before the impact, announcement and referral cards. `MENTOR_NAV_LINKS` carries a `section`: daily items first, then four plain headings, no link removed or hidden. The internship board no longer asks `/api/sales/team`, and `/messages` asks for candidate outreach only where `placements` exists; both answered 403 on every load.",
-  "notes": {
-    "en": ["Mentee cards now show which stage each mentee is in.", "The mentor menu is sorted into sections, so pages are quicker to find."],
-    "tr": ["Mentee kartlarında artık her mentee'nin hangi aşamada olduğu görünüyor.", "Mentor menüsü bölümlere ayrıldı; sayfaları bulmak daha kolay."],
-    "de": ["Mentee-Karten zeigen jetzt, in welcher Phase jeder Mentee ist.", "Das Mentor-Menü ist in Abschnitte gegliedert, Seiten sind schneller zu finden."]
-  }
-}

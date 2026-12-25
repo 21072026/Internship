@@ -1,4 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "**Lists load in their own shape** — the profile form, the project list, the job requests list and the mentor / sales board use the shared `PageLoading` skeleton instead of a lone \"Loading…\" line, and the job requests list no longer draws a paging row (\"Page 1 of 1\") when there is only one page."
-}

@@ -1,9 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "- **A lead list for sales** (#4153). `/sales/leads` shows the rep's records as a table with views (open, follow-up overdue, no next step, closed, all), a stage filter, search by lead or account, sorting and paging, all kept in the URL (`src/lib/salesLeadListRule.ts`). \"Team\" follows the board's team read; a colleague's follow-up and value are neither shown nor usable as a filter or sort key unless the org shares them. The accounts table fits a phone.",
-  "notes": {
-    "en": ["New page for sales: all your leads as a list. Filter by stage, overdue follow-up or missing next step, and sort by value or next step.", "The accounts list is easier to read on a phone."],
-    "tr": ["Satış için yeni sayfa: bütün lead'lerin liste halinde. Aşamaya, geciken takibe veya eksik sonraki adıma göre filtrele; değere ya da sonraki adıma göre sırala.", "Hesaplar listesi telefonda daha rahat okunuyor."],
-    "de": ["Neue Seite für den Vertrieb: alle Leads als Liste. Nach Phase, überfälligem Follow-up oder fehlendem nächsten Schritt filtern, nach Wert oder nächstem Schritt sortieren.", "Die Account-Liste ist am Handy besser lesbar."]
-  }
-}
