@@ -6,6 +6,7 @@ import { prisma } from '@/lib/prisma';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { shellCapabilities } from '@/lib/shellCapabilities';
 import { hasSalesSurface } from '@/lib/salesSurface';
+import { myAccountsWhere } from '@/lib/accountOwner';
 import { getServerDictionary } from '@/i18n/server';
 import { Card } from '@/components/ui/Card';
 import { marketingEmailPermissionFilter } from '@/lib/contactPermission';
@@ -13,9 +14,9 @@ import { marketingEmailAllowed } from '@/lib/contactPermissionRule';
 import { NewSalesLeadButton } from '@/components/sales/NewSalesLeadButton';
 import { salesLeadCreateAvailable } from '@/lib/salesLeadCreate';
 
-// The rep's own accounts (#2580): the companies behind at least one of THEIR
-// relations, in their tenant — the MENTOR `company` scope of
-// src/lib/authzScope.ts narrowed to the owner side. The count next to each is
+// The rep's own accounts (#2580, #4162): the ones they look after, plus the
+// companies behind at least one of THEIR relations, in their tenant
+// (`myAccountsWhere`, src/lib/accountOwner.ts). The count next to each is
 // the rep's own records there, never the account's total (the same rule
 // docs/role-access-matrix.md sets for `_count.mentorships` on the list route).
 
@@ -38,9 +39,10 @@ export default async function SalesAccountsPage({
 
   const tenant = await tenantWhere(session);
   const own = withinTenant({ mentorId: session.user.id }, tenant);
+  const mine = myAccountsWhere(session.user.id, tenant);
   const found = await prisma.company.findMany({
     where: withinTenant(
-      onlyPermitted ? { AND: [{ mentorships: { some: own } }, marketingEmailPermissionFilter()] } : { mentorships: { some: own } },
+      onlyPermitted ? { AND: [mine, marketingEmailPermissionFilter()] } : mine,
       tenant,
     ),
     orderBy: { name: 'asc' },
@@ -50,6 +52,7 @@ export default async function SalesAccountsPage({
       name: true,
       industry: true,
       contactEmail: true,
+      accountOwner: { select: { id: true, orgId: true, fullName: true } },
       contactPermissions: {
         where: { channel: 'EMAIL' },
         select: { channel: true, basis: true, revokedAt: true, confirmedAt: true, address: true },
@@ -68,6 +71,9 @@ export default async function SalesAccountsPage({
 
   const { t } = await getServerDictionary();
   const s = t.sales.accounts;
+  // Another tenant's person (a bad import) is shown as nobody.
+  const ownerName = (o: { id: string; orgId: string | null; fullName: string } | null) =>
+    !o || o.orgId !== (session.user.orgId ?? null) ? null : o.id === session.user.id ? s.ownerMe : o.fullName;
   const canCreateLead = await salesLeadCreateAvailable(session.user.orgId, capabilities);
 
   return (
@@ -107,6 +113,7 @@ export default async function SalesAccountsPage({
                   <th scope="col" className="py-2 pr-4 font-medium">{s.name}</th>
                   {/* A phone shows the industry under the name, or the last column is cut off. */}
                   <th scope="col" className="hidden py-2 pr-4 font-medium sm:table-cell">{s.industry}</th>
+                  <th scope="col" className="hidden py-2 pr-4 font-medium sm:table-cell">{s.owner}</th>
                   <th scope="col" className="py-2 pr-4 font-medium">{s.records}</th>
                   <th scope="col" className="py-2 font-medium">{s.permission}</th>
                 </tr>
@@ -121,6 +128,9 @@ export default async function SalesAccountsPage({
                       {c.industry && <span className="block text-xs text-gray-500 sm:hidden">{c.industry}</span>}
                     </td>
                     <td className="hidden py-2 pr-4 text-gray-600 sm:table-cell">{c.industry ?? '—'}</td>
+                    <td className="hidden py-2 pr-4 text-gray-600 sm:table-cell" data-testid={`sales-account-owner-${c.id}`}>
+                      {ownerName(c.accountOwner) ?? '—'}
+                    </td>
                     <td className="py-2 pr-4 text-gray-600">{c._count.mentorships}</td>
                     <td className="py-2 text-gray-600" data-testid={`sales-account-permission-${c.id}`}>
                       {c.contactEmail && marketingEmailAllowed(c.contactPermissions[0], c.contactEmail) ? s.permissionYes : '—'}

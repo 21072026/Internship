@@ -90,7 +90,7 @@ test.beforeAll(async () => {
   await prisma.interactionLog.create({
     data: { relationId: handedRel.id, date: inMonth(1), notes: 'Kick-off call', type: 'Meeting' },
   });
-  await prisma.relationValue.create({ data: { relationId: handedRel.id, orgId, valueMinor: 7000, currency: 'EUR' } });
+  await prisma.relationValue.create({ data: { relationId: handedRel.id, orgId, valueMinor: 7000, currency: 'EUR', probability: 60, expectedCloseOn: new Date('2099-05-01') } });
 
   const open = await prisma.mentorshipRelation.create({
     data: { orgId, mentorId: rep.id, menteeId: lead.id, pipelineStatus: qualified },
@@ -178,6 +178,37 @@ test('the rep sets the estimate on their lead page; it is stored as integer cent
   expect((await prisma.relationValue.findUnique({ where: { relationId: ids.openRelationId } }))!.valueMinor).toBe(123450);
 });
 
+test('the rep adds when it may close and how likely it is; both survive a price-only save (#4162)', async ({ page }) => {
+  test.slow();
+  await page.context().setExtraHTTPHeaders(asHost(MARKETING_HOST));
+  await signInAndSettle(page, repEmail, PASSWORD, '/sales');
+  await gotoSettled(page, `/sales/leads/${ids.openRelationId}`);
+  await page.getByTestId('deal-value-edit').click();
+  await page.getByTestId('deal-value-close').fill('2099-03-15');
+  await page.getByTestId('deal-value-probability').fill('40');
+  await page.getByTestId('deal-value-save').click();
+  await expect(page.getByTestId('deal-value-forecast')).toContainText('40');
+  await expect(page.getByTestId('deal-value-forecast')).toContainText('2099');
+
+  const url = `/api/mentorship/${ids.openRelationId}/value`;
+  const stored = async () => (await prisma.relationValue.findUnique({ where: { relationId: ids.openRelationId } }))!;
+  expect(await stored()).toMatchObject({ valueMinor: 123450, probability: 40, expectedCloseOn: new Date('2099-03-15T00:00:00.000Z') });
+
+  // A client that only knows the price leaves both alone.
+  expect((await page.request.put(url, { data: { valueMinor: 123450 } })).ok()).toBeTruthy();
+  expect(await stored()).toMatchObject({ probability: 40, expectedCloseOn: new Date('2099-03-15T00:00:00.000Z') });
+  // Refused, never rounded or rolled over.
+  for (const [data, code] of [
+    [{ valueMinor: 123450, probability: 101 }, 'invalid_probability'],
+    [{ valueMinor: 123450, expectedCloseOn: '2099-02-30' }, 'invalid_close_date'],
+  ] as const) {
+    const res = await page.request.put(url, { data });
+    expect(res.status()).toBe(400);
+    expect((await res.json()).code).toBe(code);
+  }
+  expect(await stored()).toMatchObject({ probability: 40 });
+});
+
 test('the lead on the record never reads the estimate back (#1801)', async ({ request }) => {
   await apiAs(request, leadEmail, MARKETING_HOST);
   const relation = await request.get(`/api/mentorship/${ids.openRelationId}`, onMarketing);
@@ -260,7 +291,14 @@ test('a transfer copies the estimate; clearing it on the successor sticks in the
     where: { previousRelationId: ids.handedRelationId },
     include: { value: true },
   });
-  expect(successor!.value).toMatchObject({ valueMinor: 7000, currency: 'EUR', source: 'MANUAL', orgId });
+  expect(successor!.value).toMatchObject({
+    valueMinor: 7000,
+    currency: 'EUR',
+    source: 'MANUAL',
+    orgId,
+    probability: 60,
+    expectedCloseOn: new Date('2099-05-01'),
+  });
   // The predecessor keeps its own row (history), and the chain is ONE account.
   expect(await prisma.relationValue.count({ where: { relationId: ids.handedRelationId } })).toBe(1);
   expect((await seriesRow(monthKey(0))).activeAtEnd).toEqual({ count: 2, valueMinor: 19000, unvalued: 0 });

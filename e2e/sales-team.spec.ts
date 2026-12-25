@@ -227,6 +227,24 @@ test('an admin sees the per-person overdue counts', async ({ page }) => {
   await expect(page.getByTestId(`sales-team-rep-${ids.rep2}`).getByTestId('rep-overdue')).toHaveText('0');
 });
 
+test('the forecast weighs open deals by their chance, month by month (#4162)', async ({ page }) => {
+  const eur = (await prisma.relationValue.findFirst({ where: { orgId: ids.orgA, valueMinor: 150_000 } }))!;
+  await prisma.relationValue.update({
+    where: { relationId: eur.relationId },
+    data: { expectedCloseOn: new Date('2099-03-15'), probability: 40 },
+  });
+  await page.context().setExtraHTTPHeaders(asHost(MARKETING_HOST));
+  await signInAndSettle(page, E.admin, PASSWORD, '/admin');
+  await gotoSettled(page, '/sales/team');
+  const march = page.getByTestId('forecast-EUR-2099-03');
+  await expect(march).toContainText('March 2099');
+  await expect(march).toContainText('€1,500.00');
+  await expect(march).toContainText('€600.00');
+  // The won deal (€999.99) is no forecast, and the dollar deal has no date.
+  await expect(page.getByTestId('sales-team-forecast')).not.toContainText('999.99');
+  await expect(page.getByTestId('forecast-USD-undated')).toContainText('$50.00');
+});
+
 test("the stage counts are the reps' boards added up", async ({ browser }) => {
   test.slow();
   const sum: Record<string, number> = {};

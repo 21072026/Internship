@@ -1081,6 +1081,7 @@ model User {
   availabilityExceptions            AvailabilityException[]        @relation("AvailabilityExceptions")
   bookingPolicy                     MentorBookingPolicy?           @relation("MentorBookingPolicy")
   company                           Company?                       @relation("CompanyUsers", fields: [companyId], references: [id])
+  ownedAccounts                     Company[]                      @relation("AccountOwner")
   companyMemberships                CompanyMembership[]
   source                            Source?                        @relation(fields: [sourceId], references: [id])
   documents                         Document[]                     @relation("DocumentOwner")
@@ -2313,6 +2314,13 @@ model Company {
   // is also set by an event that merely moved an existing account. Nullable
   // and unbackfilled: only events ingested after it exists carry it.
   createdBySource    String?       @db.VarChar(40)
+  // Who looks after this account (#4162): an active ADMIN/MENTOR of the same
+  // org, set by an admin or the sales dispatcher. NULL = nobody named; the
+  // owners of its records are then the only answer, as before. It is separate
+  // from `MentorshipRelation.mentorId`: a lead can be handed over without the
+  // account changing hands. The one rule is src/lib/accountOwner.ts.
+  accountOwnerId     String?
+  accountOwner       User?         @relation("AccountOwner", fields: [accountOwnerId], references: [id], onDelete: SetNull)
   // Employer verification (#1865, docs/company-verification.md):
   // PENDING | VERIFIED | REJECTED | SUSPENDED. A company that is not VERIFIED
   // reaches no candidate — the job board's WHERE (src/lib/portalJobs.ts), the
