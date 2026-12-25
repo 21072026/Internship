@@ -35,7 +35,10 @@ export function FaqList({
     const read = () => {
       const hash = decodeURIComponent(window.location.hash.slice(1));
       const hit = items.find((i) => faqAnchor(i.id) === hash);
-      if (hit) setOpenId(hit.id);
+      if (!hit) return;
+      // A search left in the box may be hiding the question the address asks for.
+      setQuery('');
+      setOpenId(hit.id);
     };
     read();
     window.addEventListener('hashchange', read);
