@@ -214,8 +214,9 @@ test('the portal home shows the commission terms of the partner’s own org only
     await expect(page.getByTestId('affiliate-terms-percent')).toContainText(/8[.,]5/);
     await expect(page.getByTestId('affiliate-terms-version')).toContainText('2');
     await expect(terms).not.toContainText(/63[.,]00|55[.,]00/);
-    // Read-only: no form control inside the box.
-    await expect(terms.locator('input, textarea, select, button')).toHaveCount(0);
+    // Read-only: no form control inside the box, apart from its "?" help tip (#4245).
+    await expect(terms.getByTestId('helptip-partnerTerms')).toHaveCount(1);
+    await expect(terms.locator('input, textarea, select, button:not([data-testid="helptip-partnerTerms"])')).toHaveCount(0);
   } finally {
     await prisma.affiliateProgramSettings.deleteMany({ where: { orgId: other.id } }).catch(() => {});
     await prisma.organization.deleteMany({ where: { id: other.id } }).catch(() => {});
