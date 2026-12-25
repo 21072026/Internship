@@ -65,6 +65,1057 @@ export function getAllReleaseNotes(): ReleaseNote[] {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '0.770.3-beta',
+    date: '2026-12-25',
+    time: '02:31',
+    commit: 'ae22117',
+    highlights: {
+      en: [
+        "Affiliate admin: the second row of tabs is now a compact switcher, so section and page are easy to tell apart.",
+      ],
+      tr: [
+        "Affiliate yönetimi: ikinci sekme satırı artık kompakt bir seçici; bölüm ile sayfa kolayca ayırt ediliyor.",
+      ],
+      de: [
+        "Affiliate-Verwaltung: Die zweite Reiterzeile ist jetzt ein kompakter Umschalter, Bereich und Seite sind leicht zu unterscheiden.",
+      ],
+    },
+  },
+  {
+    version: '0.770.1-beta',
+    date: '2026-12-24',
+    time: '21:23',
+    commit: '06be7dd',
+    highlights: {
+      en: [
+        "The affiliate guide and FAQ now explain the counting option “carry on, without the special period”.",
+      ],
+      tr: [
+        "Affiliate kılavuzu ve SSS artık “özel dönem hariç devam eder” sayım seçeneğini de açıklıyor.",
+      ],
+      de: [
+        "Leitfaden und FAQ des Affiliate-Programms erklären jetzt auch die Zählweise „weiter, ohne den Sonderzeitraum“.",
+      ],
+    },
+  },
+  {
+    version: '0.770.0-beta',
+    date: '2026-12-24',
+    time: '17:56',
+    commit: 'f2b1312',
+    highlights: {
+      en: [
+        "Partners get a short tour of their portal on their first visit, and “?” tips on every page that link to the matching part of the help.",
+      ],
+      tr: [
+        "Partnerler ilk girişlerinde portallarında kısa bir tur görüyor; her sayfadaki “?” ipuçları yardımdaki ilgili bölüme bağlanıyor.",
+      ],
+      de: [
+        "Partner erhalten beim ersten Besuch eine kurze Tour durch ihr Portal und auf jeder Seite „?“-Hinweise, die auf den passenden Teil der Hilfe verweisen.",
+      ],
+    },
+  },
+  {
+    version: '0.769.0-beta',
+    date: '2026-12-24',
+    time: '17:39',
+    commit: '38f351c',
+    highlights: {
+      en: [
+        "Every affiliate admin screen now has a “?” tip that explains it in two sentences and links to the matching part of the guide — including each field of the commission-terms dialog.",
+      ],
+      tr: [
+        "Affiliate yönetim ekranlarının her birinde artık bir “?” ipucu var: ekranı iki cümlede açıklıyor ve kılavuzdaki ilgili bölüme bağlanıyor — komisyon şartları penceresindeki her alan dahil.",
+      ],
+      de: [
+        "Jede Affiliate-Verwaltungsansicht hat jetzt einen „?“-Hinweis, der sie in zwei Sätzen erklärt und auf den passenden Teil des Leitfadens verweist — auch jedes Feld im Dialog für Provisionskonditionen.",
+      ],
+    },
+  },
+  {
+    version: '0.768.0-beta',
+    date: '2026-12-24',
+    time: '17:20',
+    commit: '8c6226f',
+    highlights: {
+      en: [
+        "Affiliate: both help pages now end with searchable frequently asked questions.",
+      ],
+      tr: [
+        "Affiliate: her iki yardım sayfasının sonunda artık aranabilir sık sorulan sorular var.",
+      ],
+      de: [
+        "Affiliate: Beide Hilfeseiten enden jetzt mit durchsuchbaren häufigen Fragen.",
+      ],
+    },
+  },
+  {
+    version: '0.767.0-beta',
+    date: '2026-12-24',
+    time: '16:58',
+    commit: 'ee4984e',
+    highlights: {
+      en: [
+        "Partner portal: a new Help page explains how your commission is calculated, what the statuses mean and when you are paid.",
+      ],
+      tr: [
+        "Partner portalı: yeni Yardım sayfası komisyonunuzun nasıl hesaplandığını, durumların ne anlama geldiğini ve ne zaman ödeme aldığınızı anlatıyor.",
+      ],
+      de: [
+        "Partnerportal: Die neue Hilfeseite erklärt, wie Ihre Provision berechnet wird, was die Status bedeuten und wann Sie ausgezahlt werden.",
+      ],
+    },
+  },
+  {
+    version: '0.766.0-beta',
+    date: '2026-12-24',
+    time: '16:35',
+    commit: '95b2b7a',
+    highlights: {
+      en: [
+        "Affiliate: a new Guide tab explains how the programme works and how each screen is used, with a link from every section to its screen.",
+      ],
+      tr: [
+        "Affiliate: yeni Kılavuz sekmesi programın nasıl işlediğini ve her ekranın nasıl kullanıldığını anlatıyor; her bölümden ilgili ekrana gidebilirsiniz.",
+      ],
+      de: [
+        "Affiliate: Der neue Reiter Leitfaden erklärt, wie das Programm funktioniert und wie Sie die einzelnen Ansichten nutzen – mit einem Link von jedem Abschnitt zur passenden Ansicht.",
+      ],
+    },
+  },
+  {
+    version: '0.765.0-beta',
+    date: '2026-12-24',
+    time: '16:35',
+    commit: 'a7dc717',
+    highlights: {
+      en: [
+        "Partner special terms can now end with \"carry on, without the special period\": customers won during the campaign keep their special terms, and the programme count continues from where it stood before.",
+      ],
+      tr: [
+        "Partnere özel şartlar artık \"özel dönem hariç devam eder\" seçeneğiyle bitebiliyor: kampanyada kazanılan müşteriler özel şartlarını korur, program sayımı kampanyadan önceki yerinden devam eder.",
+      ],
+      de: [
+        "Sonderbedingungen eines Partners können jetzt mit „weiter, ohne den Sonderzeitraum“ enden: Im Sonderzeitraum gewonnene Kunden behalten ihre Bedingungen, die Programmzählung läuft dort weiter, wo sie vorher stand.",
+      ],
+    },
+  },
+  {
+    version: '0.764.7-beta',
+    date: '2026-12-23',
+    time: '17:28',
+    commit: '1dd7851',
+    highlights: {
+      en: [
+        "A shared link to the partner programme now previews with the programme's own title and text.",
+      ],
+      tr: [
+        "Partner programının linki paylaşıldığında önizlemede artık programın kendi başlığı ve metni görünüyor.",
+      ],
+      de: [
+        "Ein geteilter Link zum Partnerprogramm zeigt in der Vorschau jetzt Titel und Text des Programms.",
+      ],
+    },
+  },
+  {
+    version: '0.764.5-beta',
+    date: '2026-12-22',
+    time: '19:22',
+    commit: '36530ae',
+    highlights: {
+      en: [
+        "Handing over a lead now waits until its current follow-up is loaded, so none is replaced by accident.",
+        "Activity and message requests say when they could not be loaded, with a button to try again.",
+      ],
+      tr: [
+        "Lead devri artık mevcut takip yüklenene kadar bekliyor; hiçbir takip yanlışlıkla değişmiyor.",
+        "Aktivite ve mesaj talepleri yüklenemediğinde bunu söylüyor ve yeniden deneme düğmesi gösteriyor.",
+      ],
+      de: [
+        "Die Übergabe eines Leads wartet jetzt, bis die aktuelle Wiedervorlage geladen ist; keine wird versehentlich ersetzt.",
+        "Aktivität und Nachrichtenanfragen sagen, wenn sie nicht geladen werden konnten, und bieten einen neuen Versuch an.",
+      ],
+    },
+  },
+  {
+    version: '0.764.4-beta',
+    date: '2026-12-22',
+    time: '19:12',
+    commit: 'd459f6f',
+    highlights: {
+      en: [
+        "Survey, meeting rating and unsubscribe links: if the connection drops, you see it and can try again. Survey answers are kept until they are sent.",
+      ],
+      tr: [
+        "Anket, görüşme değerlendirme ve abonelikten çıkma bağlantıları: bağlantı koparsa bunu görür ve yeniden deneyebilirsin. Anket cevapların gönderilene kadar ekranda kalır.",
+      ],
+      de: [
+        "Links zu Umfragen, Gesprächsbewertungen und Abmeldungen: Bricht die Verbindung ab, siehst du das und kannst es erneut versuchen. Umfrageantworten bleiben stehen, bis sie gesendet sind.",
+      ],
+    },
+  },
+  {
+    version: '0.764.3-beta',
+    date: '2026-12-22',
+    time: '18:59',
+    commit: '293084e',
+    highlights: {
+      en: [
+        "Screen readers and voice control now name every field in surveys, messages, projects and to-dos.",
+      ],
+      tr: [
+        "Ekran okuyucular ve sesli komut artık anketlerde, mesajlarda, projelerde ve yapılacaklarda her alanı adıyla okuyor.",
+      ],
+      de: [
+        "Screenreader und Sprachsteuerung nennen jetzt jedes Feld in Umfragen, Nachrichten, Projekten und Aufgaben beim Namen.",
+      ],
+    },
+  },
+  {
+    version: '0.764.2-beta',
+    date: '2026-12-22',
+    time: '18:46',
+    commit: '0427698',
+    highlights: {
+      en: [
+        "When documents, projects, meetings or search results cannot be loaded, the screen now says so and offers a retry instead of looking empty.",
+        "A lost connection no longer makes a good password reset link look invalid.",
+      ],
+      tr: [
+        "Belgeler, projeler, görüşmeler veya arama sonuçları yüklenemediğinde ekran artık boş görünmek yerine bunu söylüyor ve yeniden denemeyi sunuyor.",
+        "Bağlantı kopması artık geçerli bir şifre sıfırlama bağlantısını geçersiz göstermiyor.",
+      ],
+      de: [
+        "Wenn Dokumente, Projekte, Termine oder Suchergebnisse nicht geladen werden können, steht das jetzt auf dem Bildschirm, mit einer Möglichkeit zum erneuten Versuch, statt einer leeren Ansicht.",
+        "Eine unterbrochene Verbindung lässt einen gültigen Link zum Zurücksetzen des Passworts nicht mehr ungültig aussehen.",
+      ],
+    },
+  },
+  {
+    version: '0.764.1-beta',
+    date: '2026-12-22',
+    time: '18:37',
+    commit: 'ec73f7d',
+    highlights: {
+      en: [
+        "A suggested reply no longer replaces what you have already typed: it is added below it.",
+        "A file that is too large or of the wrong type is refused when you pick it, not after the upload.",
+        "A reply from support stays unread until you really look at it.",
+      ],
+      tr: [
+        "Önerilen yanıt artık yazdığının yerine geçmiyor, altına ekleniyor.",
+        "Çok büyük ya da desteklenmeyen dosya, yüklendikten sonra değil seçildiği anda reddediliyor.",
+        "Destekten gelen yanıt, sen gerçekten bakana kadar okunmamış kalıyor.",
+      ],
+      de: [
+        "Ein Antwortvorschlag ersetzt nicht mehr, was du schon geschrieben hast, sondern wird darunter eingefügt.",
+        "Eine zu große oder nicht unterstützte Datei wird schon bei der Auswahl abgelehnt, nicht erst nach dem Hochladen.",
+        "Eine Antwort vom Support bleibt ungelesen, bis du sie wirklich ansiehst.",
+      ],
+    },
+  },
+  {
+    version: '0.764.0-beta',
+    date: '2026-12-22',
+    time: '18:23',
+    commit: 'c789eea',
+    highlights: {
+      en: [
+        "Group sessions now remind you the day before and an hour before, and they appear in the calendar you subscribed to.",
+        "Giving up your place in a session with limited seats now asks first.",
+      ],
+      tr: [
+        "Grup oturumları artık bir gün ve bir saat önce hatırlatılıyor, abone olduğun takvimde de görünüyor.",
+        "Kontenjanlı bir oturumda yerini bırakmadan önce artık onay isteniyor.",
+      ],
+      de: [
+        "Gruppensitzungen erinnern jetzt einen Tag und eine Stunde vorher und erscheinen auch im abonnierten Kalender.",
+        "Bevor du deinen Platz in einer Sitzung mit begrenzten Plätzen freigibst, wirst du jetzt gefragt.",
+      ],
+    },
+  },
+  {
+    version: '0.763.2-beta',
+    date: '2026-12-22',
+    time: '17:59',
+    commit: '45ce698',
+    highlights: {
+      en: [
+        "If an offer, your connected calendars or a selection list cannot be loaded, the page now says so and lets you try again.",
+      ],
+      tr: [
+        "Bir teklif, bağlı takvimleriniz ya da bir seçim listesi yüklenemezse sayfa bunu artık söylüyor ve yeniden denemenizi sağlıyor.",
+      ],
+      de: [
+        "Lassen sich ein Angebot, Ihre verbundenen Kalender oder eine Auswahlliste nicht laden, sagt die Seite das jetzt und bietet einen neuen Versuch an.",
+      ],
+    },
+  },
+  {
+    version: '0.763.1-beta',
+    date: '2026-12-22',
+    time: '17:47',
+    commit: '8cf8521',
+    highlights: {
+      en: [
+        "On an iPhone the page no longer zooms in when you tap a field.",
+        "On a phone the notification table in your account fits the screen, and the numbers on the dashboard take one row.",
+      ],
+      tr: [
+        "iPhone'da bir alana dokunduğunuzda sayfa artık yakınlaşmıyor.",
+        "Telefonda hesabınızdaki bildirim tablosu ekrana sığıyor, panodaki sayılar tek satırda duruyor.",
+      ],
+      de: [
+        "Auf dem iPhone zoomt die Seite nicht mehr hinein, wenn Sie ein Feld antippen.",
+        "Auf dem Handy passt die Benachrichtigungstabelle im Konto auf den Bildschirm, und die Zahlen der Übersicht stehen in einer Zeile.",
+      ],
+    },
+  },
+  {
+    version: '0.763.0-beta',
+    date: '2026-12-22',
+    time: '17:45',
+    commit: '63c9c63',
+    highlights: {
+      en: [
+        "Partners can type a channel name to get its own tracked link, and download that link as a QR code.",
+      ],
+      tr: [
+        "Partnerler kanal adını yazıp o kanala özel takipli link alabiliyor ve linki QR kod olarak indirebiliyor.",
+      ],
+      de: [
+        "Partner geben einen Kanalnamen ein und erhalten dafür einen eigenen Tracking-Link, auch als QR-Code zum Herunterladen.",
+      ],
+    },
+  },
+  {
+    version: '0.762.0-beta',
+    date: '2026-12-22',
+    time: '17:34',
+    commit: '1677bfd',
+    highlights: {
+      en: [
+        "A lead that came in through the website form now shows what the prospect wrote, where they sell and which language they used.",
+      ],
+      tr: [
+        "Web sitesi formundan gelen adayın sayfasında artık ne yazdığı, nerede satış yaptığı ve hangi dili kullandığı görünüyor.",
+      ],
+      de: [
+        "Ein Lead aus dem Website-Formular zeigt jetzt, was in der Anfrage stand, wo verkauft wird und welche Sprache verwendet wurde.",
+      ],
+    },
+  },
+  {
+    version: '0.761.3-beta',
+    date: '2026-12-22',
+    time: '17:17',
+    commit: '303a912',
+    highlights: {
+      en: [
+        "When your leads or your mentor request cannot be loaded, the page says so and offers a retry, instead of looking as if there were none.",
+      ],
+      tr: [
+        "Müşteri adaylarınız ya da mentör talebiniz yüklenemediğinde sayfa hiç yokmuş gibi görünmüyor, bunu söyleyip yeniden denemenizi öneriyor.",
+      ],
+      de: [
+        "Lassen sich Ihre Leads oder Ihre Mentoring-Anfrage nicht laden, sagt die Seite das und bietet einen neuen Versuch an, statt so auszusehen, als gäbe es keine.",
+      ],
+    },
+  },
+  {
+    version: '0.761.2-beta',
+    date: '2026-12-22',
+    time: '16:59',
+    commit: '735d889',
+    highlights: {
+      en: [
+        "Questions such as \"Remove this teammate?\" now appear in the app's own window, in your language, with the action on the button.",
+      ],
+      tr: [
+        "\"Bu ekip arkadaşı çıkarılsın mı?\" gibi sorular artık uygulamanın kendi penceresinde, sizin dilinizde ve düğmede yapılacak işin adıyla çıkıyor.",
+      ],
+      de: [
+        "Rückfragen wie „Dieses Teammitglied entfernen?“ erscheinen jetzt im Fenster der App, in Ihrer Sprache und mit der Aktion auf der Schaltfläche.",
+      ],
+    },
+  },
+  {
+    version: '0.761.1-beta',
+    date: '2026-12-22',
+    time: '16:48',
+    commit: '5b70e81',
+    highlights: {
+      en: [
+        "When a page cannot load your data, it now says so and offers a retry, instead of showing an empty form or an empty list.",
+        "Companies see at once when a note or an interest on a candidate could not be saved.",
+        "Cancelling \"Login as\" now really cancels.",
+      ],
+      tr: [
+        "Bir sayfa verilerinizi yükleyemediğinde artık boş form ya da boş liste göstermek yerine bunu söylüyor ve yeniden denemenizi öneriyor.",
+        "Şirketler, bir adaya yazdıkları not ya da ilgi durumu kaydedilemediğinde bunu hemen görüyor.",
+        "\"Bu kullanıcı gibi gir\" penceresinde İptal artık gerçekten iptal ediyor.",
+      ],
+      de: [
+        "Kann eine Seite Ihre Daten nicht laden, sagt sie das jetzt und bietet einen neuen Versuch an, statt ein leeres Formular oder eine leere Liste zu zeigen.",
+        "Unternehmen sehen sofort, wenn eine Notiz oder ihr Interesse an einer Person nicht gespeichert werden konnte.",
+        "Abbrechen bei „Anmelden als“ bricht jetzt wirklich ab.",
+      ],
+    },
+  },
+  {
+    version: '0.761.0-beta',
+    date: '2026-12-22',
+    time: '16:25',
+    commit: 'bed35f8',
+    highlights: {
+      en: [
+        "📷 **Two-factor authentication with a QR code**: scan it with your authenticator app instead of typing a long key.",
+        "✅ **You see the result of every change on your account page**, wherever you are on it, and why something did not work.",
+        "🔔 **\"Mark all read\" tells you** if it did not go through.",
+      ],
+      tr: [
+        "📷 **QR kodla iki faktörlü doğrulama**: uzun anahtarı yazmak yerine kodu doğrulayıcı uygulamanla tara.",
+        "✅ **Hesap sayfasında her değişikliğin sonucunu görürsün**: sayfanın neresinde olursan ol, olmadıysa nedeniyle birlikte.",
+        "🔔 **\"Tümünü okundu say\"** tamamlanmadıysa bunu söyler.",
+      ],
+      de: [
+        "📷 **Zwei-Faktor-Authentifizierung mit QR-Code**: Scanne ihn mit deiner Authenticator-App, statt einen langen Schlüssel zu tippen.",
+        "✅ **Auf deiner Kontoseite siehst du das Ergebnis jeder Änderung**, egal wo du gerade bist, und warum etwas nicht geklappt hat.",
+        "🔔 **„Alle als gelesen markieren“** sagt dir, wenn es nicht geklappt hat.",
+      ],
+    },
+  },
+  {
+    version: '0.760.1-beta',
+    date: '2026-12-22',
+    time: '15:59',
+    commit: 'ee8e089',
+    highlights: {
+      en: [
+        "👀 **A message is marked read only when you see it**: a thread open in a background tab no longer reads it for you.",
+        "💬 **Threads stay put on a bad connection**: they no longer look empty, and text you type while a message is being sent is kept.",
+        "⬇️ **Read older messages in peace**: a new message shows a button instead of pulling you to the end.",
+      ],
+      tr: [
+        "👀 **Mesaj ancak sen görünce okundu sayılıyor**: arka plandaki sekmede açık duran sohbet artık mesajı okunmuş göstermez.",
+        "💬 **Sohbetler bağlantı sorununda yerinde kalıyor**: artık boş görünmüyor; mesaj gönderilirken yazdığın metin de kaybolmuyor.",
+        "⬇️ **Eski mesajları rahatça oku**: yeni mesaj gelince seni sona götürmek yerine bir düğme çıkar.",
+      ],
+      de: [
+        "👀 **Eine Nachricht gilt erst als gelesen, wenn du sie siehst**: Ein Chat in einem Hintergrund-Tab liest sie nicht mehr für dich.",
+        "💬 **Chats bleiben bei schlechter Verbindung stehen**: Sie wirken nicht mehr leer, und Text, den du während des Sendens tippst, bleibt erhalten.",
+        "⬇️ **Ältere Nachrichten in Ruhe lesen**: Eine neue Nachricht zeigt einen Knopf, statt dich ans Ende zu ziehen.",
+      ],
+    },
+  },
+  {
+    version: '0.760.0-beta',
+    date: '2026-12-22',
+    time: '15:44',
+    commit: 'f10c1ba',
+    highlights: {
+      en: [
+        "✏️ **Edit a group session**: change the title, time, place, link or seats without calling the session off. Registered people are told when the time, place or link changes.",
+        "🗓️ **Past sessions leave the Upcoming list as soon as they end**, and a notification link opens the right tab.",
+        "🔁 **Clear messages**: if registering, publishing or saving does not work, you see why.",
+      ],
+      tr: [
+        "✏️ **Grup oturumunu düzenle**: oturumu iptal etmeden başlığı, saati, yeri, bağlantıyı veya kontenjanı değiştir. Saat, yer veya bağlantı değişirse kayıtlı kişilere haber verilir.",
+        "🗓️ **Biten oturumlar hemen Yaklaşanlar listesinden çıkar**; bildirimdeki bağlantı doğru sekmeyi açar.",
+        "🔁 **Açık mesajlar**: kayıt, yayımlama veya kaydetme olmadığında nedenini görürsün.",
+      ],
+      de: [
+        "✏️ **Gruppensitzung bearbeiten**: Titel, Zeit, Ort, Link oder Plätze ändern, ohne die Sitzung abzusagen. Angemeldete werden informiert, wenn sich Zeit, Ort oder Link ändern.",
+        "🗓️ **Beendete Sitzungen verschwinden sofort aus den anstehenden**, und der Link in einer Benachrichtigung öffnet den richtigen Tab.",
+        "🔁 **Klare Meldungen**: Klappt Anmelden, Veröffentlichen oder Speichern nicht, siehst du den Grund.",
+      ],
+    },
+  },
+  {
+    version: '0.759.8-beta',
+    date: '2026-12-22',
+    time: '15:26',
+    commit: '84b0f61',
+    highlights: {
+      en: [
+        "🛡️ **Profiles are safe from a bad connection**: if your profile or company profile could not be loaded, the form no longer opens empty, so nothing can be overwritten by accident.",
+        "🔐 **Privacy settings show what is really stored**: a change that could not be saved goes back, and you are told.",
+        "🔁 **Lists and links say when they could not load** and offer a retry, instead of looking empty or invalid.",
+      ],
+      tr: [
+        "🛡️ **Profiller bağlantı sorununda güvende**: profilin veya şirket profili yüklenemediğinde form artık boş açılmaz, böylece bilgiler yanlışlıkla silinmez.",
+        "🔐 **Gizlilik ayarları gerçekten kayıtlı olanı gösteriyor**: kaydedilemeyen değişiklik geri alınır ve sana bildirilir.",
+        "🔁 **Listeler ve bağlantılar yüklenemediğinde bunu söylüyor** ve yeniden denemeyi öneriyor; boş ya da geçersiz görünmüyor.",
+      ],
+      de: [
+        "🛡️ **Profile sind bei schlechter Verbindung sicher**: Konnte dein Profil oder das Unternehmensprofil nicht geladen werden, öffnet sich das Formular nicht mehr leer – so wird nichts versehentlich überschrieben.",
+        "🔐 **Datenschutz-Einstellungen zeigen den wirklich gespeicherten Stand**: Eine nicht gespeicherte Änderung wird zurückgenommen und dir gemeldet.",
+        "🔁 **Listen und Links sagen, wenn sie nicht geladen werden konnten**, und bieten einen neuen Versuch an, statt leer oder ungültig zu wirken.",
+      ],
+    },
+  },
+  {
+    version: '0.759.7-beta',
+    date: '2026-12-22',
+    time: '15:08',
+    commit: '3687a94',
+    highlights: {
+      en: [
+        "📬 **Notifications open the right place**: a question, a meeting request, an evaluation, a thank-you or a reviewed weekly report now opens the page and section it is about.",
+        "📝 **Weekly reports**: mentors get a notification when a report is handed in, and the form says exactly what is missing, right next to the button.",
+        "🔁 **Clear when something did not load**: goals, notes, questions and other sections now say so and offer a retry instead of looking empty.",
+      ],
+      tr: [
+        "📬 **Bildirimler doğru yeri açıyor**: soru, görüşme talebi, değerlendirme, teşekkür veya incelenen haftalık rapor bildirimi artık ilgili sayfayı ve bölümü açar.",
+        "📝 **Haftalık raporlar**: rapor gönderildiğinde mentöre bildirim gider; form da neyin eksik olduğunu düğmenin hemen yanında söyler.",
+        "🔁 **Yüklenemeyen bölüm artık belli**: hedefler, notlar, sorular ve diğer bölümler boş görünmek yerine durumu söyler ve yeniden denemeyi önerir.",
+      ],
+      de: [
+        "📬 **Benachrichtigungen öffnen die richtige Stelle**: Frage, Terminanfrage, Bewertung, Dankeschön oder geprüfter Wochenbericht führen jetzt direkt zur passenden Seite und zum passenden Abschnitt.",
+        "📝 **Wochenberichte**: Mentoren werden benachrichtigt, wenn ein Bericht eingereicht wurde, und das Formular sagt direkt neben der Schaltfläche, was noch fehlt.",
+        "🔁 **Klar erkennbar, wenn etwas nicht geladen wurde**: Ziele, Notizen, Fragen und andere Abschnitte sagen es jetzt und bieten einen neuen Versuch an, statt leer auszusehen.",
+      ],
+    },
+  },
+  {
+    version: '0.759.6-beta',
+    date: '2026-12-22',
+    time: '14:52',
+    commit: '8a540be',
+    highlights: {
+      en: [
+        "Companies: the form for a job now says why it could not be saved, and cancelling a job asks before it happens.",
+      ],
+      tr: [
+        "Şirketler: ilan formu artık neden kaydedilemediğini formun içinde söylüyor, ilan iptal edilmeden önce de onay soruluyor.",
+      ],
+      de: [
+        "Unternehmen: Das Stellenformular sagt jetzt, warum es nicht gespeichert werden konnte, und vor dem Stornieren einer Stelle wird nachgefragt.",
+      ],
+    },
+  },
+  {
+    version: '0.759.5-beta',
+    date: '2026-12-22',
+    time: '14:42',
+    commit: 'e023a13',
+    highlights: {
+      en: [
+        "Interactions can no longer be logged with a future date. A typo in the year used to silence the contact reminders for that person.",
+      ],
+      tr: [
+        "Etkileşimler artık gelecek bir tarihle kaydedilemiyor. Yılda yapılan bir yazım hatası o kişinin temas hatırlatmalarını susturuyordu.",
+      ],
+      de: [
+        "Interaktionen lassen sich nicht mehr mit einem Datum in der Zukunft eintragen. Ein Tippfehler im Jahr hat bisher die Kontakterinnerungen für diese Person stummgeschaltet.",
+      ],
+    },
+  },
+  {
+    version: '0.759.4-beta',
+    date: '2026-12-22',
+    time: '14:25',
+    commit: 'ca116b4',
+    highlights: {
+      en: [
+        "When something could not be saved, for example because the connection dropped, you now see a message and keep what you typed.",
+      ],
+      tr: [
+        "Bir şey kaydedilemediğinde, örneğin bağlantı koptuğunda, artık bir mesaj görüyorsun ve yazdığın kaybolmuyor.",
+      ],
+      de: [
+        "Wenn etwas nicht gespeichert werden konnte, zum Beispiel weil die Verbindung abbrach, siehst du jetzt eine Meldung und deine Eingabe bleibt erhalten.",
+      ],
+    },
+  },
+  {
+    version: '0.759.3-beta',
+    date: '2026-12-22',
+    time: '14:11',
+    commit: '3647b55',
+    highlights: {
+      en: [
+        "Switching filters or tabs quickly no longer leaves a list showing the previous result.",
+      ],
+      tr: [
+        "Filtre veya sekme hızlı değiştirildiğinde liste artık önceki sonucu göstermiyor.",
+      ],
+      de: [
+        "Beim schnellen Wechsel von Filtern oder Tabs zeigt eine Liste nicht mehr das vorherige Ergebnis.",
+      ],
+    },
+  },
+  {
+    version: '0.759.2-beta',
+    date: '2026-12-22',
+    time: '13:46',
+    commit: '7d9d574',
+    highlights: {
+      en: [
+        "Error messages now appear in your language and say what to do, for example when a file is too large or an email is already in use.",
+        "Planning a meeting for a time that has already passed now shows a notice before the invitation goes out.",
+      ],
+      tr: [
+        "Hata mesajları artık kendi dilinde ve ne yapman gerektiğini söylüyor; örneğin dosya çok büyükse veya e-posta zaten kullanılıyorsa.",
+        "Geçmiş bir saate toplantı planlarsan, davet gitmeden önce uyarı görürsün.",
+      ],
+      de: [
+        "Fehlermeldungen erscheinen jetzt in deiner Sprache und sagen, was zu tun ist, zum Beispiel wenn eine Datei zu groß ist oder eine E-Mail-Adresse schon verwendet wird.",
+        "Planst du ein Meeting für einen Zeitpunkt, der schon vorbei ist, siehst du vor dem Versand der Einladung einen Hinweis.",
+      ],
+    },
+  },
+  {
+    version: '0.759.1-beta',
+    date: '2026-12-22',
+    time: '13:13',
+    commit: '5b68802',
+    highlights: {
+      en: [
+        "An interview slot that has passed can no longer be booked by mistake.",
+        "On a phone your meetings now come before the scheduling form.",
+      ],
+      tr: [
+        "Saati geçmiş bir mülakat önerisi artık yanlışlıkla planlanamıyor.",
+        "Telefonda toplantıların, planlama formundan önce görünüyor.",
+      ],
+      de: [
+        "Ein bereits vergangener Interviewtermin lässt sich nicht mehr versehentlich buchen.",
+        "Auf dem Handy stehen deine Termine jetzt vor dem Planungsformular.",
+      ],
+    },
+  },
+  {
+    version: '0.759.0-beta',
+    date: '2026-12-22',
+    time: '12:59',
+    commit: 'e04d3ab',
+    highlights: {
+      en: [
+        "An account now opens with its deals and last interactions, and its contact's e-mail and phone can be clicked.",
+      ],
+      tr: [
+        "Bir hesabın sayfası artık anlaşmalar ve son etkileşimlerle başlıyor; ilgili kişinin e-postası ve telefonu tıklanabilir.",
+      ],
+      de: [
+        "Ein Account öffnet jetzt mit seinen Deals und letzten Interaktionen; E-Mail und Telefon des Ansprechpartners sind anklickbar.",
+      ],
+    },
+  },
+  {
+    version: '0.758.0-beta',
+    date: '2026-12-22',
+    time: '12:50',
+    commit: 'e28eaec',
+    highlights: {
+      en: [
+        "The separate analytics reports are now in one “Detailed reports” menu.",
+        "The API documentation link opens the complete developer page.",
+      ],
+      tr: [
+        "Ayrı analitik raporları artık tek bir “Ayrıntılı raporlar” menüsünde.",
+        "API dokümantasyonu bağlantısı eksiksiz geliştirici sayfasını açıyor.",
+      ],
+      de: [
+        "Die einzelnen Analyseberichte liegen jetzt in einem Menü „Detailberichte“.",
+        "Der Link zur API-Dokumentation öffnet die vollständige Entwicklerseite.",
+      ],
+    },
+  },
+  {
+    version: '0.757.1-beta',
+    date: '2026-12-22',
+    time: '12:40',
+    commit: 'c4bb972',
+    highlights: {
+      en: [
+        "The side menu opens at the page you are on, and the feedback button no longer covers the last button of a page.",
+      ],
+      tr: [
+        "Yan menü bulunduğun sayfanın satırında açılıyor; geri bildirim düğmesi artık sayfanın son düğmesinin üstüne gelmiyor.",
+      ],
+      de: [
+        "Das Seitenmenü öffnet sich bei der aktuellen Seite, und der Feedback-Knopf verdeckt nicht mehr den letzten Knopf einer Seite.",
+      ],
+    },
+  },
+  {
+    version: '0.757.0-beta',
+    date: '2026-12-22',
+    time: '12:22',
+    commit: '1504800',
+    highlights: {
+      en: [
+        "A mentee's page is shorter on a computer: the pairing state, meeting requests, questions and thank-yous now sit in the right column. A new row at the top jumps straight to any section.",
+      ],
+      tr: [
+        "Mentee sayfası bilgisayarda kısaldı: eşleşme durumu, toplantı talepleri, sorular ve teşekkürler artık sağ sütunda. Üstteki yeni satır istediğin bölüme doğrudan götürür.",
+      ],
+      de: [
+        "Die Mentee-Seite ist am Computer kürzer: Status der Zuordnung, Terminanfragen, Fragen und Dankesnachrichten stehen jetzt in der rechten Spalte. Eine neue Zeile oben springt direkt zu jedem Abschnitt.",
+      ],
+    },
+  },
+  {
+    version: '0.756.0-beta',
+    date: '2026-12-22',
+    time: '12:16',
+    commit: '0f670e6',
+    highlights: {
+      en: [
+        "Company cards show the full name; export and delete moved into a menu.",
+        "The skills list loads in steps, and notification e-mails can be searched.",
+      ],
+      tr: [
+        "Şirket kartlarında ad tam görünüyor; dışa aktarma ve silme bir menüye taşındı.",
+        "Beceri listesi parça parça açılıyor, bildirim e-postalarında arama yapılabiliyor.",
+      ],
+      de: [
+        "Unternehmenskarten zeigen den vollen Namen; Export und Löschen liegen in einem Menü.",
+        "Die Fähigkeitenliste lädt schrittweise, und Benachrichtigungs-E-Mails lassen sich durchsuchen.",
+      ],
+    },
+  },
+  {
+    version: '0.755.2-beta',
+    date: '2026-12-22',
+    time: '11:52',
+    commit: '3599e42',
+    highlights: {
+      en: [
+        "Pages no longer flicker now and then while loading.",
+        "On the mentors page the list comes first; the CSV import is below it.",
+      ],
+      tr: [
+        "Sayfalar yüklenirken ara sıra görülen titreme giderildi.",
+        "Mentorlar sayfasında önce liste geliyor; CSV içe aktarma listenin altında.",
+      ],
+      de: [
+        "Seiten flackern beim Laden nicht mehr gelegentlich.",
+        "Auf der Mentorenseite steht die Liste zuerst, der CSV-Import darunter.",
+      ],
+    },
+  },
+  {
+    version: '0.755.1-beta',
+    date: '2026-12-22',
+    time: '11:45',
+    commit: '581c507',
+    highlights: {
+      en: [
+        "Company accounts keep their own menu in messages, to-dos and notifications.",
+        "Your profile no longer changes your time zone when you save something else.",
+      ],
+      tr: [
+        "Şirket hesapları mesajlar, yapılacaklar ve bildirimlerde kendi menüsünü görüyor.",
+        "Profilinde başka bir şeyi kaydettiğinde saat dilimin artık değişmiyor.",
+      ],
+      de: [
+        "Unternehmenskonten behalten in Nachrichten, Aufgaben und Benachrichtigungen ihr eigenes Menü.",
+        "Dein Profil ändert deine Zeitzone nicht mehr, wenn du etwas anderes speicherst.",
+      ],
+    },
+  },
+  {
+    version: '0.755.0-beta',
+    date: '2026-12-22',
+    time: '11:23',
+    commit: 'b157f05',
+    highlights: {
+      en: [
+        "Partner programme settings are sorted into tabs, and there is one menu entry for imports.",
+      ],
+      tr: [
+        "Partner programı ayarları sekmelere ayrıldı; içe aktarma için menüde artık tek giriş var.",
+      ],
+      de: [
+        "Die Einstellungen des Partnerprogramms sind in Reiter aufgeteilt, und für Importe gibt es nur noch einen Menüeintrag.",
+      ],
+    },
+  },
+  {
+    version: '0.754.0-beta',
+    date: '2026-12-22',
+    time: '11:21',
+    commit: '595ba4b',
+    highlights: {
+      en: [
+        "New page for sales: all your leads as a list. Filter by stage, overdue follow-up or missing next step, and sort by value or next step.",
+        "The accounts list is easier to read on a phone.",
+      ],
+      tr: [
+        "Satış için yeni sayfa: bütün lead'lerin liste halinde. Aşamaya, geciken takibe veya eksik sonraki adıma göre filtrele; değere ya da sonraki adıma göre sırala.",
+        "Hesaplar listesi telefonda daha rahat okunuyor.",
+      ],
+      de: [
+        "Neue Seite für den Vertrieb: alle Leads als Liste. Nach Phase, überfälligem Follow-up oder fehlendem nächsten Schritt filtern, nach Wert oder nächstem Schritt sortieren.",
+        "Die Account-Liste ist am Handy besser lesbar.",
+      ],
+    },
+  },
+  {
+    version: '0.753.0-beta',
+    date: '2026-12-22',
+    time: '11:21',
+    commit: '595ba4b',
+    highlights: {
+      en: [
+        "On a wide screen your conversation list now stays next to the open chat, so you can switch between people with one click.",
+      ],
+      tr: [
+        "Geniş ekranda sohbet listen artık açık yazışmanın yanında kalıyor; kişiler arasında tek tıkla geçebilirsin.",
+      ],
+      de: [
+        "Auf breiten Bildschirmen bleibt die Liste der Unterhaltungen neben dem offenen Chat; mit einem Klick wechseln Sie zur nächsten Person.",
+      ],
+    },
+  },
+  {
+    version: '0.752.0-beta',
+    date: '2026-12-22',
+    time: '11:09',
+    commit: 'aa89cb0',
+    highlights: {
+      en: [
+        "The user list is easier to read: rarely used actions moved into a \"more\" menu on each row.",
+        "The organizations page now starts with the list; pick an organization once and switch between its settings with tabs.",
+      ],
+      tr: [
+        "Kullanıcı listesi daha okunaklı: seyrek kullanılan işlemler her satırdaki \"diğer işlemler\" menüsüne taşındı.",
+        "Organizasyonlar sayfası artık listeyle başlıyor; organizasyonu bir kez seçip ayarları arasında sekmelerle geçiş yapabilirsiniz.",
+      ],
+      de: [
+        "Die Benutzerliste ist übersichtlicher: Selten genutzte Aktionen liegen jetzt im Menü „Weitere Aktionen“ jeder Zeile.",
+        "Die Organisationsseite beginnt jetzt mit der Liste. Wählen Sie eine Organisation einmal aus und wechseln Sie per Reiter zwischen ihren Einstellungen.",
+      ],
+    },
+  },
+  {
+    version: '0.751.0-beta',
+    date: '2026-12-22',
+    time: '10:55',
+    commit: 'c39cacd',
+    highlights: {
+      en: [
+        "System settings are now sorted into tabs such as General, Security, Notifications and E-mail, so you find a setting without scrolling.",
+      ],
+      tr: [
+        "Sistem ayarları artık Genel, Güvenlik, Bildirimler ve E-posta gibi sekmelere ayrıldı; bir ayarı bulmak için uzun uzun kaydırmak gerekmiyor.",
+      ],
+      de: [
+        "Die Systemeinstellungen sind jetzt in Reiter wie Allgemein, Sicherheit, Benachrichtigungen und E-Mail aufgeteilt. So finden Sie eine Einstellung ohne langes Scrollen.",
+      ],
+    },
+  },
+  {
+    version: '0.750.1-beta',
+    date: '2026-12-22',
+    time: '10:48',
+    commit: '87978e6',
+    highlights: {
+      en: [
+        "Your portal start page is shorter: your current stage and your mentor come first, all stages are one tap away.",
+      ],
+      tr: [
+        "Portal ana sayfası kısaldı: önce bulunduğun aşama ve mentorun görünüyor, tüm aşamalar bir dokunuş uzakta.",
+      ],
+      de: [
+        "Die Portal-Startseite ist kürzer: aktuelle Phase und Mentor stehen vorn, alle Phasen sind einen Klick entfernt.",
+      ],
+    },
+  },
+  {
+    version: '0.750.0-beta',
+    date: '2026-12-22',
+    time: '10:48',
+    commit: '87978e6',
+    highlights: {
+      en: [
+        "Mentee cards now show which stage each mentee is in.",
+        "The mentor menu is sorted into sections, so pages are quicker to find.",
+      ],
+      tr: [
+        "Mentee kartlarında artık her mentee'nin hangi aşamada olduğu görünüyor.",
+        "Mentor menüsü bölümlere ayrıldı; sayfaları bulmak daha kolay.",
+      ],
+      de: [
+        "Mentee-Karten zeigen jetzt, in welcher Phase jeder Mentee ist.",
+        "Das Mentor-Menü ist in Abschnitte gegliedert, Seiten sind schneller zu finden.",
+      ],
+    },
+  },
+  {
+    version: '0.749.2-beta',
+    date: '2026-12-22',
+    time: '10:48',
+    commit: '87978e6',
+    highlights: {
+      en: [
+        "The menu now stays visible on the Account and Notifications pages.",
+        "Account settings start with shortcuts to each section, so you no longer scroll through the whole page.",
+      ],
+      tr: [
+        "Menü artık Hesap ve Bildirimler sayfalarında da görünür kalıyor.",
+        "Hesap ayarlarının başında bölümlere kısayollar var; bütün sayfayı kaydırman gerekmiyor.",
+      ],
+      de: [
+        "Das Menü bleibt jetzt auch auf den Seiten Konto und Benachrichtigungen sichtbar.",
+        "Die Kontoeinstellungen beginnen mit Sprungmarken zu jedem Abschnitt, langes Scrollen entfällt.",
+      ],
+    },
+  },
+  {
+    version: '0.749.0-beta',
+    date: '2026-12-22',
+    time: '10:29',
+    commit: '4aa36ec',
+    highlights: {
+      en: [
+        "The admin menu is much shorter: related pages now sit behind one entry and appear as tabs at the top of the page. All addresses and bookmarks keep working.",
+      ],
+      tr: [
+        "Yönetim menüsü çok daha kısa: birbiriyle ilgili sayfalar tek başlık altında toplandı ve sayfanın üstünde sekme olarak görünüyor. Tüm adresler ve yer imleri çalışmaya devam ediyor.",
+      ],
+      de: [
+        "Das Admin-Menü ist deutlich kürzer: Zusammengehörige Seiten liegen jetzt hinter einem Eintrag und erscheinen als Reiter oben auf der Seite. Alle Adressen und Lesezeichen funktionieren weiter.",
+      ],
+    },
+  },
+  {
+    version: '0.748.0-beta',
+    date: '2026-12-22',
+    time: '10:22',
+    commit: '71d2493',
+    highlights: {
+      en: [
+        "The Get started list on the admin dashboard now begins with your people and your first record; settings come after.",
+      ],
+      tr: [
+        "Yönetim panosundaki başlangıç listesi artık kişilerle ve ilk kayıtla başlıyor, ayarlar sonra geliyor.",
+      ],
+      de: [
+        "Die Startliste im Admin-Dashboard beginnt jetzt mit den Personen und dem ersten Datensatz; Einstellungen folgen danach.",
+      ],
+    },
+  },
+  {
+    version: '0.747.1-beta',
+    date: '2026-12-22',
+    time: '10:19',
+    commit: 'cfd5c6a',
+    highlights: {
+      en: [
+        "The company and partner menus now highlight the page you are on.",
+        "Pages no longer jump down while they load.",
+      ],
+      tr: [
+        "Şirket ve partner menülerinde artık bulunduğun sayfa vurgulanıyor.",
+        "Sayfalar açılırken içerik artık aşağı kaymıyor.",
+      ],
+      de: [
+        "Im Unternehmens- und Partner-Menü ist jetzt die aktuelle Seite hervorgehoben.",
+        "Seiten springen beim Laden nicht mehr nach unten.",
+      ],
+    },
+  },
+  {
+    version: '0.747.0-beta',
+    date: '2026-12-22',
+    time: '10:19',
+    commit: 'cfd5c6a',
+    highlights: {
+      en: [
+        "Search is now on your phone too: tap the magnifier in the top bar.",
+        "Sales reps can search their leads and accounts from every page.",
+        "Picking a company in the search opens that company directly.",
+      ],
+      tr: [
+        "Arama artık telefonda da var: üst çubuktaki büyütece dokunman yeterli.",
+        "Satış temsilcileri lead ve hesaplarını her sayfadan arayabiliyor.",
+        "Aramada bir şirkete tıklayınca doğrudan o şirketin sayfası açılıyor.",
+      ],
+      de: [
+        "Die Suche gibt es jetzt auch am Handy: einfach auf die Lupe in der oberen Leiste tippen.",
+        "Vertriebsmitarbeiter können ihre Leads und Accounts von jeder Seite aus suchen.",
+        "Ein Klick auf ein Unternehmen in der Suche öffnet direkt dieses Unternehmen.",
+      ],
+    },
+  },
+  {
+    version: '0.746.0-beta',
+    date: '2026-12-22',
+    time: '10:07',
+    commit: '8a65ac9',
+    highlights: {
+      en: [
+        "The admin dashboard now shows requests that still wait for an answer, and you can reply or call straight from the list.",
+      ],
+      tr: [
+        "Yönetim panosu artık cevap bekleyen talepleri gösteriyor; listeden doğrudan yanıtlayabilir veya arayabilirsiniz.",
+      ],
+      de: [
+        "Das Admin-Dashboard zeigt jetzt Anfragen, die noch auf eine Antwort warten; aus der Liste können Sie direkt antworten oder anrufen.",
+      ],
+    },
+  },
+  {
+    version: '0.745.0-beta',
+    date: '2026-12-22',
+    time: '09:54',
+    commit: 'a286f58',
+    highlights: {
+      en: [
+        "Move a lead to its next stage right on the lead page, also on your phone.",
+        "The sales dashboard starts with your key numbers, and won or lost deals no longer count as open.",
+        "Board cards show the account, and you can search for it.",
+      ],
+      tr: [
+        "Bir lead'i sonraki aşamaya artık doğrudan lead sayfasından taşıyabilirsin; telefonda da.",
+        "Satış paneli önemli sayılarla açılıyor; kazanılan ya da kaybedilen anlaşmalar artık açık sayılmıyor.",
+        "Pano kartlarında hesap adı görünüyor ve hesap adıyla arama yapılabiliyor.",
+      ],
+      de: [
+        "Leads lassen sich jetzt direkt auf der Lead-Seite in die nächste Phase verschieben, auch am Handy.",
+        "Das Vertriebs-Dashboard beginnt mit den wichtigsten Zahlen; gewonnene oder verlorene Deals zählen nicht mehr als offen.",
+        "Board-Karten zeigen den Account, und die Suche findet ihn.",
+      ],
+    },
+  },
+  {
+    version: '0.744.0-beta',
+    date: '2026-12-22',
+    time: '09:47',
+    commit: 'b97f55d',
+    highlights: {
+      en: [
+        "On the marketing CRM's website, a demo is now one click away on every page, and the price plan you pick travels with your request.",
+      ],
+      tr: [
+        "Pazarlama CRM'inin web sitesinde demo artık her sayfadan bir tık uzakta; seçtiğiniz fiyat planı da talebinizle birlikte iletiliyor.",
+      ],
+      de: [
+        "Auf der Website des Marketing-CRM ist die Demo jetzt auf jeder Seite nur einen Klick entfernt, und der gewählte Preisplan wird mit Ihrer Anfrage übermittelt.",
+      ],
+    },
+  },
+  {
+    version: '0.743.0-beta',
+    date: '2026-12-22',
+    time: '09:32',
+    commit: '3523178',
+    highlights: {
+      en: [
+        "Running a mentoring programme? You can now ask for your own organization straight from the home page, the price list or the new programme page, and we see which plan you chose.",
+      ],
+      tr: [
+        "Bir mentorluk programı mı yürütüyorsunuz? Artık ana sayfadan, fiyat listesinden veya program sayfasından doğrudan kendi organizasyonunuzu isteyebilirsiniz; hangi planı seçtiğinizi biz de görüyoruz.",
+      ],
+      de: [
+        "Sie führen ein Mentoring-Programm? Ihre eigene Organisation können Sie jetzt direkt über die Startseite, die Preisliste oder die Programmseite anfragen, und wir sehen, welchen Plan Sie gewählt haben.",
+      ],
+    },
+  },
+  {
     version: '0.742.4-beta',
     date: '2026-12-17',
     time: '08:43',

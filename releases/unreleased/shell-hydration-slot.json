@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **Signed-in pages no longer drop the server's HTML now and then** (#4170). The shell's wordmark, an async server component directly inside a plain element, made about 1 page load in 20 fail hydration with React #418 and render again from scratch; it now sits in a `HydrationSlot`. `/admin/reports` shows the usual plan notice instead of a red error beside download buttons that would be refused, and the CSV import on `/admin/mentors` moved below the list. The closed health tooltip no longer takes up layout width, which could widen `/admin/mentorship` on a phone.",
-  "notes": {
-    "en": ["Pages no longer flicker now and then while loading.", "On the mentors page the list comes first; the CSV import is below it."],
-    "tr": ["Sayfalar yüklenirken ara sıra görülen titreme giderildi.", "Mentorlar sayfasında önce liste geliyor; CSV içe aktarma listenin altında."],
-    "de": ["Seiten flackern beim Laden nicht mehr gelegentlich.", "Auf der Mentorenseite steht die Liste zuerst, der CSV-Import darunter."]
-  }
-}

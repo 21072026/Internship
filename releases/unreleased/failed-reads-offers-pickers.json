@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **A failed read is no longer an empty offer or picker** (#4220). `OfferCard`, `MentorOffersPortalPanel`, `ConnectedCalendarsCard`, `ReferrerPicker`, `TagEditor`, `RecruitingReport`, `ProjectForm` and `ProjectMembersPanel` read through `loadJson` and offer a retry.",
-  "notes": {
-    "en": ["If an offer, your connected calendars or a selection list cannot be loaded, the page now says so and lets you try again."],
-    "tr": ["Bir teklif, bağlı takvimleriniz ya da bir seçim listesi yüklenemezse sayfa bunu artık söylüyor ve yeniden denemenizi sağlıyor."],
-    "de": ["Lassen sich ein Angebot, Ihre verbundenen Kalender oder eine Auswahlliste nicht laden, sagt die Seite das jetzt und bietet einen neuen Versuch an."]
-  }
-}

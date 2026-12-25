@@ -1,9 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "- **Shorter admin lists** (#4174). Company cards keep Edit and move premium features, export and delete behind a labelled menu; the edit button now has an accessible name. `/admin/skills` shows 25 skills at a time. `/admin/notification-templates` has a filter and a list that scrolls on its own, so on a phone the editor is no longer below 5,000 px of list.",
-  "notes": {
-    "en": ["Company cards show the full name; export and delete moved into a menu.", "The skills list loads in steps, and notification e-mails can be searched."],
-    "tr": ["Şirket kartlarında ad tam görünüyor; dışa aktarma ve silme bir menüye taşındı.", "Beceri listesi parça parça açılıyor, bildirim e-postalarında arama yapılabiliyor."],
-    "de": ["Unternehmenskarten zeigen den vollen Namen; Export und Löschen liegen in einem Menü.", "Die Fähigkeitenliste lädt schrittweise, und Benachrichtigungs-E-Mails lassen sich durchsuchen."]
-  }
-}

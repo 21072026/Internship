@@ -1,4 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "**A guide FAQ anchor opens its question even while a search is hiding it.** Following `#faq-<id>` on a guide page that was already open with text in the FAQ search box did nothing, because the filter kept the question out of the page; the anchor now clears the search first (#4252)."
-}

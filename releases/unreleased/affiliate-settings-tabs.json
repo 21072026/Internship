@@ -1,9 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "- **Partner programme settings split into tabs** (#4167). `/admin/affiliates/settings` was one page of about 8,400 px; plan, tracking and prices, public page, contract and settings transfer are now tabs (`?tab=`). The menu has one entry for imports, and the one-off takeover from a previous system is linked from it. The tab strip is shared (`UrlTabs.tsx`) with system settings and organizations.",
-  "notes": {
-    "en": ["Partner programme settings are sorted into tabs, and there is one menu entry for imports."],
-    "tr": ["Partner programı ayarları sekmelere ayrıldı; içe aktarma için menüde artık tek giriş var."],
-    "de": ["Die Einstellungen des Partnerprogramms sind in Reiter aufgeteilt, und für Importe gibt es nur noch einen Menüeintrag."]
-  }
-}
