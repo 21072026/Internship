@@ -9,6 +9,9 @@ import { salesTargetApplies, type RankedEntry } from '@/lib/salesTargetRule';
 import { loadSalesTeamView, type StageCount, type WindowCounts } from '@/lib/salesTeam';
 import { boardColumnTone } from '@/lib/boardColumnTone';
 import { formatMinorAmount } from '@/lib/money';
+import type { CurrencyForecast, ForecastTally } from '@/lib/dealForecast';
+import { formatDate } from '@/lib/relativeTime';
+import type { Locale } from '@/i18n/config';
 import { getServerDictionary } from '@/i18n/server';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
 
@@ -85,6 +88,20 @@ export default async function SalesTeamPage() {
           </div>
         </Card>
       </div>
+
+      {view.forecast.length > 0 && (
+        <Card className="mb-8" data-testid="sales-team-forecast">
+          <CardHeader>
+            <CardTitle>{s.forecast.title}</CardTitle>
+            <CardDescription>{s.forecast.hint}</CardDescription>
+          </CardHeader>
+          <div className="space-y-6">
+            {view.forecast.map((c) => (
+              <ForecastTable key={c.currency} forecast={c} labels={s.forecast} locale={locale} fill={fill} />
+            ))}
+          </div>
+        </Card>
+      )}
 
       <Card className="mb-8" data-testid="sales-team-stages">
         <CardHeader>
@@ -176,6 +193,60 @@ export default async function SalesTeamPage() {
           <p className="mt-3 text-xs text-gray-500">{view.leaderboardForReps ? lb.sharedWithTeam : lb.adminOnly}</p>
         </Card>
       )}
+    </div>
+  );
+}
+
+/** One currency's open records by expected close month, with the ones no month can hold below. */
+function ForecastTable({
+  forecast,
+  labels,
+  locale,
+  fill,
+}: {
+  forecast: CurrencyForecast;
+  labels: Record<'month' | 'records' | 'total' | 'weighted' | 'overdue' | 'undated' | 'unweighted' | 'caption', string>;
+  locale: Locale;
+  fill: (text: string, values: Record<string, string | number>) => string;
+}) {
+  const rows: Array<[string, string, ForecastTally | null]> = [
+    ...forecast.months.map((m): [string, string, ForecastTally] => [
+      m.month,
+      formatDate(`${m.month}-01`, locale, { timeZone: 'UTC', day: undefined, month: 'long', year: 'numeric' }),
+      m,
+    ]),
+    ['overdue', labels.overdue, forecast.overdue],
+    ['undated', labels.undated, forecast.undated],
+  ];
+  const caption = fill(labels.caption, { currency: forecast.currency });
+  return (
+    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={caption}>
+      <table className="w-full text-left text-sm">
+        <caption className="sr-only">{caption}</caption>
+        <thead>
+          <tr className="border-b border-gray-200 text-xs text-gray-500">
+            <th scope="col" className="py-2 pr-3 font-medium">{labels.month}</th>
+            <th scope="col" className="py-2 pr-3 font-medium text-right">{labels.records}</th>
+            <th scope="col" className="py-2 pr-3 font-medium text-right">{labels.total}</th>
+            <th scope="col" className="py-2 font-medium text-right">{labels.weighted}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(([key, label, tally]) => tally && (
+            <tr key={key} className="border-b border-gray-100 last:border-0" data-testid={`forecast-${forecast.currency}-${key}`}>
+              <th scope="row" className="py-2 pr-3 font-normal text-gray-900">{label}</th>
+              <td className="py-2 pr-3 text-right tabular-nums text-gray-900">{tally.deals}</td>
+              <td className="py-2 pr-3 text-right tabular-nums text-gray-900">{formatMinorAmount(tally.totalMinor, forecast.currency, locale)}</td>
+              <td className="py-2 text-right tabular-nums font-medium text-gray-900">
+                {tally.unweighted === tally.deals ? '—' : formatMinorAmount(tally.weightedMinor, forecast.currency, locale)}
+                {tally.unweighted > 0 && (
+                  <span className="block text-xs font-normal text-gray-500">{fill(labels.unweighted, { n: tally.unweighted })}</span>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

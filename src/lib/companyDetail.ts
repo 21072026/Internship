@@ -9,7 +9,8 @@
 //
 // `ownerId` is the rep's row scope. Without it (the ADMIN page) the queries are
 // exactly the ones #2560 shipped. With it:
-//   - the company is found only when at least one relation of THIS owner, in
+//   - the company is found only when this person looks after the account
+//     (#4162, src/lib/accountOwner.ts) or at least one relation of theirs, in
 //     this tenant, points at it — the MENTOR `company` scope of
 //     src/lib/authzScope.ts narrowed to the owner side (a sales rep is never the
 //     mentee of a record);
@@ -33,6 +34,7 @@ import { logViewActivity } from '@/lib/activity';
 import { CONTACT_SELECT } from '@/lib/companyContacts';
 import type { HeaderSource } from '@/lib/clientIp';
 import { openPositionsInclude } from '@/lib/openPositions';
+import { myAccountsWhere } from '@/lib/accountOwner';
 
 /** Days of product usage the account page charts (#2448). */
 const USAGE_DAYS = 90;
@@ -62,7 +64,7 @@ export async function loadCompanyDetail({
   return withTenantScope(session, async () => {
     const company = await prisma.company.findFirst({
       where: withinTenant(
-        ownerId ? { id, mentorships: { some: withinTenant(ownRelations, tenant) } } : { id },
+        ownerId ? { id, ...myAccountsWhere(ownerId, tenant) } : { id },
         tenant,
       ),
       include: {
@@ -128,6 +130,15 @@ export async function loadCompanyDetail({
       },
     });
     if (!company) return null;
+
+    // Read through the tenant filter like every other row here, not by the
+    // foreign key: a bad import must not print another tenant's person.
+    const accountOwner = company.accountOwnerId
+      ? await prisma.user.findFirst({
+          where: withinTenant({ id: company.accountOwnerId }, tenant),
+          select: { id: true, fullName: true },
+        })
+      : null;
 
     // "Continues an earlier pairing with X, Y" (#2289): the whole
     // previousRelationId chain, newest predecessor first. mentorTransfer only
@@ -223,7 +234,7 @@ export async function loadCompanyDetail({
       request: { headers },
     });
 
-    return { company: { ...company, mentorships: relations }, interactions, usage, externalProfiles };
+    return { company: { ...company, mentorships: relations }, accountOwner, interactions, usage, externalProfiles };
   });
 }
 

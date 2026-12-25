@@ -1081,6 +1081,7 @@ model User {
   availabilityExceptions            AvailabilityException[]        @relation("AvailabilityExceptions")
   bookingPolicy                     MentorBookingPolicy?           @relation("MentorBookingPolicy")
   company                           Company?                       @relation("CompanyUsers", fields: [companyId], references: [id])
+  ownedAccounts                     Company[]                      @relation("AccountOwner")
   companyMemberships                CompanyMembership[]
   source                            Source?                        @relation(fields: [sourceId], references: [id])
   documents                         Document[]                     @relation("DocumentOwner")
@@ -2313,6 +2314,13 @@ model Company {
   // is also set by an event that merely moved an existing account. Nullable
   // and unbackfilled: only events ingested after it exists carry it.
   createdBySource    String?       @db.VarChar(40)
+  // Who looks after this account (#4162): an active ADMIN/MENTOR of the same
+  // org, set by an admin or the sales dispatcher. NULL = nobody named; the
+  // owners of its records are then the only answer, as before. It is separate
+  // from `MentorshipRelation.mentorId`: a lead can be handed over without the
+  // account changing hands. The one rule is src/lib/accountOwner.ts.
+  accountOwnerId     String?
+  accountOwner       User?         @relation("AccountOwner", fields: [accountOwnerId], references: [id], onDelete: SetNull)
   // Employer verification (#1865, docs/company-verification.md):
   // PENDING | VERIFIED | REJECTED | SUSPENDED. A company that is not VERIFIED
   // reaches no candidate — the job board's WHERE (src/lib/portalJobs.ts), the
@@ -7210,19 +7218,24 @@ model RelationValue {
   // Nullable orgId, like the relation it hangs off; every writer stamps the
   // relation's own orgId explicitly (the importer and the transfer run where
   // the middleware may bind none).
-  orgId       String?
-  org         Organization?      @relation(fields: [orgId], references: [id])
-  relationId  String             @id
-  relation    MentorshipRelation @relation(fields: [relationId], references: [id], onDelete: Cascade)
-  valueMinor  Int
-  currency    String             @default("EUR") @db.VarChar(3)
+  orgId           String?
+  org             Organization?      @relation(fields: [orgId], references: [id])
+  relationId      String             @id
+  relation        MentorshipRelation @relation(fields: [relationId], references: [id], onDelete: Cascade)
+  valueMinor      Int
+  currency        String             @default("EUR") @db.VarChar(3)
+  // The forecast (#4162, src/lib/dealForecast.ts): the calendar day the deal is
+  // expected to close and the chance of winning it, 0–100. Null = not said,
+  // and the forecast reports it as such instead of assuming a default.
+  expectedCloseOn DateTime?          @db.Date
+  probability     Int?
   // MANUAL (the record's owner or an ADMIN typed it) | IMPORT (the marketing
   // account import's `mrr` column). A transfer copies the predecessor's.
-  source      String             @default("MANUAL") @db.VarChar(20)
+  source          String             @default("MANUAL") @db.VarChar(20)
   // Plain id, no FK: erasing a person must not be blocked by, or cascade into,
   // a commercial figure they once typed (same reasoning as Placement.offerId).
-  updatedById String?
-  updatedAt   DateTime           @updatedAt
+  updatedById     String?
+  updatedAt       DateTime           @updatedAt
 
   @@index([orgId])
 }

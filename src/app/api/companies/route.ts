@@ -1,3 +1,4 @@
+import { myAccountsWhere } from '@/lib/accountOwner';
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
@@ -127,11 +128,11 @@ export async function GET(request: Request) {
     // permits advertising mail by the one rule (src/lib/contactPermission.ts).
     // Any other value is no filter, never an error.
     const permissionFilter = searchParams.get('permission') === 'email' ? marketingEmailPermissionFilter() : undefined;
-    // "My accounts" (#2397): the companies behind at least one of the CALLER's
-    // own relations — the /sales/accounts rule, for an admin who also owns
-    // leads. Any other value is no filter.
+    // "My accounts" (#2397, #4162): the accounts the CALLER looks after or has
+    // records at — the /sales/accounts rule, for an admin who also owns leads.
+    // Any other value is no filter.
     const ownerFilter: Prisma.CompanyWhereInput | undefined =
-      searchParams.get('owner') === 'me' ? { mentorships: { some: { mentorId: session.user.id } } } : undefined;
+      searchParams.get('owner') === 'me' ? myAccountsWhere(session.user.id, {}) : undefined;
     // "From Klaviyo": the accounts a pull connector imported or matched — any
     // account with a Klaviyo profile link (docs/integrations/klaviyo.md). Any
     // other value is no filter.

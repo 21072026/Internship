@@ -5,6 +5,7 @@ import { authOptions } from '@/lib/auth';
 import { tenantWhere } from '@/lib/tenantFilter';
 import { shellCapabilities } from '@/lib/shellCapabilities';
 import { hasSalesSurface } from '@/lib/salesSurface';
+import { accountOwnerView } from '@/lib/accountOwnerAccess';
 import { loadCompanyDetail } from '@/lib/companyDetail';
 import { salesTeamReadAllowed } from '@/lib/salesBook';
 import { resolvePipelineStages } from '@/lib/pipelineStages';
@@ -18,7 +19,7 @@ import { CompanyDetailView } from '@/components/CompanyDetailView';
 // page sits in the admin shell, whose every other link is an admin screen, and
 // renders the external-id editor, which writes through an ADMIN-only route.
 // Here the SAME loader (src/lib/companyDetail.ts) runs with `ownerId`, so:
-//   - an account none of the rep's relations points at is a 404 — the same
+//   - an account the rep neither looks after nor has a record at is a 404 — the same
 //     answer as another tenant's id or an id that does not exist;
 //   - the funnel and interaction lists hold the rep's own records only;
 //   - the ADMIN-only columns (VAT id, contact name, contact phone) are stripped
@@ -27,9 +28,11 @@ import { CompanyDetailView } from '@/components/CompanyDetailView';
 // The team read (src/lib/salesBookRule.ts — an admin, the dispatcher, a rep
 // while the org's `salesTeamBookForReps` is on) widens only the READ: any
 // account of the org opens, with all its records, and the page renders no
-// editor either way (`showAdminEditors={false}`); the records open the sales
+// ADMIN editor either way (`showAdminEditors={false}`; the dispatcher may name
+// the account's owner); the records open the sales
 // lead page, which is read-only unless the viewer may work them. With the team
-// read off, the account still opens only through one of the rep's own records.
+// read off, the account still opens only through the rep's own records or
+// because they look after it (#4162).
 // No loading.tsx above this page, so notFound() is a real HTTP 404.
 export default async function SalesAccountPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -62,6 +65,7 @@ export default async function SalesAccountPage({ params }: { params: Promise<{ i
       backLabel={t.sales.accounts.back}
       personHref={(r) => `/sales/leads/${r.id}`}
       showAdminEditors={false}
+      accountOwner={await accountOwnerView(session, id)}
     />
   );
 }

@@ -758,6 +758,9 @@ export async function anonymizeUser(userId: string): Promise<void> {
     // password on the account that was just erased. `/api/auth/reset` checks
     // only the token's own validity, not the state of the user behind it.
     prisma.passwordResetToken.deleteMany({ where: { userId } }),
+    // The row survives, so the FK's SetNull never fires: an erased person
+    // looks after no account (#4162).
+    prisma.company.updateMany({ where: { accountOwnerId: userId }, data: { accountOwnerId: null } }),
     prisma.user.update({
       where: { id: userId },
       data: {

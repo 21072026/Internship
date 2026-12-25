@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "- **A deal can carry an expected close date and a chance, and the team page shows a forecast by month.** `RelationValue` gained the optional `expectedCloseOn` and `probability`; `/sales/team` adds up open deals per currency and expected month, in full and weighted by their chance (`src/lib/dealForecast.ts`). A deal without a date or a chance is listed as such, never guessed (#4162).",
+  "notes": {
+    "en": ["Sales: add an expected close date and a chance to a deal. The team page now shows a forecast by month from them."],
+    "tr": ["Satış: bir fırsata tahmini kapanış tarihi ve olasılık ekleyebilirsin. Ekip sayfası bunlardan aylık bir tahmin gösterir."],
+    "de": ["Vertrieb: Ein Deal kann jetzt ein erwartetes Abschlussdatum und eine Wahrscheinlichkeit haben. Die Teamseite zeigt daraus eine Prognose pro Monat."]
+  }
+}

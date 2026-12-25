@@ -12,6 +12,7 @@ import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { InteractionTypeBadge } from '@/components/InteractionTypeBadge';
 import { CompanyExternalIdForm } from '@/components/admin/CompanyExternalIdForm';
+import { AccountOwnerForm } from '@/components/sales/AccountOwnerForm';
 import { ContactPermissionEditor } from '@/components/admin/ContactPermissionEditor';
 import { CompanyContactsEditor } from '@/components/admin/CompanyContactsEditor';
 import { CompanyChannelsEditor } from '@/components/admin/CompanyChannelsEditor';
@@ -83,6 +84,7 @@ export function CompanyDetailView({
   backLabel,
   personHref,
   showAdminEditors,
+  accountOwner,
 }: {
   data: CompanyDetailData;
   role: string;
@@ -94,6 +96,11 @@ export function CompanyDetailView({
   personHref: (relation: Relation) => string;
   /** The external-id editor writes through an ADMIN-only route. */
   showAdminEditors: boolean;
+  /**
+   * Who looks after the account (#4162). Absent where the product has no sales
+   * surface; `candidates` only for a viewer the owner route accepts.
+   */
+  accountOwner?: { candidates: { id: string; fullName: string }[] | null };
 }) {
   const d = t.companyDetail;
   const company = redactCompanyForReader(data.company, role) as typeof data.company;
@@ -144,6 +151,9 @@ export function CompanyDetailView({
             <CardTitle>{d.sections.account}</CardTitle>
           </CardHeader>
           <dl className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {accountOwner && (
+              <Field label={d.owner.label} value={data.accountOwner?.fullName ?? d.owner.none} testId="company-detail-owner" />
+            )}
             <Field label={d.fields.industry} value={company.industry} />
             <Field label={d.fields.size} value={company.size} />
             <Field label={d.fields.country} value={company.country} />
@@ -157,6 +167,14 @@ export function CompanyDetailView({
               <p className="text-xs text-gray-500">{d.fields.description}</p>
               <p className="whitespace-pre-line text-sm text-gray-600">{company.description}</p>
             </div>
+          )}
+          {accountOwner?.candidates && (
+            <AccountOwnerForm
+              companyId={company.id}
+              current={data.accountOwner}
+              candidates={accountOwner.candidates}
+              labels={d.owner}
+            />
           )}
           {showAdminEditors && (
             <CompanyExternalIdForm companyId={company.id} initial={company.externalId} labels={d.externalId} />
