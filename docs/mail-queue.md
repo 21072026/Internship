@@ -332,6 +332,18 @@ short throttle that clears does not alert), and the hourly stale check counts
 deferrals as activity. A relay-wide deferral, inline or in the drain, and a
 mail that expires in the queue both run the check.
 
+## The org admin's mail log (#3955)
+
+`/admin/mail-log` (`GET /api/admin/mail-log`, `mail.read`, every vertical —
+MARKETING had no mail view at all) lists the `EmailLog` rows **stamped with the
+admin's own organization**: time, status (sent / failed / skipped / retrying /
+held for approval), category, recipient and one short reason
+(`mailLogReason()`, any address in it removed). Filters: status, category,
+exact recipient, last 7 or 30 days; the latest 200. A row without an `orgId`
+is never shown — whose it is cannot be told — and nothing deployment-wide (the
+relay quota, the queue) is here: those stay the super admin's (`email-log`,
+#2635; the queue screen). The rules are `src/lib/orgMailLogRule.ts`.
+
 ## Operations (#2953)
 
 ### The health block
@@ -501,7 +513,10 @@ product is never affected.
 - **The decision** is pure in `src/lib/customerMailLockRule.ts`
   (`scripts/test/customer-mail-lock.test.mjs`). **The lookups** are in
   `src/lib/customerMailLock.ts`. A recipient is placed by the mail's account (`userId`),
-  then by its org (`orgId`) and the address inside it. A mail that names no org is checked
+  then by its org (`orgId`) and the address inside it. An address with no account in the
+  org yet is placed by the org's open (unused, unexpired) invitations for it: staff only
+  when every one is an ADMIN or MENTOR invitation, so a colleague's invitation leaves and
+  a lead's stays locked (`kindForUnregisteredAddress`). A mail that names no org is checked
   against every MARKETING organization's accounts, account contacts and contact
   e-mails, so a sender that forgot its `orgId` is not a hole. Several recipients: one
   locked recipient locks the whole mail.

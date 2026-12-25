@@ -33,11 +33,13 @@ test('overdue total counts every owner, even one not listed as a seller', () => 
   assert.equal(c.overdueTotal, 5);
 });
 
-test('per-person overdue counts: admins and the dispatcher only, never a rep', () => {
-  assert.equal(canSeeRepOverdue({ role: 'ADMIN', dispatcher: false }), true);
-  assert.equal(canSeeRepOverdue({ role: 'MENTOR', dispatcher: true }), true);
-  assert.equal(canSeeRepOverdue({ role: 'MENTOR', dispatcher: false }), false);
-  assert.equal(canSeeRepOverdue({ role: null, dispatcher: false }), false);
+test('per-person overdue counts: whoever reads the team book — a rep only while the team read is on (#4023)', () => {
+  assert.equal(canSeeRepOverdue({ role: 'ADMIN', dispatcher: false, teamRead: false }), true);
+  assert.equal(canSeeRepOverdue({ role: 'MENTOR', dispatcher: true, teamRead: false }), true);
+  assert.equal(canSeeRepOverdue({ role: 'MENTOR', dispatcher: false, teamRead: true }), true);
+  assert.equal(canSeeRepOverdue({ role: 'MENTOR', dispatcher: false, teamRead: false }), false);
+  assert.equal(canSeeRepOverdue({ role: 'MENTEE', dispatcher: false, teamRead: true }), false);
+  assert.equal(canSeeRepOverdue({ role: null, dispatcher: false, teamRead: true }), false);
 });
 
 test('a truncated book never guesses a split: the owner total only', () => {
@@ -45,4 +47,21 @@ test('a truncated book never guesses a split: the owner total only', () => {
   assert.equal(c.splitKnown, false);
   assert.deepEqual(Object.fromEntries(c.people[0].byStage), { '': 3 });
   assert.deepEqual(Object.fromEntries(c.people[1].byStage), { '': 1 });
+});
+
+const { followUpChannel, channelCounts, FOLLOW_UP_CHANNELS } = await import('../../src/lib/salesTeamRule.ts');
+
+test('a follow-up waits on a call, an e-mail or something else (#3905)', () => {
+  assert.deepEqual([...FOLLOW_UP_CHANNELS], ['call', 'email', 'other']);
+  assert.equal(followUpChannel('call'), 'call');
+  assert.equal(followUpChannel('email'), 'email');
+  for (const t of ['meeting', 'demo', 'other', null, undefined, 'unknown']) assert.equal(followUpChannel(t), 'other');
+});
+
+test('channel counts fold the grouped rows, every channel present', () => {
+  assert.deepEqual(channelCounts([]), { call: 0, email: 0, other: 0 });
+  assert.deepEqual(
+    channelCounts([{ type: 'call', count: 2 }, { type: 'email', count: 1 }, { type: 'meeting', count: 1 }, { type: null, count: 3 }]),
+    { call: 2, email: 1, other: 4 },
+  );
 });

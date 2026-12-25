@@ -16,6 +16,8 @@ import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 import { PersonHoverCard } from '@/components/PersonHoverCard';
 import { InterviewDeclineDialog } from '@/components/InterviewDeclineDialog';
+import { apiFailure } from '@/lib/apiFailure';
+import { sendRequest } from '@/lib/sendRequest';
 
 type Item = {
   id: string;
@@ -43,7 +45,10 @@ type Text = ReturnType<typeof useT>['interviewRequests'];
 function ScheduleForm({ item, slots, zone, locale, text, onDone }: {
   item: Item; slots: string[]; zone: string; locale: string; text: Text; onDone: () => Promise<void>;
 }) {
-  const [choice, setChoice] = useState<string>(slots[0] ?? 'other');
+  const t = useT();
+  // The server refuses a time that has passed (#4186); do not offer it either.
+  const passed = (slot: string) => new Date(slot).getTime() < Date.now();
+  const [choice, setChoice] = useState<string>(() => slots.find((slot) => !passed(slot)) ?? 'other');
   const [other, setOther] = useState('');
   const [timeZone, setTimeZone] = useState(zone);
   const [guests, setGuests] = useState('');
@@ -58,13 +63,13 @@ function ScheduleForm({ item, slots, zone, locale, text, onDone }: {
     const guestEmails = guests.split(/[,;\s]+/).map((v) => v.trim()).filter(Boolean);
     setBusy(true);
     try {
-      const res = await fetch(`/api/interview-requests/${item.id}/schedule`, {
+      const res = await sendRequest(`/api/interview-requests/${item.id}/schedule`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ slot, timeZone, ...(guestEmails.length ? { guestEmails } : {}), ...(choice === 'other' ? { override: true } : {}) }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) { setError(data.error ?? text.errors.saveFailed); return; }
+      if (!res.ok) { setError(data.code === 'slot_in_past' ? text.errors.slotInPast : apiFailure(res, data, t, { fallback: text.errors.saveFailed })); return; }
       if (Array.isArray(data.rejectedGuests) && data.rejectedGuests.length > 0) {
         setNotice(text.rejectedGuests.replace('{emails}', data.rejectedGuests.join(', ')));
       }
@@ -78,9 +83,10 @@ function ScheduleForm({ item, slots, zone, locale, text, onDone }: {
       <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{text.schedulePick}</p>
       <div className="space-y-1 text-sm text-gray-700 dark:text-gray-300">
         {slots.map((slot) => (
-          <label key={slot} className="flex items-center gap-2">
-            <input type="radio" name={`slot-${item.id}`} value={slot} checked={choice === slot} onChange={() => setChoice(slot)} data-testid="interview-slot-option" />
+          <label key={slot} className={`flex items-center gap-2 ${passed(slot) ? 'text-gray-500 dark:text-gray-400' : ''}`}>
+            <input type="radio" name={`slot-${item.id}`} value={slot} checked={choice === slot} disabled={passed(slot)} onChange={() => setChoice(slot)} data-testid="interview-slot-option" />
             <span>{formatDateTimeWithZone(slot, locale, timeZone)}</span>
+            {passed(slot) && <Badge>{text.slotPassed}</Badge>}
           </label>
         ))}
         <label className="flex items-center gap-2">
@@ -89,13 +95,13 @@ function ScheduleForm({ item, slots, zone, locale, text, onDone }: {
         </label>
         {choice === 'other' && (
           <div className="pl-6">
-            <Input type="datetime-local" value={other} onChange={(e) => setOther(e.target.value)} data-testid="interview-slot-other-input" />
+            <Input aria-label={text.scheduleOther} type="datetime-local" value={other} onChange={(e) => setOther(e.target.value)} data-testid="interview-slot-other-input" />
             <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{text.scheduleOtherHint}</p>
           </div>
         )}
       </div>
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-        <Select label={text.scheduleTimeZone} value={timeZone} onChange={(e) => setTimeZone(e.target.value)} options={timeZoneOptions()} data-testid="interview-timezone" />
+        <Select label={text.scheduleTimeZone} value={timeZone} onChange={(e) => setTimeZone(e.target.value)} options={timeZoneOptions(timeZone)} data-testid="interview-timezone" />
         <div>
           <Input label={text.scheduleGuests} value={guests} onChange={(e) => setGuests(e.target.value)} placeholder="name@company.example" data-testid="interview-guests" />
           <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{text.scheduleGuestsHint}</p>
@@ -109,6 +115,7 @@ function ScheduleForm({ item, slots, zone, locale, text, onDone }: {
 }
 
 function CancelForm({ item, text, onDone }: { item: Item; text: Text; onDone: () => Promise<void> }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
@@ -117,12 +124,12 @@ function CancelForm({ item, text, onDone }: { item: Item; text: Text; onDone: ()
     setBusy(true);
     setError('');
     try {
-      const res = await fetch(`/api/interview-requests/${item.id}/cancel`, {
+      const res = await sendRequest(`/api/interview-requests/${item.id}/cancel`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(reason.trim() ? { reason: reason.trim() } : {}),
       });
-      if (!res.ok) { setError((await res.json().catch(() => ({}))).error ?? text.errors.saveFailed); return; }
+      if (!res.ok) { setError(apiFailure(res, await res.json().catch(() => ({})), t, { fallback: text.errors.saveFailed })); return; }
       setOpen(false);
       await onDone();
     } finally {
@@ -165,15 +172,15 @@ export function InterviewRequestsQueue({ mentor = false }: { mentor?: boolean })
     if (res.ok) {
       setItems(data.requests ?? []);
       setTimezone(data.viewerTimezone ?? null);
-    } else setError(data.error ?? text.errors.loadFailed);
-  }, [text.errors.loadFailed]);
+    } else setError(apiFailure(res, data, t, { fallback: text.errors.loadFailed }));
+  }, [t, text.errors.loadFailed]);
 
   useEffect(() => { void load(); }, [load]);
   const decide = async (id: string, action: 'approve' | 'decline', declineReasonCode?: string, declineNote?: string) => {
     setSavingId(id);
     setError('');
     try {
-      const res = await fetch(`/api/interview-requests/${id}`, {
+      const res = await sendRequest(`/api/interview-requests/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -182,7 +189,7 @@ export function InterviewRequestsQueue({ mentor = false }: { mentor?: boolean })
         }),
       });
       if (!res.ok) {
-        setError((await res.json()).error ?? text.errors.saveFailed);
+        setError(apiFailure(res, await res.json(), t, { fallback: text.errors.saveFailed }));
         return;
       }
       setDecliningId(null);

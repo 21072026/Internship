@@ -11,6 +11,7 @@ import {
   HelpCircle,
   Lock,
   MessageSquare,
+  PhoneMissed,
   Target,
   Handshake,
 } from 'lucide-react';
@@ -22,7 +23,7 @@ import { RelativeTime } from '@/components/ui/RelativeTime';
 import { InteractionTypeBadge } from '@/components/InteractionTypeBadge';
 import { useT, useLocale } from '@/i18n/client';
 import { useStageLabel } from '@/lib/pipelineStagesClient';
-import { formatDate, formatDateTime } from '@/lib/relativeTime';
+import { formatDate, formatDateTime, isDayOnly } from '@/lib/relativeTime';
 import type { TimelineEntry, TimelineKind } from '@/lib/relationTimeline';
 
 // The merged history of one pairing (#1702). Presentational only: the ordering,
@@ -33,6 +34,7 @@ import type { TimelineEntry, TimelineKind } from '@/lib/relationTimeline';
 const ICONS: Record<TimelineKind, typeof History> = {
   stage: ArrowRight,
   interaction: MessageSquare,
+  attempt: PhoneMissed,
   meeting: CalendarClock,
   goal: Target,
   question: HelpCircle,
@@ -50,6 +52,7 @@ const ICONS: Record<TimelineKind, typeof History> = {
 const ICON_TONES: Record<TimelineKind, string> = {
   stage: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300',
   interaction: 'bg-gray-100 text-gray-700',
+  attempt: 'bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300',
   meeting: 'bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300',
   goal: 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300',
   question: 'bg-cyan-100 text-cyan-700 dark:bg-cyan-900/40 dark:text-cyan-300',
@@ -270,7 +273,7 @@ function TimelineRow({
             </span>
           )}
 
-          {entry.kind === 'interaction' && entry.status && (
+          {(entry.kind === 'interaction' || entry.kind === 'attempt') && entry.status && (
             <InteractionTypeBadge type={entry.status} className="text-[10px]" />
           )}
 
@@ -295,7 +298,13 @@ function TimelineRow({
             <Badge variant="info" className="text-[10px]">{t.relationTimeline.automatic}</Badge>
           )}
 
-          <RelativeTime date={entry.at} className="ml-auto flex-shrink-0 text-[11px] text-gray-400" />
+          {/* A log typed as a bare day is stored as UTC midnight (#3901): it reads
+              as that day, never as "01:00" or "15 hours ago". */}
+          <RelativeTime
+            date={entry.at}
+            granularity={isDayOnly(entry.at) ? 'day' : 'instant'}
+            className="ml-auto flex-shrink-0 text-[11px] text-gray-400"
+          />
         </div>
 
         {/* The week a report covers is shipped as an ISO instant and formatted
@@ -310,7 +319,9 @@ function TimelineRow({
         {entry.detail && <p className="mt-0.5 text-xs text-gray-500">{entry.detail}</p>}
 
         <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] text-gray-400">
-          <span>{formatDateTime(entry.at, locale)}</span>
+          <span data-testid="timeline-entry-when">
+            {isDayOnly(entry.at) ? formatDate(entry.at, locale, { timeZone: 'UTC' }) : formatDateTime(entry.at, locale)}
+          </span>
           {byline && <span>· {byline}</span>}
           {entry.href && (
             <a

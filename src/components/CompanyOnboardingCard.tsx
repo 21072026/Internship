@@ -6,6 +6,7 @@ import { CheckCircle2, Circle } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { useT } from '@/i18n/client';
 import { ONBOARDING_ITEMS, onboardingComplete, type OnboardingItem } from '@/lib/companySignup';
+import { sendRequest } from '@/lib/sendRequest';
 
 interface Onboarding {
   verificationStatus: string;
@@ -45,7 +46,7 @@ export function CompanyOnboardingCard() {
     setChecking(true);
     setMessage(null);
     try {
-      const res = await fetch('/api/company/onboarding/domain-proof', { method: 'POST' });
+      const res = await sendRequest('/api/company/onboarding/domain-proof', { method: 'POST' });
       const body = await res.json().catch(() => null);
       if (body?.ok) load();
       else setMessage(body?.code === 'record_not_found' ? o.recordNotFound : o.checkFailed);

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Coins, Pencil } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -15,6 +15,9 @@ import {
   parseDealValueInput,
   type DealValueInputError,
 } from '@/lib/dealValue';
+import { loadJson } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { useLatestRequest } from '@/lib/useLatestRequest';
 
 export interface DealValueState {
   valueMinor: number | null;
@@ -41,10 +44,13 @@ export function DealValuePanel({
   relationId,
   initial,
   onSaved,
+  readOnly = false,
 }: {
   relationId: string;
   initial?: DealValueState;
   onSaved?: () => void | Promise<void>;
+  /** A colleague's record read whole (#4105): the figure, no edit, clear or form. */
+  readOnly?: boolean;
 }) {
   const t = useT();
   const d = t.dealValue;
@@ -53,6 +59,7 @@ export function DealValuePanel({
   const [state, setState] = useState<DealValueState | null>(initial ?? null);
   const [amount, setAmount] = useState(dealValueInputText(initial?.valueMinor));
   const [currency, setCurrency] = useState(initial?.currency ?? DEFAULT_DEAL_VALUE_CURRENCY);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [editing, setEditing] = useState(false);
@@ -67,24 +74,22 @@ export function DealValuePanel({
     }
   }, [editing]);
 
-  useEffect(() => {
-    if (initial) return;
-    let cancelled = false;
-    fetch(`/api/mentorship/${relationId}/value`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (cancelled || !data?.value) return;
-        setState(data.value);
-        setAmount(dealValueInputText(data.value.valueMinor));
-        setCurrency(data.value.currency ?? DEFAULT_DEAL_VALUE_CURRENCY);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [initial, relationId]);
+  const beginRequest = useLatestRequest();
+  const load = useCallback(async () => {
+    const isLatest = beginRequest();
+    setLoadFailed(false);
+    const got = await loadJson<{ value?: DealValueState }>(`/api/mentorship/${relationId}/value`);
+    if (!isLatest()) return;
+    setLoadFailed(got.state === 'failed');
+    const value = got.state === 'ok' ? got.data.value : null;
+    if (!value) return;
+    setState(value);
+    setAmount(dealValueInputText(value.valueMinor));
+    setCurrency(value.currency ?? DEFAULT_DEAL_VALUE_CURRENCY);
+  }, [relationId, beginRequest]);
+  useEffect(() => { if (!initial) void load(); }, [initial, load]);
 
-  if (!state) return null;
+  if (!state) return loadFailed ? <LoadErrorLine onRetry={() => void load()} testId="deal-value-load-error" /> : null;
 
   const message = (code: DealValueInputError | undefined) => (code ? d[code] : d.saveError);
 
@@ -126,7 +131,7 @@ export function DealValuePanel({
   };
 
   const hasValue = state.valueMinor != null && !!state.currency;
-  const formOpen = !hasValue || editing;
+  const formOpen = !readOnly && (!hasValue || editing);
   const cancel = () => {
     setAmount(dealValueInputText(state.valueMinor));
     setCurrency(state.currency ?? DEFAULT_DEAL_VALUE_CURRENCY);
@@ -144,7 +149,7 @@ export function DealValuePanel({
           {hasValue ? formatMinorAmount(state.valueMinor!, state.currency!, locale) : d.none}
         </span>
         {state.source === 'IMPORT' && <span className="text-xs text-gray-500 dark:text-gray-400">{d.fromImport}</span>}
-        {hasValue && !editing && (
+        {hasValue && !editing && !readOnly && (
           <span className="ml-auto flex items-center gap-1">
             <button
               ref={editRef}

@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { signInAndSettle, signInAsFreshUser, gotoSettled, asHost, MARKETING_HOST } from './helpers/auth';
 import { defaultTemplateForVertical, templateStagePayload } from '../src/lib/programTemplates';
+import { acceptConfirmDialog } from './helpers/confirm';
 
 // The marketing account import, run from the admin panel (#2552, with the
 // #2554 columns). The CLI cannot run in the production container, so this
@@ -82,7 +83,7 @@ test('the sample file: preview writes nothing, apply lands it, a second apply is
   try {
     await page.context().setExtraHTTPHeaders(asHost(MARKETING_HOST)); // MARKETING-org account => marketing host only (#2590)
     await signInAndSettle(page, adminEmail, PW, '/admin');
-    await gotoSettled(page, '/admin/settings');
+    await gotoSettled(page, '/admin/settings?tab=data');
 
     // A MARKETING org opens the panel on its own product's import.
     await expect(page.getByTestId('import-mode-marketing')).toHaveAttribute('aria-pressed', 'true');
@@ -108,8 +109,8 @@ test('the sample file: preview writes nothing, apply lands it, a second apply is
 
     // 2. Apply — the same request with writing on, after one confirmation.
     await expect(page.getByTestId('marketing-import-apply')).toBeEnabled();
-    page.once('dialog', (d) => d.accept());
     await page.getByTestId('marketing-import-apply').click();
+    await acceptConfirmDialog(page);
     await expect(report).toHaveAttribute('data-dry-run', 'false', { timeout: 60_000 });
     expect(await counts(page)).toEqual({ CREATE: 6, UPDATE: 0, UNCHANGED: 0, SKIP: 0, ERROR: 0 });
     // An apply spends the preview: the next apply needs a fresh one.
@@ -147,8 +148,8 @@ test('the sample file: preview writes nothing, apply lands it, a second apply is
     await page.getByTestId('marketing-import-preview').click();
     await expect(report).toHaveAttribute('data-dry-run', 'true', { timeout: 30_000 });
     await expect(report.getByTestId('marketing-import-count-UNCHANGED')).toHaveAttribute('data-count', '6');
-    page.once('dialog', (d) => d.accept());
     await page.getByTestId('marketing-import-apply').click();
+    await acceptConfirmDialog(page);
     await expect(report).toHaveAttribute('data-dry-run', 'false', { timeout: 60_000 });
     expect(await counts(page)).toEqual({ CREATE: 0, UPDATE: 0, UNCHANGED: 6, SKIP: 0, ERROR: 0 });
     await expect(report.getByTestId('marketing-import-metrics')).toHaveText(
@@ -179,7 +180,7 @@ test('INTERNSHIP never sees the mode and gets 403 vertical_mismatch; a MARKETING
   const body = { text: readFileSync(FIXTURE, 'utf8') };
   try {
     await signInAndSettle(page, intAdminEmail, PW, '/admin');
-    await gotoSettled(page, '/admin/settings');
+    await gotoSettled(page, '/admin/settings?tab=data');
     // The mentee importer is there, the marketing mode is not.
     await expect(page.getByPlaceholder(/fullName,email/)).toBeVisible();
     await expect(page.getByTestId('import-mode-marketing')).toHaveCount(0);

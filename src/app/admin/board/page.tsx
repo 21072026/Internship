@@ -4,7 +4,7 @@ import { AffiliateSourceBadge } from '@/components/AffiliateSourceBadge';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { GraduationCap, User, LayoutGrid } from 'lucide-react';
+import { MessageSquare, User, LayoutGrid } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { groupResolvedStages } from '@/lib/pipeline';
@@ -240,6 +240,11 @@ export default function AdminBoardPage() {
     includeSelf: true,
     nameOf: useCallback((id: string) => relationsRef.current.find((r) => r.id === id)?.mentee.fullName, []),
     onHandedOff: fetchRelations,
+    // A name on the strip sets the owner filter to that person; again, takes them off (#3906).
+    select: {
+      selected: owners,
+      onToggle: (id: string) => setOwners(owners.includes(id) ? owners.filter((o) => o !== id) : [id]),
+    },
   });
 
   const [pendingMove, setPendingMove] = useState<{ relationId: string; toStatus: string } | null>(null);
@@ -345,7 +350,7 @@ export default function AdminBoardPage() {
             <PersonHoverCard personId={r.mentor.id} name={r.mentor.fullName} role="MENTOR" className="truncate" />
           </span>
           <span className="flex items-center gap-1 flex-shrink-0">
-            <GraduationCap className="h-3 w-3" />
+            <MessageSquare className="h-3 w-3" aria-hidden="true" />
             {r._count.interactions}
           </span>
         </div>
@@ -501,7 +506,7 @@ export default function AdminBoardPage() {
             className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800"
           >
             {t.adminBoard.wipSaturated}{' '}
-            <Link href="/admin/settings" className="underline font-medium">
+            <Link href="/admin/settings?tab=pipeline" className="underline font-medium">
               {t.adminBoard.wipSaturatedAction}
             </Link>
           </div>

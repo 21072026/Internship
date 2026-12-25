@@ -2,11 +2,13 @@ import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { getServerDictionary } from '@/i18n/server';
 import { requirePortalPartner } from '@/lib/affiliatePortal';
 import { maskedPayoutDetails } from '@/lib/affiliatePayoutDetails';
-import { interpolate } from '@/lib/notificationText';
+import { interpolate } from '@/lib/interpolate';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { stepUpMethodFor } from '@/lib/stepUp';
 import { PayoutDetailsForm } from './PayoutDetailsForm';
+import { HelpTip } from '@/components/guidance/HelpTip';
+import { affiliatePartnerGuideHref } from '@/lib/affiliatePartnerGuide';
 
 // The partner's own bank details (#3117). The stored IBAN is shown masked (its
 // last four characters); a change goes through PUT /api/affiliate/me/payout-details,
@@ -23,7 +25,7 @@ export default async function AffiliatePayoutDetailsPage() {
   const stepUp = session ? await stepUpMethodFor(session.user.id) : null;
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{L.detailsTitle}</h1>
+      <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900 dark:text-gray-100">{L.detailsTitle} <HelpTip helpKey="partnerPayoutDetails" moreHref={affiliatePartnerGuideHref('payoutDetails')} /></h1>
       <Card>
         <CardHeader>
           <CardTitle>{L.detailsTitle}</CardTitle>

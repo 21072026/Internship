@@ -54,7 +54,7 @@ const MIN_RPS = numEnv('STRESS_MIN_RPS', 0);
 const okLatencies = []; // latency samples for successful responses only
 let totalCount = 0;
 let failCount = 0;
-/** @type {Record<string, { total: number; failures: number }>} */
+/** @type {Record<string, { total: number; failures: number; latencies: number[] }>} */
 const byPath = {};
 let warmupUntil = 0;
 
@@ -66,9 +66,10 @@ function percentile(sortedMs, p) {
 
 function record(path, ok, ms) {
   totalCount++;
-  const agg = (byPath[path] ??= { total: 0, failures: 0 });
+  const agg = (byPath[path] ??= { total: 0, failures: 0, latencies: [] });
   agg.total++;
   if (ok) {
+    agg.latencies.push(ms);
     // Only successful responses feed the latency percentiles — otherwise a
     // timeout (recorded at ~TIMEOUT_MS) or a fast connection-refused would
     // distort the p95 latency gate.
@@ -151,9 +152,27 @@ async function main() {
   console.log(
     `  latency ms (successful responses): avg=${avg.toFixed(0)} p50=${p50.toFixed(0)} p95=${p95.toFixed(0)} p99=${p99.toFixed(0)} max=${max.toFixed(0)}`
   );
+  // One aggregate p95 cannot say WHICH route got slow (#4069): with a fixed
+  // number of workers and no think time, every route queues behind the slowest
+  // one, so the per-path figures are what tells a heavy page from a saturated
+  // process (a cheap route such as /api/health close to the pages = saturation).
+  /** @type {Record<string, { total: number; errors: number; p50: number; p95: number; max: number }>} */
+  const perPath = {};
   for (const [path, agg] of Object.entries(byPath)) {
-    console.log(`    ${path}: ${agg.total} reqs, ${agg.failures} errors`);
+    const sorted = agg.latencies.sort((a, b) => a - b);
+    perPath[path] = {
+      total: agg.total,
+      errors: agg.failures,
+      p50: Math.round(percentile(sorted, 50)),
+      p95: Math.round(percentile(sorted, 95)),
+      max: Math.round(sorted[sorted.length - 1] || 0),
+    };
+    const pp = perPath[path];
+    console.log(`    ${path}: ${pp.total} reqs, ${pp.errors} errors, p50=${pp.p50} p95=${pp.p95} max=${pp.max}`);
   }
+  // Little's law: with CONCURRENCY workers and zero think time, mean latency is
+  // CONCURRENCY / throughput — a p95 breach here is a capacity statement first.
+  console.log(`  concurrency/throughput: ${(CONCURRENCY / (rps || 1) * 1000).toFixed(0)}ms (≈ mean latency when the target is saturated)`);
 
   const breaches = [];
   if (errorRate > MAX_ERROR_RATE) {
@@ -178,6 +197,7 @@ async function main() {
     errorRate: Number(errorRate.toFixed(4)),
     rps: Number(rps.toFixed(1)),
     latencyMs: { avg: Math.round(avg), p50: Math.round(p50), p95: Math.round(p95), p99: Math.round(p99), max: Math.round(max) },
+    perPath,
     thresholds: { maxErrorRate: MAX_ERROR_RATE, maxP95Ms: MAX_P95_MS, minRps: MIN_RPS },
     breaches,
     passed: breaches.length === 0,

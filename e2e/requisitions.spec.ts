@@ -3,7 +3,7 @@ import bcrypt from 'bcryptjs';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { prisma, uniqueEmail } from './helpers/db';
-import { signInAsFreshUser } from './helpers/auth';
+import { gotoSettled, signInAsFreshUser } from './helpers/auth';
 import { mapCompanyNeedToRequisition } from '../scripts/requisition-backfill-lib.mjs';
 
 const execFileAsync = promisify(execFile);
@@ -118,6 +118,33 @@ test.describe.serial('Story #806 requisitions', () => {
       { requisitionId: item.id, from: 'OPEN', to: 'CANCELLED' },
       { requisitionId: item.id, from: 'CANCELLED', to: 'ON_HOLD' },
     ]);
+  });
+
+  test('a refused save is said inside the form, and cancelling a requisition asks first (#4195)', async ({ page }) => {
+    const item = await prisma.requisition.create({ data: { orgId: orgA.id, companyId: companyA.id, title: `Ask first ${stamp}`, openings: 1, status: 'OPEN', requiredSkills: [] } });
+    await login(page, emails.companyA);
+    await gotoSettled(page, '/company/requisitions');
+    await page.getByRole('button', { name: 'Create requisition' }).click();
+    const form = page.getByRole('dialog');
+    await form.getByLabel('Title').fill(`Overfilled ${stamp}`);
+    await form.getByLabel('Filled').fill('5');
+    await form.getByRole('button', { name: 'Save' }).click();
+    await expect(form.getByTestId('requisition-form-error')).toHaveText('Filled cannot exceed openings');
+    await expect(form.getByLabel('Title')).toHaveValue(`Overfilled ${stamp}`);
+    await form.getByLabel('Filled').fill('0');
+    await form.getByRole('button', { name: 'Save' }).click();
+    await expect(form).toHaveCount(0);
+    expect(await prisma.requisition.count({ where: { title: `Overfilled ${stamp}`, companyId: companyA.id } })).toBe(1);
+
+    const status = async () => (await prisma.requisition.findUniqueOrThrow({ where: { id: item.id } })).status;
+    await page.getByTestId(`requisition-close-${item.id}`).click();
+    await expect(page.getByTestId('confirm-dialog')).toContainText(`Ask first ${stamp}`);
+    await page.getByTestId('confirm-dialog-cancel').click();
+    expect(await status()).toBe('OPEN');
+    await page.getByTestId(`requisition-close-${item.id}`).click();
+    await page.getByTestId('confirm-dialog-confirm').click();
+    await expect(page.getByTestId(`requisition-close-${item.id}`)).toHaveCount(0);
+    expect(await status()).toBe('CANCELLED');
   });
 
   test('concurrent count PATCH allows one winner and preserves the invariant', async ({ page }) => {

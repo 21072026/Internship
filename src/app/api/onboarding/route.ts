@@ -6,6 +6,7 @@ import { withTenantScope } from '@/lib/orgContext';
 import { orgScoped, resolveOrgId } from '@/lib/orgScope';
 import { checklistGuidanceKey, isGuidanceDismissed } from '@/lib/guidance';
 import { actorFromSession, can } from '@/lib/authz';
+import { resolveDefaultLeadOwner } from '@/lib/leadOwner';
 import { shellCapabilities } from '@/lib/shellCapabilities';
 
 // GET — role-aware first-run checklist state for the current user.
@@ -94,6 +95,9 @@ export async function GET() {
       const capabilities = await shellCapabilities(session.user.orgId);
       const relationsHref = capabilities.includes('mentorship') ? '/admin/mentorship' : '/admin/board';
       const hasEvaluations = capabilities.includes('evaluations');
+      const org = orgId ? await prisma.organization.findUnique({ where: { id: orgId }, select: { vertical: true, publicHost: true } }) : null;
+      const isSales = org?.vertical === 'MARKETING';
+      const leadOwner = isSales && orgId ? await resolveDefaultLeadOwner(orgId) : null;
       const [
         stages,
         slas,
@@ -126,6 +130,24 @@ export async function GET() {
         role,
         dismissed,
         steps: withGuides([
+          // People and the first deal/pair first, configuration after: a new
+          // tenant learns what the product does from its own first record, not
+          // from three settings screens in front of it.
+          { key: 'inviteMentors', done: mentors > 0, href: '/admin/invite?role=MENTOR' },
+          // A marketing lead never signs in: "add your first leads" opens the
+          // new-lead dialog, not an invitation mail to the customer.
+          { key: 'inviteMentees', done: mentees > 0, href: isSales ? '/admin/companies?new=lead' : '/admin/invite?role=MENTEE' },
+          { key: 'addCompany', done: companies > 0, href: '/admin/companies' },
+          { key: 'assignMentorship', done: relations > 0, href: relationsHref },
+          // Optional for the same reason the mentor's "schedule a meeting" is:
+          // the first logged conversation is a milestone, not a setup task, and
+          // it must never keep the card open once the setup is finished.
+          { key: 'firstInteraction', done: interactions > 0, href: relationsHref, optional: true },
+          // Only where the org's own website has a demo form: without a default
+          // owner each request waits until an admin places it (#2580).
+          ...(isSales && org?.publicHost
+            ? [{ key: 'leadOwner', done: leadOwner !== null, href: '/admin/settings?tab=sales#default-lead-owner' }]
+            : []),
           // Optional: custom stages are a premium feature and the built-in
           // pipeline is a perfectly good answer, so an org that keeps the
           // defaults must not be held one step short for ever. There is no
@@ -137,17 +159,10 @@ export async function GET() {
             href: orgId ? `/admin/organizations/${orgId}/pipeline` : '/admin/organizations',
             optional: true,
           },
-          { key: 'setStageSlas', done: slas > 0, href: '/admin/settings' },
-          { key: 'documentRequirements', done: documentRequirements > 0, href: '/admin/documents' },
-          ...(hasEvaluations ? [{ key: 'evaluationTemplate', done: evaluationTemplates > 0, href: '/admin/settings' }] : []),
-          { key: 'inviteMentors', done: mentors > 0, href: '/admin/invite' },
-          { key: 'inviteMentees', done: mentees > 0, href: '/admin/invite' },
-          { key: 'addCompany', done: companies > 0, href: '/admin/companies' },
-          { key: 'assignMentorship', done: relations > 0, href: relationsHref },
-          // Optional for the same reason the mentor's "schedule a meeting" is:
-          // the first logged conversation is a milestone, not a setup task, and
-          // it must never keep the card open once the setup is finished.
-          { key: 'firstInteraction', done: interactions > 0, href: relationsHref, optional: true },
+          { key: 'setStageSlas', done: slas > 0, href: '/admin/settings?tab=pipeline' },
+          // A sales team need not collect paperwork at all.
+          { key: 'documentRequirements', done: documentRequirements > 0, href: '/admin/documents', optional: isSales || undefined },
+          ...(hasEvaluations ? [{ key: 'evaluationTemplate', done: evaluationTemplates > 0, href: '/admin/settings?tab=evaluation' }] : []),
         ]),
       });
     }

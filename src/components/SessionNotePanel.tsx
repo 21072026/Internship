@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Check, Circle, History, ListTodo, NotebookPen, Pencil, Plus, X } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
+import { loadJson, type LoadState } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { Textarea } from '@/components/ui/Textarea';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
@@ -12,6 +14,7 @@ import { useRealtime } from '@/hooks/useRealtime';
 import { formatDate } from '@/lib/relativeTime';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { normalizeActionText, parseActionItems, setActionItemDone } from '@/lib/minutesActionItems';
+import { apiFailure } from '@/lib/apiFailure';
 
 // The pair's shared minutes (#1847): what was said and agreed in a session,
 // written by either seat and readable by both — the third note model beside
@@ -58,6 +61,13 @@ interface Note {
   actionItems: ActionItemLink[];
 }
 
+interface SessionNotesAnswer {
+  notes?: Note[];
+  writable?: boolean;
+  participants?: Person[];
+  meetings?: MeetingOption[];
+}
+
 interface MeetingOption {
   id: string;
   title: string;
@@ -85,16 +95,17 @@ export function SessionNotePanel({ relationId, readOnly = false }: { relationId:
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
 
+  const [loadState, setLoadState] = useState<LoadState>('loading');
   const load = useCallback(async () => {
-    const res = await fetch(`/api/session-notes?relationId=${relationId}`, { cache: 'no-store' });
-    if (res.ok) {
-      const body = await res.json();
-      setNotes(body.notes ?? []);
-      setWritable(body.writable === true);
-      setParticipants(body.participants ?? []);
-      setMeetings(body.meetings ?? []);
+    const got = await loadJson<SessionNotesAnswer>(`/api/session-notes?relationId=${relationId}`, { cache: 'no-store' });
+    if (got.state === 'ok') {
+      setNotes(got.data.notes ?? []);
+      setWritable(got.data.writable === true);
+      setParticipants(got.data.participants ?? []);
+      setMeetings(got.data.meetings ?? []);
     }
-    setLoaded(true);
+    if (got.state !== 'failed') setLoaded(true);
+    setLoadState(got.state === 'failed' ? 'failed' : 'ready');
   }, [relationId]);
   useEffect(() => { load(); }, [load]);
 
@@ -112,7 +123,7 @@ export function SessionNotePanel({ relationId, readOnly = false }: { relationId:
       const res = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...init });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
-        setError(body.code === 'inactive_relation' ? L.archivedHint : body.code === 'admin_read_only' ? L.adminReadOnly : body.error ?? t.common.error);
+        setError(body.code === 'inactive_relation' ? L.archivedHint : body.code === 'admin_read_only' ? L.adminReadOnly : apiFailure(res, body, t));
         return null;
       }
       const body = await res.json().catch(() => ({}));
@@ -230,6 +241,7 @@ export function SessionNotePanel({ relationId, readOnly = false }: { relationId:
         </form>
       )}
 
+      {loadState === 'failed' && <LoadErrorLine onRetry={() => void load()} testId="session-notes-load-error" />}
       {!loaded ? null : notes.length === 0 ? (
         <div className="flex items-start gap-3 text-sm text-gray-500">
           <NotebookPen className="mt-0.5 h-5 w-5 flex-shrink-0 text-gray-400" aria-hidden="true" />

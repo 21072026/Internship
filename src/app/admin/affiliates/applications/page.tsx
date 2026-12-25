@@ -11,9 +11,12 @@ import { SkeletonRows } from '@/components/ui/Skeleton';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useToast } from '@/components/ui/Toast';
 import { useT } from '@/i18n/client';
-import { interpolate } from '@/lib/notificationText';
+import { interpolate } from '@/lib/interpolate';
 import { APPLICATION_REJECTION_CODES, type ApplicationRejectionCode, type AffiliateHeardFrom } from '@/lib/affiliateApplicationRule';
 import { AffiliateTabs, APPLICATIONS_CHANGED } from '../AffiliateTabs';
+import { useLatestRequest } from '@/lib/useLatestRequest';
+import { HelpTip } from '@/components/guidance/HelpTip';
+import { affiliateGuideHref } from '@/lib/affiliateGuide';
 
 // Partner applications from the public form (docs/affiliate-module.md, #3362):
 // the pending ones first, approve with a referral code (creates the partner and
@@ -34,6 +37,7 @@ interface Row {
   decisionCode: ApplicationRejectionCode | null;
   createdAt: string;
   suggestedCode: string | null;
+  autoApproved?: boolean;
 }
 
 const STATUS_VARIANT: Record<Status, 'warning' | 'success' | 'default'> = { PENDING: 'warning', APPROVED: 'success', REJECTED: 'default' };
@@ -53,16 +57,40 @@ export default function AffiliateApplicationsPage() {
   // by hand. Kept above the list: the approved row leaves the "waiting" filter.
   const [inviteLink, setInviteLink] = useState<{ name: string; url: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  // Whether applications become partners at once (#4077); null until loaded.
+  const [autoApprove, setAutoApprove] = useState<boolean | null>(null);
 
+  async function saveAutoApprove(next: boolean) {
+    setBusy(true);
+    try {
+      const res = await fetch('/api/admin/affiliate/settings/auto-approve', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ autoApprovePartners: next }),
+      });
+      if (res.ok) {
+        setAutoApprove(next);
+        toast(next ? L.autoApproveOn : L.autoApproveOff);
+      } else toast(t.affiliateSettings.loadFailed, 'error');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const beginRequest = useLatestRequest();
   const load = useCallback(async () => {
+    const isLatest = beginRequest();
     const res = await fetch(`/api/admin/affiliate/applications${filter ? `?status=${filter}` : ''}`);
+    if (!isLatest()) return;
     if (res.status === 403) return setForbidden(true);
     if (!res.ok) return setFailed(true);
-    const body = (await res.json()) as { applications: Row[]; canWrite: boolean };
+    const body = (await res.json()) as { applications: Row[]; canWrite: boolean; autoApprovePartners?: boolean };
+    if (!isLatest()) return;
     setRows(body.applications);
+    setAutoApprove(body.autoApprovePartners ?? false);
     setCanWrite(body.canWrite);
     setCodes(Object.fromEntries(body.applications.filter((r) => r.suggestedCode).map((r) => [r.id, r.suggestedCode as string])));
-  }, [filter]);
+  }, [filter, beginRequest]);
 
   useEffect(() => {
     void load();
@@ -117,7 +145,10 @@ export default function AffiliateApplicationsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{L.title}</h1>
+      <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900 dark:text-gray-100">
+        {L.title}
+        <HelpTip helpKey="affiliateApplications" moreHref={affiliateGuideHref('applications')} />
+      </h1>
       <AffiliateTabs />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <p className="max-w-2xl text-sm text-gray-600 dark:text-gray-400">{L.hint}</p>
@@ -136,6 +167,23 @@ export default function AffiliateApplicationsPage() {
         />
         </div>
       </div>
+
+      {autoApprove !== null && (
+        <label className="flex items-start gap-2 rounded-lg border border-gray-200 p-3 text-sm text-gray-700 dark:border-gray-700 dark:text-gray-300" data-testid="affiliate-auto-approve">
+          <input
+            type="checkbox"
+            className="mt-0.5"
+            checked={autoApprove}
+            disabled={!canWrite || busy}
+            onChange={(e) => void saveAutoApprove(e.target.checked)}
+            data-testid="affiliate-auto-approve-toggle"
+          />
+          <span>
+            <span className="font-medium">{L.autoApprove}</span>
+            <span className="block text-xs text-gray-500">{L.autoApproveHint}</span>
+          </span>
+        </label>
+      )}
 
       {inviteLink && (
         <p className="break-all rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900 dark:text-amber-100" role="status" data-testid="affiliate-application-invite-link">
@@ -176,6 +224,7 @@ export default function AffiliateApplicationsPage() {
                   <div className="text-right">
                     <Badge variant={STATUS_VARIANT[r.status]}>{L.status[r.status]}</Badge>
                     {r.decisionCode && <p className="mt-1 text-xs text-gray-500">{L.reasons[r.decisionCode]}</p>}
+                    {r.autoApproved && <p className="mt-1 text-xs text-gray-500" data-testid="affiliate-application-auto">{L.autoApproved}</p>}
                   </div>
                 </div>
 

@@ -15,6 +15,10 @@ import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { SCREENING_LIMITS, type ScreeningQuestion } from '@/lib/screeningQuestions';
 import type { Locale } from '@/i18n/config';
+import { PageLoading } from '@/components/ui/Skeleton';
+import { sendRequest } from '@/lib/sendRequest';
+import { loadJson } from '@/lib/loadJson';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 
 // One open role on the mentee's job board (#1830). Anything not visible — a
 // draft, a full role, another org's — reads as "not open any more" (the API
@@ -27,20 +31,24 @@ export default function PortalJobDetailPage() {
   const locale = useLocale();
   const [job, setJob] = useState<(PortalJob & { screeningQuestions: ScreeningQuestion[] }) | null | undefined>(undefined);
   const [mine, setMine] = useState<{ id: string; stage: string } | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const load = useCallback(() => {
-    fetch(`/api/portal/requisitions/${id}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((body) => { setJob(body?.job ?? null); setMine(body?.myApplication ?? null); })
-      .catch(() => setJob(null));
+    setLoadFailed(false);
+    void loadJson<{ job?: PortalJob & { screeningQuestions: ScreeningQuestion[] }; myApplication?: { id: string; stage: string } | null }>(`/api/portal/requisitions/${id}`).then((got) => {
+      if (got.state === 'failed') { setLoadFailed(true); return; }
+      setJob(got.state === 'ok' ? got.data.job ?? null : null);
+      setMine(got.state === 'ok' ? got.data.myApplication ?? null : null);
+    });
   }, [id]);
   useEffect(() => { load(); }, [load]);
 
   return (
     <div data-testid="portal-job-detail">
       <Link href="/portal/jobs" className="text-sm text-blue-700 dark:text-blue-300">← {J.back}</Link>
+      {loadFailed && <div className="mt-4"><LoadErrorCard onRetry={load} testId="portal-job-load-error" /></div>}
       {job === undefined ? (
-        <p className="py-10 text-center text-gray-600 dark:text-gray-400" data-testid="page-loading">{t.common.loading}</p>
+        !loadFailed && <PageLoading label={t.common.loading} />
       ) : job === null ? (
         <p className="py-10 text-center text-gray-700 dark:text-gray-300" data-testid="portal-job-not-found">{J.notFound}</p>
       ) : (
@@ -105,7 +113,7 @@ function ApplyForm({ jobId, questions, locale, onApplied }: { jobId: string; que
     setBusy(true);
     try {
       const screeningAnswers = Object.fromEntries(Object.entries(answers).filter(([, v]) => v !== ''));
-      const res = await fetch('/api/applications', {
+      const res = await sendRequest('/api/applications', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ requisitionId: jobId, ...(note.trim() ? { coverNote: note.trim() } : {}), screeningAnswers }),

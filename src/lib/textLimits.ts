@@ -1,3 +1,4 @@
+// i18n-scopes: no-dictionary — identifiers here (capability, route, event, consent-category names) are not namespaces (#4069).
 /**
  * Character limits for free-text fields — the single source of truth.
  *

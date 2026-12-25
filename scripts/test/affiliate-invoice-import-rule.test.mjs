@@ -10,7 +10,7 @@ import { register } from 'node:module';
 
 register(new URL('./ts-extensionless-resolve.mjs', import.meta.url));
 const { parseDelimited } = await import('../../src/lib/importPreview.ts');
-const { parseInvoiceColumns, readStoredInvoiceColumns, parseInvoiceDay, validateInvoiceRow } = await import('../../src/lib/affiliateInvoiceImportRule.ts');
+const { parseInvoiceColumns, readStoredInvoiceColumns, parseInvoiceDay, validateInvoiceRow, distinctColumnValues, transactionsLookLikeAmounts, importBlockedReason } = await import('../../src/lib/affiliateInvoiceImportRule.ts');
 
 const CSV = [
   'Invoice No;Invoice Date;Customer No;Gross;Currency;State;Paid;Tx',
@@ -99,4 +99,34 @@ test('without a status column every row counts as paid', () => {
   const v = judge(2, { ...COLUMNS, status: null, paidValue: null });
   assert.equal(outcome(v), 'SKIP:zero_amount');
   assert.equal(outcome(judge(0, { ...COLUMNS, status: null, paidValue: null })), 'OK');
+});
+
+test('the "paid" value is offered from the status column, most frequent first, one spelling per value (#4014)', () => {
+  const table = parseDelimited(['Ref;State', 'A;paid', 'B;Paid ', 'C;open', 'D;paid', 'E;'].join('\n'));
+  assert.deepEqual(distinctColumnValues(table, 'State'), { values: ['paid', 'open'], more: false });
+  assert.deepEqual(distinctColumnValues(table, 'state'), { values: ['paid', 'open'], more: false }, 'header lookup ignores case');
+  assert.deepEqual(distinctColumnValues(table, null), { values: [], more: false });
+  assert.deepEqual(distinctColumnValues(table, 'Missing'), { values: [], more: false });
+  const many = parseDelimited(['S', ...Array.from({ length: 25 }, (_, i) => `v${i}`)].join('\n'));
+  const out = distinctColumnValues(many, 'S');
+  assert.equal(out.values.length, 20);
+  assert.equal(out.more, true);
+});
+
+test('an amount mapped as Transactions is noticed; a count with a thousands dot is not (#4014)', () => {
+  const amounts = parseDelimited(['Netto;Tx', '49,00;250', '120,50;1.234', '7;3'].join('\n'));
+  assert.equal(transactionsLookLikeAmounts(amounts, 'Netto'), true);
+  assert.equal(transactionsLookLikeAmounts(amounts, 'Tx'), false);
+  assert.equal(transactionsLookLikeAmounts(parseDelimited('X\n12 €'), 'X'), true);
+  assert.equal(transactionsLookLikeAmounts(parseDelimited('X\n12.5'), 'X'), true);
+  assert.equal(transactionsLookLikeAmounts(amounts, null), false);
+});
+
+test('import says why it is not offered, in the order a person meets it (#4014)', () => {
+  const base = { previewed: true, sameAsPreview: true, columnIssues: false, newPayments: 3 };
+  assert.equal(importBlockedReason(base), null);
+  assert.equal(importBlockedReason({ ...base, columnIssues: true }), 'fix_columns');
+  assert.equal(importBlockedReason({ ...base, previewed: false }), 'preview_first');
+  assert.equal(importBlockedReason({ ...base, sameAsPreview: false }), 'changed');
+  assert.equal(importBlockedReason({ ...base, newPayments: 0 }), 'nothing_new');
 });

@@ -4,6 +4,7 @@ import { signInAndSettle } from './helpers/auth';
 import { addUtcWeeks, firstFullUtcWeek, utcWeekStart } from '../src/lib/week';
 import { sendWeeklyReportReminders } from '../src/services/emailService';
 import { getAttentionItems } from '../src/lib/mentorAttention';
+import { drainNotificationMail } from './helpers/notificationMail';
 
 test.afterAll(async () => prisma.$disconnect());
 
@@ -241,6 +242,8 @@ test('mentee submission, mentor review, authorization, print and reminder dedupe
     await prisma.user.update({ where: { id: mentee.id }, data: { emailNotifications: true } });
     const emailOn = await sendWeeklyReportReminders(emailOnFriday);
     expect(emailOn.reminded).toBeGreaterThanOrEqual(1);
+    // The mail is the router's e-mail job (#1711): run this mentee's now.
+    await drainNotificationMail([mentee.id]);
     // …and with e-mail back on, exactly one goes to this mentee.
     expect(await prisma.emailLog.count({ where: { to: menteeEmail, category: 'weekly-report' } })).toBe(1);
 

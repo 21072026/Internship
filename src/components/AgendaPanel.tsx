@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowRightCircle, Check, Circle, ListChecks, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
+import { loadJson, type LoadState } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
@@ -11,6 +13,8 @@ import { useRealtime } from '@/hooks/useRealtime';
 import { formatDate } from '@/lib/relativeTime';
 import { resolveItemText, resolveTemplateText, type AgendaTranslations } from '@/lib/agendasRule';
 import { TEXT_LIMITS } from '@/lib/textLimits';
+import { apiFailure } from '@/lib/apiFailure';
+import { sendRequest } from '@/lib/sendRequest';
 
 // The session agenda of a mentorship (#1843): what the pair is going to talk
 // about, picked from the guide library (#1841) or started empty, ticked live
@@ -69,14 +73,15 @@ export function AgendaPanel({ relationId, readOnly = false }: { relationId: stri
   const [error, setError] = useState('');
   const [draft, setDraft] = useState<{ lines: string[]; picked: boolean[]; source: 'ai' | 'template' | 'empty'; reason: string | null } | null>(null);
 
+  const [loadState, setLoadState] = useState<LoadState>('loading');
   const load = useCallback(async () => {
-    const res = await fetch(`/api/agendas?relationId=${relationId}`, { cache: 'no-store' });
-    if (res.ok) {
-      const body = await res.json();
-      setAgendas(body.agendas ?? []);
-      setWritable(body.writable !== false);
+    const got = await loadJson<{ agendas?: Agenda[]; writable?: boolean }>(`/api/agendas?relationId=${relationId}`, { cache: 'no-store' });
+    if (got.state === 'ok') {
+      setAgendas(got.data.agendas ?? []);
+      setWritable(got.data.writable !== false);
     }
-    setLoaded(true);
+    if (got.state !== 'failed') setLoaded(true);
+    setLoadState(got.state === 'failed' ? 'failed' : 'ready');
   }, [relationId]);
   useEffect(() => { load(); }, [load]);
 
@@ -111,7 +116,7 @@ export function AgendaPanel({ relationId, readOnly = false }: { relationId: stri
       const res = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...init });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
-        setError(body.code === 'inactive_relation' ? t.agenda.archivedHint : body.error ?? t.common.error);
+        setError(body.code === 'inactive_relation' ? t.agenda.archivedHint : apiFailure(res, body, t));
         return null;
       }
       const body = await res.json().catch(() => ({}));
@@ -179,14 +184,14 @@ export function AgendaPanel({ relationId, readOnly = false }: { relationId: stri
     setBusy('ai');
     setError('');
     try {
-      const res = await fetch('/api/agendas/personalize', {
+      const res = await sendRequest('/api/agendas/personalize', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ agendaId: current.id, ...(regenerate ? { regenerate: true } : {}) }),
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(body.code === 'inactive_relation' ? t.agenda.archivedHint : body.error ?? t.common.error);
+        setError(body.code === 'inactive_relation' ? t.agenda.archivedHint : apiFailure(res, body, t));
         return;
       }
       const lines: string[] = Array.isArray(body.proposals) ? body.proposals.filter((l: unknown) => typeof l === 'string') : [];
@@ -254,6 +259,7 @@ export function AgendaPanel({ relationId, readOnly = false }: { relationId: stri
         </div>
       </CardHeader>
 
+      {loadState === 'failed' && <LoadErrorLine onRetry={() => void load()} testId="agenda-load-error" />}
       {!loaded ? null : !current ? (
         <div className="space-y-4">
           <div className="flex items-start gap-3 text-sm text-gray-500">
@@ -341,7 +347,7 @@ export function AgendaPanel({ relationId, readOnly = false }: { relationId: stri
                 <div className="min-w-[200px] flex-1">
                   <Input
                     label={t.agenda.addLabel}
-                    placeholder={t.agenda.addPlaceholder}
+                    placeholder={t.agenda.addPlaceholder} aria-label={t.agenda.addPlaceholder}
                     value={newItem}
                     maxLength={TEXT_LIMITS.agendaItemText}
                     onChange={(e) => setNewItem(e.target.value)}

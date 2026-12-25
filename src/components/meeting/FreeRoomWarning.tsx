@@ -46,7 +46,7 @@ export function FreeRoomWarning({
     >
       <AlertTriangle className="h-4 w-4 flex-shrink-0 mt-0.5" aria-hidden="true" />
       <div className="min-w-0">
-        <p>{group ? t.meetings.instant.freeRoomGroupWarning : t.meetings.instant.freeRoomWarning}</p>
+        <p>{group ? t.meetingRoom.instant.freeRoomGroupWarning : t.meetingRoom.instant.freeRoomWarning}</p>
         <a
           href={meetLink}
           target="_blank"
@@ -55,7 +55,7 @@ export function FreeRoomWarning({
           className="mt-1 inline-flex items-center gap-1 font-medium underline underline-offset-2"
         >
           <ExternalLink className="h-3 w-3" aria-hidden="true" />
-          {t.meetings.instant.freeRoomWarningAction}
+          {t.meetingRoom.instant.freeRoomWarningAction}
         </a>
       </div>
     </div>

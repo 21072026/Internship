@@ -20,7 +20,7 @@ per organisation, and every number in tests and examples here is synthetic.
 | 3 | Payment source | **Manual entry by an ADMIN** (`source` = `MANUAL`) and the account event `payment_received` from the source system (`API`, [#3355](#payments-from-the-source-system-3355)) both go through the one payment writer, `recordAffiliatePayment()`. Since #3846 the monthly invoice CSV (`INVOICE`, [Monthly invoice import](#monthly-invoice-import-3846)) is a third entry path. All of them carry the [commission base](#commission-base-35513552): the paid gross amount, with the month's list price beside it when known — the one-off commission is chosen by the list price, the percent earns on what was paid. No commission is written anywhere else — except the one-off migration (`IMPORT`, below), which takes a previous system's history as recorded. Refunds and cancellations are not handled yet (#3475). |
 | 4 | Attribution | A customer (the customer's id on the product side, opaque here) is linked to a partner **automatically** when an account event carries a matching `referral_code` ([Automatic attribution](#automatic-attribution-3354)), or by an ADMIN on the first manual payment entry. One partner per customer, first link wins. |
 | 5 | Identity | Existing CRM sign-in, new `AFFILIATE` role. Partners moved from a previous system are **invited** (invitation / sign-in link); no password hash from another system is ever imported. |
-| 6 | Referral codes | Permanent once issued, unique per organisation. A migrated partner keeps the exact code the previous system used (a number, a custom slug, or a user name with `.` and `@`, #3550). One rule: `src/lib/affiliateCodeRule.ts` — a letter or digit, then letters, digits, `.`, `@`, `-`, `_`, at most 100. A code with a space is reported by the migration as needing a new code. `/r/ada%40example` and `/r/ada@example` are one code; links carry `@` as `%40`. |
+| 6 | Referral codes | Fixed once the partner's account exists or the code has been used (a click, a customer, a commission) — until then the invited partner may choose its own on the registration form (#3961, [§ The partner's account](#the-partners-account)). Unique per organisation. A migrated partner keeps the exact code the previous system used (a number, a custom slug, or a user name with `.` and `@`, #3550). One rule: `src/lib/affiliateCodeRule.ts` — a letter or digit, then letters, digits, `.`, `@`, `-`, `_`, at most 100. A code with a space is reported by the migration as needing a new code. `/r/ada%40example` and `/r/ada@example` are one code; links carry `@` as `%40`. |
 | 7 | Payouts | Recorded and approved in the CRM; the bank transfer itself stays manual. |
 | 8 | Contract | Each organisation writes its programme copy and partner contract (per locale). A changed contract bumps its version, and every partner must accept the current version before the portal or its API answers. |
 | 9 | Clicks | Not migrated. New clicks are counted through the tracked link `/r/<code>` as **per-partner, per-day counters only** — no IP, user-agent or cookie is stored ([Link clicks](#link-clicks-3541)). |
@@ -76,6 +76,72 @@ partner on the queue (see "Re-evaluation after a plan change"); an unchanged sav
   back-dated entry is answered by running it again.
 - A first payment of zero does not make a paying customer.
 - Each commission records the plan version it was computed under.
+
+### Partner term periods (#4075)
+
+Some partners work on terms of their own. A partner can carry **dated term
+periods** (`AffiliatePartnerTerms`, admin: Partners → "…" → Commission terms;
+API `GET/POST /api/admin/affiliate/partners/[id]/terms`, `DELETE …/terms/[termsId]`).
+
+- A period starts at `effectiveFrom` — the UTC midnight of a calendar day, the
+  same convention as a payment's date (`parseCalendarDay`), so "from 1 December"
+  holds every payment dated 1 December whatever the plan's zone — and lasts until
+  the next one starts. Before the first period, and for every
+  partner without periods, the plan applies — unchanged.
+- `SPECIAL` overrides up to three values: `percentBps`, `switchAtCustomer`,
+  `windowMonths` (empty = the plan's). `STANDARD` is the plan as it stands.
+  Currency, tiers, payout days, notice behaviour and month alignment are always
+  the plan's.
+- **A customer keeps the terms of the period in which it first paid**, for its
+  whole window — later periods never change it. Its later payments earn percent
+  from ITS switch instant, in ITS terms.
+- `counter`: `CONTINUE` keeps counting earlier customers towards the threshold
+  (a partner already in the percent phase stays there); `RESTART` counts the
+  period's customers from zero (the partner first earns one-off commissions again).
+  The customers since the last `RESTART` form a *segment*; ordinals and switch
+  instants are per segment (`evaluatePartner()`). Consequence, by design: the
+  customers before a `RESTART` stay in their own count — if it had not reached its
+  threshold, it no longer will (the dialog says so).
+- `RESUME` (#4239, STANDARD periods only) is the campaign case: it carries on the
+  count of the nearest STANDARD period before it (or the plan before the first
+  period) and leaves out the customers of every period in between. Those customers
+  keep their own count and special terms for their whole window; they never bring
+  the standard count to its threshold, and the standard customers before the
+  campaign switch with the resumed count. Example, plan threshold 10: customer A
+  under the plan, B and C in a 25 %-from-customer-1 campaign, then a RESUME period —
+  the next customer D is no. 2 (one-off commission), A keeps the plan's 24 months,
+  B and C keep 25 % for 60 months. `CONTINUE` would make D no. 4 (B and C
+  count, so the plan's threshold comes two customers earlier); `RESTART` would
+  make D no. 1 and drop A from the count. Because RESUME also changes how customers
+  BEFORE it are counted, it is the one period that can move an earned outcome:
+  `addPartnerTerms()` evaluates the partner with and without it
+  (`changedPaymentIds()`, src/lib/affiliatePartnerTermsRule.ts) and refuses it with
+  `changes_past` if any existing payment's outcome would differ — typically when
+  the campaign customers had already brought a standard customer to its threshold.
+  Set the campaign up with its end and RESUME from the start (the import's
+  `after_counter = RESUME`) and the question never arises.
+- A threshold into a 0 % phase switches nothing: the engine reads a merged
+  `switchAtCustomer` only with a rate above 0, and the writer refuses a period that
+  would merge into that pair (a special threshold on a tier-only plan).
+- **Past commissions cannot change**: a period may not start on or before the
+  partner's latest payment (`checkNewPeriod()`), and may be removed only while no
+  payment falls on or after its start (`canRemovePeriod()`). So adding or removing
+  one re-evaluates nothing. Before the first payment a period may start in the past —
+  the migration sets a partner's history terms up that way (#4076).
+- The rule is pure (`src/lib/affiliateCommissionRule.ts` for what a period
+  changes, `src/lib/affiliatePartnerTermsRule.ts` for the write-time gate); the
+  only reader-and-writer of the table is `src/lib/affiliatePartnerTerms.ts`, under
+  the partner's row lock. Every add/remove leaves an AuditLog row
+  (`affiliate.partner_terms.add|remove`).
+- The portal shows the terms in effect today and, when the partner has periods,
+  the list with which terms each period's customers keep; the funnel's
+  "N / target" counts towards the terms a new customer gets now. The window
+  notice reads each customer's own terms. `evaluatePartner()` takes `now` to pick
+  the period in effect (a period may be dated ahead). Known limits: a programme
+  whose plan has no percent phase shows no windows in the portal even if a special
+  period has one; and a payment back-dated before a customer's first payment moves
+  that customer to the period of the new date — the same re-ordering a back-dated
+  entry always caused; PAID/APPROVED rows never change, only PENDING ones and drift.
 
 ## The writer and the reconciliation
 
@@ -264,6 +330,14 @@ All models carry `orgId` and are registered in `TENANT_MODELS`.
   so a readable name never goes there. The form's hint asks for a trade name, not
   a person's name. The rule is `src/lib/affiliateCustomerLabelRule.ts`, the one
   writer `src/lib/affiliateCustomerLabel.ts`.
+  `sourceName` (#4079, nullable, ≤ 160) is the company name the upstream source
+  system sends (`contact.company_name` of an account event — never the contact
+  person's name), refreshed by every event that carries one, the kept-first ones
+  included. What every screen and the window-notice mail show next to the
+  reference is `customerLabel()` (`src/lib/affiliateCustomerNameRule.ts`): the
+  admin's `partnerLabel` if set, else `sourceName`. The label dialog edits
+  `partnerLabel` only; emptying it brings the source's name back. The admin's
+  payment search matches both.
   `createdAt` is the registration (the linking event's time); `endedAt` is the
   account's cancellation, null while live (#3542, [Customer status](#customer-status-3542)).
 - **AffiliatePayment** — `amountMinor` (the [commission base](#commission-base-35513552)),
@@ -293,7 +367,8 @@ All models carry `orgId` and are registered in `TENANT_MODELS`.
 so the two money flows are not mistaken for each other: **Customers** (the customer
 list, and the customer payments — what customers pay the product) and **Partners**
 (partners, applications, funnel, commissions, and the partner payouts — what the
-partners earn and are paid). Overview, Migration and Settings stand alone. A group
+partners earn and are paid). Overview, Import and Settings stand alone; the
+one-off migration is linked from Import, and Settings has its own tabs (`?tab=`). A group
 opens its first screen; the open group shows its screens in a second row, the group
 carries `aria-current="true"` and the screen `aria-current="page"`. The URLs did not
 change. The applications badge sits on the open sub-tab, or on the Partners group
@@ -319,7 +394,7 @@ back, so a link opens the same view; any change but the page goes back to page 1
 | Commissions | partner, status, type (TIER/PERCENT/IMPORTED), due days | due ↑, amount, partner |
 | Customer payments | partner, `q` (customer number, label or payment reference), received days | received ↓, amount |
 | Partner payouts | partner, `q` (transfer reference), paid days | paid ↓, amount |
-| Partners | status, `q` (name, code or contact e-mail) | added ↓, name, customers, open commission |
+| Partners | status, `q` (name, code or contact e-mail), `account` (`linked` / `invited` / `none`), `payout` (`set` / `none`) | added ↓, name, e-mail, status, customers, open commission, pending, approved, paid |
 
 Days are `from`/`to` calendar days, **both inclusive** (`listDateRange()`: a
 half-open UTC interval). The commission totals per status follow every filter but
@@ -329,6 +404,16 @@ acts on rows that are no longer shown. The partner list is not paged, so its sor
 (on sums such as the open commission, pending + approved) runs after the SQL sums,
 over every matching partner. The payout history got its pager here too.
 
+**The partners table (#4020/#4016).** The partner list is a table: each column
+sorts from its header, the status, account and payout-account columns filter from
+theirs (`filterPartnerRows()`, after the sums — the list is not paged), and a row's
+actions sit at its right end, pinned while the columns scroll: the invitation is a
+visible button, suspend / reactivate / show IBAN / terminate are behind "…", and a
+termination asks its date in a dialog. "Invite a partner" is the toolbar's primary
+button and opens a dialog with the address-only invitation; the code form stays
+under Advanced inside it. The header menus sit on the viewport (`position: fixed`)
+so the table's scroll box cannot clip them.
+
 - **Customer list** (`/admin/affiliates/customers`, `/api/admin/affiliate/customers`,
   `src/lib/affiliateCustomerList.ts`, #3538) — one row per referred customer, newest
   first, paged: its partner, first and last payment day, number of payments, the end
@@ -336,8 +421,17 @@ over every matching partner. The payout history got its pager here too.
   The window is the engine's, through `customerWindowsByPartner()`
   (`src/lib/affiliateCustomerWindows.ts`) — the reading the partner portal shares, so
   admin and partner see the same date; the column is hidden when the plan has no
-  percent phase. Read-only, `affiliate.read` (OBSERVER included). `?partnerId=` of
+  percent phase. `affiliate.read` (OBSERVER included). `?partnerId=` of
   another organisation answers 404. Five queries per page whatever its size.
+  **Delete or archive (#4013, `src/lib/affiliateCustomerRemoval.ts`):** a customer
+  with no payment and no commission is deleted (`DELETE
+  /api/admin/affiliate/customers/[id]`, under the customer's row lock with the
+  count, so a payment recorded meanwhile wins; 409 `has_payments` otherwise). One
+  with money on it is only archived (`PATCH … { archived: true|false }`,
+  `AffiliateCustomer.archivedAt`): off the list — `?archived=1` lists the archived
+  ones, from where they are restored — with its payments, commissions, window and
+  partner view unchanged; a later payment still lands on it. Both `affiliate.write`,
+  confirmed in a dialog, audited (`affiliate.customer.delete|archive|unarchive`).
 
 - **Overview** (`src/lib/affiliateOverview.ts`, `/api/admin/affiliate/overview`,
   #3173) — partners per state, referred customers, commission totals per status,
@@ -644,6 +738,18 @@ exactly as they are.
   (`affiliate-application-decision`, held under outbound approval like any
   decision mail to a contact); the admin's optional note lives in the audit row
   alone. `affiliate.read` lists, `affiliate.write` decides; another org's id is 404.
+- **Auto-approval** (#4077): with `AffiliateProgramSettings.autoApprovePartners`
+  on (Applications screen toggle, `PUT /api/admin/affiliate/settings/auto-approve`,
+  `affiliate.write`, audited `affiliate.auto_approve.update`; off by default), an
+  application is approved right after the form's response — in the `after()`
+  follow-up, so the answer and its timing do not change — through the SAME
+  `approveApplication()` with a random code (`randomPartnerCode()`, drawn again on
+  `code_taken`) and actor `system` (`decidedById = 'system'`, audit
+  `affiliate.application.auto_approve`). The invitation goes out in the form's
+  language; the partner may pick its own code when it opens its account (#3961).
+  The applicant then gets the invitation instead of the "we received it" mail;
+  admins are notified as before. A refusal (`email_is_partner`, …) leaves the
+  application pending for an admin. The list marks such rows "approved automatically".
 - **Retention:** the `affiliateApplication` entry deletes rows after 180 days,
   whatever their state (`src/lib/retentionEntries.ts`,
   `docs/pii-access-lifecycle.md`).
@@ -697,7 +803,8 @@ exactly as they are.
   `affiliate.referral_url.update`, `affiliate.partner.invite` and
   `affiliate.migration.run`; registration adds `affiliate.partner.account_linked`.
 - Every partner API goes through `affiliatePartnerGate()` (`src/lib/affiliateContract.ts`):
-  AFFILIATE only (403), inside a vertical with the `affiliate` module (403), the
+  an AFFILIATE account or any account LINKED to a partner record (#4015; anyone
+  else 403), inside a vertical with the `affiliate` module (403), the
   session's OWN partner record (404 without one — never taken from the request),
   and the current contract accepted (409 `contract_not_accepted`). Only
   `/api/affiliate/contract` (read the text, accept a version) skips the last check.
@@ -722,7 +829,9 @@ A partner exists before its account (the admin creates it, or a migration does).
   partner's **contact e-mail** (a named invitation is what proves the mailbox) and
   carrying `InvitationToken.partnerId`. Only an ACTIVE partner without an account
   is invited (409 `already_linked` / `partner_inactive`, 400 `no_contact_email`,
-  409 `email_taken` when the address already has an account in this product).
+  409 `email_taken` when the address's account is in another organisation of this
+  product, 409 `account_has_partner` when it is another partner's already —
+  `existingAccountFor()`).
   A new invitation withdraws the partner's open ones (`revokedAt`) under the
   partner's row lock, in the transaction that mints it, so the newest mail holds
   the only live link; a partner leaving ACTIVE (`changePartnerState`) withdraws
@@ -740,6 +849,47 @@ A partner exists before its account (the admin creates it, or a migration does).
   their own password under the org's policy — nothing is imported.
 - The invitation is world-bound like every other (`docs/worlds.md`): a token of a
   MARKETING organisation is unknown on any other host.
+- **An existing account becomes the partner (#4015).** An address that has an
+  account in the partner's own organisation (an admin, a sales rep…) is invited
+  like any other — the answer carries `existingAccount: true`. The register link
+  then shows "sign in and accept" instead of the form (`/api/invite/partner-code`
+  answers `existingAccount` to the holder of the token), and
+  `/auth/partner-accept` → `POST /api/invite/partner-accept` links the partner to
+  the SIGNED-IN account (`acceptPartnerInvitation()`): no new account, no role
+  change. The account must be the invited one — same address, same organisation,
+  active, read live; holding the token is not enough (403 `wrong_account`), and an
+  impersonating admin is refused. The invitation is spent with a guarded update in
+  the transaction of `linkPartnerAccount()` (same audit row), so a second accept
+  is 400. One partner per account (`AffiliatePartner.userId` is unique): 409
+  `account_has_partner`. The portal admits by the linked record, not the role
+  (`linkedPartner()`; the `/affiliate` layout, `portalPartner()`,
+  `affiliatePartnerGate()`), shows "Back to my panel" to such an account, and the
+  account menu of every other shell offers "Partner portal" (`offersPartnerPortal()`).
+- **Invite by address alone (#3963).** The partners page leads with "Invite a
+  partner": an e-mail and an optional name. `POST /api/admin/affiliate/partners/invite`
+  (`affiliate.write`, `src/lib/affiliateEmailInvite.ts`) creates the partner under
+  `lockOrganization()` with a placeholder `randomPartnerCode()` (checked free under
+  that lock) and the address's local part as a stand-in name, then sends the
+  ordinary invitation. 409 `email_is_partner` when the address is a partner's
+  contact already, 409 `email_taken` / `account_has_partner` as above — both
+  before anything is written. The partner sets its name (`partnerName`, ≤ 160,
+  400 `name_invalid`) and code on the registration form. Creating a partner with a
+  code of the admin's choosing — one carried over from an earlier system — sits
+  under "Advanced: create a partner with a code" and behaves as before.
+- **The partner's own code (#3961).** The registration form of a partner
+  invitation shows the partner's code, editable, with "Suggest another"
+  (`randomPartnerCode()`: 8 characters without 0/o/1/l/i). It asks
+  `POST /api/invite/partner-code` `{ token, code? }` — public, the token in the body
+  (never the URL), rate-limited, 404 for anything but a live partner invitation of
+  this world — which answers the current code and `lock`, or for a code
+  `available` / `current` / `taken` / `invalid` (case-insensitive, like the unique
+  key) and never who holds it. `/api/register` takes `partnerCode`;
+  `linkPartnerAccount()` writes it in the same guarded update as the link, under
+  the partner's row lock, refusing 409 `code_taken` (the unique key), 400
+  `code_invalid` or 409 `code_locked` without creating the account. The lock is
+  `partnerCodeLock()` in `src/lib/affiliateCodeRule.ts`: an account, or any
+  customer, click or commission — a migrated partner's links are in circulation
+  before its account exists. Audited old → new (`affiliate.partner.code_chosen`).
 
 ## The partner portal
 
@@ -851,7 +1001,9 @@ server half: `src/lib/affiliateClicks.ts`.
 
 A partner tells its channels apart by appending a tag to its tracked link:
 `/r/<code>?c=newsletter`. The rule is `parseCampaignTag()` in
-`src/lib/affiliateClickRule.ts`: trimmed, lower-cased, `[a-z0-9_-]{1,32}`.
+`src/lib/affiliateCampaignTag.ts`: trimmed, lower-cased, `[a-z0-9_-]{1,32}`. The
+portal builds the link from a typed channel name (`campaignTagFromName()`, #4214)
+and offers it as a QR code.
 
 - An **invalid tag is ignored**, never an error: the visitor is redirected and the
   click is counted in the partner's total, only without a campaign.
@@ -1069,6 +1221,14 @@ offered only after a preview of exactly that file and those columns.
 - **Shown:** an invoice with a list price reads `250 transactions · list price
   €24.40` under its amount, in the admin's payments and on the partner's
   commissions.
+- **The form helps, the server decides (#4014):** the page reads the chosen file
+  with the same `parseDelimited()` only to help the mapping — the payment-status
+  column's values are offered as the "paid" value (`distinctColumnValues()`, at
+  most 20, else a text field), a Transactions column holding amounts (decimals
+  or a currency) is flagged before any preview (`transactionsLookLikeAmounts()`),
+  and a closed Import says why (`importBlockedReason()`: fix the fields, preview
+  first, changed since the preview, nothing new). Pure, in
+  `src/lib/affiliateInvoiceImportRule.ts`; every row is still judged on the server.
 
 ## Payments from the source system (#3355)
 
@@ -1235,6 +1395,60 @@ assets, selection, id remapping; unit-tested in
   `error` when a writer threw) — never contents. The import row is written even
   when the import stopped or failed. Each writer still writes its own row.
 
+## Unified data import (#4080)
+
+One workbook — the same format for the first takeover and every later delivery
+(`/admin/affiliates/import`, `POST /api/admin/affiliate/data-import`, multipart
+`file` + `cutoff` + `dryRun`, `affiliate.write`; the empty template with a column
+guide in EN/DE/TR at `GET …/data-import/template`). The rules are pure in
+`src/lib/affiliateDataImportRule.ts`, the store is `src/lib/affiliateDataImport.ts`;
+it runs on the shared engine (`runImport`) over the invoices, so a check is the
+same call with a writer that does not write.
+
+- **Five tables**, each recognised by its columns, not its sheet name (extra
+  columns and other sheets are ignored): partners (`partner_code, name` + `email,
+  status ACTIVE|ENDED, registered_on, ended_on` and the special-terms columns of
+  the migration, #4076), customers (`customer_no, partner_code` + `customer_name`
+  (the company — #4079), `registered_on, status ACTIVE|CANCELLED, cancelled_on`),
+  invoices (`invoice_no, customer_no, invoice_date, paid_amount` + `paid_on,
+  payment_status PAID|PARTIAL|OPEN|REFUNDED, transaction_count, gross_amount,
+  reverse_charge, …`), commissions up to the cut-off (`partner_code, customer_no,
+  invoice_no, commission_amount, status PAID|APPROVED` + `payout_ref`) and payouts
+  (`payout_ref, partner_code, amount, paid_on` + `bank_reference`). Days
+  YYYY-MM-DD or DD.MM.YYYY (or a date cell), amounts in the migration's shapes.
+- **Keys**: partner code, customer number, invoice number (= the payment
+  reference). What exists is UNCHANGED; a partner's name/address and a customer's
+  name/end are UPDATED; a customer never moves to another partner (first link
+  wins). A payout has no key of ours: it is known by its commissions — all
+  recorded (a repeat) or none; half is an issue.
+- **An invoice** is skipped while it is not paid (`paid_amount` 0, OPEN, REFUNDED
+  — a later delivery that says PAID brings it); is **history** when it carries a
+  commission row or was paid on or before the cut-off day — an IMPORT payment,
+  its commission as recorded (IMPORTED, with its payout) only if the file gives
+  one, so later payments of old customers count for the status (45 days) without
+  earning; and is **calculated** otherwise — through `recordAffiliatePayment`
+  (source INVOICE, the price list pricing `transaction_count` like the monthly
+  invoice import), oldest first, so the plan and the partner's term periods decide.
+- **Never a second payment**: a commission row for an invoice already recorded
+  must say what is stored (amount, status, PAID with a payout); otherwise it is
+  `commission_differs` and the delivery is blocked — a payout that would be
+  "skipped as already there" while the stored commission is still APPROVED would
+  be paid twice. A calculated invoice in a month an admin already entered by hand
+  for the customer is skipped (`month_recorded`, the monthly import's rule); a new
+  customer on or after its partner's end is refused (`customer_after_end`). Keys
+  are trimmed only (inner spaces kept, as the payment writer keeps them); a cell
+  formatted as a percentage (0.25) is refused for `special_percent`. Known limit:
+  a PARTIAL invoice is recorded with what was paid; a later full payment of the
+  same invoice number is not added.
+- **All or nothing**: any issue anywhere blocks the delivery. A real run writes
+  partners (with term periods), customers and the history in ONE transaction under
+  the organisation lock, re-evaluates the partners that got history, then records
+  the calculated invoices one by one (each idempotent by its number — a run cut
+  short is finished by uploading the same file again). Audited
+  (`affiliate.data_import.run`, counts only). The programme need not be empty.
+- The older three-CSV takeover below stays for now; the monthly invoice CSV import
+  too. Folding both into this format is a follow-up.
+
 ## Migration from a previous system
 
 An admin screen (`/admin/affiliates/migration`, `affiliate.write`) — not a script on
@@ -1281,6 +1495,19 @@ run only after a clean dry run of exactly the files it checked.
   `reconciliation_failed`, `duplicate_ref` (two references the database treats
   as one) or `failed` (a timeout or lock wait — nothing to fix in the files).
   Audited (`affiliate.migration.run`, counts only).
+- **Special terms** (#4076) — optional partner columns `special_from`,
+  `special_percent` ("25" or "12,5"), `special_switch_at_customer`,
+  `special_window_months` (empty = the programme's value), `special_until`
+  (inclusive) and `after_counter` (`CONTINUE`, default, `RESTART` or `RESUME`). They become
+  the partner's term periods (#4075, "Partner term periods" above): a SPECIAL period
+  from `special_from` and, with `special_until`, a STANDARD period from the next day.
+  Written in the migration's transaction BEFORE the payments, so a period may start
+  in the past; the imported customers fall in the period of their first payment, and
+  their later payments earn under it. The values pass the periods' own gate
+  (`parseTermPeriod()` in `readTermColumns()`), plus the one plan-dependent rule
+  (no threshold into a 0 % phase) as a row issue in the dry run. Imported
+  commissions stay as recorded either way. The preview counts the partners with
+  special terms.
 - Partners are created without an account; the admin invites them afterwards
   (see "The partner's account").
 

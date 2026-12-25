@@ -8,6 +8,10 @@ import { useT, useLocale } from '@/i18n/client';
 import { MeetingDurationSelect } from '@/components/meeting/MeetingDurationSelect';
 import { meetingDurationMinutes } from '@/lib/meetingDuration';
 import { MAX_INTERVAL_WEEKS, MAX_OCCURRENCES_LIMIT } from '@/lib/seriesRule';
+import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
+import { useSave } from '@/lib/useSave';
+import { loadJson } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 // A standing 1:1 on a relation (#2013). Slice 1 gave MeetingSeries a relation
 // context and a cadence (every N weeks, until a date or after N meetings); this
@@ -50,10 +54,12 @@ interface Form {
 
 export function RelationRecurringMeeting({ relationId, canManage }: { relationId: string; canManage: boolean }) {
   const t = useT();
+  const sendSave = useSave();
   const S = t.oneToOneSeries;
   const locale = useLocale();
   const [series, setSeries] = useState<Series[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [form, setForm] = useState<Form | null>(null);
   const [saving, setSaving] = useState(false);
@@ -62,9 +68,10 @@ export function RelationRecurringMeeting({ relationId, canManage }: { relationId
   const [stopping, setStopping] = useState(false);
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/meeting-series?relationId=${encodeURIComponent(relationId)}`);
-    if (!res.ok) { setLoading(false); return; }
-    const d = await res.json();
+    const got = await loadJson<{ series?: (Series & { daysOfWeek: unknown })[] }>(`/api/meeting-series?relationId=${encodeURIComponent(relationId)}`);
+    setFailed(got.state === 'failed');
+    if (got.state !== 'ok') { setLoading(false); return; }
+    const d = got.data;
     setSeries(
       (d.series ?? []).map((s: Series & { daysOfWeek: unknown }) => ({
         ...s,
@@ -141,12 +148,12 @@ export function RelationRecurringMeeting({ relationId, canManage }: { relationId
         }),
       });
       const d = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(d.error || t.common.error);
+      if (!res.ok) throw new ShownError(apiFailure(res, d, t));
       setForm(null);
       setEditing(null);
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : t.common.error);
+      setError(shownMessage(e, t.common.error));
     } finally {
       setSaving(false);
     }
@@ -156,7 +163,7 @@ export function RelationRecurringMeeting({ relationId, canManage }: { relationId
     if (!stopId || stopping) return;
     setStopping(true);
     try {
-      await fetch('/api/meeting-series', {
+      await sendSave('/api/meeting-series', {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id: stopId }),
@@ -169,6 +176,8 @@ export function RelationRecurringMeeting({ relationId, canManage }: { relationId
   };
 
   if (loading) return null;
+  // Never "none set" for a read that failed: the form below would start a second one.
+  if (failed && series.length === 0) return <LoadErrorLine onRetry={() => void load()} testId="relation-series-error" />;
   if (series.length === 0 && !canManage) return null;
 
   const inputCls = 'rounded-lg border border-gray-300 px-2.5 py-1.5 text-sm dark:border-gray-700 dark:bg-gray-900';
@@ -246,7 +255,7 @@ export function RelationRecurringMeeting({ relationId, canManage }: { relationId
               })}
             </div>
             <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-              <input
+              <input aria-label={t.projects.meetingTime}
                 type="time"
                 value={form.timeOfDay}
                 onChange={(e) => setForm({ ...form, timeOfDay: e.target.value })}

@@ -10,10 +10,11 @@ import { SkeletonRows } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
 import { useLocale, useT } from '@/i18n/client';
 import { formatMinorAmount, parseMinorUnits } from '@/lib/money';
-import { interpolate } from '@/lib/notificationText';
+import { interpolate } from '@/lib/interpolate';
 import { parseReferralUrl, referralLink, type ReferralUrlIssue } from '@/lib/affiliateReferralRule';
 import { parseWindowNoticeDays, WINDOW_NOTICE_DAYS_MAX } from '@/lib/affiliateWindowNoticeRule';
 import { resyncInFlight, type PlanResyncState } from '@/lib/affiliatePlanResyncRule';
+import { TabStrip, useUrlTab } from '@/components/ui/UrlTabs';
 import { AffiliateTabs } from '../AffiliateTabs';
 import { LandingSettings } from './LandingSettings';
 import { CustomerStatusSettings } from './CustomerStatusSettings';
@@ -22,6 +23,8 @@ import type { PriceList } from '@/lib/affiliatePriceListRule';
 import { SettingsTransfer } from './SettingsTransfer';
 import type { Landing } from '@/lib/affiliateLandingRule';
 import type { ThemeMedia } from '@/lib/partnerThemeLook';
+import { HelpTip } from '@/components/guidance/HelpTip';
+import { affiliateGuideHref } from '@/lib/affiliateGuide';
 
 // The programme's settings (docs/affiliate-module.md, #3116): the commission plan,
 // the referral address, the transaction price list (#3843), the customer-status thresholds (#3542), the public page's content (#3359), the partner contract and moving them all between environments (#3622). The server is the judge (parseCommissionPlan,
@@ -67,6 +70,7 @@ interface Settings {
 }
 
 const LOCALES = ['en', 'tr', 'de'] as const;
+const TABS = ['plan', 'tracking', 'page', 'contract', 'transfer'] as const;
 
 /** Minor units → what the person edits ("1234,50" in de/tr, "1234.50" in en). */
 function moneyText(minor: number, locale: string): string {
@@ -141,6 +145,7 @@ export default function AffiliateSettingsPage() {
   const L = t.affiliateSettings;
   const locale = useLocale();
   const toast = useToast();
+  const [tab, selectTab] = useUrlTab(TABS);
   const [settings, setSettings] = useState<Settings | null>(null);
   const [failed, setFailed] = useState(false);
   const [forbidden, setForbidden] = useState(false);
@@ -202,6 +207,29 @@ export default function AffiliateSettingsPage() {
     const minor = parseMinorUnits(text);
     return minor === null || Number.isNaN(minor) ? undefined : interpolate(L.amountPreview, { amount: formatMinorAmount(minor, form.currency, locale) });
   };
+
+  // Each band as the range it covers (#4073): "0,00 € – 20,00 € → 50,00 €". The
+  // engine compares `first payment <= bound` band by band, so a band starts one
+  // minor unit above the previous bound. Shown only while the draft reads cleanly.
+  const minorOk = (n: number | null): n is number => n !== null && !Number.isNaN(n);
+  const money = (minor: number) => formatMinorAmount(minor, form.currency, locale);
+  const bounds = form.tiers.map((t) => parseMinorUnits(t.upTo));
+  const boundsOk = bounds.every((b, i) => minorOk(b) && (i === 0 || (minorOk(bounds[i - 1]) && b > (bounds[i - 1] as number))));
+  const tierRange = (i: number): string | undefined => {
+    const up = bounds[i];
+    const commission = parseMinorUnits(form.tiers[i].commission);
+    if (!minorOk(up) || !minorOk(commission)) return undefined;
+    if (i > 0 && !(minorOk(bounds[i - 1]) && up > (bounds[i - 1] as number))) return undefined;
+    const from = i === 0 ? 0 : (bounds[i - 1] as number) + 1;
+    return interpolate(L.tierRange, { from: money(from), to: money(up), commission: money(commission) });
+  };
+  const topMinor = parseMinorUnits(form.top);
+  const lastBound = bounds[bounds.length - 1];
+  const topRange = !minorOk(topMinor) || !boundsOk
+    ? undefined
+    : form.tiers.length === 0
+      ? interpolate(L.tierRangeAll, { commission: money(topMinor) })
+      : interpolate(L.tierRangeAbove, { amount: money(lastBound as number), commission: money(topMinor) });
 
   async function savePlan() {
     if (!form) return;
@@ -300,6 +328,15 @@ export default function AffiliateSettingsPage() {
 
   const referralPreview = referralLink(referralUrl, L.referralSampleCode);
 
+  const tabLabel = { plan: L.planTitle, tracking: L.tabTracking, page: L.tabPage, contract: L.contractTitle, transfer: L.transferTitle };
+  // Every tab stays mounted, so an unsaved edit survives a look at another one.
+  const panel = (key: (typeof TABS)[number]) => ({
+    role: 'tabpanel',
+    'aria-labelledby': `affiliate-settings-tab-${key}`,
+    hidden: tab !== key,
+    className: 'space-y-6',
+  });
+
   const localeLabel: Record<(typeof LOCALES)[number], string> = { en: L.localeEn, tr: L.localeTr, de: L.localeDe };
 
   return (
@@ -307,197 +344,231 @@ export default function AffiliateSettingsPage() {
       <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{L.title}</h1>
       <AffiliateTabs />
       {readOnly && <p className="text-sm text-gray-600 dark:text-gray-400" data-testid="affiliate-settings-readonly">{L.readOnly}</p>}
+      <TabStrip label={L.title} tabs={TABS.map((key) => ({ key, label: tabLabel[key] }))} active={tab} onSelect={selectTab} idPrefix="affiliate-settings-tab" />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{L.planTitle}</CardTitle>
-          <p className="text-sm text-gray-600 dark:text-gray-400">{L.planHint}</p>
-          <p className="text-xs text-gray-500" data-testid="affiliate-plan-version">
-            {settings.planVersion > 0 ? interpolate(L.planVersion, { n: String(settings.planVersion) }) : L.planNone}
-          </p>
-        </CardHeader>
-        <fieldset disabled={readOnly} className="space-y-4">
-          <Input label={L.currency} value={form.currency} readOnly />
+      <div {...panel('plan')}>
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-1">{L.planTitle} <HelpTip helpKey="affiliatePlan" moreHref={affiliateGuideHref('plan')} /></CardTitle>
+            <p className="text-sm text-gray-600 dark:text-gray-400">{L.planHint}</p>
+            <p className="text-xs text-gray-500" data-testid="affiliate-plan-version">
+              {settings.planVersion > 0 ? interpolate(L.planVersion, { n: String(settings.planVersion) }) : L.planNone}
+            </p>
+          </CardHeader>
+          <fieldset disabled={readOnly} className="space-y-4">
+            <Input label={L.currency} value={form.currency} readOnly />
 
-          <div className="space-y-2">
-            <p className="text-sm font-medium text-gray-700 dark:text-gray-300">{L.tiers}</p>
-            {form.tiers.map((tier, i) => (
-              <div key={i} className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] items-end gap-2" data-testid={`affiliate-tier-${i}`}>
-                <Input
-                  label={L.tierUpTo}
-                  inputMode="decimal"
-                  value={tier.upTo}
-                  hint={preview(tier.upTo)}
-                  error={err(`tiers.${i}.upToMinor`)}
-                  onChange={(e) => set({ tiers: form.tiers.map((x, j) => (j === i ? { ...x, upTo: e.target.value } : x)) })}
-                />
-                <Input
-                  label={L.tierCommission}
-                  inputMode="decimal"
-                  value={tier.commission}
-                  hint={preview(tier.commission)}
-                  error={err(`tiers.${i}.commissionMinor`)}
-                  onChange={(e) => set({ tiers: form.tiers.map((x, j) => (j === i ? { ...x, commission: e.target.value } : x)) })}
-                />
-                <Button type="button" variant="ghost" onClick={() => set({ tiers: form.tiers.filter((_, j) => j !== i) })}>
-                  {L.removeTier}
-                </Button>
+            <section className="space-y-3 rounded-lg border border-amber-200 bg-amber-50 p-4 dark:border-amber-800" data-testid="affiliate-plan-phase-oneoff">
+              <div>
+                <h3 className="flex items-center gap-1 font-semibold text-amber-900 dark:text-amber-200">{L.phaseOneOffTitle} <HelpTip helpKey="affiliatePhaseOneOff" moreHref={affiliateGuideHref('plan')} /></h3>
+                <p className="text-xs text-amber-800 dark:text-amber-300">{L.phaseOneOffHint}</p>
               </div>
-            ))}
-            <Button type="button" variant="outline" onClick={() => set({ tiers: [...form.tiers, { upTo: '', commission: '' }] })}>
-              {L.addTier}
-            </Button>
-          </div>
+              <p className="text-sm font-medium text-gray-700 dark:text-gray-300">{L.tiers}</p>
+              {form.tiers.map((tier, i) => (
+                <div key={i} className="space-y-1" data-testid={`affiliate-tier-${i}`}>
+                  <div className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] items-end gap-2">
+                    <Input
+                      label={L.tierUpTo}
+                      inputMode="decimal"
+                      value={tier.upTo}
+                      hint={preview(tier.upTo)}
+                      error={err(`tiers.${i}.upToMinor`)}
+                      onChange={(e) => set({ tiers: form.tiers.map((x, j) => (j === i ? { ...x, upTo: e.target.value } : x)) })}
+                    />
+                    <Input
+                      label={L.tierCommission}
+                      inputMode="decimal"
+                      value={tier.commission}
+                      hint={preview(tier.commission)}
+                      error={err(`tiers.${i}.commissionMinor`)}
+                      onChange={(e) => set({ tiers: form.tiers.map((x, j) => (j === i ? { ...x, commission: e.target.value } : x)) })}
+                    />
+                    <Button type="button" variant="ghost" onClick={() => set({ tiers: form.tiers.filter((_, j) => j !== i) })}>
+                      {L.removeTier}
+                    </Button>
+                  </div>
+                  {tierRange(i) && (
+                    <p className="text-sm font-medium text-amber-900 dark:text-amber-200" data-testid={`affiliate-tier-range-${i}`}>
+                      {tierRange(i)}
+                    </p>
+                  )}
+                </div>
+              ))}
+              <Button type="button" variant="outline" onClick={() => set({ tiers: [...form.tiers, { upTo: '', commission: '' }] })}>
+                {L.addTier}
+              </Button>
+              <Input label={L.topCommission} hint={preview(form.top)} inputMode="decimal" value={form.top} error={err('topCommissionMinor')} onChange={(e) => set({ top: e.target.value })} />
+              {topRange && (
+                <p className="text-sm font-medium text-amber-900 dark:text-amber-200" data-testid="affiliate-tier-range-top">
+                  {topRange}
+                </p>
+              )}
+            </section>
 
-          <Input label={L.topCommission} hint={preview(form.top)} inputMode="decimal" value={form.top} error={err('topCommissionMinor')} onChange={(e) => set({ top: e.target.value })} />
-          <Input label={L.percent} hint={L.percentHint} inputMode="decimal" value={form.percent} error={err('percentBps')} onChange={(e) => set({ percent: e.target.value })} />
-          <Input label={L.switchAtCustomer} hint={L.switchHint} inputMode="numeric" value={form.switchAt} error={err('switchAtCustomer')} onChange={(e) => set({ switchAt: e.target.value })} />
-          <Select
-            label={L.boundary}
-            value={form.boundary}
-            onChange={(e) => set({ boundary: e.target.value as Boundary })}
-            options={[
-              { value: 'TIER', label: L.boundaryTier },
-              { value: 'PERCENT', label: L.boundaryPercent },
-            ]}
-          />
-          <Input label={L.windowMonths} hint={L.windowHint} inputMode="numeric" value={form.windowMonths} error={err('windowMonths')} onChange={(e) => set({ windowMonths: e.target.value })} />
-          <Input label={L.payoutDays} inputMode="numeric" value={form.payoutDays} error={err('payoutDays')} onChange={(e) => set({ payoutDays: e.target.value })} />
-          <Select
-            label={L.afterNotice}
-            value={form.afterNotice}
-            onChange={(e) => set({ afterNotice: e.target.value as AfterNotice })}
-            options={[
-              { value: 'STOP_ALL', label: L.afterNoticeStop },
-              { value: 'RUN_OUT', label: L.afterNoticeRunOut },
-            ]}
-          />
-          <label className="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300">
-            <input
-              type="checkbox"
-              className="mt-0.5"
-              checked={form.monthAligned}
-              onChange={(e) => set({ monthAligned: e.target.checked })}
-              data-testid="affiliate-plan-month-aligned"
-            />
-            <span>
-              {L.monthAligned}
-              <span className="block text-xs text-gray-500">{L.monthAlignedHint}</span>
-            </span>
-          </label>
-          <Input
-            label={L.timeZone}
-            hint={L.timeZoneHint}
-            value={form.timeZone}
-            error={err('timeZone')}
-            onChange={(e) => set({ timeZone: e.target.value })}
-            data-testid="affiliate-plan-time-zone"
-          />
-          {settings.planResync && <ResyncStatus state={settings.planResync} L={L} />}
-          {!readOnly && (
-            <Button type="button" onClick={() => void savePlan()} disabled={busy !== null} data-testid="affiliate-save-plan">
-              {L.savePlan}
-            </Button>
-          )}
-        </fieldset>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>{L.referralTitle}</CardTitle>
-          <p className="text-sm text-gray-600 dark:text-gray-400">{L.referralHint}</p>
-        </CardHeader>
-        <fieldset disabled={readOnly} className="space-y-3">
-          <Input
-            label={L.referralLabel}
-            type="url"
-            inputMode="url"
-            placeholder="https://"
-            value={referralUrl}
-            error={referralIssue ? L.referralErrors[referralIssue] : undefined}
-            hint={referralPreview ? interpolate(L.referralExample, { code: L.referralSampleCode, link: referralPreview }) : undefined}
-            onChange={(e) => {
-              // A stale refusal would hide the example link while the address is being fixed (#3176).
-              setReferralUrl(e.target.value);
-              setReferralIssue(null);
-            }}
-            onBlur={() => {
-              // The server's own rule, so the hint never disagrees with the save; the server still decides.
-              const parsed = parseReferralUrl(referralUrl);
-              setReferralIssue(parsed.ok ? null : parsed.issue);
-            }}
-            data-testid="affiliate-referral-url"
-          />
-          {!readOnly && (
-            <Button type="button" onClick={() => void saveReferral()} disabled={busy !== null} data-testid="affiliate-save-referral">
-              {L.saveReferral}
-            </Button>
-          )}
-        </fieldset>
-      </Card>
-
-      <PriceListSettings initial={settings.priceList} currency={settings.plan?.currency ?? settings.currencies[0]} readOnly={readOnly} />
-
-      <CustomerStatusSettings initial={settings.customerStatus} readOnly={readOnly} />
-
-      <Card>
-        <CardHeader>
-          <CardTitle>{L.windowNoticeTitle}</CardTitle>
-          <p className="text-sm text-gray-600 dark:text-gray-400">{L.windowNoticeHint}</p>
-        </CardHeader>
-        <fieldset disabled={readOnly} className="space-y-3">
-          <Input
-            label={L.windowNoticeLabel}
-            inputMode="numeric"
-            value={windowNoticeDays}
-            error={windowNoticeInvalid ? interpolate(L.windowNoticeRange, { max: String(WINDOW_NOTICE_DAYS_MAX) }) : undefined}
-            hint={L.windowNoticeFieldHint}
-            onChange={(e) => {
-              setWindowNoticeDays(e.target.value);
-              setWindowNoticeInvalid(false);
-            }}
-            data-testid="affiliate-window-notice-days"
-          />
-          {!readOnly && (
-            <Button type="button" onClick={() => void saveWindowNotice()} disabled={busy !== null} data-testid="affiliate-save-window-notice">
-              {L.saveWindowNotice}
-            </Button>
-          )}
-        </fieldset>
-      </Card>
-
-      <LandingSettings initial={settings.landing} initialMedia={settings.landingMedia ?? {}} readOnly={readOnly} localeLabel={localeLabel} />
-
-      <Card>
-        <CardHeader>
-          <CardTitle>{L.contractTitle}</CardTitle>
-          <p className="text-sm text-gray-600 dark:text-gray-400">{L.contractHint}</p>
-          <p className="text-xs text-gray-500" data-testid="affiliate-contract-version">
-            {settings.contractVersion > 0 ? interpolate(L.contractVersion, { n: String(settings.contractVersion) }) : L.contractNone}
-          </p>
-        </CardHeader>
-        <fieldset disabled={readOnly} className="space-y-4">
-          {LOCALES.map((l) => (
-            <label key={l} className="block space-y-1">
-              <span className="text-sm font-medium text-gray-700 dark:text-gray-300">{localeLabel[l]}</span>
-              <Textarea
-                rows={8}
-                lang={l}
-                value={contract[l] ?? ''}
-                onChange={(e) => setContract({ ...contract, [l]: e.target.value })}
-                data-testid={`affiliate-contract-${l}`}
+            <section className="space-y-3 rounded-lg border border-blue-200 bg-blue-50 p-4 dark:border-blue-800" data-testid="affiliate-plan-phase-percent">
+              <div>
+                <h3 className="flex items-center gap-1 font-semibold text-blue-900 dark:text-blue-200">{L.phasePercentTitle} <HelpTip helpKey="affiliatePhasePercent" moreHref={affiliateGuideHref('plan')} /></h3>
+                <p className="text-xs text-blue-800 dark:text-blue-300">{L.phasePercentHint}</p>
+              </div>
+              <Input label={L.percent} hint={L.percentHint} inputMode="decimal" value={form.percent} error={err('percentBps')} onChange={(e) => set({ percent: e.target.value })} />
+              <Input label={L.switchAtCustomer} hint={L.switchHint} inputMode="numeric" value={form.switchAt} error={err('switchAtCustomer')} onChange={(e) => set({ switchAt: e.target.value })} />
+              <Select
+                label={L.boundary}
+                value={form.boundary}
+                onChange={(e) => set({ boundary: e.target.value as Boundary })}
+                options={[
+                  { value: 'TIER', label: L.boundaryTier },
+                  { value: 'PERCENT', label: L.boundaryPercent },
+                ]}
               />
-            </label>
-          ))}
-          {!readOnly && (
-            <Button type="button" onClick={() => void saveContract()} disabled={busy !== null} data-testid="affiliate-save-contract">
-              {L.saveContract}
-            </Button>
-          )}
-        </fieldset>
-      </Card>
+              <Input label={L.windowMonths} hint={L.windowHint} inputMode="numeric" value={form.windowMonths} error={err('windowMonths')} onChange={(e) => set({ windowMonths: e.target.value })} />
+              <label className="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300">
+                <input
+                  type="checkbox"
+                  className="mt-0.5"
+                  checked={form.monthAligned}
+                  onChange={(e) => set({ monthAligned: e.target.checked })}
+                  data-testid="affiliate-plan-month-aligned"
+                />
+                <span>
+                  {L.monthAligned}
+                  <span className="block text-xs text-gray-500">{L.monthAlignedHint}</span>
+                </span>
+              </label>
+              <Input
+                label={L.timeZone}
+                hint={L.timeZoneHint}
+                value={form.timeZone}
+                error={err('timeZone')}
+                onChange={(e) => set({ timeZone: e.target.value })}
+                data-testid="affiliate-plan-time-zone"
+              />
+            </section>
 
-      <SettingsTransfer readOnly={readOnly} />
+            <Input label={L.payoutDays} inputMode="numeric" value={form.payoutDays} error={err('payoutDays')} onChange={(e) => set({ payoutDays: e.target.value })} />
+            <Select
+              label={L.afterNotice}
+              value={form.afterNotice}
+              onChange={(e) => set({ afterNotice: e.target.value as AfterNotice })}
+              options={[
+                { value: 'STOP_ALL', label: L.afterNoticeStop },
+                { value: 'RUN_OUT', label: L.afterNoticeRunOut },
+              ]}
+            />
+            {settings.planResync && <ResyncStatus state={settings.planResync} L={L} />}
+            {!readOnly && (
+              <Button type="button" onClick={() => void savePlan()} disabled={busy !== null} data-testid="affiliate-save-plan">
+                {L.savePlan}
+              </Button>
+            )}
+          </fieldset>
+        </Card>
+      </div>
+
+      <div {...panel('tracking')}>
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-1">{L.referralTitle} <HelpTip helpKey="affiliateReferral" moreHref={affiliateGuideHref('settings')} /></CardTitle>
+            <p className="text-sm text-gray-600 dark:text-gray-400">{L.referralHint}</p>
+          </CardHeader>
+          <fieldset disabled={readOnly} className="space-y-3">
+            <Input
+              label={L.referralLabel}
+              type="url"
+              inputMode="url"
+              placeholder="https://"
+              value={referralUrl}
+              error={referralIssue ? L.referralErrors[referralIssue] : undefined}
+              hint={referralPreview ? interpolate(L.referralExample, { code: L.referralSampleCode, link: referralPreview }) : undefined}
+              onChange={(e) => {
+                // A stale refusal would hide the example link while the address is being fixed (#3176).
+                setReferralUrl(e.target.value);
+                setReferralIssue(null);
+              }}
+              onBlur={() => {
+                // The server's own rule, so the hint never disagrees with the save; the server still decides.
+                const parsed = parseReferralUrl(referralUrl);
+                setReferralIssue(parsed.ok ? null : parsed.issue);
+              }}
+              data-testid="affiliate-referral-url"
+            />
+            {!readOnly && (
+              <Button type="button" onClick={() => void saveReferral()} disabled={busy !== null} data-testid="affiliate-save-referral">
+                {L.saveReferral}
+              </Button>
+            )}
+          </fieldset>
+        </Card>
+
+        <PriceListSettings initial={settings.priceList} currency={settings.plan?.currency ?? settings.currencies[0]} readOnly={readOnly} />
+
+        <CustomerStatusSettings initial={settings.customerStatus} readOnly={readOnly} />
+
+        <Card>
+          <CardHeader>
+            <CardTitle>{L.windowNoticeTitle}</CardTitle>
+            <p className="text-sm text-gray-600 dark:text-gray-400">{L.windowNoticeHint}</p>
+          </CardHeader>
+          <fieldset disabled={readOnly} className="space-y-3">
+            <Input
+              label={L.windowNoticeLabel}
+              inputMode="numeric"
+              value={windowNoticeDays}
+              error={windowNoticeInvalid ? interpolate(L.windowNoticeRange, { max: String(WINDOW_NOTICE_DAYS_MAX) }) : undefined}
+              hint={L.windowNoticeFieldHint}
+              onChange={(e) => {
+                setWindowNoticeDays(e.target.value);
+                setWindowNoticeInvalid(false);
+              }}
+              data-testid="affiliate-window-notice-days"
+            />
+            {!readOnly && (
+              <Button type="button" onClick={() => void saveWindowNotice()} disabled={busy !== null} data-testid="affiliate-save-window-notice">
+                {L.saveWindowNotice}
+              </Button>
+            )}
+          </fieldset>
+        </Card>
+      </div>
+
+      <div {...panel('page')}>
+        <LandingSettings initial={settings.landing} initialMedia={settings.landingMedia ?? {}} readOnly={readOnly} localeLabel={localeLabel} />
+      </div>
+
+      <div {...panel('contract')}>
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-1">{L.contractTitle} <HelpTip helpKey="affiliateContract" moreHref={affiliateGuideHref('setup')} /></CardTitle>
+            <p className="text-sm text-gray-600 dark:text-gray-400">{L.contractHint}</p>
+            <p className="text-xs text-gray-500" data-testid="affiliate-contract-version">
+              {settings.contractVersion > 0 ? interpolate(L.contractVersion, { n: String(settings.contractVersion) }) : L.contractNone}
+            </p>
+          </CardHeader>
+          <fieldset disabled={readOnly} className="space-y-4">
+            {LOCALES.map((l) => (
+              <label key={l} className="block space-y-1">
+                <span className="text-sm font-medium text-gray-700 dark:text-gray-300">{localeLabel[l]}</span>
+                <Textarea
+                  rows={8}
+                  lang={l}
+                  value={contract[l] ?? ''}
+                  onChange={(e) => setContract({ ...contract, [l]: e.target.value })}
+                  data-testid={`affiliate-contract-${l}`}
+                />
+              </label>
+            ))}
+            {!readOnly && (
+              <Button type="button" onClick={() => void saveContract()} disabled={busy !== null} data-testid="affiliate-save-contract">
+                {L.saveContract}
+              </Button>
+            )}
+          </fieldset>
+        </Card>
+      </div>
+
+      <div {...panel('transfer')}>
+        <SettingsTransfer readOnly={readOnly} />
+      </div>
     </div>
   );
 }

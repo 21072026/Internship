@@ -5,6 +5,10 @@ import { X } from 'lucide-react';
 import { useT } from '@/i18n/client';
 import { MAX_TAGS_PER_USER, isValidTagName } from '@/lib/tags';
 import type { TagOption } from '@/components/TagFilter';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
+import { apiFailure } from '@/lib/apiFailure';
+import { sendRequest } from '@/lib/sendRequest';
 
 /**
  * The labels on one person, editable in place (#887).
@@ -18,31 +22,31 @@ export function TagEditor({ userId, initial }: { userId: string; initial: TagOpt
   const t = useT();
   const [mine, setMine] = useState<TagOption[]>(initial);
   const [vocabulary, setVocabulary] = useState<TagOption[]>([]);
+  const [vocabularyFailed, setVocabularyFailed] = useState(false);
   const [newName, setNewName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  const loadVocabulary = useCallback(() => {
-    fetch('/api/tags')
-      .then((r) => (r.ok ? r.json() : { tags: [] }))
-      .then((d) => setVocabulary(d.tags ?? []))
-      .catch(() => {});
+  const loadVocabulary = useCallback(async () => {
+    const got = await loadJson<{ tags?: TagOption[] }>('/api/tags');
+    if (got.state === 'ok') setVocabulary(got.data.tags ?? []);
+    setVocabularyFailed(got.state === 'failed');
   }, []);
 
-  useEffect(loadVocabulary, [loadVocabulary]);
+  useEffect(() => { void loadVocabulary(); }, [loadVocabulary]);
 
   const assign = async (tag: TagOption, action: 'add' | 'remove') => {
     setBusy(true);
     setError('');
     try {
-      const res = await fetch('/api/tags/assign', {
+      const res = await sendRequest('/api/tags/assign', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ userId, tagId: tag.id, action }),
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        setError(data.code === 'user_limit' ? t.tags.limitUser : data.code === 'not_your_mentee' ? t.tags.notYourMentee : data.error || '');
+        setError(data.code === 'user_limit' ? t.tags.limitUser : data.code === 'not_your_mentee' ? t.tags.notYourMentee : apiFailure(res, data, t));
         return;
       }
       setMine((prev) => (action === 'add' ? [...prev.filter((x) => x.id !== tag.id), tag] : prev.filter((x) => x.id !== tag.id)));
@@ -56,18 +60,18 @@ export function TagEditor({ userId, initial }: { userId: string; initial: TagOpt
     setBusy(true);
     setError('');
     try {
-      const res = await fetch('/api/tags', {
+      const res = await sendRequest('/api/tags', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: newName }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.tag) {
-        setError(data.code === 'org_limit' ? t.tags.limitOrg : data.error || '');
+        setError(data.code === 'org_limit' ? t.tags.limitOrg : apiFailure(res, data, t));
         return;
       }
       setNewName('');
-      loadVocabulary();
+      void loadVocabulary();
       await assign(data.tag as TagOption, 'add');
     } finally {
       setBusy(false);
@@ -95,7 +99,7 @@ export function TagEditor({ userId, initial }: { userId: string; initial: TagOpt
               disabled={busy}
               onClick={() => assign(tag, 'remove')}
               aria-label={`${t.tags.remove}: ${tag.name}`}
-              className="text-gray-400 hover:text-gray-700 dark:hover:text-gray-100"
+              className="-my-0.5 -mr-1.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-100"
             >
               <X className="h-3 w-3" />
             </button>
@@ -103,6 +107,7 @@ export function TagEditor({ userId, initial }: { userId: string; initial: TagOpt
         ))}
       </div>
 
+      {vocabularyFailed && <div className="mt-2"><LoadErrorLine onRetry={loadVocabulary} testId="tag-editor-load-error" /></div>}
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <select
           data-testid="tag-editor-select"

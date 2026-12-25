@@ -15,13 +15,16 @@ import { useToast } from '@/components/ui/Toast';
 import { useLocale, useT } from '@/i18n/client';
 import { formatMinorAmount, parseMinorUnits } from '@/lib/money';
 import { formatDate } from '@/lib/relativeTime';
-import { interpolate } from '@/lib/notificationText';
+import { interpolate } from '@/lib/interpolate';
 import { AffiliateTabs } from '../AffiliateTabs';
 import { AffiliateListToolbar, SortHeader, useAffiliateListQuery } from '@/components/affiliate/AffiliateListControls';
 import { PAYMENT_LIST, hasListFilter, listQueryParams } from '@/lib/affiliateListQueryRule';
 import { listPriceMinor, type PriceList } from '@/lib/affiliatePriceListRule';
 import { defaultPaymentRef } from '@/lib/affiliatePaymentBaseRule';
 import Link from 'next/link';
+import { useLatestRequest } from '@/lib/useLatestRequest';
+import { HelpTip } from '@/components/guidance/HelpTip';
+import { affiliateGuideHref } from '@/lib/affiliateGuide';
 
 // Customer payments (docs/affiliate-module.md, #3116): record one by hand, see
 // the commission the plan gave it. The writer decides everything; the amount is
@@ -46,6 +49,7 @@ interface Row {
   customerId: string;
   customerRef: string;
   customerLabel: string | null;
+  customerOwnLabel?: string | null;
   customerReverseCharge: boolean;
   partner: { id: string; code: string; displayName: string };
   commission: { kind: 'TIER' | 'PERCENT' | 'IMPORTED'; amountMinor: number; status: string } | null;
@@ -96,11 +100,19 @@ function AffiliatePayments() {
   const [labelFor, setLabelFor] = useState<{ customerId: string; draft: string; reverseCharge: boolean } | null>(null);
   const [form, setForm] = useState({ partnerId: '', customerExternalRef: '', amount: '', transactionCount: '', receivedOn: today(), externalPaymentRef: '' });
   const [chosenMode, setMode] = useState<'count' | 'amount'>('count');
+  // The payment about to be written (#4011): checked, summarised, confirmed —
+  // a recorded payment cannot be taken back from this screen.
+  const [pending, setPending] = useState<{ base: { amountMinor: number } | { transactionCount: number } } | null>(null);
+  // What the last save wrote, until dismissed: a toast is gone before it is read.
+  const [result, setResult] = useState<{ paymentId: string; customer: string; amount: string; ref: string; commissions: number; drift: number } | null>(null);
   // Counting needs a price list; without one only the amount can be entered.
   const mode = chosenMode === 'count' && data?.priceList ? 'count' : 'amount';
 
+  const beginRequest = useLatestRequest();
   const load = useCallback(async () => {
+    const isLatest = beginRequest();
     const [p, q] = await Promise.all([fetch(`/api/admin/affiliate/payments?${qs}`), fetch('/api/admin/affiliate/partners')]);
+    if (!isLatest()) return;
     if (p.status === 403 || q.status === 403) {
       setForbidden(true);
       return;
@@ -111,7 +123,7 @@ function AffiliatePayments() {
     }
     setData(await p.json());
     setPartners((await q.json()).partners);
-  }, [qs]);
+  }, [qs, beginRequest]);
 
   useEffect(() => {
     void load();
@@ -140,7 +152,8 @@ function AffiliatePayments() {
     }
   }
 
-  async function save() {
+  // Step 1: check the form and open the summary; nothing is sent yet.
+  function review() {
     let base: { amountMinor: number } | { transactionCount: number };
     if (mode === 'amount') {
       const amountMinor = parseMinorUnits(form.amount);
@@ -157,6 +170,13 @@ function AffiliatePayments() {
       }
       base = { transactionCount };
     }
+    setPending({ base });
+  }
+
+  // Step 2: the confirmed payment is written.
+  async function save() {
+    if (!pending) return;
+    const { base } = pending;
     setBusy(true);
     try {
       const res = await fetch('/api/admin/affiliate/payments', {
@@ -173,9 +193,15 @@ function AffiliatePayments() {
       const body = await res.json().catch(() => ({}));
       if (res.ok) {
         const moved = (body.created ?? 0) + (body.updated ?? 0);
-        toast(moved > 0 ? interpolate(L.savedCommission, { n: String(moved) }) : L.saved);
-        if (!form.externalPaymentRef.trim() && body.externalPaymentRef) toast(interpolate(L.refAssigned, { ref: body.externalPaymentRef }));
-        if (body.drift > 0) toast(interpolate(L.drift, { n: String(body.drift) }), 'error');
+        setPending(null);
+        setResult({
+          paymentId: String(body.paymentId ?? ''),
+          customer: form.customerExternalRef.trim(),
+          amount: summaryAmount(base),
+          ref: String(body.externalPaymentRef ?? form.externalPaymentRef.trim()),
+          commissions: moved,
+          drift: Number(body.drift ?? 0),
+        });
         setForm({ ...form, customerExternalRef: '', amount: '', transactionCount: '', externalPaymentRef: '' });
         // The new payment is the newest: back to the first page of the default order.
         // (A changed URL reloads by itself; an unchanged one is reloaded here.)
@@ -185,11 +211,21 @@ function AffiliatePayments() {
         const code = body.code as keyof typeof L.errors | undefined;
         // A commission-base refusal names its issue (#3553); say which one.
         const issue = Array.isArray(body.issues) ? (body.issues as string[]).find((i): i is keyof typeof L.baseErrors => i in L.baseErrors) : undefined;
+        setPending(null);
         toast(issue ? L.baseErrors[issue] : code && code in L.errors ? L.errors[code] : L.failed, 'error');
       }
     } finally {
       setBusy(false);
     }
+  }
+
+  // The amount the summary and the result name: the typed amount, or the count
+  // with the list price it makes (the server prices it the same way).
+  function summaryAmount(base: { amountMinor: number } | { transactionCount: number }): string {
+    if ('amountMinor' in base) return money(base.amountMinor);
+    const priced = data?.priceList ? listPriceMinor(data.priceList, base.transactionCount) : null;
+    const count = interpolate(L.confirmTransactions, { n: new Intl.NumberFormat(locale).format(base.transactionCount) });
+    return priced && priced.ok ? `${count} → ${money(priced.amountMinor)}` : count;
   }
 
   if (forbidden) return <p className="text-sm text-gray-600 dark:text-gray-400">{t.affiliateAdmin.noAccess}</p>;
@@ -221,7 +257,7 @@ function AffiliatePayments() {
       {data?.canWrite && (
         <Card>
           <CardHeader>
-            <CardTitle>{L.add}</CardTitle>
+            <CardTitle className="flex items-center gap-1">{L.add} <HelpTip helpKey="affiliatePayments" moreHref={affiliateGuideHref('payments')} /></CardTitle>
             <p className="text-sm text-gray-600 dark:text-gray-400">{L.addHint}</p>
           </CardHeader>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -270,7 +306,7 @@ function AffiliatePayments() {
               {data && !data.priceList && (
                 <p className="text-xs text-amber-700 dark:text-amber-400" data-testid="affiliate-payment-no-price-list">
                   {L.noPriceList}{' '}
-                  <Link href="/admin/affiliates/settings" className="underline">{L.noPriceListLink}</Link>
+                  <Link href="/admin/affiliates/settings?tab=tracking" className="underline">{L.noPriceListLink}</Link>
                 </p>
               )}
             </div>
@@ -278,11 +314,65 @@ function AffiliatePayments() {
             <Input label={L.paymentRef} hint={L.paymentRefHint} placeholder={refPlaceholder} value={form.externalPaymentRef} onChange={(e) => setForm({ ...form, externalPaymentRef: e.target.value })} data-testid="affiliate-payment-ref" />
           </div>
           <div className="mt-3">
-            <Button type="button" disabled={busy} onClick={() => void save()} data-testid="affiliate-payment-save">
+            <Button type="button" disabled={busy} onClick={review} data-testid="affiliate-payment-save">
               {L.save}
             </Button>
           </div>
         </Card>
+      )}
+
+      {pending && (
+        <ConfirmDialog
+          open
+          title={L.confirmTitle}
+          message={
+            <div className="space-y-3">
+              <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1" data-testid="affiliate-payment-confirm-summary">
+                <dt className="text-gray-500">{L.partner}</dt>
+                <dd className="text-gray-900 dark:text-gray-100" data-testid="affiliate-payment-confirm-partner">
+                  {(() => {
+                    const p = partners.find((x) => x.id === form.partnerId);
+                    return p ? `${p.displayName} (${p.code})` : L.confirmPartnerKnown;
+                  })()}
+                </dd>
+                <dt className="text-gray-500">{L.customerRef}</dt>
+                <dd className="break-words font-mono text-gray-900 dark:text-gray-100">{form.customerExternalRef.trim() || '–'}</dd>
+                <dt className="text-gray-500">{L.confirmAmount}</dt>
+                <dd className="font-medium tabular-nums text-gray-900 dark:text-gray-100" data-testid="affiliate-payment-confirm-amount">{summaryAmount(pending.base)}</dd>
+                <dt className="text-gray-500">{L.receivedOn}</dt>
+                <dd className="text-gray-900 dark:text-gray-100">{/^\d{4}-\d{2}-\d{2}$/.test(form.receivedOn) ? formatDate(`${form.receivedOn}T00:00:00Z`, locale, { timeZone: 'UTC' }) : form.receivedOn}</dd>
+                <dt className="text-gray-500">{L.paymentRef}</dt>
+                <dd className="break-words font-mono text-gray-900 dark:text-gray-100">{form.externalPaymentRef.trim() || refPlaceholder || '–'}</dd>
+              </dl>
+              <p className="text-xs">{L.confirmNote}</p>
+            </div>
+          }
+          confirmLabel={L.save}
+          cancelLabel={L.confirmCancel}
+          loading={busy}
+          onConfirm={() => void save()}
+          onCancel={() => setPending(null)}
+        />
+      )}
+
+      {result && (
+        <div
+          role="status"
+          className="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800"
+          data-testid="affiliate-payment-result"
+        >
+          <div className="space-y-0.5">
+            <p className="font-medium">{interpolate(L.resultSaved, { customer: result.customer, amount: result.amount })}</p>
+            <p>
+              {result.commissions > 0 ? interpolate(L.resultCommissions, { n: String(result.commissions) }) : L.resultNoCommission}
+              {result.ref && <> · {interpolate(L.resultRef, { ref: result.ref })}</>}
+            </p>
+            {result.drift > 0 && <p className="font-medium text-red-700">{interpolate(L.drift, { n: String(result.drift) })}</p>}
+          </div>
+          <Button type="button" size="sm" variant="ghost" onClick={() => setResult(null)} data-testid="affiliate-payment-result-close">
+            {L.resultClose}
+          </Button>
+        </div>
       )}
 
       <AffiliateListToolbar spec={PAYMENT_LIST} query={query} set={set} partners={partners} searchLabel={A.searchPayments} dateLabel={A.dateReceived} resultCount={data?.total ?? null} />
@@ -307,7 +397,12 @@ function AffiliatePayments() {
               </thead>
               <tbody>
                 {data.rows.map((r) => (
-                  <tr key={r.id} className="border-t border-gray-100 dark:border-gray-800" data-testid="affiliate-payment-row">
+                  <tr
+                    key={r.id}
+                    className={`border-t border-gray-100 dark:border-gray-800 ${r.id === result?.paymentId ? 'bg-green-50' : ''}`}
+                    data-testid="affiliate-payment-row"
+                    data-new={r.id === result?.paymentId ? 'true' : undefined}
+                  >
                     <td className="px-4 py-2 whitespace-nowrap">{formatDate(r.receivedAt, locale, { timeZone: 'UTC' })}</td>
                     <td className="px-4 py-2">
                       <div className="flex items-start gap-2">
@@ -320,7 +415,7 @@ function AffiliatePayments() {
                             type="button"
                             size="sm"
                             variant="ghost"
-                            onClick={() => setLabelFor({ customerId: r.customerId, draft: r.customerLabel ?? '', reverseCharge: r.customerReverseCharge })}
+                            onClick={() => setLabelFor({ customerId: r.customerId, draft: r.customerOwnLabel ?? '', reverseCharge: r.customerReverseCharge })}
                             data-testid="affiliate-customer-label-edit"
                           >
                             {L.labelEdit}

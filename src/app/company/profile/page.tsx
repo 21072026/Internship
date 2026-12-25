@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -8,6 +8,10 @@ import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 import { useT } from '@/i18n/client';
 import { COMPANY_SELF_EDITABLE_FIELDS } from '@/lib/companyVerification';
+import { PageLoading } from '@/components/ui/Skeleton';
+import { sendRequest } from '@/lib/sendRequest';
+import { loadJson } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 // The text fields; `isPublicProfile` is the one boolean and has its own state.
 type Field = Exclude<(typeof COMPANY_SELF_EDITABLE_FIELDS)[number], 'isPublicProfile'>;
@@ -31,24 +35,26 @@ export default function CompanyProfilePage() {
   const [slug, setSlug] = useState<string | null>(null);
   const [verified, setVerified] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
-  useEffect(() => {
+  // Save sends every field, so the form exists only once the stored profile is in
+  // it: a blank form after a failed read would empty the profile (#4200).
+  const load = useCallback(async () => {
     if (!companyId) return;
-    fetch(`/api/companies/${companyId}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        const c = d?.company;
-        if (!c) return;
-        setName(c.name ?? '');
-        setForm(Object.fromEntries(TEXT_FIELDS.map((f) => [f, c[f] ?? ''])) as Form);
-        setIsPublic(!!c.isPublicProfile);
-        setSlug(c.slug ?? null);
-        setVerified(c.verificationStatus === 'VERIFIED');
-      })
-      .finally(() => setLoading(false));
+    setLoadFailed(false);
+    const got = await loadJson<{ company?: Partial<Form> & { name?: string; isPublicProfile?: boolean; slug?: string | null; verificationStatus?: string } }>(`/api/companies/${companyId}`);
+    setLoading(false);
+    const c = got.state === 'ok' ? got.data.company : null;
+    if (!c) { setLoadFailed(true); return; }
+    setName(c.name ?? '');
+    setForm(Object.fromEntries(TEXT_FIELDS.map((f) => [f, c[f] ?? ''])) as Form);
+    setIsPublic(!!c.isPublicProfile);
+    setSlug(c.slug ?? null);
+    setVerified(c.verificationStatus === 'VERIFIED');
   }, [companyId]);
+  useEffect(() => { void load(); }, [load]);
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -56,7 +62,7 @@ export default function CompanyProfilePage() {
     setSaving(true);
     setMessage(null);
     try {
-      const res = await fetch(`/api/companies/${companyId}`, {
+      const res = await sendRequest(`/api/companies/${companyId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...form, isPublicProfile: isPublic }),
@@ -82,7 +88,9 @@ export default function CompanyProfilePage() {
       </div>
       <Card>
         {loading ? (
-          <p className="py-6 text-center text-gray-400">{t.common.loading}</p>
+          <PageLoading label={t.common.loading} />
+        ) : loadFailed ? (
+          <LoadErrorLine onRetry={() => void load()} testId="company-profile-load-error" />
         ) : (
           <form onSubmit={save} className="space-y-4" data-testid="company-profile-form">
             <div>

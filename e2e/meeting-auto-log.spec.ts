@@ -60,7 +60,7 @@ test('ending a meeting writes its interaction log, and the mentor sees it marked
     expect(log?.date.getTime()).toBe(meeting.scheduledAt!.getTime());
 
     await page.goto(`/mentor/mentees/${relation.id}`);
-    await expect(page.getByText('Weekly sync on the internship')).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId('interaction-list').getByText('Weekly sync on the internship')).toBeVisible({ timeout: 20_000 });
     await expect(page.getByTestId('interaction-auto-logged').first()).toBeVisible();
   } finally {
     await prisma.meeting.deleteMany({ where: { relationId: relation.id } });

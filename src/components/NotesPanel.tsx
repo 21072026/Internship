@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Trash2, Lock, Pencil, PictureInPicture2, ListChecks } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
+import { loadJson, type LoadState } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Textarea } from '@/components/ui/Textarea';
@@ -11,6 +13,8 @@ import { useT } from '@/i18n/client';
 import { useToast } from '@/components/ui/Toast';
 import { useFloatingNotes } from '@/components/meeting/FloatingNotes';
 import { apiErrorMessage } from '@/lib/apiErrorMessage';
+import { apiFailure } from '@/lib/apiFailure';
+import { sendRequest } from '@/lib/sendRequest';
 
 type Category = 'MEETING' | 'FEEDBACK' | 'TASKS' | 'PERSONAL';
 const CATEGORIES: Category[] = ['MEETING', 'FEEDBACK', 'TASKS', 'PERSONAL'];
@@ -52,9 +56,11 @@ export function NotesPanel() {
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
 
+  const [loadState, setLoadState] = useState<LoadState>('loading');
   const load = useCallback(async () => {
-    const res = await fetch('/api/notes');
-    if (res.ok) setNotes((await res.json()).notes ?? []);
+    const got = await loadJson<{ notes?: Note[] }>('/api/notes');
+    if (got.state === 'ok') setNotes(got.data.notes ?? []);
+    setLoadState(got.state === 'failed' ? 'failed' : 'ready');
   }, []);
   useEffect(() => { load(); }, [load]);
 
@@ -63,10 +69,11 @@ export function NotesPanel() {
     if (!body.trim()) return;
     setSaving(true);
     try {
-      const res = await fetch('/api/notes', {
+      const res = await sendRequest('/api/notes', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ body, category }),
       });
       if (res.ok) { setBody(''); setCategory('PERSONAL'); await load(); toast(t.portal.notes.added); }
+      else toast(apiFailure(res, await res.json().catch(() => null), t), 'error');
     } finally {
       setSaving(false);
     }
@@ -97,7 +104,7 @@ export function NotesPanel() {
     // kept — this route answers 403 (not 404) for a note that no longer exists,
     // so without the reload a note deleted from another tab would stay listed
     // and 403 forever.
-    await load().catch(() => {});
+    await load();
     if (deleted) toast(t.portal.notes.deleted);
     else toast(failure, 'error');
   };
@@ -180,10 +187,10 @@ export function NotesPanel() {
             variant="outline"
             className="ml-auto"
             data-testid="open-notes-window"
-            onClick={() => void openNotesWindow({ title: t.meetings.notesWindow.title })}
+            onClick={() => void openNotesWindow({ title: t.meetingRoom.notesWindow.title })}
           >
             <PictureInPicture2 className="h-4 w-4" />
-            {t.meetings.notesWindow.open}
+            {t.meetingRoom.notesWindow.open}
           </Button>
         </CardTitle>
       </CardHeader>
@@ -239,8 +246,9 @@ export function NotesPanel() {
         </div>
       )}
 
+      {loadState === 'failed' && <LoadErrorLine onRetry={() => void load()} testId="notes-load-error" />}
       {notes.length === 0 ? (
-        <p className="text-sm text-gray-400">{t.portal.notes.none}</p>
+        loadState === 'ready' && <p className="text-sm text-gray-400">{t.portal.notes.none}</p>
       ) : shown.length === 0 ? (
         <p className="text-sm text-gray-400">{t.portal.notes.noneInCategory}</p>
       ) : (

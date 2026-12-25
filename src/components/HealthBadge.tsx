@@ -67,7 +67,7 @@ export function HealthBadge({ score, band, reasons, trend, testId = 'health-badg
       </button>
       <span
         role="tooltip"
-        className="invisible absolute left-0 top-full z-20 mt-1 w-64 rounded-lg border border-gray-200 bg-white p-3 text-xs text-gray-700 shadow-lg group-focus-within:visible group-hover:visible dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200"
+        className="hidden absolute left-0 top-full z-20 mt-1 w-64 rounded-lg border border-gray-200 bg-white p-3 text-xs text-gray-700 shadow-lg group-focus-within:block group-hover:block dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200"
         data-testid={`${testId}-tooltip`}
       >
         {reasons.length > 0 ? (

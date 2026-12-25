@@ -10,9 +10,11 @@ import { SkeletonRows } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
 import { useLocale, useT } from '@/i18n/client';
 import { formatMinorAmount } from '@/lib/money';
-import { interpolate } from '@/lib/notificationText';
+import { interpolate } from '@/lib/interpolate';
 import { MIGRATION_COLUMNS, type MigrationFile, type MigrationIssue, type ReconciliationRow } from '@/lib/affiliateMigrationRule';
 import { AffiliateTabs } from '../AffiliateTabs';
+import { HelpTip } from '@/components/guidance/HelpTip';
+import { affiliateGuideHref } from '@/lib/affiliateGuide';
 
 // Taking over a previous system's affiliate history (#3118, docs/affiliate-module.md).
 // Three CSV files → a dry run (issues + the reconciliation per partner) → the real
@@ -26,7 +28,7 @@ interface Result {
   issues: MigrationIssue[];
   issueCount: number;
   reconciliation: ReconciliationRow[];
-  counts: { partners: number; customers: number; payments: number; commissions: number; payouts: number };
+  counts: { partners: number; customers: number; payments: number; commissions: number; payouts: number; specialTerms?: number };
 }
 
 const FILES: MigrationFile[] = ['partners', 'commissions', 'payouts'];
@@ -111,7 +113,7 @@ export default function AffiliateMigrationPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>{L.title}</CardTitle>
+          <CardTitle className="flex items-center gap-1">{L.title} <HelpTip helpKey="affiliateMigration" moreHref={affiliateGuideHref('migration')} /></CardTitle>
           <p className="text-sm text-gray-600 dark:text-gray-400">{L.intro}</p>
         </CardHeader>
         {!canWrite ? (
@@ -172,6 +174,7 @@ export default function AffiliateMigrationPage() {
                 customers: String(result.counts.customers),
                 commissions: String(result.counts.commissions),
                 payouts: String(result.counts.payouts),
+                special: String(result.counts.specialTerms ?? 0),
               })}
             </p>
           </CardHeader>

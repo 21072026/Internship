@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "- **Admin menu grouped into work areas** (#4138). `NAV_FAMILIES` in `src/lib/navLinks.ts` puts pages that belong to one job behind one sidebar row; the pages of that area are tabs on top of each page (`AdminSectionTabs`). Every page keeps its URL, its gate and its API. The `/admin/hub/*` interstitial pages are gone (old addresses redirect to `/admin`), news subscribers, notification templates and the API reference are reachable from the menu, and the sidebar no longer changes on `/messages`, `/todos` and `/interviews`. Queue counts are only requested for links the viewer can see.",
+  "notes": {
+    "en": ["The admin menu is much shorter: related pages now sit behind one entry and appear as tabs at the top of the page. All addresses and bookmarks keep working."],
+    "tr": ["Yönetim menüsü çok daha kısa: birbiriyle ilgili sayfalar tek başlık altında toplandı ve sayfanın üstünde sekme olarak görünüyor. Tüm adresler ve yer imleri çalışmaya devam ediyor."],
+    "de": ["Das Admin-Menü ist deutlich kürzer: Zusammengehörige Seiten liegen jetzt hinter einem Eintrag und erscheinen als Reiter oben auf der Seite. Alle Adressen und Lesezeichen funktionieren weiter."]
+  }
+}

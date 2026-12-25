@@ -1,12 +1,15 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { ShieldCheck } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { useT } from '@/i18n/client';
 import { useVertical } from '@/lib/verticalClient';
 import { verticalHasCapability, type VerticalCapability } from '@/lib/verticals';
+import { loadJson, type LoadState } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { useSave } from '@/lib/useSave';
 
 // EPIC B2 — per-user consent toggles (GDPR). Reusable: each entry gates an
 // optional processing activity. menteeOnly entries only apply to (and only
@@ -43,42 +46,50 @@ export function ConsentSettings() {
     .filter((x) => !x.mentorOnly || session?.user?.role === 'MENTOR');
   const [state, setState] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState<string | null>(null);
+  const sendSave = useSave();
+  const [loadState, setLoadState] = useState<LoadState>('loading');
   // Name display on published testimonials (#1096): initials by default,
   // full name only as an explicit choice next to the consent itself.
   const [nameStyle, setNameStyle] = useState<'initials' | 'fullname'>('initials');
 
+  // No answer is not "all off" (#4200): the boxes stay locked until the stored
+  // choices are here, or the reader would be told they had withdrawn them.
+  const loadConsents = useCallback(async () => {
+    setLoadState('loading');
+    const got = await loadJson<{ consents?: Record<string, boolean> }>('/api/consent');
+    if (got.state === 'ok') setState(got.data.consents ?? {});
+    setLoadState(got.state === 'ok' ? 'ready' : 'failed');
+  }, []);
+
   useEffect(() => {
-    fetch('/api/consent').then((r) => r.json()).then((d) => setState(d.consents ?? {})).catch(() => {});
+    void loadConsents();
     fetch('/api/profile')
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => d?.user?.testimonialNameStyle === 'fullname' && setNameStyle('fullname'))
       .catch(() => {});
-  }, []);
+  }, [loadConsents]);
 
   const saveNameStyle = async (style: 'initials' | 'fullname') => {
+    const before = nameStyle;
     setNameStyle(style);
-    try {
-      await fetch('/api/profile', {
-        method: 'PUT', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ testimonialNameStyle: style }),
-      });
-    } catch {
-      // Best-effort — the server default (initials) is the safe fallback.
-    }
+    const res = await sendSave('/api/profile', {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ testimonialNameStyle: style }),
+    });
+    if (!res.ok) setNameStyle(before);
   };
 
   const toggle = async (type: string, granted: boolean) => {
     setBusy(type);
     setState((s) => ({ ...s, [type]: granted })); // optimistic
     try {
-      const res = await fetch('/api/consent', {
+      const res = await sendSave('/api/consent', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ type, granted }),
       });
-      const d = await res.json();
-      if (res.ok) setState(d.consents ?? {});
-    } catch {
-      setState((s) => ({ ...s, [type]: !granted })); // revert
+      // Refused or not sent: back to what is stored, and `sendSave` said why.
+      if (res.ok) setState((await res.json()).consents ?? {});
+      else setState((s) => ({ ...s, [type]: !granted }));
     } finally {
       setBusy(null);
     }
@@ -91,6 +102,7 @@ export function ConsentSettings() {
         <ShieldCheck className="h-4 w-4 mt-0.5 text-gray-400 flex-shrink-0" />
         {c.intro}
       </p>
+      {loadState === 'failed' && <LoadErrorLine onRetry={() => void loadConsents()} testId="consent-load-error" />}
       <div className="divide-y divide-gray-100 dark:divide-gray-800">
         {visibleConsents.map(({ type, key }) => {
           const item = (c.items as Record<string, { title: string; desc: string }>)[key];
@@ -105,7 +117,7 @@ export function ConsentSettings() {
                   type="checkbox"
                   className="mt-1 h-4 w-4 flex-shrink-0"
                   checked={!!state[type]}
-                  disabled={busy === type}
+                  disabled={busy === type || loadState !== 'ready'}
                   onChange={(e) => toggle(type, e.target.checked)}
                 />
               </label>

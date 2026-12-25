@@ -22,6 +22,8 @@ import { useMemo } from 'react';
 import { PasswordRules } from '@/components/auth/PasswordRules';
 import { passwordPolicyError, passwordRefusalText, usePasswordPolicy, type PasswordPolicyDict } from '@/lib/passwordPolicyClient';
 import type { PasswordPolicy } from '@/lib/passwordPolicyRule';
+import { randomPartnerCode, type CodeAvailability } from '@/lib/affiliateCodeRule';
+import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 
 // The password rule is the org's policy (#1544), fetched once and applied with
 // the same pure check the server runs — so the form never accepts a password
@@ -47,7 +49,7 @@ function registerSchemaFor(policy: PasswordPolicy, dict: PasswordPolicyDict) {
 
 type RegisterData = z.infer<ReturnType<typeof registerSchemaFor>>;
 
-function RegisterForm({ social }: { social: { id: string; label: string }[] }) {
+function RegisterForm({ social, offerDemo }: { social: { id: string; label: string }[]; offerDemo: boolean }) {
   const t = useT();
   const locale = useLocale();
   const router = useRouter();
@@ -88,6 +90,69 @@ function RegisterForm({ social }: { social: { id: string; label: string }[] }) {
   });
   const passwordValue = watch('password') ?? '';
 
+  // An affiliate partner's invitation (#3961): the partner may pick its own
+  // referral code here. `partner` is what the invitation's holder may know —
+  // the current code and whether it is fixed already; the server decides again
+  // on submit, so this is guidance, not the check.
+  const [partner, setPartner] = useState<{ code: string; lock: 'has_account' | 'in_use' | null } | null>(null);
+  // The invited address has an account here already (#4015): no registration —
+  // the holder signs in with it and accepts on /auth/partner-accept.
+  const [partnerHasAccount, setPartnerHasAccount] = useState(false);
+  const [partnerCode, setPartnerCode] = useState('');
+  // The name the partner shows under (#3963) — a stand-in when the admin invited
+  // by address alone, so it is always the partner's to correct here.
+  const [partnerName, setPartnerName] = useState('');
+  const [codeStatus, setCodeStatus] = useState<CodeAvailability | 'checking' | null>(null);
+  useEffect(() => {
+    if (!inviteToken) return;
+    fetch('/api/invite/partner-code', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: inviteToken }),
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { code?: string; displayName?: string; lock?: 'has_account' | 'in_use' | null; existingAccount?: boolean } | null) => {
+        if (!d?.code) return;
+        if (d.existingAccount) setPartnerHasAccount(true);
+        setPartner({ code: d.code, lock: d.lock ?? null });
+        setPartnerCode(d.code);
+        setPartnerName(d.displayName ?? '');
+        setCodeStatus('current');
+      })
+      .catch(() => {});
+  }, [inviteToken]);
+  // Availability while typing, debounced. Only the answer for the code still in
+  // the field is kept, so a slow reply cannot overwrite a newer one.
+  useEffect(() => {
+    if (!partner || partner.lock || !inviteToken) return;
+    const code = partnerCode.trim();
+    if (code === partner.code) {
+      setCodeStatus('current');
+      return;
+    }
+    setCodeStatus('checking');
+    let live = true;
+    const timer = setTimeout(() => {
+      fetch('/api/invite/partner-code', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: inviteToken, code }),
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d: { status?: CodeAvailability } | null) => {
+          if (live) setCodeStatus(d?.status ?? null);
+        })
+        .catch(() => {
+          if (live) setCodeStatus(null);
+        });
+    }, 400);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [partnerCode, partner, inviteToken]);
+  const codeBlocked = codeStatus === 'taken' || codeStatus === 'invalid';
+
   useEffect(() => {
     if (!inviteToken) return;
     setShowToken(true);
@@ -106,6 +171,10 @@ function RegisterForm({ social }: { social: { id: string; label: string }[] }) {
   }, [inviteToken, getValues, setValue]);
 
   const onSubmit = handleSubmit(async (data) => {
+    if (partner && !partner.lock && codeBlocked) {
+      setError(codeStatus === 'taken' ? t.auth.partnerCodeTaken : t.auth.partnerCodeInvalid);
+      return;
+    }
     setLoading(true);
     setError('');
 
@@ -132,6 +201,9 @@ function RegisterForm({ social }: { social: { id: string; label: string }[] }) {
           // which language the visitor read the page in. Correctable any time
           // under Settings → Language.
           locale,
+          // The partner's chosen referral code (#3961), only while it may change.
+          partnerCode: partner && !partner.lock ? partnerCode.trim() : undefined,
+          partnerName: partner && partnerName.trim() ? partnerName.trim() : undefined,
         }),
       });
 
@@ -142,8 +214,14 @@ function RegisterForm({ social }: { social: { id: string; label: string }[] }) {
         // user's language; anything else keeps the server's sentence.
         // The org has no free admin seat (#1752): the invitee is not the buyer —
         // a neutral sentence, never the plan or a price.
-        if (body.code === 'plan_limit_reached') throw new Error(t.auth.adminSeatUnavailable);
-        throw new Error(passwordRefusalText(body, pw.policy, t.passwordPolicy) ?? body.error ?? 'Registration failed');
+        if (body.code === 'plan_limit_reached') throw new ShownError(t.auth.adminSeatUnavailable);
+        if (body.code === 'code_taken') {
+          setCodeStatus('taken');
+          throw new ShownError(t.auth.partnerCodeTaken);
+        }
+        if (body.code === 'code_invalid' || body.code === 'code_locked') throw new ShownError(t.auth.partnerCodeInvalid);
+        if (body.code === 'name_invalid') throw new ShownError(t.auth.partnerNameInvalid);
+        throw new ShownError(passwordRefusalText(body, pw.policy, t.passwordPolicy) ?? apiFailure(res, body, t));
       }
 
       track(ANALYTICS_EVENTS.SIGNUP_COMPLETED);
@@ -152,7 +230,7 @@ function RegisterForm({ social }: { social: { id: string; label: string }[] }) {
       const next = body.pending ? 'pending' : body.selfRegistered ? 'verify' : 'registered';
       router.push(`/auth/signin?${next}=true`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong');
+      setError(shownMessage(err, t.common.error));
     } finally {
       setLoading(false);
     }
@@ -169,6 +247,19 @@ function RegisterForm({ social }: { social: { id: string; label: string }[] }) {
           <p className="text-gray-500 mt-2">{t.auth.registerSubtitle}</p>
         </div>
 
+        {partnerHasAccount && inviteToken ? (
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-8 space-y-4" data-testid="partner-existing-account">
+            <p className="font-medium text-gray-900">{t.auth.partnerExistingTitle}</p>
+            <p className="text-sm text-gray-600">{t.auth.partnerExistingBody}</p>
+            <Link
+              href={`/auth/partner-accept?token=${encodeURIComponent(inviteToken)}`}
+              className="block w-full text-center rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700"
+              data-testid="partner-existing-signin"
+            >
+              {t.auth.partnerExistingButton}
+            </Link>
+          </div>
+        ) : (
         <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-8">
           {error && (
             <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
@@ -215,10 +306,50 @@ function RegisterForm({ social }: { social: { id: string; label: string }[] }) {
               type="email"
               required
               autoComplete="email"
-              hint={t.auth.emailMatchHint}
+              hint={showToken ? t.auth.emailMatchHint : undefined}
               {...register('email')}
               error={errors.email?.message}
             />
+            {partner && (
+              <div className="space-y-1" data-testid="partner-code-field">
+                <Input
+                  label={t.auth.partnerName}
+                  value={partnerName}
+                  maxLength={160}
+                  autoComplete="organization"
+                  hint={t.auth.partnerNameHint}
+                  onChange={(e) => setPartnerName(e.target.value)}
+                  data-testid="partner-name-input"
+                />
+                <Input
+                  label={t.auth.partnerCode}
+                  value={partnerCode}
+                  readOnly={partner.lock !== null}
+                  maxLength={100}
+                  autoComplete="off"
+                  spellCheck={false}
+                  hint={partner.lock ? t.auth.partnerCodeLocked : t.auth.partnerCodeHint}
+                  error={codeStatus === 'taken' ? t.auth.partnerCodeTaken : codeStatus === 'invalid' ? t.auth.partnerCodeInvalid : undefined}
+                  onChange={(e) => setPartnerCode(e.target.value)}
+                  data-testid="partner-code-input"
+                />
+                {!partner.lock && (
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="text-gray-500" aria-live="polite" data-testid="partner-code-status">
+                      {codeStatus === 'available' ? t.auth.partnerCodeAvailable : codeStatus === 'checking' ? t.auth.partnerCodeChecking : ''}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setPartnerCode(randomPartnerCode())}
+                      className="font-medium text-blue-600 hover:underline"
+                      data-testid="partner-code-random"
+                    >
+                      {t.auth.partnerCodeRandom}
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
             {/* One person, two products (#2590, docs/worlds.md): an invitation
                 here creates an account of THIS product with its own password, even
                 for a mailbox that has a login elsewhere. A page stays in its own
@@ -274,7 +405,17 @@ function RegisterForm({ social }: { social: { id: string; label: string }[] }) {
               {t.auth.signinLink}
             </Link>
           </p>
+          {/* Accounts here are by invitation: without one, the demo is the way in. */}
+          {offerDemo && !inviteToken && (
+            <p className="text-center text-sm text-gray-500 mt-2">
+              {t.auth.noInvitation}{' '}
+              <Link href="/#demo" className="text-blue-600 hover:underline font-medium" data-testid="no-invite-demo">
+                {t.auth.requestDemo}
+              </Link>
+            </p>
+          )}
         </div>
+        )}
 
         <div className="flex items-center justify-center gap-4 mt-6">
           <Link href="/" className="text-sm text-gray-400 hover:text-gray-600">
@@ -287,11 +428,11 @@ function RegisterForm({ social }: { social: { id: string; label: string }[] }) {
   );
 }
 
-export default function RegisterClient({ social = [] }: { social?: { id: string; label: string }[] }) {
+export default function RegisterClient({ social = [], offerDemo = false }: { social?: { id: string; label: string }[]; offerDemo?: boolean }) {
   const t = useT();
   return (
     <Suspense fallback={<div className="min-h-screen flex items-center justify-center">{t.common.loading}</div>}>
-      <RegisterForm social={social} />
+      <RegisterForm social={social} offerDemo={offerDemo} />
     </Suspense>
   );
 }

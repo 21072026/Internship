@@ -6,6 +6,9 @@ import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { useT } from '@/i18n/client';
 import { PersonHoverCard } from '@/components/PersonHoverCard';
+import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
+import { loadJson } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 // Join requests, from the owner's side (#51). Approving is the whole point of
 // the screen: it adds the ProjectMember row (with the role the applicant asked
@@ -24,14 +27,14 @@ export function ProjectJoinRequests({ projectId }: { projectId: string }) {
   const t = useT();
   const [requests, setRequests] = useState<JoinRequest[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/projects/${projectId}/join-requests`);
-    if (!res.ok) { setLoading(false); return; }
-    const d = await res.json();
-    setRequests(d.requests ?? []);
+    const got = await loadJson<{ requests?: JoinRequest[] }>(`/api/projects/${projectId}/join-requests`);
+    setFailed(got.state === 'failed');
+    if (got.state === 'ok') setRequests(got.data.requests ?? []);
     setLoading(false);
   }, [projectId]);
 
@@ -48,16 +51,17 @@ export function ProjectJoinRequests({ projectId }: { projectId: string }) {
       });
       if (!res.ok) {
         const d = await res.json().catch(() => ({}));
-        throw new Error(d.error || t.common.error);
+        throw new ShownError(apiFailure(res, d, t));
       }
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : t.common.error);
+      setError(shownMessage(e, t.common.error));
     } finally {
       setBusy('');
     }
   };
 
+  if (failed && requests.length === 0) return <LoadErrorLine onRetry={() => void load()} testId="join-requests-error" />;
   if (loading || requests.length === 0) return null;
   const pending = requests.filter((r) => r.status === 'PENDING');
 

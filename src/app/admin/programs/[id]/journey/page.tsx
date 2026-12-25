@@ -12,7 +12,7 @@ import { Badge } from '@/components/ui/Badge';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { useLocale, useT } from '@/i18n/client';
 import { useResolvedStages } from '@/lib/pipelineStagesClient';
-import { intlLocaleFor } from '@/lib/interviewRequests';
+import { intlLocaleFor } from '@/lib/intlLocale';
 import {
   JOURNEY_ACTIONS,
   JOURNEY_AUDIENCES,

@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { CalendarClock, Pencil, Plus, Sparkles } from 'lucide-react';
+import { CalendarClock, Info, Pencil, Plus, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Input';
+import { FollowUpNotifyFields, useFollowUpNotify } from '@/components/FollowUpNotify';
 import { Badge } from '@/components/ui/Badge';
 import { AiBadge } from '@/components/AiBadge';
 import { useToast } from '@/components/ui/Toast';
@@ -15,8 +15,12 @@ import {
   isNextActionOverdue,
   isNextActionReminderDue,
   parseNextActionDate,
+  parseNextActionTime,
 } from '@/lib/nextActionRule';
 import { nextStepSuggestions } from '@/lib/nextStepSuggestions';
+import { followUpNoteMissing, isHandoffAction, type HandoffAction } from '@/lib/leadHandoffRule';
+import { FollowUpFields } from '@/components/FollowUpFields';
+import { FollowUpImagePicker, FollowUpImageThumbs, useCurrentFollowUpImages, useFollowUpImageDrafts } from '@/components/FollowUpImages';
 
 /** The stored UTC day as the `YYYY-MM-DD` a date input reads. */
 export function followUpInputValue(at: string | null | undefined): string {
@@ -48,7 +52,7 @@ export function FollowUpChip({ at }: { at: string | null | undefined }) {
   const locale = useLocale();
   if (!at) return null;
   return (
-    <span className="inline-flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400" data-testid="follow-up-chip">
+    <span className="inline-flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400" title={t.boardLegend.followUp} data-testid="follow-up-chip">
       <CalendarClock className="h-3 w-3" />
       {t.followUp.chip.replace('{date}', formatDate(at, locale, { timeZone: 'UTC' }))}
       <FollowUpStatus at={at} className="text-[10px]" />
@@ -75,32 +79,29 @@ const CHIP_CLASS =
  * panel says so and offers "Add follow-up". Presentation only: the same PUT,
  * the same rules, the same suggestions and quick dates inside the form.
  */
-/** The local calendar day `days` from today, as the `YYYY-MM-DD` a date input reads. */
-export function localDayFromToday(days: number, now: Date = new Date()): string {
-  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + days);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
-const QUICK_DAYS = [
-  { days: 1, key: 'quickTomorrow' },
-  { days: 3, key: 'quick3Days' },
-  { days: 7, key: 'quick1Week' },
-  { days: 14, key: 'quick2Weeks' },
-] as const;
+export { localDayFromToday } from '@/components/FollowUpFields';
 
 export function FollowUpPanel({
   relationId,
   nextActionAt,
   nextActionNote,
+  nextActionTime,
   pipelineStatus,
   onSaved,
   quickDates = false,
   onComplete,
   readOnly = false,
+  actionPicks = false,
+  nextActionType = null,
+  images = false,
+  notifyRecipients,
+  emphasis = false,
 }: {
   relationId: string;
   nextActionAt: string | null | undefined;
   nextActionNote: string | null | undefined;
+  /** Optional time of day, "HH:MM" (#3901); absent where the page does not read it. */
+  nextActionTime?: string | null;
   /** The record's current stage key; without it no suggestions render. */
   pipelineStatus?: string | null;
   onSaved?: () => void | Promise<void>;
@@ -116,6 +117,30 @@ export function FollowUpPanel({
   onComplete?: (note: string | null, clear: () => Promise<boolean>) => void;
   /** Reading only (the sales team view, a colleague's record): no edit, add or complete control. */
   readOnly?: boolean;
+  /**
+   * The sales lead page (#4104): the follow-up is the record's next piece of
+   * work, so it wears its own colour and an (i) that says what it is for.
+   * Absent on the internship pages, which keep the plain panel.
+   */
+  emphasis?: boolean;
+  /**
+   * The sales follow-up (#3903): the same "what is next" picks as the hand-off
+   * dialog (FollowUpFields), written as `nextActionType`. The caller passes the
+   * note WITHOUT a composed pick label (handoffNoteText), so the words are
+   * edited alone and the pick reads in the reader's language.
+   */
+  actionPicks?: boolean;
+  /** The stored pick (#3900); read with `actionPicks` only. */
+  nextActionType?: string | null;
+  /** Images on the follow-up (#3932): thumbnails when reading, paste / add when editing. */
+  images?: boolean;
+  /**
+   * "Let a colleague know" (#4051, sales lead page): the colleagues who may get
+   * a note on this record (src/lib/leadNotes.ts noteRecipients). When the box is
+   * ticked, saving the follow-up also sends them a note about it (bell + mail).
+   * Absent: no such option.
+   */
+  notifyRecipients?: { id: string; fullName: string }[];
 }) {
   const t = useT();
   const locale = useLocale();
@@ -123,9 +148,14 @@ export function FollowUpPanel({
   const toast = useToast();
   // What is saved, as this panel last knew it: the props, or what the last
   // successful save wrote (so reading mode shows it before the refetch lands).
-  const [shown, setShown] = useState({ at: nextActionAt ?? null, note: nextActionNote ?? null });
+  const storedType = isHandoffAction(nextActionType) ? nextActionType : null;
+  const [shown, setShown] = useState({ at: nextActionAt ?? null, note: nextActionNote ?? null, time: nextActionTime ?? null, type: storedType });
+  // A new step starts as a call; a saved one without a pick is free words — `other`.
+  const actionFor = (type: HandoffAction | null, note: string | null) => (type ?? (note ? 'other' : 'call'));
+  const [action, setAction] = useState<HandoffAction>(actionFor(storedType, nextActionNote ?? null));
   const [editing, setEditing] = useState(false);
   const [date, setDate] = useState(followUpInputValue(nextActionAt));
+  const [time, setTime] = useState(nextActionTime ?? '');
   const [note, setNote] = useState(nextActionNote ?? '');
   const [saving, setSaving] = useState(false);
   const editRef = useRef<HTMLButtonElement>(null);
@@ -136,12 +166,17 @@ export function FollowUpPanel({
   const [aiNotice, setAiNotice] = useState('');
   const [aiLoading, setAiLoading] = useState(false);
   const [aiHidden, setAiHidden] = useState(false);
+  const current = useCurrentFollowUpImages(relationId, images);
+  const notify = useFollowUpNotify(notifyRecipients);
+  const resetNotify = notify.reset;  const drafts = useFollowUpImageDrafts(images && !readOnly ? relationId : null);
 
   useEffect(() => {
-    setShown({ at: nextActionAt ?? null, note: nextActionNote ?? null });
+    setShown({ at: nextActionAt ?? null, note: nextActionNote ?? null, time: nextActionTime ?? null, type: storedType });
     setDate(followUpInputValue(nextActionAt));
+    setTime(nextActionTime ?? '');
     setNote(nextActionNote ?? '');
-  }, [nextActionAt, nextActionNote]);
+    setAction(actionFor(storedType, nextActionNote ?? null));
+  }, [nextActionAt, nextActionNote, nextActionTime, storedType]);
 
   // Leaving the form puts the keyboard back where it came from: on Edit, or on
   // "Add follow-up" once the follow-up was cleared.
@@ -155,15 +190,21 @@ export function FollowUpPanel({
 
   const startEditing = () => {
     setDate(followUpInputValue(shown.at));
+    setTime(shown.time ?? '');
     setNote(shown.note ?? '');
+    setAction(actionFor(shown.type, shown.note));
+    drafts.reset(current.images);
     setError('');
     setEditing(true);
   };
 
   const cancelEditing = () => {
     setDate(followUpInputValue(shown.at));
+    setTime(shown.time ?? '');
     setNote(shown.note ?? '');
+    setAction(actionFor(shown.type, shown.note));
     setError('');
+    resetNotify();
     returnFocus.current = true;
     setEditing(false);
   };
@@ -174,7 +215,7 @@ export function FollowUpPanel({
   const aiOffered = vertical === 'INTERNSHIP' && !!pipelineStatus && !aiHidden;
 
   const save = async (
-    next: { date: string; note: string },
+    next: { date: string; note: string; time?: string; action?: HandoffAction | null },
     savedMessage: string = t.followUp.saved,
     // Complete hands the keyboard to the interaction form it opens; it must not be pulled back here.
     // `completed` marks a clear made by Complete, so the history says so (#3819).
@@ -185,9 +226,29 @@ export function FollowUpPanel({
       setError(t.followUp.invalidDate);
       return false;
     }
+    // A time belongs to a day: without one it is dropped, not refused.
+    const nextTime = next.date ? next.time ?? '' : '';
+    if (!parseNextActionTime(nextTime).ok) {
+      setError(t.followUp.invalidTime);
+      return false;
+    }
+    // The hand-off's rule (#3903): `other` is the words, so it needs some.
+    if (followUpNoteMissing(next.action, next.note)) {
+      setError(t.leadHandoff.errors.note_required);
+      return false;
+    }
     if (next.note.trim().length > NEXT_ACTION_NOTE_MAX) {
       setError(t.followUp.tooLong.replace('{max}', String(NEXT_ACTION_NOTE_MAX)));
       return false;
+    }
+    // The colleague's note goes with a follow-up that is being SET, never with a clear.
+    const notifying = notify.active && !!(next.date || next.note.trim());
+    if (notifying) {
+      const problem = notify.problem();
+      if (problem) {
+        setError(problem);
+        return false;
+      }
     }
     setSaving(true);
     try {
@@ -197,12 +258,35 @@ export function FollowUpPanel({
         body: JSON.stringify({
           nextActionAt: next.date || null,
           nextActionNote: next.note || null,
+          nextActionTime: nextTime || null,
+          // A cleared step has no pick; the server clears it with the step anyway.
+          ...(actionPicks ? { nextActionType: next.date || next.note.trim() ? next.action ?? null : null } : {}),
+          // The images the form holds (#3932); a cleared follow-up drops them on the server anyway.
+          ...(images && (next.date || next.note.trim()) ? { nextActionImageIds: drafts.ids } : {}),
           ...(opts.completed ? { nextActionCompleted: true } : {}),
         }),
       });
       if (!res.ok) throw new Error();
-      toast(savedMessage);
-      setShown({ at: next.date || null, note: next.note.trim() || null });
+      // The follow-up is saved; now the colleague's note about it (#4051). A
+      // failure here keeps the follow-up and says the note did not go.
+      let sentTo: string | null = null;
+      if (notifying) {
+        sentTo = await notify.send(relationId, next.date, nextTime || null);
+        if (sentTo === null) toast(t.followUp.notifyFailed, 'error');
+      }
+      toast(sentTo !== null ? t.followUp.notifySent.replace('{name}', () => sentTo ?? '') : savedMessage);
+      if (notifying) resetNotify();
+      const cleared = !next.date && !next.note.trim();
+      setShown({
+        at: next.date || null,
+        note: next.note.trim() || null,
+        time: nextTime || null,
+        type: actionPicks && !cleared ? next.action ?? null : cleared ? null : shown.type,
+      });
+      if (images) {
+        if (cleared) current.setImages([]);
+        else await current.reload();
+      }
       returnFocus.current = opts.returnFocus ?? true;
       setEditing(false);
       await onSaved?.();
@@ -259,10 +343,30 @@ export function FollowUpPanel({
   const showSuggestionRow = stageLines.length > 0 || aiOffered;
 
   return (
-    <div className="rounded-lg border border-gray-200 p-3 dark:border-gray-700" data-testid="follow-up-panel">
+    <div
+      className={
+        emphasis
+          ? 'rounded-lg border border-amber-300 border-l-4 border-l-amber-500 bg-amber-50 p-3 dark:border-amber-700 dark:border-l-amber-500'
+          : 'rounded-lg border border-gray-200 p-3 dark:border-gray-700'
+      }
+      data-emphasis={emphasis ? '' : undefined}
+      data-testid="follow-up-panel"
+    >
       <div className="mb-2 flex items-center gap-2">
-        <CalendarClock className="h-4 w-4 text-gray-500 dark:text-gray-400" />
+        <CalendarClock className={emphasis ? 'h-4 w-4 text-amber-600 dark:text-amber-400' : 'h-4 w-4 text-gray-500 dark:text-gray-400'} />
         <p className="text-sm font-semibold text-gray-700 dark:text-gray-200">{t.followUp.title}</p>
+        {emphasis && (
+          <span
+            tabIndex={0}
+            role="img"
+            aria-label={t.followUp.infoHint}
+            title={t.followUp.infoHint}
+            className="inline-flex rounded text-amber-600 hover:text-amber-800 dark:text-amber-400 dark:hover:text-amber-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+            data-testid="follow-up-info"
+          >
+            <Info className="h-4 w-4" aria-hidden="true" />
+          </span>
+        )}
         <FollowUpStatus at={shown.at} className="text-xs" />
         {!readOnly && !editing && hasFollowUp && (
           <button
@@ -280,7 +384,12 @@ export function FollowUpPanel({
       </div>
       {!editing && hasFollowUp && (
         <>
-          <FollowUpReading at={shown.at} note={shown.note} />
+          <FollowUpReading at={shown.at} note={shown.note} time={shown.time} type={actionPicks ? shown.type : null} />
+          {images && (
+            <div className="mt-2">
+              <FollowUpImageThumbs images={current.images} testId="follow-up-read-images" />
+            </div>
+          )}
           {!readOnly && onComplete && (
             <div className="mt-3">
               <Button size="sm" variant="secondary" disabled={saving} title={t.followUp.completeHint} onClick={complete} data-testid="follow-up-complete">
@@ -304,49 +413,23 @@ export function FollowUpPanel({
         <div data-testid="follow-up-form">
           {/* The follow-up is what comes NEXT; what already happened is an interaction (#3652). */}
           <p className="mb-2 text-xs text-gray-600 dark:text-gray-400" data-testid="follow-up-purpose">{t.followUp.purpose}</p>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)]">
-            <Input
-              id={`follow-up-date-${relationId}`}
-              type="date"
-              label={t.followUp.date}
-              value={date}
-              disabled={saving}
-              autoFocus
-              onChange={(e) => setDate(e.target.value)}
-              data-testid="follow-up-date"
-            />
-            <Input
-              id={`follow-up-note-${relationId}`}
-              label={t.followUp.note}
-              placeholder={t.followUp.notePlaceholder}
-              value={note}
-              maxLength={NEXT_ACTION_NOTE_MAX}
-              disabled={saving}
-              onChange={(e) => setNote(e.target.value)}
-              data-testid="follow-up-note"
-            />
-          </div>
-          {quickDates && (
-            <div className="mt-2 flex flex-wrap items-center gap-1.5" role="group" aria-label={t.followUp.quickLabel} data-testid="follow-up-quick-dates">
-              <span className="text-xs text-gray-600 dark:text-gray-400">{t.followUp.quickLabel}</span>
-              {QUICK_DAYS.map(({ days, key }) => {
-                const value = localDayFromToday(days);
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    className={`${CHIP_CLASS} ${date === value ? '!border-blue-500 !text-blue-700 dark:!text-blue-300' : ''}`}
-                    aria-pressed={date === value}
-                    disabled={saving}
-                    onClick={() => setDate(value)}
-                    data-testid={`follow-up-quick-${days}`}
-                  >
-                    {t.followUp[key]}
-                  </button>
-                );
-              })}
-            </div>
-          )}
+          <FollowUpFields
+            value={{ action: actionPicks ? action : undefined, date, time, note }}
+            onChange={(v) => {
+              setDate(v.date);
+              setTime(v.time);
+              setNote(v.note);
+              if (v.action) setAction(v.action);
+            }}
+            idPrefix={`follow-up-${relationId}`}
+            testIdPrefix="follow-up"
+            actions={actionPicks}
+            quickDates={quickDates}
+            disabled={saving}
+            autoFocus
+            images={images ? <FollowUpImagePicker drafts={drafts} testIdPrefix="follow-up" disabled={saving} /> : undefined}
+            onPasteImages={images ? (files) => void drafts.add(files) : undefined}
+          />
           {showSuggestionRow && (
             <div className="mt-3" data-testid="follow-up-suggestions">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -402,9 +485,10 @@ export function FollowUpPanel({
               {aiNotice && <p className="mt-2 text-xs text-amber-600 dark:text-amber-400">{aiNotice}</p>}
             </div>
           )}
+          <FollowUpNotifyFields state={notify} idPrefix={`follow-up-${relationId}`} testIdPrefix="follow-up" disabled={saving} />
           {error && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{error}</p>}
           <div className="mt-3 flex flex-wrap gap-2">
-            <Button size="sm" loading={saving} onClick={() => save({ date, note })} data-testid="follow-up-save">
+            <Button size="sm" loading={saving} disabled={drafts.uploading} onClick={() => save({ date, note, time, action: actionPicks ? action : undefined })} data-testid="follow-up-save">
               {t.followUp.save}
             </Button>
             <Button size="sm" variant="secondary" disabled={saving} onClick={cancelEditing} data-testid="follow-up-cancel">
@@ -437,7 +521,7 @@ export function FollowUpPanel({
  * rule counts), coloured by the same overdue / due-today rule as the chip, and
  * the next step as written.
  */
-function FollowUpReading({ at, note }: { at: string | null; note: string | null }) {
+function FollowUpReading({ at, note, time, type }: { at: string | null; note: string | null; time: string | null; type: HandoffAction | null }) {
   const t = useT();
   const locale = useLocale();
   const now = Date.now();
@@ -455,12 +539,19 @@ function FollowUpReading({ at, note }: { at: string | null; note: string | null 
         {day
           ? formatDate(day, locale, { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
           : t.followUp.noDate}
+        {day && time && <span data-testid="follow-up-read-time"> · {time}</span>}
       </p>
+      {/* The pick in the reader's language (#3903); `other` says nothing the words do not. */}
+      {type && type !== 'other' && (
+        <p className="text-sm font-medium text-gray-800 dark:text-gray-100" data-testid="follow-up-read-type">
+          {t.leadHandoff.actions[type]}
+        </p>
+      )}
       <p
         className={`whitespace-pre-wrap break-words text-sm ${note ? 'text-gray-700 dark:text-gray-200' : 'italic text-gray-500 dark:text-gray-400'}`}
         data-testid="follow-up-read-note"
       >
-        {note || t.followUp.noNote}
+        {note || (type && type !== 'other' ? '' : t.followUp.noNote)}
       </p>
     </div>
   );

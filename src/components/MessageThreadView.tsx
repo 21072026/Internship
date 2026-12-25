@@ -3,8 +3,9 @@
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useSession } from 'next-auth/react';
-import { FileText, Download, MoreVertical, Check, CheckCheck, SmilePlus, Users2, FolderOpen, MessageSquareQuote, X } from 'lucide-react';
+import { ArrowDown, FileText, Download, MoreVertical, Check, CheckCheck, SmilePlus, Users2, FolderOpen, MessageSquareQuote, X } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
+import { PageLoading } from '@/components/ui/Skeleton';
 import { Button } from '@/components/ui/Button';
 import { useT, useLocale } from '@/i18n/client';
 import { RelativeTime } from '@/components/ui/RelativeTime';
@@ -33,6 +34,12 @@ import {
   type MessageTemplateDto,
 } from '@/lib/messageTemplates';
 import { contentLang } from '@/lib/contentLanguage';
+import { apiFailure } from '@/lib/apiFailure';
+import { docFileRefusal } from '@/lib/documentFileRule';
+import { sendRequest } from '@/lib/sendRequest';
+import { loadJson, type LoadState } from '@/lib/loadJson';
+import { useLatestRequest } from '@/lib/useLatestRequest';
+import { LoadErrorCard, LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 interface Attachment {
   id: string;
@@ -123,11 +130,16 @@ export function MessageThreadView({ target }: { target: ThreadTarget }) {
   // The last AI-suggested reply put into the box (#2048). Marked ✨ while the
   // box still holds exactly that text; any edit makes it the author's own.
   const [aiDraft, setAiDraft] = useState<string | null>(null);
+  const aiDraftRef = useRef<string | null>(null);
   // Pending attachments (picked files + pasted images), each with an object URL
   // for an instant thumbnail/preview. Uploaded with the message on send.
   const [attachments, setAttachments] = useState<PendingMessageAttachment[]>([]);
   const [attachError, setAttachError] = useState('');
   const [loading, setLoading] = useState(true);
+  // True once the server has answered for this thread; until then a failure is
+  // shown as one, never as "no messages yet".
+  const [loaded, setLoaded] = useState(false);
+  const latest = useLatestRequest();
   const [sending, setSending] = useState(false);
   const [forbidden, setForbidden] = useState(false);
   // False once the server says this thread is read-only for us — e.g. a project
@@ -275,22 +287,21 @@ export function MessageThreadView({ target }: { target: ThreadTarget }) {
   const [cannedOpen, setCannedOpen] = useState(false);
   const [cannedQuery, setCannedQuery] = useState('');
 
-  const toggleCanned = useCallback(() => {
-    setCannedOpen((prev) => !prev);
-    setCanned((current) => {
-      if (current !== null) return current;
-      // Marked as fetched immediately so a double-click cannot fire two loads.
-      void (async () => {
-        try {
-          const res = await fetch('/api/message-templates');
-          setCanned(res.ok ? ((await res.json()).templates ?? []) : []);
-        } catch {
-          setCanned([]);
-        }
-      })();
-      return [];
-    });
+  const [cannedState, setCannedState] = useState<LoadState>('loading');
+  const cannedAskedRef = useRef(false);
+  const loadCanned = useCallback(async () => {
+    // Marked as asked before the answer, so a double-click cannot fire two loads.
+    cannedAskedRef.current = true;
+    setCannedState('loading');
+    const res = await loadJson<{ templates?: MessageTemplateDto[] }>('/api/message-templates');
+    if (res.state === 'failed') { cannedAskedRef.current = false; setCannedState('failed'); return; }
+    setCanned(res.state === 'ok' ? (res.data.templates ?? []) : []);
+    setCannedState('ready');
   }, []);
+  const toggleCanned = () => {
+    if (!cannedOpen && !cannedAskedRef.current) void loadCanned();
+    setCannedOpen(!cannedOpen);
+  };
 
   const insertCanned = (tpl: MessageTemplateDto) => {
     // Resolved in the *writer's* locale: they are about to send this under their
@@ -360,9 +371,16 @@ export function MessageThreadView({ target }: { target: ThreadTarget }) {
   }, []);
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/messages?${threadQuery}`);
+    const isLatest = latest();
+    const res = await sendRequest(`/api/messages?${threadQuery}`);
+    if (!isLatest()) return;
     if (res.status === 403) { setForbidden(true); setLoading(false); return; }
-    const d = await res.json();
+    const d = res.ok ? await res.json().catch(() => null) : null;
+    if (!isLatest()) return;
+    // No answer is not an empty thread: what is on screen stays, and the next
+    // signal or tick asks again. Only a thread that never opened has to say so.
+    if (!d) { setLoading(false); return; }
+    setLoaded(true);
     // The newest page, folded onto any older pages already scrolled back to.
     // Only when the fresh page is now the oldest thing on screen does its
     // `hasMore` speak for what lies further back.
@@ -379,7 +397,7 @@ export function MessageThreadView({ target }: { target: ThreadTarget }) {
     setCanPost(d.canPost !== false);
     setCounterpartState(d.counterpartState ?? null);
     setLoading(false);
-  }, [threadQuery, showMessages, showHasOlder]);
+  }, [threadQuery, showMessages, showHasOlder, latest]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -390,8 +408,11 @@ export function MessageThreadView({ target }: { target: ThreadTarget }) {
     loadingOlderRef.current = true;
     setLoadingOlder(true);
     try {
-      const res = await fetch(`/api/messages?${threadQuery}&before=${encodeURIComponent(encodePageCursor(oldest))}`);
-      if (!res.ok) return false;
+      const res = await sendRequest(`/api/messages?${threadQuery}&before=${encodeURIComponent(encodePageCursor(oldest))}`);
+      if (!res.ok) {
+        setAttachError(apiFailure(res, await res.json().catch(() => null), t));
+        return false;
+      }
       const d = await res.json();
       const el = scrollerRef.current;
       if (el) keepFromBottomRef.current = el.scrollHeight - el.scrollTop;
@@ -404,7 +425,7 @@ export function MessageThreadView({ target }: { target: ThreadTarget }) {
       loadingOlderRef.current = false;
       setLoadingOlder(false);
     }
-  }, [threadQuery, showMessages, showHasOlder]);
+  }, [threadQuery, showMessages, showHasOlder, t]);
 
   // Put the reader back where they were once the older page has rendered.
   const firstMessageId = messages.length ? messages[0].id : null;
@@ -422,11 +443,17 @@ export function MessageThreadView({ target }: { target: ThreadTarget }) {
   // asked for. The button above the first message does the same for a
   // keyboard, a screen reader, or a thread too short to scroll.
   const lastScrollTopRef = useRef(0);
+  const nearBottomRef = useRef(true);
+  const [unseenBelow, setUnseenBelow] = useState(false);
   const onScrollerScroll = () => {
     const el = scrollerRef.current;
     if (!el) return;
     const goingUp = el.scrollTop < lastScrollTopRef.current;
     lastScrollTopRef.current = el.scrollTop;
+    // The open's own smooth scroll also passes here; only a scroll UP leaves the end.
+    const near = el.scrollHeight - el.scrollTop - el.clientHeight < 120;
+    if (near) { nearBottomRef.current = true; setUnseenBelow(false); }
+    else if (goingUp) nearBottomRef.current = false;
     if (goingUp && el.scrollTop < 80 && hasOlderRef.current && !loadingOlderRef.current) void loadOlder();
   };
 
@@ -440,7 +467,11 @@ export function MessageThreadView({ target }: { target: ThreadTarget }) {
   // which is exactly when an event may have been published while nobody was
   // listening; `unread` is the heartbeat's database re-check noticing a change.
   // None of the three says *which* thread moved, so they reload unconditionally.
+  //
+  // Not in a hidden tab: the fetch marks the thread read and clears its bell
+  // row, and nobody is looking (#4204). Coming back emits a `tick`.
   useRealtime((signal) => {
+    if (document.visibilityState === 'hidden') return;
     if (signal.type === 'tick' || signal.type === 'ready' || signal.type === 'unread') { void load(); return; }
     if (signal.type !== 'message' && signal.type !== 'typing') return;
     const mine = target.kind === 'relation' ? signal.relationId === target.id : signal.conversationId === target.id;
@@ -463,8 +494,21 @@ export function MessageThreadView({ target }: { target: ThreadTarget }) {
   // array with identical contents. Scrolling on that would drag someone reading
   // back through the thread down to the bottom every few seconds.
   const lastMessageId = messages.length ? messages[messages.length - 1].id : null;
-  useEffect(() => {
+  const lastMessageMine = messages.length > 0 && messages[messages.length - 1].senderId === myId;
+  const scrollToNewest = useCallback(() => {
+    setUnseenBelow(false);
     endRef.current?.scrollIntoView({ behavior: scrollBehavior(), block: 'end' });
+  }, []);
+  const seenLastRef = useRef<string | null>(null);
+  useEffect(() => {
+    const opening = seenLastRef.current === null;
+    seenLastRef.current = lastMessageId;
+    // Someone reading back through the thread is not pulled away by an incoming
+    // message: they get a button. Their own message always comes into view.
+    if (opening || lastMessageMine || nearBottomRef.current) scrollToNewest();
+    else setUnseenBelow(true);
+    // Only a new last message moves the list.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lastMessageId]);
 
   // Opening the inline picker grows the bubble without adding a message.
@@ -506,8 +550,12 @@ export function MessageThreadView({ target }: { target: ThreadTarget }) {
     })();
   }, [loading, loadOlder]);
 
-  const addFiles = (list: FileList | File[]) => {
-    const picked = Array.from(list).filter(Boolean);
+  const addFiles = (list: File[]) => {
+    // Refused here, by name, instead of after the whole upload.
+    const refusals = list.map((file) => ({ file, refusal: docFileRefusal(file) }));
+    const refused = refusals.find((r) => r.refusal);
+    setAttachError(refused ? `${refused.file.name}: ${apiFailure({ status: 400 }, refused.refusal, t)}` : '');
+    const picked = refusals.filter((r) => !r.refusal).map((r) => r.file);
     if (picked.length === 0) return;
     setAttachments((prev) => [...prev, ...picked.map((file) => ({ file, url: URL.createObjectURL(file) }))]);
   };
@@ -532,9 +580,16 @@ export function MessageThreadView({ target }: { target: ThreadTarget }) {
     if (imgs.length) { e.preventDefault(); addFiles(imgs); }
   };
 
+  const bodyNowRef = useRef(body);
+  bodyNowRef.current = body;
+
   const send = async (e?: React.FormEvent) => {
     e?.preventDefault();
     if (!body.trim() && attachments.length === 0) return;
+    // The box stays open while this is on its way: only what was sent is taken
+    // out of it, not what was typed or attached meanwhile.
+    const sentBody = body;
+    const sentFiles = attachments;
     setSending(true);
     setAttachError('');
     try {
@@ -548,25 +603,25 @@ export function MessageThreadView({ target }: { target: ThreadTarget }) {
           fd.append('file', a.file);
           fd.append('altText', a.alt ?? '');
         });
-        res = await fetch('/api/messages', { method: 'POST', body: fd });
+        res = await sendRequest('/api/messages', { method: 'POST', body: fd });
       } else {
-        res = await fetch('/api/messages', {
+        res = await sendRequest('/api/messages', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ [target.kind === 'relation' ? 'relationId' : 'conversationId']: target.id, body }),
         });
       }
       if (res.ok) {
-        setBody('');
-        // Sent, so there is no draft left to restore on the next visit.
-        saveDraft('');
-        attachments.forEach((a) => URL.revokeObjectURL(a.url));
-        setAttachments([]);
+        // Sent, so there is no draft of it left to restore on the next visit.
+        const now = bodyNowRef.current;
+        changeBody(now.startsWith(sentBody) ? now.slice(sentBody.length).trimStart() : now);
+        sentFiles.forEach((a) => URL.revokeObjectURL(a.url));
+        setAttachments((prev) => prev.filter((a) => !sentFiles.some((s) => s.url === a.url)));
         if (fileRef.current) fileRef.current.value = '';
         await load();
       } else {
         const data = await res.json().catch(() => ({}));
-        setAttachError(data.error || t.messages.sendFailed);
+        setAttachError(apiFailure(res, data, t, { fallback: t.messages.sendFailed }));
       }
     } finally {
       setSending(false);
@@ -575,14 +630,14 @@ export function MessageThreadView({ target }: { target: ThreadTarget }) {
 
   const react = async (id: string, emoji: string) => {
     setReactId(null);
-    try {
-      const res = await fetch(`/api/messages/${id}/reactions`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ emoji }),
-      });
-      if (res.ok) await load();
-    } catch { /* non-critical; ignore */ }
+    setAttachError('');
+    const res = await sendRequest(`/api/messages/${id}/reactions`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ emoji }),
+    });
+    if (res.ok) await load();
+    else setAttachError(apiFailure(res, await res.json().catch(() => null), t));
   };
 
   const startEdit = (m: Msg) => { setMenuId(null); setEditId(m.id); setEditBody(m.body); };
@@ -591,26 +646,26 @@ export function MessageThreadView({ target }: { target: ThreadTarget }) {
   const saveEdit = async (id: string) => {
     if (!editBody.trim()) return;
     setRowBusy(true);
+    setAttachError('');
     try {
-      const res = await fetch(`/api/messages/${id}`, {
+      const res = await sendRequest(`/api/messages/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ body: editBody }),
       });
       if (res.ok) { cancelEdit(); await load(); }
-      else setAttachError(t.messages.editFailed);
-    } catch { setAttachError(t.messages.editFailed); }
-    finally { setRowBusy(false); }
+      else setAttachError(apiFailure(res, await res.json().catch(() => null), t, { fallback: t.messages.editFailed }));
+    } finally { setRowBusy(false); }
   };
 
   const performDelete = async (id: string, scope: 'everyone' | 'me') => {
     setRowBusy(true);
+    setAttachError('');
     try {
-      const res = await fetch(`/api/messages/${id}?scope=${scope}`, { method: 'DELETE' });
+      const res = await sendRequest(`/api/messages/${id}?scope=${scope}`, { method: 'DELETE' });
       if (res.ok) await load();
-      else setAttachError(t.messages.deleteFailed);
-    } catch { setAttachError(t.messages.deleteFailed); }
-    finally { setRowBusy(false); }
+      else setAttachError(apiFailure(res, await res.json().catch(() => null), t, { fallback: t.messages.deleteFailed }));
+    } finally { setRowBusy(false); }
   };
 
   const remove = (id: string, scope: 'everyone' | 'me') => {
@@ -670,7 +725,20 @@ export function MessageThreadView({ target }: { target: ThreadTarget }) {
   // No explicit caret handling — writing a new `value` into a textarea puts the
   // caret at the end by itself, which is where an unfinished opener continues.
   const applySuggestion = (text: string) => {
-    changeBody(text);
+    offerText(text, (now) => suggestions.some((s) => s.text === now));
+    bodyRef.current?.focus();
+  };
+  // Offered text never costs the writer theirs. The box is read now, not when
+  // the draft was asked for: people keep typing while it is being written. An
+  // earlier, untouched offer is replaced; anything else is kept, on top.
+  const offerText = (text: string, isOffer: (now: string) => boolean) => {
+    const now = bodyNowRef.current;
+    changeBody(!now.trim() || isOffer(now) ? text : `${now.trimEnd()}\n\n${text}`);
+  };
+  const applyDraft = (text: string) => {
+    offerText(text, (now) => now === aiDraftRef.current);
+    aiDraftRef.current = text;
+    setAiDraft(text);
     bodyRef.current?.focus();
   };
 
@@ -685,8 +753,9 @@ export function MessageThreadView({ target }: { target: ThreadTarget }) {
           ? t.projects.roleMentorMember
           : null;
 
-  if (loading) return <p className="text-center py-12 text-gray-400">{t.common.loading}</p>;
+  if (loading) return <PageLoading label={t.common.loading} />;
   if (forbidden) return <p className="text-center py-12 text-gray-400">{t.common.notFound}</p>;
+  if (!loaded) return <LoadErrorCard onRetry={() => { setLoading(true); void load(); }} testId="thread-load-error" />;
 
   return (
     // Below lg this fills the shell's content area exactly: only the bubble list
@@ -804,12 +873,14 @@ export function MessageThreadView({ target }: { target: ThreadTarget }) {
                       <p className={`italic ${mine ? 'text-blue-100' : 'text-gray-400'}`}>{t.messages.deletedPlaceholder}</p>
                     ) : editId === m.id ? (
                       <div className="space-y-1.5">
-                        <Textarea
+                        <Textarea aria-label={t.messages.edit}
                           value={editBody}
                           onChange={(e) => setEditBody(e.target.value)}
                           rows={2}
                           maxLength={TEXT_LIMITS.messageBody}
                           showCounter
+                          onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); cancelEdit(); } }}
+                          data-testid="message-edit-input"
                         />
                         <div className="flex gap-1.5">
                           <Button size="sm" onClick={() => saveEdit(m.id)} loading={rowBusy} disabled={!editBody.trim()}>{t.messages.save}</Button>
@@ -953,12 +1024,19 @@ export function MessageThreadView({ target }: { target: ThreadTarget }) {
               );
             })}
             <div ref={endRef} />
+            {unseenBelow && (
+              <div className="sticky bottom-1 flex justify-center">
+                <Button size="sm" onClick={scrollToNewest} data-testid="thread-new-below">
+                  <ArrowDown className="mr-1 h-3.5 w-3.5" aria-hidden /> {t.messages.newBelow}
+                </Button>
+              </div>
+            )}
           </div>
         )}
       </Card>
 
       <div className="shrink-0" data-testid="thread-composer">
-      {attachError && <p className="text-xs text-red-600 mb-2">{attachError}</p>}
+      {attachError && <p role="alert" className="text-xs text-red-600 mb-2 dark:text-red-400" data-testid="thread-error">{attachError}</p>}
       {/* The other side cannot read this. Posting still works (the message waits
           for them, and the email mirror may still land), but you should know
           before you type — silence from an unreachable account reads as being
@@ -1043,7 +1121,11 @@ export function MessageThreadView({ target }: { target: ThreadTarget }) {
               <X className="h-4 w-4" />
             </button>
           </div>
-          {cannedList.length === 0 ? (
+          {cannedState === 'failed' ? (
+            <LoadErrorLine onRetry={() => void loadCanned()} testId="canned-error" />
+          ) : cannedState === 'loading' ? (
+            <p className="px-1 py-2 text-xs text-gray-400">{t.common.loading}</p>
+          ) : cannedList.length === 0 ? (
             <p className="px-1 py-2 text-xs text-gray-400" data-testid="canned-none">
               {t.messages.cannedNone}
             </p>
@@ -1118,7 +1200,7 @@ export function MessageThreadView({ target }: { target: ThreadTarget }) {
         {target.kind === 'conversation' && messages.length > 0 && (
           <SuggestReply
             conversationId={target.id}
-            onDraft={(text) => { changeBody(text); setAiDraft(text); bodyRef.current?.focus(); }}
+            onDraft={applyDraft}
           />
         )}
         {/* The mentor's grounded draft — first message, check-in or outcome
@@ -1126,7 +1208,7 @@ export function MessageThreadView({ target }: { target: ThreadTarget }) {
         {mentorshipId && myId && myId === mentorId && (
           <MentorDraft
             relationId={mentorshipId}
-            onDraft={(text) => { changeBody(text); setAiDraft(text); bodyRef.current?.focus(); }}
+            onDraft={applyDraft}
           />
         )}
         {/* Keyboard-only hint — no room for it on a phone. */}

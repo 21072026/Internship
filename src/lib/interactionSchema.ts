@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { INTERACTION_TYPES } from '@/lib/interactionTypes';
+import { INTERACTION_OUTCOMES } from '@/lib/interactionOutcome';
+import { isDayOnly } from '@/lib/relativeTime';
 
 // The fields of an interaction log, as ONE shape for both doors (#1356): the
 // create route and the edit route used to keep their own copies, and the edit
@@ -19,6 +21,10 @@ export const interactionFieldsSchema = z.object({
   subject: z.string().max(TEXT_LIMITS.interactionSubject).optional(),
   notes: z.string().min(1, 'Notes are required').max(TEXT_LIMITS.interactionNotes),
   type: z.enum(INTERACTION_TYPES),
+  // Contact or attempt (#3902); absent = REACHED. NOT_REACHED only on a Call or
+  // a WhatsApp — checked by the routes with outcomeAllowed(), against the type
+  // the row ends up with.
+  outcome: z.enum(INTERACTION_OUTCOMES).optional(),
 });
 
 export const createInteractionSchema = interactionFieldsSchema.extend({
@@ -29,3 +35,20 @@ export const createInteractionSchema = interactionFieldsSchema.extend({
 export const updateInteractionSchema = interactionFieldsSchema
   .extend({ subject: z.string().max(TEXT_LIMITS.interactionSubject).nullable().optional() })
   .partial();
+
+/**
+ * The stored instant of a log's `date` (#3901). Two shapes arrive: a calendar
+ * day (`2026-11-24`, what the older forms and imports send) and an instant
+ * (the log form's date + time, sent as ISO). The app reads "a day, no time"
+ * from the value itself — exactly UTC midnight (`isDayOnly`, the convention the
+ * lists already use) — so a day is stored as that midnight and shown without an
+ * invented "01:00", while an instant that happens to land on UTC midnight to
+ * the millisecond (01:00 in Berlin in winter, typed on the minute) is moved by
+ * one millisecond so it keeps its time of day. No column, no backfill: every
+ * row written before the form learnt the time is already a UTC midnight.
+ */
+export function interactionInstant(input: string): Date {
+  const d = new Date(input);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(input.trim())) return d;
+  return isDayOnly(d) ? new Date(d.getTime() + 1) : d;
+}

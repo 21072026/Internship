@@ -225,7 +225,7 @@ test.describe('outbound approval: lead mail blocked', () => {
 
     await page.context().setExtraHTTPHeaders(H);
     await signInAndSettle(page, E.admin, PASSWORD, '/admin');
-    await gotoSettled(page, '/admin/settings');
+    await gotoSettled(page, '/admin/settings?tab=sales');
     const select = page.getByTestId('outbound-approval-select');
     await expect(select).toHaveValue('lead_mail_blocked');
     await expect(page.locator('#outbound-approval-hint')).toContainText('No e-mail at all is sent to leads');

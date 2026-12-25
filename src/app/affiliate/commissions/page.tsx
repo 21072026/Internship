@@ -8,11 +8,13 @@ import { requirePortalPartner } from '@/lib/affiliatePortal';
 import { partnerCommissions } from '@/lib/affiliatePartnerView';
 import { COMMISSION_STATUSES, type CommissionStatus } from '@/lib/affiliateCommissions';
 import { formatMinorAmount } from '@/lib/money';
-import { interpolate } from '@/lib/notificationText';
+import { interpolate } from '@/lib/interpolate';
 import { formatDate } from '@/lib/relativeTime';
 import { PortalPager } from '../PortalPager';
 import { recordRef } from '@/lib/affiliateRecordRefRule';
 import { CustomerName } from '@/components/affiliate/CustomerName';
+import { HelpTip } from '@/components/guidance/HelpTip';
+import { affiliatePartnerGuideHref } from '@/lib/affiliatePartnerGuide';
 
 const STATUS_VARIANT: Record<CommissionStatus, 'default' | 'success' | 'warning' | 'danger' | 'info'> = {
   PENDING: 'warning',
@@ -47,7 +49,7 @@ export default async function AffiliateCommissionsPage({ searchParams }: { searc
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{L.commissionsTitle}</h1>
+      <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900 dark:text-gray-100">{L.commissionsTitle} <HelpTip helpKey="partnerCommissions" moreHref={affiliatePartnerGuideHref('statuses')} /></h1>
       <nav className="flex flex-wrap gap-2" aria-label={L.colStatus}>
         {filter(null, L.filterAll)}
         {COMMISSION_STATUSES.map((s) => filter(s, `${L[`status${s}`]} (${data.totals[s].count})`))}

@@ -5,7 +5,7 @@ import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { getServerDictionary } from '@/i18n/server';
 import { loadSalesCalendar, utcDay } from '@/lib/salesCalendar';
 import { formatInTimeZone, parseUserDateTime, resolveTimeZone } from '@/lib/timezone';
-import { intlLocaleFor } from '@/lib/interviewRequests';
+import { intlLocaleFor } from '@/lib/intlLocale';
 import { resolveTemplateTitle } from '@/lib/goalTemplates';
 
 // "Today" on the sales dashboard (#3778): what the rep has to do today, each

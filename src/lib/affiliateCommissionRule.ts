@@ -15,6 +15,7 @@
 //
 // Money is integer minor units with an ISO currency. Never a float.
 
+
 // The ceiling of every amount — a payment, a tier, a commission. It is the signed
 // 32-bit `Int` the columns use, so a value the plan accepts can always be stored;
 // amount × bps (≤ 2.2e13) stays far below 2^53.
@@ -290,9 +291,84 @@ export interface PaymentFact {
   receivedAt: Date;
 }
 
+// ── Partner term periods (#4075; write-time gate: affiliatePartnerTermsRule.ts) ──
+export type TermsKind = 'STANDARD' | 'SPECIAL';
+export type TermsCounter = 'CONTINUE' | 'RESTART' | 'RESUME';
+
+
+export interface PartnerTermPeriod {
+  /**
+   * Inclusive start, the UTC midnight of a calendar day — the same convention as a
+   * payment's `receivedAt` (src/lib/calendarDay.ts), so "from 1 December" holds
+   * every payment dated 1 December in any plan zone.
+   */
+  effectiveFrom: Date;
+  kind: TermsKind;
+  /** SPECIAL only; null = the plan's value. Always null on STANDARD. */
+  percentBps: number | null;
+  switchAtCustomer: number | null;
+  windowMonths: number | null;
+  counter: TermsCounter;
+}
+
+/** The plan a customer of `period` is judged by; null period = the plan itself. */
+export function termsPlan(plan: CommissionPlan, period: PartnerTermPeriod | null): CommissionPlan {
+  if (!period || period.kind === 'STANDARD') return plan;
+  return {
+    ...plan,
+    percentBps: period.percentBps ?? plan.percentBps,
+    switchAtCustomer: period.switchAtCustomer ?? plan.switchAtCustomer,
+    windowMonths: period.windowMonths ?? plan.windowMonths,
+  };
+}
+
+/** Ascending by start. The engine and every reader use this order. */
+export function sortPeriods(periods: readonly PartnerTermPeriod[]): PartnerTermPeriod[] {
+  return [...periods].sort((a, b) => a.effectiveFrom.getTime() - b.effectiveFrom.getTime());
+}
+
+/** Index into `sorted` of the period that holds `at`; -1 = before the first one (the plan). */
+export function periodIndexAt(sorted: readonly PartnerTermPeriod[], at: Date): number {
+  let idx = -1;
+  for (let i = 0; i < sorted.length; i++) {
+    if (sorted[i].effectiveFrom.getTime() <= at.getTime()) idx = i;
+    else break;
+  }
+  return idx;
+}
+
+/**
+ * The counting segment of period `idx`: the index of the last RESTART or RESUME
+ * period at or before it, or -1 (counted from the partner's first customer).
+ */
+export function segmentOf(sorted: readonly PartnerTermPeriod[], idx: number): number {
+  for (let i = idx; i >= 0; i--) if (sorted[i].counter === 'RESTART' || sorted[i].counter === 'RESUME') return i;
+  return -1;
+}
+
+/**
+ * The period a RESUME period `idx` resumes (#4239): the nearest STANDARD period
+ * before it, or -1 (the plan before the first period). The periods strictly between
+ * the two are the ones whose customers the resumed count leaves out.
+ */
+export function resumedPeriodOf(sorted: readonly PartnerTermPeriod[], idx: number): number {
+  for (let i = idx - 1; i >= 0; i--) if (sorted[i].kind === 'STANDARD') return i;
+  return -1;
+}
+
 export interface PartnerFacts {
   /** When the partner's termination takes effect; null while the partner is active. */
   noticeEffectiveAt: Date | null;
+  /**
+   * The partner's own dated terms (#4075, src/lib/affiliatePartnerTermsRule.ts).
+   * Absent or empty = the plan for every customer, exactly as before.
+   */
+  termPeriods?: readonly PartnerTermPeriod[];
+  /**
+   * Which period `current` / `switchedAt` describe: the one holding `now`. Absent =
+   * the latest period (a period may start in the future, #4075).
+   */
+  now?: Date;
 }
 
 export type NoneReason =
@@ -320,8 +396,23 @@ export interface PaymentEvaluation {
 }
 
 export interface PartnerEvaluation {
-  /** The instant the percent phase started; null if it has not. */
+  /**
+   * The instant the percent phase started for the terms a NEW customer would get
+   * now (the latest period's, counted in its segment); null if it has not.
+   */
   switchedAt: Date | null;
+  /**
+   * The plan a new customer gets now (the latest period applied, #4075) and how many
+   * paying customers count towards its threshold — the "N / target" indicator.
+   */
+  current: { plan: CommissionPlan; paying: number };
+  /** Whether any customer's percent phase has started (an earlier period's included). */
+  anySwitched: boolean;
+  /**
+   * Per eligible customer: the terms it is judged by (the plan, or its period's,
+   * #4075) and when ITS percent phase started — null while it has not.
+   */
+  customers: ReadonlyMap<string, { plan: CommissionPlan; switchedAt: Date | null }>;
   /** Eligible paying customers, in ordinal order (1-based index + 1). */
   customerOrder: string[];
   /** One entry per input payment, in the input order. */
@@ -358,9 +449,20 @@ function isPayment(plan: CommissionPlan, p: PaymentFact): NoneReason | null {
  *   window. Payments before the switch are never revisited.
  * - At or after the termination: STOP_ALL accrues nothing; RUN_OUT lets the
  *   eligible customers keep earning under the rules above.
+ * - Partner term periods (#4075): each customer is judged by the terms of the
+ *   period in which it first paid (rate, threshold, window), and numbered within
+ *   its segment — the customers since the last RESTART period. Its switch instant
+ *   is its own terms' Nth customer of that segment. No periods = one segment,
+ *   the plan's terms: everything above, unchanged.
+ * - RESUME (#4239): a RESUME period carries on the count of the nearest STANDARD
+ *   period before it, leaving out the customers of the periods in between (the
+ *   special campaign). Those customers keep their own count and terms; the
+ *   resumed count's earlier customers switch with it, unless their own count had
+ *   already switched (an earned percent is never taken back).
  */
 export function evaluatePartner(plan: CommissionPlan, partner: PartnerFacts, payments: PaymentFact[]): PartnerEvaluation {
   const notice = partner.noticeEffectiveAt?.getTime() ?? null;
+  const periods = sortPeriods(partner.termPeriods ?? []);
   const sorted = [...payments].sort(byTimeThenId);
 
   // First valid payment per customer.
@@ -372,13 +474,95 @@ export function evaluatePartner(plan: CommissionPlan, partner: PartnerFacts, pay
   // Ordinals over eligible customers (first paid before the termination).
   const firsts = [...firstOf.values()].sort(byTimeThenId);
   const eligible = firsts.filter((p) => notice === null || p.receivedAt.getTime() < notice);
-  const ordinal = new Map<string, number>();
-  eligible.forEach((p, i) => ordinal.set(p.customerId, i + 1));
 
-  const n = plan.switchAtCustomer;
-  const switchPayment = n !== null && eligible.length >= n ? eligible[n - 1] : null;
-  // Month-aligned (#3845): from the beginning of the month the Nth customer first paid in.
-  const switchedAt = switchPayment ? (plan.monthAligned ? monthStartInZone(switchPayment.receivedAt, plan.timeZone) : switchPayment.receivedAt) : null;
+  // Partner term periods (#4075): a customer takes the terms of the period in which
+  // it first paid, and is counted within its segment (from the last RESTART period).
+  // Without periods there is one segment and one plan: the rule as it always was.
+  const periodOf = (at: Date) => periodIndexAt(periods, at);
+  const planFor = (idx: number) => termsPlan(plan, idx < 0 ? null : periods[idx]);
+  const segmentList = new Map<number, PaymentFact[]>();
+  const customerTerms = new Map<string, { plan: CommissionPlan; segment: number }>();
+  const periodIdxOf = new Map<string, number>();
+  for (const p of eligible) {
+    const idx = periodOf(p.receivedAt);
+    const segment = segmentOf(periods, idx);
+    periodIdxOf.set(p.customerId, idx);
+    customerTerms.set(p.customerId, { plan: planFor(idx), segment });
+    const list = segmentList.get(segment);
+    if (list) list.push(p);
+    else segmentList.set(segment, [p]);
+  }
+
+  // RESUME (#4239): a RESUME period's count is the count of the STANDARD period it
+  // resumes, without the customers of the periods in between (the special ones),
+  // followed by its own customers. Every customer of the resumed count is older than
+  // the RESUME period's start, so the order stays chronological.
+  const skippedBy = (r: number, customerId: string): boolean => {
+    const i = periodIdxOf.get(customerId)!;
+    return i > resumedPeriodOf(periods, r) && i < r;
+  };
+  const countMemo = new Map<number, PaymentFact[]>();
+  const countList = (segment: number): PaymentFact[] => {
+    const memo = countMemo.get(segment);
+    if (memo) return memo;
+    const own = segmentList.get(segment) ?? [];
+    let list = own;
+    if (segment >= 0 && periods[segment].counter === 'RESUME') {
+      const base = countList(segmentOf(periods, resumedPeriodOf(periods, segment)));
+      list = [...base.filter((p) => !skippedBy(segment, p.customerId)), ...own];
+    }
+    countMemo.set(segment, list);
+    return list;
+  };
+  // The count a customer's later payments switch by: its own segment, carried on by
+  // every RESUME period that resumes that segment without leaving the customer out.
+  const resumers = periods.map((p, i) => i).filter((i) => periods[i].counter === 'RESUME');
+  const switchSegmentOf = (customerId: string, segment: number): number => {
+    let current = segment;
+    for (const r of resumers) {
+      if (r > current && segmentOf(periods, resumedPeriodOf(periods, r)) === current && !skippedBy(r, customerId)) current = r;
+    }
+    return current;
+  };
+
+  const ordinal = new Map<string, number>();
+  for (const segment of segmentList.keys()) {
+    const own = new Set((segmentList.get(segment) ?? []).map((p) => p.customerId));
+    countList(segment).forEach((p, i) => {
+      if (own.has(p.customerId)) ordinal.set(p.customerId, i + 1);
+    });
+  }
+
+  // The switch instant for terms `t` in segment `segment`: the first payment of its
+  // Nth customer — month-aligned (#3845), from the beginning of that payment's month.
+  // A threshold into a 0 % phase switches nothing: the plan validator refuses that
+  // pair, and a period merged onto the plan must not create it either (#4075).
+  const thresholdOf = (t: CommissionPlan) => (t.percentBps > 0 ? t.switchAtCustomer : null);
+  const switchOf = (t: CommissionPlan, segment: number): Date | null => {
+    const n = thresholdOf(t);
+    const list = countList(segment);
+    const sp = n !== null && list.length >= n ? list[n - 1] : null;
+    return sp ? (t.monthAligned ? monthStartInZone(sp.receivedAt, t.timeZone) : sp.receivedAt) : null;
+  };
+
+  // What a customer who first paid NOW would get.
+  const nowIdx = partner.now ? periodOf(partner.now) : periods.length - 1;
+  const currentPlan = planFor(nowIdx);
+  const currentSegment = segmentOf(periods, nowIdx);
+  const switchedAt = switchOf(currentPlan, currentSegment);
+  let anySwitched = false;
+  const switchFor = new Map<string, Date | null>();
+  const customers = new Map<string, { plan: CommissionPlan; switchedAt: Date | null }>();
+  for (const [customerId, t] of customerTerms) {
+    // The count a RESUME period carries on decides for the customers it keeps: the
+    // campaign's customers never bring the standard count to its threshold. That a
+    // new RESUME period changes no outcome already earned is the writer's gate
+    // (addPartnerTerms), not this function's.
+    const at = switchOf(t.plan, switchSegmentOf(customerId, t.segment));
+    switchFor.set(customerId, at);
+    customers.set(customerId, { plan: t.plan, switchedAt: at });
+    if (at !== null) anySwitched = true;
+  }
 
   const evaluate = (p: PaymentFact): PaymentEvaluation => {
     const base = { paymentId: p.id, customerId: p.customerId };
@@ -397,7 +581,10 @@ export function evaluatePartner(plan: CommissionPlan, partner: PartnerFacts, pay
     if (ord === undefined) return none('NEW_CUSTOMER_AFTER_NOTICE');
 
     const first = firstOf.get(p.customerId)!;
-    const windowEndsAt = customerWindowEndsAt(plan, first.receivedAt);
+    const terms = customerTerms.get(p.customerId)!.plan;
+    const n = thresholdOf(terms);
+    const customerSwitchedAt = switchFor.get(p.customerId) ?? null;
+    const windowEndsAt = customerWindowEndsAt(terms, first.receivedAt);
     const at = p.receivedAt.getTime();
 
     if (notice !== null && at >= notice && plan.afterNotice === 'STOP_ALL') return none('AFTER_NOTICE', ord, windowEndsAt);
@@ -411,7 +598,7 @@ export function evaluatePartner(plan: CommissionPlan, partner: PartnerFacts, pay
     });
     const percent = (): PaymentEvaluation => {
       if (windowEndsAt !== null && at >= windowEndsAt.getTime()) return none('WINDOW_CLOSED', ord, windowEndsAt);
-      return earn('PERCENT', percentCommissionMinor(plan, p.amountMinor));
+      return earn('PERCENT', percentCommissionMinor(terms, p.amountMinor));
     };
 
     // A first payment's tier is chosen by the month's list price when known (#3845).
@@ -424,12 +611,15 @@ export function evaluatePartner(plan: CommissionPlan, partner: PartnerFacts, pay
       return percent();
     }
 
-    if (switchedAt === null || at < switchedAt.getTime()) return none('BEFORE_SWITCH', ord, windowEndsAt);
+    if (customerSwitchedAt === null || at < customerSwitchedAt.getTime()) return none('BEFORE_SWITCH', ord, windowEndsAt);
     return percent();
   };
 
   return {
     switchedAt,
+    current: { plan: currentPlan, paying: countList(currentSegment).length },
+    anySwitched,
+    customers,
     customerOrder: eligible.map((p) => p.customerId),
     payments: payments.map(evaluate),
   };

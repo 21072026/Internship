@@ -15,6 +15,8 @@ interface ToastItem { id: number; message: string; type: ToastType; action?: Toa
 const ToastContext = createContext<((message: string, type?: ToastType, action?: ToastAction) => void) | null>(null);
 
 const DISMISS_MS = 3200;
+// An error is read, not glanced at, and there is usually something to do about it.
+const DISMISS_ERROR_MS = 7000;
 const DISMISS_WITH_ACTION_MS = 7000;
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
@@ -26,7 +28,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     setItems((prev) => [...prev, { id, message, type, action }]);
     setTimeout(
       () => setItems((prev) => prev.filter((it) => it.id !== id)),
-      action ? DISMISS_WITH_ACTION_MS : DISMISS_MS,
+      action ? DISMISS_WITH_ACTION_MS : type === 'error' ? DISMISS_ERROR_MS : DISMISS_MS,
     );
   }, []);
 

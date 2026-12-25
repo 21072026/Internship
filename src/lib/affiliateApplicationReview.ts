@@ -42,6 +42,8 @@ export interface ApplicationRow {
   partnerId: string | null;
   createdAt: Date;
   decidedAt: Date | null;
+  /** Approved by the programme's auto-approval (#4077), not by an admin. */
+  autoApproved: boolean;
   /** For a PENDING row: the code the approve form starts with. */
   suggestedCode: string | null;
 }
@@ -58,13 +60,17 @@ export async function listApplications(orgId: string, status: 'PENDING' | 'APPRO
       take: 200,
       select: {
         id: true, firstName: true, lastName: true, email: true, company: true, phone: true, heardFrom: true,
-        heardFromOther: true, status: true, decisionCode: true, partnerId: true, createdAt: true, decidedAt: true,
+        heardFromOther: true, status: true, decisionCode: true, partnerId: true, createdAt: true, decidedAt: true, decidedById: true,
       },
     }),
     countPendingApplications(orgId),
   ]);
   return {
-    rows: rows.map((r) => ({ ...r, suggestedCode: r.status === 'PENDING' ? suggestPartnerCode(r.firstName, r.lastName) : null })),
+    rows: rows.map(({ decidedById, ...r }) => ({
+      ...r,
+      autoApproved: r.status === 'APPROVED' && decidedById === AUTO_APPROVER,
+      suggestedCode: r.status === 'PENDING' ? suggestPartnerCode(r.firstName, r.lastName) : null,
+    })),
     pending,
   };
 }
@@ -76,14 +82,20 @@ export interface ApproveResult {
   inviteError: PartnerInviteError['code'] | null;
 }
 
+/** The `decidedById` / audit actor of an automatic approval (#4077): no person decided it. */
+export const AUTO_APPROVER = 'system';
+
 export async function approveApplication(input: {
   orgId: string;
   applicationId: string;
   code: string;
   actor: { id: string; email?: string | null };
+  /** The programme's auto-approval (#4077): the invitation then goes out in the applicant's language. */
+  auto?: boolean;
   request?: Request;
 }): Promise<ApproveResult> {
   const { orgId, applicationId, actor } = input;
+  let applicantLocale: string | null = null;
   const code = input.code.trim();
   if (!PARTNER_CODE_RE.test(code)) throw new ApplicationReviewError('invalid_code');
 
@@ -93,9 +105,10 @@ export async function approveApplication(input: {
       await lockOrganization(tx, orgId);
       const app = await tx.affiliateApplication.findFirst({
         where: { id: applicationId, orgId },
-        select: { status: true, firstName: true, lastName: true, email: true, company: true },
+        select: { status: true, firstName: true, lastName: true, email: true, company: true, locale: true },
       });
       if (!app) throw new ApplicationReviewError('not_found');
+      applicantLocale = app.locale;
       if (app.status !== 'PENDING') throw new ApplicationReviewError('already_decided');
       // An address that is already a partner's contact is a duplicate to decline,
       // not a second partner to create under another code.
@@ -110,7 +123,13 @@ export async function approveApplication(input: {
       });
       if (count !== 1) throw new ApplicationReviewError('already_decided');
       await tx.auditLog.create({
-        data: { orgId, actorId: actor.id, action: 'affiliate.application.approve', targetId: applicationId, detail: JSON.stringify({ partnerId: partner.id, code }) },
+        data: {
+          orgId,
+          actorId: actor.id,
+          action: input.auto ? 'affiliate.application.auto_approve' : 'affiliate.application.approve',
+          targetId: applicationId,
+          detail: JSON.stringify({ partnerId: partner.id, code }),
+        },
       });
       return partner.id;
     });
@@ -124,7 +143,13 @@ export async function approveApplication(input: {
   // sent (the address already has an account in this world, …), the approval
   // stands and the admin sees why, with the partner's own invite button to retry.
   try {
-    const sent = await invitePartner({ orgId, partnerId, actor, request: input.request });
+    const sent = await invitePartner({
+      orgId,
+      partnerId,
+      actor: input.auto ? { id: null } : actor,
+      locale: input.auto ? applicantLocale : null,
+      request: input.request,
+    });
     return { partnerId, invitation: { emailSent: sent.emailSent, registerUrl: sent.registerUrl }, inviteError: null };
   } catch (e) {
     if (e instanceof PartnerInviteError) return { partnerId, invitation: null, inviteError: e.code };

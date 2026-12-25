@@ -5,20 +5,26 @@ import { Quote, Check, X } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
+import { useSave } from '@/lib/useSave';
+import { loadJson } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 // The author's approval screen (#1098): the exact excerpt an admin wants to
 // publish, approve or decline. Reached from the in-app notification; works
 // for any signed-in role since any participant can author an evaluation.
 export default function TestimonialApprovePage() {
   const t = useT();
+  const sendSave = useSave();
   const [pending, setPending] = useState<{ id: string; publicExcerpt: string }[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const load = useCallback(() => {
-    fetch('/api/testimonials/approve')
-      .then((r) => (r.ok ? r.json() : { pending: [] }))
-      .then((d) => setPending(d.pending ?? []))
-      .catch(() => setPending([]));
+    setLoadFailed(false);
+    void loadJson<{ pending?: { id: string; publicExcerpt: string }[] }>('/api/testimonials/approve').then((got) => {
+      if (got.state === 'failed') setLoadFailed(true);
+      else setPending(got.state === 'ok' ? got.data.pending ?? [] : []);
+    });
   }, []);
   useEffect(() => {
     load();
@@ -27,7 +33,7 @@ export default function TestimonialApprovePage() {
   const decide = async (id: string, approve: boolean) => {
     setBusy(id);
     try {
-      const res = await fetch('/api/testimonials/approve', {
+      const res = await sendSave('/api/testimonials/approve', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ evaluationId: id, approve }),
@@ -51,8 +57,9 @@ export default function TestimonialApprovePage() {
             <CardTitle>{t.testimonials.approvePending}</CardTitle>
           </div>
         </CardHeader>
+        {loadFailed && <LoadErrorLine onRetry={load} />}
         {pending === null ? (
-          <p className="py-4 text-sm text-gray-400" data-testid="page-loading">{t.common.loading}</p>
+          !loadFailed && <p className="py-4 text-sm text-gray-400" data-testid="page-loading">{t.common.loading}</p>
         ) : pending.length === 0 ? (
           <p className="py-4 text-sm text-gray-500" data-testid="testimonial-approve-empty">{t.testimonials.approveEmpty}</p>
         ) : (

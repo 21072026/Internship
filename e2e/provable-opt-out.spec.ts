@@ -50,7 +50,7 @@ test('an announcement honours an opt-out and leaves the proof; the super admin f
     // The lookup of an address that opted out of nothing finds nothing.
     expect((await (await page.request.get(`/api/admin/email-log?suppressed=1&to=${encodeURIComponent(keenEmail)}`)).json()).entries).toEqual([]);
 
-    await gotoSettled(page, '/admin/settings');
+    await gotoSettled(page, '/admin/settings?tab=email');
     const panel = page.locator('[data-testid=email-optout-proof]:visible');
     await expect(panel.getByTestId('email-optout-total')).toBeVisible({ timeout: 20_000 });
     await panel.getByTestId('email-optout-address').fill(optedOutEmail);

@@ -101,6 +101,7 @@ test.afterAll(async () => {
     await prisma.affiliatePayout.deleteMany({ where: { orgId: id } }).catch(() => {});
     await prisma.affiliatePayment.deleteMany({ where: { orgId: id } }).catch(() => {});
     await prisma.affiliateCustomer.deleteMany({ where: { orgId: id } }).catch(() => {});
+    await prisma.affiliatePartnerTerms.deleteMany({ where: { orgId: id } }).catch(() => {});
     await prisma.affiliatePartner.deleteMany({ where: { orgId: id } }).catch(() => {});
     await prisma.affiliateProgramSettings.deleteMany({ where: { orgId: id } }).catch(() => {});
     await prisma.auditLog.deleteMany({ where: { orgId: id } }).catch(() => {});
@@ -118,7 +119,7 @@ test('a dry run and the real run agree; the real run writes the set whole, once'
   const owner = await signedIn(playwright, baseURL, ownerEmail);
   const dry = await (await migrate(owner, {})).json();
   expect(dry).toMatchObject({ dryRun: true, written: false, blocked: null, issueCount: 0 });
-  expect(dry.counts).toEqual({ partners: 2, customers: 3, payments: 5, commissions: 5, payouts: 1 });
+  expect(dry.counts).toEqual({ partners: 2, customers: 3, payments: 5, commissions: 5, payouts: 1, specialTerms: 0 });
   expect(await writtenRows(orgId)).toEqual({ partners: 0, payments: 0, commissions: 0, payouts: 0 });
 
   const real = await (await migrate(owner, { dryRun: false })).json();
@@ -259,4 +260,45 @@ test('an ambiguous amount or a non-UTF-8 cell is refused, not guessed', async ({
   const encoding = await (await migrate(owner, { partners: PARTNERS.replace('Synthetic One', 'M�ller') })).json();
   expect(encoding.issues).toContainEqual({ file: 'partners', row: 1, code: 'encoding' });
   expect(await writtenRows(org)).toEqual({ partners: 0, payments: 0, commissions: 0, payouts: 0 });
+});
+
+test('a partner comes over with its special terms; its old customers keep them, new ones get the programme terms (#4076)', async ({ playwright, baseURL }) => {
+  const org = await newOrg('terms');
+  const owner = await signedIn(playwright, baseURL, await adminOf(org));
+  expect((await owner.put('/api/admin/affiliate/settings/plan', { headers: host, data: PLAN })).status()).toBe(200);
+  const partners = (terms: string) => `code;name;email;status;ended_on;paid_total;unpaid_total;special_from;special_percent;special_switch_at_customer;special_window_months;special_until;after_counter
+1042;Synthetic One;one@example.test;ACTIVE;;35,00;12,50;${terms}
+spark-co;Spark Co;;TERMINATED;2026-06-30;0;7,00;;;;;;
+`;
+  // A special value the periods refuse is a row issue in the dry run.
+  const bad = await (await migrate(owner, { partners: partners('2026-01-01;0;1;60;2026-06-30;RESTART'), dryRun: true })).json();
+  expect(bad.blocked).toBe('issues');
+  expect(bad.issues).toContainEqual({ file: 'partners', row: 1, code: 'invalid_terms', subject: 'special_percent' });
+
+  const good = partners('2026-01-01;25;1;60;2026-06-30;RESTART');
+  const dry = await (await migrate(owner, { partners: good, dryRun: true })).json();
+  expect(dry.blocked).toBeNull();
+  expect(dry.counts.specialTerms).toBe(1);
+  expect(await prisma.affiliatePartnerTerms.count({ where: { orgId: org } })).toBe(0);
+
+  const real = await (await migrate(owner, { partners: good, dryRun: false })).json();
+  expect(real.written).toBe(true);
+  const partner = await prisma.affiliatePartner.findFirstOrThrow({ where: { orgId: org, code: '1042' }, select: { id: true } });
+  const periods = await prisma.affiliatePartnerTerms.findMany({ where: { orgId: org }, orderBy: { effectiveFrom: 'asc' }, select: { partnerId: true, effectiveFrom: true, kind: true, percentBps: true, switchAtCustomer: true, windowMonths: true, counter: true } });
+  expect(periods).toEqual([
+    { partnerId: partner.id, effectiveFrom: new Date('2026-01-01T00:00:00Z'), kind: 'SPECIAL', percentBps: 2_500, switchAtCustomer: 1, windowMonths: 60, counter: 'CONTINUE' },
+    { partnerId: partner.id, effectiveFrom: new Date('2026-07-01T00:00:00Z'), kind: 'STANDARD', percentBps: null, switchAtCustomer: null, windowMonths: null, counter: 'RESTART' },
+  ]);
+
+  const payment = (customerExternalRef: string, externalPaymentRef: string, day: string) =>
+    recordAffiliatePayment({ orgId: org, partnerId: partner.id, customerExternalRef, amountMinor: 800, currency: 'EUR', receivedAt: new Date(`${day}T00:00:00Z`), externalPaymentRef, source: 'MANUAL' });
+  const commissionOf = async (ref: string) =>
+    prisma.affiliateCommission.findFirst({ where: { orgId: org, payment: { externalPaymentRef: ref } }, select: { kind: true, amountMinor: true } });
+  // CUST-A first paid in the special period: 25 % from customer no. 1, after the migration too.
+  await payment('CUST-A', 'PAY-LATER-A', '2026-09-01');
+  expect(await commissionOf('PAY-LATER-A')).toEqual({ kind: 'PERCENT', amountMinor: 200 });
+  // A new customer after the special period: programme terms counted from zero → one-off.
+  await payment('CUST-NEW', 'PAY-NEW-1', '2026-09-02');
+  expect(await commissionOf('PAY-NEW-1')).toEqual({ kind: 'TIER', amountMinor: 300 });
+  expect(await prisma.affiliateCommission.count({ where: { orgId: org, kind: 'IMPORTED' } })).toBe(5);
 });

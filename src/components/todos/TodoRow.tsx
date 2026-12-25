@@ -116,7 +116,7 @@ export function TodoRow({
   if (editing) {
     return (
       <li className="flex flex-col gap-2 py-1.5 sm:flex-row sm:items-center" data-testid={`todo-${todo.id}`}>
-        <input
+        <input aria-label={t.common.edit}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {

@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "**The launch list starts with people, not settings** (#4149): on `/admin` the invite, account and first deal/pair steps come before the configuration steps, and the invite steps preselect their role. On MARKETING \"Add your first leads\" opens the new-lead dialog (`/admin/companies?new=lead`) instead of an invitation, documents are optional, and an organization whose website has the demo form is asked to choose who receives new requests.",
+  "notes": {
+    "en": [
+      "The Get started list on the admin dashboard now begins with your people and your first record; settings come after."
+    ],
+    "tr": [
+      "Yönetim panosundaki başlangıç listesi artık kişilerle ve ilk kayıtla başlıyor, ayarlar sonra geliyor."
+    ],
+    "de": [
+      "Die Startliste im Admin-Dashboard beginnt jetzt mit den Personen und dem ersten Datensatz; Einstellungen folgen danach."
+    ]
+  }
+}

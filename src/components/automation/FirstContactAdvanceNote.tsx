@@ -26,7 +26,7 @@ export function FirstContactAdvanceNote() {
   return (
     <p className="mt-3 text-sm text-gray-600 dark:text-gray-400" data-testid="first-contact-advance-note" data-mode={mode}>
       {n.label}: <strong>{mode === 'on' ? n.on : n.off}</strong>{' '}
-      <Link href="/admin/settings#first-contact-advance" className="text-blue-600 hover:underline dark:text-blue-400">
+      <Link href="/admin/settings?tab=pipeline#first-contact-advance" className="text-blue-600 hover:underline dark:text-blue-400">
         → {n.settingsLink}
       </Link>
     </p>

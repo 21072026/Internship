@@ -7,7 +7,7 @@ import { createRequire } from 'node:module';
 import { parseCspReports } from '../../src/lib/cspReport.ts';
 
 const require = createRequire(import.meta.url);
-const { buildCsp } = require('../../src/lib/cspPolicy.cjs');
+const { buildCsp, TEAMS_CONNECT } = require('../../src/lib/cspPolicy.cjs');
 
 const ENFORCED =
   "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://8x8.vc https://*.tawk.to https://cdn.jsdelivr.net/emojione/; style-src 'self' 'unsafe-inline' https://*.tawk.to https://cdn.jsdelivr.net/emojione/; img-src 'self' data: blob: https://*.tawk.to https://cdn.jsdelivr.net/emojione/; font-src 'self' https://*.tawk.to; connect-src 'self' https://*.tawk.to wss://*.tawk.to; media-src 'self' https://*.tawk.to; frame-src 'self' https://meet.jit.si https://8x8.vc https://*.tawk.to; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'";
@@ -33,6 +33,20 @@ test('the strict policy drops unsafe-inline and unsafe-eval from script-src and 
 test("dev keeps 'unsafe-eval' (React's dev runtime), production does not", () => {
   assert.match(scriptSrc(buildCsp({}, { nonce: 'n', dev: true })), /'unsafe-eval'/);
   assert.doesNotMatch(scriptSrc(buildCsp({}, { nonce: 'n' })), /'unsafe-eval'/);
+});
+
+test('the Teams tab may fetch teams-js\'s host-origin list, and nothing else gains it (#3686)', () => {
+  const connect = (p) => p.split('; ').find((d) => d.startsWith('connect-src '));
+  assert.deepEqual(TEAMS_CONNECT, ['https://res.cdn.office.net/teams-js/validDomains/json/validDomains.json']);
+  for (const policy of [buildCsp({}, { connect: TEAMS_CONNECT }), buildCsp({}, { nonce: 'n', connect: TEAMS_CONNECT })]) {
+    assert.ok(connect(policy).endsWith(` ${TEAMS_CONNECT[0]}`), connect(policy));
+  }
+  // Compare parsed hostnames, not substrings: a source's host is exactly
+  // equal or it is not there at all.
+  const hosts = (p) => p.split(/[\s;]+/).filter((t) => t.startsWith('https://')).map((t) => new URL(t).hostname);
+  assert.ok(!hosts(buildCsp({})).includes(new URL(TEAMS_CONNECT[0]).hostname));
+  assert.ok(!hosts(buildCsp({}, { nonce: 'n' })).includes(new URL(TEAMS_CONNECT[0]).hostname));
+  assert.ok(hosts(buildCsp({}, { connect: TEAMS_CONNECT })).includes(new URL(TEAMS_CONNECT[0]).hostname));
 });
 
 test('analytics hosts reach both policies', () => {

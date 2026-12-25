@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **Shell and loading polish on the daily screens** (#4180). `ResponsiveShell` scrolls a long sidebar menu to the active row and keeps 80 px under the last card for the floating feedback button; the message thread, support chat, offers, activity, upcoming meetings and the requisition drawer use `PageLoading` instead of a bare text line; `/mentor/feedback` uses `EmptyState`.",
+  "notes": {
+    "en": [
+      "The side menu opens at the page you are on, and the feedback button no longer covers the last button of a page."
+    ],
+    "tr": [
+      "Yan menü bulunduğun sayfanın satırında açılıyor; geri bildirim düğmesi artık sayfanın son düğmesinin üstüne gelmiyor."
+    ],
+    "de": [
+      "Das Seitenmenü öffnet sich bei der aktuellen Seite, und der Feedback-Knopf verdeckt nicht mehr den letzten Knopf einer Seite."
+    ]
+  }
+}

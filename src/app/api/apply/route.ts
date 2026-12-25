@@ -114,7 +114,7 @@ export async function POST(request: Request) {
   // before would refuse that person for an account that lives in a different
   // product. The 409 keeps its wording; it says nothing about the other world.
   if (await emailTakenInOrgWorld(email, mentor.orgId)) {
-    return NextResponse.json({ error: 'An account with this email already exists' }, { status: 409 });
+    return NextResponse.json({ error: 'An account with this email already exists', code: 'email_taken' }, { status: 409 });
   }
 
   // Plan gate (#547): an accepted application will create an active relation in

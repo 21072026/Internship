@@ -11,6 +11,10 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useLocale, useT } from '@/i18n/client';
 import { formatDate } from '@/lib/relativeTime';
 import { nextStages } from '@/lib/applications';
+import { PageLoading } from '@/components/ui/Skeleton';
+import { sendRequest } from '@/lib/sendRequest';
+import { loadJson } from '@/lib/loadJson';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 
 // The mentee's own applications (#1832): role, company, where it stands and
 // when they applied, with a withdraw that cannot be undone. Rows come from
@@ -34,16 +38,19 @@ export default function PortalApplicationsPage() {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [pending, setPending] = useState<Row | null>(null);
   const [error, setError] = useState('');
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const load = useCallback(async () => {
-    const res = await fetch('/api/applications').catch(() => null);
-    setRows(res?.ok ? (await res.json()).applications ?? [] : []);
+    setLoadFailed(false);
+    const got = await loadJson<{ applications?: Row[] }>('/api/applications');
+    if (got.state === 'failed') setLoadFailed(true);
+    else setRows(got.state === 'ok' ? got.data.applications ?? [] : []);
   }, []);
   useEffect(() => { void load(); }, [load]);
 
   const withdraw = async (row: Row) => {
     setError('');
-    const res = await fetch(`/api/applications/${row.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'withdraw' }) });
+    const res = await sendRequest(`/api/applications/${row.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'withdraw' }) });
     if (!res.ok) setError(A.failed);
     setPending(null);
     await load();
@@ -56,8 +63,9 @@ export default function PortalApplicationsPage() {
         <p className="mt-1 text-gray-600 dark:text-gray-400">{A.subtitle}</p>
       </div>
       {error && <p className="mb-3 text-sm text-red-600 dark:text-red-400" role="alert">{error}</p>}
+      {loadFailed && <LoadErrorCard onRetry={() => void load()} testId="portal-applications-load-error" />}
       {rows === null ? (
-        <p className="py-10 text-center text-gray-600 dark:text-gray-400" data-testid="page-loading">{t.common.loading}</p>
+        !loadFailed && <PageLoading label={t.common.loading} />
       ) : rows.length === 0 ? (
         <EmptyState testId="portal-applications-empty" icon={Send} title={A.empty} body={A.emptyHint} action={{ label: A.browse, href: '/portal/jobs' }} />
       ) : (

@@ -9,10 +9,12 @@ import { getAttentionItems } from '@/lib/mentorAttention';
 import { hasSalesSurface, SALES_ATTENTION_REASONS } from '@/lib/salesSurface';
 import { shellCapabilities } from '@/lib/shellCapabilities';
 import { resolvePipelineStages, stageLabel } from '@/lib/pipelineStages';
+import { boardColumnPaint } from '@/lib/boardColumnTone';
 import { formatDate } from '@/lib/relativeTime';
 import { getServerDictionary } from '@/i18n/server';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
+import { StageBadge } from '@/components/ui/StageBadge';
 import { MentorAttentionQueue } from '@/components/MentorAttentionQueue';
 import { settingsOrgOf } from '@/lib/settingsOrg';
 import { salesTargetApplies } from '@/lib/salesTargetRule';
@@ -24,6 +26,7 @@ import { verticalFor } from '@/lib/verticalContext';
 import { LeadPoolCard } from '@/components/sales/LeadPoolCard';
 import { SalesTodayCard } from '@/components/SalesTodayCard';
 import { AssignedToYouCard } from '@/components/sales/AssignedToYouCard';
+import { StatTiles } from '@/components/ui/StatTiles';
 
 // The sales rep's dashboard (#2580): their own attention queue and their own
 // records. Every read is the rep's rows only (`mentorId = self`) AND the rep's
@@ -46,7 +49,13 @@ export default async function SalesDashboard() {
   const tenant = await tenantWhere(session);
   const own = withinTenant({ mentorId: session.user.id }, tenant);
 
-  const [records, openCount, accountCount, attention, dict] = await Promise.all([
+  const { t, locale } = await getServerDictionary();
+  const stages = await resolvePipelineStages(session.user.orgId, locale);
+  // Won and lost records stay ACTIVE (a won customer still has a notice period),
+  // so "open" is read off the stage, not the status — else a closed deal counts as open.
+  const closedStages = stages.filter((st) => st.isTerminal || st.isOffPath).map((st) => st.key);
+
+  const [records, openCount, accountCount, attention] = await Promise.all([
     prisma.mentorshipRelation.findMany({
       where: own,
       orderBy: { startDate: 'desc' },
@@ -62,20 +71,22 @@ export default async function SalesDashboard() {
         company: { select: { id: true, name: true } },
       },
     }),
-    prisma.mentorshipRelation.count({ where: withinTenant({ mentorId: session.user.id, status: 'ACTIVE' as const }, tenant) }),
+    prisma.mentorshipRelation.count({ where: withinTenant({ mentorId: session.user.id, status: 'ACTIVE' as const, pipelineStatus: { notIn: closedStages } }, tenant) }),
     prisma.company.count({ where: withinTenant({ mentorships: { some: own } }, tenant) }),
     getAttentionItems(session.user.id, {
       reasons: SALES_ATTENTION_REASONS,
       relationWhere: withinTenant({}, tenant),
       orgId: await settingsOrgOf(session),
     }),
-    getServerDictionary(),
   ]);
-  const { t, locale } = dict;
   const s = t.sales;
   // Won-deal target + team leaderboard: MARKETING only (salesTargetRule.ts).
   const targetView = salesTargetApplies(capabilities) ? await loadSalesTargetView(session, locale) : null;
-  const stages = await resolvePipelineStages(session.user.orgId, locale);
+  const stageKeys = stages.map((st) => st.key);
+  const stagePaint = (key: string) => boardColumnPaint(key, stageKeys, stages.find((st) => st.key === key)?.color);
+  // Open leads first, closed ones after them; within each the newest first, as queried.
+  const isClosed = (r: { status: string; pipelineStatus: string }) => r.status !== 'ACTIVE' || closedStages.includes(r.pipelineStatus);
+  const rows = [...records].sort((a, b) => Number(isClosed(a)) - Number(isClosed(b)));
   const date = (value: Date) => formatDate(value, locale, { timeZone: 'UTC' });
   const canCreateLead = await salesLeadCreateAvailable(session.user.orgId, capabilities);
   // The unassigned lead pool (src/lib/leadClaim.ts): marketing only.
@@ -93,6 +104,16 @@ export default async function SalesDashboard() {
 
       {/* What came to the rep from someone else, until opened (#3874): first, above everything. */}
       <AssignedToYouCard viewerId={session.user.id} tenant={tenant} impersonating={!!session.user.impersonatorId} />
+
+      {/* The three numbers first, as on every other dashboard of the product; the lists they
+          count follow. */}
+      <StatTiles
+        tiles={[
+          { icon: Columns3, tone: 'blue', value: openCount, label: s.stats.open, href: '/sales/board', testId: 'sales-stat-open' },
+          { icon: Building2, tone: 'green', value: accountCount, label: s.stats.accounts, href: '/sales/accounts', testId: 'sales-stat-accounts' },
+          { icon: AlertTriangle, tone: 'amber', value: attention.items.length, label: s.stats.attention, testId: 'sales-stat-attention' },
+        ]}
+      />
 
       {/* What is due today, each line a link (#3778). */}
       <SalesTodayCard userId={session.user.id} orgId={session.user.orgId} />
@@ -118,45 +139,12 @@ export default async function SalesDashboard() {
         </Card>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-8">
-        <Card>
-          <Link href="/sales/board" className="flex items-center gap-4" data-testid="sales-stat-open">
-            <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center">
-              <Columns3 className="h-6 w-6 text-blue-600" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold text-gray-900">{openCount}</p>
-              <p className="text-sm text-gray-500">{s.stats.open}</p>
-            </div>
-          </Link>
-        </Card>
-        <Card>
-          <Link href="/sales/accounts" className="flex items-center gap-4" data-testid="sales-stat-accounts">
-            <div className="w-12 h-12 bg-green-100 rounded-xl flex items-center justify-center">
-              <Building2 className="h-6 w-6 text-green-600" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold text-gray-900">{accountCount}</p>
-              <p className="text-sm text-gray-500">{s.stats.accounts}</p>
-            </div>
-          </Link>
-        </Card>
-        <Card>
-          <div className="flex items-center gap-4" data-testid="sales-stat-attention">
-            <div className="w-12 h-12 bg-amber-100 rounded-xl flex items-center justify-center">
-              <AlertTriangle className="h-6 w-6 text-amber-600" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold text-gray-900">{attention.items.length}</p>
-              <p className="text-sm text-gray-500">{s.stats.attention}</p>
-            </div>
-          </div>
-        </Card>
-      </div>
-
       <Card>
         <CardHeader>
-          <CardTitle>{s.records.title}</CardTitle>
+          <div className="flex items-center justify-between gap-2">
+            <CardTitle>{s.records.title}</CardTitle>
+            <Link href="/sales/leads" className="text-sm text-blue-600 hover:underline" data-testid="sales-records-all">{s.leads.toList}</Link>
+          </div>
         </CardHeader>
         {records.length === 0 ? (
           <p className="text-sm text-gray-500" data-testid="sales-records-empty">{s.records.empty}</p>
@@ -173,7 +161,7 @@ export default async function SalesDashboard() {
                 </tr>
               </thead>
               <tbody>
-                {records.map((r) => (
+                {rows.map((r) => (
                   <tr key={r.id} className="border-b border-gray-100 align-top last:border-0" data-testid={`sales-record-${r.id}`}>
                     <td className="py-2 pr-4">
                       <Link href={`/sales/leads/${r.id}`} className="font-medium text-blue-600 hover:underline">
@@ -192,7 +180,9 @@ export default async function SalesDashboard() {
                         s.records.none
                       )}
                     </td>
-                    <td className="py-2 pr-4">{stageLabel(stages, r.pipelineStatus, locale)}</td>
+                    <td className="py-2 pr-4">
+                      <StageBadge label={stageLabel(stages, r.pipelineStatus, locale)} paint={stagePaint(r.pipelineStatus)} />
+                    </td>
                     <td className="py-2 pr-4">
                       {r.nextActionAt || r.nextActionNote ? (
                         <>

@@ -181,8 +181,8 @@ export function CompanyForm({ defaultValues, onSubmit, onCancel, isEditing, comp
       />
 
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1.5">{t.companyForm.description}</label>
-        <Textarea
+        <label htmlFor="company-form-description" className="block text-sm font-medium text-gray-700 mb-1.5">{t.companyForm.description}</label>
+        <Textarea id="company-form-description"
           {...register('description')}
           rows={3}
           maxLength={TEXT_LIMITS.companyDescription}

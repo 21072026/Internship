@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
+import { loadJson, type LoadState } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
@@ -13,8 +15,12 @@ import { ConflictNotice, PolicyNotice, readConflict, readPolicy, type MeetingCon
 import { LinkRefusalNotice, readLinkRefusal, type MeetingLinkRefusal } from '@/components/meeting/MeetLinkField';
 import { filterBookedOccurrences } from '@/lib/busyWindowsRule';
 import { DEFAULT_MEETING_MINUTES } from '@/lib/meetingDuration';
+import { isPastTime } from '@/lib/pastTime';
 import { SuggestedTimes } from '@/components/meeting/SuggestedTimes';
 import { expandSlots, matchesSlot, type AvailabilityExceptionRange, type SlotOccurrence, type WeeklySlot } from '@/lib/availabilitySlots';
+import { apiFailure } from '@/lib/apiFailure';
+import { useToast } from '@/components/ui/Toast';
+import { sendRequest } from '@/lib/sendRequest';
 
 interface MReq {
   id: string;
@@ -52,6 +58,7 @@ export function MeetingRequestsPanel({
 }) {
   const t = useT();
   const locale = useLocale();
+  const toast = useToast();
   const [reqs, setReqs] = useState<MReq[]>([]);
   const [topic, setTopic] = useState('');
   const [when, setWhen] = useState('');
@@ -77,9 +84,11 @@ export function MeetingRequestsPanel({
   // the meeting by the offset between them.
   const [picked, setPicked] = useState<SlotOccurrence | null>(null);
 
+  const [loadState, setLoadState] = useState<LoadState>('loading');
   const load = useCallback(async () => {
-    const res = await fetch(`/api/meeting-requests?relationId=${relationId}`);
-    if (res.ok) setReqs((await res.json()).requests ?? []);
+    const got = await loadJson<{ requests?: MReq[] }>(`/api/meeting-requests?relationId=${relationId}`);
+    if (got.state === 'ok') setReqs(got.data.requests ?? []);
+    setLoadState(got.state === 'failed' ? 'failed' : 'ready');
   }, [relationId]);
   useEffect(() => { load(); }, [load]);
 
@@ -109,21 +118,32 @@ export function MeetingRequestsPanel({
     return () => { cancelled = true; };
   }, [availabilityUrl]);
 
+  // The reason shows next to the form when the answer names one; any other
+  // refusal, or a dropped connection, is a toast (#4191).
+  const sayWhy = (res: Response, body: unknown) => {
+    const taken = readConflict(body);
+    const policy = readPolicy(body);
+    const link = readLinkRefusal(body);
+    setConflict(taken);
+    setRefusal(policy);
+    setLinkRefusal(link);
+    if (!res.ok && !taken && !policy && !link) toast(apiFailure(res, body, t), 'error');
+  };
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const proposedAt = picked ? picked.startISO : when ? new Date(when).toISOString() : '';
     if (!topic.trim() || !proposedAt) return;
     setBusy(true);
     try {
-      const res = await fetch('/api/meeting-requests', {
+      const res = await sendRequest('/api/meeting-requests', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ relationId, topic, proposedAt }),
       });
       // The hour is already taken (#1995), or a booking rule says no (#2003):
       // say which instead of a silent no-op.
-      const body = res.status === 409 ? await res.json().catch(() => null) : null;
-      setConflict(readConflict(body));
-      setRefusal(readPolicy(body));
+      const body = await res.json().catch(() => null);
+      sayWhy(res, body);
       if (res.ok) { setTopic(''); setWhen(''); setPicked(null); await load(); }
     } finally {
       setBusy(false);
@@ -139,25 +159,20 @@ export function MeetingRequestsPanel({
       const counter = reqs.find((r) => r.id === id)?.counterOfMeeting;
       if (action === 'accept' && counter) {
         const proposedAt = reqs.find((r) => r.id === id)!.proposedAt;
-        const moved = await fetch(`/api/meetings/${encodeURIComponent(counter.id)}`, {
+        const moved = await sendRequest(`/api/meetings/${encodeURIComponent(counter.id)}`, {
           method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ scheduledAt: proposedAt }),
         });
         if (!moved.ok) {
-          const body = moved.status === 409 ? await moved.json().catch(() => null) : null;
-          setConflict(readConflict(body));
-          setRefusal(readPolicy(body));
+          sayWhy(moved, await moved.json().catch(() => null));
           return;
         }
       }
-      const res = await fetch(`/api/meeting-requests/${id}`, {
+      const res = await sendRequest(`/api/meeting-requests/${id}`, {
         method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action }),
       });
       // Taken since it was asked for, or against the rules: the request stays
       // pending, the reason shows.
-      const body = res.status === 409 || res.status === 422 ? await res.json().catch(() => null) : null;
-      setConflict(readConflict(body));
-      setRefusal(readPolicy(body));
-      setLinkRefusal(readLinkRefusal(body));
+      sayWhy(res, await res.json().catch(() => null));
       await load();
     } finally {
       setBusy(false);
@@ -187,6 +202,9 @@ export function MeetingRequestsPanel({
         ).slice(0, 12)
       : [];
   const hasOffers = offers.length > 0;
+
+  // A request for a time that is over is refused by the server too (#4188).
+  const whenPassed = isPastTime(proposedInstantISO);
 
   const statusLabel = (s: string) => (t.portal.meetingRequests.status as Record<string, string>)[s] ?? s;
   const variant = (s: string) => (s === 'ACCEPTED' ? 'success' : s === 'DECLINED' ? 'danger' : 'warning');
@@ -268,8 +286,9 @@ export function MeetingRequestsPanel({
               onChange={(e) => { setWhen(e.target.value); setPicked(null); }}
             />
           </div>
-          <Button type="submit" size="sm" loading={busy} disabled={!topic.trim() || (!when && !picked)}>{t.portal.meetingRequests.request}</Button>
-          {(when || picked) && counterpart && (
+          <Button type="submit" size="sm" loading={busy} disabled={!topic.trim() || (!when && !picked) || whenPassed}>{t.portal.meetingRequests.request}</Button>
+          {whenPassed && <p role="status" data-testid="meeting-request-past" className="w-full text-sm text-amber-700 dark:text-amber-300">{t.apiErrors.codes.slot_in_past}</p>}
+          {(when || picked) && !whenPassed && counterpart && (
             <div className="w-full">
               <AttendeeTimes
                 instantISO={picked ? picked.startISO : proposedInstantISO}
@@ -283,8 +302,9 @@ export function MeetingRequestsPanel({
         </form>
       )}
 
+      {loadState === 'failed' && <LoadErrorLine onRetry={() => void load()} testId="meeting-requests-load-error" />}
       {list.length === 0 ? (
-        <p className="text-sm text-gray-400">{mode === 'manage' ? t.portal.meetingRequests.noneManage : t.portal.meetingRequests.none}</p>
+        loadState === 'ready' && <p className="text-sm text-gray-400">{mode === 'manage' ? t.portal.meetingRequests.noneManage : t.portal.meetingRequests.none}</p>
       ) : (
         <div className="space-y-2">
           {list.map((r) => (

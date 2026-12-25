@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "- **Search on the sales surface and on phones** (#4143). `/api/search` returns an `href` per hit and gains a sales branch: a rep finds the leads and accounts they may open, names across the team read, e-mail and phone only inside their own book, with no address in the answer. `ResponsiveShell` takes `mobileSearch` and shows a search button in the phone's top bar. Company hits open the company instead of the list, and hits show the localised role instead of the enum.",
+  "notes": {
+    "en": ["Search is now on your phone too: tap the magnifier in the top bar.", "Sales reps can search their leads and accounts from every page.", "Picking a company in the search opens that company directly."],
+    "tr": ["Arama artık telefonda da var: üst çubuktaki büyütece dokunman yeterli.", "Satış temsilcileri lead ve hesaplarını her sayfadan arayabiliyor.", "Aramada bir şirkete tıklayınca doğrudan o şirketin sayfası açılıyor."],
+    "de": ["Die Suche gibt es jetzt auch am Handy: einfach auf die Lupe in der oberen Leiste tippen.", "Vertriebsmitarbeiter können ihre Leads und Accounts von jeder Seite aus suchen.", "Ein Klick auf ein Unternehmen in der Suche öffnet direkt dieses Unternehmen."]
+  }
+}

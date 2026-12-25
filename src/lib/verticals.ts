@@ -1,3 +1,4 @@
+// i18n-scopes: no-dictionary — identifiers here (capability, route, event, consent-category names) are not namespaces (#4069).
 // The vertical catalogue (#2350, epic #2348).
 //
 // coreCRM is ONE core serving several products. Which product a tenant is

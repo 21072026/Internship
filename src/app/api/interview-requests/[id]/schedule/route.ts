@@ -28,6 +28,7 @@ import {
   isProposedSlot,
   scheduleInterviewRequestSchema,
 } from '@/lib/interviewRequests';
+import { isPastTime } from '@/lib/pastTime';
 import { z } from 'zod';
 
 class NotApproved extends Error {}
@@ -82,6 +83,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       if (!current) return NextResponse.json({ error: 'Not found', code: 'not_found' }, { status: 404 });
       if (current.status !== 'APPROVED') {
         return NextResponse.json({ error: 'Only an approved request can be scheduled', code: 'not_approved', status: current.status }, { status: 409 });
+      }
+      // A slot proposed last week and approved today has passed (#4186): the invites
+      // would name a time nobody can attend. Five minutes for "right now".
+      if (isPastTime(when)) {
+        return NextResponse.json({ error: 'The chosen time has already passed', code: 'slot_in_past' }, { status: 400 });
       }
       if (!override && !isProposedSlot(current.proposedSlots, slot)) {
         return NextResponse.json({ error: 'The slot is not one the company proposed', code: 'slot_not_proposed' }, { status: 400 });

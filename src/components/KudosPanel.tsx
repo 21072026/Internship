@@ -3,15 +3,18 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Heart } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
+import { loadJson, type LoadState } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { Button } from '@/components/ui/Button';
 import { Textarea } from '@/components/ui/Textarea';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useToast } from '@/components/ui/Toast';
 import { useT } from '@/i18n/client';
 import { fillTemplate } from '@/components/ui/fillTemplate';
-import { interpolate } from '@/lib/notificationText';
+import { interpolate } from '@/lib/interpolate';
 import { KUDO_PRESETS, type KudoPreset } from '@/lib/kudosRule';
 import { TEXT_LIMITS } from '@/lib/textLimits';
+import { sendRequest } from '@/lib/sendRequest';
 
 export interface KudoView {
   id: string;
@@ -41,9 +44,11 @@ export function KudosPanel({
   const [preset, setPreset] = useState<KudoPreset | null>(null);
   const [saving, setSaving] = useState(false);
 
+  const [loadState, setLoadState] = useState<LoadState>('loading');
   const load = useCallback(async () => {
-    const res = await fetch(`/api/kudos?relationId=${relationId}`);
-    if (res.ok) setKudos((await res.json()).kudos ?? []);
+    const got = await loadJson<{ kudos?: KudoView[] }>(`/api/kudos?relationId=${relationId}`);
+    if (got.state === 'ok') setKudos(got.data.kudos ?? []);
+    setLoadState(got.state === 'failed' ? 'failed' : 'ready');
   }, [relationId]);
   useEffect(() => { load(); }, [load]);
 
@@ -57,7 +62,7 @@ export function KudosPanel({
     if (!recipient || !reason.trim()) return;
     setSaving(true);
     try {
-      const res = await fetch('/api/kudos', {
+      const res = await sendRequest('/api/kudos', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ relationId, recipientId: recipient.id, reason, presetKey: preset }),
@@ -116,8 +121,9 @@ export function KudosPanel({
         </form>
       )}
 
+      {loadState === 'failed' && <LoadErrorLine onRetry={() => void load()} testId="kudos-load-error" />}
       {kudos.length === 0 ? (
-        <p className="text-sm text-gray-400" data-testid="kudos-empty">{k.none}</p>
+        loadState === 'ready' && <p className="text-sm text-gray-400" data-testid="kudos-empty">{k.none}</p>
       ) : (
         <ul className="space-y-3" data-testid="kudos-list">
           {kudos.map((kudo) => (

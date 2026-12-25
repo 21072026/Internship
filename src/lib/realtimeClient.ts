@@ -1,5 +1,8 @@
 'use client';
 
+// i18n-scopes: no-dictionary — `data.notifications` below is the stream's unread
+// count, not the namespace; this module renders no text (#4116).
+
 import type { UnreadCounts } from '@/lib/unreadCounts';
 
 /**

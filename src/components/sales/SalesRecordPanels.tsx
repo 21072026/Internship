@@ -33,6 +33,8 @@ export function SalesRecordPanels({
   pipelineStatus,
   nextActionAt,
   nextActionNote,
+  nextActionTime = null,
+  nextActionType = null,
   followUpType = 'Call',
   trialStartedAt,
   trialEndsAt,
@@ -41,7 +43,9 @@ export function SalesRecordPanels({
   stageName,
   dealValue,
   interactions,
+  note,
   contact,
+  followUpNotifyRecipients,
   readOnly = false,
   showFollowUp = true,
 }: {
@@ -50,6 +54,10 @@ export function SalesRecordPanels({
   pipelineStatus: string;
   nextActionAt: string | null;
   nextActionNote: string | null;
+  /** Optional time of day of the follow-up (#3901). */
+  nextActionTime?: string | null;
+  /** The stored pick of the follow-up (#3900); the panel offers the same picks as the hand-off (#3903). */
+  nextActionType?: string | null;
   /**
    * The type "Complete follow-up" opens the interaction form with: the board
    * hand-off's pick when the note came from one, else a call (#3821). Read on
@@ -63,16 +71,22 @@ export function SalesRecordPanels({
   canEditTrial: boolean;
   /** The current stage as the tenant labels it (the trial end's lock reason). */
   stageName: string;
-  dealValue: DealValueState;
+  /** Absent where the reader may not see the figure (#4105). */
+  dealValue?: DealValueState;
   /** The interactions card, beside the follow-up. */
   interactions: ReactNode;
+  /** The note card (#4049), in the right column above the estimated value. */
+  note?: ReactNode;
   /** The contact card, last cell of the grid below. */
   contact?: ReactNode;
+  /** Colleagues the follow-up form may let know (#4051); absent = no such option. */
+  followUpNotifyRecipients?: { id: string; fullName: string }[];
   /**
    * The team view's colleague record (decided on the server, salesBookWriteAllowed):
-   * the values it may see read, no editor or action renders, and the deal value is
-   * not shown (it is the owner's, like on GET /api/sales/team-book). The routes
-   * refuse every write anyway.
+   * the values it may see read and no editor or action renders. The deal value
+   * shows read-only only where the whole record is readable (`showFollowUp`,
+   * #4105); otherwise it is the owner's, like on GET /api/sales/team-book. The
+   * routes refuse every write anyway.
    */
   readOnly?: boolean;
   /** The follow-up and the notice period are the owner's (canSeeNextAction): hidden, not shown empty, for anyone else. */
@@ -97,10 +111,16 @@ export function SalesRecordPanels({
           relationId={relationId}
           nextActionAt={nextActionAt}
           nextActionNote={nextActionNote}
+          nextActionTime={nextActionTime}
           pipelineStatus={pipelineStatus}
           onSaved={refresh}
           quickDates
+          actionPicks
+          nextActionType={nextActionType}
+          images
+          emphasis
           readOnly={readOnly}
+          notifyRecipients={followUpNotifyRecipients}
           onComplete={
             !readOnly && status === 'ACTIVE'
               ? (note, clear) => openInteractionDraft({ type: followUpType, notes: note ?? '', onLogged: clear })
@@ -148,11 +168,13 @@ export function SalesRecordPanels({
           />
         </div>
         )}
+        {note && <div className="empty:hidden">{note}</div>}
         {/* The estimated monthly value (#2422, PUT /api/mentorship/[id]/value —
             owner or ADMIN). */}
-        {!readOnly && (
+        {/* A reader shown the whole record (#4105) reads the figure, no editor. */}
+        {(!readOnly || (showFollowUp && dealValue)) && (
           <div>
-            <DealValuePanel relationId={relationId} initial={dealValue} onSaved={refresh} />
+            <DealValuePanel relationId={relationId} initial={dealValue} onSaved={refresh} readOnly={readOnly} />
           </div>
         )}
         {contact && <div className="empty:hidden">{contact}</div>}

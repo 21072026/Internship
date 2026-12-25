@@ -27,16 +27,26 @@ test('full report page is locked by default and renders once premium analytics i
     await page.goto('/admin/analytics/report');
     await expect(page.getByTestId('report-locked')).toBeVisible({ timeout: 10_000 });
     await page.goto('/admin/analytics');
+    await page.getByTestId('analytics-reports-menu').click();
+    await expect(page.getByTestId('outcomes-link')).toBeVisible();
     await expect(page.getByTestId('full-report-link')).toHaveCount(0);
+
+    // The report explorer shows the same notice, and no download that would be refused.
+    await page.goto('/admin/reports');
+    await expect(page.getByTestId('premium-analytics-locked')).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByTestId('report-export-csv')).toHaveCount(0);
 
     // Enable the tier → report renders, buttons appear.
     await setOrgFeatureFor(page, 'ADVANCED_ANALYTICS', true);
 
+    await page.goto('/admin/reports');
+    await expect(page.getByTestId('report-export-csv')).toBeVisible({ timeout: 10_000 });
     await page.goto('/admin/analytics/report');
     await expect(page.getByTestId('full-report')).toBeVisible({ timeout: 10_000 });
     await expect(page.getByRole('heading', { name: /Full analytics report/i })).toBeVisible();
 
     await page.goto('/admin/analytics');
+    await page.getByTestId('analytics-reports-menu').click();
     await expect(page.getByTestId('full-report-link')).toBeVisible({ timeout: 10_000 });
     await expect(page.getByTestId('full-report-excel')).toBeVisible();
   } finally {

@@ -2,13 +2,20 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { CalendarClock, ChevronRight, GitCommitHorizontal, MessageSquare, Video } from 'lucide-react';
-import { AddInteractionForm, type InteractionFormDraft } from '@/components/AddInteractionForm';
+import { CalendarClock, ChevronDown, ChevronRight, GitCommitHorizontal, Info, MessageSquare, Plus, StickyNote, Video } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
+import { Select } from '@/components/ui/Select';
+import { useToast } from '@/components/ui/Toast';
+import { LEAD_NOTE_MAX } from '@/lib/leadNoteRule';
+import { AddInteractionForm, type CurrentFollowUp, type InteractionFormDraft } from '@/components/AddInteractionForm';
 import { InteractionTypeBadge } from '@/components/InteractionTypeBadge';
+import { Badge } from '@/components/ui/Badge';
+import { isAttempt } from '@/lib/interactionOutcome';
 import { useT } from '@/i18n/client';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { contentLang } from '@/lib/contentLanguage';
 import { INTERACTION_DRAFT_EVENT, isTypingTarget, type InteractionDraftRequest } from './interactionDraft';
+import { FollowUpImageThumbs } from '@/components/FollowUpImages';
 
 // The lead page's interactions (#3737/#3738): what already happened, next to
 // the follow-up (what comes next) at the top of the page. The log form leads
@@ -55,17 +62,27 @@ export interface LeadInteraction {
   type: string;
   subject: string | null;
   notes: string;
+  /** REACHED, or NOT_REACHED for an attempt nobody answered (#3902). */
+  outcome?: string;
 }
 
 /** A follow-up history line (#3819), already worded by the page in the viewer's language. */
+/** A colleague a note may be sent to (#3996, src/lib/leadNotes.ts noteRecipients). */
+export interface NoteRecipientView {
+  id: string;
+  fullName: string;
+}
+
 export interface LeadSystemEvent {
   id: string;
-  /** A follow-up line (#3819), a stage move read from StatusChange (#3820) or a meeting read from Meeting (#3837). */
-  source: 'followUp' | 'stage' | 'meeting';
+  /** A follow-up line (#3819), a stage move read from StatusChange (#3820), a meeting read from Meeting (#3837) or a free note (#3978). */
+  source: 'followUp' | 'stage' | 'meeting' | 'note';
   at: string;
   headline: string;
   detail: string | null;
   by: string;
+  /** The images this follow-up line set (#3932); thumbnails under the line. */
+  imageIds?: string[];
 }
 
 type Entry = { kind: 'interaction'; at: number; row: LeadInteraction } | { kind: 'system'; at: number; row: LeadSystemEvent };
@@ -99,32 +116,74 @@ function writeEarlierOpen(open: boolean) {
   }
 }
 
+// One interaction (#4034). Closed, the headline and the note are one line each,
+// and a click on either opens the row. Open, the whole text is plain, wrapping
+// and SELECTABLE — a button's text cannot be selected for copying — and only the
+// chevron closes it, so selecting a phrase never collapses the row.
 function InteractionRow({ row, open, onToggle }: { row: LeadInteraction; open: boolean; onToggle: () => void }) {
+  const t = useT();
+  const attempt = isAttempt(row);
   // Without a subject the note is the headline, and there is no second line.
   const headline = row.subject || row.notes;
   const detail = row.subject ? row.notes : '';
+  const headlineLang = row.subject ? undefined : contentLang(row.notes);
   return (
-    <li className="py-2 text-sm first:pt-0 last:pb-0" data-testid="sales-lead-interaction-row">
-      <div className="flex min-w-0 items-center gap-2">
+    <li className="py-2 text-sm first:pt-0 last:pb-0" data-testid="sales-lead-interaction-row" data-outcome={attempt ? 'NOT_REACHED' : 'REACHED'} data-open={open ? 'true' : undefined}>
+      <div className={`flex min-w-0 gap-2 ${open ? 'items-start' : 'items-center'}`}>
         <InteractionTypeBadge type={row.type} />
-        <span lang={row.subject ? undefined : contentLang(row.notes)} className="min-w-0 flex-1 truncate font-medium text-gray-900 dark:text-gray-100" title={headline}>
-          {headline}
-        </span>
-        <RelativeTime date={row.date} granularity="day" className="shrink-0 text-xs text-gray-500 dark:text-gray-400" />
-      </div>
-      {detail && (
+        {/* An attempt (#3902): logged, but nobody was reached — not a contact. */}
+        {attempt && (
+          <Badge variant="danger" className="shrink-0 text-[10px]" data-testid="sales-lead-attempt-badge">
+            {t.sales.lead.attemptBadge}
+          </Badge>
+        )}
+        {open ? (
+          <span lang={headlineLang} className="min-w-0 flex-1 select-text whitespace-pre-line break-words font-medium text-gray-900 dark:text-gray-100" data-testid="sales-lead-interaction-headline">
+            {headline}
+          </span>
+        ) : (
+          <button
+            type="button"
+            lang={headlineLang}
+            onClick={onToggle}
+            aria-expanded={false}
+            title={headline}
+            className="min-w-0 flex-1 truncate rounded text-left font-medium text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-gray-100"
+            data-testid="sales-lead-interaction-headline"
+          >
+            {headline}
+          </button>
+        )}
+        <RelativeTime date={row.date} granularity="day" withTime className="shrink-0 text-xs text-gray-500 dark:text-gray-400" />
         <button
           type="button"
-          lang={contentLang(detail)}
           onClick={onToggle}
           aria-expanded={open}
-          title={open ? undefined : detail}
-          className={`mt-0.5 block w-full text-left text-gray-600 dark:text-gray-300 ${open ? 'whitespace-pre-line break-words' : 'truncate'}`}
-          data-testid="sales-lead-interaction-note"
+          aria-label={open ? t.sales.lead.collapseInteraction : t.sales.lead.expandInteraction}
+          className="shrink-0 rounded p-0.5 text-gray-400 hover:text-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:hover:text-gray-200"
+          data-testid="sales-lead-interaction-toggle"
         >
-          {detail}
+          <ChevronDown className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden />
         </button>
-      )}
+      </div>
+      {detail &&
+        (open ? (
+          <p lang={contentLang(detail)} className="mt-0.5 select-text whitespace-pre-line break-words text-gray-600 dark:text-gray-300" data-testid="sales-lead-interaction-note">
+            {detail}
+          </p>
+        ) : (
+          <button
+            type="button"
+            lang={contentLang(detail)}
+            onClick={onToggle}
+            aria-expanded={false}
+            title={detail}
+            className="mt-0.5 block w-full truncate rounded text-left text-gray-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-gray-300"
+            data-testid="sales-lead-interaction-note"
+          >
+            {detail}
+          </button>
+        ))}
     </li>
   );
 }
@@ -132,29 +191,173 @@ function InteractionRow({ row, open, onToggle }: { row: LeadInteraction; open: b
 // A system line is muted and says so: it records what happened to the
 // follow-up, not a contact with the lead.
 // One line (#3820): icon, what happened, the detail and who, then when. The
-// whole text is the hover title, since a narrow card clips it.
-function SystemRow({ row, badge }: { row: LeadSystemEvent; badge: string }) {
-  const Icon = row.source === 'stage' ? GitCommitHorizontal : row.source === 'meeting' ? Video : CalendarClock;
-  const text = [row.headline, row.detail, row.by].filter(Boolean).join(' · ');
+// whole text is the hover title, and a line with a detail opens on a click
+// (#3995), since a narrow card clips it.
+// A free note (#3978): the author's own words, so the whole text, wrapped —
+// never cut to one line like the system lines around it.
+function NoteRow({ row, label }: { row: LeadSystemEvent; label: string }) {
   return (
-    <li
-      className="flex min-w-0 items-center gap-2 py-1.5 text-xs text-gray-500 first:pt-0 last:pb-0 dark:text-gray-400"
-      data-testid="sales-lead-system-row"
-      data-source={row.source}
-    >
-      <Icon className="h-3.5 w-3.5 shrink-0" aria-label={badge} />
-      <span className="min-w-0 flex-1 truncate" title={text} data-testid="sales-lead-system-headline">
-        {row.headline}
-        {row.detail ? <span lang={contentLang(row.detail)}> · {row.detail}</span> : null}
-        <span> · {row.by}</span>
-      </span>
-      <RelativeTime date={row.at} className="shrink-0" />
+    <li className="py-2 text-sm first:pt-0 last:pb-0" data-testid="sales-lead-note-row">
+      <div className="flex min-w-0 items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
+        <StickyNote className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden />
+        <span className="font-medium text-gray-700 dark:text-gray-200">{label}</span>
+        <span className="min-w-0 flex-1 truncate">· {row.by}</span>
+        <RelativeTime date={row.at} className="shrink-0" />
+      </div>
+      {row.detail && (
+        <p className="mt-1 whitespace-pre-wrap break-words pl-5 text-gray-800 dark:text-gray-100" lang={contentLang(row.detail)} data-testid="sales-lead-note-text">
+          {row.detail}
+        </p>
+      )}
     </li>
   );
 }
 
-type Filter = 'all' | 'interactions' | 'system';
-const FILTERS: readonly Filter[] = ['all', 'interactions', 'system'];
+function LeadNoteForm({ relationId, recipients, onAdded }: { relationId: string; recipients: NoteRecipientView[]; onAdded: () => void }) {
+  const t = useT();
+  const n = t.sales.lead.note;
+  const toast = useToast();
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState('');
+  // The colleague to send it to (#3996): optional, one of the server's list.
+  const [notifyUserId, setNotifyUserId] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const length = [...text.trim()].length;
+  if (!open) {
+    return (
+      <Button type="button" variant="secondary" size="sm" className="mt-2 w-full" onClick={() => setOpen(true)} data-testid="sales-lead-note-open">
+        <StickyNote className="mr-1 h-4 w-4" aria-hidden />
+        {n.add}
+      </Button>
+    );
+  }
+  const save = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/sales/leads/${relationId}/notes`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text, notifyUserId: notifyUserId || null }),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        setError(body.code === 'too_long' ? n.tooLong : body.code === 'empty' ? n.empty : body.code === 'invalid_recipient' ? n.invalidRecipient : n.failed);
+        return;
+      }
+      const body = await res.json().catch(() => ({}));
+      const named = recipients.find((r) => r.id === notifyUserId);
+      toast(named ? n.savedSentTo.replace('{name}', () => named.fullName) : body.notified ? n.savedNotified : n.saved, 'success');
+      setText('');
+      setNotifyUserId('');
+      setOpen(false);
+      onAdded();
+    } catch {
+      setError(n.failed);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="mt-2 space-y-2" data-testid="sales-lead-note-form">
+      <label htmlFor={`lead-note-${relationId}`} className="block text-sm font-medium text-gray-700 dark:text-gray-300">{n.label}</label>
+      <textarea
+        id={`lead-note-${relationId}`}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        rows={3}
+        maxLength={LEAD_NOTE_MAX + 20}
+        autoFocus
+        placeholder={n.placeholder}
+        className="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+        data-testid="sales-lead-note-input"
+      />
+      {recipients.length > 0 && (
+        <Select
+          id={`lead-note-notify-${relationId}`}
+          label={n.notifyLabel}
+          value={notifyUserId}
+          onChange={(e) => setNotifyUserId(e.target.value)}
+          options={[{ value: '', label: n.notifyNobody }, ...recipients.map((r) => ({ value: r.id, label: r.fullName }))]}
+          data-testid="sales-lead-note-notify"
+        />
+      )}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className={`text-xs ${length > LEAD_NOTE_MAX ? 'text-red-600 dark:text-red-400' : 'text-gray-500 dark:text-gray-400'}`} data-testid="sales-lead-note-count">
+          {length}/{LEAD_NOTE_MAX} · {n.hint}
+        </span>
+        <div className="flex gap-2">
+          <Button size="sm" variant="secondary" disabled={busy} onClick={() => { setOpen(false); setError(null); }} data-testid="sales-lead-note-cancel">{n.cancel}</Button>
+          <Button size="sm" loading={busy} disabled={length === 0 || length > LEAD_NOTE_MAX} onClick={() => void save()} data-testid="sales-lead-note-save">{n.save}</Button>
+        </div>
+      </div>
+      {error && <p role="alert" className="text-xs text-red-600 dark:text-red-400">{error}</p>}
+    </div>
+  );
+}
+
+/**
+ * The note as a card of its own (#4049), in the record's right column above the
+ * estimated value: a teammate's note was a small link under the interactions
+ * and went unnoticed. Same form and API as before (#3978/#3996).
+ */
+export function LeadNoteCard({ relationId, recipients }: { relationId: string; recipients: NoteRecipientView[] }) {
+  const t = useT();
+  const n = t.sales.lead.note;
+  const router = useRouter();
+  return (
+    <div className="rounded-lg border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-900" data-testid="sales-lead-note-card">
+      <p className="flex items-center gap-2 text-sm font-semibold text-gray-700 dark:text-gray-200">
+        <StickyNote className="h-4 w-4 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+        {n.cardTitle}
+      </p>
+      <p className="mt-1 text-xs text-gray-600 dark:text-gray-400">{n.cardHint}</p>
+      <LeadNoteForm relationId={relationId} recipients={recipients} onAdded={() => router.refresh()} />
+    </div>
+  );
+}
+
+function SystemRow({ row, badge }: { row: LeadSystemEvent; badge: string }) {
+  const Icon = row.source === 'stage' ? GitCommitHorizontal : row.source === 'meeting' ? Video : CalendarClock;
+  const text = [row.headline, row.detail, row.by].filter(Boolean).join(' · ');
+  // Every line opens on a click or a key, like an interaction's note (#3995):
+  // a follow-up's words sit in the headline itself (ASSIGNED / CHANGED) or in
+  // the detail (a hand-off's instruction), and the hover title alone left the
+  // rest unreadable on a touch screen.
+  const [open, setOpen] = useState(false);
+  return (
+    <li
+      className="flex min-w-0 flex-wrap items-center gap-2 py-1.5 text-xs text-gray-500 first:pt-0 last:pb-0 dark:text-gray-400"
+      data-testid="sales-lead-system-row"
+      data-source={row.source}
+    >
+      <Icon className="h-3.5 w-3.5 shrink-0" aria-label={badge} />
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        title={open ? undefined : text}
+        className={`min-w-0 flex-1 rounded text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${open ? 'whitespace-pre-line break-words' : 'truncate'}`}
+        data-testid="sales-lead-system-headline"
+      >
+        {row.headline}
+        {row.detail ? <span lang={contentLang(row.detail)}> · {row.detail}</span> : null}
+        <span> · {row.by}</span>
+      </button>
+      <RelativeTime date={row.at} className="shrink-0" />
+      {row.imageIds && row.imageIds.length > 0 && (
+        <div className="basis-full pl-5">
+          <FollowUpImageThumbs images={row.imageIds.map((id) => ({ id }))} testId="sales-lead-system-images" size="sm" />
+        </div>
+      )}
+    </li>
+  );
+}
+
+// `interactions` is contact only; `attempts` the calls nobody answered (#3902).
+type Filter = 'all' | 'interactions' | 'attempts' | 'system';
+const FILTERS: readonly Filter[] = ['all', 'interactions', 'attempts', 'system'];
 const FILTER_KEY = 'sales.lead.interactionFilter';
 
 function readFilter(): Filter {
@@ -179,13 +382,19 @@ export function SalesInteractionsCard({
   canLog,
   interactions,
   systemEvents = [],
+  attemptCount = 0,
   earlierPeriods = [],
+  nextFollowUp,
 }: {
   relationId: string;
   canLog: boolean;
   interactions: LeadInteraction[];
   systemEvents?: LeadSystemEvent[];
+  /** Every attempt on this record (#3902), counted by the page over all rows. */
+  attemptCount?: number;
   earlierPeriods?: EarlierPeriodView[];
+  /** The interaction form's "next follow-up" (#4052): the record's owner only; `recipients` for its colleague note (#4051). */
+  nextFollowUp?: { recipients?: NoteRecipientView[]; current?: CurrentFollowUp | null };
 }) {
   const t = useT();
   const s = t.sales.lead;
@@ -202,7 +411,13 @@ export function SalesInteractionsCard({
   // All on the server and on first paint; the remembered choice applies after hydration.
   const [remembered, setFilter] = useState<Filter>('all');
   useEffect(() => setFilter(readFilter()), []);
-  const filter: Filter = systemEvents.length > 0 ? remembered : 'all';
+  // A filter is offered only for what the record has: no "System" without a
+  // system line, no "Attempts" without an attempt (#3902). A remembered choice
+  // that this record cannot show reads All, or it would hide everything with no
+  // control in sight to undo it (#3879).
+  const hasAttempts = interactions.some(isAttempt);
+  const shownFilters = FILTERS.filter((key) => (key === 'system' ? systemEvents.length > 0 : key === 'attempts' ? hasAttempts : true));
+  const filter: Filter = shownFilters.length > 2 && shownFilters.includes(remembered) ? remembered : 'all';
   const pick = (f: Filter) => {
     setFilter(f);
     writeFilter(f);
@@ -216,6 +431,7 @@ export function SalesInteractionsCard({
       return !prev;
     });
 
+  const openDraft = (request: InteractionDraftRequest) => setDraft({ nonce: Date.now() + Math.random(), ...request });
   useEffect(() => {
     if (!canLog) return;
     const open = (request: InteractionDraftRequest) => setDraft({ nonce: Date.now() + Math.random(), ...request });
@@ -239,7 +455,13 @@ export function SalesInteractionsCard({
     ...interactions.map((row): Entry => ({ kind: 'interaction', at: Date.parse(row.date), row })),
     ...systemEvents.map((row): Entry => ({ kind: 'system', at: Date.parse(row.at), row })),
   ]
-    .filter((e) => filter === 'all' || (filter === 'system') === (e.kind === 'system'))
+    .filter((e) =>
+      filter === 'all'
+        ? true
+        : filter === 'system'
+          ? e.kind === 'system'
+          : e.kind === 'interaction' && (filter === 'attempts') === isAttempt(e.row),
+    )
     .sort((a, b) => b.at - a.at);
   const rows = showAll ? entries : entries.slice(0, FIRST_ROWS);
   const anything = interactions.length + systemEvents.length > 0;
@@ -251,22 +473,42 @@ export function SalesInteractionsCard({
         <p className="flex items-center gap-2 text-sm font-semibold text-gray-700 dark:text-gray-200">
           <MessageSquare className="h-4 w-4 text-gray-500 dark:text-gray-400" aria-hidden="true" />
           {s.interactions}
+          {attemptCount > 0 && (
+            <span className="text-xs font-normal text-gray-500 dark:text-gray-400" data-testid="sales-lead-attempt-count">
+              · {s.attemptCount.replace('{n}', String(attemptCount))}
+            </span>
+          )}
         </p>
+        {/* A clear way in (#4049): the button at the card's top right; the "N"
+            shortcut lives in its tooltip and the info icon beside it. */}
         {canLog && (
-          <span className="hidden text-xs text-gray-500 sm:inline dark:text-gray-400" data-testid="sales-lead-shortcut-hint">
-            {s.shortcutBefore} <kbd className="rounded border border-gray-300 px-1 font-mono text-[11px] dark:border-gray-600">N</kbd> {s.shortcutAfter}
-          </span>
+          <div className="flex items-center gap-1.5">
+            <span
+              tabIndex={0}
+              role="img"
+              aria-label={s.shortcutTitle}
+              title={s.shortcutTitle}
+              className="hidden rounded text-gray-400 hover:text-gray-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:inline-flex dark:hover:text-gray-200"
+              data-testid="sales-lead-shortcut-hint"
+            >
+              <Info className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <Button type="button" size="sm" onClick={() => openDraft({})} title={s.shortcutTitle} data-testid="sales-lead-add-interaction">
+              <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
+              {t.logInteraction.add}
+            </Button>
+          </div>
         )}
       </div>
       <p className="mt-1 text-xs text-gray-600 dark:text-gray-400">{s.interactionsHint}</p>
       {canLog && (
         <div data-testid="sales-lead-log-interaction">
-          <AddInteractionForm relationId={relationId} onAdded={() => router.refresh()} draft={draft} />
+          <AddInteractionForm relationId={relationId} onAdded={() => router.refresh()} draft={draft} hideOpener nextFollowUp={nextFollowUp} />
         </div>
       )}
-      {systemEvents.length > 0 && (
+      {shownFilters.length > 2 && (
         <div role="group" aria-label={f.label} className="mt-3 inline-flex rounded-md border border-gray-200 p-0.5 text-xs dark:border-gray-700" data-testid="sales-lead-interaction-filter">
-          {FILTERS.map((key) => (
+          {shownFilters.map((key) => (
             <button
               key={key}
               type="button"
@@ -293,7 +535,11 @@ export function SalesInteractionsCard({
           <ul className="mt-3 divide-y divide-gray-100 dark:divide-gray-800" data-testid="sales-lead-interactions">
             {rows.map((e) =>
               e.kind === 'system' ? (
-                <SystemRow key={`s-${e.row.id}`} row={e.row} badge={s.followUpEvent.badge} />
+                e.row.source === 'note' ? (
+                  <NoteRow key={`n-${e.row.id}`} row={e.row} label={s.followUpEvent.note} />
+                ) : (
+                  <SystemRow key={`s-${e.row.id}`} row={e.row} badge={s.followUpEvent.badge} />
+                )
               ) : (
                 <InteractionRow key={e.row.id} row={e.row} open={opened.has(e.row.id)} onToggle={() => toggle(e.row.id)} />
               ),
@@ -342,7 +588,11 @@ export function SalesInteractionsCard({
                   .sort((a, b) => b.at - a.at)
                   .map((e) =>
                     e.kind === 'system' ? (
-                      <SystemRow key={`s-${e.row.id}`} row={e.row} badge={s.followUpEvent.badge} />
+                      e.row.source === 'note' ? (
+                        <NoteRow key={`n-${e.row.id}`} row={e.row} label={s.followUpEvent.note} />
+                      ) : (
+                        <SystemRow key={`s-${e.row.id}`} row={e.row} badge={s.followUpEvent.badge} />
+                      )
                     ) : (
                       <InteractionRow key={e.row.id} row={e.row} open={opened.has(e.row.id)} onToggle={() => toggle(e.row.id)} />
                     ),

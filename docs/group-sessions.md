@@ -38,13 +38,27 @@ mentees see published events whose audience includes their role, open to all or 
 programme they are in, plus events they host or hold a registration for. Not visible = 404.
 The join link is returned only to the host, admins and REGISTERED people.
 
+## Editing
+
+The host (or an admin) edits a session until it starts: title, text, time, place, link, length
+and seats — `PATCH /api/events/[id]`, the same form as creation. Audience and programme are fixed
+once it exists. A draft whose start has passed cannot be published (`starts_in_past`); move it
+first. `GET /api/events` lists a session as upcoming until it **ends**, then under `?when=past`.
+
 ## Notices
 
 In-app (`notifyIfAllowed`, category `meetingReminders`): `event.published` to the audience,
-`event.promoted`, `event.cancelled`, `event.updated`. A **promotion** and a **call-off** are
+`event.promoted`, `event.cancelled`, `event.updated` (a new time) and `event.placeChanged` (a new
+place or link; one notice when both change). A **promotion** and a **call-off** are
 also mailed through `sendEmail()` (`sendGroupEventEmail()`, category `meeting-invite`, so the
 person's meeting-invitation opt-out, the lane and the outbound-approval entry all already
 apply). A publish is never mailed: the audience can be the whole org.
+
+**Reminders** (#4222): the quarter-hourly job `meetings.groupSessionReminders`
+(`src/lib/groupEventReminders.ts`) tells the host and every REGISTERED person at the
+organization's `meetingReminderLeadsMinutes`, else a day and an hour before — bell and push. A
+mail under `meeting_reminders` is built but off (`{ email: true }`, not passed by the job). There is no stamp on the session: the ledger's dedupe key (session,
+start, lead, person) is the single shot, so a session that moved is reminded again.
 
 ## Video
 
@@ -57,6 +71,7 @@ says so and opens the call in a new tab or asks for the host's own conferencing 
 - `/api/calendar-events` lists a session as `type: 'group'` for its host and for people with a
   **confirmed** place (an admin: every live session of the org). The entry links to the
   session's page, never to the call — the join link stays the events API's to hand out.
+- The personal ICS feed carries the same sessions, title and time only.
 - A `GROUP_SESSION` journey step (#1852) may carry `payload.eventId`: one upcoming session of
   the **same programme** (`stepColumns()` refuses anything else with `invalid_event`).
   Delivering the step publishes the session if it is still a draft (guarded on

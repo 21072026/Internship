@@ -4,6 +4,7 @@ import { SessionProvider } from 'next-auth/react';
 import { installZodV3Messages } from '@/lib/zodV3Messages';
 import { LocaleProvider } from '@/i18n/client';
 import { ToastProvider } from '@/components/ui/Toast';
+import { ConfirmProvider } from '@/components/ui/ConfirmProvider';
 import { LiveRegionProvider } from '@/components/ui/LiveRegion';
 import { CookieConsent } from '@/components/CookieConsent';
 import { FeedbackWidget } from '@/components/FeedbackWidget';
@@ -58,6 +59,7 @@ export function Providers({
             first status message arrives (see ui/LiveRegion.tsx). */}
         <LiveRegionProvider>
           <ToastProvider>
+          <ConfirmProvider>
             {/* App-wide, above every page shell: an impersonation session has to be
                 visible (and reversible) on screens that render their own chrome —
                 /messages, /account, /notifications — not just inside ResponsiveShell. */}
@@ -79,6 +81,7 @@ export function Providers({
             <SessionTimeoutWarning />
             <ActivityTracker />
             <TimezoneSync />
+          </ConfirmProvider>
           </ToastProvider>
         </LiveRegionProvider>
       </BrandProvider>

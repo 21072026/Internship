@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { LifeBuoy } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
+import { PageLoading } from '@/components/ui/Skeleton';
 import { Badge } from '@/components/ui/Badge';
 import { useT } from '@/i18n/client';
 import { RelativeTime } from '@/components/ui/RelativeTime';
@@ -24,6 +25,10 @@ import {
 import { RecordChip } from '@/components/affiliate/RecordChip';
 import type { RecordSummary } from '@/lib/affiliateRecordRefRule';
 import { contentLang } from '@/lib/contentLanguage';
+import { apiFailure } from '@/lib/apiFailure';
+import { sendRequest } from '@/lib/sendRequest';
+import { loadJson } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 interface SupportMsg { id: string; body: string; createdAt: string; senderId: string; sender: { fullName: string; role: string }; attachments: SupportAttachmentMeta[]; record?: RecordSummary | null }
 interface Ticket { id: string; status: 'OPEN' | 'IN_PROGRESS' | 'CLOSED'; subject?: string | null; createdAt: string; closedAt?: string | null; messages: SupportMsg[] }
@@ -48,6 +53,7 @@ export function SupportChat({ attach = null }: { attach?: { ref: string; summary
   const [body, setBody] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const [loadFailed, setLoadFailed] = useState(false);
   const [attachments, setAttachments] = useState<PendingSupportAttachment[]>([]);
   const [record, setRecord] = useState(attach);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -55,27 +61,40 @@ export function SupportChat({ attach = null }: { attach?: { ref: string; summary
   useMessagesHeaderTitle(s.title);
 
   const load = () =>
-    fetch('/api/support')
-      .then((r) => (r.ok ? r.json() : { tickets: [] }))
-      .then((d) => { setTickets(d.tickets ?? []); setMe(d.me ?? ''); })
-      .catch(() => setTickets([]));
+    loadJson<{ tickets?: Ticket[]; me?: string }>('/api/support').then((got) => {
+      setLoadFailed(got.state === 'failed');
+      if (got.state === 'failed') return;
+      setTickets(got.state === 'ok' ? got.data.tickets ?? [] : []);
+      if (got.state === 'ok') setMe(got.data.me ?? '');
+    });
 
   useEffect(() => { load(); }, []);
   // An admin reply writes a `support.replied` notification, which reaches us on
   // the live stream (#1464) — so this thread refreshes itself like any other
   // instead of only on mount. `tick` covers the polling fallback.
+  //
+  // Not in a hidden tab: the read marks the reply read and clears its bell row,
+  // and nobody is looking (#4224). Coming back emits a `tick`.
   useRealtime((signal) => {
+    if (document.visibilityState === 'hidden') return;
     if (signal.type === 'notification' || signal.type === 'tick') void load();
   });
-  useEffect(() => { bottomRef.current?.scrollIntoView({ block: 'end' }); }, [tickets]);
+  // Only a new message moves the list; a refresh with the same ones does not.
+  const newestId = (tickets ?? []).flatMap((ticket) => ticket.messages).reduce<SupportMsg | null>((a, m) => (!a || m.createdAt > a.createdAt ? m : a), null)?.id ?? null;
+  useEffect(() => { bottomRef.current?.scrollIntoView({ block: 'end' }); }, [newestId]);
+  const bodyNowRef = useRef(body);
+  bodyNowRef.current = body;
 
   const send = async () => {
+    // The box stays open meanwhile: only what was sent is taken out of it.
+    const sentBody = body;
+    const sentFiles = attachments;
     const text = body.trim();
     if (!text && attachments.length === 0) return;
     setBusy(true);
     setErr('');
     try {
-      const res = await fetch('/api/support', {
+      const res = await sendRequest('/api/support', {
         method: 'POST',
         body: (() => {
           const form = new FormData();
@@ -90,28 +109,24 @@ export function SupportChat({ attach = null }: { attach?: { ref: string; summary
         })(),
       });
       if (res.ok) {
-        setBody('');
+        const now = bodyNowRef.current;
+        setBody(now.startsWith(sentBody) ? now.slice(sentBody.length).trimStart() : now);
         setRecord(null);
-        attachments.forEach(({ url }) => URL.revokeObjectURL(url));
-        setAttachments([]);
-        if (fileRef.current) fileRef.current.value = '';
+        sentFiles.forEach(({ url }) => URL.revokeObjectURL(url));
+        setAttachments((prev) => prev.filter((a) => !sentFiles.some((f) => f.url === a.url)));
         await load();
       } else {
-        setErr((await res.json().catch(() => null))?.error || t.common.error);
+        setErr(apiFailure(res, await res.json().catch(() => null), t));
       }
-    } catch {
-      setErr(t.common.error);
     } finally {
       setBusy(false);
     }
   };
 
-  const addFiles = async (selected: FileList | null) => {
-    if (!selected?.length) return;
+  const addFiles = async (selected: File[]) => {
     const result = await appendSupportAttachments(attachments, selected, s);
     setAttachments(result.attachments);
     setErr(result.error);
-    if (fileRef.current) fileRef.current.value = '';
   };
 
   const statusLabel: Record<Ticket['status'], string> = {
@@ -135,8 +150,9 @@ export function SupportChat({ attach = null }: { attach?: { ref: string; summary
 
       <div data-testid="support-chat" className="flex min-h-0 flex-1 flex-col lg:block">
         <Card className="mb-3 flex min-h-0 flex-1 flex-col overflow-hidden p-3 lg:mb-4 lg:block lg:p-6">
+          {loadFailed && <LoadErrorLine onRetry={() => void load()} testId="support-load-error" />}
           {tickets === null ? (
-          <p className="text-center py-10 text-gray-400" data-testid="page-loading">{t.common.loading}</p>
+          !loadFailed && <PageLoading label={t.common.loading} rows={3} />
         ) : tickets.length === 0 ? (
           <p className="text-center py-10 text-gray-400">{s.empty}</p>
         ) : (
@@ -164,7 +180,7 @@ export function SupportChat({ attach = null }: { attach?: { ref: string; summary
         </Card>
 
         <div className="shrink-0">
-        {err && <p className="text-xs text-red-600 mb-2">{err}</p>}
+        {err && <p role="alert" className="text-xs text-red-600 mb-2 dark:text-red-400" data-testid="support-error">{err}</p>}
         {record && (
           <div className="mb-2">
             <RecordChip record={record.summary} onRemove={() => setRecord(null)} />

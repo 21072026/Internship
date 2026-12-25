@@ -1,0 +1,4 @@
+{
+  "bump": "patch",
+  "changelog": "**Security audit is green again** (#4237): `domutils` is overridden to `^4.1.2`, which closes six denial-of-service advisories that reached us through `mailparser` \u2192 `htmlparser2`. Parsed mail text is unchanged."
+}

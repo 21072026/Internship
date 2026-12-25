@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "- **A save that did not go through says so** (#4191). About 90 save actions on the daily screens used a bare `fetch()` whose rejection nobody caught, and some 30 of them ignored a refusal as well. `sendRequest()` (`src/lib/sendRequest.ts`) turns a dropped connection into a 503 with `code: 'no_connection'`, and `useSave()` toasts any refusal on screens without an error line. Removing a CV or a photo keeps it on screen when the server refused, and the forgotten-password page no longer claims a mail it could not request. `e2e/silent-save.unit.spec.ts` fails on a new uncaught save.",
+  "notes": {
+    "en": ["When something could not be saved, for example because the connection dropped, you now see a message and keep what you typed."],
+    "tr": ["Bir şey kaydedilemediğinde, örneğin bağlantı koptuğunda, artık bir mesaj görüyorsun ve yazdığın kaybolmuyor."],
+    "de": ["Wenn etwas nicht gespeichert werden konnte, zum Beispiel weil die Verbindung abbrach, siehst du jetzt eine Meldung und deine Eingabe bleibt erhalten."]
+  }
+}

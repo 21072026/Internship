@@ -37,10 +37,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'No file provided' }, { status: 400 });
   }
   if (!ALLOWED.has(file.type)) {
-    return NextResponse.json({ error: 'Only PNG, JPEG, WebP or GIF images are allowed' }, { status: 400 });
+    return NextResponse.json({ error: 'Only PNG, JPEG, WebP or GIF images are allowed', code: 'file_type' }, { status: 400 });
   }
   if (file.size > MAX_BYTES) {
-    return NextResponse.json({ error: 'Image too large (max 2 MB)' }, { status: 400 });
+    return NextResponse.json({ error: 'Image too large (max 2 MB)', code: 'file_too_large', maxMb: 2 }, { status: 400 });
   }
 
   const data = Buffer.from(await file.arrayBuffer());

@@ -25,8 +25,12 @@ export interface TourStep {
 
 export interface TourDef {
   id: string;
-  /** The role whose shell offers it automatically on a first visit. */
-  role: 'ADMIN' | 'MENTOR';
+  /**
+   * The shell that offers it automatically on a first visit. 'AFFILIATE' is the
+   * partner portal's shell (#4245), whatever the account's own role: an admin
+   * linked to a partner record sees the partner tour there, not the admin one.
+   */
+  role: 'ADMIN' | 'MENTOR' | 'AFFILIATE';
   steps: readonly TourStep[];
 }
 
@@ -48,6 +52,20 @@ export const TOURS = [
       { targetId: 'nav-myMentees', key: 'mentees', placement: 'right' },
       { targetId: 'nav-board', key: 'board', placement: 'right' },
       { targetId: 'nav-interactionLogs', key: 'interactions', placement: 'right' },
+    ],
+  },
+  {
+    // The partner portal (#4245): home (link and commission terms), then the
+    // screens a partner comes back to, ending at the guide.
+    id: 'affiliate-first-run',
+    role: 'AFFILIATE',
+    steps: [
+      { targetId: 'nav-dashboard', key: 'home', placement: 'right' },
+      { targetId: 'nav-affiliateCustomers', key: 'customers', placement: 'right' },
+      { targetId: 'nav-affiliateCommissions', key: 'commissions', placement: 'right' },
+      { targetId: 'nav-affiliatePayouts', key: 'payouts', placement: 'right' },
+      { targetId: 'nav-affiliatePayoutDetails', key: 'payoutDetails', placement: 'right' },
+      { targetId: 'nav-affiliateHelp', key: 'help', placement: 'right' },
     ],
   },
 ] as const satisfies readonly TourDef[];

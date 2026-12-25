@@ -8,9 +8,11 @@ import { Select } from '@/components/ui/Select';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { SkeletonRows } from '@/components/ui/Skeleton';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { NotificationTypeIcon } from '@/components/NotificationTypeIcon';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useT, useLocale } from '@/i18n/client';
+import { useSave } from '@/lib/useSave';
 import { renderNotification } from '@/lib/notificationText';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 
@@ -40,9 +42,11 @@ const ROW_INTERACTIVE_CLASSES =
 export default function NotificationsPage() {
   const t = useT();
   const locale = useLocale();
+  const save = useSave();
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [total, setTotal] = useState(0);
   const [types, setTypes] = useState<string[]>([]);
+  const [typeLabels, setTypeLabels] = useState<Record<string, string>>({});
   const [page, setPage] = useState(1);
   const [readFilter, setReadFilter] = useState<'all' | 'unread' | 'read'>('all');
   const [typeFilter, setTypeFilter] = useState('');
@@ -77,6 +81,7 @@ export default function NotificationsPage() {
       setItems(data.items ?? []);
       setTotal(data.total ?? 0);
       setTypes(data.types ?? []);
+      setTypeLabels(data.typeLabels ?? {});
     } catch {
       if (seq !== requestSeq.current) return;
       setError(true);
@@ -119,15 +124,19 @@ export default function NotificationsPage() {
   // Tell "you have no notifications" apart from "this search matched none".
   const searching = query !== '';
 
-  const markRead = async (id: string) => {
-    setItems((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
-    await fetch('/api/notifications', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
+  // Shown as read at once; taken back, with the reason, when it did not go through.
+  const mark = async (body: { id?: string }) => {
+    const affected = new Set(items.filter((n) => !n.read && (!body.id || n.id === body.id)).map((n) => n.id));
+    setItems((prev) => prev.map((n) => (affected.has(n.id) ? { ...n, read: true } : n)));
+    const res = await save('/api/notifications', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) setItems((prev) => prev.map((n) => (affected.has(n.id) ? { ...n, read: false } : n)));
   };
-
-  const markAllRead = async () => {
-    setItems((prev) => prev.map((n) => ({ ...n, read: true })));
-    await fetch('/api/notifications', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
-  };
+  const markRead = (id: string) => mark({ id });
+  const markAllRead = () => mark({});
 
   const clearFilters = () => {
     setReadFilter('all');
@@ -141,9 +150,11 @@ export default function NotificationsPage() {
     { value: '', label: t.notifications.allTypes },
     ...types.map((type) => ({
       value: type,
-      // i18n event keys are dotted ("message.new"); their category label is
-      // keyed by the first segment, same as the legacy flat types.
+      // The server resolves the label (#4070: catalog category as the last
+      // resort). Kept below as a fallback: i18n event keys are dotted
+      // ("message.new") and their label is keyed by the first segment.
       label:
+        typeLabels[type] ??
         (t.notifications.types as Record<string, string>)[type] ??
         (t.notifications.types as Record<string, string>)[type.split('.')[0]] ??
         type,
@@ -185,7 +196,6 @@ export default function NotificationsPage() {
             type="search"
             data-testid="notifications-search"
             placeholder={t.notifications.searchPlaceholder}
-            hint={t.notifications.searchHint}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -227,15 +237,19 @@ export default function NotificationsPage() {
           {t.notifications.markAllRead}
         </Button>
       </div>
+      {/* Under the row, and only while it matters: inside the search column it
+          wrapped to five lines and pushed the filters out of line (#4155). An
+          empty result says it in its own card below. */}
+      {searching && items.length > 0 && (
+        <p className="-mt-2 mb-4 text-xs text-gray-600 dark:text-gray-400">{t.notifications.searchHint}</p>
+      )}
 
       {loading ? (
         <Card>
           <SkeletonRows rows={6} />
         </Card>
       ) : error ? (
-        <Card>
-          <p className="text-sm text-red-500 text-center py-10">{t.notifications.loadError}</p>
-        </Card>
+        <LoadErrorCard onRetry={() => void load()} testId="notifications-load-error" />
       ) : items.length === 0 ? (
         <Card>
           <p

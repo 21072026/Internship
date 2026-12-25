@@ -23,6 +23,8 @@ import { sameOriginPath } from '@/lib/safeRedirect';
 import { useVertical } from '@/lib/verticalClient';
 import { verticalCapabilities, verticalHasCapability } from '@/lib/verticals';
 import { useProductName } from '@/lib/brandClient';
+import { apiFailure } from '@/lib/apiFailure';
+import { sendRequest } from '@/lib/sendRequest';
 
 // Whether the "keep me signed in" box was ticked last time, per browser. A UI
 // preference only: the credential itself is the httpOnly cookie the server
@@ -43,7 +45,7 @@ export interface DemoQuickLogin {
   password: string;
 }
 
-export function SignInClient({ demo, tenantSso = null, social = [] }: { demo: DemoQuickLogin | null; tenantSso?: TenantSso | null; social?: { id: string; label: string }[] }) {
+export function SignInClient({ demo, tenantSso = null, social = [], offerDemo = false }: { demo: DemoQuickLogin | null; tenantSso?: TenantSso | null; social?: { id: string; label: string }[]; offerDemo?: boolean }) {
   const t = useT();
   const vertical = useVertical();
   const productName = useProductName();
@@ -135,11 +137,15 @@ export function SignInClient({ demo, tenantSso = null, social = [] }: { demo: De
   const resendVerification = async () => {
     setResending(true);
     try {
-      await fetch('/api/auth/verify-email/resend', {
+      const res = await sendRequest('/api/auth/verify-email/resend', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: getValues('email') }),
       });
+      if (!res.ok) {
+        setError(apiFailure(res, await res.json().catch(() => null), t));
+        return;
+      }
       setError('');
       setNeedsVerify(false);
       setNotice(t.auth.verificationResent);
@@ -441,6 +447,14 @@ export function SignInClient({ demo, tenantSso = null, social = [] }: { demo: De
               {t.auth.registerHere}
             </Link>
           </p>
+          {offerDemo && (
+            <p className="text-center text-sm text-gray-500 mt-2">
+              {t.auth.noInvitation}{' '}
+              <Link href="/#demo" className="text-blue-600 hover:underline font-medium" data-testid="no-invite-demo">
+                {t.auth.requestDemo}
+              </Link>
+            </p>
+          )}
           {/* Same rule the register page and the landing already apply: the
               mentor application is the `mentorship` module's front door, and it
               404s for a vertical without that module (#2544). */}

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/Button';
 import { PRIVACY_POLICY_VERSION } from '@/lib/privacy';
 import { useT } from '@/i18n/client';
+import { sendRequest } from '@/lib/sendRequest';
 
 // Social sign-up's consent step (#1962): the same data-sharing note and the
 // same privacy / terms checkbox the register form shows, before a social
@@ -25,7 +26,7 @@ export default function SocialConsentPage() {
     setBusy(true);
     setError('');
     try {
-      const res = await fetch('/api/auth/social/consent', {
+      const res = await sendRequest('/api/auth/social/consent', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ consent: true, privacyVersion: PRIVACY_POLICY_VERSION }),

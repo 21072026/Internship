@@ -1,3 +1,4 @@
+// i18n-scopes: no-dictionary — identifiers here (capability, route, event, consent-category names) are not namespaces (#4069).
 export const SUPPORT_ATTACHMENT_ACCEPT = '.png,.jpg,.jpeg,.pdf';
 export const SUPPORT_ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024;
 export const SUPPORT_ATTACHMENT_MAX_COUNT = 10;

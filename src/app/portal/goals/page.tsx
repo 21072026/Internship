@@ -59,7 +59,7 @@ export default async function PortalGoalsPage() {
       {relation ? (
         <div className="space-y-6">
           {isArchived && <ArchivedNotice title={t.portal.archived.title} hint={t.portal.archived.hint} />}
-          <GoalsPanel relationId={relation.id} readOnly={isArchived} />
+          <GoalsPanel relationId={relation.id} readOnly={isArchived} starterGoals={false} />
           {/* The session agenda (#1843), the same list the mentor sees, ticked
               live from either side; read-only once the mentorship is over. */}
           <AgendaPanel relationId={relation.id} readOnly={isArchived} />
@@ -68,11 +68,11 @@ export default async function PortalGoalsPage() {
               gives about their mentor is most likely to be written once the
               mentorship is over, and /api/evaluations accepts it. Only the
               actions that need a live mentorship are closed above and below. */}
-          <EvaluationPanel relationId={relation.id} audience="MENTOR" />
-          <WeeklyReportsPanel relationId={relation.id} mode="mentee" readOnly={isArchived} />
+          <div id="evaluations" className="scroll-mt-20"><EvaluationPanel relationId={relation.id} audience="MENTOR" /></div>
+          <div id="weekly-reports" className="scroll-mt-20"><WeeklyReportsPanel relationId={relation.id} mode="mentee" readOnly={isArchived} /></div>
           {/* A thank-you to the mentor (#1868) — still open on an archive: the
               end of a mentorship is exactly when one is written. */}
-          <KudosPanel relationId={relation.id} recipient={relation.mentor} />
+          <div id="kudos" className="scroll-mt-20"><KudosPanel relationId={relation.id} recipient={relation.mentor} /></div>
         </div>
       ) : (
         <Card>

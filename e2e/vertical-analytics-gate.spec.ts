@@ -147,6 +147,7 @@ test('an INTERNSHIP admin keeps every analytics card — the gate is a no-op', a
     }
 
     // The internship-only reports (#2348) are unchanged here: linked, served, answered.
+    await page.getByTestId('analytics-reports-menu').click();
     await expect(page.getByTestId('outcomes-link')).toBeVisible();
     await expect(page.getByTestId('closure-link')).toBeVisible();
     for (const path of INTERNSHIP_REPORTS) {
@@ -231,6 +232,8 @@ test('a MARKETING admin sees the funnel cards and none of the mentorship ones', 
     // The outcomes, closure and ROI reports are the internship product's
     // (#2348): no link to them, a 404 at their address, and a capability
     // refusal from every one of their API handlers, reads and writes alike.
+    // The menu itself is absent without the premium tier; open it where it is there.
+    if (await page.getByTestId('analytics-reports-menu').count()) await page.getByTestId('analytics-reports-menu').click();
     for (const id of ['outcomes-link', 'closure-link', 'roi-link']) {
       await expect(page.getByTestId(id), `MARKETING must not link ${id}`).toHaveCount(0);
     }

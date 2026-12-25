@@ -13,6 +13,7 @@ import { StartMeetingButton } from '@/components/meeting/StartMeetingButton';
 import { browserTimeZone, wallClockToInstantISO } from '@/lib/timezone';
 import { AttendeeTimes } from '@/components/meeting/AttendeeTimes';
 import { useSearchParams } from 'next/navigation';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { AsyncSection } from '@/components/ui/AsyncSection';
 import { PersonHoverCard } from '@/components/PersonHoverCard';
 import { GuestInviteField, type PendingGuest } from '@/components/meeting/GuestInviteField';
@@ -24,6 +25,9 @@ import { MeetingDurationSelect } from '@/components/meeting/MeetingDurationSelec
 import { ConflictNotice, PolicyNotice, readConflict, readPolicy, useConflictText, usePolicyText, type MeetingConflict, type MeetingPolicyRefusal } from '@/components/meeting/ConflictNotice';
 import { DEFAULT_MEETING_MINUTES } from '@/lib/meetingDuration';
 import { LinkRefusalNotice, MeetLinkHint, readLinkRefusal, type MeetingLinkRefusal } from '@/components/meeting/MeetLinkField';
+import { PastTimeNotice } from '@/components/meeting/PastTimeNotice';
+import { apiFailure } from '@/lib/apiFailure';
+import { sendRequest } from '@/lib/sendRequest';
 
 interface Relation {
   id: string;
@@ -129,7 +133,7 @@ export function MeetingsManager() {
     setChanging(true);
     setChangeError(null);
     try {
-      const res = await fetch(`/api/meetings/${encodeURIComponent(id)}`, {
+      const res = await sendRequest(`/api/meetings/${encodeURIComponent(id)}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
@@ -203,7 +207,7 @@ export function MeetingsManager() {
     setConflict(null);
     setRefusal(null);
     try {
-      const res = await fetch('/api/meetings', {
+      const res = await sendRequest('/api/meetings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         // `timeZone`: the clock the organizer typed the time on — their browser's,
@@ -254,7 +258,7 @@ export function MeetingsManager() {
       } else if (readPolicy(data)) {
         setRefusal(readPolicy(data));
       } else {
-        setResult(data.error || 'Failed');
+        setResult(apiFailure(res, data, t));
       }
     } finally {
       setBusy(false);
@@ -313,7 +317,7 @@ export function MeetingsManager() {
         <Card>
           <CardHeader>
             <div className="flex items-center gap-2">
-              <CardTitle>{t.meetings.schedule} ({chosen.length})</CardTitle>
+              <CardTitle>{t.meetings.schedule}{chosen.length > 0 ? ` (${chosen.length})` : ''}</CardTitle>
               {/* Same selection, the other intent: skip the date/time and open a
                   room for everyone ticked, right now (#1053). */}
               {chosen.length > 0 && (
@@ -377,8 +381,8 @@ export function MeetingsManager() {
             {/* Separate date + time so entering a time doesn't pop a calendar. */}
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">{t.meetings.date}</label>
-                <input
+                <label htmlFor="meetings-manager-date" className="block text-sm font-medium text-gray-700 mb-1">{t.meetings.date}</label>
+                <input id="meetings-manager-date"
                   type="date"
                   aria-label={t.meetings.date}
                   value={date}
@@ -387,8 +391,8 @@ export function MeetingsManager() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">{t.meetings.time}</label>
-                <input
+                <label htmlFor="meetings-manager-time" className="block text-sm font-medium text-gray-700 mb-1">{t.meetings.time}</label>
+                <input id="meetings-manager-time"
                   type="time"
                   aria-label={t.meetings.time}
                   value={time}
@@ -397,6 +401,7 @@ export function MeetingsManager() {
                 />
               </div>
             </div>
+            <PastTimeNotice at={scheduledAt} />
             <MeetingDurationSelect value={durationMinutes} onChange={setDurationMinutes} disabled={busy} />
             <MeetingReminderSelect value={reminderLead} onChange={setReminderLead} disabled={busy} />
             {scheduledAt && chosen.length > 0 && <AttendeeTimes instantISO={scheduledAt} people={attendees} />}
@@ -418,7 +423,8 @@ export function MeetingsManager() {
           </div>
         </Card>
 
-        <Card>
+        {/* First on a phone, where the form alone is a screen and a half. */}
+        <Card className="max-lg:order-first" data-testid="meetings-list-card">
           <CardHeader>
             <CardTitle>{t.meetings.upcoming}{!loading && !loadError ? ` (${meetings.length})` : ''}</CardTitle>
           </CardHeader>
@@ -427,7 +433,7 @@ export function MeetingsManager() {
             error={loadError ? t.meetings.loadError : null}
             errorDisplay="none"
             empty={meetings.length === 0}
-            emptyText={<p className="text-sm text-gray-400">{t.meetings.none}</p>}
+            emptyText={<EmptyState testId="meetings" size="sm" icon={CalendarClock} title={t.meetings.none} />}
             testIdPrefix="meetings-list"
           >
             <div className="divide-y divide-gray-50 dark:divide-gray-800">
@@ -500,6 +506,7 @@ export function MeetingsManager() {
                         {t.meetings.rescheduleSave}
                       </Button>
                       <Button size="sm" variant="outline" onClick={() => setMovingId(null)}>{t.meetings.rescheduleCancel}</Button>
+                      <div className="w-full"><PastTimeNotice at={moveAt} /></div>
                     </div>
                   )}
                 </div>

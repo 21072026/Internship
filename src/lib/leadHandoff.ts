@@ -7,27 +7,42 @@ import { runUnscoped } from '@/lib/tenantAmbient';
 import { canWriteSalesRecord } from '@/lib/salesBook';
 import { findLeadOwner, LEAD_OWNER_ROLES } from '@/lib/leadOwner';
 import { transferMentorship } from '@/lib/mentorTransfer';
-import { nextActionPatch, parseNextActionDate } from '@/lib/nextActionRule';
+import { nextActionPatch, parseNextActionDate, parseNextActionTime } from '@/lib/nextActionRule';
 import { followUpEventWrite } from '@/lib/followUpEvents';
 import { notify, notifyIfAllowed } from '@/lib/notify';
 import { sendLeadHandedOffEmail } from '@/services/emailService';
 import { getDictionary } from '@/i18n/dictionaries';
 import { defaultLocale, isLocale } from '@/i18n/config';
-import { composeHandoffNote, SALES_HANDOFF_REASON, todayIso, type HandoffAction } from '@/lib/leadHandoffRule';
+import { composeHandoffNote, handoffStepText, isHandoffAction, mayReceiveHandoff, nextActionTypeFor, SALES_HANDOFF_REASON, todayIso, type HandoffAction } from '@/lib/leadHandoffRule';
+import { handoffActionLabelsByLocale } from '@/lib/handoffLabels';
+import { channelCounts, type FollowUpChannelCounts } from '@/lib/salesTeamRule';
+import { applyImagePlan, clearCurrentImages, moveCurrentImages, planFollowUpImages } from '@/lib/followUpImages';
 
 export interface SalesTeamMember {
   id: string;
   fullName: string;
   avatarUrl: string | null;
   self: boolean;
+  /**
+   * Whether a lead may be handed to them by this viewer (#3979,
+   * `mayReceiveHandoff`): false for someone an admin closed to hand-offs. The
+   * strip keeps them only as an owner filter; the dialog never offers them.
+   */
+  acceptsHandoffs: boolean;
   /** Their ACTIVE records — the team page's "open" (#3875). */
   open: number;
   /**
    * Their overdue follow-ups (a due day before today, UTC), or null when the
    * viewer may not see per-person overdue counts — the team page's rule,
-   * `canSeeRepOverdue` (admins and the dispatcher only).
+   * `canSeeRepOverdue` (whoever may read the team's book, #4023).
    */
   overdue: number | null;
+  /**
+   * Their open follow-ups (a due day set) by channel — call / e-mail / other,
+   * from `nextActionType` (#3905). Same visibility as `overdue`: null for a
+   * viewer who may not see per-person follow-up counts.
+   */
+  followUps: FollowUpChannelCounts | null;
 }
 
 /** Bounded: the strip is a row of faces, not a directory. */
@@ -53,11 +68,11 @@ export async function listSalesTeam(
       where: { orgId, isActive: true, role: { in: [...LEAD_OWNER_ROLES] } },
       orderBy: [{ fullName: 'asc' }, { id: 'asc' }],
       take: SALES_TEAM_LIMIT,
-      select: { id: true, fullName: true, avatarUrl: true },
+      select: { id: true, fullName: true, avatarUrl: true, acceptsLeadHandoffs: true },
     }),
   );
   const ids = rows.map((r) => r.id);
-  const [open, overdue] = await Promise.all([
+  const [open, overdue, byType] = await Promise.all([
     ids.length
       ? prisma.mentorshipRelation.groupBy({ by: ['mentorId'], where: { orgId, status: 'ACTIVE', mentorId: { in: ids } }, _count: { _all: true } })
       : Promise.resolve([]),
@@ -68,14 +83,25 @@ export async function listSalesTeam(
           _count: { _all: true },
         })
       : Promise.resolve([]),
+    opts.withOverdue && ids.length
+      ? prisma.mentorshipRelation.groupBy({
+          by: ['mentorId', 'nextActionType'],
+          where: { orgId, status: 'ACTIVE', mentorId: { in: ids }, nextActionAt: { not: null } },
+          _count: { _all: true },
+        })
+      : Promise.resolve([]),
   ]);
   const openBy = new Map(open.map((g) => [g.mentorId, g._count._all]));
   const overdueBy = new Map(overdue.map((g) => [g.mentorId, g._count._all]));
-  return rows.map((r) => ({
+  return rows.map(({ acceptsLeadHandoffs, ...r }) => ({
     ...r,
     self: r.id === selfId,
+    acceptsHandoffs: mayReceiveHandoff({ recipientId: r.id, acceptsLeadHandoffs, actorId: selfId }),
     open: openBy.get(r.id) ?? 0,
     overdue: opts.withOverdue ? (overdueBy.get(r.id) ?? 0) : null,
+    followUps: opts.withOverdue
+      ? channelCounts(byType.filter((g) => g.mentorId === r.id).map((g) => ({ type: g.nextActionType, count: g._count._all })))
+      : null,
   }));
 }
 
@@ -106,6 +132,8 @@ export interface HandoffCurrent {
   ownerName: string;
   nextActionAt: string | null;
   nextActionNote: string | null;
+  /** Optional time of day of the current step (#3901). */
+  nextActionTime: string | null;
 }
 
 /**
@@ -124,6 +152,7 @@ export async function handoffCurrent(session: Session, orgId: string, relationId
       companyId: true,
       nextActionAt: true,
       nextActionNote: true,
+      nextActionTime: true,
       mentor: { select: { fullName: true } },
     },
   });
@@ -133,6 +162,7 @@ export async function handoffCurrent(session: Session, orgId: string, relationId
     ownerName: relation.mentor.fullName,
     nextActionAt: relation.nextActionAt ? relation.nextActionAt.toISOString() : null,
     nextActionNote: relation.nextActionNote,
+    nextActionTime: relation.nextActionTime,
   };
 }
 
@@ -144,12 +174,16 @@ export async function handOffLead(opts: {
   action: HandoffAction;
   note?: string | null;
   dueOn?: string | null;
+  /** Optional time of day for the new step, "HH:MM" (#3901). */
+  dueAt?: string | null;
   /**
    * Hand the record over with the follow-up it already has (#3873) instead of
    * a new step: the day and the note travel to the new owner unchanged, and
    * `action`/`note`/`dueOn` are ignored. Refused when there is none to keep.
    */
   keepFollowUp?: boolean;
+  /** The new step's images (#3931): the sender's drafts on this record. A kept follow-up keeps its own. */
+  imageIds?: string[];
   request?: Request;
 }): Promise<HandoffOutcome> {
   const { session, orgId, relationId, toUserId, action, request } = opts;
@@ -166,6 +200,8 @@ export async function handOffLead(opts: {
       status: true,
       nextActionAt: true,
       nextActionNote: true,
+      nextActionType: true,
+      nextActionTime: true,
       mentee: { select: { fullName: true } },
     },
   });
@@ -178,16 +214,31 @@ export async function handOffLead(opts: {
   if (!recipient) return { ok: false, status: 400, code: 'invalid_recipient' };
   const recipientRow = await prisma.user.findUnique({
     where: { id: recipient.id },
-    select: { fullName: true, preferredLanguage: true },
+    select: { fullName: true, preferredLanguage: true, acceptsLeadHandoffs: true },
   });
+  // Closed to hand-offs by an admin (#3979): refused before anything moves.
+  if (!mayReceiveHandoff({ recipientId: recipient.id, acceptsLeadHandoffs: recipientRow?.acceptsLeadHandoffs ?? true, actorId })) {
+    return { ok: false, status: 409, code: 'recipient_not_accepting' };
+  }
   // The note is written in the language of the person who will read it.
   const locale = isLocale(recipientRow?.preferredLanguage) ? recipientRow!.preferredLanguage : defaultLocale;
   // The follow-up the recipient gets: the one the record has (kept), or the
   // step written in this dialog.
-  let next: { at: Date | null; note: string | null };
+  // `type` is what the step is (#3900): the kept step's own, else read from its
+  // note's label; a new step's is the dialog's pick.
+  let next: { at: Date | null; note: string | null; type: HandoffAction | null; time: string | null };
   if (opts.keepFollowUp === true) {
     if (!relation.nextActionAt && !relation.nextActionNote) return { ok: false, status: 400, code: 'no_follow_up' };
-    next = { at: relation.nextActionAt, note: relation.nextActionNote };
+    next = {
+      at: relation.nextActionAt,
+      note: relation.nextActionNote,
+      type: nextActionTypeFor(
+        isHandoffAction(relation.nextActionType) ? relation.nextActionType : null,
+        relation.nextActionNote,
+        handoffActionLabelsByLocale(),
+      ),
+      time: relation.nextActionTime,
+    };
   } else {
     const labels = getDictionary(locale as Parameters<typeof getDictionary>[0]).leadHandoff.actions;
     const composed = composeHandoffNote(action, labels[action], opts.note);
@@ -195,10 +246,28 @@ export async function handOffLead(opts: {
     // No day picked means today: a hand-off is work to do now, not someday.
     const due = parseNextActionDate(opts.dueOn || todayIso());
     if (!due.ok || !due.value) return { ok: false, status: 400, code: 'invalid_date' };
-    next = { at: due.value, note: composed.value };
+    const dueTime = parseNextActionTime(opts.dueAt);
+    if (!dueTime.ok) return { ok: false, status: 400, code: 'invalid_time' };
+    next = { at: due.value, note: composed.value, type: action, time: dueTime.value };
   }
-  // What the notices call the next step: the note, else the day.
-  const stepText = next.note ?? (next.at ? next.at.toISOString().slice(0, 10) : '');
+  // The new step's images, checked before anything moves (#3931). The record's
+  // current images are named too, so the plan does not ask to clear them here:
+  // the old record keeps them in its history, below.
+  let imagePlan: { attach: string[]; clear: string[] } = { attach: [], clear: [] };
+  if (opts.keepFollowUp !== true && opts.imageIds?.length) {
+    const plan = await planFollowUpImages(relation.id, opts.imageIds, actorId);
+    if (!plan.ok) return { ok: false, status: 400, code: plan.error };
+    if (plan.attach.length !== new Set(opts.imageIds).size) return { ok: false, status: 400, code: 'unknown_image' };
+    imagePlan = { attach: plan.attach, clear: [] };
+  }
+
+  // What the notices call the next step (#4101): its current kind in the
+  // recipient's words and its own words — never the note's stale label.
+  const stepText = handoffStepText(
+    next,
+    getDictionary(locale as Parameters<typeof getDictionary>[0]).leadHandoff.actions,
+    handoffActionLabelsByLocale(),
+  );
 
   const result = await transferMentorship({
     relationId: relation.id,
@@ -236,12 +305,15 @@ export async function handOffLead(opts: {
   // ONE history line for the hand-off (#3819), carrying the follow-up it set —
   // not a "handed off" plus an "assigned" for the same click. In the same
   // transaction as the columns it describes.
+  const imageNow = new Date();
   await prisma.$transaction([
     prisma.mentorshipRelation.update({
       where: { id: newId },
       data: nextActionPatch(current ?? { nextActionAt: null }, {
         nextActionAt: next.at,
         nextActionNote: next.note,
+        nextActionType: next.type,
+        nextActionTime: next.time,
       }),
     }),
     followUpEventWrite({
@@ -257,6 +329,12 @@ export async function handOffLead(opts: {
       actorId,
       owners: { from: relation.mentorId, to: recipient.id },
     }),
+    // The images (#3931): a kept follow-up takes its own to the new record; a
+    // new step leaves the old ones in the old record's history and gets the
+    // sender's drafts.
+    ...(opts.keepFollowUp === true
+      ? [moveCurrentImages(relation.id, newId)]
+      : [clearCurrentImages(relation.id, imageNow), ...applyImagePlan(imagePlan, imageNow, newId)]),
   ]);
 
   const menteeName = relation.mentee.fullName;

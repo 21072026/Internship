@@ -72,6 +72,13 @@ test('an admin creates, aliases, merges and retires through the screen', async (
   await page.goto('/admin/skills');
   await expect(page.getByTestId('skill-admin-table')).toBeVisible({ timeout: 20_000 });
   // The starter vocabulary was seeded on first open.
+  // 25 rows at a time, alphabetical: React is past the first step.
+  await expect(page.getByTestId('skill-row-react')).toHaveCount(0);
+  const rows = page.getByTestId('skill-admin-table').locator('tbody tr');
+  await expect(rows).toHaveCount(25);
+  await page.getByTestId('skill-admin-more').click();
+  await expect(rows).toHaveCount(50);
+  await page.getByTestId('skill-admin-search').fill('React');
   await expect(page.getByTestId('skill-row-react')).toBeVisible();
 
   // Create.

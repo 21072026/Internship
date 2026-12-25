@@ -164,3 +164,50 @@ test('the screen: choose the file, the saved columns come back, preview, then im
   await expect(page.getByTestId('invoice-report-title')).toContainText('Imported');
   await expect.poll(() => prisma.affiliatePayment.count({ where: { orgId, externalPaymentRef: ref(5), source: 'INVOICE' } })).toBe(1);
 });
+
+test('the form explains itself: the paid value is picked from the file, an amount as Transactions warns, a closed Import says why (#4014)', async ({ page }) => {
+  test.slow();
+  await page.context().setExtraHTTPHeaders(host);
+  await signInAndSettle(page, email, PW, '/admin');
+  await gotoSettled(page, '/admin/affiliates/invoices');
+  const file = [
+    'Bill No;Bill Date;Client;Net;Gross;Cur;State;Settled;Tx',
+    `${ref(6)};04.11.2026;${C2};10;12,50;EUR;settled;12,50;`,
+    `${ref(7)};05.11.2026;${C2};10;12,50;EUR;open;0;`,
+  ].join('\n');
+  await page.getByTestId('invoice-file').setInputFiles({ name: 'invoices.csv', mimeType: 'text/csv', buffer: Buffer.from(file) });
+  await expect(page.getByTestId('invoice-count-CREATE')).toHaveText('1 new');
+  // The preview that ran on choosing the file is enough: Import is open at once.
+  await expect(page.getByTestId('invoice-import')).toBeEnabled();
+
+  // The status column's own values are offered; the saved one is selected.
+  const paid = page.getByTestId('invoice-column-paidValue');
+  await expect(paid).toHaveValue('settled');
+  await expect(paid.locator('option[value="open"]')).toHaveCount(1);
+  await expect(page.getByTestId('invoice-import-blocked')).toHaveCount(0);
+
+  // An amount column as Transactions is flagged at once, before any preview.
+  await expect(page.getByTestId('invoice-transactions-warning')).toHaveCount(0);
+  await page.getByTestId('invoice-column-transactions').selectOption('Gross');
+  await expect(page.getByTestId('invoice-transactions-warning')).toContainText('"Gross"');
+  // …and Import says why it is closed: the columns changed since the preview.
+  await expect(page.getByTestId('invoice-import')).toBeDisabled();
+  await expect(page.getByTestId('invoice-import-blocked')).toHaveAttribute('data-reason', 'changed');
+  await page.getByTestId('invoice-column-transactions').selectOption('');
+  await expect(page.getByTestId('invoice-transactions-warning')).toHaveCount(0);
+
+  // Leaving the paid value empty is a marked field, with the reason under Import.
+  await paid.selectOption('');
+  await page.getByTestId('invoice-preview').click();
+  await expect(page.getByTestId('invoice-import-blocked')).toHaveAttribute('data-reason', 'fix_columns');
+
+  // A file whose invoices are all recorded already: nothing new, and it says so.
+  await paid.selectOption('settled');
+  await page.getByTestId('invoice-preview').click();
+  await expect(page.getByTestId('invoice-import')).toBeEnabled();
+  await page.getByTestId('invoice-import').click();
+  await expect(page.getByTestId('invoice-report-title')).toContainText('Imported');
+  await expect(page.getByTestId('invoice-import-blocked')).toHaveCount(0);
+  await page.getByTestId('invoice-preview').click();
+  await expect(page.getByTestId('invoice-import-blocked')).toHaveAttribute('data-reason', 'nothing_new');
+});

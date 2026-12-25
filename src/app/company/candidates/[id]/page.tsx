@@ -13,6 +13,11 @@ import { CompanyOutreachRequest } from '@/components/CompanyOutreachRequest';
 import { Textarea } from '@/components/ui/Textarea';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { cvViewHref } from '@/lib/cvLink';
+import { PageLoading } from '@/components/ui/Skeleton';
+import { apiFailure } from '@/lib/apiFailure';
+import { sendRequest } from '@/lib/sendRequest';
+import { loadJson, type LoadState } from '@/lib/loadJson';
+import { LoadErrorCard, LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 type InterestStatus = 'INTERESTED' | 'SHORTLISTED' | 'PASS';
 interface Interest { status: InterestStatus; note?: string | null }
@@ -72,50 +77,68 @@ export default function CompanyCandidateDetailPage() {
   const [verified, setVerified] = useState<Verified | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const [interest, setInterest] = useState<Interest | null>(null);
+  const [interestState, setInterestState] = useState<LoadState>('loading');
+  const [interestError, setInterestError] = useState('');
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState<InterestStatus | null>(null);
   const [saved, setSaved] = useState(false);
   // Debounced note auto-save state (distinct from the status-change "saved").
-  const [noteState, setNoteState] = useState<'idle' | 'saving' | 'saved'>('idle');
+  const [noteState, setNoteState] = useState<'idle' | 'saving' | 'saved' | 'failed'>('idle');
   // The last note value we persisted, so the auto-save effect only fires on a
   // genuine change (and never on the initial load).
   const savedNote = useRef('');
 
-  useEffect(() => {
-    fetch(`/api/company/candidates/${id}`)
-      .then(async (r) => {
-        const body = await r.json();
-        if (!r.ok) throw new Error(body.error || t.common.error);
-        setCandidate(body.candidate);
-        setVerified(body.verified ?? null);
-      })
-      .catch((e) => setError(e instanceof Error ? e.message : t.common.error))
-      .finally(() => setLoading(false));
-
-    fetch(`/api/company/interests?menteeId=${id}`)
-      .then((r) => r.json())
-      .then((d) => {
-        if (d.interest) { setInterest(d.interest); setNote(d.interest.note ?? ''); savedNote.current = d.interest.note ?? ''; }
-      })
-      .catch(() => {});
-  }, [id, t.common.error]);
+  const loadCandidate = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    const res = await sendRequest(`/api/company/candidates/${id}`);
+    const body = await res.json().catch(() => ({}));
+    if (res.ok) {
+      setCandidate(body.candidate);
+      setVerified(body.verified ?? null);
+    } else {
+      setError(apiFailure(res, body, t));
+    }
+    setLoadFailed(!res.ok && ![401, 403, 404].includes(res.status));
+    setLoading(false);
+  }, [id, t]);
+  // The status buttons and the note wait for the stored answer (#4208): a click
+  // sends the note along, so an unread one would be replaced by an empty box.
+  const loadInterest = useCallback(async () => {
+    const got = await loadJson<{ interest?: Interest | null }>(`/api/company/interests?menteeId=${id}`);
+    if (got.state === 'failed') { setInterestState('failed'); return; }
+    const stored = got.state === 'ok' ? got.data.interest : null;
+    if (stored) {
+      savedNote.current = stored.note ?? '';
+      setNote(stored.note ?? '');
+      setInterest(stored);
+    }
+    setInterestState('ready');
+  }, [id]);
+  useEffect(() => { void loadCandidate(); }, [loadCandidate]);
+  useEffect(() => { void loadInterest(); }, [loadInterest]);
 
   // POST the interest (create/update). The server only re-notifies the mentor
   // when the status actually changes, so note-only saves stay silent.
   const persist = useCallback(async (status: InterestStatus, noteVal: string): Promise<Interest | null> => {
-    const res = await fetch('/api/company/interests', {
+    const res = await sendRequest('/api/company/interests', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ menteeId: id, status, note: noteVal }),
     });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      setInterestError(apiFailure(res, await res.json().catch(() => ({})), t));
+      return null;
+    }
+    setInterestError('');
     const body = await res.json();
     savedNote.current = noteVal;
     setInterest(body.interest);
     return body.interest;
-  }, [id]);
+  }, [id, t]);
 
   const setStatus = async (status: InterestStatus) => {
     setSaving(status);
@@ -140,13 +163,14 @@ export default function CompanyCandidateDetailPage() {
     setNoteState('saving');
     const timer = setTimeout(async () => {
       const ok = await persist(interest.status, note);
-      setNoteState(ok ? 'saved' : 'idle');
+      setNoteState(ok ? 'saved' : 'failed');
       if (ok) setTimeout(() => setNoteState('idle'), 2000);
     }, 800);
     return () => clearTimeout(timer);
   }, [note, interest, persist]);
 
-  if (loading) return <p className="text-center py-12 text-gray-400" data-testid="page-loading">{t.common.loading}</p>;
+  if (loading) return <PageLoading label={t.common.loading} />;
+  if (loadFailed) return <LoadErrorCard onRetry={() => void loadCandidate()} testId="company-candidate-load-error" />;
   if (error || !candidate) return <p className="text-center py-12 text-gray-400">{error || t.common.notFound}</p>;
 
   const links = [
@@ -336,12 +360,14 @@ export default function CompanyCandidateDetailPage() {
         <p className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-1">{t.company.interestTitle}</p>
         <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">{t.company.interestHint}</p>
 
+        {interestState === 'failed' && <LoadErrorLine onRetry={() => void loadInterest()} testId="company-interest-load-error" />}
         <div className="flex flex-wrap gap-2 mb-3">
           <Button
             type="button"
             variant={interest?.status === 'INTERESTED' ? 'primary' : 'outline'}
             size="sm"
             loading={saving === 'INTERESTED'}
+            disabled={interestState !== 'ready'}
             onClick={() => setStatus('INTERESTED')}
           >
             <Star className="h-4 w-4 mr-1" /> {t.company.interested}
@@ -351,6 +377,7 @@ export default function CompanyCandidateDetailPage() {
             variant={interest?.status === 'SHORTLISTED' ? 'primary' : 'outline'}
             size="sm"
             loading={saving === 'SHORTLISTED'}
+            disabled={interestState !== 'ready'}
             onClick={() => setStatus('SHORTLISTED')}
           >
             <Bookmark className="h-4 w-4 mr-1" /> {t.company.shortlisted}
@@ -360,6 +387,7 @@ export default function CompanyCandidateDetailPage() {
             variant={interest?.status === 'PASS' ? 'danger' : 'outline'}
             size="sm"
             loading={saving === 'PASS'}
+            disabled={interestState !== 'ready'}
             onClick={() => setStatus('PASS')}
           >
             <ThumbsDown className="h-4 w-4 mr-1" /> {t.company.pass}
@@ -368,6 +396,7 @@ export default function CompanyCandidateDetailPage() {
 
         <Textarea
           value={note}
+          disabled={interestState !== 'ready'}
           onChange={(e) => setNote(e.target.value)}
           placeholder={t.company.notePlaceholder}
           rows={3}
@@ -375,7 +404,14 @@ export default function CompanyCandidateDetailPage() {
           showCounter
           className="mb-2"
         />
-        {saved ? (
+        {interestError ? (
+          <div role="alert" data-testid="company-interest-error" className="flex flex-wrap items-center gap-3">
+            <p className="text-sm text-red-600 dark:text-red-400">{interestError}</p>
+            {noteState === 'failed' && interest && (
+              <Button type="button" variant="outline" size="sm" onClick={() => void setStatus(interest.status)}>{t.errorBoundary.retry}</Button>
+            )}
+          </div>
+        ) : saved ? (
           <p className="text-xs text-green-600 dark:text-green-400 flex items-center gap-1">
             <Check className="h-3.5 w-3.5" /> {t.company.interestSaved}
           </p>

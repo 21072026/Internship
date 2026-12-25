@@ -51,6 +51,7 @@ test('admin resets a mentor\'s two-factor: factor cleared, session dead, audited
     // AdminNav renders its own input[type="search"] on every admin page, so the
     // page-level box is addressed by its testid.
     await adminPage.getByTestId('users-search').fill(mentorEmail);
+    await adminPage.getByTestId(`user-actions-${mentor.id}`).click();
     const button = adminPage.getByTestId(`reset-2fa-${mentor.id}`);
     await expect(button).toBeVisible({ timeout: 10_000 });
 
@@ -106,6 +107,8 @@ test('admin resets a mentor\'s two-factor: factor cleared, session dead, audited
     await adminPage.reload();
     await adminPage.getByTestId('users-search').fill(mentorEmail);
     await expect(adminPage.getByTestId(`user-row-${mentor.id}`)).toBeVisible({ timeout: 10_000 });
+    await adminPage.getByTestId(`user-actions-${mentor.id}`).click();
+    await expect(adminPage.getByTestId(`force-sign-out-${mentor.id}`)).toBeVisible();
     await expect(adminPage.getByTestId(`reset-2fa-${mentor.id}`)).toHaveCount(0);
 
     // Authorization is server-side: resetting a PEER ADMIN is refused even

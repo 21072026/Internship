@@ -184,13 +184,13 @@ test('the plan, not the admin role, decides who may write branding and SSO', asy
     await patch({ brandName: 'Gate Brand' });
     await plan('FREE');
     await gotoSettled(page, '/admin/organizations');
-    await page.getByTestId('brand-org-select').selectOption(org.id);
+    await page.getByTestId('org-settings-select').selectOption(org.id);
     await expect(page.getByTestId('branding-locked')).toBeVisible();
     await expect(page.getByTestId('brand-save')).toBeDisabled();
     await page.getByTestId('brand-clear').click();
     await expect.poll(async () => (await row())?.brandName, { timeout: 10_000 }).toBeNull();
 
-    await page.getByTestId('sso-org-select').selectOption(org.id);
+    await page.getByTestId('org-settings-tab-sso').click();
     await expect(page.getByTestId('sso-locked')).toBeVisible();
     await expect(page.getByTestId('sso-save')).toBeDisabled();
     await page.getByTestId('sso-disable').click();

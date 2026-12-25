@@ -37,6 +37,7 @@ test('admin converts a mentee to a mentor; the old session is revoked', async ({
     await expect(row).toBeVisible({ timeout: 10_000 });
 
     // Open the confirm panel and convert.
+    await row.getByTestId(`user-actions-${mentee.id}`).click();
     await row.getByTestId(`convert-role-${mentee.id}`).click();
     const patched = page.waitForResponse(
       (r) => r.url().includes(`/api/users/${mentee.id}`) && r.request().method() === 'PATCH'
@@ -52,7 +53,10 @@ test('admin converts a mentee to a mentor; the old session is revoked', async ({
     expect(updated!.sessionsValidFrom).not.toBeNull();
 
     // The row re-renders as a mentor and now offers the way back.
-    await expect(row.getByTestId(`convert-role-${mentee.id}`)).toHaveText('Make mentee', { timeout: 10_000 });
+    await expect(row.getByText('Mentor', { exact: true })).toBeVisible({ timeout: 10_000 });
+    const back = row.getByTestId(`convert-role-${mentee.id}`);
+    if (!(await back.isVisible())) await row.getByTestId(`user-actions-${mentee.id}`).click();
+    await expect(back).toHaveText('Make mentee', { timeout: 10_000 });
 
     // The person is told what happened (#1252): an in-app notice waits for
     // them after the forced re-login, pointing at their new home shell…

@@ -104,8 +104,8 @@ export default function AdminSupportPage() {
     }
   };
 
-  const addFiles = async (selected: FileList | null) => {
-    if (!selected?.length) return;
+  const addFiles = async (selected: File[]) => {
+    if (!selected.length) return;
     setErr('');
     const next = [...attachments];
     for (const file of Array.from(selected)) {

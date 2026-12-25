@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useId, useState } from 'react';
 import { Archive, Check, Circle, Lock, Pencil, Trash2, Users } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
+import { loadJson, type LoadState } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 import { Button } from '@/components/ui/Button';
@@ -20,6 +22,7 @@ import {
   GOAL_VISIBILITIES,
   type GoalVisibility,
 } from '@/lib/goalVisibilityRule';
+import { useSave } from '@/lib/useSave';
 
 const ARCHIVE_PAGE_SIZE = 10;
 
@@ -77,8 +80,11 @@ function parseProgress(raw: string): number | null {
 // company observer) only see progress; participants can add/toggle/remove.
 // The sharing scope is rendered here but ENFORCED in /api/goals (#1858): a
 // goal the viewer may not see never reaches this component.
-export function GoalsPanel({ relationId, readOnly = false }: { relationId: string; readOnly?: boolean }) {
+// `starterGoals={false}` where the reader hands out no goals (the mentee's own
+// page): the pool route would answer 403 on every visit.
+export function GoalsPanel({ relationId, readOnly = false, starterGoals = true }: { relationId: string; readOnly?: boolean; starterGoals?: boolean }) {
   const t = useT();
+  const sendSave = useSave();
   const locale = useLocale();
   const criteriaId = useId();
   const editCriteriaId = useId();
@@ -104,18 +110,18 @@ export function GoalsPanel({ relationId, readOnly = false }: { relationId: strin
   const [pool, setPool] = useState<{ id: string; title: string; translations: Partial<Record<string, string>> }[]>([]);
   const [poolPick, setPoolPick] = useState('');
   useEffect(() => {
-    if (readOnly) return;
+    if (readOnly || !starterGoals) return;
     fetch('/api/todos/templates')
       .then((r) => (r.ok ? r.json() : { templates: [] }))
       .then((d) => setPool(d.templates ?? []))
       .catch(() => setPool([]));
-  }, [readOnly]);
+  }, [readOnly, starterGoals]);
 
   const addFromPool = async () => {
     if (!poolPick) return;
     setSaving(true);
     try {
-      const res = await fetch('/api/goals', {
+      const res = await sendSave('/api/goals', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ relationId, templateId: poolPick }),
@@ -126,9 +132,11 @@ export function GoalsPanel({ relationId, readOnly = false }: { relationId: strin
     }
   };
 
+  const [loadState, setLoadState] = useState<LoadState>('loading');
   const load = useCallback(async () => {
-    const res = await fetch(`/api/goals?relationId=${relationId}`);
-    if (res.ok) setGoals((await res.json()).goals ?? []);
+    const got = await loadJson<{ goals?: Goal[] }>(`/api/goals?relationId=${relationId}`);
+    if (got.state === 'ok') setGoals(got.data.goals ?? []);
+    setLoadState(got.state === 'failed' ? 'failed' : 'ready');
   }, [relationId]);
   useEffect(() => { load(); }, [load]);
 
@@ -144,7 +152,7 @@ export function GoalsPanel({ relationId, readOnly = false }: { relationId: strin
     setSaving(true);
     try {
       const progress = parseProgress(details.progress);
-      const res = await fetch('/api/goals', {
+      const res = await sendSave('/api/goals', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -164,7 +172,7 @@ export function GoalsPanel({ relationId, readOnly = false }: { relationId: strin
   };
 
   const toggle = async (g: Goal) => {
-    await fetch(`/api/goals/${g.id}`, {
+    await sendSave(`/api/goals/${g.id}`, {
       method: 'PATCH', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ status: g.status === 'DONE' ? 'OPEN' : 'DONE' }),
     });
@@ -177,7 +185,7 @@ export function GoalsPanel({ relationId, readOnly = false }: { relationId: strin
     if (!pendingDelete || deleting) return;
     setDeleting(true);
     try {
-      await fetch(`/api/goals/${pendingDelete.id}`, { method: 'DELETE' });
+      await sendSave(`/api/goals/${pendingDelete.id}`, { method: 'DELETE' });
       await load();
     } finally {
       setDeleting(false);
@@ -203,7 +211,7 @@ export function GoalsPanel({ relationId, readOnly = false }: { relationId: strin
     if (!editTitle.trim()) return;
     setEditSaving(true);
     try {
-      const res = await fetch(`/api/goals/${g.id}`, {
+      const res = await sendSave(`/api/goals/${g.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -418,7 +426,7 @@ export function GoalsPanel({ relationId, readOnly = false }: { relationId: strin
         <div className="flex flex-wrap items-center justify-between gap-3">
           <CardTitle>{t.goals.title}</CardTitle>
           <div className="flex items-center gap-2">
-            <div className="w-36">
+            <div className="w-44">
               <Select
                 aria-label={t.goals.sortBy}
                 value={sortOrder}
@@ -454,8 +462,9 @@ export function GoalsPanel({ relationId, readOnly = false }: { relationId: strin
         </div>
       )}
 
+      {loadState === 'failed' && <LoadErrorLine onRetry={() => void load()} testId="goals-load-error" />}
       {activeGoals.length === 0 ? (
-        <p className="text-sm text-gray-400 mb-4">{goals.length === 0 ? t.goals.none : t.goals.noneActive}</p>
+        loadState === 'ready' && <p className="text-sm text-gray-400 mb-4">{goals.length === 0 ? t.goals.none : t.goals.noneActive}</p>
       ) : (
         <div data-testid="active-goals" className="space-y-2 mb-4">
           {activeGoals.map((g) => goalRow(g, true))}

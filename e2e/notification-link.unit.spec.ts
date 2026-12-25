@@ -12,27 +12,27 @@ const ids = { relationId: 'rel_1', menteeId: 'mentee_1', projectId: 'project_1' 
 const expected = {
   ADMIN: {
     relation: '/admin/candidates/mentee_1', thread: '/messages/rel_1', mentee: '/admin/candidates/mentee_1',
-    support: '/messages/support', project: '/projects/project_1', dashboard: '/admin', requisition: '/admin', feedbackReport: '/account/feedback',
+    support: '/messages/support', project: '/projects/project_1', dashboard: '/admin', requisition: '/admin', feedbackReport: '/account/feedback', weeklyReports: '/admin', groupSession: '/admin',
   },
   MENTOR: {
     relation: '/mentor/mentees/rel_1', thread: '/messages/rel_1', mentee: '/mentor/mentees/rel_1',
-    support: '/messages/support', project: '/projects/project_1', dashboard: '/mentor', requisition: '/mentor', feedbackReport: '/account/feedback',
+    support: '/messages/support', project: '/projects/project_1', dashboard: '/mentor', requisition: '/mentor', feedbackReport: '/account/feedback', weeklyReports: '/mentor/mentees/rel_1?tab=reports', groupSession: '/mentor',
   },
   MENTEE: {
     relation: '/portal', thread: '/messages/rel_1', mentee: '/portal',
-    support: '/messages/support', project: '/projects/project_1', dashboard: '/portal', requisition: '/portal', feedbackReport: '/account/feedback',
+    support: '/messages/support', project: '/projects/project_1', dashboard: '/portal', requisition: '/portal', feedbackReport: '/account/feedback', weeklyReports: '/portal/goals#weekly-reports', groupSession: '/portal',
   },
   COMPANY: {
     relation: '/company', thread: '/messages/rel_1', mentee: '/company',
-    support: '/messages/support', project: '/projects/project_1', dashboard: '/company', requisition: '/company', feedbackReport: '/account/feedback',
+    support: '/messages/support', project: '/projects/project_1', dashboard: '/company', requisition: '/company', feedbackReport: '/account/feedback', weeklyReports: '/company', groupSession: '/company',
   },
   SOURCE: {
     relation: '/source', thread: '/messages/rel_1', mentee: '/source',
-    support: '/messages/support', project: '/projects/project_1', dashboard: '/source', requisition: '/source', feedbackReport: '/account/feedback',
+    support: '/messages/support', project: '/projects/project_1', dashboard: '/source', requisition: '/source', feedbackReport: '/account/feedback', weeklyReports: '/source', groupSession: '/source',
   },
   AFFILIATE: {
     relation: '/affiliate', thread: '/messages/rel_1', mentee: '/affiliate',
-    support: '/messages/support', project: '/projects/project_1', dashboard: '/affiliate', requisition: '/affiliate', feedbackReport: '/account/feedback',
+    support: '/messages/support', project: '/projects/project_1', dashboard: '/affiliate', requisition: '/affiliate', feedbackReport: '/account/feedback', weeklyReports: '/affiliate', groupSession: '/affiliate',
   },
 } as const satisfies Record<NotificationRole, Record<LinkKind, string>>;
 
@@ -74,6 +74,14 @@ test.describe('notificationLink', () => {
     expect(notificationLink('MENTEE', 'feedbackReport', { reportId: 'rep_1' })).toBe('/account/feedback#report-rep_1');
     expect(notificationLink('ADMIN', 'feedbackReport', { reportId: 'rep_1' })).toBe('/account/feedback#report-rep_1');
     expect(notificationLink('COMPANY', 'feedbackReport', { reportId: '../x' })).toBe('/account/feedback');
+  });
+
+  test('a group session link opens its card for the roles that have the page (#4222)', () => {
+    expect(notificationLink('MENTEE', 'groupSession', { eventId: 'ev_1' })).toBe('/portal/events?event=ev_1');
+    expect(notificationLink('MENTOR', 'groupSession', { eventId: 'ev_1' })).toBe('/mentor/events?event=ev_1');
+    expect(notificationLink('ADMIN', 'groupSession', { eventId: 'ev_1' })).toBe('/admin/events?event=ev_1');
+    expect(notificationLink('COMPANY', 'groupSession', { eventId: 'ev_1' })).toBe('/company');
+    expect(notificationLink('MENTEE', 'groupSession', { eventId: '../admin' })).toBe('/portal');
   });
 
   test('unknown runtime inputs fall back safely', () => {

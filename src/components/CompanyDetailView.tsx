@@ -20,6 +20,7 @@ import { PRIMARY_CONTACT_ID, hasPrimary, primaryAsContact } from '@/lib/companyC
 import { ownerObjected } from '@/lib/contactPermissionRule';
 import { CONTACT_CHANNELS, marketingEmailAllowed } from '@/lib/contactPermissionRule';
 import { UsageSparkline } from '@/components/UsageSparkline';
+import { telHref } from '@/lib/telHref';
 import { contentLang } from '@/lib/contentLanguage';
 
 // The account detail screen (#2560), rendered by the ADMIN page and — without
@@ -107,6 +108,12 @@ export function CompanyDetailView({
     ? marketingEmailAllowed(permissionFor('EMAIL'), company.contactEmail)
     : false;
 
+  // The list behind the contact card, and the open positions: an editor always
+  // needs them; a reader only when they say something the page has not (#4183).
+  const showContacts = showAdminEditors || data.company.contacts.length > 0;
+  const showNeeds = showAdminEditors || company.requisitions.length > 0;
+  const linkClass = 'text-blue-600 hover:underline dark:text-blue-400';
+
   return (
     <div data-testid="company-detail">
       <Link
@@ -162,7 +169,11 @@ export function CompanyDetailView({
           </CardHeader>
           <dl className="grid grid-cols-1 gap-4" data-testid="company-detail-contact">
             <Field label={d.fields.contactName} value={company.contactName} testId="company-detail-contact-name" />
-            <Field label={d.fields.contactEmail} value={company.contactEmail} />
+            <Field label={d.fields.contactEmail} value={
+              company.contactEmail && (
+                <a href={`mailto:${company.contactEmail}`} className={linkClass}>{company.contactEmail}</a>
+              )
+            } />
             {company.contactEmail && (
               <p
                 data-testid="company-detail-email-permission"
@@ -176,7 +187,13 @@ export function CompanyDetailView({
                 {emailPermitted ? p.emailAllowed : p.emailWarning}
               </p>
             )}
-            <Field label={d.fields.contactPhone} value={company.contactPhone} testId="company-detail-contact-phone" />
+            <Field label={d.fields.contactPhone} testId="company-detail-contact-phone" value={
+              company.contactPhone && telHref(company.contactPhone) ? (
+                <a href={telHref(company.contactPhone)} className={linkClass}>{company.contactPhone}</a>
+              ) : (
+                company.contactPhone
+              )
+            } />
           </dl>
           {!company.contactName && !company.contactEmail && !company.contactPhone && (
             <p className="text-sm text-gray-500">{d.notSet}</p>
@@ -184,35 +201,168 @@ export function CompanyDetailView({
         </Card>
       </div>
 
-      {/* The address book (#2442, docs/company-contacts.md): the primary contact
-          first — it IS the account's contact columns — then everyone else. */}
-      <Card className="mb-6" data-testid="company-detail-contacts">
+      {/* What the page is opened for comes before the paperwork (#4183). */}
+      <Card className="mb-6">
         <CardHeader>
-          <CardTitle>{d.contacts.title}</CardTitle>
+          <CardTitle>{d.sections.funnel}</CardTitle>
         </CardHeader>
-        {showAdminEditors ? (
-          <CompanyContactsEditor
-            companyId={company.id}
-            contacts={[
-              ...(hasPrimary(data.company)
-                ? [{ id: PRIMARY_CONTACT_ID, isPrimary: true, ...primaryAsContact(data.company) }]
-                : []),
-              ...data.company.contacts.map((c) => ({ ...c, isPrimary: false })),
-            ]}
-            labels={d.contacts}
-          />
+        {company.mentorships.length === 0 ? (
+          <p className="text-sm text-gray-500">{d.funnel.empty}</p>
         ) : (
-          <ContactList
-            contacts={[
-              ...(hasPrimary(data.company)
-                ? [{ id: PRIMARY_CONTACT_ID, isPrimary: true, ...primaryAsContact(data.company) }]
-                : []),
-              ...data.company.contacts.map((c) => ({ ...c, isPrimary: false })),
-            ].map((c) => redactContactForReader(c, role))}
-            labels={d.contacts}
-          />
+          <div className="overflow-x-auto" tabIndex={0} aria-label={d.sections.funnel} role="region">
+            <table className="w-full text-left text-sm" data-testid="company-detail-relations">
+              <thead>
+                <tr className="border-b border-gray-200 text-xs text-gray-500">
+                  <th scope="col" className="py-2 pr-4 font-medium">{d.funnel.person}</th>
+                  <th scope="col" className="py-2 pr-4 font-medium">{d.funnel.stage}</th>
+                  <th scope="col" className="py-2 pr-4 font-medium">{d.funnel.owner}</th>
+                  <th scope="col" className="py-2 pr-4 font-medium">{d.funnel.status}</th>
+                  <th scope="col" className="py-2 pr-4 font-medium">{d.funnel.trial}</th>
+                  <th scope="col" className="py-2 font-medium">{d.funnel.nextAction}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {company.mentorships.map((r) => (
+                  <tr
+                    key={r.id}
+                    className="border-b border-gray-100 align-top last:border-0"
+                    data-testid={`company-detail-relation-${r.id}`}
+                  >
+                    <td className="py-2 pr-4">
+                      <Link href={personHref(r)} className="font-medium text-blue-600 hover:underline">
+                        {r.mentee.fullName}
+                      </Link>
+                      {r.earlierMentors.length > 0 && (
+                        <p className="mt-0.5 text-xs text-gray-500" data-testid={`company-detail-relation-chain-${r.id}`}>
+                          {d.funnel.continues.replace('{name}', r.earlierMentors.join(', '))}
+                        </p>
+                      )}
+                      {r.wonBack && (
+                        <p className="mt-0.5 text-xs text-emerald-700 dark:text-emerald-300" data-testid={`company-detail-relation-won-back-${r.id}`}>
+                          {d.funnel.wonBack}
+                        </p>
+                      )}
+                    </td>
+                    <td className="py-2 pr-4" data-testid={`company-detail-relation-stage-${r.id}`}>
+                      {stageLabel(stages, r.pipelineStatus, locale)}
+                    </td>
+                    <td className="py-2 pr-4">{r.mentor.fullName}</td>
+                    <td className="py-2 pr-4">
+                      <Badge variant={r.status === 'ACTIVE' ? 'success' : 'default'}>
+                        {r.status === 'ACTIVE' ? d.funnel.statusActive : d.funnel.statusCompleted}
+                      </Badge>
+                    </td>
+                    <td className="py-2 pr-4 whitespace-nowrap">
+                      {r.trialStartedAt && r.trialEndsAt
+                        ? d.funnel.trialWindow
+                            .replace('{start}', date(r.trialStartedAt))
+                            .replace('{end}', date(r.trialEndsAt))
+                        : r.trialEndsAt
+                          ? d.funnel.trialEnds.replace('{date}', date(r.trialEndsAt))
+                          : d.notSet}
+                    </td>
+                    <td className="py-2" data-testid={`company-detail-relation-next-${r.id}`}>
+                      {r.nextActionAt || r.nextActionNote ? (
+                        <>
+                          {r.nextActionAt && <span className="whitespace-nowrap">{date(r.nextActionAt)}</span>}
+                          {r.nextActionNote && <p className="text-xs text-gray-600">{r.nextActionNote}</p>}
+                        </>
+                      ) : (
+                        d.notSet
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </Card>
+
+      <div className={`mb-6 grid grid-cols-1 gap-6 ${showNeeds ? 'lg:grid-cols-2' : ''}`}>
+        <Card>
+          <CardHeader>
+            <CardTitle>{d.sections.interactions}</CardTitle>
+          </CardHeader>
+          {interactions.length === 0 ? (
+            <p className="text-sm text-gray-500">{d.interactionsEmpty}</p>
+          ) : (
+            <ul className="space-y-3" data-testid="company-detail-interactions">
+              {interactions.map((i) => (
+                <li key={i.id} className="text-sm">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <InteractionTypeBadge type={i.type} />
+                    <span className="text-gray-500">{date(i.date)}</span>
+                    <span className="text-gray-700">
+                      {d.interactionWith.replace('{name}', i.relation.mentee.fullName)}
+                    </span>
+                  </div>
+                  {i.subject && <p className="mt-1 font-medium text-gray-900 dark:text-gray-100">{i.subject}</p>}
+                  <p lang={contentLang(i.notes)} className="mt-0.5 line-clamp-2 text-gray-600">{i.notes}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+
+        {showNeeds && (
+          <Card>
+            <CardHeader>
+              <CardTitle>{d.sections.needs}</CardTitle>
+            </CardHeader>
+            {/* Open positions are Requisitions only (#1875). */}
+            {company.requisitions.length === 0 ? (
+              <p className="text-sm text-gray-500">{d.needsEmpty}</p>
+            ) : (
+              <ul className="space-y-1.5">
+                {company.requisitions.map((req) => (
+                  <li
+                    key={req.id}
+                    className="flex items-center justify-between rounded-lg bg-gray-50 px-3 py-2 text-xs"
+                  >
+                    <span className="font-medium text-gray-700">{req.title}</span>
+                    <span className="text-gray-500">
+                      {req.filled}/{req.openings}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        )}
+      </div>
+
+      {/* The address book (#2442, docs/company-contacts.md): the primary contact
+          first — it IS the account's contact columns — then everyone else. */}
+      {showContacts && (
+        <Card className="mb-6" data-testid="company-detail-contacts">
+          <CardHeader>
+            <CardTitle>{d.contacts.title}</CardTitle>
+          </CardHeader>
+          {showAdminEditors ? (
+            <CompanyContactsEditor
+              companyId={company.id}
+              contacts={[
+                ...(hasPrimary(data.company)
+                  ? [{ id: PRIMARY_CONTACT_ID, isPrimary: true, ...primaryAsContact(data.company) }]
+                  : []),
+                ...data.company.contacts.map((c) => ({ ...c, isPrimary: false })),
+              ]}
+              labels={d.contacts}
+            />
+          ) : (
+            <ContactList
+              contacts={[
+                ...(hasPrimary(data.company)
+                  ? [{ id: PRIMARY_CONTACT_ID, isPrimary: true, ...primaryAsContact(data.company) }]
+                  : []),
+                ...data.company.contacts.map((c) => ({ ...c, isPrimary: false })),
+              ].map((c) => redactContactForReader(c, role))}
+              labels={d.contacts}
+            />
+          )}
+        </Card>
+      )}
 
       {/* Sales channels (#2408): where this merchant sells and ships. */}
       <Card className="mb-6" data-testid="company-detail-channels">
@@ -344,134 +494,6 @@ export function CompanyDetailView({
           )}
         </Card>
       ))}
-
-      <Card className="mb-6">
-        <CardHeader>
-          <CardTitle>{d.sections.funnel}</CardTitle>
-        </CardHeader>
-        {company.mentorships.length === 0 ? (
-          <p className="text-sm text-gray-500">{d.funnel.empty}</p>
-        ) : (
-          <div className="overflow-x-auto" tabIndex={0} aria-label={d.sections.funnel} role="region">
-            <table className="w-full text-left text-sm" data-testid="company-detail-relations">
-              <thead>
-                <tr className="border-b border-gray-200 text-xs text-gray-500">
-                  <th scope="col" className="py-2 pr-4 font-medium">{d.funnel.person}</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">{d.funnel.stage}</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">{d.funnel.owner}</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">{d.funnel.status}</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">{d.funnel.trial}</th>
-                  <th scope="col" className="py-2 font-medium">{d.funnel.nextAction}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {company.mentorships.map((r) => (
-                  <tr
-                    key={r.id}
-                    className="border-b border-gray-100 align-top last:border-0"
-                    data-testid={`company-detail-relation-${r.id}`}
-                  >
-                    <td className="py-2 pr-4">
-                      <Link href={personHref(r)} className="font-medium text-blue-600 hover:underline">
-                        {r.mentee.fullName}
-                      </Link>
-                      {r.earlierMentors.length > 0 && (
-                        <p className="mt-0.5 text-xs text-gray-500" data-testid={`company-detail-relation-chain-${r.id}`}>
-                          {d.funnel.continues.replace('{name}', r.earlierMentors.join(', '))}
-                        </p>
-                      )}
-                      {r.wonBack && (
-                        <p className="mt-0.5 text-xs text-emerald-700 dark:text-emerald-300" data-testid={`company-detail-relation-won-back-${r.id}`}>
-                          {d.funnel.wonBack}
-                        </p>
-                      )}
-                    </td>
-                    <td className="py-2 pr-4" data-testid={`company-detail-relation-stage-${r.id}`}>
-                      {stageLabel(stages, r.pipelineStatus, locale)}
-                    </td>
-                    <td className="py-2 pr-4">{r.mentor.fullName}</td>
-                    <td className="py-2 pr-4">
-                      <Badge variant={r.status === 'ACTIVE' ? 'success' : 'default'}>
-                        {r.status === 'ACTIVE' ? d.funnel.statusActive : d.funnel.statusCompleted}
-                      </Badge>
-                    </td>
-                    <td className="py-2 pr-4 whitespace-nowrap">
-                      {r.trialStartedAt && r.trialEndsAt
-                        ? d.funnel.trialWindow
-                            .replace('{start}', date(r.trialStartedAt))
-                            .replace('{end}', date(r.trialEndsAt))
-                        : r.trialEndsAt
-                          ? d.funnel.trialEnds.replace('{date}', date(r.trialEndsAt))
-                          : d.notSet}
-                    </td>
-                    <td className="py-2" data-testid={`company-detail-relation-next-${r.id}`}>
-                      {r.nextActionAt || r.nextActionNote ? (
-                        <>
-                          {r.nextActionAt && <span className="whitespace-nowrap">{date(r.nextActionAt)}</span>}
-                          {r.nextActionNote && <p className="text-xs text-gray-600">{r.nextActionNote}</p>}
-                        </>
-                      ) : (
-                        d.notSet
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Card>
-
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>{d.sections.interactions}</CardTitle>
-          </CardHeader>
-          {interactions.length === 0 ? (
-            <p className="text-sm text-gray-500">{d.interactionsEmpty}</p>
-          ) : (
-            <ul className="space-y-3" data-testid="company-detail-interactions">
-              {interactions.map((i) => (
-                <li key={i.id} className="text-sm">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <InteractionTypeBadge type={i.type} />
-                    <span className="text-gray-500">{date(i.date)}</span>
-                    <span className="text-gray-700">
-                      {d.interactionWith.replace('{name}', i.relation.mentee.fullName)}
-                    </span>
-                  </div>
-                  {i.subject && <p className="mt-1 font-medium text-gray-900 dark:text-gray-100">{i.subject}</p>}
-                  <p lang={contentLang(i.notes)} className="mt-0.5 line-clamp-2 text-gray-600">{i.notes}</p>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>{d.sections.needs}</CardTitle>
-          </CardHeader>
-          {/* Open positions are Requisitions only (#1875). */}
-          {company.requisitions.length === 0 ? (
-            <p className="text-sm text-gray-500">{d.needsEmpty}</p>
-          ) : (
-            <ul className="space-y-1.5">
-              {company.requisitions.map((req) => (
-                <li
-                  key={req.id}
-                  className="flex items-center justify-between rounded-lg bg-gray-50 px-3 py-2 text-xs"
-                >
-                  <span className="font-medium text-gray-700">{req.title}</span>
-                  <span className="text-gray-500">
-                    {req.filled}/{req.openings}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-      </div>
     </div>
   );
 }

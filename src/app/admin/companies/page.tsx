@@ -6,6 +6,7 @@ import { parseGateBody, type GateInfo } from '@/lib/upgradePrompt';
 import { useCallback, useRef, useState, useEffect } from 'react';
 import Link from 'next/link';
 import { verticalHasCapability } from '@/lib/verticals';
+import { MoreMenu } from '@/components/ui/MoreMenu';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -56,6 +57,10 @@ export default function CompaniesPage() {
   const isMarketing = vertical === 'MARKETING';
   const canProvisionLogins = verticalHasCapability(vertical, 'placements');
   const [showNewLead, setShowNewLead] = useState(false);
+  // `?new=lead` opens the dialog: the launch list's "add your first leads" (#4149).
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('new') === 'lead') setShowNewLead(true);
+  }, []);
   const [companies, setCompanies] = useState<Company[]>([]);
   // The company <select> below provisions a login and must offer EVERY company,
   // not the page currently on screen — so it reads the same route with `all=1`
@@ -672,8 +677,8 @@ export default function CompaniesPage() {
           {companies.map((company) => (
             <Card key={company.id}>
               <CardHeader>
-                <div className="flex items-start justify-between">
-                  <div>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
                     {/* The account detail page (#2560). The name is the link: the
                         icon buttons beside it keep their own jobs. */}
                     <CardTitle>
@@ -689,44 +694,38 @@ export default function CompaniesPage() {
                       <CardDescription>{company.industry}</CardDescription>
                     )}
                   </div>
-                  <div className="flex items-center gap-1">
-                    <button
-                      onClick={() => setEntitlingCompany(company)}
-                      title={t.entitlements.title}
-                      aria-label={t.entitlements.title}
-                      className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-blue-600 transition-colors"
-                    >
-                      <Sparkles className="h-4 w-4" />
-                    </button>
-                    {/* One company, one JSON file (#2435). A plain link, like the
-                        account export on /admin/settings: the route answers with
-                        Content-Disposition, so the browser saves it. */}
-                    <a
-                      href={`/api/companies/${company.id}/export`}
-                      download
-                      data-testid={`export-company-${company.id}`}
-                      title={t.companiesPage.exportJson}
-                      aria-label={t.companiesPage.exportJson}
-                      className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-700 transition-colors"
-                    >
-                      <Download className="h-4 w-4" />
-                    </a>
+                  <div className="flex shrink-0 items-center">
                     <button
                       onClick={() => void openEdit(company)}
                       data-testid={`edit-company-${company.id}`}
-                      className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-700 transition-colors"
+                      title={t.companiesPage.editCompany}
+                      aria-label={`${t.companiesPage.editCompany}: ${company.name}`}
+                      className="inline-flex h-9 w-9 max-lg:h-11 max-lg:w-11 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-800"
                     >
-                      <Pencil className="h-4 w-4" />
+                      <Pencil className="h-4 w-4" aria-hidden />
                     </button>
-                    <button
-                      onClick={() => askDelete(company)}
-                      data-testid={`delete-company-${company.id}`}
-                      title={dd.title}
-                      aria-label={dd.title}
-                      className="p-1.5 rounded-lg hover:bg-red-50 text-gray-400 hover:text-red-600 transition-colors"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+                    <MoreMenu inline label={`${t.companiesPage.moreActions}: ${company.name}`} testId={`company-actions-${company.id}`}>
+                      <Button variant="ghost" size="sm" onClick={() => setEntitlingCompany(company)}>
+                        <Sparkles className="h-4 w-4" aria-hidden />
+                        {t.entitlements.title}
+                      </Button>
+                      {/* One company, one JSON file (#2435). A plain link, like the
+                          account export on /admin/settings: the route answers with
+                          Content-Disposition, so the browser saves it. */}
+                      <a
+                        href={`/api/companies/${company.id}/export`}
+                        download
+                        data-testid={`export-company-${company.id}`}
+                        className="flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium text-gray-600 hover:bg-gray-100 max-lg:min-h-11 dark:text-gray-300 dark:hover:bg-gray-800"
+                      >
+                        <Download className="h-4 w-4" aria-hidden />
+                        {t.companiesPage.exportJson}
+                      </a>
+                      <Button variant="ghost" size="sm" className="text-red-600 dark:text-red-400" onClick={() => askDelete(company)} data-testid={`delete-company-${company.id}`}>
+                        <Trash2 className="h-4 w-4" aria-hidden />
+                        {dd.title}
+                      </Button>
+                    </MoreMenu>
                   </div>
                 </div>
               </CardHeader>

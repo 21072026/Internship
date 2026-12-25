@@ -103,3 +103,12 @@ test('input order is preserved, so the grid keeps its newest-first sort', () => 
   );
   assert.deepEqual(names, ['Lukas Müller', 'Ada Lovelace']);
 });
+
+test('the account behind a record is searchable, and a record without one is not an error (#4139)', () => {
+  const rows = [
+    { mentee: { fullName: 'Ada' }, company: { name: 'Köhler Handel' } },
+    { mentee: { fullName: 'Lin' }, company: null },
+  ];
+  const found = filterMenteeRows(rows, { ...EMPTY_MENTEE_FILTERS, search: 'kohler' });
+  assert.deepEqual(found.map((r) => r.mentee.fullName), ['Ada']);
+});

@@ -105,7 +105,8 @@ export default async function SalesAccountsPage({
               <thead>
                 <tr className="border-b border-gray-200 text-xs text-gray-500">
                   <th scope="col" className="py-2 pr-4 font-medium">{s.name}</th>
-                  <th scope="col" className="py-2 pr-4 font-medium">{s.industry}</th>
+                  {/* A phone shows the industry under the name, or the last column is cut off. */}
+                  <th scope="col" className="hidden py-2 pr-4 font-medium sm:table-cell">{s.industry}</th>
                   <th scope="col" className="py-2 pr-4 font-medium">{s.records}</th>
                   <th scope="col" className="py-2 font-medium">{s.permission}</th>
                 </tr>
@@ -117,8 +118,9 @@ export default async function SalesAccountsPage({
                       <Link href={`/sales/accounts/${c.id}`} className="font-medium text-blue-600 hover:underline">
                         {c.name}
                       </Link>
+                      {c.industry && <span className="block text-xs text-gray-500 sm:hidden">{c.industry}</span>}
                     </td>
-                    <td className="py-2 pr-4 text-gray-600">{c.industry ?? '—'}</td>
+                    <td className="hidden py-2 pr-4 text-gray-600 sm:table-cell">{c.industry ?? '—'}</td>
                     <td className="py-2 pr-4 text-gray-600">{c._count.mentorships}</td>
                     <td className="py-2 text-gray-600" data-testid={`sales-account-permission-${c.id}`}>
                       {c.contactEmail && marketingEmailAllowed(c.contactPermissions[0], c.contactEmail) ? s.permissionYes : '—'}

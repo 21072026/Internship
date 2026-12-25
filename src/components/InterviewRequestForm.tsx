@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 import { useT } from '@/i18n/client';
+import { isPastTime } from '@/lib/pastTime';
 
 const MAX_NOTE_LENGTH = 1000;
 const MAX_SLOTS = 5;
@@ -35,6 +36,9 @@ export function InterviewRequestForm({
   const [note, setNote] = useState('');
   const [slots, setSlots] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
+
+  // The mentor could not schedule a slot that is over (#4186), so it is not offered (#4188).
+  const anyPassed = slots.some((slot) => isPastTime(slot));
 
   const addSlot = () => setSlots((prev) => (prev.length >= MAX_SLOTS ? prev : [...prev, '']));
   const removeSlot = (index: number) => setSlots((prev) => prev.filter((_, i) => i !== index));
@@ -75,7 +79,7 @@ export function InterviewRequestForm({
         <div className="space-y-2">
           {slots.map((slot, index) => (
             <div key={index} className="flex items-center gap-2">
-              <Input
+              <Input aria-label={`${text.proposedSlots} ${index + 1}`}
                 type="datetime-local"
                 data-testid={`interview-request-slot-${index}`}
                 value={slot}
@@ -95,6 +99,7 @@ export function InterviewRequestForm({
           ))}
         </div>
       )}
+      {anyPassed && <p role="status" data-testid="interview-request-slot-past" className="text-sm text-amber-700 dark:text-amber-300">{text.errors.slotInPast}</p>}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Button
@@ -111,7 +116,7 @@ export function InterviewRequestForm({
             {text.slotsCount.replace('{count}', String(slots.length)).replace('{max}', String(MAX_SLOTS))}
           </span>
         </div>
-        <Button size="sm" data-testid="interview-request-submit" disabled={submitting} onClick={() => void submit()}>
+        <Button size="sm" data-testid="interview-request-submit" disabled={submitting || anyPassed} onClick={() => void submit()}>
           {text.requestInterview}
         </Button>
       </div>

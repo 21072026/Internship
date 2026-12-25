@@ -20,9 +20,12 @@ import { isPendingActivation } from '@/lib/menteeAccount';
 import { isStageTransition, validateDropoffReason, validateEmploymentAttribution } from '@/lib/stageChange';
 import { canTransition } from '@/lib/stageGate';
 import { funnelEnteredAtForKindChange, isEmploymentAttribution, isRelationKind } from '@/lib/placementKind';
-import { nextActionPatch, parseNextActionDate, parseNextActionNote, stripNextActionFor } from '@/lib/nextActionRule';
+import { nextActionPatch, parseNextActionDate, parseNextActionNote, parseNextActionTime, stripNextActionFor } from '@/lib/nextActionRule';
+import { HANDOFF_ACTIONS, followUpNoteMissing, nextActionTypeFor } from '@/lib/leadHandoffRule';
+import { handoffActionLabelsByLocale } from '@/lib/handoffLabels';
 import { followUpEventFor } from '@/lib/followUpEventRule';
 import { followUpEventWrite } from '@/lib/followUpEvents';
+import { applyImagePlan, clearCurrentImages, planFollowUpImages } from '@/lib/followUpImages';
 
 // No `status` here any more (#1770): a pairing's state moves only through
 // POST /api/mentorship/[id]/lifecycle, which derives `status` from it. A body
@@ -46,9 +49,18 @@ const updateRelationSchema = z.object({
   // and are applied below, so this route and any later writer share them.
   nextActionAt: z.string().nullable().optional(),
   nextActionNote: z.string().nullable().optional(),
+  // What the step is (#3900), one of HANDOFF_ACTIONS; absent = read from the
+  // note's label (nextActionTypeFor), null = not stated.
+  nextActionType: z.enum(HANDOFF_ACTIONS).nullable().optional(),
+  // Optional time of day, "HH:MM" (#3901); null / '' = the whole day. The
+  // shape is checked by parseNextActionTime below, with the day's own rules.
+  nextActionTime: z.string().nullable().optional(),
   // Sent with a clearing write by the panel's "Complete" (#3819): the history
   // line says "completed" rather than "cleared". Ignored on any other write.
   nextActionCompleted: z.boolean().optional(),
+  // The follow-up's images (#3931), as the form holds them: the ones to keep
+  // and the caller's own drafts to attach. Absent = images untouched.
+  nextActionImageIds: z.array(z.string().min(1).max(40)).max(10).optional(),
   // The pair's promised meeting cadence, in weeks (#2014); null clears it.
   // Read by src/lib/meetingCadence.ts — "on cadence" means met within it.
   expectedMeetingIntervalWeeks: z.number().int().min(1).max(52).nullable().optional(),
@@ -239,7 +251,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       }
 
       const {
-        stageDeadline, reasonCode, reasonNote, pipelineStatus, nextActionAt, nextActionNote, nextActionCompleted,
+        stageDeadline, reasonCode, reasonNote, pipelineStatus, nextActionAt, nextActionNote, nextActionType, nextActionTime, nextActionCompleted, nextActionImageIds,
         kind, employmentAttribution, expectedEndDate, ...rest
       } = parsed.data;
 
@@ -267,6 +279,18 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       const parsedNextNote = nextActionNote !== undefined ? parseNextActionNote(nextActionNote) : null;
       if (parsedNextNote && !parsedNextNote.ok) {
         return NextResponse.json({ error: 'Next action note is too long', code: parsedNextNote.error }, { status: 400 });
+      }
+      const parsedNextTime = nextActionTime !== undefined ? parseNextActionTime(nextActionTime) : null;
+      if (parsedNextTime && !parsedNextTime.ok) {
+        return NextResponse.json({ error: 'Invalid next action time', code: parsedNextTime.error }, { status: 400 });
+      }
+      // The hand-off's rule, on this write too (#3903): `other` IS the words, so
+      // a step marked `other` needs some — the note sent, else the one stored.
+      if (
+        nextActionType !== undefined &&
+        followUpNoteMissing(nextActionType, parsedNextNote?.ok ? parsedNextNote.value : relation.nextActionNote)
+      ) {
+        return NextResponse.json({ error: 'Write what should happen', code: 'note_required' }, { status: 400 });
       }
       const stageChanging = !!pipelineStatus && isStageTransition(relation.pipelineStatus, pipelineStatus);
 
@@ -370,9 +394,19 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       // Independent of the stage SLA (#2563): a stage change in this same
       // request neither reads nor clears these, and moving the date re-arms
       // its one reminder (nextActionPatch).
+      // What the step is (#3900): the pick when one is sent, else what the new
+      // note's label says; untouched when neither the pick nor the note is sent.
+      const nextNote = parsedNextNote?.ok ? parsedNextNote.value : undefined;
       const followUp = nextActionPatch(relation, {
         nextActionAt: parsedNextAt?.ok ? parsedNextAt.value : undefined,
-        nextActionNote: parsedNextNote?.ok ? parsedNextNote.value : undefined,
+        nextActionNote: nextNote,
+        nextActionType:
+          nextActionType !== undefined
+            ? nextActionType
+            : nextNote !== undefined
+              ? nextActionTypeFor(null, nextNote, handoffActionLabelsByLocale())
+              : undefined,
+        nextActionTime: parsedNextTime?.ok ? parsedNextTime.value : undefined,
       });
       Object.assign(data, followUp);
       // The history line of this follow-up edit (#3819), if it changed one.
@@ -384,6 +418,23 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
         },
         { completed: nextActionCompleted === true }
       );
+
+      // The follow-up's images (#3931): cleared with the follow-up; otherwise the
+      // set the form names (followUpImageRule.ts planImageSet).
+      const now = new Date();
+      const followUpCleared = followUp.nextActionAt === null && followUp.nextActionNote === null;
+      let imageOps: Prisma.PrismaPromise<unknown>[] = [];
+      if (followUpCleared) {
+        imageOps = [clearCurrentImages(id, now)];
+      } else if (nextActionImageIds !== undefined) {
+        const plan = await planFollowUpImages(id, nextActionImageIds, session.user.id);
+        if (!plan.ok) return NextResponse.json({ error: 'Invalid images', code: plan.error }, { status: 400 });
+        imageOps = applyImagePlan(plan, now);
+      }
+      if (Object.keys(data).length === 0 && imageOps.length > 0) {
+        await prisma.$transaction(imageOps);
+        return NextResponse.json({ relation, changed: true });
+      }
 
       // A stage-only request that selects the current value is a successful
       // no-op. Avoid issuing an empty UPDATE while keeping existing clients'
@@ -403,15 +454,20 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       });
       // One transaction: the follow-up columns and their history line land
       // together or not at all.
-      const [updated] = followUpEvent
+      const [updated] = followUpEvent || imageOps.length
         ? await prisma.$transaction([
             update,
-            followUpEventWrite({
-              relationId: id,
-              facts: followUpEvent,
-              recordUpdatedAt: relation.updatedAt,
-              actorId: session.user.id,
-            }),
+            ...(followUpEvent
+              ? [
+                  followUpEventWrite({
+                    relationId: id,
+                    facts: followUpEvent,
+                    recordUpdatedAt: relation.updatedAt,
+                    actorId: session.user.id,
+                  }),
+                ]
+              : []),
+            ...imageOps,
           ])
         : [await update];
 

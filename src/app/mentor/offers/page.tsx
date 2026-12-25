@@ -8,6 +8,10 @@ import { Badge } from '@/components/ui/Badge';
 import { Textarea } from '@/components/ui/Textarea';
 import { useT } from '@/i18n/client';
 import { RelativeTime } from '@/components/ui/RelativeTime';
+import { sendRequest } from '@/lib/sendRequest';
+import { useSave } from '@/lib/useSave';
+import { loadJson } from '@/lib/loadJson';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 
 // Mentor Offers (#1809), the mentor's side: mentees who OPTED IN to being
 // offered mentorship and are still unmatched, an offer form with an optional
@@ -51,18 +55,21 @@ const STATUS_VARIANT: Record<OwnOffer['status'], 'warning' | 'success' | 'defaul
 
 export default function MentorOffersPage() {
   const t = useT();
+  const sendSave = useSave();
   const L = t.mentorOffers;
   const [data, setData] = useState<{ offers: OwnOffer[]; offerable: Offerable[]; quota: Quota } | null>(null);
   const [drafting, setDrafting] = useState<string | null>(null);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const load = useCallback(() => {
-    fetch('/api/mentor/offers')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => setData(d ?? { offers: [], offerable: [], quota: { pending: 0, maxPending: 3, sentLast7Days: 0, maxPerWeek: 5 } }))
-      .catch(() => setData({ offers: [], offerable: [], quota: { pending: 0, maxPending: 3, sentLast7Days: 0, maxPerWeek: 5 } }));
+    setLoadFailed(false);
+    void loadJson<{ offers: OwnOffer[]; offerable: Offerable[]; quota: Quota }>('/api/mentor/offers').then((got) => {
+      if (got.state === 'failed') setLoadFailed(true);
+      else setData(got.state === 'ok' ? got.data : { offers: [], offerable: [], quota: { pending: 0, maxPending: 3, sentLast7Days: 0, maxPerWeek: 5 } });
+    });
   }, []);
   useEffect(() => {
     load();
@@ -72,7 +79,7 @@ export default function MentorOffersPage() {
     setBusy(menteeId);
     setFlash(null);
     try {
-      const res = await fetch('/api/mentor/offers', {
+      const res = await sendRequest('/api/mentor/offers', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ menteeId, message: message.trim() || undefined }),
@@ -94,7 +101,7 @@ export default function MentorOffersPage() {
   const withdraw = async (id: string) => {
     setBusy(id);
     try {
-      const res = await fetch(`/api/mentor/offers/${id}`, { method: 'DELETE' });
+      const res = await sendSave(`/api/mentor/offers/${id}`, { method: 'DELETE' });
       if (res.ok) load();
     } finally {
       setBusy(null);
@@ -119,8 +126,9 @@ export default function MentorOffersPage() {
         </p>
       )}
 
+      {loadFailed && <LoadErrorCard onRetry={load} />}
       {data === null ? (
-        <p className="text-gray-400 py-8 text-center">…</p>
+        !loadFailed && <p className="text-gray-400 py-8 text-center">…</p>
       ) : (
         <div className="space-y-6">
           <Card>

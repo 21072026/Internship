@@ -86,7 +86,7 @@ export async function POST(request: Request) {
     // mailbox may hold an account in the other product, which is a different
     // person-record and no reason to refuse this submission.
     if (await emailTakenInOrgWorld(email.toLowerCase(), resolveOrgId(session))) {
-      return NextResponse.json({ error: 'An account with this email already exists' }, { status: 409 });
+      return NextResponse.json({ error: 'An account with this email already exists', code: 'email_taken' }, { status: 409 });
     }
 
     const password = await bcrypt.hash(randomBytes(18).toString('hex'), 10);

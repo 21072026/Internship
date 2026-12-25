@@ -1,6 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { TabStrip, useUrlTab } from '@/components/ui/UrlTabs';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -43,6 +45,13 @@ import { parseOutboundApprovalMode, type OutboundApprovalMode } from '@/lib/outb
 // same reason the log rows stay absolute: fifty rows reading "5 min. ago" say
 // even less than fifty identical minutes.
 const WITH_SECONDS: Intl.DateTimeFormatOptions = { second: '2-digit' };
+
+const SETTINGS_TABS = ['general', 'security', 'notifications', 'pipeline', 'sales', 'evaluation', 'email', 'data'] as const;
+type SettingsTab = (typeof SETTINGS_TABS)[number];
+// The tabs the shared form has fields on; the others hold cards that save themselves.
+const FORM_TABS = new Set<SettingsTab>(['general', 'security', 'notifications', 'pipeline', 'sales', 'evaluation']);
+// Anchors older links and bookmarks still carry.
+const TAB_OF_HASH: Record<string, SettingsTab> = { '#email': 'email', '#first-contact-advance': 'pipeline', '#default-lead-owner': 'sales' };
 
 export default function AdminSettingsPage() {
   const t = useT();
@@ -117,6 +126,44 @@ export default function AdminSettingsPage() {
   // quotas above: an untouched inherited value is never posted.
   const vertical = useVertical();
   const hasTrialStage = vertical === 'MARKETING';
+  const tabs = SETTINGS_TABS.filter((key) =>
+    key === 'sales' ? hasTrialStage : key === 'evaluation' ? verticalHasCapability(vertical, 'evaluations') : true,
+  );
+  const [tab, selectTab] = useUrlTab<SettingsTab>(tabs);
+  // A tab's own cards mount on the first visit and then stay, so an unsaved
+  // edit in one of them is not lost by looking at another tab.
+  const [visited, setVisited] = useState<ReadonlySet<SettingsTab>>(new Set());
+  useEffect(() => { setVisited((v) => (v.has(tab) ? v : new Set(v).add(tab))); }, [tab]);
+  const opened = new Set<SettingsTab>([...visited, tab]);
+  const emailOpened = opened.has('email');
+  const group = (key: SettingsTab) => ({
+    role: 'tabpanel',
+    'aria-labelledby': `settings-tab-${key}`,
+    'data-settings-tab': key,
+    hidden: tab !== key,
+  });
+  useEffect(() => {
+    const key = TAB_OF_HASH[window.location.hash];
+    if (!key || new URLSearchParams(window.location.search).has('tab')) return;
+    // Keep the hash: the effect that focuses the linked field reads it later.
+    const { hash } = window.location;
+    selectTab(key);
+    window.history.replaceState(null, '', `?tab=${key}${hash}`);
+  }, [selectTab]);
+  // The browser cannot focus an invalid field on a hidden tab, so it would drop
+  // the save without a word: open the tab of the first such field first.
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    const form = formRef.current;
+    if (!form) return;
+    const reveal = (e: Event) => {
+      if (form.querySelector('[data-settings-tab]:not([hidden]) :invalid')) return;
+      const key = (e.target as HTMLElement).closest<HTMLElement>('[data-settings-tab]')?.dataset.settingsTab;
+      if (key) flushSync(() => selectTab(key as SettingsTab));
+    };
+    form.addEventListener('invalid', reveal, true);
+    return () => form.removeEventListener('invalid', reveal, true);
+  }, [selectTab]);
   const [trialLengthDays, setTrialLengthDays] = useState(String(DEFAULT_TRIAL_LENGTH_DAYS));
   const [loadedTrialLengthDays, setLoadedTrialLengthDays] = useState(String(DEFAULT_TRIAL_LENGTH_DAYS));
   const [trialLengthError, setTrialLengthError] = useState<string | null>(null);
@@ -139,6 +186,9 @@ export default function AdminSettingsPage() {
   const [salesLeaderboardForReps, setSalesLeaderboardForReps] = useState(false);
   const [salesTeamBookForReps, setSalesTeamBookForReps] = useState(true);
   const [loadedSalesTeamBookForReps, setLoadedSalesTeamBookForReps] = useState(true);
+  // A colleague's lead with its contact's e-mail and phone (#4095); off by default.
+  const [salesTeamContactsForReps, setSalesTeamContactsForReps] = useState(false);
+  const [loadedSalesTeamContactsForReps, setLoadedSalesTeamContactsForReps] = useState(false);
   const [loadedSalesLeaderboardForReps, setLoadedSalesLeaderboardForReps] = useState(false);
   // Outbound approval (#2960) — MARKETING only, same load/post dance.
   const [outboundApproval, setOutboundApproval] = useState<OutboundApprovalMode>('off');
@@ -217,13 +267,14 @@ export default function AdminSettingsPage() {
   const [queueAllowed, setQueueAllowed] = useState(false);
   const [queueScopeOrg, setQueueScopeOrg] = useState(false);
   useEffect(() => {
+    if (!emailOpened) return;
     fetch('/api/admin/mail-queue?probe=1')
       .then(async (r) => {
         setQueueAllowed(r.ok);
         if (r.ok) setQueueScopeOrg((await r.json().catch(() => null))?.scope === 'org');
       })
       .catch(() => {});
-  }, []);
+  }, [emailOpened]);
 
   const loadEmailLog = useCallback(() => {
     // The log is installation-wide (every tenant's recipients), so only a
@@ -240,9 +291,10 @@ export default function AdminSettingsPage() {
   }, []);
 
   useEffect(() => {
+    if (!emailOpened) return;
     fetch('/api/admin/email-test').then((r) => (r.ok ? r.json() : null)).then((d) => d && setSmtpInfo(d)).catch(() => {});
     loadEmailLog();
-  }, [loadEmailLog]);
+  }, [emailOpened, loadEmailLog]);
 
   const sendTest = async () => {
     if (!testTo.trim()) return;
@@ -324,6 +376,8 @@ export default function AdminSettingsPage() {
     setLoadedSalesLeaderboardForReps(settings.salesLeaderboardForReps === 'true');
     setSalesTeamBookForReps(settings.salesTeamBookForReps !== 'false');
     setLoadedSalesTeamBookForReps(settings.salesTeamBookForReps !== 'false');
+    setSalesTeamContactsForReps(settings.salesTeamContactsForReps === 'true');
+    setLoadedSalesTeamContactsForReps(settings.salesTeamContactsForReps === 'true');
     const approval = parseOutboundApprovalMode(settings.outboundApproval);
     setOutboundApproval(approval);
     setLoadedOutboundApproval(approval);
@@ -344,6 +398,12 @@ export default function AdminSettingsPage() {
     );
   }, [hasTrialStage]);
   useEffect(() => { load(); }, [load]);
+  // The launch list links to one field (#4149): focus it once the form is enabled.
+  useEffect(() => {
+    if (loadState === 'ready' && hasTrialStage && window.location.hash === '#default-lead-owner') {
+      document.getElementById('default-lead-owner')?.focus();
+    }
+  }, [loadState, hasTrialStage]);
 
   const saveSettings = async (e?: React.FormEvent, opts?: { stricterConfirmed?: boolean }) => {
     e?.preventDefault();
@@ -362,6 +422,7 @@ export default function AdminSettingsPage() {
     const quota = aiMonthlyQuota.trim();
     const quotaChanged = quota !== loadedQuota;
     if (quotaChanged && !/^\d{1,6}$/.test(quota)) {
+      selectTab('general');
       setQuotaError(t.settings.aiMonthlyQuotaInvalid);
       return;
     }
@@ -370,6 +431,7 @@ export default function AdminSettingsPage() {
     const wip = boardWipLimit.trim();
     const wipChanged = wip !== loadedWipLimit;
     if (wipChanged && !/^\d{1,4}$/.test(wip)) {
+      selectTab('pipeline');
       setWipLimitError(t.settings.boardWipLimitInvalid);
       return;
     }
@@ -379,18 +441,21 @@ export default function AdminSettingsPage() {
     const broadcast = broadcastQuota.trim();
     const broadcastChanged = broadcast !== loadedBroadcastQuota;
     if (broadcastChanged && broadcast !== '' && !/^\d{1,7}$/.test(broadcast)) {
+      selectTab('notifications');
       setBroadcastQuotaError(t.settings.broadcastQuotaInvalid);
       return;
     }
     const trialDays = trialLengthDays.trim();
     const trialChanged = hasTrialStage && trialDays !== loadedTrialLengthDays;
     if (trialChanged && !(/^\d{1,3}$/.test(trialDays) && Number(trialDays) >= 1 && Number(trialDays) <= MAX_TRIAL_LENGTH_DAYS)) {
+      selectTab('pipeline');
       setTrialLengthError(t.settings.trialLengthDaysInvalid);
       return;
     }
     const windowDays = decisionWindowDays.trim();
     const windowChanged = hasTrialStage && windowDays !== loadedDecisionWindowDays;
     if (windowChanged && !(/^\d{1,3}$/.test(windowDays) && Number(windowDays) >= 1 && Number(windowDays) <= MAX_DECISION_WINDOW_DAYS)) {
+      selectTab('pipeline');
       setDecisionWindowError(t.settings.decisionWindowDaysInvalid);
       return;
     }
@@ -398,15 +463,17 @@ export default function AdminSettingsPage() {
     const wonTarget = salesWonTarget.trim();
     const wonTargetChanged = hasTrialStage && wonTarget !== loadedSalesWonTarget;
     if (wonTargetChanged && !isValidWonTargetInput(wonTarget)) {
+      selectTab('sales');
       setSalesWonTargetError(t.settings.salesWonTargetInvalid);
       return;
     }
     const boardChanged = hasTrialStage && salesLeaderboardForReps !== loadedSalesLeaderboardForReps;
     const teamBookChanged = hasTrialStage && salesTeamBookForReps !== loadedSalesTeamBookForReps;
+    const teamContactsChanged = hasTrialStage && salesTeamContactsForReps !== loadedSalesTeamContactsForReps;
     const approvalChanged = hasTrialStage && outboundApproval !== loadedOutboundApproval;
     setSavingSettings(true);
     try {
-      const payload: Record<string, string> = { reminderDays, meetingReminderLeadsMinutes: meetingLeads, relationDefaultDurationMonths: defaultDuration.trim(), relationDefaultCadenceWeeks: defaultCadence.trim(), relationEndingLeadDays: endingLead.trim(), retentionMonths, notificationRetentionDays, supportEmail, weeklyDigest: weeklyDigest ? 'true' : 'false', notificationBlackoutDates: blackoutDates.trim(), notificationBlackoutWeekends: blackoutWeekends ? 'true' : 'false', require2fa, selfRegistration, passwordMinLength, passwordRequireUpper: passwordRequireUpper ? 'true' : 'false', passwordRequireLower: passwordRequireLower ? 'true' : 'false', passwordRequireDigit: passwordRequireDigit ? 'true' : 'false', passwordRequireSymbol: passwordRequireSymbol ? 'true' : 'false', breachedPasswordCheck: breachedPasswordCheck ? 'true' : 'false', earlyAccessWindowDays, outcomeAutoSend: outcomeAutoSend ? 'true' : 'false', blindReview: blindReview ? 'true' : 'false', autoAdvanceOnOfferAccept: autoAdvanceOnOfferAccept ? 'true' : 'false', ...(quotaChanged ? { aiMonthlyQuota: quota } : {}), ...(wipChanged ? { boardWipLimit: wip } : {}), ...(broadcastChanged ? { broadcastMonthlyRecipients: broadcast } : {}), ...(trialChanged ? { trialLengthDays: trialDays } : {}), ...(windowChanged ? { decisionWindowDays: windowDays } : {}), ...(ownerChanged ? { defaultLeadOwnerId } : {}), ...(wonTargetChanged ? { salesMonthlyWonTarget: wonTarget } : {}), ...(boardChanged ? { salesLeaderboardForReps: salesLeaderboardForReps ? 'true' : 'false' } : {}), ...(teamBookChanged ? { salesTeamBookForReps: salesTeamBookForReps ? 'true' : 'false' } : {}), ...(approvalChanged ? { outboundApproval } : {}) };
+      const payload: Record<string, string> = { reminderDays, meetingReminderLeadsMinutes: meetingLeads, relationDefaultDurationMonths: defaultDuration.trim(), relationDefaultCadenceWeeks: defaultCadence.trim(), relationEndingLeadDays: endingLead.trim(), retentionMonths, notificationRetentionDays, supportEmail, weeklyDigest: weeklyDigest ? 'true' : 'false', notificationBlackoutDates: blackoutDates.trim(), notificationBlackoutWeekends: blackoutWeekends ? 'true' : 'false', require2fa, selfRegistration, passwordMinLength, passwordRequireUpper: passwordRequireUpper ? 'true' : 'false', passwordRequireLower: passwordRequireLower ? 'true' : 'false', passwordRequireDigit: passwordRequireDigit ? 'true' : 'false', passwordRequireSymbol: passwordRequireSymbol ? 'true' : 'false', breachedPasswordCheck: breachedPasswordCheck ? 'true' : 'false', earlyAccessWindowDays, outcomeAutoSend: outcomeAutoSend ? 'true' : 'false', blindReview: blindReview ? 'true' : 'false', autoAdvanceOnOfferAccept: autoAdvanceOnOfferAccept ? 'true' : 'false', ...(quotaChanged ? { aiMonthlyQuota: quota } : {}), ...(wipChanged ? { boardWipLimit: wip } : {}), ...(broadcastChanged ? { broadcastMonthlyRecipients: broadcast } : {}), ...(trialChanged ? { trialLengthDays: trialDays } : {}), ...(windowChanged ? { decisionWindowDays: windowDays } : {}), ...(ownerChanged ? { defaultLeadOwnerId } : {}), ...(wonTargetChanged ? { salesMonthlyWonTarget: wonTarget } : {}), ...(boardChanged ? { salesLeaderboardForReps: salesLeaderboardForReps ? 'true' : 'false' } : {}), ...(teamBookChanged ? { salesTeamBookForReps: salesTeamBookForReps ? 'true' : 'false' } : {}), ...(teamContactsChanged ? { salesTeamContactsForReps: salesTeamContactsForReps ? 'true' : 'false' } : {}), ...(approvalChanged ? { outboundApproval } : {}) };
       const changed = Object.fromEntries(Object.entries(payload).filter(([k, v]) => v !== loadedRaw[k]));
       const res = await fetch('/api/admin/settings', {
         method: 'PUT', headers: { 'Content-Type': 'application/json' },
@@ -420,7 +487,7 @@ export default function AdminSettingsPage() {
         if (saved?.settings) setLoadedRaw(saved.settings);
         if (saved?.sources) setSources(saved.sources);
       }
-      if (res.ok) { setFlash(t.settings.saved); setLoadedRequire2fa(require2fa); setCoverageReload((n) => n + 1); setLoadedQuota(quota); setLoadedWipLimit(wip); setLoadedBroadcastQuota(broadcast); if (trialChanged) setLoadedTrialLengthDays(trialDays); if (windowChanged) setLoadedDecisionWindowDays(windowDays); if (ownerChanged) setLoadedDefaultLeadOwnerId(defaultLeadOwnerId); if (wonTargetChanged) setLoadedSalesWonTarget(wonTarget); if (boardChanged) setLoadedSalesLeaderboardForReps(salesLeaderboardForReps); if (teamBookChanged) setLoadedSalesTeamBookForReps(salesTeamBookForReps); if (approvalChanged) setLoadedOutboundApproval(outboundApproval); }
+      if (res.ok) { setFlash(t.settings.saved); setLoadedRequire2fa(require2fa); setCoverageReload((n) => n + 1); setLoadedQuota(quota); setLoadedWipLimit(wip); setLoadedBroadcastQuota(broadcast); if (trialChanged) setLoadedTrialLengthDays(trialDays); if (windowChanged) setLoadedDecisionWindowDays(windowDays); if (ownerChanged) setLoadedDefaultLeadOwnerId(defaultLeadOwnerId); if (wonTargetChanged) setLoadedSalesWonTarget(wonTarget); if (boardChanged) setLoadedSalesLeaderboardForReps(salesLeaderboardForReps); if (teamBookChanged) setLoadedSalesTeamBookForReps(salesTeamBookForReps); if (teamContactsChanged) setLoadedSalesTeamContactsForReps(salesTeamContactsForReps); if (approvalChanged) setLoadedOutboundApproval(outboundApproval); }
       else setSaveError(t.settings.saveFailed);
     } catch {
       setSaveError(t.settings.saveFailed);
@@ -461,638 +528,706 @@ export default function AdminSettingsPage() {
         <p className="text-gray-500 mt-1">{t.settings.subtitle}</p>
       </div>
 
-      {flash && <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm">✓ {flash}</div>}
-      {saveError && <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm" data-testid="settings-save-error">{saveError}</div>}
+      {/* One tab per subject (#4138), addressable as `?tab=`. The form below spans
+          several of them: its state survives a tab change and one save stores
+          every change, whichever tab it was made on. */}
+      <TabStrip
+        className="mb-6"
+        label={t.settings.title}
+        tabs={tabs.map((key) => ({ key, label: t.settings.tabs[key] }))}
+        active={tab}
+        onSelect={selectTab}
+        idPrefix="settings-tab"
+        testId="settings-tabs"
+      />
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card>
-          <CardHeader><CardTitle>{t.settings.system}</CardTitle></CardHeader>
+      <div className="max-w-4xl">
+        <Card className={FORM_TABS.has(tab) ? '' : 'hidden'}>
+          <CardHeader><CardTitle>{t.settings.tabs[tab]}</CardTitle></CardHeader>
           {loadState === 'error' && (
             <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm" data-testid="settings-load-error">
               {t.settings.loadFailed}{' '}
               <button type="button" onClick={() => { load(); }} className="underline font-medium">{t.settings.retryLoad}</button>
             </div>
           )}
-          <form onSubmit={saveSettings} className="space-y-4" data-state={loadState} data-testid="settings-form">
+          <form ref={formRef} onSubmit={saveSettings} className="space-y-4" data-state={loadState} data-testid="settings-form">
             {/* A disabled fieldset disables every control inside it, the submit
                 button included, until the stored values are in (#2342). */}
             <fieldset disabled={loadState !== 'ready'} className="space-y-4 min-w-0">
-            <div>
-              <Input label={t.settings.reminderDays} type="number" min={1} max={365} value={reminderDays} onChange={(e) => setReminderDays(e.target.value)} hint={t.settings.reminderDaysHint} />
-              <SettingProvenance settingKey="reminderDays" source={sources.reminderDays} onReverted={load} />
-              <Input label={t.settings.meetingReminderLeads} value={meetingLeads} placeholder="1440, 60" onChange={(e) => setMeetingLeads(e.target.value)} hint={t.settings.meetingReminderLeadsHint} data-testid="meeting-reminder-leads" />
-              <SettingProvenance settingKey="meetingReminderLeadsMinutes" source={sources.meetingReminderLeadsMinutes} onReverted={load} />
-            </div>
-            <div>
-              <Input label={t.relationSchedule.settingsDuration} type="number" min={1} max={36} value={defaultDuration} onChange={(e) => setDefaultDuration(e.target.value)} hint={t.relationSchedule.settingsHint} data-testid="relation-default-duration" />
-              <SettingProvenance settingKey="relationDefaultDurationMonths" source={sources.relationDefaultDurationMonths} onReverted={load} />
-              <Input label={t.relationSchedule.settingsCadence} type="number" min={1} max={52} value={defaultCadence} onChange={(e) => setDefaultCadence(e.target.value)} data-testid="relation-default-cadence" />
-              <SettingProvenance settingKey="relationDefaultCadenceWeeks" source={sources.relationDefaultCadenceWeeks} onReverted={load} />
-              <Input label={t.relationSchedule.settingsEndingLead} type="number" min={1} max={90} value={endingLead} onChange={(e) => setEndingLead(e.target.value)} hint={t.relationSchedule.settingsEndingLeadHint} data-testid="relation-ending-lead" />
-              <SettingProvenance settingKey="relationEndingLeadDays" source={sources.relationEndingLeadDays} onReverted={load} />
-            </div>
-            <div>
-              <Input label={t.settings.retentionMonths} type="number" min={1} max={120} value={retentionMonths} onChange={(e) => setRetentionMonths(e.target.value)} hint={t.settings.retentionMonthsHint} />
-              <SettingProvenance settingKey="retentionMonths" source={sources.retentionMonths} onReverted={load} />
-            </div>
-            {/* Immediately below retentionMonths on purpose: the two are easy to
-                confuse (one is candidate records, the other in-app notification
-                rows) and reading them side by side is what tells them apart. */}
-            <div>
-              <Input label={t.settings.notificationRetentionDays} type="number" min={0} max={3650} value={notificationRetentionDays} onChange={(e) => setNotificationRetentionDays(e.target.value)} hint={t.settings.notificationRetentionDaysHint} data-testid="notification-retention-days" />
-              <SettingProvenance settingKey="notificationRetentionDays" source={sources.notificationRetentionDays} onReverted={load} />
-            </div>
-            <div>
-              <Input label={t.settings.supportEmail} type="email" value={supportEmail} onChange={(e) => setSupportEmail(e.target.value)} />
-              <SettingProvenance settingKey="supportEmail" source={sources.supportEmail} onReverted={load} />
-            </div>
-            <label className="flex items-center gap-2 text-sm text-gray-700">
-              <input type="checkbox" checked={weeklyDigest} onChange={(e) => setWeeklyDigest(e.target.checked)} />
-              {t.settings.weeklyDigest}
-            </label>
-            <SettingProvenance settingKey="weeklyDigest" source={sources.weeklyDigest} onReverted={load} />
-            <div>
-              <Input label={t.settings.notificationBlackoutDates} value={blackoutDates} onChange={(e) => setBlackoutDates(e.target.value)} hint={t.settings.notificationBlackoutDatesHint} placeholder="2026-12-24, 2026-12-31" data-testid="notification-blackout-dates" />
-              <SettingProvenance settingKey="notificationBlackoutDates" source={sources.notificationBlackoutDates} onReverted={load} />
-            </div>
-            <label className="flex items-center gap-2 text-sm text-gray-700">
-              <input type="checkbox" checked={blackoutWeekends} onChange={(e) => setBlackoutWeekends(e.target.checked)} data-testid="notification-blackout-weekends" />
-              {t.settings.notificationBlackoutWeekends}
-            </label>
-            <SettingProvenance settingKey="notificationBlackoutWeekends" source={sources.notificationBlackoutWeekends} onReverted={load} />
-            <div>
-              <label htmlFor="self-registration" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">{t.settings.selfRegistration}</label>
-              <select
-                id="self-registration"
-                value={selfRegistration}
-                onChange={(e) => setSelfRegistration(e.target.value)}
-                className="block w-full rounded-lg border border-gray-300 dark:border-gray-700 dark:bg-gray-800 px-3 py-2 text-sm"
-                data-testid="self-registration-select"
-              >
-                <option value="auto">{t.settings.selfRegistrationAuto}</option>
-                <option value="manual">{t.settings.selfRegistrationManual}</option>
-              </select>
-              <p className="text-xs text-gray-500 mt-1">{t.settings.selfRegistrationHint}</p>
-              <SettingProvenance settingKey="selfRegistration" source={sources.selfRegistration} onReverted={load} />
-            </div>
-            {/* The auto-sent message is a placement outcome; without placements
-                emitOutcomeComms never sends it, so the switch would do nothing. */}
-            {verticalHasCapability(vertical, 'placements') && (
+            <div {...group('general')} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">{t.settings.outcomeAutoSend}</label>
-                <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-                  <input
-                    type="checkbox"
-                    checked={outcomeAutoSend}
-                    onChange={(e) => setOutcomeAutoSend(e.target.checked)}
-                    data-testid="outcome-auto-send"
-                  />
-                  {t.settings.outcomeAutoSendLabel}
-                </label>
-                <p className="text-xs text-gray-500 mt-1">{t.settings.outcomeAutoSendHint}</p>
+                <Input label={t.settings.supportEmail} type="email" value={supportEmail} onChange={(e) => setSupportEmail(e.target.value)} />
+                <SettingProvenance settingKey="supportEmail" source={sources.supportEmail} onReverted={load} />
               </div>
-            )}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">{t.settings.blindReview}</label>
-              <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-                <input
-                  type="checkbox"
-                  checked={blindReview}
-                  onChange={(e) => setBlindReview(e.target.checked)}
-                  data-testid="blind-review"
-                />
-                {t.settings.blindReviewLabel}
-              </label>
-              <p className="text-xs text-gray-500 mt-1">{t.settings.blindReviewHint}</p>
-            </div>
-            {verticalHasCapability(vertical, 'placements') && (
+              {/* max 999999 mirrors the API's `\d{1,6}` regex, which stays the
+                  authority — the number attribute only keeps the form honest. */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">{t.settings.autoAdvanceOnOfferAccept}</label>
-                <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-                  <input
-                    type="checkbox"
-                    checked={autoAdvanceOnOfferAccept}
-                    onChange={(e) => setAutoAdvanceOnOfferAccept(e.target.checked)}
-                    data-testid="auto-advance-offer-accept"
-                  />
-                  {t.settings.autoAdvanceOnOfferAcceptLabel}
-                </label>
-                <p className="text-xs text-gray-500 mt-1">{t.settings.autoAdvanceOnOfferAcceptHint}</p>
+                <Input label={t.settings.aiMonthlyQuota} type="number" min={0} max={999999} step={1} value={aiMonthlyQuota} onChange={(e) => { setAiMonthlyQuota(e.target.value); setQuotaError(null); }} hint={t.settings.aiMonthlyQuotaHint} error={quotaError ?? undefined} data-testid="ai-monthly-quota" />
+                <SettingProvenance settingKey="aiMonthlyQuota" source={sources.aiMonthlyQuota} onReverted={load} />
               </div>
-            )}
-            <div>
-              <label htmlFor="require-2fa" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">{t.settings.require2fa}</label>
-              <select
-                id="require-2fa"
-                value={require2fa}
-                onChange={(e) => setRequire2fa(e.target.value)}
-                className="block w-full rounded-lg border border-gray-300 dark:border-gray-700 dark:bg-gray-800 px-3 py-2 text-sm"
-              >
-                <option value="off">{t.settings.require2faOff}</option>
-                <option value="admins">{t.settings.require2faAdmins}</option>
-                <option value="admins_mentors">{t.settings.require2faAdminsMentors}</option>
-                <option value="all">{t.settings.require2faAll}</option>
-              </select>
-              <p className="text-xs text-gray-500 mt-1">{t.settings.require2faHint}</p>
-              <SettingProvenance settingKey="require2fa" source={sources.require2fa} onReverted={load} />
-              {require2fa === 'all' && <p className="text-xs text-gray-500 mt-1">{t.settings.require2faAllHint}</p>}
-              {/* The coverage of the SELECTED mode, live (#1644): what the gate
-                  would hold if this value were saved, not what is saved. */}
-              {coverageRows && (() => {
-                const c = coverageFor(coverageRows, rolesCoveredBy(parseRequire2faMode(require2fa)));
-                return (
-                  <p className="text-xs text-gray-600 dark:text-gray-400 mt-1" data-testid="two-factor-scope-coverage">
-                    {fillTemplate(t.settings.twoFactorCoverageScope, { enabled: c.enabled, total: c.total, percentage: c.percentage })}
-                  </p>
-                );
-              })()}
+              {verticalHasCapability(vertical, 'mentorship') && (
+                <div>
+                  <Input label={t.relationSchedule.settingsDuration} type="number" min={1} max={36} value={defaultDuration} onChange={(e) => setDefaultDuration(e.target.value)} hint={t.relationSchedule.settingsHint} data-testid="relation-default-duration" />
+                  <SettingProvenance settingKey="relationDefaultDurationMonths" source={sources.relationDefaultDurationMonths} onReverted={load} />
+                  <Input label={t.relationSchedule.settingsCadence} type="number" min={1} max={52} value={defaultCadence} onChange={(e) => setDefaultCadence(e.target.value)} data-testid="relation-default-cadence" />
+                  <SettingProvenance settingKey="relationDefaultCadenceWeeks" source={sources.relationDefaultCadenceWeeks} onReverted={load} />
+                  <Input label={t.relationSchedule.settingsEndingLead} type="number" min={1} max={90} value={endingLead} onChange={(e) => setEndingLead(e.target.value)} hint={t.relationSchedule.settingsEndingLeadHint} data-testid="relation-ending-lead" />
+                  <SettingProvenance settingKey="relationEndingLeadDays" source={sources.relationEndingLeadDays} onReverted={load} />
+                </div>
+              )}
             </div>
-            <TwoFactorCoverageCard onRows={setCoverageRows} reloadKey={coverageReload} />
-            <ConfirmDialog
-              open={stricterPending}
-              title={t.settings.twoFactorStricterTitle}
-              message={
-                <>
-                  <p>
-                    {coverageRows
-                      ? fillTemplate(t.settings.twoFactorStricterMessage, {
-                          count: newlyHeldAtGate(parseRequire2faMode(require2fa), parseRequire2faMode(loadedRequire2fa), coverageRows),
-                        })
-                      : t.settings.twoFactorStricterUnknown}
-                  </p>
-                  <p className="mt-2">{t.settings.twoFactorStricterRecovery}</p>
-                </>
-              }
-              confirmLabel={t.settings.twoFactorStricterConfirm}
-              cancelLabel={t.common.cancel}
-              variant="danger"
-              loading={savingSettings}
-              onConfirm={() => { setStricterPending(false); void saveSettings(undefined, { stricterConfirmed: true }); }}
-              onCancel={() => setStricterPending(false)}
-            />
-            {/* The password policy (#1544): what a new password is judged by, per
-                org. The forms list the same rules (src/lib/passwordPolicyRule.ts);
-                the API refuses a minimum under 8. */}
-            <fieldset className="rounded-lg border border-gray-200 dark:border-gray-700 p-3 space-y-2" data-testid="password-policy">
-              <legend className="px-1 text-sm font-medium text-gray-700 dark:text-gray-300">{t.settings.passwordPolicy}</legend>
-              <p className="text-xs text-gray-500">{t.settings.passwordPolicyHint}</p>
+            <div {...group('security')} className="space-y-4">
               <div>
-                <Input id="password-min-length" label={t.settings.passwordMinLength} type="number" min={8} max={128} value={passwordMinLength} onChange={(e) => setPasswordMinLength(e.target.value)} data-testid="password-min-length" />
-                <SettingProvenance settingKey="passwordMinLength" source={sources.passwordMinLength} onReverted={load} />
-              </div>
-              <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-                <input type="checkbox" checked={passwordRequireUpper} onChange={(e) => setPasswordRequireUpper(e.target.checked)} data-testid="password-require-upper" /> {t.settings.passwordRequireUpper}
-              </label>
-              <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-                <input type="checkbox" checked={passwordRequireLower} onChange={(e) => setPasswordRequireLower(e.target.checked)} data-testid="password-require-lower" /> {t.settings.passwordRequireLower}
-              </label>
-              <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-                <input type="checkbox" checked={passwordRequireDigit} onChange={(e) => setPasswordRequireDigit(e.target.checked)} data-testid="password-require-digit" /> {t.settings.passwordRequireDigit}
-              </label>
-              <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-                <input type="checkbox" checked={passwordRequireSymbol} onChange={(e) => setPasswordRequireSymbol(e.target.checked)} data-testid="password-require-symbol" /> {t.settings.passwordRequireSymbol}
-              </label>
-              <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-                <input type="checkbox" checked={breachedPasswordCheck} onChange={(e) => setBreachedPasswordCheck(e.target.checked)} data-testid="breached-password-check" /> {t.settings.breachedPasswordCheck}
-              </label>
-              <p className="text-xs text-gray-500">{t.settings.breachedPasswordCheckHint}</p>
-            </fieldset>
-            <div>
-              <Input label={t.settings.earlyAccessWindow} type="number" min={0} max={365} value={earlyAccessWindowDays} onChange={(e) => setEarlyAccessWindowDays(e.target.value)} hint={t.settings.earlyAccessWindowHint} />
-              <SettingProvenance settingKey="earlyAccessWindowDays" source={sources.earlyAccessWindowDays} onReverted={load} />
-            </div>
-            {/* max 999999 mirrors the API's `\d{1,6}` regex, which stays the
-                authority — the number attribute only keeps the form honest. */}
-            <div>
-              <Input label={t.settings.aiMonthlyQuota} type="number" min={0} max={999999} step={1} value={aiMonthlyQuota} onChange={(e) => { setAiMonthlyQuota(e.target.value); setQuotaError(null); }} hint={t.settings.aiMonthlyQuotaHint} error={quotaError ?? undefined} data-testid="ai-monthly-quota" />
-              <SettingProvenance settingKey="aiMonthlyQuota" source={sources.aiMonthlyQuota} onReverted={load} />
-            </div>
-            {/* max 9999 mirrors the API's `\d{1,4}`; the per-stage override for
-                this number is a row in the stage editor further down. */}
-            <div>
-              <Input label={t.settings.boardWipLimit} type="number" min={0} max={9999} step={1} value={boardWipLimit} onChange={(e) => { setBoardWipLimit(e.target.value); setWipLimitError(null); }} hint={t.settings.boardWipLimitHint} error={wipLimitError ?? undefined} data-testid="board-wip-limit" />
-              <SettingProvenance settingKey="boardWipLimit" source={sources.boardWipLimit} onReverted={load} />
-            </div>
-            {/* Empty is a legal value here (follow the plan's band), so this
-                is a text box rather than a number one — a `type="number"`
-                input reports a cleared field as '' too, but reports a typo the
-                same way, and the two must not be indistinguishable for a field
-                whose empty state has its own meaning. */}
-            <Input label={t.settings.broadcastQuota} type="text" inputMode="numeric" value={broadcastQuota} onChange={(e) => { setBroadcastQuota(e.target.value); setBroadcastQuotaError(null); }} hint={t.settings.broadcastQuotaHint} error={broadcastQuotaError ?? undefined} data-testid="broadcast-monthly-recipients" />
-            {hasTrialStage && (
-              <Input label={t.settings.trialLengthDays} type="number" min={1} max={MAX_TRIAL_LENGTH_DAYS} step={1} value={trialLengthDays} onChange={(e) => { setTrialLengthDays(e.target.value); setTrialLengthError(null); }} hint={t.settings.trialLengthDaysHint} error={trialLengthError ?? undefined} data-testid="trial-length-days" />
-            )}
-            {hasTrialStage && (
-              <Input label={t.settings.decisionWindowDays} type="number" min={1} max={MAX_DECISION_WINDOW_DAYS} step={1} value={decisionWindowDays} onChange={(e) => { setDecisionWindowDays(e.target.value); setDecisionWindowError(null); }} hint={t.settings.decisionWindowDaysHint} error={decisionWindowError ?? undefined} data-testid="decision-window-days" />
-            )}
-            {hasTrialStage && (
-              <div>
-                <label htmlFor="default-lead-owner" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">{t.settings.defaultLeadOwner}</label>
+                <label htmlFor="self-registration" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">{t.settings.selfRegistration}</label>
                 <select
-                  id="default-lead-owner"
-                  value={defaultLeadOwnerId}
-                  onChange={(e) => setDefaultLeadOwnerId(e.target.value)}
+                  id="self-registration"
+                  value={selfRegistration}
+                  onChange={(e) => setSelfRegistration(e.target.value)}
                   className="block w-full rounded-lg border border-gray-300 dark:border-gray-700 dark:bg-gray-800 px-3 py-2 text-sm"
-                  data-testid="default-lead-owner-select"
+                  data-testid="self-registration-select"
                 >
-                  <option value="">{t.settings.defaultLeadOwnerNone}</option>
-                  {/* A saved owner who is no longer in the list (left, deactivated)
-                      is still shown as selected-but-unknown rather than silently
-                      replaced; the server already reads it as "nobody". */}
-                  {defaultLeadOwnerId && !leadOwners.some((o) => o.id === defaultLeadOwnerId) && (
-                    <option value={defaultLeadOwnerId}>—</option>
-                  )}
-                  {leadOwners.map((o) => (
-                    <option key={o.id} value={o.id}>{o.fullName}</option>
-                  ))}
+                  <option value="auto">{t.settings.selfRegistrationAuto}</option>
+                  <option value="manual">{t.settings.selfRegistrationManual}</option>
                 </select>
-                <p className="text-xs text-gray-500 mt-1">{t.settings.defaultLeadOwnerHint}</p>
+                <p className="text-xs text-gray-500 mt-1">{t.settings.selfRegistrationHint}</p>
+                <SettingProvenance settingKey="selfRegistration" source={sources.selfRegistration} onReverted={load} />
               </div>
-            )}
-            {hasTrialStage && (
-              <Input label={t.settings.salesWonTarget} type="number" min={0} max={SALES_TARGET_MAX} step={1} value={salesWonTarget} onChange={(e) => { setSalesWonTarget(e.target.value); setSalesWonTargetError(null); }} hint={t.settings.salesWonTargetHint} error={salesWonTargetError ?? undefined} data-testid="sales-won-target" />
-            )}
-            {hasTrialStage && (
               <div>
-                <label className="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300">
-                  <input
-                    type="checkbox"
-                    checked={salesLeaderboardForReps}
-                    onChange={(e) => setSalesLeaderboardForReps(e.target.checked)}
-                    aria-describedby="sales-leaderboard-for-reps-hint"
-                    data-testid="sales-leaderboard-for-reps"
-                  />
-                  {t.settings.salesLeaderboardForReps}
-                </label>
-                <p id="sales-leaderboard-for-reps-hint" className="text-xs text-gray-500 mt-1">{t.settings.salesLeaderboardForRepsHint}</p>
-              </div>
-            )}
-            {hasTrialStage && (
-              <div>
-                <label className="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300">
-                  <input
-                    type="checkbox"
-                    checked={salesTeamBookForReps}
-                    onChange={(e) => setSalesTeamBookForReps(e.target.checked)}
-                    aria-describedby="sales-team-book-for-reps-hint"
-                    data-testid="sales-team-book-for-reps"
-                  />
-                  {t.settings.salesTeamBookForReps}
-                </label>
-                <p id="sales-team-book-for-reps-hint" className="text-xs text-gray-500 mt-1">{t.settings.salesTeamBookForRepsHint}</p>
-              </div>
-            )}
-            {hasTrialStage && (
-              <div>
-                <label htmlFor="outbound-approval" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">{t.settings.outboundApproval}</label>
+                <label htmlFor="require-2fa" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">{t.settings.require2fa}</label>
                 <select
-                  id="outbound-approval"
-                  value={outboundApproval}
-                  onChange={(e) => setOutboundApproval(parseOutboundApprovalMode(e.target.value))}
-                  aria-describedby="outbound-approval-hint"
+                  id="require-2fa"
+                  value={require2fa}
+                  onChange={(e) => setRequire2fa(e.target.value)}
                   className="block w-full rounded-lg border border-gray-300 dark:border-gray-700 dark:bg-gray-800 px-3 py-2 text-sm"
-                  data-testid="outbound-approval-select"
                 >
-                  <option value="off">{t.settings.outboundApprovalOff}</option>
-                  <option value="lead_mail">{t.settings.outboundApprovalLeadMail}</option>
-                  <option value="lead_mail_blocked">{t.settings.outboundApprovalLeadMailBlocked}</option>
+                  <option value="off">{t.settings.require2faOff}</option>
+                  <option value="admins">{t.settings.require2faAdmins}</option>
+                  <option value="admins_mentors">{t.settings.require2faAdminsMentors}</option>
+                  <option value="all">{t.settings.require2faAll}</option>
                 </select>
-                <p id="outbound-approval-hint" className="text-xs text-gray-500 mt-1">
-                  {outboundApproval === 'lead_mail_blocked' ? t.settings.outboundApprovalBlockedHint : t.settings.outboundApprovalHint}
-                </p>
+                <p className="text-xs text-gray-500 mt-1">{t.settings.require2faHint}</p>
+                <SettingProvenance settingKey="require2fa" source={sources.require2fa} onReverted={load} />
+                {require2fa === 'all' && <p className="text-xs text-gray-500 mt-1">{t.settings.require2faAllHint}</p>}
+                {/* The coverage of the SELECTED mode, live (#1644): what the gate
+                    would hold if this value were saved, not what is saved. */}
+                {coverageRows && (() => {
+                  const c = coverageFor(coverageRows, rolesCoveredBy(parseRequire2faMode(require2fa)));
+                  return (
+                    <p className="text-xs text-gray-600 dark:text-gray-400 mt-1" data-testid="two-factor-scope-coverage">
+                      {fillTemplate(t.settings.twoFactorCoverageScope, { enabled: c.enabled, total: c.total, percentage: c.percentage })}
+                    </p>
+                  );
+                })()}
+              </div>
+              <TwoFactorCoverageCard onRows={setCoverageRows} reloadKey={coverageReload} />
+              {/* The password policy (#1544): what a new password is judged by, per
+                  org. The forms list the same rules (src/lib/passwordPolicyRule.ts);
+                  the API refuses a minimum under 8. */}
+              <fieldset className="rounded-lg border border-gray-200 dark:border-gray-700 p-3 space-y-2" data-testid="password-policy">
+                <legend className="px-1 text-sm font-medium text-gray-700 dark:text-gray-300">{t.settings.passwordPolicy}</legend>
+                <p className="text-xs text-gray-500">{t.settings.passwordPolicyHint}</p>
+                <div>
+                  <Input id="password-min-length" label={t.settings.passwordMinLength} type="number" min={8} max={128} value={passwordMinLength} onChange={(e) => setPasswordMinLength(e.target.value)} data-testid="password-min-length" />
+                  <SettingProvenance settingKey="passwordMinLength" source={sources.passwordMinLength} onReverted={load} />
+                </div>
+                <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+                  <input type="checkbox" checked={passwordRequireUpper} onChange={(e) => setPasswordRequireUpper(e.target.checked)} data-testid="password-require-upper" /> {t.settings.passwordRequireUpper}
+                </label>
+                <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+                  <input type="checkbox" checked={passwordRequireLower} onChange={(e) => setPasswordRequireLower(e.target.checked)} data-testid="password-require-lower" /> {t.settings.passwordRequireLower}
+                </label>
+                <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+                  <input type="checkbox" checked={passwordRequireDigit} onChange={(e) => setPasswordRequireDigit(e.target.checked)} data-testid="password-require-digit" /> {t.settings.passwordRequireDigit}
+                </label>
+                <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+                  <input type="checkbox" checked={passwordRequireSymbol} onChange={(e) => setPasswordRequireSymbol(e.target.checked)} data-testid="password-require-symbol" /> {t.settings.passwordRequireSymbol}
+                </label>
+                <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+                  <input type="checkbox" checked={breachedPasswordCheck} onChange={(e) => setBreachedPasswordCheck(e.target.checked)} data-testid="breached-password-check" /> {t.settings.breachedPasswordCheck}
+                </label>
+                <p className="text-xs text-gray-500">{t.settings.breachedPasswordCheckHint}</p>
+              </fieldset>
+              <div>
+                <Input label={t.settings.retentionMonths} type="number" min={1} max={120} value={retentionMonths} onChange={(e) => setRetentionMonths(e.target.value)} hint={t.settings.retentionMonthsHint} />
+                <SettingProvenance settingKey="retentionMonths" source={sources.retentionMonths} onReverted={load} />
+              </div>
+              {/* Immediately below retentionMonths on purpose: the two are easy to
+                  confuse (one is candidate records, the other in-app notification
+                  rows) and reading them side by side is what tells them apart. */}
+              <div>
+                <Input label={t.settings.notificationRetentionDays} type="number" min={0} max={3650} value={notificationRetentionDays} onChange={(e) => setNotificationRetentionDays(e.target.value)} hint={t.settings.notificationRetentionDaysHint} data-testid="notification-retention-days" />
+                <SettingProvenance settingKey="notificationRetentionDays" source={sources.notificationRetentionDays} onReverted={load} />
+              </div>
+            </div>
+            <div {...group('notifications')} className="space-y-4">
+              <div>
+                <Input label={t.settings.reminderDays} type="number" min={1} max={365} value={reminderDays} onChange={(e) => setReminderDays(e.target.value)} hint={t.settings.reminderDaysHint} />
+                <SettingProvenance settingKey="reminderDays" source={sources.reminderDays} onReverted={load} />
+                <Input label={t.settings.meetingReminderLeads} value={meetingLeads} placeholder="1440, 60" onChange={(e) => setMeetingLeads(e.target.value)} hint={t.settings.meetingReminderLeadsHint} data-testid="meeting-reminder-leads" />
+                <SettingProvenance settingKey="meetingReminderLeadsMinutes" source={sources.meetingReminderLeadsMinutes} onReverted={load} />
+              </div>
+              <label className="flex items-center gap-2 text-sm text-gray-700">
+                <input type="checkbox" checked={weeklyDigest} onChange={(e) => setWeeklyDigest(e.target.checked)} />
+                {t.settings.weeklyDigest}
+              </label>
+              <SettingProvenance settingKey="weeklyDigest" source={sources.weeklyDigest} onReverted={load} />
+              <div>
+                <Input label={t.settings.notificationBlackoutDates} value={blackoutDates} onChange={(e) => setBlackoutDates(e.target.value)} hint={t.settings.notificationBlackoutDatesHint} placeholder="2026-12-24, 2026-12-31" data-testid="notification-blackout-dates" />
+                <SettingProvenance settingKey="notificationBlackoutDates" source={sources.notificationBlackoutDates} onReverted={load} />
+              </div>
+              <label className="flex items-center gap-2 text-sm text-gray-700">
+                <input type="checkbox" checked={blackoutWeekends} onChange={(e) => setBlackoutWeekends(e.target.checked)} data-testid="notification-blackout-weekends" />
+                {t.settings.notificationBlackoutWeekends}
+              </label>
+              <SettingProvenance settingKey="notificationBlackoutWeekends" source={sources.notificationBlackoutWeekends} onReverted={load} />
+              {/* Empty is a legal value here (follow the plan's band), so this
+                  is a text box rather than a number one — a `type="number"`
+                  input reports a cleared field as '' too, but reports a typo the
+                  same way, and the two must not be indistinguishable for a field
+                  whose empty state has its own meaning. */}
+              <Input label={t.settings.broadcastQuota} type="text" inputMode="numeric" value={broadcastQuota} onChange={(e) => { setBroadcastQuota(e.target.value); setBroadcastQuotaError(null); }} hint={t.settings.broadcastQuotaHint} error={broadcastQuotaError ?? undefined} data-testid="broadcast-monthly-recipients" />
+            </div>
+            <div {...group('pipeline')} className="space-y-4">
+              {/* max 9999 mirrors the API's `\d{1,4}`; the per-stage override for
+                  this number is a row in the stage editor further down. */}
+              <div>
+                <Input label={t.settings.boardWipLimit} type="number" min={0} max={9999} step={1} value={boardWipLimit} onChange={(e) => { setBoardWipLimit(e.target.value); setWipLimitError(null); }} hint={t.settings.boardWipLimitHint} error={wipLimitError ?? undefined} data-testid="board-wip-limit" />
+                <SettingProvenance settingKey="boardWipLimit" source={sources.boardWipLimit} onReverted={load} />
+              </div>
+              {hasTrialStage && (
+                <Input label={t.settings.trialLengthDays} type="number" min={1} max={MAX_TRIAL_LENGTH_DAYS} step={1} value={trialLengthDays} onChange={(e) => { setTrialLengthDays(e.target.value); setTrialLengthError(null); }} hint={t.settings.trialLengthDaysHint} error={trialLengthError ?? undefined} data-testid="trial-length-days" />
+              )}
+              {hasTrialStage && (
+                <Input label={t.settings.decisionWindowDays} type="number" min={1} max={MAX_DECISION_WINDOW_DAYS} step={1} value={decisionWindowDays} onChange={(e) => { setDecisionWindowDays(e.target.value); setDecisionWindowError(null); }} hint={t.settings.decisionWindowDaysHint} error={decisionWindowError ?? undefined} data-testid="decision-window-days" />
+              )}
+              {verticalHasCapability(vertical, 'placements') && (
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">{t.settings.autoAdvanceOnOfferAccept}</label>
+                  <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+                    <input
+                      type="checkbox"
+                      checked={autoAdvanceOnOfferAccept}
+                      onChange={(e) => setAutoAdvanceOnOfferAccept(e.target.checked)}
+                      data-testid="auto-advance-offer-accept"
+                    />
+                    {t.settings.autoAdvanceOnOfferAcceptLabel}
+                  </label>
+                  <p className="text-xs text-gray-500 mt-1">{t.settings.autoAdvanceOnOfferAcceptHint}</p>
+                </div>
+              )}
+              {verticalHasCapability(vertical, 'placements') && (
+                <div>
+                  <Input label={t.settings.earlyAccessWindow} type="number" min={0} max={365} value={earlyAccessWindowDays} onChange={(e) => setEarlyAccessWindowDays(e.target.value)} hint={t.settings.earlyAccessWindowHint} />
+                  <SettingProvenance settingKey="earlyAccessWindowDays" source={sources.earlyAccessWindowDays} onReverted={load} />
+                </div>
+              )}
+            </div>
+            {hasTrialStage && (
+              <div {...group('sales')} className="space-y-4">
+                {hasTrialStage && (
+                  <div>
+                    <label htmlFor="default-lead-owner" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">{t.settings.defaultLeadOwner}</label>
+                    <select
+                      id="default-lead-owner"
+                      value={defaultLeadOwnerId}
+                      onChange={(e) => setDefaultLeadOwnerId(e.target.value)}
+                      className="block w-full rounded-lg border border-gray-300 dark:border-gray-700 dark:bg-gray-800 px-3 py-2 text-sm"
+                      data-testid="default-lead-owner-select"
+                    >
+                      <option value="">{t.settings.defaultLeadOwnerNone}</option>
+                      {/* A saved owner who is no longer in the list (left, deactivated)
+                          is still shown as selected-but-unknown rather than silently
+                          replaced; the server already reads it as "nobody". */}
+                      {defaultLeadOwnerId && !leadOwners.some((o) => o.id === defaultLeadOwnerId) && (
+                        <option value={defaultLeadOwnerId}>—</option>
+                      )}
+                      {leadOwners.map((o) => (
+                        <option key={o.id} value={o.id}>{o.fullName}</option>
+                      ))}
+                    </select>
+                    <p className="text-xs text-gray-500 mt-1">{t.settings.defaultLeadOwnerHint}</p>
+                  </div>
+                )}
+                {hasTrialStage && (
+                  <Input label={t.settings.salesWonTarget} type="number" min={0} max={SALES_TARGET_MAX} step={1} value={salesWonTarget} onChange={(e) => { setSalesWonTarget(e.target.value); setSalesWonTargetError(null); }} hint={t.settings.salesWonTargetHint} error={salesWonTargetError ?? undefined} data-testid="sales-won-target" />
+                )}
+                {hasTrialStage && (
+                  <div>
+                    <label className="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300">
+                      <input
+                        type="checkbox"
+                        checked={salesLeaderboardForReps}
+                        onChange={(e) => setSalesLeaderboardForReps(e.target.checked)}
+                        aria-describedby="sales-leaderboard-for-reps-hint"
+                        data-testid="sales-leaderboard-for-reps"
+                      />
+                      {t.settings.salesLeaderboardForReps}
+                    </label>
+                    <p id="sales-leaderboard-for-reps-hint" className="text-xs text-gray-500 mt-1">{t.settings.salesLeaderboardForRepsHint}</p>
+                  </div>
+                )}
+                {hasTrialStage && (
+                  <div>
+                    <label className="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300">
+                      <input
+                        type="checkbox"
+                        checked={salesTeamBookForReps}
+                        onChange={(e) => setSalesTeamBookForReps(e.target.checked)}
+                        aria-describedby="sales-team-book-for-reps-hint"
+                        data-testid="sales-team-book-for-reps"
+                      />
+                      {t.settings.salesTeamBookForReps}
+                    </label>
+                    <p id="sales-team-book-for-reps-hint" className="text-xs text-gray-500 mt-1">{t.settings.salesTeamBookForRepsHint}</p>
+                  </div>
+                )}
+                {hasTrialStage && (
+                  <div>
+                    <label className="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300">
+                      <input
+                        type="checkbox"
+                        checked={salesTeamContactsForReps}
+                        disabled={!salesTeamBookForReps}
+                        onChange={(e) => setSalesTeamContactsForReps(e.target.checked)}
+                        aria-describedby="sales-team-contacts-for-reps-hint"
+                        data-testid="sales-team-contacts-for-reps"
+                      />
+                      {t.settings.salesTeamContactsForReps}
+                    </label>
+                    <p id="sales-team-contacts-for-reps-hint" className="text-xs text-gray-500 mt-1">{t.settings.salesTeamContactsForRepsHint}</p>
+                  </div>
+                )}
+                {hasTrialStage && (
+                  <div>
+                    <label htmlFor="outbound-approval" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">{t.settings.outboundApproval}</label>
+                    <select
+                      id="outbound-approval"
+                      value={outboundApproval}
+                      onChange={(e) => setOutboundApproval(parseOutboundApprovalMode(e.target.value))}
+                      aria-describedby="outbound-approval-hint"
+                      className="block w-full rounded-lg border border-gray-300 dark:border-gray-700 dark:bg-gray-800 px-3 py-2 text-sm"
+                      data-testid="outbound-approval-select"
+                    >
+                      <option value="off">{t.settings.outboundApprovalOff}</option>
+                      <option value="lead_mail">{t.settings.outboundApprovalLeadMail}</option>
+                      <option value="lead_mail_blocked">{t.settings.outboundApprovalLeadMailBlocked}</option>
+                    </select>
+                    <p id="outbound-approval-hint" className="text-xs text-gray-500 mt-1">
+                      {outboundApproval === 'lead_mail_blocked' ? t.settings.outboundApprovalBlockedHint : t.settings.outboundApprovalHint}
+                    </p>
+                  </div>
+                )}
               </div>
             )}
+            {verticalHasCapability(vertical, 'evaluations') && (
+              <div {...group('evaluation')} className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">{t.settings.blindReview}</label>
+                  <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+                    <input
+                      type="checkbox"
+                      checked={blindReview}
+                      onChange={(e) => setBlindReview(e.target.checked)}
+                      data-testid="blind-review"
+                    />
+                    {t.settings.blindReviewLabel}
+                  </label>
+                  <p className="text-xs text-gray-500 mt-1">{t.settings.blindReviewHint}</p>
+                </div>
+                {/* The auto-sent message is a placement outcome; without placements
+                    emitOutcomeComms never sends it, so the switch would do nothing. */}
+                {verticalHasCapability(vertical, 'placements') && (
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">{t.settings.outcomeAutoSend}</label>
+                    <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+                      <input
+                        type="checkbox"
+                        checked={outcomeAutoSend}
+                        onChange={(e) => setOutcomeAutoSend(e.target.checked)}
+                        data-testid="outcome-auto-send"
+                      />
+                      {t.settings.outcomeAutoSendLabel}
+                    </label>
+                    <p className="text-xs text-gray-500 mt-1">{t.settings.outcomeAutoSendHint}</p>
+                  </div>
+                )}
+              </div>
+            )}
+            {flash && <div role="status" className="p-3 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm">✓ {flash}</div>}
+            {saveError && <div role="alert" className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm" data-testid="settings-save-error">{saveError}</div>}
             <Button type="submit" loading={savingSettings}>{t.settings.save}</Button>
             </fieldset>
           </form>
-          <div className="mt-6 pt-4 border-t border-gray-100">
-            <p className="text-sm font-medium text-gray-700 mb-1">{t.settings.backup}</p>
-            <p className="text-xs text-gray-500 mb-2">{t.settings.backupHint}</p>
-            <a href="/api/account/export" className="inline-flex items-center px-3 py-1.5 rounded-lg border border-gray-300 text-sm text-gray-700 hover:bg-gray-50">
-              {t.settings.exportData}
-            </a>
-          </div>
         </Card>
-
-        <Card>
-          <CardHeader><CardTitle>{importMode === 'marketing' ? t.settings.importModeMarketing : t.settings.bulkImport}</CardTitle></CardHeader>
-          {/* The marketing account import (#2552) is a second MODE of this
-              panel, offered to MARKETING orgs only (the route answers everyone
-              else 403 vertical_mismatch). It runs the marketing import engine;
-              nothing of the mentee importer below is shared with it. */}
-          {hasTrialStage && (
-            <div className="mb-3 flex flex-wrap items-center gap-2 text-sm" role="group" aria-label={t.settings.importMode}>
-              <span className="text-gray-500 dark:text-gray-400">{t.settings.importMode}:</span>
-              {(['marketing', 'mentees'] as const).map((mode) => (
-                <button
-                  key={mode}
-                  type="button"
-                  aria-pressed={importMode === mode}
-                  data-testid={`import-mode-${mode}`}
-                  onClick={() => setImportMode(mode)}
-                  className={`rounded-lg border px-3 py-1 ${importMode === mode ? 'border-blue-600 bg-blue-50 text-blue-700 font-medium' : 'border-gray-300 text-gray-700'}`}
-                >
-                  {mode === 'marketing' ? t.settings.importModeMarketing : t.settings.importModeMentees}
-                </button>
-              ))}
-            </div>
-          )}
-          {importMode === 'marketing' ? (
-            <MarketingAccountImport owners={leadOwners} selfId={session?.user?.id ?? null} />
-          ) : (
-          <div className="space-y-3">
-            <p className="text-xs text-gray-500">{t.settings.bulkImportHint}</p>
-            <textarea
-              value={csv}
-              onChange={(e) => setCsv(e.target.value)}
-              rows={8}
-              data-testid="import-csv"
-              placeholder={'fullName,email,phone,university,department\nAyşe Yılmaz,ayse@example.com,,Boğaziçi,CS'}
-              className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-mono"
-            />
-            <div className="flex gap-2">
-              <Button type="button" variant="outline" loading={importing} disabled={!csv.trim()} onClick={() => runImport(true)} data-testid="import-dry-run">{t.settings.preview}</Button>
-              <Button type="button" loading={importing} disabled={!csv.trim()} onClick={() => runImport(false)} data-testid="import-run">{t.settings.import}</Button>
-            </div>
-            {importResult && <p className="text-sm text-gray-700">{importResult}</p>}
-            {importReport && <ImportPreview report={importReport} maxHeight="max-h-56" />}
-          </div>
-          )}
-        </Card>
-      </div>
-
-      <Card className="mt-6">
-        <CardHeader><CardTitle>{t.settings.emailHealth}</CardTitle></CardHeader>
-        {queueAllowed && (
-          /* Wraps rather than spills: three German tab labels (Suppressions, #1692)
-             are wider than a phone's card (e2e/mobile-layout-coverage.spec.ts). */
-          <div role="tablist" aria-label={t.settings.emailHealth} className="mb-4 inline-flex max-w-full flex-wrap gap-1 rounded-lg border border-gray-200 dark:border-gray-800 p-1">
-            {(['delivery', 'queue', 'suppressions'] as const).map((tab) => (
-              <button
-                key={tab}
-                type="button"
-                role="tab"
-                id={`mail-tab-${tab}`}
-                aria-selected={mailTab === tab}
-                aria-controls={`mail-tabpanel-${tab}`}
-                data-testid={`mail-tab-${tab}`}
-                onClick={() => setMailTab(tab)}
-                className={`min-h-9 rounded-md px-3 py-1.5 text-sm transition-colors ${
-                  mailTab === tab
-                    ? 'bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 font-medium'
-                    : 'text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800'
-                }`}
-              >
-                {tab === 'delivery' ? t.settings.mailTabDelivery : tab === 'queue' ? t.settings.mailTabQueue : t.settings.mailTabSuppressions}
-              </button>
-            ))}
-          </div>
-        )}
-        {queueAllowed && mailTab === 'queue' && (
-          <div role="tabpanel" id="mail-tabpanel-queue" aria-labelledby="mail-tab-queue" className="max-w-4xl">
-            <MailQueuePanel />
-          </div>
-        )}
-        {queueAllowed && mailTab === 'suppressions' && (
-          <div role="tabpanel" id="mail-tabpanel-suppressions" aria-labelledby="mail-tab-suppressions" className="max-w-4xl">
-            <EmailSuppressionPanel scopeOrg={queueScopeOrg} />
-          </div>
-        )}
-        <div
-          className="space-y-3 max-w-2xl"
-          hidden={queueAllowed && mailTab !== 'delivery'}
-          {...(queueAllowed ? { role: 'tabpanel', id: 'mail-tabpanel-delivery', 'aria-labelledby': 'mail-tab-delivery' } : {})}
-        >
-          <p className="text-xs text-gray-500 dark:text-gray-400">{t.settings.emailHealthHint}</p>
-
-          {smtpInfo && (
-            <div className="text-sm">
-              {smtpInfo.smtp?.ok ? (
-                <span className="text-green-700 dark:text-green-400">● {t.settings.smtpConnected}</span>
-              ) : (
-                <span className="text-red-600 dark:text-red-400">● {t.settings.smtpFailed}{smtpInfo.smtp?.error ? `: ${smtpInfo.smtp.error}` : ''}</span>
-              )}
-              {smtpInfo.from && <span className="text-gray-400"> · {t.settings.sendingFrom} {smtpInfo.from}</span>}
-            </div>
-          )}
-
-          {/* The second outbound channel (#1203): bulk/system mail on our own
-              server so digests never eat the relay's daily allowance. */}
-          {smtpInfo?.bulkSmtp && (
-            <div className="text-sm">
-              {!smtpInfo.bulkSmtp.configured ? (
-                <span className="text-gray-400">○ {t.settings.bulkChannelOff}</span>
-              ) : smtpInfo.bulkSmtp.ok ? (
-                <span className="text-green-700 dark:text-green-400">
-                  ● {t.settings.bulkChannelOn}
-                  {smtpInfo.channels?.bulk?.from && (
-                    <span className="text-gray-400"> · {t.settings.sendingFrom} {smtpInfo.channels.bulk.from}</span>
-                  )}
-                </span>
-              ) : (
-                <span className="text-red-600 dark:text-red-400">
-                  ● {t.settings.bulkChannelFailed}{smtpInfo.bulkSmtp.error ? `: ${smtpInfo.bulkSmtp.error}` : ''}
-                </span>
-              )}
-            </div>
-          )}
-
-          {emailLog?.last24h && (
-            <p className="text-xs text-gray-500 dark:text-gray-400">
-              {t.settings.quotaToday
-                .replace('{p}', String(emailLog.last24h.primary))
-                .replace('{b}', String(emailLog.last24h.bulk))}
-            </p>
-          )}
-
-          {/* Delivery health (#1190): when did a mail last actually go out, and
-              has anything failed since. Amber at 1-2 failures, red from 3 (the
-              threshold that also fires the ops alert). */}
-          {emailHealth && (
-            <div className="text-sm" data-testid="email-delivery-health">
-              <span className="text-gray-600 dark:text-gray-300">
-                {emailHealth.lastOkAt
-                  ? fillTemplate(t.settings.deliveryLastOk, {
-                      t: <RelativeTime date={emailHealth.lastOkAt} title={formatDateTime(emailHealth.lastOkAt, locale, WITH_SECONDS)} />,
+        <ConfirmDialog
+          open={stricterPending}
+          title={t.settings.twoFactorStricterTitle}
+          message={
+            <>
+              <p>
+                {coverageRows
+                  ? fillTemplate(t.settings.twoFactorStricterMessage, {
+                      count: newlyHeldAtGate(parseRequire2faMode(require2fa), parseRequire2faMode(loadedRequire2fa), coverageRows),
                     })
-                  : t.settings.deliveryNeverOk}
-              </span>
-              {emailHealth.failuresSinceOk > 0 ? (
-                <span className={emailHealth.failuresSinceOk >= 3 ? 'text-red-600 dark:text-red-400' : 'text-amber-700 dark:text-amber-400'}>
-                  {' · '}
-                  {t.settings.deliveryFailures.replace('{n}', String(emailHealth.failuresSinceOk))}
-                </span>
-              ) : (
-                emailHealth.lastOkAt && <span className="text-green-700 dark:text-green-400"> · {t.settings.deliveryHealthy}</span>
-              )}
-            </div>
-          )}
+                  : t.settings.twoFactorStricterUnknown}
+              </p>
+              <p className="mt-2">{t.settings.twoFactorStricterRecovery}</p>
+            </>
+          }
+          confirmLabel={t.settings.twoFactorStricterConfirm}
+          cancelLabel={t.common.cancel}
+          variant="danger"
+          loading={savingSettings}
+          onConfirm={() => { setStricterPending(false); void saveSettings(undefined, { stricterConfirmed: true }); }}
+          onCancel={() => setStricterPending(false)}
+        />
 
-          <div className="flex flex-col sm:flex-row gap-2">
-            <input
-              type="email"
-              value={testTo}
-              onChange={(e) => setTestTo(e.target.value)}
-              placeholder="check-auth@verifier.port25.com"
-              className="flex-1 rounded-lg border border-gray-300 dark:border-gray-700 dark:bg-gray-800 px-3 py-2 text-sm"
-            />
-            <Button type="button" loading={testing} disabled={!testTo.trim()} onClick={sendTest}>{t.settings.sendTest}</Button>
+        {opened.has('general') && (
+          <div {...group('general')} className="mt-6 space-y-6">
+            {/* The org's own nouns (#1629) — the internship product's only: a
+                MARKETING tenant's words come from its vertical overlay. */}
+            {verticalHasCapability(vertical, 'mentorship') && <TerminologyCard />}
           </div>
+        )}
 
-          {testResult && (
-            testResult.ok ? (
-              <p className="text-sm text-green-700 dark:text-green-400">✓ {t.settings.testSent}</p>
-            ) : (
-              <p className="text-sm text-red-600 dark:text-red-400">{t.settings.testFailed.replace('{e}', testResult.error ?? '')}</p>
-            )
-          )}
+        {opened.has('notifications') && (
+          <div {...group('notifications')} className="mt-6 space-y-6">
+            {/* The words of the event e-mails (#1719) live on their own screen. */}
+            <Card>
+              <CardHeader><CardTitle>{t.notificationTemplates.title}</CardTitle></CardHeader>
+              <p className="mb-3 text-sm text-gray-600 dark:text-gray-300">{t.notificationTemplates.subtitle}</p>
+              <Link href="/admin/notification-templates" className="text-sm font-medium text-blue-700 hover:underline dark:!text-blue-300" data-testid="settings-notification-templates-link">
+                {t.notificationTemplates.title} →
+              </Link>
+            </Card>
+          </div>
+        )}
 
-          <p className="text-xs text-gray-400">{t.settings.emailTesters}</p>
+        {opened.has('pipeline') && (
+          <div {...group('pipeline')} className="mt-6 space-y-6">
+            {/* Per-stage service levels (#817) — how long anyone may wait. */}
+            <StageSlaEditor />
+            {/* How those SLA days are counted: calendar or business days (#1638). */}
+            <SlaDayModeCard />
+            {/* First-contact auto-advance (#3746): the sales vertical only. */}
+            {hasTrialStage && <FirstContactAdvanceEditor />}
+          </div>
+        )}
 
-          {emailLogAllowed && (
-            <div data-testid="email-log-section" className="pt-4 border-t border-gray-200 dark:border-gray-800">
-              <div className="flex items-center justify-between gap-2 mb-2">
-                <h3 className="text-sm font-medium text-gray-900 dark:text-gray-100">{t.settings.emailLog}</h3>
-                <Button type="button" variant="ghost" size="sm" onClick={loadEmailLog}>{t.settings.emailLogRefresh}</Button>
-              </div>
-              <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">{t.settings.emailLogHint}</p>
-              {/* The opt-out proof (#2054): suppression breakdown + lookup by address. */}
-              <EmailOptOutProof />
+        {opened.has('evaluation') && (
+          <div {...group('evaluation')} className="mt-6 space-y-6">
+            {/* The org's competency framework (#822) — criteria as data, not code.
+                Only where the vertical scores anyone (#2558). */}
+            {verticalHasCapability(vertical, 'evaluations') && <EvaluationFrameworkEditor />}
+            {/* When INTERIM/FINAL fall due, and their reminders (#1891). */}
+            {verticalHasCapability(vertical, 'evaluations') && <EvaluationScheduleEditor />}
+            {/* Offer letters (#1857) exist only where offers do. */}
+            {verticalHasCapability(vertical, 'placements') && <OfferLetterTemplateEditor />}
+          </div>
+        )}
 
-              {emailLog && (
-                <p className="text-xs mb-2">
-                  <span className="text-green-700 dark:text-green-400">{t.settings.emailLogSent.replace('{n}', String(emailLog.summary.SENT))}</span>
-                  {' · '}
-                  <span className={emailLog.summary.FAILED > 0 ? 'text-red-600 dark:text-red-400' : 'text-gray-400'}>
-                    {t.settings.emailLogFailed.replace('{n}', String(emailLog.summary.FAILED))}
-                  </span>
-                  {' · '}
-                  <span className={emailLog.summary.SKIPPED > 0 ? 'text-red-600 dark:text-red-400' : 'text-gray-400'}>
-                    {t.settings.emailLogSkipped.replace('{n}', String(emailLog.summary.SKIPPED))}
-                  </span>
-                  {/* Queued for a retry after a temporary refusal (#2944): not a failure. */}
-                  {' · '}
-                  <span className={(emailLog.summary.DEFERRED ?? 0) > 0 ? 'text-amber-700 dark:text-amber-400' : 'text-gray-400'}>
-                    {t.settings.emailLogDeferred.replace('{n}', String(emailLog.summary.DEFERRED ?? 0))}
-                  </span>
-                  {/* Held for approval in the outbox (#2960): only shown once there is one. */}
-                  {(emailLog.summary.HELD ?? 0) > 0 && (
-                    <>
-                      {' · '}
-                      <span className="text-amber-700 dark:text-amber-400" data-testid="email-log-held">
-                        {t.settings.emailLogHeld.replace('{n}', String(emailLog.summary.HELD ?? 0))}
-                      </span>
-                    </>
-                  )}
-                </p>
-              )}
-
-              {/* Which categories are spending the relay's allowance — so a noisy
-                  job can be moved to the bulk channel instead of paying more. */}
-              {emailLog && emailLog.byCategory.length > 0 && (
-                <div className="mb-3 flex flex-wrap gap-1.5" data-testid="email-category-usage">
-                  {emailLog.byCategory.slice(0, 8).map((c) => (
-                    <span
-                      key={`${c.category}-${c.transport}`}
-                      className={`rounded px-1.5 py-0.5 text-[11px] ${
-                        c.transport === 'bulk'
-                          ? 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300'
-                          : 'bg-blue-50 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300'
+        {opened.has('email') && (
+          <div {...group('email')} className="mt-6 space-y-6">
+            <Card>
+              <CardHeader><CardTitle>{t.settings.emailHealth}</CardTitle></CardHeader>
+              {queueAllowed && (
+                /* Wraps rather than spills: three German tab labels (Suppressions, #1692)
+                   are wider than a phone's card (e2e/mobile-layout-coverage.spec.ts). */
+                <div role="tablist" aria-label={t.settings.emailHealth} className="mb-4 inline-flex max-w-full flex-wrap gap-1 rounded-lg border border-gray-200 dark:border-gray-800 p-1">
+                  {(['delivery', 'queue', 'suppressions'] as const).map((tab) => (
+                    <button
+                      key={tab}
+                      type="button"
+                      role="tab"
+                      id={`mail-tab-${tab}`}
+                      aria-selected={mailTab === tab}
+                      aria-controls={`mail-tabpanel-${tab}`}
+                      data-testid={`mail-tab-${tab}`}
+                      onClick={() => setMailTab(tab)}
+                      className={`min-h-9 rounded-md px-3 py-1.5 text-sm transition-colors ${
+                        mailTab === tab
+                          ? 'bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 font-medium'
+                          : 'text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800'
                       }`}
-                      title={c.transport === 'bulk' ? t.settings.bulkChannelOn : t.settings.primaryChannel}
                     >
-                      {c.category} {c.count}
-                    </span>
+                      {tab === 'delivery' ? t.settings.mailTabDelivery : tab === 'queue' ? t.settings.mailTabQueue : t.settings.mailTabSuppressions}
+                    </button>
                   ))}
                 </div>
               )}
-
-              {emailLog && emailLog.entries.length === 0 && (
-                <p className="text-xs text-gray-400">{t.settings.emailLogNone}</p>
-              )}
-
-              {emailLog && emailLog.entries.length > 0 && (
-                /* tabIndex makes the scroller reachable by keyboard: the log's
-                   rows do not wrap, so without it a mouse-less user cannot pan to
-                   the columns past the fold. Same trade-off as the board's
-                   HorizontalScrollArea — no `role="region"` to go with it, since
-                   an unnamed region would only swap this violation for a
-                   `region`-name one. */
-                <div className="overflow-x-auto" tabIndex={0}>
-                  <table className="w-full text-xs" data-testid="email-log-table">
-                    <tbody>
-                      {emailLog.entries.map((e) => (
-                        <tr key={e.id} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
-                          <td className="py-1.5 pr-2 whitespace-nowrap text-gray-400">
-                            {formatDateTime(e.createdAt, locale, WITH_SECONDS)}
-                          </td>
-                          <td className="py-1.5 pr-2 whitespace-nowrap">
-                            <span
-                              className={
-                                e.status === 'SENT'
-                                  ? 'text-green-700 dark:text-green-400'
-                                  : e.status === 'DEFERRED' || e.status === 'HELD'
-                                    ? 'text-amber-700 dark:text-amber-400'
-                                    : 'text-red-600 dark:text-red-400'
-                              }
-                            >
-                              ● {e.status === 'DEFERRED' ? t.settings.emailLogStatusDeferred : e.status === 'HELD' ? t.settings.emailLogStatusHeld : e.status}
-                            </span>
-                          </td>
-                          <td className="py-1.5 pr-2 text-gray-500 dark:text-gray-400">
-                            {e.category ?? '—'}
-                            {e.transport === 'bulk' && <span className="text-gray-400"> ·{t.settings.bulkTag}</span>}
-                          </td>
-                          <td className="py-1.5 pr-2 truncate max-w-[16rem]" title={e.to}>{e.to}</td>
-                          <td className="py-1.5 text-gray-500 dark:text-gray-400 truncate max-w-[20rem]" title={e.error ?? e.subject}>
-                            {e.error ?? e.subject}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+              {queueAllowed && mailTab === 'queue' && (
+                <div role="tabpanel" id="mail-tabpanel-queue" aria-labelledby="mail-tab-queue" className="max-w-4xl">
+                  <MailQueuePanel />
                 </div>
               )}
-            </div>
-          )}
-        </div>
-      </Card>
+              {queueAllowed && mailTab === 'suppressions' && (
+                <div role="tabpanel" id="mail-tabpanel-suppressions" aria-labelledby="mail-tab-suppressions" className="max-w-4xl">
+                  <EmailSuppressionPanel scopeOrg={queueScopeOrg} />
+                </div>
+              )}
+              <div
+                className="space-y-3 max-w-2xl"
+                hidden={queueAllowed && mailTab !== 'delivery'}
+                {...(queueAllowed ? { role: 'tabpanel', id: 'mail-tabpanel-delivery', 'aria-labelledby': 'mail-tab-delivery' } : {})}
+              >
+                <p className="text-xs text-gray-500 dark:text-gray-400">{t.settings.emailHealthHint}</p>
 
-      {/* BCC-to-CRM address (#2809): on by default for MARKETING, opt-in elsewhere. */}
-      <CrmBccCard />
+                {smtpInfo && (
+                  <div className="text-sm">
+                    {smtpInfo.smtp?.ok ? (
+                      <span className="text-green-700 dark:text-green-400">● {t.settings.smtpConnected}</span>
+                    ) : (
+                      <span className="text-red-600 dark:text-red-400">● {t.settings.smtpFailed}{smtpInfo.smtp?.error ? `: ${smtpInfo.smtp.error}` : ''}</span>
+                    )}
+                    {smtpInfo.from && <span className="text-gray-400"> · {t.settings.sendingFrom} {smtpInfo.from}</span>}
+                  </div>
+                )}
 
-      {/* The org's own nouns (#1629) — the internship product's only: a
-          MARKETING tenant's words come from its vertical overlay. */}
-      {verticalHasCapability(vertical, 'mentorship') && <TerminologyCard />}
+                {/* The second outbound channel (#1203): bulk/system mail on our own
+                    server so digests never eat the relay's daily allowance. */}
+                {smtpInfo?.bulkSmtp && (
+                  <div className="text-sm">
+                    {!smtpInfo.bulkSmtp.configured ? (
+                      <span className="text-gray-400">○ {t.settings.bulkChannelOff}</span>
+                    ) : smtpInfo.bulkSmtp.ok ? (
+                      <span className="text-green-700 dark:text-green-400">
+                        ● {t.settings.bulkChannelOn}
+                        {smtpInfo.channels?.bulk?.from && (
+                          <span className="text-gray-400"> · {t.settings.sendingFrom} {smtpInfo.channels.bulk.from}</span>
+                        )}
+                      </span>
+                    ) : (
+                      <span className="text-red-600 dark:text-red-400">
+                        ● {t.settings.bulkChannelFailed}{smtpInfo.bulkSmtp.error ? `: ${smtpInfo.bulkSmtp.error}` : ''}
+                      </span>
+                    )}
+                  </div>
+                )}
 
-      {/* The words of the event e-mails (#1719) live on their own screen. */}
-      <Card>
-        <CardHeader><CardTitle>{t.notificationTemplates.title}</CardTitle></CardHeader>
-        <p className="mb-3 text-sm text-gray-600 dark:text-gray-300">{t.notificationTemplates.subtitle}</p>
-        <Link href="/admin/notification-templates" className="text-sm font-medium text-blue-700 hover:underline dark:!text-blue-300" data-testid="settings-notification-templates-link">
-          {t.notificationTemplates.title} →
-        </Link>
-      </Card>
+                {emailLog?.last24h && (
+                  <p className="text-xs text-gray-500 dark:text-gray-400">
+                    {t.settings.quotaToday
+                      .replace('{p}', String(emailLog.last24h.primary))
+                      .replace('{b}', String(emailLog.last24h.bulk))}
+                  </p>
+                )}
 
-      {/* The org's competency framework (#822) — criteria as data, not code.
-          Only where the vertical scores anyone (#2558): MARKETING carries no
-          `evaluations` capability, so its admins were offered criteria for
-          "what a mentor scores a mentee on" in a product with neither. */}
-      {verticalHasCapability(vertical, 'evaluations') && <EvaluationFrameworkEditor />}
-      {/* Offer letters (#1857) exist only where offers do. */}
-      {verticalHasCapability(vertical, 'placements') && <OfferLetterTemplateEditor />}
-      {/* When INTERIM/FINAL fall due, and their reminders (#1891). */}
-      {verticalHasCapability(vertical, 'evaluations') && <EvaluationScheduleEditor />}
-      {/* First-contact auto-advance (#3746): the sales vertical only. */}
-      {hasTrialStage && <FirstContactAdvanceEditor />}
-      {/* The tenant starter pack (#2066): safe to apply again at any time. */}
-      {session?.user?.orgId && <StarterPackCard orgId={session.user.orgId} />}
+                {/* Delivery health (#1190): when did a mail last actually go out, and
+                    has anything failed since. Amber at 1-2 failures, red from 3 (the
+                    threshold that also fires the ops alert). */}
+                {emailHealth && (
+                  <div className="text-sm" data-testid="email-delivery-health">
+                    <span className="text-gray-600 dark:text-gray-300">
+                      {emailHealth.lastOkAt
+                        ? fillTemplate(t.settings.deliveryLastOk, {
+                            t: <RelativeTime date={emailHealth.lastOkAt} title={formatDateTime(emailHealth.lastOkAt, locale, WITH_SECONDS)} />,
+                          })
+                        : t.settings.deliveryNeverOk}
+                    </span>
+                    {emailHealth.failuresSinceOk > 0 ? (
+                      <span className={emailHealth.failuresSinceOk >= 3 ? 'text-red-600 dark:text-red-400' : 'text-amber-700 dark:text-amber-400'}>
+                        {' · '}
+                        {t.settings.deliveryFailures.replace('{n}', String(emailHealth.failuresSinceOk))}
+                      </span>
+                    ) : (
+                      emailHealth.lastOkAt && <span className="text-green-700 dark:text-green-400"> · {t.settings.deliveryHealthy}</span>
+                    )}
+                  </div>
+                )}
 
-      {/* Per-stage service levels (#817) — how long anyone may wait. */}
-      <StageSlaEditor />
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <input
+                    type="email"
+                    value={testTo}
+                    onChange={(e) => setTestTo(e.target.value)}
+                    placeholder="check-auth@verifier.port25.com"
+                    className="flex-1 rounded-lg border border-gray-300 dark:border-gray-700 dark:bg-gray-800 px-3 py-2 text-sm"
+                  />
+                  <Button type="button" loading={testing} disabled={!testTo.trim()} onClick={sendTest}>{t.settings.sendTest}</Button>
+                </div>
 
-      {/* How those SLA days are counted: calendar or business days (#1638). */}
-      <SlaDayModeCard />
+                {testResult && (
+                  testResult.ok ? (
+                    <p className="text-sm text-green-700 dark:text-green-400">✓ {t.settings.testSent}</p>
+                  ) : (
+                    <p className="text-sm text-red-600 dark:text-red-400">{t.settings.testFailed.replace('{e}', testResult.error ?? '')}</p>
+                  )
+                )}
+
+                <p className="text-xs text-gray-400">{t.settings.emailTesters}</p>
+
+                {emailLogAllowed && (
+                  <div data-testid="email-log-section" className="pt-4 border-t border-gray-200 dark:border-gray-800">
+                    <div className="flex items-center justify-between gap-2 mb-2">
+                      <h3 className="text-sm font-medium text-gray-900 dark:text-gray-100">{t.settings.emailLog}</h3>
+                      <Button type="button" variant="ghost" size="sm" onClick={loadEmailLog}>{t.settings.emailLogRefresh}</Button>
+                    </div>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">{t.settings.emailLogHint}</p>
+                    {/* The opt-out proof (#2054): suppression breakdown + lookup by address. */}
+                    <EmailOptOutProof />
+
+                    {emailLog && (
+                      <p className="text-xs mb-2">
+                        <span className="text-green-700 dark:text-green-400">{t.settings.emailLogSent.replace('{n}', String(emailLog.summary.SENT))}</span>
+                        {' · '}
+                        <span className={emailLog.summary.FAILED > 0 ? 'text-red-600 dark:text-red-400' : 'text-gray-400'}>
+                          {t.settings.emailLogFailed.replace('{n}', String(emailLog.summary.FAILED))}
+                        </span>
+                        {' · '}
+                        <span className={emailLog.summary.SKIPPED > 0 ? 'text-red-600 dark:text-red-400' : 'text-gray-400'}>
+                          {t.settings.emailLogSkipped.replace('{n}', String(emailLog.summary.SKIPPED))}
+                        </span>
+                        {/* Queued for a retry after a temporary refusal (#2944): not a failure. */}
+                        {' · '}
+                        <span className={(emailLog.summary.DEFERRED ?? 0) > 0 ? 'text-amber-700 dark:text-amber-400' : 'text-gray-400'}>
+                          {t.settings.emailLogDeferred.replace('{n}', String(emailLog.summary.DEFERRED ?? 0))}
+                        </span>
+                        {/* Held for approval in the outbox (#2960): only shown once there is one. */}
+                        {(emailLog.summary.HELD ?? 0) > 0 && (
+                          <>
+                            {' · '}
+                            <span className="text-amber-700 dark:text-amber-400" data-testid="email-log-held">
+                              {t.settings.emailLogHeld.replace('{n}', String(emailLog.summary.HELD ?? 0))}
+                            </span>
+                          </>
+                        )}
+                      </p>
+                    )}
+
+                    {/* Which categories are spending the relay's allowance — so a noisy
+                        job can be moved to the bulk channel instead of paying more. */}
+                    {emailLog && emailLog.byCategory.length > 0 && (
+                      <div className="mb-3 flex flex-wrap gap-1.5" data-testid="email-category-usage">
+                        {emailLog.byCategory.slice(0, 8).map((c) => (
+                          <span
+                            key={`${c.category}-${c.transport}`}
+                            className={`rounded px-1.5 py-0.5 text-[11px] ${
+                              c.transport === 'bulk'
+                                ? 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300'
+                                : 'bg-blue-50 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300'
+                            }`}
+                            title={c.transport === 'bulk' ? t.settings.bulkChannelOn : t.settings.primaryChannel}
+                          >
+                            {c.category} {c.count}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+
+                    {emailLog && emailLog.entries.length === 0 && (
+                      <p className="text-xs text-gray-400">{t.settings.emailLogNone}</p>
+                    )}
+
+                    {emailLog && emailLog.entries.length > 0 && (
+                      /* tabIndex makes the scroller reachable by keyboard: the log's
+                         rows do not wrap, so without it a mouse-less user cannot pan to
+                         the columns past the fold. Same trade-off as the board's
+                         HorizontalScrollArea — no `role="region"` to go with it, since
+                         an unnamed region would only swap this violation for a
+                         `region`-name one. */
+                      <div className="overflow-x-auto" tabIndex={0}>
+                        <table className="w-full text-xs" data-testid="email-log-table">
+                          <tbody>
+                            {emailLog.entries.map((e) => (
+                              <tr key={e.id} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
+                                <td className="py-1.5 pr-2 whitespace-nowrap text-gray-400">
+                                  {formatDateTime(e.createdAt, locale, WITH_SECONDS)}
+                                </td>
+                                <td className="py-1.5 pr-2 whitespace-nowrap">
+                                  <span
+                                    className={
+                                      e.status === 'SENT'
+                                        ? 'text-green-700 dark:text-green-400'
+                                        : e.status === 'DEFERRED' || e.status === 'HELD'
+                                          ? 'text-amber-700 dark:text-amber-400'
+                                          : 'text-red-600 dark:text-red-400'
+                                    }
+                                  >
+                                    ● {e.status === 'DEFERRED' ? t.settings.emailLogStatusDeferred : e.status === 'HELD' ? t.settings.emailLogStatusHeld : e.status}
+                                  </span>
+                                </td>
+                                <td className="py-1.5 pr-2 text-gray-500 dark:text-gray-400">
+                                  {e.category ?? '—'}
+                                  {e.transport === 'bulk' && <span className="text-gray-400"> ·{t.settings.bulkTag}</span>}
+                                </td>
+                                <td className="py-1.5 pr-2 truncate max-w-[16rem]" title={e.to}>{e.to}</td>
+                                <td className="py-1.5 text-gray-500 dark:text-gray-400 truncate max-w-[20rem]" title={e.error ?? e.subject}>
+                                  {e.error ?? e.subject}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </Card>
+            {/* BCC-to-CRM address (#2809): on by default for MARKETING, opt-in elsewhere. */}
+            <CrmBccCard />
+          </div>
+        )}
+
+        {opened.has('data') && (
+          <div {...group('data')} className="mt-6 space-y-6">
+            <Card>
+              <CardHeader><CardTitle>{importMode === 'marketing' ? t.settings.importModeMarketing : t.settings.bulkImport}</CardTitle></CardHeader>
+              {/* The marketing account import (#2552) is a second MODE of this
+                  panel, offered to MARKETING orgs only (the route answers everyone
+                  else 403 vertical_mismatch). It runs the marketing import engine;
+                  nothing of the mentee importer below is shared with it. */}
+              {hasTrialStage && (
+                <div className="mb-3 flex flex-wrap items-center gap-2 text-sm" role="group" aria-label={t.settings.importMode}>
+                  <span className="text-gray-500 dark:text-gray-400">{t.settings.importMode}:</span>
+                  {(['marketing', 'mentees'] as const).map((mode) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      aria-pressed={importMode === mode}
+                      data-testid={`import-mode-${mode}`}
+                      onClick={() => setImportMode(mode)}
+                      className={`rounded-lg border px-3 py-1 ${importMode === mode ? 'border-blue-600 bg-blue-50 text-blue-700 font-medium' : 'border-gray-300 text-gray-700'}`}
+                    >
+                      {mode === 'marketing' ? t.settings.importModeMarketing : t.settings.importModeMentees}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {importMode === 'marketing' ? (
+                <MarketingAccountImport owners={leadOwners} selfId={session?.user?.id ?? null} />
+              ) : (
+              <div className="space-y-3">
+                <p className="text-xs text-gray-500">{t.settings.bulkImportHint}</p>
+                <textarea
+                  value={csv}
+                  onChange={(e) => setCsv(e.target.value)}
+                  rows={8}
+                  data-testid="import-csv"
+                  placeholder={'fullName,email,phone,university,department\nAyşe Yılmaz,ayse@example.com,,Boğaziçi,CS'}
+                  className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-mono"
+                />
+                <div className="flex gap-2">
+                  <Button type="button" variant="outline" loading={importing} disabled={!csv.trim()} onClick={() => runImport(true)} data-testid="import-dry-run">{t.settings.preview}</Button>
+                  <Button type="button" loading={importing} disabled={!csv.trim()} onClick={() => runImport(false)} data-testid="import-run">{t.settings.import}</Button>
+                </div>
+                {importResult && <p className="text-sm text-gray-700">{importResult}</p>}
+                {importReport && <ImportPreview report={importReport} maxHeight="max-h-56" />}
+              </div>
+              )}
+            </Card>
+            {/* The tenant starter pack (#2066): safe to apply again at any time. */}
+            {session?.user?.orgId && <StarterPackCard orgId={session.user.orgId} />}
+            <Card>
+              <CardHeader><CardTitle>{t.settings.backup}</CardTitle></CardHeader>
+              <p className="text-xs text-gray-500 mb-2">{t.settings.backupHint}</p>
+              <a href="/api/account/export" className="inline-flex items-center px-3 py-1.5 rounded-lg border border-gray-300 text-sm text-gray-700 hover:bg-gray-50">
+                {t.settings.exportData}
+              </a>
+            </Card>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

@@ -10,6 +10,7 @@ import { AlertTriangle } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
+import { MoreMenu } from '@/components/ui/MoreMenu';
 import { Select } from '@/components/ui/Select';
 import { useResolvedStages, useStageLabel } from '@/lib/pipelineStagesClient';
 import { CohortComparison } from '@/components/admin/CohortComparison';
@@ -173,6 +174,8 @@ interface FunnelKpi {
   trialEndCoverage?: GoLiveMetricsData['trialEndCoverage'];
 }
 
+const menuItem = 'block rounded-md px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800';
+
 export default function AdminAnalyticsPage() {
   const t = useT();
   const label = useStageLabel();
@@ -295,7 +298,8 @@ export default function AdminAnalyticsPage() {
         {/* Up to five controls: on a phone (and in German, where the labels are
             longest) they have to wrap, or the row pushed the whole page 51px
             wider than the screen (#1305). */}
-        <div className="flex flex-wrap items-center gap-2 no-print">
+        <div className="relative flex flex-wrap items-center gap-2 no-print">
+          <div>
           <Select
             aria-label={t.analytics.dateRange}
             className="w-auto"
@@ -309,7 +313,9 @@ export default function AdminAnalyticsPage() {
               { value: 'all', label: t.analytics.allTime },
             ]}
           />
+          </div>
           {showMentorship && (data?.programs?.length ?? 0) > 0 && (
+            <div>
             <Select
               aria-label={t.analytics.programFilter}
               className="w-auto"
@@ -322,53 +328,44 @@ export default function AdminAnalyticsPage() {
                 { value: 'unassigned', label: t.analytics.unassignedProgram },
               ]}
             />
+            </div>
           )}
           <Button variant="outline" size="sm" onClick={exportExcel} disabled={!data || !canExport} title={entitlements && !canExport ? t.common.exportLocked : undefined}>{t.analytics.exportExcel}</Button>
           <Button variant="outline" size="sm" onClick={() => window.print()}>{t.analytics.print}</Button>
-          {/* First destination (#1912) is a compliance report, not an upsell.
-              It, the closure report and the ROI screen are the internship
-              product's (#2348): hidden — and their pages and APIs closed — in a
-              vertical without `mentorship`. */}
-          {showMentorship && (<>
-          <Link href="/admin/analytics/outcomes" className="inline-flex items-center px-3 py-1.5 rounded-lg border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800 transition-colors" data-testid="outcomes-link">
-            {t.outcomes.link}
-          </Link>
-          {/* How pairings ended (#1795) — free core, like the destination report. */}
-          <Link href="/admin/analytics/closure" className="inline-flex items-center px-3 py-1.5 rounded-lg border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800 transition-colors" data-testid="closure-link">
-            {t.closure.link}
-          </Link>
-          </>)}
-          {premium && (
-            <>
-              <Button variant="outline" size="sm" onClick={exportFullExcel} disabled={!data || !canExport} title={entitlements && !canExport ? t.common.exportLocked : undefined} data-testid="full-report-excel">{t.analytics.fullReportExcel}</Button>
-              <Link href="/admin/analytics/report" className="inline-flex items-center px-3 py-1.5 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition-colors" data-testid="full-report-link">
-                {t.analytics.fullReport}
-              </Link>
-              {showMentorship && (
-                <Link href="/admin/analytics/roi" className="inline-flex items-center px-3 py-1.5 rounded-lg border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800 transition-colors" data-testid="roi-link">
-                  {t.roi.screen.openFromAnalytics}
-                </Link>
-              )}
-              <Link href="/admin/analytics/executive" className="inline-flex items-center px-3 py-1.5 rounded-lg border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800 transition-colors" data-testid="executive-link">
-                {t.executive.openFromAnalytics}
-              </Link>
-              <Link href="/admin/reports/subscriptions" className="inline-flex items-center px-3 py-1.5 rounded-lg border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800 transition-colors" data-testid="schedule-reports-link">
-                {t.reportSubscriptions.ui.openFromAnalytics}
-              </Link>
-            </>
+          {/* The separate reports, in one menu (#4181). The destination, closure and
+              ROI reports are the internship product's (#2348): hidden — and their
+              pages and APIs closed — in a vertical without `mentorship`. The first
+              two are free core; the rest is premium. */}
+          {(showMentorship || premium) && (
+            <MoreMenu showLabel label={t.analytics.moreReports} testId="analytics-reports-menu">
+              {showMentorship && (<>
+                <Link href="/admin/analytics/outcomes" className={menuItem} data-testid="outcomes-link">{t.outcomes.link}</Link>
+                <Link href="/admin/analytics/closure" className={menuItem} data-testid="closure-link">{t.closure.link}</Link>
+              </>)}
+              {premium && (<>
+                <Link href="/admin/analytics/report" className={menuItem} data-testid="full-report-link">{t.analytics.fullReport}</Link>
+                <Link href="/admin/analytics/executive" className={menuItem} data-testid="executive-link">{t.executive.openFromAnalytics}</Link>
+                {showMentorship && (
+                  <Link href="/admin/analytics/roi" className={menuItem} data-testid="roi-link">{t.roi.screen.openFromAnalytics}</Link>
+                )}
+                <button type="button" onClick={exportFullExcel} disabled={!data || !canExport} title={entitlements && !canExport ? t.common.exportLocked : undefined} className={`${menuItem} w-full text-left disabled:cursor-not-allowed disabled:opacity-50`} data-testid="full-report-excel">{t.analytics.fullReportExcel}</button>
+              </>)}
+            </MoreMenu>
           )}
         </div>
       </div>
 
-      {/* "Is this programme healthy?" (#1908) — the verdict first, the detail below. */}
-      <ProgramScorecard />
+      {/* "Is this programme healthy?" (#1908) — the verdict first, the detail below.
+          Its indicators (matched pairs, monthly meetings, NPS) are the mentoring
+          product's, so it waits for the capability list instead of flashing. */}
+      {data && showMentorship && <ProgramScorecard />}
 
       {/* "What changed" (#2046): AI prose grounded only in the figures below. */}
       <AnalyticsNarrative query={analyticsQuery(range, program)} />
       {/* Who actually met, and on the promised rhythm (#2014). */}
-      <MeetingAttendanceCard />
+      {data && showMentorship && <MeetingAttendanceCard />}
       {/* Stage-SLA compliance (#1723) — free core, never behind premiumAnalytics. */}
-      <SlaComplianceCard />
+      <div className="mb-6 empty:mb-0"><SlaComplianceCard /></div>
 
       {error && (
         <div className="mb-4 flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
@@ -444,7 +441,7 @@ export default function AdminAnalyticsPage() {
                     <AlertTriangle className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
                     <span>
                       {t.analytics.signupFunnel.warning}{' '}
-                      <Link href="/admin/settings#email" className="underline hover:text-amber-900">
+                      <Link href="/admin/settings?tab=email" className="underline hover:text-amber-900">
                         {t.analytics.signupFunnel.warningCta}
                       </Link>
                     </span>

@@ -78,6 +78,14 @@ enum InteractionType {
   WhatsApp
 }
 
+// Did the outreach reach the person (#3902)? NOT_REACHED is an ATTEMPT — a call
+// nobody answered — recorded so "how often was this lead tried" is visible,
+// and kept out of every "was there contact" reading (src/lib/interactionOutcome.ts).
+enum InteractionOutcome {
+  REACHED
+  NOT_REACHED
+}
+
 // Mentee'nin staj/işe alım sürecindeki granular aşaması (Excel status kolonunun karşılığı)
 enum PipelineStatus {
   APPLICATION_100 // 100 tr: ilk temas
@@ -398,6 +406,7 @@ model Organization {
   affiliateSettings       AffiliateProgramSettings?
   affiliateLandingAssets  AffiliateLandingAsset[]
   affiliatePartners       AffiliatePartner[]
+  affiliatePartnerTerms   AffiliatePartnerTerms[]
   affiliateApplications   AffiliateApplication[]
   affiliateCustomers      AffiliateCustomer[]
   affiliatePayments       AffiliatePayment[]
@@ -939,6 +948,12 @@ model User {
   // MENTOR on a vertical with the sales surface (src/lib/salesDispatcher.ts);
   // the flag on anybody else grants nothing. Read live on every request.
   salesDispatcher         Boolean       @default(false)
+  // Whether colleagues may hand MARKETING leads to this person (#3979). An org
+  // admin turns it off for someone who only manages or is away for a while:
+  // they leave the board's hand-off strip and dialog, and the hand-off write
+  // refuses them (409 recipient_not_accepting). Their own records are untouched
+  // and they may still take a lead onto their own book themselves.
+  acceptsLeadHandoffs     Boolean       @default(true)
   // Set only when the `selfRegistration` setting is 'manual': the account was
   // created by open sign-up and is waiting for an admin to let it in. Lets the
   // sign-in page tell "we haven't reviewed you yet" apart from "an admin
@@ -1051,6 +1066,7 @@ model User {
   relationLifecycleEvents           RelationLifecycleEvent[]       @relation("RelationLifecycleChangedBy")
   authoredInteractions              InteractionLog[]               @relation("InteractionAuthor")
   followUpEventsActed               FollowUpEvent[]                @relation("FollowUpEventActor")
+  followUpImagesUploaded            FollowUpImage[]                @relation("FollowUpImageUploader")
   passwordResetTokens               PasswordResetToken[]
   emailVerificationTokens           EmailVerificationToken[]
   tags                              UserTag[]                      @relation("UserTags")
@@ -1635,6 +1651,14 @@ model MessageTemplate {
 
   title             String    @db.Text
   translations      Json?
+  // Where the text is used (#3908): 'message' — a canned reply inserted into the
+  // in-app composer (every row before #3908) — or 'email' — a mail a rep opens in
+  // their own mail program from a lead (`mailto:`, the CRM sends nothing). The
+  // pickers ask for one channel; the admin screen manages each separately.
+  channel           String    @default("message") @db.VarChar(16)
+  // An 'email' template's subject per locale ({ en, tr, de }), same shape and
+  // resolution as `translations`; null on a 'message' template.
+  subjects          Json?
   // Locales filled by machine translation and not yet reviewed (#2055): a
   // JSON array like ["tr","de"]. A locale leaves it when an admin edits
   // or confirms it; null/[] = everything here was written by a person.
@@ -2557,33 +2581,49 @@ enum SupportReportStatus {
 }
 
 model SupportReport {
-  id             String              @id @default(cuid())
-  orgId          String
-  org            Organization        @relation(fields: [orgId], references: [id])
-  userId         String
-  type           SupportReportType
-  rating         Int?
-  description    String              @db.Text
+  id                   String              @id @default(cuid())
+  orgId                String
+  org                  Organization        @relation(fields: [orgId], references: [id])
+  userId               String
+  type                 SupportReportType
+  rating               Int?
+  description          String              @db.Text
   // Stamped by the browser but re-masked by the server (src/lib/feedbackContext.ts).
-  url            String              @db.VarChar(512)
+  url                  String              @db.VarChar(512)
   // Stamped by the SERVER: the build that answered, not what the client claims.
-  appVersion     String              @db.VarChar(64)
-  env            String              @db.VarChar(16)
-  userAgent      String              @db.VarChar(512)
-  viewport       String              @db.VarChar(32)
+  appVersion           String              @db.VarChar(64)
+  env                  String              @db.VarChar(16)
+  userAgent            String              @db.VarChar(512)
+  viewport             String              @db.VarChar(32)
   // { consoleErrors[], failedRequests[] } — nullable on purpose (a non-null
   // Json column backfills '' on MariaDB and breaks every existing row).
-  context        Json?
-  contactAllowed Boolean
-  status         SupportReportStatus @default(NEW)
-  githubIssueUrl String?             @db.VarChar(512)
+  context              Json?
+  contactAllowed       Boolean
+  status               SupportReportStatus @default(NEW)
+  githubIssueUrl       String?             @db.VarChar(512)
   // What the admin last told the reporter with a status change (#3877): the
   // note of the "tell the reporter" mail, kept so the reporter's own list
   // (/account/feedback) can show it. Written only when that mail was asked for.
-  reporterNote   String?             @db.VarChar(1000)
-  reporterNoteAt DateTime?
-  createdAt      DateTime            @default(now())
-  updatedAt      DateTime            @updatedAt
+  reporterNote         String?             @db.VarChar(1000)
+  reporterNoteAt       DateTime?
+  // The admin shared this report's screenshot with the feedback review (#3936):
+  // a key holding only `support:read_shared_screenshots` may read the image
+  // while this is set. Null = not shared (every report until an admin says so).
+  screenshotSharedAt   DateTime?
+  screenshotSharedById String?
+  // The issue the feedback review opened for this report in THIS repository
+  // (#3937), written through PATCH /api/v1/support/reports/{id} (scope
+  // `support:triage`). Not `githubIssueUrl`, which is the support team's
+  // private-repository issue (decision 2026-10-23). Admin and API only.
+  reviewIssueUrl       String?             @db.VarChar(512)
+  // The PRs that did the work (#3928), typed in by an admin: a JSON array of
+  // { url, number, addedAt, addedById } — at most SUPPORT_PR_LINK_MAX, only
+  // `https://github.com/<repo>/pull/<n>` of this repository
+  // (src/lib/supportReportPrLinks.ts). ADMIN ONLY: never selected for the
+  // reporter's own list, their mail or their bell, nor by the v1 API.
+  prLinks              Json?
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
 
   user  User                @relation("SupportReportAuthor", fields: [userId], references: [id], onDelete: Cascade)
   files SupportReportFile[]
@@ -4534,6 +4574,19 @@ model MentorshipRelation {
   // (stripNextActionFor in the same module).
   nextActionAt               DateTime?
   nextActionNote             String?          @db.VarChar(280)
+  // What the next step IS (#3900): call | email | meeting | demo | other — the
+  // hand-off's quick picks (HANDOFF_ACTIONS, src/lib/leadHandoffRule.ts). Null
+  // = not stated (a free-text step). Written with the note on every follow-up
+  // write — the pick when one is sent, else read from the note's label
+  // (nextActionTypeFor) — and cleared with it. Not carried to a successor
+  // record (CARRIED_OVER_FIELDS is an allowlist), stripped with the note.
+  nextActionType             String?          @db.VarChar(16)
+  // An optional time of day for the step (#3901), "HH:MM" on the 24-hour clock,
+  // as the owner typed it — a wall time, not an instant: nextActionAt stays the
+  // calendar DAY the reminder and the queue count (nextActionRule.ts), and a
+  // time never moves it. Orders a day's steps and is shown beside the day.
+  // Null = the whole day. Cleared with the day.
+  nextActionTime             String?          @db.VarChar(5)
   // Set when the due-day reminder for the CURRENT nextActionAt went out, by a
   // conditional claim in checkNextActionReminders(); a write that moves the
   // date clears it, so each date reminds its owner exactly once.
@@ -4633,6 +4686,7 @@ model MentorshipRelation {
   statusChanges         StatusChange[]
   lifecycleEvents       RelationLifecycleEvent[]
   followUpEvents        FollowUpEvent[]
+  followUpImages        FollowUpImage[]
   agreementAcceptances  MentoringAgreementAcceptance[]
   slaBreaches           SlaBreach[]
   meetings              Meeting[]
@@ -5245,7 +5299,7 @@ model SessionAgendaItem {
 }
 
 model InteractionLog {
-  id         String          @id @default(cuid())
+  id         String             @id @default(cuid())
   relationId String
   date       DateTime
   // Optional short topic/subject line — the free-form `notes` field carries
@@ -5254,23 +5308,28 @@ model InteractionLog {
   // TEXT, not the default VARCHAR(191): a meeting note is prose and overflowed
   // the 191-char default after ~three sentences, which surfaced as an opaque
   // 500 (Prisma P2000) *after* the mentor's email had already been sent.
-  notes      String          @db.Text
+  notes      String             @db.Text
   type       InteractionType
+  // REACHED for every contact and every row written before #3902 (the default
+  // fills them on db push); NOT_REACHED marks an attempt, only on Call/WhatsApp
+  // (src/lib/interactionOutcome.ts). An attempt is not contact: last contact,
+  // the first-contact stage advance and the interaction counts read REACHED only.
+  outcome    InteractionOutcome @default(REACHED)
   // The /api/v1 keyset (#1990); @default(now()) so db push can add it to a table with rows.
-  updatedAt  DateTime        @default(now()) @updatedAt
+  updatedAt  DateTime           @default(now()) @updatedAt
   // Written by the system rather than typed by a mentor (#1489) — a meeting
   // that took place is logged on its own, so the interaction history is the
   // history and not "whatever anybody remembered to re-type afterwards".
   // A plain boolean and not just `meetingId != null`: the link below is
   // SetNull, so deleting the meeting must not turn its log into a hand-written
   // one retroactively.
-  autoLogged Boolean         @default(false)
+  autoLogged Boolean            @default(false)
   // Which meeting produced this log. Also the idempotency key: @unique means
   // one meeting can never write two logs, whichever path gets there first (the
   // "end meeting" click or the sweep that catches meetings nobody ended).
   // SetNull rather than Cascade — deleting the meeting row must not delete the
   // record that the meeting happened (same reasoning as PersonalNote).
-  meetingId  String?         @unique
+  meetingId  String?            @unique
   // Idempotency key of a log written from outside (#2809): `bcc:<hash>` for a
   // mail copied to the org's CRM address — a hash of its Message-ID, so one
   // mail delivered twice is still one log per funnel record. NULL for every
@@ -5826,10 +5885,15 @@ model FollowUpEvent {
   toAt       DateTime?
   fromNote   String?   @db.VarChar(280)
   toNote     String?   @db.VarChar(280)
-  // HANDED_OFF only: the owner before and after. Plain ids, no foreign key —
-  // an erased account simply no longer resolves and reads as "someone".
+  // HANDED_OFF: the owner before and after. NOTE (#3996): `toUserId` is the
+  // colleague the note was sent to, if any. Plain ids, no foreign key — an
+  // erased account simply no longer resolves and reads as "someone".
   fromUserId String?
   toUserId   String?
+  // NOTE (#4065): when the colleague in `toUserId` first opened the lead after
+  // it was sent — the page shows the note once on top until then. Null for
+  // every other kind and for a note nobody was named on.
+  toSeenAt   DateTime?
   // Who did it; null once that account is erased.
   actorId    String?
   // Idempotency: a retried or double-clicked write produces the same key
@@ -5843,6 +5907,37 @@ model FollowUpEvent {
   @@unique([relationId, dedupeKey])
   @@index([relationId, createdAt])
   @@index([actorId])
+  // "Handed on by me" on the team board (#3980) looks hand-offs up by their previous owner.
+  @@index([fromUserId])
+}
+
+// An image on a record's follow-up (#3931): a screenshot pasted into the
+// follow-up panel or the hand-off dialog. Uploaded first as a DRAFT
+// (`attachedAt` null), then attached by the follow-up write that names it
+// (PUT /api/mentorship/[id] `nextActionImageIds`, the hand-off's `imageIds`);
+// `clearedAt` set when the follow-up it belonged to is cleared, completed or
+// replaced — it leaves the panel and stays in the record's history. Who reads
+// it is who reads the follow-up note (canSeeNextAction): the owner and the
+// admins, never the lead. Rules (types, sizes, how many) in
+// src/lib/followUpImageRule.ts. Tenant data reached through its relation, like
+// FollowUpEvent: no orgId and no TENANT_MODELS entry.
+model FollowUpImage {
+  id          String    @id @default(cuid())
+  relationId  String
+  // Null once that account is erased; the image is the record's, not theirs.
+  uploaderId  String?
+  contentType String    @db.VarChar(32)
+  size        Int
+  data        Bytes     @db.MediumBlob
+  attachedAt  DateTime?
+  clearedAt   DateTime?
+  createdAt   DateTime  @default(now())
+
+  relation MentorshipRelation @relation(fields: [relationId], references: [id], onDelete: Cascade)
+  uploader User?              @relation("FollowUpImageUploader", fields: [uploaderId], references: [id], onDelete: SetNull)
+
+  @@index([relationId, clearedAt])
+  @@index([uploaderId, attachedAt])
 }
 
 model InvitationToken {
@@ -9496,53 +9591,57 @@ model AffiliateApplication {
 }
 
 model AffiliateProgramSettings {
-  id               String       @id @default(cuid())
-  orgId            String       @unique
-  org              Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  id                  String       @id @default(cuid())
+  orgId               String       @unique
+  org                 Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
   // The commission plan (src/lib/affiliateCommissionRule.ts, parseCommissionPlan).
   // Organisation data: no default mirrors a real contract. Null until configured;
   // the writer refuses payments without a plan.
-  plan             Json?
+  plan                Json?
   // Bumped on every plan change. A commission records the version it was computed
   // under; one of an older version is never recomputed.
-  planVersion      Int          @default(0)
+  planVersion         Int          @default(0)
   // When the current plan version took effect. Payments RECORDED before it never
   // get a commission created retroactively by the new plan (src/lib/affiliateCommissionSync.ts).
-  planEffectiveAt  DateTime?
+  planEffectiveAt     DateTime?
   // The re-evaluation of every partner after a plan change (#3170): the admin's
   // progress report and the queued job's checkpoint, for the plan version it names
   // (src/lib/affiliatePlanResyncRule.ts). Ids and counters only. Null before the
   // first plan change.
-  planResync       Json?
+  planResync          Json?
   // The base URL a partner's referral link is built on (src/lib/affiliateReferralRule.ts):
   // https, the partner's code set as ?ref=. Null: the portal shows the code alone.
-  referralUrl      String?      @db.VarChar(500)
+  referralUrl         String?      @db.VarChar(500)
   // Locale maps ({ en, tr, de }): the public programme page and the partner contract.
-  landing          Json?
-  contract         Json?
+  landing             Json?
+  contract            Json?
   // Bumped on every contract text change; partners re-accept the current version.
-  contractVersion  Int          @default(0)
+  contractVersion     Int          @default(0)
   // A customer's funnel status (src/lib/affiliateCustomerStatusRule.ts, #3542):
   // the free period after registration in calendar months, and the days without a
   // payment after which a paying customer counts as passive. Not part of the
   // commission plan: a change never bumps planVersion.
-  freeMonths       Int          @default(2)
-  passiveAfterDays Int          @default(45)
-  createdAt        DateTime     @default(now())
-  updatedAt        DateTime     @updatedAt
+  freeMonths          Int          @default(2)
+  passiveAfterDays    Int          @default(45)
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
   // Days before a customer's commission window ends that its partner is told
   // (#3556, src/lib/affiliateWindowNoticeRule.ts). 0 = off; 0…180.
-  windowNoticeDays Int          @default(30)
+  windowNoticeDays    Int          @default(30)
   // The transaction price list (#3843, src/lib/affiliatePriceListRule.ts): turns a
   // month's transaction count into its gross list price, the base of a first
   // payment's one-off commission. Organisation data; null = none configured.
   // Not part of the commission plan: it prices future entries and never
   // re-evaluates a stored payment.
-  priceList        Json?
+  priceList           Json?
   // Which column of the monthly invoice CSV holds what (#3846,
   // src/lib/affiliateInvoiceImportRule.ts): header names as the file spells
   // them, saved by the last import. Organisation data; null = never imported.
-  invoiceColumns   Json?
+  invoiceColumns      Json?
+  // An application from the public form becomes a partner at once (#4077): the
+  // same approval as an admin's, with a random code and the ordinary invitation.
+  // Off by default (src/lib/affiliateApplications.ts).
+  autoApprovePartners Boolean      @default(false)
 }
 
 // A picture or video the public partner page's theme shows (#3535): the logo,
@@ -9573,7 +9672,9 @@ model AffiliatePartner {
   // Null until the partner accepts the invitation (a migrated partner exists first).
   userId              String?                       @unique
   user                User?                         @relation(fields: [userId], references: [id], onDelete: SetNull)
-  // The ?ref= value, copied verbatim on migration. Permanent once issued.
+  // The ?ref= value, copied verbatim on migration. Fixed once the account exists
+  // or the code is in use; before that the invited partner may choose its own
+  // (#3961, src/lib/affiliateCodeRule.ts partnerCodeLock).
   code                String                        @db.VarChar(100)
   displayName         String                        @db.VarChar(160)
   // Where the invitation goes before an account exists.
@@ -9598,9 +9699,51 @@ model AffiliatePartner {
   contractAcceptances AffiliateContractAcceptance[]
   clicks              AffiliateClickDaily[]
   campaignClicks      AffiliateClickCampaignDaily[]
+  termPeriods         AffiliatePartnerTerms[]
 
   @@unique([orgId, code])
   @@index([orgId, status])
+}
+
+enum AffiliateTermsKind {
+  // The organisation's plan, as it stands.
+  STANDARD
+  // The partner's own rate / threshold / window; an empty one is the plan's.
+  SPECIAL
+}
+
+enum AffiliateTermsCounter {
+  // Paying customers before the period keep counting towards its threshold.
+  CONTINUE
+  // The period counts its own customers from zero.
+  RESTART
+  // STANDARD only (#4239): carries on the count of the nearest STANDARD period
+  // before it, without the customers of the periods in between (a campaign).
+  RESUME
+}
+
+// A partner's dated commission terms (#4075, src/lib/affiliatePartnerTermsRule.ts).
+// A period lasts until the next one starts; a customer keeps the terms of the
+// period in which it first paid. Never edited: added, or removed before any
+// payment falls on or after it. Written only by src/lib/affiliatePartnerTerms.ts.
+model AffiliatePartnerTerms {
+  id               String                @id @default(cuid())
+  orgId            String
+  org              Organization          @relation(fields: [orgId], references: [id])
+  partnerId        String
+  partner          AffiliatePartner      @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  // UTC midnight of a calendar day, the convention of every payment date.
+  effectiveFrom    DateTime
+  kind             AffiliateTermsKind
+  percentBps       Int?
+  switchAtCustomer Int?
+  windowMonths     Int?
+  counter          AffiliateTermsCounter
+  createdAt        DateTime              @default(now())
+  createdById      String?
+
+  @@unique([partnerId, effectiveFrom])
+  @@index([orgId, partnerId])
 }
 
 model AffiliateCustomer {
@@ -9615,6 +9758,10 @@ model AffiliateCustomer {
   // What the partner sees next to the reference (#3352): written by an admin
   // (a trade name, "Acme GmbH"), never filled automatically. Null = none.
   partnerLabel String?               @db.VarChar(80)
+  // What the upstream source system calls the account (#4079,
+  // src/lib/affiliateCustomerNameRule.ts): the event contact's company name, never
+  // a person's. Refreshed by every event that carries one. `partnerLabel` wins.
+  sourceName   String?               @db.VarChar(160)
   createdAt    DateTime              @default(now())
   // When the account was cancelled or deactivated (a `cancelled`/`deactivated`
   // account event, src/lib/accountEventIngest.ts); cleared by `reactivated`.
@@ -9631,6 +9778,10 @@ model AffiliateCustomer {
   // Invoiced without VAT (reverse charge, #3843). Whether its list price still
   // gets VAT added is the price list's `reverseChargeAddsVat`. Set by an admin.
   reverseCharge Boolean @default(false)
+
+  // Archived by an admin (#4013): off the admin's customer list, its payments and
+  // commissions kept. A customer with no payment is deleted instead. Null = listed.
+  archivedAt DateTime?
 
   @@unique([orgId, externalRef])
   @@index([partnerId])

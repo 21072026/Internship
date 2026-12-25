@@ -4,16 +4,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import Link from 'next/link';
 import { Bell } from 'lucide-react';
-import { useT, useLocale } from '@/i18n/client';
+import { useT } from '@/i18n/client';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { showBrowserNotification } from '@/lib/browserNotifications';
 import { NotificationTypeIcon } from '@/components/NotificationTypeIcon';
-import { renderNotification } from '@/lib/notificationText';
-import { markAllReadLocally, useNotificationFeed, type FeedNote } from '@/components/notificationFeed';
+import { markAllReadLocally, useNotificationFeed, wantDisplay, type FeedNote } from '@/components/notificationFeed';
 
 export function NotificationBell() {
   const t = useT();
-  const locale = useLocale();
   const { status } = useSession();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -21,9 +19,13 @@ export function NotificationBell() {
   // bar + desktop strip), which used to mean two fetches, two pollers and two
   // browser popups per new row. src/components/notificationFeed.ts owns the
   // fetching; a bell only renders the shared snapshot.
+  //
+  // The sentence comes from the server (`display`, #4116): the shell no longer
+  // ships the notification event templates to every page. The
+  // feed fetches it for a new unread row before calling this.
   const onNew = useCallback(
-    (n: FeedNote) => showBrowserNotification(t.notifications.title, renderNotification(n, t, locale), n.link),
-    [t, locale],
+    (n: FeedNote) => showBrowserNotification(t.notificationBell.title, n.display ?? n.text ?? '', n.link),
+    [t],
   );
   const { items, unread } = useNotificationFeed(status === 'authenticated', onNew);
 
@@ -34,6 +36,9 @@ export function NotificationBell() {
     document.addEventListener('mousedown', onClick);
     return () => document.removeEventListener('mousedown', onClick);
   }, []);
+
+  // While open, the feed keeps every row's sentence (#4116).
+  useEffect(() => (open ? wantDisplay() : undefined), [open]);
 
   if (status !== 'authenticated') return null;
 
@@ -50,8 +55,11 @@ export function NotificationBell() {
     <div className="relative" ref={ref}>
       <button
         onClick={toggle}
+        // Ask for the sentences a moment early, so an open rarely shows a placeholder.
+        onPointerEnter={() => wantDisplay(false)}
+        onFocus={() => wantDisplay(false)}
         // The badge's text must be part of the accessible name (WCAG 2.5.3 label in name).
-        aria-label={unread > 0 ? `${t.notifications.title} ${unread > 9 ? '9+' : unread}` : t.notifications.title}
+        aria-label={unread > 0 ? `${t.notificationBell.title} ${unread > 9 ? '9+' : unread}` : t.notificationBell.title}
         className="relative min-h-11 min-w-11 flex items-center justify-center text-gray-600 hover:text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2 rounded-full"
       >
         <Bell className="h-5 w-5" />
@@ -66,9 +74,9 @@ export function NotificationBell() {
       </button>
       {open && (
         <div className="absolute right-0 mt-2 w-80 max-h-96 overflow-y-auto rounded-xl border border-gray-200 bg-white shadow-lg z-50">
-          <div className="px-4 py-2 border-b border-gray-100 text-sm font-semibold text-gray-700">{t.notifications.title}</div>
+          <div className="px-4 py-2 border-b border-gray-100 text-sm font-semibold text-gray-700">{t.notificationBell.title}</div>
           {items.length === 0 ? (
-            <p className="px-4 py-6 text-sm text-gray-400 text-center">{t.notifications.none}</p>
+            <p className="px-4 py-6 text-sm text-gray-400 text-center">{t.notificationBell.none}</p>
           ) : (
             items.map((n) => {
               const inner = (
@@ -85,7 +93,14 @@ export function NotificationBell() {
                     <NotificationTypeIcon type={n.type} className="h-3.5 w-3.5" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className={n.read ? '' : 'font-medium'}>{renderNotification(n, t, locale)}</p>
+                    {n.display !== undefined || n.text ? (
+                      <p className={n.read ? '' : 'font-medium'}>{n.display ?? n.text}</p>
+                    ) : (
+                      <p data-testid="notification-text-loading">
+                        <span className="sr-only">{t.notificationBell.loading}</span>
+                        <span aria-hidden="true" className="inline-block h-3 w-48 max-w-full rounded bg-gray-100 animate-pulse" />
+                      </p>
+                    )}
                     <p className="text-xs text-gray-400 mt-0.5"><RelativeTime date={n.createdAt} /></p>
                   </div>
                 </div>
@@ -104,7 +119,7 @@ export function NotificationBell() {
             onClick={() => setOpen(false)}
             className="min-h-11 flex items-center justify-center text-sm text-blue-600 hover:bg-gray-50 border-t border-gray-100"
           >
-            {t.notifications.viewAll}
+            {t.notificationBell.viewAll}
           </Link>
         </div>
       )}

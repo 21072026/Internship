@@ -1,4 +1,5 @@
 import { getServerSession } from 'next-auth';
+import { CONTACT_INTERACTION_WHERE } from '@/lib/interactionOutcome';
 import { redirect } from 'next/navigation';
 import { OnboardingChecklist } from '@/components/OnboardingChecklist';
 import { MentorAttentionQueue } from '@/components/MentorAttentionQueue';
@@ -8,14 +9,18 @@ import { ReferralLinkCard } from '@/components/ReferralLinkCard';
 import { AnnouncementsCard } from '@/components/AnnouncementsCard';
 import { MentorImpactCard } from '@/components/MentorImpactCard';
 import { getServerDictionary } from "@/i18n/server";
+import { I18nScope } from '@/i18n/scope';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { getAttentionItems } from '@/lib/mentorAttention';
 import { getLastContacts } from '@/lib/lastContact';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
-import { Badge, StatusBadge } from '@/components/ui/Badge';
+import { Badge } from '@/components/ui/Badge';
+import { StageBadge } from '@/components/ui/StageBadge';
+import { boardColumnPaint } from '@/lib/boardColumnTone';
+import { resolvePipelineStages, stageLabel } from '@/lib/pipelineStages';
 import { InteractionTypeBadge } from '@/components/InteractionTypeBadge';
-import { Users, BookOpen, MessageSquare, Calendar } from 'lucide-react';
+import { Users, BookOpen, Building2, Calendar, CheckCircle2 } from 'lucide-react';
 import Link from 'next/link';
 import { formatDate } from '@/lib/relativeTime';
 import { interactionTypeStyle } from '@/lib/interactionTypes';
@@ -26,6 +31,7 @@ import { getMentorImpact } from '@/lib/mentorImpact';
 import { DocumentReviewQueue } from '@/components/DocumentReviewQueue';
 import { RelationLifecycleBadge } from '@/components/ui/RelationLifecycleBadge';
 import { contentLang } from '@/lib/contentLanguage';
+import { StatTiles } from '@/components/ui/StatTiles';
 
 async function getMentorData(mentorId: string) {
   const relations = await prisma.mentorshipRelation.findMany({
@@ -48,7 +54,8 @@ async function getMentorData(mentorId: string) {
       // Only the count: the cards' "last contact" line comes from
       // getLastContacts below, and the "Recent interactions" panel has its own
       // query. Selecting three logs per relation here fed nothing.
-      _count: { select: { interactions: true } },
+      // Contacts only (#3902): an unanswered call is an attempt, counted on its own.
+      _count: { select: { interactions: { where: CONTACT_INTERACTION_WHERE } } },
     },
     orderBy: { startDate: 'desc' },
   });
@@ -76,7 +83,7 @@ async function getMentorData(mentorId: string) {
   return { relations, recentInteractions, lastContacts };
 }
 
-export default async function MentorDashboard() {
+async function MentorDashboard() {
   const session = await getServerSession(authOptions);
   // The layout gates unauthenticated users, but the session can be revoked
   // (e.g. "sign out of all devices") between that check and this render, in
@@ -119,6 +126,8 @@ export default async function MentorDashboard() {
   const impact = await getMentorImpact(session, locale);
 
   const activeRelations = relations.filter((r) => r.status === 'ACTIVE');
+  const stages = await resolvePipelineStages(session.user.orgId, locale);
+  const stageKeys = stages.map((s) => s.key);
 
   return (
     <div>
@@ -140,54 +149,14 @@ export default async function MentorDashboard() {
 
       <MentorAttentionQueue items={attention.items} dormantCount={attention.dormantCount} t={t} locale={locale} />
 
-      <ReferralLinkCard />
-
       {/* Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-8">
-        <Card>
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center">
-              <Users className="h-6 w-6 text-blue-600" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold text-gray-900">{activeRelations.length}</p>
-              <p className="text-sm text-gray-500">{t.mentor.activeMentees}</p>
-            </div>
-          </div>
-        </Card>
-
-        <Card>
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 bg-green-100 rounded-xl flex items-center justify-center">
-              <BookOpen className="h-6 w-6 text-green-600" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold text-gray-900">
-                {relations.reduce((sum, r) => sum + r._count.interactions, 0)}
-              </p>
-              <p className="text-sm text-gray-500">{t.mentor.totalInteractions}</p>
-            </div>
-          </div>
-        </Card>
-
-        <Card>
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 bg-purple-100 rounded-xl flex items-center justify-center">
-              <MessageSquare className="h-6 w-6 text-purple-600" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold text-gray-900">{relations.length}</p>
-              <p className="text-sm text-gray-500">{t.mentor.totalRelations}</p>
-            </div>
-          </div>
-        </Card>
-      </div>
-
-      {impact && <MentorImpactCard impact={impact} t={t} />}
-
-      <div className="mb-6">
-        <AnnouncementsCard />
-      </div>
+      <StatTiles
+        tiles={[
+          { icon: Users, tone: 'blue', value: activeRelations.length, label: t.mentor.activeMentees },
+          { icon: BookOpen, tone: 'green', value: relations.reduce((sum, r) => sum + r._count.interactions, 0), label: t.mentor.totalInteractions },
+          { icon: CheckCircle2, tone: 'purple', value: relations.length - activeRelations.length, label: t.mentor.completedRelations },
+        ]}
+      />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Mentees */}
@@ -208,8 +177,8 @@ export default async function MentorDashboard() {
 
               return (
                 <div key={rel.id} className="border border-gray-100 rounded-xl p-4">
-                  <div className="flex items-start justify-between mb-2">
-                    <div>
+                  <div className="flex items-start justify-between gap-2 mb-2">
+                    <div className="min-w-0">
                       <Link
                         href={`/mentor/mentees/${rel.id}`}
                         className="font-medium text-gray-900 hover:text-blue-600 hover:underline dark:text-gray-100"
@@ -218,12 +187,22 @@ export default async function MentorDashboard() {
                       </Link>
                       <p className="text-xs text-gray-500">{rel.mentee.university}</p>
                     </div>
-                    <StatusBadge status={rel.status} />
-                  {/* Paused / ended early / re-matched … (#1774); live pairs say Active already. */}
-                  <RelationLifecycleBadge relation={rel} hideLive />
+                    {/* Every row here is active, so the badge says WHERE the pair is. */}
+                    <div className="flex flex-shrink-0 flex-col items-end gap-1">
+                      <StageBadge
+                        label={stageLabel(stages, rel.pipelineStatus, locale)}
+                        paint={boardColumnPaint(rel.pipelineStatus, stageKeys, stages.find((s) => s.key === rel.pipelineStatus)?.color)}
+                        testId={`mentee-stage-${rel.id}`}
+                      />
+                      {/* Paused / ended early / re-matched … (#1774). */}
+                      <RelationLifecycleBadge relation={rel} hideLive />
+                    </div>
                   </div>
                   {rel.company && (
-                    <p className="text-xs text-blue-600 mb-2">📍 {rel.company.name}</p>
+                    <p className="flex items-center gap-1 text-xs text-gray-600 mb-2">
+                      <Building2 className="h-3 w-3 flex-shrink-0 text-gray-400" aria-hidden="true" />
+                      <span className="truncate">{rel.company.name}</span>
+                    </p>
                   )}
                   <div className="flex flex-wrap gap-1 mb-3">
                     {(rel.mentee.skills as string[]).slice(0, 3).map((skill) => (
@@ -298,6 +277,25 @@ export default async function MentorDashboard() {
           </div>
         </Card>
       </div>
+
+      {/* The people first; what is only read now and then comes after them. */}
+      <div className="mt-8">
+        {impact && <MentorImpactCard impact={impact} t={t} />}
+        <div className="mb-6">
+          <AnnouncementsCard />
+        </div>
+        <ReferralLinkCard />
+      </div>
     </div>
+  );
+}
+
+// The dashboard's own dictionary namespaces (#4112): the mentor layout ships only
+// its chrome, and this page has no directory of its own to put a layout in.
+export default function ScopedMentorDashboard() {
+  return (
+    <I18nScope scope="mentor/index">
+      <MentorDashboard />
+    </I18nScope>
   );
 }

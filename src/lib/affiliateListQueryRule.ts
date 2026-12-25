@@ -29,6 +29,10 @@ export interface ListSpec {
   search?: boolean;
   /** `partnerId`. */
   partner?: boolean;
+  /** Allowed `account` values (the partner list's account column, #4020); absent = no such filter. */
+  accounts?: readonly string[];
+  /** Allowed `payout` values (the partner list's payout-account column, #4020); absent = no such filter. */
+  payouts?: readonly string[];
 }
 
 export const COMMISSION_LIST = {
@@ -60,11 +64,16 @@ export const PAYOUT_LIST = {
 } as const satisfies ListSpec;
 
 export const PARTNER_LIST = {
-  sorts: ['created', 'name', 'customers', 'open'],
+  // The table (#4020) sorts on every column it shows.
+  sorts: ['created', 'name', 'email', 'status', 'customers', 'open', 'pending', 'approved', 'paid'],
   defaultSort: 'created',
   defaultDir: 'desc',
   statuses: ['ACTIVE', 'SUSPENDED', 'TERMINATED'],
   search: true,
+  // `linked` = the partner signed in at least once; `invited` = an open invitation, no account yet; `none` = neither.
+  accounts: ['linked', 'invited', 'none'],
+  // `set` = payout details given; `none` = not yet.
+  payouts: ['set', 'none'],
 } as const satisfies ListSpec;
 
 /** Longest search term kept; a longer one is refused, never cut silently. */
@@ -79,16 +88,18 @@ export interface ListQuery {
   to: string | null;
   status: string | null;
   kind: string | null;
+  account: string | null;
+  payout: string | null;
   sort: string;
   dir: SortDir;
   page: number;
 }
 
-export type ListQueryField = 'partnerId' | 'q' | 'from' | 'to' | 'range' | 'status' | 'kind' | 'sort' | 'dir';
+export type ListQueryField = 'partnerId' | 'q' | 'from' | 'to' | 'range' | 'status' | 'kind' | 'account' | 'payout' | 'sort' | 'dir';
 
 /** The query when the URL says nothing. */
 export function defaultListQuery(spec: ListSpec): ListQuery {
-  return { partnerId: null, q: null, from: null, to: null, status: null, kind: null, sort: spec.defaultSort, dir: spec.defaultDir, page: 1 };
+  return { partnerId: null, q: null, from: null, to: null, status: null, kind: null, account: null, payout: null, sort: spec.defaultSort, dir: spec.defaultDir, page: 1 };
 }
 
 /**
@@ -122,7 +133,7 @@ export function parseListQuery(spec: ListSpec, params: URLSearchParams): { ok: t
     }
     if (query.from && query.to && query.from > query.to) return { ok: false, field: 'range' };
   }
-  for (const [k, allowed] of [['status', spec.statuses], ['kind', spec.kinds]] as const) {
+  for (const [k, allowed] of [['status', spec.statuses], ['kind', spec.kinds], ['account', spec.accounts], ['payout', spec.payouts]] as const) {
     if (!allowed) continue;
     const v = get(k);
     if (v !== null && !allowed.includes(v)) return { ok: false, field: k };
@@ -148,6 +159,8 @@ export function listQueryParams(spec: ListSpec, query: ListQuery): URLSearchPara
   if (query.to) out.set('to', query.to);
   if (query.status) out.set('status', query.status);
   if (query.kind) out.set('kind', query.kind);
+  if (query.account) out.set('account', query.account);
+  if (query.payout) out.set('payout', query.payout);
   if (query.sort !== spec.defaultSort) out.set('sort', query.sort);
   if (query.dir !== spec.defaultDir) out.set('dir', query.dir);
   if (query.page > 1) out.set('page', String(query.page));
@@ -156,7 +169,7 @@ export function listQueryParams(spec: ListSpec, query: ListQuery): URLSearchPara
 
 /** Whether anything but the sort and the page narrows the list (for the "clear filters" control). */
 export function hasListFilter(query: ListQuery): boolean {
-  return Boolean(query.partnerId || query.q || query.from || query.to || query.status || query.kind);
+  return Boolean(query.partnerId || query.q || query.from || query.to || query.status || query.kind || query.account || query.payout);
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -207,9 +220,30 @@ export const payoutOrderBy = (query: Pick<ListQuery, 'sort' | 'dir'>) => orderFr
 export interface PartnerSortable {
   id: string;
   displayName: string;
+  contactEmail: string | null;
+  status: string;
   createdAt: string;
   customers: number;
-  totals: { PENDING: number; APPROVED: number };
+  totals: { PENDING: number; APPROVED: number; PAID: number };
+}
+
+/** What the partner list's column filters read (#4020). */
+export interface PartnerFilterable {
+  hasAccount: boolean;
+  invitation: unknown | null;
+  payoutIban: string | null;
+}
+
+/** The account and payout-account column filters, over rows already summed. */
+export function filterPartnerRows<T extends PartnerFilterable>(rows: T[], query: Pick<ListQuery, 'account' | 'payout'>): T[] {
+  return rows.filter((r) => {
+    if (query.account === 'linked' && !r.hasAccount) return false;
+    if (query.account === 'invited' && (r.hasAccount || !r.invitation)) return false;
+    if (query.account === 'none' && (r.hasAccount || r.invitation)) return false;
+    if (query.payout === 'set' && !r.payoutIban) return false;
+    if (query.payout === 'none' && r.payoutIban) return false;
+    return true;
+  });
 }
 
 const PARTNER_VALUE: Record<(typeof PARTNER_LIST.sorts)[number], (r: PartnerSortable) => string | number> = {
@@ -217,6 +251,12 @@ const PARTNER_VALUE: Record<(typeof PARTNER_LIST.sorts)[number], (r: PartnerSort
   name: (r) => r.displayName.toLocaleLowerCase('en'),
   customers: (r) => r.customers,
   open: (r) => r.totals.PENDING + r.totals.APPROVED,
+  // An empty address sorts after every address, whichever the direction is read from.
+  email: (r) => (r.contactEmail ?? '\uffff').toLocaleLowerCase('en'),
+  status: (r) => ['ACTIVE', 'SUSPENDED', 'TERMINATED'].indexOf(r.status),
+  pending: (r) => r.totals.PENDING,
+  approved: (r) => r.totals.APPROVED,
+  paid: (r) => r.totals.PAID,
 };
 
 /**

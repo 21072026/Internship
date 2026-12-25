@@ -1,10 +1,11 @@
 'use client';
 
 import { AffiliateSourceBadge } from '@/components/AffiliateSourceBadge';
-import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { PageLoading } from '@/components/ui/Skeleton';
+import { useState, useEffect, useCallback, useRef, useMemo, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { GraduationCap, LayoutGrid, Search } from 'lucide-react';
+import { Building2, LayoutGrid, MessageSquare, Search } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { useResolvedStages, useStageLabel } from '@/lib/pipelineStagesClient';
@@ -15,6 +16,7 @@ import { useToast } from '@/components/ui/Toast';
 import { stageGateFrom, useStageGateDialog } from '@/components/StageGateDialog';
 import { useIsNarrow } from '@/hooks/useIsNarrow';
 import { BoardStageFilter } from '@/components/board/BoardStageFilter';
+import { BoardLegend, BoardLegendButton, useBoardLegend } from '@/components/board/BoardLegend';
 import { BoardPhaseGroups } from '@/components/board/BoardPhaseGroups';
 import { BoardColumnHeader } from '@/components/board/BoardColumnHeader';
 import { boardColumnPaint } from '@/lib/boardColumnTone';
@@ -64,6 +66,8 @@ interface Relation {
   // The trial end (#2553): a chip on a trial-stage card, or the "date missing" badge.
   trialEndsAt?: string | null;
   mentee: Mentee;
+  /** The account behind the record — on a sales card it is what the rep knows the lead by. */
+  company?: { id: string; name: string } | null;
   // Not on a team-view row (GET /api/sales/team-book carries no counts).
   _count?: { interactions: number };
 }
@@ -86,7 +90,8 @@ function teamRowToRelation(row: SalesTeamBook['rows'][number]): Relation {
     pipelineStatus: row.pipelineStatus,
     daysInStage: row.daysInStage,
     trialEndsAt: row.trialEndsAt,
-    mentee: { id: row.id, fullName: row.leadName, university: row.companyName ?? undefined },
+    mentee: { id: row.id, fullName: row.leadName },
+    company: row.companyName ? { id: row.id, name: row.companyName } : null,
   };
 }
 
@@ -115,11 +120,14 @@ export function MentorBoard({
   handoff = false,
   surface,
   viewer,
+  headerActions,
 }: {
   detailBase?: string;
   handoff?: boolean;
   surface?: 'sales';
   viewer?: SalesBoardViewer;
+  /** Page-level actions shown beside "What do the icons mean?" (#4048), e.g. "New lead". */
+  headerActions?: ReactNode;
 }) {
   const t = useT();
   const label = useStageLabel();
@@ -140,6 +148,8 @@ export function MentorBoard({
   const router = useRouter();
   const toast = useToast();
   const narrow = useIsNarrow();
+  // "What do the badges mean?" (#3977) — a hook, so above every early return.
+  const legend = useBoardLegend();
   const [relations, setRelations] = useState<Relation[]>([]);
   // moveTo is also called much later from a toast's "Undo", where the closed-over
   // `relations` would be stale — read the live list through a ref instead.
@@ -175,14 +185,17 @@ export function MentorBoard({
   const [urlRead, setUrlRead] = useState(false);
   const [view, setViewState] = useState<SalesBoardView>('mine');
   const [owners, setOwnersState] = useState<string[]>([]);
+  // "Handed on by me" (#3980, `?handedOff=1`): the team view narrowed to the leads the viewer passed on.
+  const [handedOff, setHandedOffState] = useState(false);
   const [ownerOptions, setOwnerOptions] = useState<OwnerOption[]>([]);
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     setViewState(teamAllowed ? salesBoardView(params.get('view')) : 'mine');
     setOwnersState((params.get('owners') ?? '').split(',').filter(Boolean));
+    setHandedOffState(params.get('handedOff') === '1');
     setUrlRead(true);
   }, [teamAllowed]);
-  const writeUrl = (next: { view?: SalesBoardView; owners?: string[] }) => {
+  const writeUrl = (next: { view?: SalesBoardView; owners?: string[]; handedOff?: boolean }) => {
     const url = new URL(window.location.href);
     if (next.view !== undefined) {
       if (next.view === 'team') url.searchParams.set('view', 'team');
@@ -191,6 +204,10 @@ export function MentorBoard({
     if (next.owners !== undefined) {
       if (next.owners.length) url.searchParams.set('owners', next.owners.join(','));
       else url.searchParams.delete('owners');
+    }
+    if (next.handedOff !== undefined) {
+      if (next.handedOff) url.searchParams.set('handedOff', '1');
+      else url.searchParams.delete('handedOff');
     }
     window.history.replaceState(null, '', url.toString());
   };
@@ -203,6 +220,10 @@ export function MentorBoard({
     setOwnersState(ids);
     writeUrl({ owners: ids });
   };
+  const setHandedOff = (next: boolean) => {
+    setHandedOffState(next);
+    writeUrl({ handedOff: next });
+  };
   const teamView = teamAllowed && view === 'team';
 
   // A failed load is its own state, not an empty board (#1374).
@@ -214,13 +235,17 @@ export function MentorBoard({
       if (surface === 'sales' && teamAllowed && view === 'team') {
         const params = new URLSearchParams({ status: 'active' });
         if (owners.length) params.set('owners', owners.join(','));
+        if (handedOff) params.set('handedOff', '1');
         const res = await fetch(`/api/sales/team-book?${params}`);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const book = (await res.json()) as SalesTeamBook;
         setRelations(book.rows.map(teamRowToRelation));
         setOwnerOptions(book.byOwner.map((o) => ({ id: o.ownerId, fullName: o.ownerName })));
       } else {
-        const res = await fetch(surface === 'sales' ? '/api/mentorship?surface=sales' : '/api/mentorship');
+        // The sales board holds open records only (#4005), like the team view: a
+        // hand-off with history closes the old record (ENDED_REASSIGNED), and that
+        // closed period lives on the lead page's history, not as a second card.
+        const res = await fetch(surface === 'sales' ? '/api/mentorship?surface=sales&status=ACTIVE' : '/api/mentorship');
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         setRelations(data.relations ?? []);
@@ -230,7 +255,7 @@ export function MentorBoard({
     } finally {
       setLoading(false);
     }
-  }, [surface, urlRead, teamAllowed, view, owners]);
+  }, [surface, urlRead, teamAllowed, view, owners, handedOff]);
 
   // Only the viewer's own card moves on the team view, or any for whom may write
   // them all; outside the sales surface (no viewer) the board is the owner's own.
@@ -247,9 +272,23 @@ export function MentorBoard({
   // card names its owner, and the dispatcher may also take a lead themself.
   const manyOwners = useMemo(() => new Set(relations.map((r) => r.mentor?.id).filter(Boolean)).size > 1, [relations]);
   const leadHandoff = useLeadHandoff({
+    active: handoff,
     includeSelf: manyOwners,
     nameOf: useCallback((id: string) => relationsRef.current.find((r) => r.id === id)?.mentee.fullName, []),
     onHandedOff: fetchRelations,
+    // A name on the strip filters the team view to that person (#3906) — only for
+    // whom the team view is open; from "Mine" it switches to the team view first.
+    select: teamAllowed
+      ? {
+          selected: teamView ? owners : [],
+          onToggle: (id: string) => {
+            if (!teamView) {
+              setView('team');
+              setOwners([id]);
+            } else setOwners(owners.includes(id) ? owners.filter((o) => o !== id) : [id]);
+          },
+        }
+      : undefined,
   });
   const showHandoff = handoff && leadHandoff.enabled;
 
@@ -264,7 +303,14 @@ export function MentorBoard({
     const first = stages.find((s) => relations.some((r) => r.pipelineStatus === s.key));
     if (!first) return;
     scrolledToFirst.current = true;
-    columnRefs.current[first.key]?.scrollIntoView({ block: 'nearest', inline: 'start' });
+    // Horizontally only (#4048): scrollIntoView also scrolled the PAGE down to the
+    // columns, so the board opened below its header and the funnel.
+    const col = columnRefs.current[first.key];
+    let scroller = col?.parentElement ?? null;
+    while (scroller && !(scroller.scrollWidth > scroller.clientWidth && /(auto|scroll)/.test(getComputedStyle(scroller).overflowX))) {
+      scroller = scroller.parentElement;
+    }
+    if (col && scroller) scroller.scrollLeft += col.getBoundingClientRect().left - scroller.getBoundingClientRect().left;
   }, [loading, narrow, stages, relations]);
 
   // Pin the phone filter to a real stage once data is in: deriving it on every
@@ -353,7 +399,7 @@ export function MentorBoard({
       : null,
   );
 
-  if (loading) return <div className="text-center py-12 text-gray-400" data-testid="page-loading">{t.common.loading}</div>;
+  if (loading) return <PageLoading label={t.common.loading} />;
   if (loadError && relations.length === 0) {
     return <LoadErrorCard onRetry={() => { setLoading(true); fetchRelations(); }} testId="board-load-error" />;
   }
@@ -426,6 +472,12 @@ export function MentorBoard({
       {r.mentee.university && (
         <p className="text-xs text-gray-500 truncate mt-0.5">{r.mentee.university}</p>
       )}
+      {surface === 'sales' && r.company && (
+        <p className="mt-0.5 flex items-center gap-1 text-xs text-gray-500" data-testid="board-card-company">
+          <Building2 className="h-3 w-3 shrink-0" aria-hidden="true" />
+          <span className="truncate">{r.company.name}</span>
+        </p>
+      )}
       {(manyOwners || teamView) && r.mentor && (
         <p className="mt-1 flex items-center gap-1 truncate text-xs text-gray-500" data-testid="board-card-owner">
           <span
@@ -441,7 +493,7 @@ export function MentorBoard({
       <AffiliateSourceBadge partnerName={r.affiliatePartner} className="mt-1 text-[10px]" />
       {r._count && (
         <div className="flex items-center gap-1 text-xs text-gray-400 mt-2">
-          <GraduationCap className="h-3 w-3" />
+          <MessageSquare className="h-3 w-3" aria-hidden="true" />
           {r._count.interactions} {t.mentor.interactions}
         </div>
       )}
@@ -465,7 +517,8 @@ export function MentorBoard({
     <div>
       {gateDialog}
       {handoff && leadHandoff.dialog}
-      <div className="mb-6">
+      <div className="mb-6 flex flex-wrap items-start justify-between gap-2">
+        <div>
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
           {t.nav.board}
           {relations.length > 0 && (
@@ -477,7 +530,17 @@ export function MentorBoard({
         <p className="text-gray-500 mt-1">
           {t.mentor.boardSubtitle}
         </p>
+        </div>
+        {/* What the card badges mean (#3977), and the page's own actions beside it
+            (#4048) — one row, instead of a row of its own above the board. */}
+        {(relations.length > 0 || headerActions) && (
+          <div className="flex flex-wrap items-center gap-2" data-testid="board-header-actions">
+            {relations.length > 0 && <BoardLegendButton open={legend.open} onToggle={legend.toggle} />}
+            {headerActions}
+          </div>
+        )}
       </div>
+      <BoardLegend open={legend.open && relations.length > 0} onClose={legend.toggle} trial={surface === 'sales'} />
 
       {/* One toolbar row (#3838): Mine/Team and the owner filter on the left,
           "show empty stages" and then the search at the far right; it wraps on
@@ -486,6 +549,22 @@ export function MentorBoard({
         <div className="mb-4 flex flex-wrap items-center gap-3" data-testid="board-toolbar">
           {teamAllowed && <SalesViewToggle view={view} onChange={setView} />}
           {teamAllowed && teamView && <BoardOwnerFilter options={ownerOptions} selected={owners} onChange={setOwners} />}
+          {teamAllowed && teamView && (
+            <button
+              type="button"
+              aria-pressed={handedOff}
+              title={t.sales.view.handedOffHint}
+              onClick={() => setHandedOff(!handedOff)}
+              data-testid="board-handed-off-filter"
+              className={`rounded-lg border px-3 py-1.5 text-sm ${
+                handedOff
+                  ? 'border-blue-600 bg-blue-600 text-white'
+                  : 'border-gray-300 text-gray-700 hover:bg-gray-100 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-800'
+              }`}
+            >
+              {t.sales.view.handedOff}
+            </button>
+          )}
           {relations.length > 0 && (
             <div className="flex w-full flex-wrap items-center gap-3 sm:ml-auto sm:w-auto">
               {q && matchCount === 0 && (

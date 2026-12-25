@@ -8,6 +8,7 @@ import { useSession } from 'next-auth/react';
 import { signOutEverywhere } from '@/lib/signOutClient';
 import { useRouter } from 'next/navigation';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
+import { SectionNav } from '@/components/ui/SectionNav';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
@@ -38,12 +39,46 @@ import { useAnnounce } from '@/components/ui/LiveRegion';
 import type { TrustedDeviceView } from '@/lib/trustedDevice';
 import type { PushDeviceView } from '@/lib/pushDevices';
 import { IMPERSONATION_SESSION_MAX_MS, type ImpersonationSession } from '@/lib/impersonationHistory';
-import { interpolate } from '@/lib/notificationText';
+import { interpolate } from '@/lib/interpolate';
 import { SkillsField } from '@/components/ui/SkillsField';
 import { LinkRefusalNotice, MeetLinkHint, readLinkRefusal, type MeetingLinkRefusal } from '@/components/meeting/MeetLinkField';
+import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
+import { sendRequest } from '@/lib/sendRequest';
+import { loadJson, type LoadState } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { TwoFactorEnrolment } from '@/components/TwoFactorEnrolment';
+import { useToast } from '@/components/ui/Toast';
 
 // Universal account settings used by every role (admin/mentor/mentee/company):
 // change email, change password, and delete the account.
+type MentorAvailabilityView = {
+  status: 'available' | 'at_capacity' | 'not_accepting' | 'self_match_full';
+  source: 'preference' | 'capacity';
+  capacityKnown: boolean;
+};
+
+/** What GET /api/profile answers with that this page reads. */
+interface StoredProfile {
+  id: string;
+  email: string;
+  fullName: string;
+  role?: string;
+  avatarUrl?: string | null;
+  createdAt?: string | null;
+  emailNotifications?: boolean;
+  notificationPrefs?: Record<string, boolean> | null;
+  preferredLanguage?: string | null;
+  accentColor?: string | null;
+  timezone?: string | null;
+  personalMeetingUrl?: string | null;
+  skills?: unknown;
+  mentorCapacity?: number | null;
+  selfMatchLimit?: number | null;
+  acceptingMentees?: boolean | null;
+  activeMenteeCount?: number;
+  availability?: MentorAvailabilityView | null;
+}
+
 export function AccountSettings() {
   const t = useT();
   const locale = useLocale();
@@ -82,11 +117,14 @@ export function AccountSettings() {
   // the same rule the API applies.
   const pw = usePasswordPolicy();
   const [deletePassword, setDeletePassword] = useState('');
-  const [msg, setMsg] = useState('');
-  const [err, setErr] = useState('');
+  const toast = useToast();
   const announce = useAnnounce();
   const [savingEmail, setSavingEmail] = useState(false);
   const [savingPw, setSavingPw] = useState(false);
+  // The account's own name (#4048): the sales shell has no profile page, so it
+  // lives here for everyone. `PUT /api/profile` takes `fullName` on its own.
+  const [nameDraft, setNameDraft] = useState('');
+  const [savingName, setSavingName] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [me, setMe] = useState<{ id: string; fullName: string; avatarUrl: string | null; createdAt: string | null } | null>(null);
@@ -125,6 +163,7 @@ export function AccountSettings() {
   // notified with the app closed and not only while a tab is open.
   const [pushActive, setPushActive] = useState(false);
   const [twoFaEnabled, setTwoFaEnabled] = useState(false);
+  const [twoFaState, setTwoFaState] = useState<LoadState>('loading');
   const [twoFaSetup, setTwoFaSetup] = useState<{ secret: string; otpauth: string } | null>(null);
   const [twoFaCode, setTwoFaCode] = useState('');
   const [twoFaBusy, setTwoFaBusy] = useState(false);
@@ -139,6 +178,7 @@ export function AccountSettings() {
   const [signOutBusy, setSignOutBusy] = useState(false);
   // "Remember me" devices (#1495). null = still loading; [] = none remembered.
   const [devices, setDevices] = useState<TrustedDeviceView[] | null>(null);
+  const [devicesFailed, setDevicesFailed] = useState(false);
   // "Who accessed my account" (#1587). null = still loading; [] = nobody ever
   // did. `retentionDays` is null while the rows are kept forever — it decides
   // which empty state is honest, so it is carried rather than assumed.
@@ -187,11 +227,7 @@ export function AccountSettings() {
   // server-derived (getMentorAvailability) — never recomputed client-side.
   const [acceptingMentees, setAcceptingMentees] = useState<boolean | null>(null);
   const [activeMenteeCount, setActiveMenteeCount] = useState(0);
-  const [availability, setAvailability] = useState<{
-    status: 'available' | 'at_capacity' | 'not_accepting' | 'self_match_full';
-    source: 'preference' | 'capacity';
-    capacityKnown: boolean;
-  } | null>(null);
+  const [availability, setAvailability] = useState<MentorAvailabilityView | null>(null);
   // Every role sets its own zone here (#1210) — before this only the mentee
   // profile form had a picker, so an admin or mentor whose zone TimezoneSync
   // guessed wrong (VPN, travelling laptop, shared machine) had no way to fix it,
@@ -202,7 +238,8 @@ export function AccountSettings() {
   // be operable before it has (#2344): the loader sets their initial values, so
   // a pick made while it is still in flight is overwritten by the response a
   // moment later — the user's choice is silently reverted, and on a loaded
-  // machine the window is wide enough to hit every time.
+  // machine the window is wide enough to hit every time. The same goes for the
+  // text fields: a name typed before the answer was replaced by it (#4206).
   const [profileLoaded, setProfileLoaded] = useState(false);
   // Read after mount: `Intl…resolvedOptions()` is a browser answer, and reading
   // it during render would differ from the server's HTML.
@@ -212,76 +249,86 @@ export function AccountSettings() {
     setDetectedTz(browserTimeZone());
     setNow(new Date());
   }, []);
-  const timezoneChoices = timeZoneOptions();
+  const timezoneChoices = timeZoneOptions(resolveTimeZone(timezone));
+
+  const loadProfile = async () => {
+    setPrefsLoadFailed(false);
+    const res = await loadJson<{ user?: StoredProfile }>('/api/profile');
+    const user = res.state === 'ok' ? res.data.user : null;
+    if (!user) {
+      setPrefsLoadFailed(true);
+      return;
+    }
+    setEmail(user.email);
+    setEmailNotifications(user.emailNotifications !== false);
+    setNotifPrefs((user.notificationPrefs && typeof user.notificationPrefs === 'object') ? user.notificationPrefs : {});
+    // resolveEmailGroupPrefs deliberately ignores emailNotifications: the
+    // master switch is its own visible control, and folding it in here would
+    // render every group as "off" for someone who killed e-mail entirely —
+    // and then persist that as an explicit opt-out the first time they
+    // touched any switch, losing choices they never made.
+    setGroupPrefs(resolveEmailGroupPrefs({ notificationPrefs: user.notificationPrefs }));
+    // Set only after both of the above: this is what unlocks the switches,
+    // and it must never be true while `notifPrefs` is still the placeholder.
+    setPrefsLoaded(true);
+    // The language selector must reflect the EFFECTIVE locale, not just the
+    // DB preference: getLocale() lets the `locale` cookie win, so a cookie of
+    // `tr` with a `preferredLanguage` of `en`/null renders a Turkish UI while
+    // the selector said "English" (#653). Prefer the cookie, and converge the
+    // DB preference to it so the two never diverge again.
+    const m = document.cookie.match(new RegExp('(?:^|; )' + LOCALE_COOKIE + '=([^;]*)'));
+    const cookieLocale = m ? decodeURIComponent(m[1]) : null;
+    const validCookie = cookieLocale && (locales as readonly string[]).includes(cookieLocale) ? cookieLocale : null;
+    setLanguage(validCookie ?? user.preferredLanguage ?? 'en');
+    if (validCookie && validCookie !== user.preferredLanguage) {
+      fetch('/api/profile', {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ preferredLanguage: validCookie }),
+      }).catch(() => {});
+    }
+    // Read what this device actually has applied rather than the raw account
+    // value, so the selects can never disagree with the sidebar toggles.
+    // (The helpers fall back to the account preference themselves.)
+    setTheme(readStoredTheme());
+    setDensity(readStoredDensity());
+    setAccent(
+      brand
+        ? resolveAccentChoice(user.accentColor, { accent: brand.defaultAccent, palette: brand.palette }, isAccentColor)
+        : resolveAccent(user.accentColor, vertical),
+    );
+    setRole(user.role ?? '');
+    setTimezone(user.timezone ?? '');
+    setPersonalRoom(user.personalMeetingUrl ?? '');
+    setSavedPersonalRoom(user.personalMeetingUrl ?? '');
+    setSkills(Array.isArray(user.skills) ? user.skills : []);
+    setCapacity(user.mentorCapacity != null ? String(user.mentorCapacity) : '');
+    setSelfMatchLimit(user.selfMatchLimit != null ? String(user.selfMatchLimit) : '');
+    setAcceptingMentees(user.acceptingMentees ?? null);
+    setActiveMenteeCount(typeof user.activeMenteeCount === 'number' ? user.activeMenteeCount : 0);
+    setAvailability(user.availability ?? null);
+    setMe({ id: user.id, fullName: user.fullName, avatarUrl: user.avatarUrl ?? null, createdAt: user.createdAt ?? null });
+    setNameDraft(user.fullName ?? '');
+    setProfileLoaded(true);
+  };
+
+  // Until the server has answered, the card says neither "on" nor "off": a
+  // failed read used to offer setting 2FA up to someone who has it.
+  const loadTwoFa = async () => {
+    setTwoFaState('loading');
+    const res = await loadJson<{ enabled?: boolean; recoveryCodes?: { total?: number; remaining?: number } }>('/api/account/2fa');
+    if (res.state !== 'ok') {
+      setTwoFaState('failed');
+      return;
+    }
+    setTwoFaEnabled(!!res.data.enabled);
+    const codes = res.data.recoveryCodes;
+    if (codes) setTwoFaRecoveryCount({ total: codes.total ?? 0, remaining: codes.remaining ?? 0 });
+    setTwoFaState('ready');
+  };
 
   useEffect(() => {
-    fetch('/api/profile')
-      .then((r) => r.json())
-      .then(({ user }) => {
-        if (!user) {
-          setPrefsLoadFailed(true);
-          return;
-        }
-        setEmail(user.email);
-        setEmailNotifications(user.emailNotifications !== false);
-        setNotifPrefs((user.notificationPrefs && typeof user.notificationPrefs === 'object') ? user.notificationPrefs : {});
-        // resolveEmailGroupPrefs deliberately ignores emailNotifications: the
-        // master switch is its own visible control, and folding it in here would
-        // render every group as "off" for someone who killed e-mail entirely —
-        // and then persist that as an explicit opt-out the first time they
-        // touched any switch, losing choices they never made.
-        setGroupPrefs(resolveEmailGroupPrefs({ notificationPrefs: user.notificationPrefs }));
-        // Set only after both of the above: this is what unlocks the switches,
-        // and it must never be true while `notifPrefs` is still the placeholder.
-        setPrefsLoaded(true);
-        // The language selector must reflect the EFFECTIVE locale, not just the
-        // DB preference: getLocale() lets the `locale` cookie win, so a cookie of
-        // `tr` with a `preferredLanguage` of `en`/null renders a Turkish UI while
-        // the selector said "English" (#653). Prefer the cookie, and converge the
-        // DB preference to it so the two never diverge again.
-        const m = document.cookie.match(new RegExp('(?:^|; )' + LOCALE_COOKIE + '=([^;]*)'));
-        const cookieLocale = m ? decodeURIComponent(m[1]) : null;
-        const validCookie = cookieLocale && (locales as readonly string[]).includes(cookieLocale) ? cookieLocale : null;
-        setLanguage(validCookie ?? user.preferredLanguage ?? 'en');
-        if (validCookie && validCookie !== user.preferredLanguage) {
-          fetch('/api/profile', {
-            method: 'PUT', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ preferredLanguage: validCookie }),
-          }).catch(() => {});
-        }
-        // Read what this device actually has applied rather than the raw account
-        // value, so the selects can never disagree with the sidebar toggles.
-        // (The helpers fall back to the account preference themselves.)
-        setTheme(readStoredTheme());
-        setDensity(readStoredDensity());
-        setAccent(
-          brand
-            ? resolveAccentChoice(user.accentColor, { accent: brand.defaultAccent, palette: brand.palette }, isAccentColor)
-            : resolveAccent(user.accentColor, vertical),
-        );
-        setRole(user.role ?? '');
-        setTimezone(user.timezone ?? '');
-        setPersonalRoom(user.personalMeetingUrl ?? '');
-        setSavedPersonalRoom(user.personalMeetingUrl ?? '');
-        setSkills(Array.isArray(user.skills) ? user.skills : []);
-        setCapacity(user.mentorCapacity != null ? String(user.mentorCapacity) : '');
-        setSelfMatchLimit(user.selfMatchLimit != null ? String(user.selfMatchLimit) : '');
-        setAcceptingMentees(user.acceptingMentees ?? null);
-        setActiveMenteeCount(typeof user.activeMenteeCount === 'number' ? user.activeMenteeCount : 0);
-        setAvailability(user.availability ?? null);
-        setMe({ id: user.id, fullName: user.fullName, avatarUrl: user.avatarUrl ?? null, createdAt: user.createdAt ?? null });
-        setProfileLoaded(true);
-      })
-      .catch(() => setPrefsLoadFailed(true));
-    fetch('/api/account/2fa')
-      .then((r) => r.json())
-      .then((d) => {
-        setTwoFaEnabled(!!d.enabled);
-        if (d.recoveryCodes) {
-          setTwoFaRecoveryCount({ total: d.recoveryCodes.total ?? 0, remaining: d.recoveryCodes.remaining ?? 0 });
-        }
-      })
-      .catch(() => {});
+    void loadProfile();
+    if (!impersonating) void loadTwoFa();
     void loadDevices();
     void loadPushDevices();
     void loadAccessHistory();
@@ -350,12 +397,12 @@ export function AccountSettings() {
   const twoFa = async (action: 'setup' | 'enable' | 'disable' | 'regenerate-codes') => {
     setTwoFaBusy(true);
     try {
-      const res = await fetch('/api/account/2fa', {
+      const res = await sendRequest('/api/account/2fa', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action, code: twoFaCode }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed');
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new ShownError(apiFailure(res, data, t));
       if (action === 'setup') setTwoFaSetup({ secret: data.secret, otpauth: data.otpauth });
       else if (action === 'enable') {
         setTwoFaEnabled(true); setTwoFaSetup(null); setTwoFaCode('');
@@ -372,7 +419,7 @@ export function AccountSettings() {
         flash(t.account.updated);
       }
     } catch (e2) {
-      flash(e2 instanceof Error ? e2.message : 'Failed', true);
+      flash(shownMessage(e2, t.common.error), true);
     } finally {
       setTwoFaBusy(false);
     }
@@ -411,7 +458,7 @@ export function AccountSettings() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'internship-crm-recovery-codes.txt';
+    a.download = 'recovery-codes.txt';
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -472,20 +519,15 @@ export function AccountSettings() {
     e.preventDefault();
     setSavingExpertise(true);
     try {
-      const skillsArr = skills;
-      const res = await fetch('/api/profile', {
-        method: 'PUT', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          skills: skillsArr,
-          mentorCapacity: capacity ? Number(capacity) : null,
-          selfMatchLimit: selfMatchLimit ? Number(selfMatchLimit) : null,
-          acceptingMentees,
-        }),
+      await putProfile({
+        skills,
+        mentorCapacity: capacity ? Number(capacity) : null,
+        selfMatchLimit: selfMatchLimit ? Number(selfMatchLimit) : null,
+        acceptingMentees,
       });
-      if (!res.ok) throw new Error();
       flash(t.account.updated);
-    } catch {
-      flash('Failed', true);
+    } catch (err) {
+      flash(shownMessage(err, t.common.error), true);
     } finally {
       setSavingExpertise(false);
     }
@@ -499,16 +541,11 @@ export function AccountSettings() {
     setTimezone(next);
     setSavingTz(true);
     try {
-      const res = await fetch('/api/profile', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ timezone: next }),
-      });
-      if (!res.ok) throw new Error();
+      await putProfile({ timezone: next });
       flash(t.account.timezoneSaved);
-    } catch {
+    } catch (err) {
       setTimezone(previous);
-      flash('Failed', true);
+      flash(shownMessage(err, t.common.error), true);
     } finally {
       setSavingTz(false);
     }
@@ -527,15 +564,11 @@ export function AccountSettings() {
     setGroupPrefs(resolveEmailGroupPrefs({ notificationPrefs: updated }));
     setSavingPrefs(true);
     try {
-      const res = await fetch('/api/profile', {
-        method: 'PUT', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ notificationPrefs: updated }),
-      });
-      if (!res.ok) throw new Error();
-    } catch {
+      await putProfile({ notificationPrefs: updated });
+    } catch (err) {
       setNotifPrefs(previousPrefs);
       setGroupPrefs(previousGroups);
-      flash('Failed', true);
+      flash(shownMessage(err, t.common.error), true);
     } finally {
       setSavingPrefs(false);
     }
@@ -555,15 +588,11 @@ export function AccountSettings() {
     setNotifPrefs(updated);
     setSavingPrefs(true);
     try {
-      const res = await fetch('/api/profile', {
-        method: 'PUT', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ notificationPrefs: updated }),
-      });
-      if (!res.ok) throw new Error();
-    } catch {
+      await putProfile({ notificationPrefs: updated }, t.unsubscribe.saveFailed);
+    } catch (err) {
       setNotifPrefs(previousPrefs);
       setGroupPrefs((p) => ({ ...p, [id]: previousGroup }));
-      flash(t.unsubscribe.saveFailed, true);
+      flash(shownMessage(err, t.unsubscribe.saveFailed), true);
     } finally {
       setSavingPrefs(false);
     }
@@ -573,16 +602,11 @@ export function AccountSettings() {
     setEmailNotifications(next);
     setSavingPrefs(true);
     try {
-      const res = await fetch('/api/profile', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ emailNotifications: next }),
-      });
-      if (!res.ok) throw new Error();
+      await putProfile({ emailNotifications: next });
       flash(t.account.updated);
-    } catch {
+    } catch (err) {
       setEmailNotifications(!next);
-      flash('Failed', true);
+      flash(shownMessage(err, t.common.error), true);
     } finally {
       setSavingPrefs(false);
     }
@@ -590,15 +614,13 @@ export function AccountSettings() {
 
   // Staying signed in is only defensible if it can be seen and undone, so the
   // list is part of the session section rather than a hidden implementation
-  // detail. A failure here shows an empty list, never a broken card.
+  // detail. "None remembered" is a claim about the account: a read that failed
+  // says so instead, and leaves a list already on screen alone.
   const loadDevices = async () => {
-    try {
-      const res = await fetch('/api/account/devices');
-      const data = res.ok ? await res.json() : null;
-      setDevices(Array.isArray(data?.devices) ? data.devices : []);
-    } catch {
-      setDevices([]);
-    }
+    setDevicesFailed(false);
+    const res = await loadJson<{ devices?: TrustedDeviceView[] }>('/api/account/devices');
+    if (res.state === 'ok') setDevices(Array.isArray(res.data.devices) ? res.data.devices : []);
+    else setDevicesFailed(true);
   };
 
   const forgetDevice = async (id: string) => {
@@ -725,25 +747,35 @@ export function AccountSettings() {
     });
   };
 
+  // A toast, not a banner above the first card (#4206): this page is several
+  // screens long and the control that was just used is usually further down.
   const flash = (m: string, isErr = false) => {
-    setMsg(isErr ? '' : m);
-    setErr(isErr ? m : '');
-    // WCAG 4.1.3: the green/red banner is mounted TOGETHER with its text
-    // (`{msg && <div…>}`), and a container that appears at the same moment as
-    // its content is not announced. Focus never moves on save either, so
-    // without this the outcome is visible only to people looking at it.
+    toast(m, isErr ? 'error' : 'success');
+    // WCAG 4.1.3: a toast is mounted together with its text, and a container
+    // that appears at the same moment as its content is not reliably announced.
     announce(m, isErr ? 'assertive' : 'polite');
-    setTimeout(() => { setMsg(''); setErr(''); }, 4000);
   };
 
-  const call = async (body: object) => {
-    const res = await fetch('/api/account', {
+  // One save of the profile: throws the sentence to show, so every caller rolls
+  // back and explains in its own `catch`.
+  const putProfile = async (body: object, fallback?: string) => {
+    const res = await sendRequest('/api/profile', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
-    const data = await res.json();
-    if (!res.ok) throw new Error(passwordRefusalText(data, pw.policy, t.passwordPolicy) ?? data.error ?? (data.details && 'Validation failed') ?? 'Failed');
+    if (!res.ok) throw new ShownError(apiFailure(res, await res.json().catch(() => null), t, { fallback }));
+  };
+
+  const call = async (body: object) => {
+    const res = await sendRequest('/api/account', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json().catch(() => ({}));
+    // #4070: a wrong current password is answered as a code, worded here.
+    if (!res.ok) throw new ShownError(data.code === 'current_password_incorrect' ? t.account.currentPasswordIncorrect : passwordRefusalText(data, pw.policy, t.passwordPolicy) ?? apiFailure(res, data, t));
     return data;
   };
 
@@ -753,6 +785,28 @@ export function AccountSettings() {
   // something this form may hint at. So the copy stays exactly as it was; what
   // changed is the server-side question behind it, and the fact that this
   // change only ever moves THIS account's address, never the twin's.
+  const submitName = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const fullName = nameDraft.trim().replace(/\s+/g, ' ');
+    if (!fullName) {
+      flash(t.account.nameRequired, true);
+      return;
+    }
+    setSavingName(true);
+    try {
+      await putProfile({ fullName }, t.account.nameFailed);
+      setNameDraft(fullName);
+      setMe((m) => (m ? { ...m, fullName } : m));
+      await update();
+      router.refresh();
+      flash(t.account.updated);
+    } catch (e2) {
+      flash(shownMessage(e2, t.common.error), true);
+    } finally {
+      setSavingName(false);
+    }
+  };
+
   const submitEmail = async (e: React.FormEvent) => {
     e.preventDefault();
     setSavingEmail(true);
@@ -763,7 +817,7 @@ export function AccountSettings() {
       router.refresh();
       flash(t.account.updated);
     } catch (e2) {
-      flash(e2 instanceof Error ? e2.message : 'Failed', true);
+      flash(shownMessage(e2, t.common.error), true);
     } finally {
       setSavingEmail(false);
     }
@@ -785,7 +839,7 @@ export function AccountSettings() {
       setTimeout(() => { void signOutEverywhere('/auth/signin'); }, 2500);
       return;
     } catch (e2) {
-      flash(e2 instanceof Error ? e2.message : 'Failed', true);
+      flash(shownMessage(e2, t.common.error), true);
     } finally {
       setSavingPw(false);
     }
@@ -794,12 +848,12 @@ export function AccountSettings() {
   const signOutAll = async () => {
     setSignOutBusy(true);
     try {
-      const res = await fetch('/api/account/sign-out-all', { method: 'POST' });
-      if (!res.ok) throw new Error();
+      const res = await sendRequest('/api/account/sign-out-all', { method: 'POST' });
+      if (!res.ok) throw new ShownError(apiFailure(res, await res.json().catch(() => null), t));
       // The current cookie is now invalid too — clear it and go to sign-in.
       await signOutEverywhere('/auth/signin');
-    } catch {
-      flash('Failed', true);
+    } catch (err) {
+      flash(shownMessage(err, t.common.error), true);
       setSignOutBusy(false);
     }
   };
@@ -807,16 +861,16 @@ export function AccountSettings() {
   const deleteAccount = async () => {
     setDeleting(true);
     try {
-      const res = await fetch('/api/account', {
+      const res = await sendRequest('/api/account', {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ currentPassword: deletePassword }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed');
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new ShownError(data.code === 'current_password_incorrect' ? t.account.currentPasswordIncorrect : apiFailure(res, data, t));
       await signOutEverywhere('/');
     } catch (e2) {
-      flash(e2 instanceof Error ? e2.message : 'Failed', true);
+      flash(shownMessage(e2, t.common.error), true);
       setDeleting(false);
     }
   };
@@ -930,8 +984,52 @@ export function AccountSettings() {
         )}
       </div>
 
-      {msg && <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm">✓ {msg}</div>}
-      {err && <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{err}</div>}
+      {prefsLoadFailed && <LoadErrorLine onRetry={() => void loadProfile()} testId="account-load-error" />}
+
+      <SectionNav
+        testId="account-sections"
+        className="max-w-4xl"
+        label={t.account.title}
+        sections={[
+          { id: 'profile', label: t.account.nameSection },
+          ...(impersonating
+            ? []
+            : [
+                { id: 'email', label: t.account.emailSection },
+                { id: 'password', label: t.account.passwordSection },
+              ]),
+          ...(role === 'MENTOR' ? [{ id: 'expertise', label: t.account.expertiseSection }] : []),
+          ...(impersonating ? [] : [{ id: 'two-factor', label: t.account.twoFactorSection }]),
+          { id: 'personal-room', label: t.account.videoSection },
+          { id: 'timezone', label: t.account.timezoneSection },
+          { id: 'notifications', label: t.account.notificationsSection },
+          { id: 'appearance', label: `${t.account.language} · ${t.account.themeLabel}` },
+          { id: 'data', label: t.account.dataSection },
+        ]}
+      />
+
+      {me && (
+        <Card className="mb-6 max-w-4xl scroll-mt-20" id="profile" data-testid="account-name-card">
+          <CardHeader><CardTitle>{t.account.nameSection}</CardTitle></CardHeader>
+          <form onSubmit={submitName} className="flex flex-wrap items-end gap-3">
+            <div className="min-w-0 flex-1 basis-64">
+              <Input
+                id="account-full-name"
+                label={t.account.nameLabel}
+                value={nameDraft}
+                disabled={!profileLoaded}
+                onChange={(e) => setNameDraft(e.target.value)}
+                maxLength={191}
+                autoComplete="name"
+                data-testid="account-full-name"
+              />
+            </div>
+            <Button type="submit" loading={savingName} disabled={savingName || nameDraft.trim().replace(/\s+/g, ' ') === me.fullName} data-testid="account-full-name-save">
+              {t.account.nameSave}
+            </Button>
+          </form>
+        </Card>
+      )}
 
       {me && (
         <Card className="mb-6 max-w-4xl">
@@ -950,16 +1048,16 @@ export function AccountSettings() {
 
       {!impersonating && (
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 max-w-4xl">
-        <Card>
+        <Card id="email" className="scroll-mt-20">
           <CardHeader><CardTitle>{t.account.emailSection}</CardTitle></CardHeader>
           <form method="post" onSubmit={submitEmail} className="space-y-4">
-            <Input label={t.account.email} type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            <Input label={t.account.email} type="email" value={email} disabled={!profileLoaded} onChange={(e) => setEmail(e.target.value)} required />
             <Input id="email-current-password" label={t.account.currentPassword} type="password" autoComplete="current-password" hint={t.account.emailPwHint} value={emailPassword} onChange={(e) => setEmailPassword(e.target.value)} required />
             <Button type="submit" loading={savingEmail}>{t.account.updateEmail}</Button>
           </form>
         </Card>
 
-        <Card>
+        <Card id="password" className="scroll-mt-20">
           <CardHeader><CardTitle>{t.account.passwordSection}</CardTitle></CardHeader>
           <form method="post" onSubmit={submitPassword} className="space-y-4">
             <Input label={t.account.currentPassword} type="password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} required />
@@ -973,7 +1071,7 @@ export function AccountSettings() {
       )}
 
       {role === 'MENTOR' && (
-        <Card className="mt-6 max-w-4xl">
+        <Card className="mt-6 max-w-4xl scroll-mt-20" id="expertise">
           <CardHeader><CardTitle>{t.account.expertiseSection}</CardTitle></CardHeader>
           <form onSubmit={saveExpertise} className="space-y-4 max-w-lg">
             <div>
@@ -1032,9 +1130,13 @@ export function AccountSettings() {
       )}
 
       {!impersonating && (
-      <Card className="mt-6 max-w-4xl" data-testid="two-factor-card">
+      <Card className="mt-6 max-w-4xl scroll-mt-20" id="two-factor" data-testid="two-factor-card">
         <CardHeader><CardTitle>{t.account.twoFactorSection}</CardTitle></CardHeader>
-        {twoFaEnabled ? (
+        {twoFaState === 'failed' ? (
+          <LoadErrorLine onRetry={() => void loadTwoFa()} testId="two-factor-load-error" />
+        ) : twoFaState === 'loading' ? (
+          <p className="text-sm text-gray-500">{t.common.loading}</p>
+        ) : twoFaEnabled ? (
           <div className="space-y-3 max-w-md">
             <p className="text-sm text-green-700">✓ {t.account.twoFactorOn}</p>
             <div className="max-w-sm space-y-3">
@@ -1044,13 +1146,8 @@ export function AccountSettings() {
             {recoveryBlock}
           </div>
         ) : twoFaSetup ? (
-          <div className="space-y-3 max-w-md">
-            <p className="text-sm text-gray-600">{t.account.twoFactorScan}</p>
-            <p className="text-xs text-gray-500">{t.account.twoFactorSecret}:</p>
-            <code className="block bg-gray-50 border border-gray-200 rounded px-3 py-2 text-sm break-all">{twoFaSetup.secret}</code>
-            <a href={twoFaSetup.otpauth} className="text-xs text-blue-600 hover:underline break-all">{twoFaSetup.otpauth}</a>
-            <Input label={t.account.twoFactorCode} inputMode="numeric" placeholder="123456" value={twoFaCode} onChange={(e) => setTwoFaCode(e.target.value)} />
-            <Button loading={twoFaBusy} disabled={!twoFaCode} onClick={() => twoFa('enable')}>{t.account.twoFactorConfirm}</Button>
+          <div className="max-w-md">
+            <TwoFactorEnrolment {...twoFaSetup} code={twoFaCode} onCodeChange={setTwoFaCode} onConfirm={() => void twoFa('enable')} busy={twoFaBusy} />
           </div>
         ) : (
           <div className="space-y-2 max-w-sm">
@@ -1069,7 +1166,8 @@ export function AccountSettings() {
         <div className="mb-6" data-testid="trusted-devices">
           <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">{t.account.trustedDevices}</h3>
           <p className="text-sm text-gray-600 mt-1 mb-3 max-w-lg">{t.account.trustedDevicesHint}</p>
-          {devices === null ? (
+          {devicesFailed && <LoadErrorLine onRetry={() => void loadDevices()} testId="trusted-devices-error" />}
+          {devices === null ? devicesFailed ? null : (
             <p className="text-sm text-gray-500">{t.common.loading}</p>
           ) : devices.length === 0 ? (
             <p className="text-sm text-gray-500" data-testid="no-trusted-devices">{t.account.noTrustedDevices}</p>
@@ -1175,7 +1273,7 @@ export function AccountSettings() {
       </Card>
 
       <Card className="mt-6 max-w-4xl" data-testid="meeting-notes-card">
-        <CardHeader><CardTitle>{t.meetings.notesWindow.title}</CardTitle></CardHeader>
+        <CardHeader><CardTitle>{t.meetingRoom.notesWindow.title}</CardTitle></CardHeader>
         {/* Per-device, like the composer's enter-to-send: which machine you take
             notes on is a property of the machine, not the account (#1058). */}
         <label className="flex items-center gap-3 text-sm text-gray-700 dark:text-gray-300">
@@ -1193,7 +1291,7 @@ export function AccountSettings() {
         <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">{t.account.notesAutoOpenHint}</p>
       </Card>
 
-      <Card className="mt-6 max-w-4xl" id="personal-room" data-testid="personal-room-card">
+      <Card className="mt-6 max-w-4xl scroll-mt-20" id="personal-room" data-testid="personal-room-card">
         <CardHeader><CardTitle>{t.account.videoSection}</CardTitle></CardHeader>
         <p className="text-sm text-gray-600 mb-4 max-w-lg">{t.account.personalRoomHint}</p>
         <form
@@ -1205,22 +1303,23 @@ export function AccountSettings() {
             setPersonalRoomRefusal(null);
             try {
               const next = personalRoom.trim();
-              const res = await fetch('/api/profile', {
+              const res = await sendRequest('/api/profile', {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ personalMeetingUrl: next }),
               });
               const body = await res.json().catch(() => null);
               if (!res.ok) {
-                setPersonalRoomRefusal(readLinkRefusal(body) ?? 'invalid_link');
+                // Only the server's own refusal says the link is bad.
+                const refusal = readLinkRefusal(body);
+                if (refusal) setPersonalRoomRefusal(refusal);
+                else flash(apiFailure(res, body, t), true);
                 return;
               }
               const stored = body?.user?.personalMeetingUrl ?? '';
               setPersonalRoom(stored);
               setSavedPersonalRoom(stored);
               setPersonalRoomMsg(stored ? t.account.personalRoomSaved : t.account.personalRoomCleared);
-            } catch {
-              setPersonalRoomRefusal('invalid_link');
             } finally {
               setSavingPersonalRoom(false);
             }
@@ -1231,6 +1330,7 @@ export function AccountSettings() {
             type="url"
             placeholder="https://zoom.us/my/yourname"
             value={personalRoom}
+            disabled={!profileLoaded}
             maxLength={191}
             data-testid="personal-room-input"
             onChange={(e) => {
@@ -1255,7 +1355,7 @@ export function AccountSettings() {
       {/* `id` so the "wrong zone?" footer under every emailed meeting time can
           link straight here (/account#timezone) instead of dropping the reader
           at the top of a long settings page. */}
-      <Card className="mt-6 max-w-4xl" id="timezone" data-testid="timezone-card">
+      <Card className="mt-6 max-w-4xl scroll-mt-20" id="timezone" data-testid="timezone-card">
         <CardHeader><CardTitle>{t.account.timezoneSection}</CardTitle></CardHeader>
         <p className="text-sm text-gray-600 mb-4 max-w-lg">{t.account.timezoneHint}</p>
         <div className="max-w-md">
@@ -1274,12 +1374,6 @@ export function AccountSettings() {
             onChange={(e) => changeTimezone(e.target.value)}
             className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
           >
-            {/* A zone the runtime doesn't list (an old alias, or a value seeded
-                elsewhere) still has to appear, or picking nothing would silently
-                rewrite it on the next save. */}
-            {!timezoneChoices.some((o) => o.value === resolveTimeZone(timezone)) && (
-              <option value={resolveTimeZone(timezone)}>{resolveTimeZone(timezone)}</option>
-            )}
             {timezoneChoices.map((o) => (
               <option key={o.value} value={o.value}>{o.label}</option>
             ))}
@@ -1305,7 +1399,7 @@ export function AccountSettings() {
         </div>
       </Card>
 
-      <Card className="mt-6 max-w-4xl">
+      <Card className="mt-6 max-w-4xl scroll-mt-20" id="notifications">
         <CardHeader><CardTitle>{t.account.notificationsSection}</CardTitle></CardHeader>
         <label className="flex items-center gap-3 text-sm text-gray-700">
           <input
@@ -1523,7 +1617,7 @@ export function AccountSettings() {
           </div>
         )}
 
-        <div className="mt-4 pt-4 border-t border-gray-100 grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-md">
+        <div id="appearance" className="scroll-mt-20 mt-4 pt-4 border-t border-gray-100 grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-md">
           <div>
             {/* `htmlFor`/`id` rather than an `aria-label`: the visible text and
                 the accessible name then cannot drift apart, and the label
@@ -1538,7 +1632,7 @@ export function AccountSettings() {
               className="block max-lg:min-h-11 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
             >
               {locales.map((l) => (
-                <option key={l} value={l}>{(t.account.languages as Record<string, string>)[l] ?? l.toUpperCase()}</option>
+                <option key={l} value={l}>{(t.accountChrome.languages as Record<string, string>)[l] ?? l.toUpperCase()}</option>
               ))}
             </select>
           </div>
@@ -1623,7 +1717,7 @@ export function AccountSettings() {
 
       <ChatConnectionsCard />
 
-      <Card className="mt-6 max-w-4xl">
+      <Card className="mt-6 max-w-4xl scroll-mt-20" id="data">
         <CardHeader><CardTitle>{t.account.dataSection}</CardTitle></CardHeader>
         <p className="text-sm text-gray-600 mb-4">{t.account.dataHint}</p>
         <a

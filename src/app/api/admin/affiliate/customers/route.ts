@@ -8,7 +8,8 @@ import { AFFILIATE_CURRENCIES } from '@/lib/affiliateProgramSettings';
 // GET — the programme's referred customers, one row each (docs/affiliate-module.md
 // § Customers, #3538). `affiliate.read`, read-only, newest first, paged.
 // `?partnerId=` narrows to one partner; a partner of another organisation (or one
-// that does not exist) answers 404, never another tenant's rows.
+// that does not exist) answers 404, never another tenant's rows. Archived
+// customers (#4013) are left out; `?archived=1` lists only them.
 export async function GET(request: Request) {
   const auth = await requirePermission('affiliate.read', { request });
   if ('error' in auth) return auth.error;
@@ -23,7 +24,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: 'Not found' }, { status: 404 });
   }
   const [list, settings] = await Promise.all([
-    listAdminCustomers(orgId, { partnerId, page: Number(url.searchParams.get('page') ?? 1) || 1 }),
+    listAdminCustomers(orgId, { partnerId, page: Number(url.searchParams.get('page') ?? 1) || 1, archived: url.searchParams.get('archived') === '1' }),
     prisma.affiliateProgramSettings.findUnique({ where: { orgId }, select: { plan: true } }),
   ]);
   // Commissions are in the plan's one currency (the payments route reads it the same way).

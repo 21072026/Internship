@@ -1,4 +1,4 @@
-import { SelectHTMLAttributes, forwardRef } from 'react';
+import { ReactNode, SelectHTMLAttributes, forwardRef } from 'react';
 import { clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
@@ -8,6 +8,9 @@ function cn(...inputs: Parameters<typeof clsx>) {
 
 interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
   label?: string;
+  // Rendered beside the label, outside the <label> element — e.g. a HelpTip
+  // (#4244), whose button must not sit inside the label it explains.
+  labelAside?: ReactNode;
   error?: string;
   hint?: string;
   // `group` puts the option under an <optgroup> with that label (#1296 — the
@@ -38,12 +41,12 @@ function chunkOptions(options: Opt[]): ({ group: null; option: Opt } | { group: 
 }
 
 export const Select = forwardRef<HTMLSelectElement, SelectProps>(
-  ({ className, label, error, hint, id, options, placeholder, ...props }, ref) => {
+  ({ className, label, labelAside, error, hint, id, options, placeholder, ...props }, ref) => {
     const selectId = id || label?.toLowerCase().replace(/\s+/g, '-');
 
     return (
       <div className="w-full">
-        {label && (
+        {label && !labelAside && (
           <label
             htmlFor={selectId}
             className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5"
@@ -51,6 +54,15 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
             {label}
             {props.required && <span className="text-red-500 ml-1">*</span>}
           </label>
+        )}
+        {label && labelAside && (
+          <div className="mb-1.5 flex items-center gap-1">
+            <label htmlFor={selectId} className="text-sm font-medium text-gray-700 dark:text-gray-300">
+              {label}
+              {props.required && <span className="text-red-500 ml-1">*</span>}
+            </label>
+            {labelAside}
+          </div>
         )}
         <select
           ref={ref}

@@ -26,6 +26,10 @@ import { useT, useLocale } from '@/i18n/client';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { locales } from '@/i18n/config';
 import { Select } from '@/components/ui/Select';
+import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
+import { useSave } from '@/lib/useSave';
+import { loadJson, type LoadState } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 const schema = z.object({
   email: z.union([z.string().email('Invalid email'), z.literal('')]).optional(),
@@ -50,8 +54,10 @@ type Invite = {
 
 export default function MentorInvitePage() {
   const t = useT();
+  const sendSave = useSave();
   const locale = useLocale();
   const [invites, setInvites] = useState<Invite[]>([]);
+  const [loadState, setLoadState] = useState<LoadState>('loading');
   const [links, setLinks] = useState<Record<string, string>>({});
   const [copied, setCopied] = useState<string | null>(null);
   const [error, setError] = useState('');
@@ -60,8 +66,9 @@ export default function MentorInvitePage() {
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const res = await fetch('/api/invite');
-    if (res.ok) setInvites((await res.json()).invitations ?? []);
+    const got = await loadJson<{ invitations?: Invite[] }>('/api/invite');
+    if (got.state === 'ok') setInvites(got.data.invitations ?? []);
+    setLoadState(got.state === 'failed' ? 'failed' : 'ready');
   }, []);
   useEffect(() => {
     load();
@@ -90,7 +97,7 @@ export default function MentorInvitePage() {
         }),
       });
       const body = await res.json();
-      if (!res.ok) throw new Error(body.error || 'Failed');
+      if (!res.ok) throw new ShownError(apiFailure(res, body, t));
       if (body.invitationId && body.registerUrl) setLinks((p) => ({ ...p, [body.invitationId]: body.registerUrl }));
       setSuccess(
         body.emailSent ? `${t.invite.emailedTo} ${data.email}` : data.email ? t.invite.createdNoEmail : t.invite.createdLinkOnly
@@ -98,7 +105,7 @@ export default function MentorInvitePage() {
       reset({ email: '', label: '', locale });
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Something went wrong');
+      setError(shownMessage(e, t.common.error));
     } finally {
       setLoading(false);
     }
@@ -107,7 +114,7 @@ export default function MentorInvitePage() {
   const cancelInvite = async (id: string) => {
     setBusyId(id);
     try {
-      const res = await fetch(`/api/invite/${id}`, { method: 'DELETE' });
+      const res = await sendSave(`/api/invite/${id}`, { method: 'DELETE' });
       if (res.ok) await load();
     } finally {
       setBusyId(null);
@@ -174,7 +181,7 @@ export default function MentorInvitePage() {
               label={t.invite.languageField}
               hint={t.invite.languageHint}
               data-testid="mentor-invite-locale"
-              options={locales.map((l) => ({ value: l, label: t.account.languages[l] }))}
+              options={locales.map((l) => ({ value: l, label: t.accountChrome.languages[l] }))}
               {...register('locale')}
               error={errors.locale?.message}
             />
@@ -193,8 +200,9 @@ export default function MentorInvitePage() {
           <CardHeader>
             <CardTitle>{t.invite.recentInvitations}</CardTitle>
           </CardHeader>
+          {loadState === 'failed' && <LoadErrorLine onRetry={() => void load()} testId="invites-load-error" />}
           {invites.length === 0 ? (
-            <p className="text-sm text-gray-400 text-center py-8">{t.invite.noneSent}</p>
+            loadState === 'ready' && <p className="text-sm text-gray-400 text-center py-8">{t.invite.noneSent}</p>
           ) : (
             <div className="space-y-3" data-testid="mentor-invite-list">
               {invites.map((invite) => {

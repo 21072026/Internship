@@ -263,6 +263,8 @@ test('with a default lead owner, a request lands on that rep’s funnel by itsel
     contactName: 'Otto Owned',
     email,
     marketplaces: 'eBay',
+    message: `Bitte dienstags anrufen ${stamp}`,
+    locale: 'de',
     marketingOptIn: true,
   });
   expect(res.ok()).toBeTruthy();
@@ -286,6 +288,21 @@ test('with a default lead owner, a request lands on that rep’s funnel by itsel
   // No utm_source ⇒ unknown channel ⇒ NO Source row: the lead is counted in the
   // report's explicit `unsourced` bucket instead (#2570).
   expect(relation.mentee.sourceId).toBeNull();
+
+  // The rep opens the lead and reads what was asked, without the admin list (#4213).
+  const repContext = await browser.newContext();
+  try {
+    const repPage = await repContext.newPage();
+    await repContext.setExtraHTTPHeaders({ 'x-forwarded-host': MARKETING_HOST });
+    await signInAndSettle(repPage, mktRepEmail, PW, '/sales');
+    await gotoSettled(repPage, `/sales/leads/${relation.id}`);
+    const asked = repPage.getByTestId('sales-lead-enquiry');
+    await expect(asked).toContainText(`Bitte dienstags anrufen ${stamp}`);
+    await expect(asked).toContainText('eBay');
+    await expect(repPage.getByTestId('sales-lead-enquiry-language')).toHaveText('German');
+  } finally {
+    await repContext.close();
+  }
 
   // The hand-typed lead (#2562) with no owner in the body goes to the same rep;
   // the admin typing it stays the actor.

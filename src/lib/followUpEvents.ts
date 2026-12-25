@@ -43,6 +43,30 @@ export function followUpEventWrite(opts: {
   });
 }
 
+/**
+ * A free note on the record (#3978): one NOTE line, its text in `toNote`. The
+ * dedupe key (src/lib/leadNoteRule.ts) makes a double click one row.
+ */
+/** A note line (#3978); `toUserId` is the colleague it was sent to (#3996), if any. */
+export function followUpNoteWrite(opts: { relationId: string; text: string; actorId: string; dedupeKey: string; toUserId?: string | null }) {
+  return prisma.followUpEvent.createMany({
+    data: [
+      {
+        relationId: opts.relationId,
+        kind: 'NOTE',
+        fromAt: null,
+        toAt: null,
+        fromNote: null,
+        toNote: opts.text,
+        toUserId: opts.toUserId ?? null,
+        actorId: opts.actorId,
+        dedupeKey: opts.dedupeKey,
+      },
+    ],
+    skipDuplicates: true,
+  });
+}
+
 export interface FollowUpEventView {
   id: string;
   kind: FollowUpEventKind;
@@ -64,9 +88,18 @@ export const FOLLOW_UP_EVENTS_LIMIT = 50;
  * needs. The caller has already decided the viewer may read the record AND
  * its follow-up (canSeeNextAction) — the notes are the owner's working prose.
  */
-export async function followUpEventsFor(relationId: string): Promise<FollowUpEventView[]> {
+export async function followUpEventsFor(
+  relationId: string,
+  opts: { notesOnly?: boolean; involving?: string } = {},
+): Promise<FollowUpEventView[]> {
   const rows = await prisma.followUpEvent.findMany({
-    where: { relationId },
+    where: {
+      relationId,
+      ...(opts.notesOnly || opts.involving ? { kind: 'NOTE' } : {}),
+      // A reader who may not read the record's notes still reads the ones sent
+      // to them or written by them (#4065) — the note named them, so it is theirs.
+      ...(opts.involving ? { OR: [{ toUserId: opts.involving }, { actorId: opts.involving }] } : {}),
+    },
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     take: FOLLOW_UP_EVENTS_LIMIT,
     select: {
@@ -101,4 +134,36 @@ export async function followUpEventsFor(relationId: string): Promise<FollowUpEve
       fromName: r.fromUserId ? nameOf.get(r.fromUserId) ?? null : null,
       toName: r.toUserId ? nameOf.get(r.toUserId) ?? null : null,
     }));
+}
+
+export interface NoteForYou {
+  id: string;
+  text: string;
+  authorName: string | null;
+  createdAt: Date;
+}
+
+/**
+ * The notes sent to `viewerId` on this record that they have not opened the
+ * lead since (#4065), oldest first — the page shows them once on top. With
+ * `mark` (the viewer themself, not an impersonating admin) they are stamped
+ * seen in the same visit: one conditional write, so the next visit shows none.
+ * The text and the line stay in the record's history either way.
+ */
+export async function notesForYou(relationId: string, viewerId: string, mark: boolean): Promise<NoteForYou[]> {
+  const rows = await prisma.followUpEvent.findMany({
+    where: { relationId, kind: 'NOTE', toUserId: viewerId, toSeenAt: null },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    take: FOLLOW_UP_EVENTS_LIMIT,
+    select: { id: true, toNote: true, createdAt: true, actor: { select: { fullName: true } } },
+  });
+  if (mark && rows.length) {
+    await prisma.followUpEvent.updateMany({
+      where: { id: { in: rows.map((r) => r.id) }, toUserId: viewerId, toSeenAt: null },
+      data: { toSeenAt: new Date() },
+    });
+  }
+  return rows
+    .filter((r) => !!r.toNote)
+    .map((r) => ({ id: r.id, text: r.toNote!, authorName: r.actor?.fullName ?? null, createdAt: r.createdAt }));
 }

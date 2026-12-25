@@ -102,7 +102,7 @@ test('the settings form saves a list and shows what a few counts cost', async ({
   test.slow();
   await page.context().setExtraHTTPHeaders(host);
   await signInAndSettle(page, email, PW, '/admin');
-  await gotoSettled(page, '/admin/affiliates/settings');
+  await gotoSettled(page, '/admin/affiliates/settings?tab=tracking');
   await expect(page.getByTestId('affiliate-price-list-none')).toBeVisible();
 
   await page.getByTestId('affiliate-price-free-up-to').fill('5');

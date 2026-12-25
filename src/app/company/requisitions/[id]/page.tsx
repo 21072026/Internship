@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { X } from 'lucide-react';
@@ -25,6 +25,11 @@ import {
   type ApplicationStage,
 } from '@/lib/applications';
 import { contentLang } from '@/lib/contentLanguage';
+import { PageLoading } from '@/components/ui/Skeleton';
+import { apiFailure } from '@/lib/apiFailure';
+import { useToast } from '@/components/ui/Toast';
+import { sendRequest } from '@/lib/sendRequest';
+import { loadJson } from '@/lib/loadJson';
 
 // The applicant board of one requisition (#1838): a column per application
 // stage with the count the server computed (a groupBy, never the length of the
@@ -75,6 +80,7 @@ export default function CompanyRequisitionBoardPage() {
   const text = t.requisitionPipeline;
   const irText = t.interviewRequests;
   const locale = useLocale();
+  const toast = useToast();
   const [requisition, setRequisition] = useState<Requisition | null>(null);
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [columns, setColumns] = useState<Record<string, Column>>({});
@@ -93,22 +99,45 @@ export default function CompanyRequisitionBoardPage() {
   const [addId, setAddId] = useState('');
   const [addNote, setAddNote] = useState('');
 
+  // One change at a time (#4195): a second click would race the first and be told
+  // somebody else had moved the applicant.
+  const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
+  const once = async (change: () => Promise<void>) => {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    try {
+      await change();
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  };
+  // The page's error line sits above a long board, so a refusal is a toast too.
+  const refuse = (message: string) => { setError(message); toast(message, 'error'); };
+
   const load = useCallback(async () => {
-    const [board, interviews, rels] = await Promise.all([
+    const answers = await Promise.all([
       fetch(`/api/company/requisitions/${id}/applications?${query(filters)}`),
-      fetch(`/api/interview-requests?requisitionId=${id}`).then((r) => (r.ok ? r.json() : { requests: [] })),
-      fetch('/api/mentorship').then((r) => (r.ok ? r.json() : { relations: [] })),
-    ]);
+      loadJson<{ requests?: Interview[] }>(`/api/interview-requests?requisitionId=${id}`),
+      loadJson<{ relations?: { mentee: { id: string; fullName: string } }[] }>('/api/mentorship'),
+    ]).catch(() => null);
+    // No connection: the same failure as a refusal, or the page would load forever.
+    if (!answers) { setLoadFailed(true); return; }
+    const [board, interviews, rels] = answers;
     if (!board.ok) { setLoadFailed(true); return; }
     const body = await board.json();
     setLoadFailed(false);
     setRequisition(body.requisition);
     setCounts(body.counts ?? {});
     setColumns(body.columns ?? {});
-    setRequests(interviews.requests ?? []);
-    setCandidates((rels.relations ?? []).map((relation: { mentee: { id: string; fullName: string } }) => relation.mentee));
+    // A side list that did not answer keeps what it had, and says so.
+    if (interviews.state === 'failed' || rels.state === 'failed') setError(text.errors.loadFailed);
+    if (interviews.state === 'ok') setRequests(interviews.data.requests ?? []);
+    if (rels.state === 'ok') setCandidates((rels.data.relations ?? []).map((relation) => relation.mentee));
     setSelected(new Set());
-  }, [id, filters]);
+  }, [id, filters, text.errors.loadFailed]);
   useEffect(() => { void load(); }, [load]);
 
   const loadMore = async (stage: ApplicationStage) => {
@@ -126,7 +155,7 @@ export default function CompanyRequisitionBoardPage() {
   const writeReasons = async () => {
     setError(''); setNotice(''); setWritingReasons(true);
     try {
-      const res = await fetch(`/api/company/requisitions/${id}/fit-reasons`, { method: 'POST' });
+      const res = await sendRequest(`/api/company/requisitions/${id}/fit-reasons`, { method: 'POST' });
       const body = res.ok ? await res.json() : null;
       if (!body || body.ai !== 'ok') setNotice(body?.ai === 'not_entitled' ? text.fit.locked : text.fit.unavailable);
       else await load();
@@ -135,41 +164,41 @@ export default function CompanyRequisitionBoardPage() {
     }
   };
 
-  const move = async (card: Card, toStage: string, dispositionCode?: string) => {
+  const move = (card: Card, toStage: string, dispositionCode?: string) => once(async () => {
     setError(''); setNotice('');
-    const res = await fetch(`/api/applications/${card.id}/stage`, {
+    const res = await sendRequest(`/api/applications/${card.id}/stage`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ toStage, expectedStage: card.stage, ...(dispositionCode ? { dispositionCode } : {}) }),
     });
-    if (res.status === 409) setError(text.errors.conflict);
-    else if (!res.ok) { setError(text.errors.moveFailed); return; }
+    if (res.status === 409) refuse(text.errors.conflict);
+    else if (!res.ok) { refuse(apiFailure(res, await res.json().catch(() => null), t, { fallback: text.errors.moveFailed })); return; }
     await load();
-  };
+  });
 
-  const bulkMove = async () => {
+  const bulkMove = () => once(async () => {
     setError(''); setNotice('');
-    const res = await fetch('/api/applications/bulk-stage', {
+    const res = await sendRequest('/api/applications/bulk-stage', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ids: [...selected], toStage: bulkStage, ...(bulkStage === 'REJECTED' ? { dispositionCode: bulkReason } : {}) }),
     });
-    if (!res.ok) { setError(text.errors.moveFailed); return; }
+    if (!res.ok) { refuse(apiFailure(res, await res.json().catch(() => null), t, { fallback: text.errors.moveFailed })); return; }
     const body = (await res.json()) as { moved: string[]; skipped: unknown[] };
     setNotice(text.bulkResult.replace('{moved}', String(body.moved.length)).replace('{skipped}', String(body.skipped.length)));
     setBulkStage(''); setBulkReason('');
     await load();
-  };
+  });
 
-  const addCandidate = async () => {
+  const addCandidate = () => once(async () => {
     setError('');
-    const res = await fetch('/api/company/interests', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ requisitionId: id, menteeId: addId, status: 'SHORTLISTED', note: addNote }) });
-    if (!res.ok) setError(irText.errors.saveFailed); else { setAddId(''); setAddNote(''); await load(); }
-  };
+    const res = await sendRequest('/api/company/interests', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ requisitionId: id, menteeId: addId, status: 'SHORTLISTED', note: addNote }) });
+    if (!res.ok) refuse(apiFailure(res, await res.json().catch(() => null), t, { fallback: irText.errors.saveFailed })); else { setAddId(''); setAddNote(''); await load(); }
+  });
 
   const requestInterview = async (menteeId: string, payload: { note?: string; proposedSlots?: string[] }) => {
-    const res = await fetch('/api/interview-requests', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ requisitionId: id, menteeId, ...payload }) });
-    if (!res.ok) setError((await res.json()).error ?? irText.errors.saveFailed); else await load();
+    const res = await sendRequest('/api/interview-requests', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ requisitionId: id, menteeId, ...payload }) });
+    if (!res.ok) refuse(apiFailure(res, await res.json().catch(() => null), t, { fallback: irText.errors.saveFailed })); else await load();
   };
 
   const toggle = (cardId: string) => setSelected((prev) => {
@@ -187,7 +216,7 @@ export default function CompanyRequisitionBoardPage() {
   const reasonOptions = DISPOSITION_CODES.map((code) => ({ value: code, label: t.dispositionCodes[code] }));
 
   if (loadFailed && !requisition) return <p className="py-10 text-center text-red-600" role="alert">{text.errors.loadFailed}</p>;
-  if (!requisition) return <p className="py-10 text-center text-gray-500" data-testid="page-loading">{t.common.loading}</p>;
+  if (!requisition) return <PageLoading label={t.common.loading} />;
   const fillPct = requisition.openings > 0 ? Math.min(100, Math.round((requisition.filled / requisition.openings) * 100)) : 0;
   const submitFilters = (e: FormEvent) => { e.preventDefault(); setFilters(draft); };
 
@@ -253,7 +282,7 @@ export default function CompanyRequisitionBoardPage() {
               <Select aria-label={text.reason} value={bulkReason} onChange={(e) => setBulkReason(e.target.value)} placeholder={text.reasonPlaceholder} options={reasonOptions} data-testid="bulk-reason" />
             </div>
           )}
-          <Button disabled={!bulkStage || (bulkStage === 'REJECTED' && !bulkReason)} onClick={() => void bulkMove()} data-testid="bulk-move">{text.bulkMove}</Button>
+          <Button loading={busy} disabled={busy || !bulkStage || (bulkStage === 'REJECTED' && !bulkReason)} onClick={() => void bulkMove()} data-testid="bulk-move">{text.bulkMove}</Button>
           <Button variant="outline" onClick={() => setSelected(new Set())}>{text.clearSelection}</Button>
         </div>
       )}
@@ -285,6 +314,7 @@ export default function CompanyRequisitionBoardPage() {
                         card={card}
                         selected={selected.has(card.id)}
                         onToggle={() => toggle(card.id)}
+                        busy={busy}
                         onOpen={() => setDrawerFor(card)}
                         onMove={(to, code) => void move(card, to, code)}
                         request={requestFor.get(card.mentee.id)}
@@ -311,7 +341,7 @@ export default function CompanyRequisitionBoardPage() {
             options={candidates.map((c) => ({ value: c.id, label: c.fullName }))} data-testid="add-candidate-select" />
           <Textarea aria-label={irText.note} value={addNote} onChange={(e) => setAddNote(e.target.value)} placeholder={irText.note} />
         </div>
-        <Button className="mt-3" disabled={!addId} onClick={() => void addCandidate()} data-testid="add-candidate-submit">{irText.shortlistAction}</Button>
+        <Button className="mt-3" loading={busy} disabled={busy || !addId} onClick={() => void addCandidate()} data-testid="add-candidate-submit">{irText.shortlistAction}</Button>
       </details>
 
       {drawerFor && <CandidateDrawer card={drawerFor} onClose={() => setDrawerFor(null)} />}
@@ -319,8 +349,9 @@ export default function CompanyRequisitionBoardPage() {
   );
 }
 
-function ApplicantCard({ card, selected, onToggle, onOpen, onMove, request, onRequestInterview, reasonOptions, locale }: {
+function ApplicantCard({ card, busy, selected, onToggle, onOpen, onMove, request, onRequestInterview, reasonOptions, locale }: {
   card: Card;
+  busy: boolean;
   selected: boolean;
   onToggle: () => void;
   onOpen: () => void;
@@ -412,7 +443,7 @@ function ApplicantCard({ card, selected, onToggle, onOpen, onMove, request, onRe
           {to === 'REJECTED' && (
             <Select aria-label={text.reason} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={text.reasonPlaceholder} options={reasonOptions} data-testid={`applicant-reason-${card.id}`} />
           )}
-          <Button size="sm" disabled={!to || (to === 'REJECTED' && !reason)} onClick={() => onMove(to, to === 'REJECTED' ? reason : undefined)} data-testid={`applicant-move-submit-${card.id}`}>
+          <Button size="sm" disabled={busy || !to || (to === 'REJECTED' && !reason)} onClick={() => onMove(to, to === 'REJECTED' ? reason : undefined)} data-testid={`applicant-move-submit-${card.id}`}>
             {text.move}
           </Button>
         </div>
@@ -473,7 +504,7 @@ function CandidateDrawer({ card, onClose }: { card: Card; onClose: () => void })
         {failed ? (
           <p className="text-sm text-gray-600 dark:text-gray-400">{text.noDetail}</p>
         ) : !detail ? (
-          <p className="text-sm text-gray-600 dark:text-gray-400">{t.common.loading}</p>
+          <PageLoading label={t.common.loading} rows={3} />
         ) : (
           <div className="space-y-3 text-sm">
             {detail.targetPosition && <p className="font-medium text-blue-700 dark:text-blue-300">{detail.targetPosition}</p>}

@@ -1,7 +1,8 @@
 'use client';
 import { useLocale, useT } from "@/i18n/client";
 
-import { useState, useEffect } from 'react';
+import { useCallback, useState, useEffect } from 'react';
+import { PageLoading } from '@/components/ui/Skeleton';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -23,7 +24,7 @@ import { Textarea } from '@/components/ui/Textarea';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { SKILL_LIMITS, parseSkills } from '@/lib/skills';
 import { resolveSkill as resolveSeedSkill, skillLabel as seedSkillLabel } from '@/lib/skillVocabulary';
-import { FALLBACK_TIMEZONE, timeZoneOptions } from '@/lib/timezone';
+import { browserTimeZone, FALLBACK_TIMEZONE, isValidTimeZone, timeZoneOptions } from '@/lib/timezone';
 import { ProfileProgressMeter } from '@/components/ProfileProgressMeter';
 import { DynamicFields, useDynamicFields } from '@/components/forms/DynamicFields';
 import { ProfileDigestCard } from '@/components/ProfileDigestCard';
@@ -34,6 +35,8 @@ import {
   PROFILE_FIELD_ANCHOR_PREFIX,
   type ProfileCompletenessInput,
 } from '@/lib/profileCompleteness';
+import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 
 // Allows only +, digits, spaces, hyphens and parentheses, and requires 7-15 digits.
 function isValidPhone(v: string): boolean {
@@ -83,10 +86,11 @@ type ProfileFormData = z.infer<typeof profileSchema>;
 const MIN_GRAD_YEAR = 2010;
 const MAX_GRAD_YEAR = new Date().getFullYear() + 5;
 // Shared with the /account picker and the scheduling previews (#1210).
-const timezoneOptions = timeZoneOptions();
+// Nothing saved: offer the clock this person is looking at, which every screen
+// already uses for them, not the deployment's default.
 function resolveTimezone(tz: string | null | undefined): string {
-  if (!tz) return FALLBACK_TIMEZONE;
-  return timezoneOptions.some((opt) => opt.value === tz) ? tz : FALLBACK_TIMEZONE;
+  if (isValidTimeZone(tz)) return tz;
+  return browserTimeZone() ?? FALLBACK_TIMEZONE;
 }
 
 export function ProfileForm({ role }: { role: 'MENTOR' | 'MENTEE' }) {
@@ -103,6 +107,9 @@ export function ProfileForm({ role }: { role: 'MENTOR' | 'MENTEE' }) {
   // The org's own profile questions (#1803) — nothing renders when none is published.
   const customFields = useDynamicFields('PROFILE');
   const [loading, setLoading] = useState(true);
+  // The form saves every field, so it is shown only with the stored profile in
+  // it: blanks after a failed read would be written over that profile (#4200).
+  const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState('');
@@ -136,6 +143,7 @@ export function ProfileForm({ role }: { role: 'MENTOR' | 'MENTEE' }) {
     handleSubmit,
     reset,
     setValue,
+    watch,
     formState: { errors },
   } = useForm<z.input<typeof profileSchema>, unknown, ProfileFormData>({
     resolver: zodResolver(profileSchema),
@@ -156,7 +164,8 @@ export function ProfileForm({ role }: { role: 'MENTOR' | 'MENTEE' }) {
     setSkills((current) => parseSkills([...current, ...canonical]).skills.slice(0, SKILL_LIMITS.maxSkills));
   };
 
-  useEffect(() => {
+  const loadProfile = useCallback(() => {
+    setLoadFailed(false);
     fetch('/api/profile')
       .then((res) => res.json())
       .then(({ user, verifiedLevels: verified }) => {
@@ -197,10 +206,12 @@ export function ProfileForm({ role }: { role: 'MENTOR' | 'MENTEE' }) {
             targetPosition: user.targetPosition || '',
             mentorCapacity: user.mentorCapacity || 0,
           });
-        }
-        setLoading(false);
-      });
-  }, [reset, role]);
+        } else setLoadFailed(true);
+      })
+      .catch(() => setLoadFailed(true))
+      .finally(() => setLoading(false));
+  }, [reset]);
+  useEffect(() => { loadProfile(); }, [loadProfile, role]);
 
   const onSubmit = handleSubmit(async (data) => {
     setError('');
@@ -263,13 +274,13 @@ export function ProfileForm({ role }: { role: 'MENTOR' | 'MENTEE' }) {
         // (@/lib/apiErrorMessage's stance). Only reachable for a list stored
         // before #2314 — the field itself refuses these before submit.
         if (body.code === 'too_long' || body.code === 'too_many') {
-          throw new Error(
+          throw new ShownError(
             (body.code === 'too_long' ? t.skillsInput.tooLong : t.skillsInput.tooMany)
               .replace('{max}', String(body.limit ?? SKILL_LIMITS.maxSkillLength))
               .replace('{sample}', String(body.sample ?? ''))
           );
         }
-        throw new Error(body.error || 'Failed to save');
+        throw new ShownError(apiFailure(res, body, t));
       }
 
       // The meter reads what the server persisted (the PUT answers with the
@@ -279,12 +290,12 @@ export function ProfileForm({ role }: { role: 'MENTOR' | 'MENTEE' }) {
       if (role === 'MENTEE' && saved?.user) {
         setSavedProfile(completenessSnapshot(saved.user));
       }
-      if (await customFields.save()) throw new Error(t.dynamicFields.saveFailed);
+      if (await customFields.save()) throw new ShownError(t.dynamicFields.saveFailed);
       setSuccess(true);
       setTimeout(() => setSuccess(false), 3000);
       toast(t.profileForm.updated);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong');
+      setError(shownMessage(err, t.common.error));
     } finally {
       setSaving(false);
     }
@@ -306,7 +317,8 @@ export function ProfileForm({ role }: { role: 'MENTOR' | 'MENTEE' }) {
     control?.focus({ preventScroll: true });
   }, [loading]);
 
-  if (loading) return <div className="text-center py-12 text-gray-600 dark:text-gray-400">{t.common.loading}</div>;
+  if (loading) return <PageLoading label={t.common.loading} />;
+  if (loadFailed) return <LoadErrorCard onRetry={loadProfile} testId="profile-load-error" />;
 
   return (
     <div>
@@ -393,8 +405,8 @@ export function ProfileForm({ role }: { role: 'MENTOR' | 'MENTEE' }) {
                 />
               )}
               <div id={profileFieldAnchor('bio')} className="scroll-mt-24">
-                <label className="block text-sm font-medium text-gray-700 mb-1.5">{t.profileForm.bio}</label>
-                <Textarea
+                <label htmlFor="profile-form-bio" className="block text-sm font-medium text-gray-700 mb-1.5">{t.profileForm.bio}</label>
+                <Textarea id="profile-form-bio"
                   {...register('bio')}
                   rows={3}
                   maxLength={TEXT_LIMITS.bio}
@@ -404,7 +416,7 @@ export function ProfileForm({ role }: { role: 'MENTOR' | 'MENTEE' }) {
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Input label={t.profileForm.country} {...register('country')} error={errors.country?.message} />
-                <Select label={t.profileForm.timezone} options={timezoneOptions} {...register('timezone')} error={errors.timezone?.message} />
+                <Select label={t.profileForm.timezone} options={timeZoneOptions(watch('timezone'))} {...register('timezone')} error={errors.timezone?.message} />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Input label="LinkedIn" type="url" placeholder="https://linkedin.com/in/..." maxLength={TEXT_LIMITS.profileUrl} {...register('linkedinUrl')} error={errors.linkedinUrl?.message} />

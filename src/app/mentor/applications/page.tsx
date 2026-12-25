@@ -7,6 +7,13 @@ import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { PersonHoverCard } from '@/components/PersonHoverCard';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { ApplyLinkBox } from '@/components/ApplyLinkBox';
+import { PageLoading } from '@/components/ui/Skeleton';
+import { apiFailure } from '@/lib/apiFailure';
+import { sendRequest } from '@/lib/sendRequest';
+import { loadJson } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 // The mentor's application inbox (#1188): public /apply submissions wait here
 // as pending requests until the mentor accepts (relation starts) or declines
@@ -24,12 +31,14 @@ export default function MentorApplicationsPage() {
   const [requests, setRequests] = useState<PendingApplication[] | null>(null);
   const [deciding, setDeciding] = useState<string | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const load = useCallback(() => {
-    fetch('/api/mentor/applications')
-      .then((r) => (r.ok ? r.json() : { requests: [] }))
-      .then((d) => setRequests(d.requests ?? []))
-      .catch(() => setRequests([]));
+    setLoadFailed(false);
+    void loadJson<{ requests?: PendingApplication[] }>('/api/mentor/applications').then((got) => {
+      if (got.state === 'failed') setLoadFailed(true);
+      else setRequests(got.state === 'ok' ? got.data.requests ?? [] : []);
+    });
   }, []);
   useEffect(() => {
     load();
@@ -39,7 +48,7 @@ export default function MentorApplicationsPage() {
     setDeciding(id);
     setFlash(null);
     try {
-      const res = await fetch('/api/mentor/applications', {
+      const res = await sendRequest('/api/mentor/applications', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ requestId: id, action }),
@@ -49,7 +58,7 @@ export default function MentorApplicationsPage() {
         setFlash(action === 'accept' ? t.mentorApplications.accepted : t.mentorApplications.rejected);
       } else {
         const d = await res.json().catch(() => ({}));
-        setFlash(d.error ?? t.common.error);
+        setFlash(apiFailure(res, d, t));
       }
     } finally {
       setDeciding(null);
@@ -72,10 +81,11 @@ export default function MentorApplicationsPage() {
             <CardTitle>{t.mentorApplications.pending}</CardTitle>
           </div>
         </CardHeader>
+        {loadFailed && <LoadErrorLine onRetry={load} />}
         {requests === null ? (
-          <p className="py-4 text-sm text-gray-400" data-testid="page-loading">{t.common.loading}</p>
+          !loadFailed && <PageLoading label={t.common.loading} />
         ) : requests.length === 0 ? (
-          <p className="py-4 text-sm text-gray-500" data-testid="mentor-applications-empty">{t.mentorApplications.empty}</p>
+          <><EmptyState testId="mentor-applications" size="sm" icon={Inbox} title={t.mentorApplications.empty} /><ApplyLinkBox /></>
         ) : (
           <ul className="space-y-3">
             {requests.map((r) => (

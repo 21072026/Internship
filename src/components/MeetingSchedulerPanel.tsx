@@ -19,6 +19,9 @@ import { DEFAULT_MEETING_MINUTES } from '@/lib/meetingDuration';
 import { LinkRefusalNotice, MeetLinkHint, readLinkRefusal, type MeetingLinkRefusal } from '@/components/meeting/MeetLinkField';
 import { SuggestedTimes } from '@/components/meeting/SuggestedTimes';
 import { ConflictNotice, PolicyNotice, readConflict, readPolicy, type MeetingConflict, type MeetingPolicyRefusal } from '@/components/meeting/ConflictNotice';
+import { sendRequest } from '@/lib/sendRequest';
+import { loadJson } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 interface Meeting {
   id: string;
@@ -46,6 +49,7 @@ export function MeetingSchedulerPanel({
   const t = useT();
   const locale = useLocale();
   const [meetings, setMeetings] = useState<Meeting[]>([]);
+  const [failed, setFailed] = useState(false);
   const [title, setTitle] = useState('');
   const [date, setDate] = useState('');
   const [time, setTime] = useState('');
@@ -63,11 +67,9 @@ export function MeetingSchedulerPanel({
   const scheduledAt = date ? wallClockToInstantISO(date, time || '00:00') : '';
 
   const load = useCallback(async () => {
-    const r = await fetch('/api/meetings');
-    if (r.ok) {
-      const all: Meeting[] = (await r.json()).meetings ?? [];
-      setMeetings(all.filter((m) => m.relationId === relationId));
-    }
+    const got = await loadJson<{ meetings?: Meeting[] }>('/api/meetings');
+    setFailed(got.state === 'failed');
+    if (got.state === 'ok') setMeetings((got.data.meetings ?? []).filter((m) => m.relationId === relationId));
   }, [relationId]);
 
   useEffect(() => {
@@ -91,7 +93,7 @@ export function MeetingSchedulerPanel({
     setRefusal(null);
     setLinkRefusal(null);
     try {
-      const res = await fetch('/api/meetings', {
+      const res = await sendRequest('/api/meetings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         // `timeZone`: the clock the date/time inputs were read on (#1210).
@@ -139,8 +141,8 @@ export function MeetingSchedulerPanel({
             target={{ relationIds: [relationId] }}
             defaultTitle={
               menteeName
-                ? t.meetings.instant.defaultWith.replace('{name}', menteeName)
-                : t.meetings.instant.panelTitle
+                ? t.meetingRoom.instant.defaultWith.replace('{name}', menteeName)
+                : t.meetingRoom.instant.panelTitle
             }
             testId="start-meeting-candidate"
           />
@@ -167,12 +169,12 @@ export function MeetingSchedulerPanel({
           </datalist>
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t.meetings.date}</label>
-          <input type="date" aria-label={t.meetings.date} value={date} onChange={(e) => setDate(e.target.value)} className="block w-full rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm" />
+          <label htmlFor="meeting-scheduler-panel-date" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t.meetings.date}</label>
+          <input id="meeting-scheduler-panel-date" type="date" aria-label={t.meetings.date} value={date} onChange={(e) => setDate(e.target.value)} className="block w-full rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm" />
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t.meetings.time}</label>
-          <input type="time" aria-label={t.meetings.time} value={time} onChange={(e) => setTime(e.target.value)} className="block w-full rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm" />
+          <label htmlFor="meeting-scheduler-panel-time" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t.meetings.time}</label>
+          <input id="meeting-scheduler-panel-time" type="time" aria-label={t.meetings.time} value={time} onChange={(e) => setTime(e.target.value)} className="block w-full rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm" />
         </div>
         <div>
           <MeetingDurationSelect value={durationMinutes} onChange={setDurationMinutes} disabled={busy} />
@@ -223,6 +225,7 @@ export function MeetingSchedulerPanel({
         )}
       </div>
 
+      {failed && <div className="mt-4"><LoadErrorLine onRetry={() => void load()} testId="pair-meetings-error" /></div>}
       {meetings.length > 0 && (
         <div className="mt-4 divide-y divide-gray-50 dark:divide-gray-800 border-t border-gray-100 dark:border-gray-800 pt-2">
           {meetings.map((m) => (

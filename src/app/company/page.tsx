@@ -2,11 +2,13 @@
 
 import { DocumentReviewQueue } from '@/components/DocumentReviewQueue';
 import { CompanyOnboardingCard } from '@/components/CompanyOnboardingCard';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
-import { Badge } from '@/components/ui/Badge';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { StageBadge } from '@/components/ui/StageBadge';
+import { boardColumnPaint } from '@/lib/boardColumnTone';
 import { Select } from '@/components/ui/Select';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { useResolvedStages, useStageLabel } from '@/lib/pipelineStagesClient';
@@ -25,17 +27,29 @@ export default function CompanyOverviewPage() {
   const t = useT();
   const label = useStageLabel();
   const stages = useResolvedStages();
+  const stageKeys = useMemo(() => stages.map((s) => s.key), [stages]);
   const [relations, setRelations] = useState<Relation[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [stage, setStage] = useState('');
 
-  useEffect(() => {
-    fetch('/api/mentorship')
-      .then((r) => r.json())
-      .then((d) => setRelations(d.relations ?? []))
-      .finally(() => setLoading(false));
+  const [loadError, setLoadError] = useState(false);
+
+  // A failed load is its own state: it used to read as "no candidates".
+  const load = useCallback(async () => {
+    setLoading(true);
+    setLoadError(false);
+    try {
+      const res = await fetch('/api/mentorship');
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      setRelations((await res.json()).relations ?? []);
+    } catch {
+      setLoadError(true);
+    } finally {
+      setLoading(false);
+    }
   }, []);
+  useEffect(() => { load(); }, [load]);
 
   const q = search.trim().toLowerCase();
   const shown = relations.filter(
@@ -67,18 +81,19 @@ export default function CompanyOverviewPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t.company.searchPlaceholder}
-            className="flex-1 min-w-[180px] rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400"
+            aria-label={t.company.searchPlaceholder}
+            className="min-h-11 flex-1 min-w-[180px] rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400"
           />
           <div className="w-56">
-            <Select value={stage} onChange={(e) => setStage(e.target.value)}
+            <Select aria-label={t.company.allStages} value={stage} onChange={(e) => setStage(e.target.value)}
               options={[{ value: '', label: t.company.allStages }, ...stages.map((s) => ({ value: s.key, label: s.label }))]} />
           </div>
         </div>
       )}
 
-      <Card>
+      {loadError ? <LoadErrorCard onRetry={load} testId="company-load-error" /> : <Card>
         <CardHeader>
-          <CardTitle>{t.company.candidates} ({shown.length})</CardTitle>
+          <CardTitle>{t.company.candidates}{!loading && ` (${shown.length})`}</CardTitle>
         </CardHeader>
         {loading ? (
           <SkeletonRows rows={6} />
@@ -103,14 +118,14 @@ export default function CompanyOverviewPage() {
                   </p>
                 </div>
                 <div className="flex items-center gap-2 flex-shrink-0">
-                  <Badge variant="info">{label(r.pipelineStatus)}</Badge>
+                  <StageBadge label={label(r.pipelineStatus)} paint={boardColumnPaint(r.pipelineStatus, stageKeys, stages.find((s) => s.key === r.pipelineStatus)?.color)} />
                   <ChevronRight className="h-4 w-4 text-gray-300 dark:text-gray-600" />
                 </div>
               </Link>
             ))}
           </div>
         )}
-      </Card>
+      </Card>}
     </div>
   );
 }

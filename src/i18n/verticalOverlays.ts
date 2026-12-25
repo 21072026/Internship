@@ -140,7 +140,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       },
       // The Mentoring group holds only mentorship-tagged links, which MARKETING
       // never renders; the label is overlaid so the leak ratchet stays honest (#3752).
-      navGroups: { mentoring: 'Programme' },
+      navGroups: { newMentees: 'New leads', mentoring: 'Programme' },
       nav: {
         mentorOffers: 'Offer to a lead',
         candidates: 'Leads',
@@ -241,6 +241,12 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           body: '{mentee} has been assigned to you as a lead. Reach out to them to set up a demo, and log your first interaction when you do.',
           cta: 'Open your sales dashboard',
         },
+        menteesBulkAssignedEmail: {
+          subject: '{count} leads were assigned to you',
+          heading: 'New leads on your book',
+          body: '{count} leads were assigned to you in one go. Open your sales dashboard to see who they are and reach out.',
+          cta: 'Open your sales dashboard',
+        },
         mentorAssignedEmail: {
           subject: 'Your contact person: {mentor}',
           heading: 'You have a personal contact person',
@@ -278,6 +284,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           thanks: 'Thank you for the time and care you gave. Your other leads are unaffected.',
         },
       },
+      search: { roles: { MENTOR: 'Rep', MENTEE: 'Lead' } },
       usersAdmin: {
         mentor: 'Rep',
         mentee: 'Lead',
@@ -1023,9 +1030,6 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         subtitle: 'Your recurring weekly slots for lead meetings',
         zoneUnset: 'You have not set a time zone yet, so these hours are read as {zone}. Set yours so leads see the right time.',
       },
-      apiDocs: {
-        candidatesHint: 'Returns up to 200 leads with their current pipeline stage.',
-      },
       projects: {
         subtitle: 'Projects — account-backed or team-run',
         ownerMentor: 'A sales rep',
@@ -1319,7 +1323,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       },
       // The Mentoring group holds only mentorship-tagged links, which MARKETING
       // never renders; the label is overlaid so the leak ratchet stays honest (#3752).
-      navGroups: { mentoring: 'Program' },
+      navGroups: { newMentees: 'Yeni müşteri adayları', mentoring: 'Program' },
       nav: {
         mentorOffers: 'Müşteri adayına teklif et',
         candidates: 'Müşteri Adayları',
@@ -1413,6 +1417,12 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           body: '{mentee} size müşteri adayı olarak atandı. Bir demo ayarlamak için iletişime geçin ve ilk etkileşiminizi kaydetmeyi unutmayın.',
           cta: 'Satış panonuzu açın',
         },
+        menteesBulkAssignedEmail: {
+          subject: 'Size {count} müşteri adayı atandı',
+          heading: 'Listenizde yeni müşteri adayları var',
+          body: 'Size tek seferde {count} müşteri adayı atandı. Kim olduklarını görmek ve iletişime geçmek için satış panonuzu açın.',
+          cta: 'Satış panonuzu açın',
+        },
         // Müşteri adayına gider: siz diliyle.
         mentorAssignedEmail: {
           subject: 'Muhatabınız: {mentor}',
@@ -1451,6 +1461,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           thanks: 'Ayırdığınız zaman ve emek için teşekkürler. Diğer müşteri adaylarınız bundan etkilenmiyor.',
         },
       },
+      search: { roles: { MENTOR: 'Temsilci', MENTEE: 'Müşteri adayı' } },
       usersAdmin: {
         mentor: 'Temsilci',
         mentee: 'Müşteri adayı',
@@ -1766,7 +1777,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       },
       landing: {
         fPipelineT: 'Hat takibi',
-        fPipelineD: 'Her müşteri adayı tek panoda, yeniden kazanıldı ya da kaybedildiye — sürükle-bırak aşamalar, aşama başına son tarih ve gecikme işaretleri, kimin neyi ne zaman taşıdığının tam geçmişi.',
+        fPipelineD: 'Her müşteri adayı tek panoda, ilk temastan kazanılana ya da kaybedilene kadar — sürükle-bırak aşamalar, aşama başına son tarih ve gecikme işaretleri, kimin neyi ne zaman taşıdığının tam geçmişi.',
         fCompanyT: 'Firmalar & kişiler',
         fCompanyD: 'Sattığınız firmaları ve içindeki kişileri takip edin — yeni bir firmayı ve müşteri adayını tek adımda ekleyin, her firmanın ihtiyacını kaydedin, açık fırsatların hepsini tek yerde görün.',
         fCommsT: 'İletişim',
@@ -2058,9 +2069,6 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       availability: {
         subtitle: 'Müşteri adayı toplantıları için haftalık tekrarlayan saatlerin',
         zoneUnset: 'Henüz bir saat dilimi seçmedin, bu yüzden bu saatler {zone} kabul ediliyor. Müşteri adaylarının doğru saati görmesi için kendi dilimini ayarla.',
-      },
-      apiDocs: {
-        candidatesHint: 'En fazla 200 müşteri adayını mevcut pipeline aşamasıyla döner.',
       },
       mentorAvailability: {
         notAccepting: 'Müşteri adayı almıyor',
@@ -2358,7 +2366,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       },
       // The Mentoring group holds only mentorship-tagged links, which MARKETING
       // never renders; the label is overlaid so the leak ratchet stays honest (#3752).
-      navGroups: { mentoring: 'Programm' },
+      navGroups: { newMentees: 'Neue Leads', mentoring: 'Programm' },
       nav: {
         mentorOffers: 'Lead ein Angebot machen',
         candidates: 'Leads',
@@ -2451,6 +2459,12 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           body: '{mentee} wurde dir als Lead zugewiesen. Melde dich, um eine Demo zu vereinbaren, und erfasse dabei deine erste Interaktion.',
           cta: 'Vertriebs-Dashboard öffnen',
         },
+        menteesBulkAssignedEmail: {
+          subject: 'Dir wurden {count} Leads zugewiesen',
+          heading: 'Neue Leads auf deiner Liste',
+          body: 'Dir wurden auf einmal {count} Leads zugewiesen. Öffne dein Vertriebs-Dashboard, um zu sehen, wer sie sind, und melde dich bei ihnen.',
+          cta: 'Vertriebs-Dashboard öffnen',
+        },
         // Geht an einen Kunden: Sie-Form.
         mentorAssignedEmail: {
           subject: 'Ihre Ansprechperson: {mentor}',
@@ -2489,6 +2503,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           thanks: 'Danke für deine Zeit und deine Sorgfalt. Deine anderen Leads sind davon nicht betroffen.',
         },
       },
+      search: { roles: { MENTOR: 'Vertriebsmitarbeiter', MENTEE: 'Lead' } },
       usersAdmin: {
         mentor: 'Vertriebsmitarbeiter',
         mentee: 'Lead',
@@ -2555,14 +2570,67 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         tagline: 'Leads, Accounts und Deals in einer Pipeline — vom ersten Kontakt bis zum Abschluss.',
         becomeMentor: 'Vertriebsmitarbeiter werden',
       },
+      cookies: {
+        title: 'Ihre Privatsphäre ist uns wichtig',
+        body: 'Wir verwenden nur notwendige Cookies für den Betrieb. Optionale Analyse-/Marketing-Cookies bleiben aus, bis Sie zustimmen.',
+      },
+      passwordPolicy: {
+        intro: 'Ihr Passwort muss',
+        breached: 'Dieses Passwort ist in einem bekannten Datenleck aufgetaucht. Wählen Sie ein anderes.',
+      },
       auth: {
+        // The base dictionary says "du"; this product's German says "Sie" throughout.
+        socialConsentTitle: 'Noch ein Schritt, bevor Ihr Konto erstellt wird',
+        socialConsentExpired: 'Diese Registrierung ist abgelaufen. Bitte beginnen Sie erneut.',
+        twoFactorPrompt: 'Geben Sie den 6-stelligen Code aus Ihrer Authenticator-App ein.',
+        twoFactorRecoveryHint: 'Kein Authenticator? Geben Sie stattdessen einen Ihrer Wiederherstellungscodes ein.',
+        pendingApproval: 'Ihr Konto wartet auf eine kurze Prüfung. Sobald es freigeschaltet ist, schreiben wir Ihnen eine E-Mail.',
+        signInFailed: 'Bei uns ist etwas schiefgelaufen. Bitte versuchen Sie es in einem Moment erneut.',
+        serviceUnavailable: 'Die Anmeldung ist vorübergehend nicht verfügbar. Bitte versuchen Sie es in einigen Momenten erneut.',
+        ssoRequired: 'Ihre Organisation verlangt Single Sign-on. Ihr Passwort meldet Sie hier nicht mehr an.',
+        verifyEmailSent: 'Ihre Registrierung ist abgeschlossen. Wir haben Ihnen einen Bestätigungslink geschickt — sobald Sie ihn anklicken, ist Ihr Konto offen.',
+        emailNotVerified: 'Ihre E-Mail-Adresse ist noch nicht bestätigt. Ihr Bestätigungslink ist möglicherweise abgelaufen — fordern Sie unten einen neuen an.',
+        verificationResent: 'Falls diese E-Mail bestätigt werden muss, ist ein neuer Link unterwegs. Bitte prüfen Sie Ihr Postfach.',
+        registeredNotice: 'Registrierung abgeschlossen — Sie können sich jetzt anmelden.',
+        partnerExistingTitle: 'Sie haben bereits ein Konto mit dieser Adresse',
+        partnerExistingBody: 'Für die Partnerschaft brauchen Sie kein neues Konto. Melden Sie sich mit Ihrem Konto an und nehmen Sie die Einladung an; Ihr Partnerportal öffnet sich dann über dasselbe Konto.',
+        magicSubtitle: 'Geben Sie Ihre E-Mail ein und wir senden Ihnen einen einmaligen Anmeldelink – ganz ohne Passwort',
+        magicSentTitle: 'Prüfen Sie Ihr Postfach',
+        magicSigningIn: 'Sie werden angemeldet…',
+        magicFailedBody: 'Anmeldelinks funktionieren einmal und laufen nach 15 Minuten ab. Fordern Sie einen neuen an, um fortzufahren.',
+        magicTwoFactorBody: 'Ihr Konto ist durch Zwei-Faktor-Authentifizierung geschützt. Geben Sie den Code aus Ihrer Authenticator-App ein, um die Anmeldung abzuschließen.',
+        forgotSubtitle: 'Geben Sie Ihre E-Mail ein und wir senden Ihnen einen Link zum Zurücksetzen',
+        forgotSent: 'Falls ein Konto für diese E-Mail existiert, haben wir einen Link zum Zurücksetzen des Passworts gesendet. Prüfen Sie Ihr Postfach.',
+        resetSubtitle: 'Wählen Sie ein neues Passwort für Ihr Konto',
+        resetInvalid: 'Dieser Link ist ungültig oder abgelaufen. Bitte fordern Sie einen neuen an.',
+        resetDone: 'Ihr Passwort wurde aktualisiert. Sie können sich jetzt anmelden.',
+        verifiedBody: 'Ihre E-Mail ist bestätigt. Sie haben jetzt vollen Zugriff auf Ihr Konto.',
+        verifyFailBody: 'Dieser Link ist ungültig oder abgelaufen. Melden Sie sich an und fordern Sie einen neuen an.',
+        consentNote: 'Mit der Registrierung akzeptieren Sie unsere',
+        consentRequired: 'Sie müssen Datenschutz und Bedingungen akzeptieren, um fortzufahren.',
+        haveInvite: 'Haben Sie eine Einladung?',
+        alreadyAccount: 'Haben Sie bereits ein Konto?',
+        tokenPlaceholder: 'Fügen Sie Ihren Einladungscode hier ein',
+        socialErrors: {
+          failed: 'Die Anmeldung mit diesem Konto hat nicht funktioniert. Bitte versuchen Sie es erneut.',
+          unverified_email: 'Die E-Mail-Adresse dieses Kontos ist beim Anbieter nicht bestätigt und kann daher nicht verknüpft werden. Melden Sie sich mit Ihrem Passwort an und verbinden Sie es dann in Ihren Kontoeinstellungen.',
+          sso_required: 'Ihre Organisation meldet sich über ihr eigenes Single Sign-on an. Bitte nutzen Sie das.',
+          link_requires_session: 'Melden Sie sich zuerst an und verbinden Sie das Konto dann in Ihren Kontoeinstellungen.',
+        },
+        partnerAccept: {
+          body: 'Sie wurden als {name} zum Partnerprogramm eingeladen. Wenn Sie annehmen, wird der Partnereintrag mit diesem Konto verknüpft: Empfehlungslink, Provisionen und Auszahlungen gehören dann zu diesem Konto.',
+          errors: {
+            invalid_invitation: 'Diese Einladung ist nicht mehr gültig. Bitten Sie um eine neue.',
+            wrong_account: 'Diese Einladung ging an eine andere Adresse. Melden Sie sich mit dem Konto an, an das die Einladung ging.',
+          },
+        },
         signinSubtitle: 'Melden Sie sich bei Ihrem {product}-Konto an',
         registerSubtitle: 'Mit Ihrer Einladung registrieren',
         tokenHint: 'Fügen Sie den Einladungscode aus Ihrer E-Mail ein. Konten in diesem Produkt werden per Einladung angelegt.',
         dataSharingTitle: 'Wie Ihre Daten geteilt werden',
         dataSharingBody: 'Je nach Rolle können die von Ihnen hinzugefügten Angaben für andere sichtbar sein: Angaben und Aktivitätsverlauf eines Leads sehen der zuständige Vertriebsmitarbeiter und Administratoren. Vertriebsmitarbeiter sehen nur ihre eigenen Leads und Accounts. Einzelheiten im Datenschutzhinweis.',
-        wantMentor: 'Möchtest du Vertriebsmitarbeiter werden?',
-        becomeMentorPrompt: 'Möchtest du stattdessen Vertriebsmitarbeiter werden?',
+        wantMentor: 'Möchten Sie Vertriebsmitarbeiter werden?',
+        becomeMentorPrompt: 'Möchten Sie stattdessen Vertriebsmitarbeiter werden?',
       },
       dashboard: {
         subtitle: 'Überblick über Ihre Marketing-Pipeline',
@@ -2867,11 +2935,15 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         categories: { collaboration: 'Zusammenarbeit' },
         items: {
           stageAutomation: { d: 'Betritt oder verlässt ein Lead eine Phase, laufen feste Schritte: den Vertriebler benachrichtigen, eine fertige E-Mail senden, eine Phasenfrist setzen, ein Dokument anfordern, ein Tag setzen. Bevor eine Regel eingeschaltet wird, läuft sie gegen Ihre echte Phasen-Historie — Sie sehen genau, wen sie erreicht hätte, und jede Ausführung wird Schritt für Schritt protokolliert.' },
-          messaging: { d: 'Ein zentraler Posteingang mit einem Thread pro Deal, Anhängen und beantwortbarer E-Mail-Spiegelung — antworte aus deinem Mailprogramm, und die Antwort landet im Thread. Nachrichten erscheinen live, solange der Posteingang offen ist, und können dein Gerät auch bei geschlossener App benachrichtigen. Eine halb geschriebene Antwort bleibt pro Gespräch erhalten, bis du sie sendest, und du siehst, wenn die andere Person schreibt. Antworten, die du immer wieder gibst, liegen in einem gemeinsamen Pool vorgefertigter Antworten — einmal auf Englisch, Türkisch und Deutsch verfasst, mit einem Klick in deiner eigenen Sprache eingefügt.' },
-          videoCalls: { d: 'Starte mit einem Klick einen Anruf mit einem Lead, einem Account-Team oder einem Chat — er läuft in einem Seitenpanel neben dem Datensatz auf unserem eigenen Jitsi-Tenant: kein Konto, keine Installation, kein Zeitlimit. Muss ein Anruf auf den freien öffentlichen Raum ausweichen, sagt das Panel das, bevor jemand beitritt, samt Ein-Klick-Weg zum Weiterreden. Der Link geht per E-Mail an alle Eingeladenen und funktioniert in jedem Browser.' },
-          externalGuests: { d: 'Ein Meeting besteht nicht immer nur aus dem eigenen Team. Tippe eine beliebige E-Mail-Adresse in die Planung, und diese Person ist im selben Raum eingeladen — mit denselben Ja/Nein-Buttons, ohne Konto, ohne Registrierung und mit .ics für den eigenen Kalender. Du siehst, wer zugesagt hat, und eine an die falsche Adresse gegangene Einladung lässt sich zurückziehen; ihr Link funktioniert dann nicht mehr.' },
+          messaging: { d: 'Ein zentraler Posteingang mit einem Thread pro Deal, Anhängen und beantwortbarer E-Mail-Spiegelung — antworten Sie aus Ihrem Mailprogramm, und die Antwort landet im Thread. Nachrichten erscheinen live, solange der Posteingang offen ist, und können Ihr Gerät auch bei geschlossener App benachrichtigen. Eine halb geschriebene Antwort bleibt pro Gespräch erhalten, bis Sie sie senden, und Sie sehen, wenn die andere Person schreibt. Antworten, die Sie immer wieder geben, liegen in einem gemeinsamen Pool vorgefertigter Antworten — einmal auf Englisch, Türkisch und Deutsch verfasst, mit einem Klick in Ihrer eigenen Sprache eingefügt.' },
+          videoCalls: { d: 'Starten Sie mit einem Klick einen Anruf mit einem Lead, einem Account-Team oder einem Chat — er läuft in einem Seitenpanel neben dem Datensatz auf unserem eigenen Jitsi-Tenant: kein Konto, keine Installation, kein Zeitlimit. Muss ein Anruf auf den freien öffentlichen Raum ausweichen, sagt das Panel das, bevor jemand beitritt, samt Ein-Klick-Weg zum Weiterreden. Der Link geht per E-Mail an alle Eingeladenen und funktioniert in jedem Browser.' },
+          externalGuests: { d: 'Ein Meeting besteht nicht immer nur aus dem eigenen Team. Tippen Sie eine beliebige E-Mail-Adresse in die Planung, und diese Person ist im selben Raum eingeladen — mit denselben Ja/Nein-Buttons, ohne Konto, ohne Registrierung und mit .ics für den eigenen Kalender. Sie sehen, wer zugesagt hat, und eine an die falsche Adresse gegangene Einladung lässt sich zurückziehen; ihr Link funktioniert dann nicht mehr.' },
           ownWorkspace: { t: 'Ein Arbeitsbereich für jeden Vertriebsmitarbeiter', d: 'Jeder Vertriebsmitarbeiter meldet sich in seinem eigenen Bestand an: seine Leads und Accounts, fällige Wiedervorlagen und Testphasen-Enden, sein eigenes Board — und das Gespräch, das er gerade geführt hat, gleich erfassen. Die Deals eines Kollegen oder einer anderen Organisation liegen nicht einen versteckten Reiter entfernt; auf dieser Seite gibt es sie schlicht nicht.' },
-          inviteLinks: { d: 'Lade jemanden ein, dessen Adresse du nicht kennst: Feld leer lassen, und es entsteht ein einmalig gültiger 7-Tage-Link zum persönlichen Übergeben. Wer sich damit registriert, ist sofort mit der einladenden Person verbunden — und eine private Notiz hält eine Wand aus Links unterscheidbar.' },
+          calendar: { d: 'Meetings, wiederkehrende Projekt-Calls und Phasenfristen in einem Kalender — Monat, Woche, Tag oder eine schlichte Demnächst-Liste, auf dem Handy standardmäßig die Demnächst-Liste. Ein wiederkehrendes Projekt-Meeting wird als Regel geführt: Es erscheint einmal unter seinem eigenen Titel, wandert mit, wenn Sie es verschieben, und verschwindet, wenn Sie es absagen. Denselben Kalender abonnieren Sie mit einem persönlichen, widerrufbaren Link in Ihrer eigenen App — Meetings, Serientermine und Fristen kommen mit — und jede Meeting-Einladung bringt eine .ics-Datei mit. Ein Firmenkonto sieht seine eigenen geplanten Vorstellungsgespräche — und nur diese — in einem eigenen Kalender. Jede Ansicht lässt sich für den angezeigten Zeitraum als .ics-Datei herunterladen und als aufgeräumtes Blatt für die Wand drucken. Ein Admin sieht und korrigiert die buchbaren Zeiten aller von einem Bildschirm aus, ohne sich als sie anzumelden.' },
+          calendarSync: { t: 'Ihr eigener Google- oder Outlook-Kalender', d: 'Verbinden Sie Google Kalender oder Microsoft 365 / Outlook — oder beide — und jedes Meeting, an dem Sie teilnehmen, erscheint dort: eingetragen, wenn es geplant wird, verschoben, wenn es sich verschiebt, entfernt, wenn es abgesagt wird. Sie geben nur Ihren eigenen Kalender frei, die Zugriffstokens werden verschlüsselt gespeichert und beim Trennen gelöscht. Fällt ein Kalenderdienst aus, funktioniert die Planung weiter, und die Karte zeigt, dass die Verbindung Aufmerksamkeit braucht.' },
+          generatedMeetRooms: { t: 'Ein Meet- oder Teams-Raum, für Sie erstellt', d: 'Organisationen mit Google Workspace oder Microsoft 365 können automatische Räume einschalten: Planen Sie ein Meeting, und im verbundenen Kalender der organisierenden Person entsteht ein echter Google-Meet- oder Teams-Link, der als einziger Link des Meetings verschickt wird. Kein verbundener Kalender oder antwortet der Anbieter zu langsam? Das Meeting geht trotzdem raus \u2014 mit einem gespeicherten persönlichen Raum oder einem eingebauten. Zoom funktioniert schon heute per eingefügtem eigenem Link.' },
+          trustedDevices: { d: 'Aktivieren Sie „Angemeldet bleiben“ und Ihre eigenen Geräte erneuern die Sitzung für Sie — jedes einzeln aufgelistet und jederzeit widerrufbar.' },
+          inviteLinks: { d: 'Laden Sie jemanden ein, dessen Adresse Sie nicht kennen: Feld leer lassen, und es entsteht ein einmalig gültiger 7-Tage-Link zum persönlichen Übergeben. Wer sich damit registriert, ist sofort mit der einladenden Person verbunden — und eine private Notiz hält eine Wand aus Links unterscheidbar.' },
           pricing: {
             d: 'Die Preisliste steht auf der Website und nicht in einem Angebot: Plan-Bänder, Admin-Plätze, die Überschreitungsgebühr und alle Zusatzpakete. Eine einzige Abrechnungseinheit — der aktive Deal — macht Vertriebsmitarbeiter und Leads strukturell nicht abrechenbar, und die Seite nennt auch, was in keinem Plan abgerechnet wird.',
           },
@@ -3025,7 +3097,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       trust: {
         operatorUnset: 'Diese Instanz hat noch keinen Betreiber veröffentlicht. {product} ist Open Source, und jedes Deployment nennt seinen eigenen Betreiber im eigenen Impressum.',
         posture: {
-          dataD: 'Deine Daten werden nicht verkauft. Im Code gibt es keinen Zahlungsdienstleister, kein Werbenetzwerk und keinen Datenhändler.',
+          dataD: 'Ihre Daten werden nicht verkauft. Im Code gibt es keinen Zahlungsdienstleister, kein Werbenetzwerk und keinen Datenhändler.',
           crmD: 'Analytics und Live-Chat werden ausschließlich aus der öffentlichen Hülle geladen, nie aus der Anwendung selbst. Ein Seitenaufruf im eingeloggten Bereich würde den Namen eines Leads an einen Anbieter tragen — deshalb kann er dort nicht entstehen.',
         },
         residencySelfHost: '{product} steht unter AGPL-3.0-or-later. Ihr dürft eine eigene Instanz betreiben, auf eurer eigenen Infrastruktur, in eurer eigenen Rechtsordnung, ohne jemanden zu fragen und ohne jemanden zu bezahlen. Das ist die stärkste Standortgarantie, die dieses Projekt geben kann, weil sie uns vollständig aus der Frage nimmt. Eine Dual-Lizenz ist beim Rechteinhaber Mehmet Erşahin erhältlich — eine natürliche Person, kein Unternehmen.',
@@ -3094,9 +3166,6 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       availability: {
         subtitle: 'Deine wiederkehrenden wöchentlichen Zeitfenster für Lead-Meetings',
         zoneUnset: 'Du hast noch keine Zeitzone gesetzt, daher gelten diese Zeiten als {zone}. Setze deine eigene, damit Leads die richtige Zeit sehen.',
-      },
-      apiDocs: {
-        candidatesHint: 'Gibt bis zu 200 Leads mit aktueller Pipeline-Phase zurück.',
       },
       projects: {
         subtitle: 'Projekte — von Accounts unterstützt oder im Team',

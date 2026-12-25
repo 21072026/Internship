@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "- **Users, organizations and analytics simplified** (#4158). User rows keep Login as, Activate and the contextual actions; the rest is behind a `MoreMenu`, and admin tiers sit below the list. `/admin/organizations` starts with the list and has one organization selector with tabs instead of five cards that each asked again. A MARKETING tenant no longer sees programme health, meeting attendance or the cohort comparison, and its full report no longer calls a route that answers 403.",
+  "notes": {
+    "en": ["The user list is easier to read: rarely used actions moved into a \"more\" menu on each row.", "The organizations page now starts with the list; pick an organization once and switch between its settings with tabs."],
+    "tr": ["Kullanıcı listesi daha okunaklı: seyrek kullanılan işlemler her satırdaki \"diğer işlemler\" menüsüne taşındı.", "Organizasyonlar sayfası artık listeyle başlıyor; organizasyonu bir kez seçip ayarları arasında sekmelerle geçiş yapabilirsiniz."],
+    "de": ["Die Benutzerliste ist übersichtlicher: Selten genutzte Aktionen liegen jetzt im Menü „Weitere Aktionen“ jeder Zeile.", "Die Organisationsseite beginnt jetzt mit der Liste. Wählen Sie eine Organisation einmal aus und wechseln Sie per Reiter zwischen ihren Einstellungen."]
+  }
+}

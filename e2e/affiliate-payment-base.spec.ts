@@ -173,8 +173,29 @@ test('the form: the amount only without a price list; with one, the count with a
   await page.getByTestId('affiliate-payment-customer').fill('CUST-BASE');
   await page.getByTestId('affiliate-payment-amount').fill('49,90');
   await page.getByTestId('affiliate-payment-ref').fill(`F2-${STAMP}`);
+  // Save first shows what will be written (#4011): nothing is sent until it is confirmed.
   await page.getByTestId('affiliate-payment-save').click();
+  const dialog = page.getByTestId('confirm-dialog');
+  await expect(dialog).toContainText('Record this payment');
+  await expect(page.getByTestId('affiliate-payment-confirm-amount')).toHaveText('€49.90');
+  await expect(page.getByTestId('affiliate-payment-confirm-summary')).toContainText('CUST-BASE');
+  await expect(page.getByTestId('affiliate-payment-confirm-summary')).toContainText(`F2-${STAMP}`);
+  await expect(page.getByTestId('confirm-dialog-confirm')).toHaveText('Record payment');
+  // Cancel writes nothing and keeps what was typed.
+  await page.getByTestId('confirm-dialog-cancel').click();
+  await expect(dialog).toHaveCount(0);
+  expect(await prisma.affiliatePayment.count({ where: { orgId, externalPaymentRef: `F2-${STAMP}` } })).toBe(0);
+  await expect(page.getByTestId('affiliate-payment-amount')).toHaveValue('49,90');
+  await page.getByTestId('affiliate-payment-save').click();
+  await page.getByTestId('confirm-dialog-confirm').click();
   await expect.poll(() => prisma.affiliatePayment.count({ where: { orgId, externalPaymentRef: `F2-${STAMP}` } })).toBe(1);
+  // What was written stays on screen until closed; the new row is marked.
+  const result = page.getByTestId('affiliate-payment-result');
+  await expect(result).toContainText('Payment recorded: customer CUST-BASE, €49.90.');
+  await expect(result).toContainText(`reference F2-${STAMP}`);
+  await expect(page.locator('[data-testid="affiliate-payment-row"][data-new="true"]')).toContainText(`F2-${STAMP}`);
+  await page.getByTestId('affiliate-payment-result-close').click();
+  await expect(result).toHaveCount(0);
   expect(await stored(`F2-${STAMP}`)).toEqual({ amountMinor: 4_990, transactionCount: null, unitPriceMinor: null });
 
   expect((await setPriceList(PRICE_LIST)).status()).toBe(200);
@@ -193,6 +214,10 @@ test('the form: the amount only without a price list; with one, the count with a
     await page.getByTestId('affiliate-payment-date').fill('2026-03-02');
     await expect(page.getByTestId('affiliate-payment-ref')).toHaveAttribute('placeholder', `FORM-${STAMP}-2026-03`);
     await page.getByTestId('affiliate-payment-save').click();
+    // The summary names the count and the price it makes, and the reference it will get.
+    await expect(page.getByTestId('affiliate-payment-confirm-amount')).toHaveText('20 transactions → €7.68');
+    await expect(page.getByTestId('affiliate-payment-confirm-summary')).toContainText(`FORM-${STAMP}-2026-03`);
+    await page.getByTestId('confirm-dialog-confirm').click();
     await expect.poll(() => prisma.affiliatePayment.count({ where: { orgId, externalPaymentRef: `FORM-${STAMP}-2026-03` } })).toBe(1);
     expect(await stored(`FORM-${STAMP}-2026-03`)).toEqual({ amountMinor: 768, transactionCount: 20, unitPriceMinor: null });
     // The list says where the amount came from.

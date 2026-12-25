@@ -273,7 +273,7 @@ test('the Queue tab lists the dead mail and retries it from the screen', async (
   // A fresh dead row of its own, so this test does not depend on the one above.
   const dead = await mkJob('ui-dead', { status: 'DEAD_LETTER', orgId: tenantOrgId });
   await signInAsFreshUser(page, superAdminEmail, PW, '/admin');
-  await gotoSettled(page, '/admin/settings');
+  await gotoSettled(page, '/admin/settings?tab=email');
   await page.getByTestId('mail-tab-queue').click();
   await expect(page.getByTestId('mail-queue-panel')).toBeVisible({ timeout: 20_000 });
   await expect(page.getByTestId('mail-queue-breaker')).toBeVisible();

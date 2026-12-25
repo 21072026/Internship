@@ -4,11 +4,16 @@ import { useCallback, useEffect, useState } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { Input } from '@/components/ui/Input';
 import { useT, useLocale } from '@/i18n/client';
 import { formatDate } from '@/lib/relativeTime';
 import { SEAT_ROLES, companyCan, type SeatRole } from '@/lib/companySeats';
 import type { PendingInvite, TeamMember } from '@/lib/companyTeam';
+import { PageLoading } from '@/components/ui/Skeleton';
+import { sendRequest } from '@/lib/sendRequest';
+import { loadJson } from '@/lib/loadJson';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 
 interface Team {
   members: TeamMember[];
@@ -24,18 +29,21 @@ interface Team {
 export default function CompanyTeamPage() {
   const t = useT();
   const locale = useLocale();
+  const confirm = useConfirm();
   const p = t.companyTeam;
   const [team, setTeam] = useState<Team | null>(null);
   const [email, setEmail] = useState('');
   const [seatRole, setSeatRole] = useState<SeatRole>('RECRUITER');
   const [busy, setBusy] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
   const load = useCallback(() => {
-    fetch('/api/company/team')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => setTeam(d))
-      .catch(() => setTeam(null));
+    setLoadFailed(false);
+    void loadJson<Team>('/api/company/team').then((got) => {
+      if (got.state === 'ok') setTeam(got.data);
+      else setLoadFailed(true);
+    });
   }, []);
   useEffect(() => load(), [load]);
 
@@ -51,7 +59,7 @@ export default function CompanyTeamPage() {
     setBusy(true);
     setMessage(null);
     try {
-      const res = await fetch('/api/company/team', {
+      const res = await sendRequest('/api/company/team', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, seatRole, locale }),
@@ -70,20 +78,21 @@ export default function CompanyTeamPage() {
 
   async function change(userId: string, next: SeatRole) {
     setMessage(null);
-    const res = await fetch(`/api/company/team/${userId}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ seatRole: next }) });
+    const res = await sendRequest(`/api/company/team/${userId}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ seatRole: next }) });
     if (!res.ok) setMessage({ ok: false, text: await errorText(res) });
     load();
   }
 
   async function remove(userId: string) {
-    if (!window.confirm(p.removeConfirm)) return;
+    if (!(await confirm({ message: p.removeConfirm, confirmLabel: p.remove, danger: true }))) return;
     setMessage(null);
-    const res = await fetch(`/api/company/team/${userId}`, { method: 'DELETE' });
+    const res = await sendRequest(`/api/company/team/${userId}`, { method: 'DELETE' });
     if (!res.ok) setMessage({ ok: false, text: await errorText(res) });
     load();
   }
 
-  if (!team) return <p className="py-10 text-center text-gray-500">{t.common.loading}</p>;
+  if (loadFailed && !team) return <LoadErrorCard onRetry={load} testId="company-team-load-error" />;
+  if (!team) return <PageLoading label={t.common.loading} />;
   const canManage = companyCan(team.mySeat, 'team.manage');
 
   return (

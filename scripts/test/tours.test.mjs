@@ -39,6 +39,7 @@ test('ids are unique, one first-run tour per role, and keys are namespaced', () 
   assert.equal(new Set(TOURS.map((t) => t.id)).size, TOURS.length);
   assert.equal(firstRunTourFor('ADMIN')?.id, 'admin-first-run');
   assert.equal(firstRunTourFor('MENTOR')?.id, 'mentor-first-run');
+  assert.equal(firstRunTourFor('AFFILIATE')?.id, 'affiliate-first-run');
   assert.equal(firstRunTourFor('MENTEE'), null);
   assert.equal(tourById('nope'), null);
   assert.equal(tourGuidanceKey('admin-first-run'), 'tour:admin-first-run');

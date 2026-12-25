@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useT } from '@/i18n/client';
+import { AFFILIATE_ADMIN_GUIDE_PATH } from '@/lib/affiliateGuide';
 
 /** Fired by the applications screen after a decision, so the tab's badge re-reads. */
 export const APPLICATIONS_CHANGED = 'affiliate-applications-changed';
@@ -31,7 +32,7 @@ export function AffiliateTabs() {
       window.removeEventListener(APPLICATIONS_CHANGED, read);
     };
   }, [pathname]);
-  type Tab = { href: string; label: string; exact?: boolean };
+  type Tab = { href: string; label: string; exact?: boolean; /** A page that belongs to this tab. */ also?: string };
   type Item = Tab | { group: string; label: string; tabs: Tab[] };
   // Two money flows, two groups (#3538): what customers pay the product, and what
   // the partners earn and are paid. URLs are unchanged; a group opens its first screen.
@@ -41,8 +42,8 @@ export function AffiliateTabs() {
       group: 'customers',
       label: t.affiliateAdmin.groupCustomers,
       tabs: [
-        { href: '/admin/affiliates/customers', label: t.affiliateCustomers.tab },
-        { href: '/admin/affiliates/payments', label: t.affiliatePayments.tab },
+        { href: '/admin/affiliates/customers', label: t.affiliateAdmin.subtabList },
+        { href: '/admin/affiliates/payments', label: t.affiliateAdmin.subtabPayments },
         { href: '/admin/affiliates/invoices', label: t.affiliateInvoices.tab },
       ],
     },
@@ -50,23 +51,34 @@ export function AffiliateTabs() {
       group: 'partners',
       label: t.affiliateAdmin.groupPartners,
       tabs: [
-        { href: '/admin/affiliates/partners', label: t.affiliatePartners.tab },
+        { href: '/admin/affiliates/partners', label: t.affiliateAdmin.subtabList },
         { href: '/admin/affiliates/applications', label: t.affiliateApplications.tab },
         { href: '/admin/affiliates/funnel', label: t.affiliateFunnel.tab },
         { href: '/admin/affiliates/commissions', label: t.affiliateCommissions.tab },
-        { href: '/admin/affiliates/payouts', label: t.affiliatePayouts.tab },
+        { href: '/admin/affiliates/payouts', label: t.affiliateAdmin.subtabPayouts },
       ],
     },
-    { href: '/admin/affiliates/migration', label: t.affiliateMigration.tab },
+    // The workbook import (#4080); the one-off takeover (#3118) is linked from it.
+    { href: '/admin/affiliates/import', also: '/admin/affiliates/migration', label: t.affiliateAdmin.groupImport },
     { href: '/admin/affiliates/settings', label: L.settings },
+    // The in-app guide (#4241); its text is read on the server, only the label is here.
+    { href: AFFILIATE_ADMIN_GUIDE_PATH, label: t.affiliateAdmin.guideTab },
   ];
-  const isActive = (tab: Tab) => (tab.exact ? pathname === tab.href : !!pathname?.startsWith(tab.href));
+  const isActive = (tab: Tab) => (tab.exact ? pathname === tab.href : !!pathname?.startsWith(tab.href) || (!!tab.also && !!pathname?.startsWith(tab.also)));
   const openGroup = items.find((i): i is Extract<Item, { group: string }> => 'group' in i && i.tabs.some(isActive));
   const tabClass = (active: boolean) =>
     `px-3 py-2 text-sm font-medium border-b-2 -mb-px ${
       active
         ? 'border-blue-600 text-blue-700 dark:text-blue-300'
         : 'border-transparent text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100'
+    }`;
+  // The open group's screens (#4256): a segmented control under the tabs, so the
+  // two levels differ by shape, not only by position.
+  const segmentClass = (active: boolean) =>
+    `rounded-md px-3 py-1.5 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+      active
+        ? 'bg-white text-gray-900 ring-1 ring-gray-200 dark:bg-gray-900 dark:text-gray-100 dark:ring-gray-700'
+        : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100'
     }`;
   // The applications badge sits where it can be seen: on the open sub-tab, or on
   // the Partners group while that group is closed — never twice.
@@ -105,14 +117,14 @@ export function AffiliateTabs() {
       </nav>
       {openGroup && (
         <nav
-          className="flex gap-1 overflow-x-auto whitespace-nowrap border-b border-gray-200 dark:border-gray-800"
+          className="mt-3 flex w-fit max-w-full gap-0.5 overflow-x-auto whitespace-nowrap rounded-lg bg-gray-100 p-1 dark:bg-gray-800"
           aria-label={openGroup.label}
           data-testid="affiliate-subtabs"
         >
           {openGroup.tabs.map((tab) => {
             const active = isActive(tab);
             return (
-              <Link key={tab.href} href={tab.href} aria-current={active ? 'page' : undefined} className={tabClass(active)}>
+              <Link key={tab.href} href={tab.href} aria-current={active ? 'page' : undefined} className={segmentClass(active)}>
                 {tab.label}
                 {tab.href === '/admin/affiliates/applications' && pending > 0 && badge}
               </Link>

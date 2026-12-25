@@ -19,7 +19,7 @@ test('admin can change their password from the account page', async ({ page }) =
     await page.click('button[type="submit"]');
     await page.waitForURL((u) => u.pathname.startsWith('/admin'), { timeout: 20_000 });
 
-    await page.goto('/admin/account');
+    await page.goto('/account');
     // 'Current password' appears in both the email card (0) and password card (1).
     await page.getByLabel(/Current password/).nth(1).fill(oldPw);
     await page.getByLabel(/^New password/).fill(newPw);
@@ -38,6 +38,14 @@ test('admin can change their password from the account page', async ({ page }) =
   }
 });
 
+test('the old admin addresses lead to the pages that replaced them (#4181)', async ({ request }) => {
+  for (const [from, to] of [['/admin/account?tab=x', '/account?tab=x'], ['/admin/api-docs', '/developers']]) {
+    const res = await request.get(from, { maxRedirects: 0 });
+    expect(res.status(), from).toBe(307);
+    expect(res.headers().location, from).toBe(to);
+  }
+});
+
 test('changing email updates the sidebar without a re-login', async ({ page }) => {
   const email = uniqueEmail('acct-mail');
   const newEmail = uniqueEmail('acct-mail-new');
@@ -51,7 +59,7 @@ test('changing email updates the sidebar without a re-login', async ({ page }) =
     await page.click('button[type="submit"]');
     await page.waitForURL((u) => u.pathname.startsWith('/admin'), { timeout: 20_000 });
 
-    await page.goto('/admin/account');
+    await page.goto('/account');
     // sidebar shows the original email
     await expect(page.getByText(email, { exact: true })).toBeVisible();
 

@@ -15,6 +15,7 @@ import {
   type CertificateVariant,
   type CertLocale,
 } from '@/lib/certificateTemplates';
+import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 
 const LOCALES: CertLocale[] = ['en', 'tr', 'de'];
 
@@ -89,11 +90,11 @@ export function CertificateGenerator({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ variant, locale, body, signatureName, signatureTitle }),
       });
-      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || t.common.error);
+      if (!res.ok) throw new ShownError(apiFailure(res, await res.json().catch(() => ({})), t));
       setSuccess(true);
       onGenerated?.();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t.common.error);
+      setError(shownMessage(err, t.common.error));
     } finally {
       setGenerating(false);
     }
@@ -181,8 +182,8 @@ export function CertificateGenerator({
               )}
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">{c.body}</label>
-                <Textarea rows={10} value={body} onChange={(e) => setBody(e.target.value)} data-testid="certificate-body" />
+                <label htmlFor="certificate-generator-body" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">{c.body}</label>
+                <Textarea id="certificate-generator-body" rows={10} value={body} onChange={(e) => setBody(e.target.value)} data-testid="certificate-body" />
               </div>
 
               <div className="grid grid-cols-2 gap-3">

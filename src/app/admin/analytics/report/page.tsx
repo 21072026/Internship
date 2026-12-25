@@ -10,7 +10,8 @@ import { useResolvedStages, useStageLabel } from '@/lib/pipelineStagesClient';
 import { useT, useLocale } from '@/i18n/client';
 import { useAdvancedAnalytics } from '@/lib/analyticsEntitlementsClient';
 import { formatDate } from '@/lib/relativeTime';
-import type { VerticalCapability } from '@/lib/verticals';
+import { verticalHasCapability } from '@/lib/verticals';
+import { useVertical } from '@/lib/verticalClient';
 import type { TrialConversionData } from '@/components/admin/TrialConversionCard';
 import type { SurveyOverviewRow } from '@/lib/surveyOverview';
 import { DealValueTable } from '@/components/admin/DealValueTable';
@@ -28,10 +29,6 @@ interface Analytics {
   mentorWorkload: { id: string; fullName: string; active: number; hired: number }[];
   trends?: { months: string[]; newRelations: number[]; interactions: number[] };
   range?: { from: string; to: string };
-  // The tenant's module set (#2423) — same field, same meaning as on the
-  // analytics screen this report prints. Missing (older server) → show
-  // everything, the fail-open direction of the shell gate.
-  capabilities?: VerticalCapability[];
 }
 interface CohortRow { id: string; name: string; term?: string | null; total: number; inProgress: number; hired: number; conversionToHired: number; avgDaysToHired: number | null; interactionsPerRelation: number }
 interface SourceRow { id: string; name: string; mentees: number; inPipeline: number; hired: number; conversionToHired: number }
@@ -101,6 +98,7 @@ export default function AnalyticsReportPage() {
   const stages = useResolvedStages();
   const c = t.analytics;
   const premium = useAdvancedAnalytics();
+  const mentoring = verticalHasCapability(useVertical(), 'mentorship');
   const [data, setData] = useState<Analytics | null>(null);
   const [cohorts, setCohorts] = useState<CohortRow[] | null>(null);
   const [sources, setSources] = useState<SourceRow[] | null>(null);
@@ -114,7 +112,8 @@ export default function AnalyticsReportPage() {
     setLoading(true);
     Promise.all([
       fetch('/api/admin/analytics').then((r) => (r.ok ? r.json() : null)),
-      fetch('/api/admin/analytics/programs').then(async (r) => (r.ok ? (await r.json()).programs : null)),
+      // The programme comparison is the mentoring product's; anywhere else its route answers 403.
+      mentoring ? fetch('/api/admin/analytics/programs').then(async (r) => (r.ok ? (await r.json()).programs : null)) : null,
       fetch('/api/admin/analytics/sources').then(async (r) => (r.ok ? (await r.json()).sources : null)),
       // Trial → paid (#2556): null for a tenant with no trial stage.
       fetch('/api/admin/analytics/funnel').then(async (r) => (r.ok ? (await r.json()).trialConversion ?? null : null)),
@@ -128,7 +127,7 @@ export default function AnalyticsReportPage() {
         setTrial(tr);
       })
       .finally(() => setLoading(false));
-  }, [premium]);
+  }, [premium, mentoring]);
 
   if (premium === null) return <p className="text-center py-12 text-gray-400" data-testid="page-loading">{t.common.loading}</p>;
 
@@ -163,7 +162,7 @@ export default function AnalyticsReportPage() {
         {data.range ? `${data.range.from} → ${data.range.to} · ` : ''}{formatDate(new Date(), locale)}
       </p>
 
-      <ProgramScorecard />
+      {mentoring && <ProgramScorecard />}
       <SurveysBlock />
 
       {dealValue?.enabled && (
@@ -205,7 +204,7 @@ export default function AnalyticsReportPage() {
       {/* The printed report is the same screen on paper, so it follows the same
           module gate (#2423): a vertical without the mentorship module gets no
           mentor section rather than a heading over an empty table. */}
-      {(!data.capabilities || data.capabilities.includes('mentorship')) && (
+      {mentoring && (
         <Section title={c.mentorWorkload}>
           <table className="w-full"><thead><tr>
             <th className={th}>Mentor</th><th className={th}>{c.active}</th><th className={th}>{c.hired}</th>
@@ -217,21 +216,23 @@ export default function AnalyticsReportPage() {
         </Section>
       )}
 
-      <Section title={c.cohortCompareTitle}>
-        {cohorts && cohorts.length > 0 ? (
-          <table className="w-full"><thead><tr>
-            <th className={th}>{c.cohortName}</th><th className={th}>{c.cohortTotal}</th><th className={th}>{c.cohortInProgress}</th>
-            <th className={th}>{c.cohortHired}</th><th className={th}>{c.cohortConversion}</th><th className={th}>{c.cohortAvgDays}</th>
-          </tr></thead><tbody>
-            {cohorts.map((r) => (
-              <tr key={r.id}>
-                <td className={td}>{r.name}{r.term ? ` (${r.term})` : ''}</td><td className={td}>{r.total}</td><td className={td}>{r.inProgress}</td>
-                <td className={td}>{r.hired}</td><td className={td}>{r.conversionToHired}%</td><td className={td}>{r.avgDaysToHired ?? '—'}</td>
-              </tr>
-            ))}
-          </tbody></table>
-        ) : <p className="text-sm text-gray-400">{c.cohortCompareEmpty}</p>}
-      </Section>
+      {mentoring && (
+        <Section title={c.cohortCompareTitle}>
+          {cohorts && cohorts.length > 0 ? (
+            <table className="w-full"><thead><tr>
+              <th className={th}>{c.cohortName}</th><th className={th}>{c.cohortTotal}</th><th className={th}>{c.cohortInProgress}</th>
+              <th className={th}>{c.cohortHired}</th><th className={th}>{c.cohortConversion}</th><th className={th}>{c.cohortAvgDays}</th>
+            </tr></thead><tbody>
+              {cohorts.map((r) => (
+                <tr key={r.id}>
+                  <td className={td}>{r.name}{r.term ? ` (${r.term})` : ''}</td><td className={td}>{r.total}</td><td className={td}>{r.inProgress}</td>
+                  <td className={td}>{r.hired}</td><td className={td}>{r.conversionToHired}%</td><td className={td}>{r.avgDaysToHired ?? '—'}</td>
+                </tr>
+              ))}
+            </tbody></table>
+          ) : <p className="text-sm text-gray-400">{c.cohortCompareEmpty}</p>}
+        </Section>
+      )}
 
       <Section title={c.sourceConversionTitle}>
         {sources && sources.length > 0 ? (

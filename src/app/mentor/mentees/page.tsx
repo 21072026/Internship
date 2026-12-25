@@ -5,7 +5,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Card } from '@/components/ui/Card';
 import { Badge, StatusBadge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
-import { Users, MessageSquare, Search } from 'lucide-react';
+import { Building2, CalendarDays, GraduationCap, MessageSquare, Phone, Search, Users } from 'lucide-react';
 import Link from 'next/link';
 import { ApplyLinkBox } from '@/components/ApplyLinkBox';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -14,7 +14,9 @@ import { StartMeetingButton } from '@/components/meeting/StartMeetingButton';
 import { PersonHoverCard } from '@/components/PersonHoverCard';
 import { StageClockChip } from '@/components/StageClockChip';
 import { SavedViews } from '@/components/SavedViews';
-import { useResolvedStages } from '@/lib/pipelineStagesClient';
+import { StageBadge } from '@/components/ui/StageBadge';
+import { boardColumnPaint } from '@/lib/boardColumnTone';
+import { useResolvedStages, useStageLabel } from '@/lib/pipelineStagesClient';
 import { useFilterAnnouncement } from '@/hooks/useFilterAnnouncement';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { RelationLifecycleBadge } from '@/components/ui/RelationLifecycleBadge';
@@ -72,6 +74,9 @@ export default function MenteesPage() {
   // matching itself lives outside this component.
   const [filters, setFilters] = useState<MenteeFilters>(EMPTY_MENTEE_FILTERS);
   const stages = useResolvedStages();
+  const labelOf = useStageLabel();
+  const stageKeys = useMemo(() => stages.map((s) => s.key), [stages]);
+  const paintOf = (key: string) => boardColumnPaint(key, stageKeys, stages.find((s) => s.key === key)?.color);
 
   // A failed load is its own state (#1374): without `res.ok` and a `finally`,
   // a 500 or a dropped connection left the skeleton spinning forever and "no
@@ -306,7 +311,12 @@ export default function MenteesPage() {
                   <p className="text-sm text-gray-500 truncate">{rel.mentee.email}</p>
                 </div>
                 <div className="flex flex-shrink-0 flex-col items-end gap-1">
-                  <StatusBadge status={rel.status} />
+                  {/* An active pair says WHERE it is; "Active" alone said nothing (#4144). */}
+                  {rel.status === 'ACTIVE' ? (
+                    <StageBadge label={labelOf(rel.pipelineStatus)} paint={paintOf(rel.pipelineStatus)} testId={`mentee-stage-${rel.id}`} />
+                  ) : (
+                    <StatusBadge status={rel.status} />
+                  )}
                   {/* Paused / ended early / re-matched … (#1774); live pairs say Active already. */}
                   <RelationLifecycleBadge relation={rel} hideLive />
                   <StageClockChip
@@ -326,17 +336,29 @@ export default function MenteesPage() {
               </div>
 
               <div className="space-y-2 mb-4">
-                {rel.mentee.university && (
-                  <p className="text-sm text-gray-600">🎓 {rel.mentee.university} · {rel.mentee.department}</p>
+                {(rel.mentee.university || rel.mentee.department) && (
+                  <p className="flex items-center gap-2 text-sm text-gray-600">
+                    <GraduationCap className="h-4 w-4 flex-shrink-0 text-gray-400" aria-hidden="true" />
+                    <span className="min-w-0 truncate">{[rel.mentee.university, rel.mentee.department].filter(Boolean).join(' · ')}</span>
+                  </p>
                 )}
                 {rel.mentee.graduationYear && (
-                  <p className="text-sm text-gray-600">📅 {t.candidates.classOf} {rel.mentee.graduationYear}</p>
+                  <p className="flex items-center gap-2 text-sm text-gray-600">
+                    <CalendarDays className="h-4 w-4 flex-shrink-0 text-gray-400" aria-hidden="true" />
+                    <span className="min-w-0 truncate">{t.candidates.classOf} {rel.mentee.graduationYear}</span>
+                  </p>
                 )}
                 {rel.mentee.phone && (
-                  <p className="text-sm text-gray-600">📞 {rel.mentee.phone}</p>
+                  <p className="flex items-center gap-2 text-sm text-gray-600">
+                    <Phone className="h-4 w-4 flex-shrink-0 text-gray-400" aria-hidden="true" />
+                    <span className="min-w-0 truncate">{rel.mentee.phone}</span>
+                  </p>
                 )}
                 {rel.company && (
-                  <p className="text-sm text-blue-600">🏢 {rel.company.name}</p>
+                  <p className="flex items-center gap-2 text-sm text-gray-600">
+                    <Building2 className="h-4 w-4 flex-shrink-0 text-gray-400" aria-hidden="true" />
+                    <span className="min-w-0 truncate">{rel.company.name}</span>
+                  </p>
                 )}
               </div>
 
@@ -360,7 +382,7 @@ export default function MenteesPage() {
                 <div className="flex flex-wrap items-center gap-2">
                   <StartMeetingButton
                     target={{ relationIds: [rel.id] }}
-                    defaultTitle={t.meetings.instant.defaultWith.replace('{name}', rel.mentee.fullName)}
+                    defaultTitle={t.meetingRoom.instant.defaultWith.replace('{name}', rel.mentee.fullName)}
                     testId={`start-meeting-${rel.id}`}
                   />
                   {/* Icon-only: the row already carries two buttons, and writing to

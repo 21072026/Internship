@@ -20,10 +20,10 @@
 // HOW THE SETS ARE COMPUTED
 //   Static and deliberately OVER-inclusive: from each scope's entry files, walk
 //   the import graph inside src/, and count a namespace as used when its name
-//   appears as a property access (`.ns`, `?.ns`) or as a string literal
-//   (`'ns'`, `'ns.key'`). A false positive ships a few KB too much; a false
-//   negative would render an empty string, so the scan errs one way only. The
-//   dictionary modules themselves are not scanned — they name every namespace.
+//   appears as a property access (`.ns`, `?.ns`) or as a key-path string
+//   (`'ns.key'`; a bare `'ns'` is not one, #4116). A false positive ships a
+//   few KB too much; a false negative would render an empty string, so the
+//   scan errs one way only. The dictionary modules themselves are not scanned — they name every namespace.
 //
 // USAGE
 //   node scripts/i18n-scopes.mjs           # write src/i18n/scopes.generated.ts
@@ -86,11 +86,37 @@ const IMPORT_RE = [
   /\bimport\(\s*['"]([^'"]+)['"]\s*\)/g,
   /\brequire\(\s*['"]([^'"]+)['"]\s*\)/g,
 ];
-const TOKEN_RE = [/(?:\?\.|\.)\s*([A-Za-z_$][\w$]*)/g, /['"`]([A-Za-z_$][\w$]*)(?=[.'"`])/g];
+// A quoted name counts only as a key PATH (`'ns.key'`, the form a key-string
+// lookup takes). A bare `'ns'` used to count too, and in this codebase every one
+// of them was something else — a capability (`'placements'`), an e-mail group
+// (`'announcements'`), a tab or route key (`'calendar'`, `'board'`), a form
+// field (`'consent'`), an app mode (`'sales'`): ~200 scope × namespace pairs,
+// the mentor chrome alone carrying `sales` and `projects` that way (#4116). A
+// namespace is read as `t.ns` (`.ns` above) or `'ns.key'`; one picked
+// dynamically was never visible to this scan (see CLAUDE.md).
+const TOKEN_RE = [/(?:\?\.|\.)\s*([A-Za-z_$][\w$]*)/g, /['"`]([A-Za-z_$][\w$]*)(?=\.)/g];
 
 // A file opts out of the token scan with this line in a comment; see scanFile.
 const NO_DICTIONARY = /^\s*\/\/\s*i18n-scopes: no-dictionary\b/m;
 const READS_DICTIONARY = /\buseT\s*\(|\bgetServerDictionary\b|\bClientDictionary\b|\bDictionary\b|from\s+['"]@\/i18n\//;
+
+// A property read straight off a namespace is a KEY of that namespace, not a
+// namespace of its own (#4069): `t.cookies.analytics` reads `cookies`, and
+// `analytics` is one of its keys. Counting the second name had put `analytics`,
+// `privacy`, `forCompanies` and `meetings` into the root shell — ~19 KB of
+// dictionary JSON on every page, signed-out landing included. A namespace is
+// read off the dictionary ROOT (`t.ns`, `dict.ns`, `useT().ns`), whose name is
+// never itself a namespace, so skipping `<ns>.<name>` loses no real read.
+const PRECEDING_MEMBER = /(?:\?\.|\.)\s*([A-Za-z_$][\w$]*)\s*$/;
+let ALL_NAMESPACES = null;
+function readsInsideNamespace(text, index) {
+  ALL_NAMESPACES ??= (() => {
+    const { client, serverOnly } = readNamespaces();
+    return new Set([...client, ...serverOnly]);
+  })();
+  const before = PRECEDING_MEMBER.exec(text.slice(Math.max(0, index - 80), index));
+  return !!before && ALL_NAMESPACES.has(before[1]);
+}
 
 const fileCache = new Map();
 function scanFile(file) {
@@ -114,7 +140,10 @@ function scanFile(file) {
       throw new Error(`i18n-scopes: ${path.relative(ROOT, file)} is marked "i18n-scopes: no-dictionary" but reads the dictionary`);
     }
   } else {
-    for (const re of TOKEN_RE) for (const m of text.matchAll(re)) tokens.add(m[1]);
+    for (const re of TOKEN_RE) for (const m of text.matchAll(re)) {
+      if (re === TOKEN_RE[0] && readsInsideNamespace(text, m.index)) continue;
+      tokens.add(m[1]);
+    }
   }
   hit = { imports, tokens, client: USE_CLIENT.test(text) };
   fileCache.set(file, hit);
@@ -178,7 +207,17 @@ const SHELL_FILES = ['layout.tsx', 'providers.tsx', 'not-found.tsx', 'error.tsx'
 // sub-scope leaves out what the shell and the chrome already ship, because it
 // is only ever rendered inside both. Same rule as one level up: segment layouts
 // re-render with the navigation, so each part follows it — never a path test.
-const NESTED = new Set(['admin']);
+//
+// `auth` is split the same way (#4069): its one scope shipped every auth page's
+// namespaces to all of them — /auth/signin carried `notifications` (32 KB) because
+// /auth/partner-accept renders a notification preview. Measured on a production
+// build, the dictionary JSON was ~35 % of /auth/signin's server time.
+//
+// `mentor` and `portal` follow (#4116): the authenticated k6 run's three SSR
+// pages sat at the 2500 ms p95 budget, and two of them were the mentor and
+// mentee dashboards — each carrying every section's namespaces (/mentor 265 KB
+// of dictionary JSON, /portal 212 KB). Split, the dashboards ship 119 / 138 KB.
+const NESTED = new Set(['admin', 'auth', 'mentor', 'portal']);
 
 const hasPage = (files) => files.some((f) => /\/page\.(tsx|ts|jsx|js)$/.test(f));
 const isPage = (f) => /\/page\.(tsx|ts|jsx|js)$/.test(f);
@@ -276,18 +315,28 @@ if (WHY) {
   reachableTokens(entries, WHY);
   process.exit(0);
 }
+// Written whole or not at all: to a temp file beside it, then renamed over it.
+// Two unit tests regenerate this file while `node --test` runs files in
+// parallel; an in-place write let one read the other's half-written file
+// ("the admin chrome scope is missing", flaky on main).
+function writeAtomic(file, contents) {
+  const tmp = `${file}.${process.pid}.${Date.now()}.tmp`;
+  fs.writeFileSync(tmp, contents);
+  fs.renameSync(tmp, file);
+}
+
 const result = build();
 const text = render(result);
 if (CHECK) {
   const problems = coverageProblems(result.roots);
-  fs.writeFileSync(OUT, text); // keep the working copy in step for the tsc that follows
+  writeAtomic(OUT, text); // keep the working copy in step for the tsc that follows
   if (problems.length) {
     console.error('check:i18n-scopes failed:\n' + problems.map((p) => `  - ${p}`).join('\n'));
     process.exit(1);
   }
   console.log(`check:i18n-scopes OK — shell ${result.shell.length}/${result.total} namespaces, ${Object.keys(result.scopes).length} scopes`);
 } else {
-  fs.writeFileSync(OUT, text);
+  writeAtomic(OUT, text);
   const sizes = Object.entries(result.scopes).map(([id, ns]) => `${id}:${ns.length}`).join(' ');
   console.log(`i18n-scopes: shell ${result.shell.length}/${result.total}; ${sizes}`);
 }

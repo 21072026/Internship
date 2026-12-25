@@ -1,0 +1,18 @@
+{
+  "bump": "patch",
+  "changelog": "- **A company or referral partner keeps its own menu on the shared pages** (#4169). `/messages`, `/todos`, `/notifications`, `/announcements` and `/account` wear `PartnerShell` (extracted from the `/company` and `/source` layouts); a company login used to get the mentee menu on the first two. The profile form no longer replaces a saved `UTC` or alias time zone with Europe/Istanbul, and offers the browser's zone when none is saved (`timeZoneOptions(current)`). Portal tabs are one scrolling row on a phone, unstyled `<select>`s are white instead of the browser's disabled-looking grey, and `/portal/goals` no longer asks for a goal pool it may not read.",
+  "notes": {
+    "en": [
+      "Company accounts keep their own menu in messages, to-dos and notifications.",
+      "Your profile no longer changes your time zone when you save something else."
+    ],
+    "tr": [
+      "Şirket hesapları mesajlar, yapılacaklar ve bildirimlerde kendi menüsünü görüyor.",
+      "Profilinde başka bir şeyi kaydettiğinde saat dilimin artık değişmiyor."
+    ],
+    "de": [
+      "Unternehmenskonten behalten in Nachrichten, Aufgaben und Benachrichtigungen ihr eigenes Menü.",
+      "Dein Profil ändert deine Zeitzone nicht mehr, wenn du etwas anderes speicherst."
+    ]
+  }
+}

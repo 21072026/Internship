@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
-import { LogOut, Settings, ChevronUp } from 'lucide-react';
+import { LogOut, Settings, ChevronUp, MessageSquareWarning, Handshake } from 'lucide-react';
 import { signOutEverywhere } from '@/lib/signOutClient';
 import { SidebarAvatar } from '@/components/SidebarAvatar';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
@@ -15,7 +15,7 @@ import type { Locale } from '@/i18n/config';
 
 // Consolidated sidebar footer: the collapsed row shows just the user's identity
 // (avatar + name + email) and a chevron; clicking opens an upward popover with
-// the account link, sign-out, language + theme controls and the version. Keeps
+// the account link, "My feedback", sign-out, language + theme controls and the version. Keeps
 // the footer from becoming a crowded stack of controls.
 export function AccountMenu({
   name,
@@ -26,6 +26,7 @@ export function AccountMenu({
   accountHref,
   locale,
   version,
+  partnerPortal = false,
 }: {
   name?: string | null;
   email?: string | null;
@@ -35,6 +36,8 @@ export function AccountMenu({
   accountHref: string;
   locale: Locale;
   version: string;
+  /** The account is linked to an affiliate partner record (#4015): offer the way into the partner portal. */
+  partnerPortal?: boolean;
 }) {
   const t = useT();
   const [open, setOpen] = useState(false);
@@ -70,8 +73,33 @@ export function AccountMenu({
             className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
           >
             <Settings className="h-4 w-4" />
-            {t.account.nav}
+            {t.accountChrome.nav}
           </Link>
+          {/* The reports this person sent with the feedback button (#3877), one
+              click from every role's shell (#3910) — it used to be findable only
+              from the account page and the feedback panel. */}
+          <Link
+            href="/account/feedback"
+            role="menuitem"
+            onClick={() => setOpen(false)}
+            className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+            data-testid="account-menu-feedback"
+          >
+            <MessageSquareWarning className="h-4 w-4" />
+            {t.myFeedback.link}
+          </Link>
+          {partnerPortal && (
+            <Link
+              href="/affiliate"
+              role="menuitem"
+              onClick={() => setOpen(false)}
+              className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+              data-testid="account-menu-partner-portal"
+            >
+              <Handshake className="h-4 w-4" />
+              {t.accountChrome.partnerPortal}
+            </Link>
+          )}
           {/* A button rather than a link to /api/auth/signout: signing out has
               to give up the remembered device too, or the next page load would
               silently mint a new session and the sign-out would look broken
@@ -117,9 +145,10 @@ export function AccountMenu({
             visibly read the signed-in person's name and e-mail — WCAG 2.5.3
             Label in Name. As a child it prefixes the name instead, so the
             visible text stays part of it. */}
-        <span className="sr-only">{t.account.nav}</span>
+        <span className="sr-only">{t.accountChrome.nav}</span>
         <SidebarAvatar avatarUrl={avatarUrl} name={name} fallback={fallback} className={avatarClassName} />
-        <div className="min-w-0 flex-1">
+        {/* The signed-in person's name and e-mail: not in a feedback screenshot (#3938). */}
+        <div className="min-w-0 flex-1" data-private>
           <p className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">{name}</p>
           <p className="text-xs text-gray-500 truncate">{email}</p>
         </div>

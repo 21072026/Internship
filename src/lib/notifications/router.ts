@@ -169,7 +169,7 @@ function asLocale(value: unknown): Locale {
  * component makes the row unique, which is "no de-duplication" expressed as a
  * value rather than as a NULL.
  */
-function deliveryDedupeKey(
+export function deliveryDedupeKey(
   eventKey: string,
   userId: string,
   channel: NotificationChannel,

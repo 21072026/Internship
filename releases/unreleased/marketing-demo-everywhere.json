@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "**The marketing site asks for the demo everywhere** (#4141): `demoFormOpen()` (`src/lib/demoForm.ts`, one lookup per request) drives a \"Request a demo\" button in the public header and phone menu, the end of `/features` (`FeaturesCta`, both products) and a \"No invitation yet?\" line on the invitation-only `/auth/signin` and `/auth/register`; none of them renders while no organization claims the host. The landing's closing band leads with the demo, sign-in second. Marketing price plans link to `/?plan=<key>#demo` and the plan is stored with the request. German entry copy (cookie banner, sign-in, registration, password rules, reset) says \"Sie\" on MARKETING.",
+  "notes": {
+    "en": ["On the marketing CRM's website, a demo is now one click away on every page, and the price plan you pick travels with your request."],
+    "tr": ["Pazarlama CRM'inin web sitesinde demo artık her sayfadan bir tık uzakta; seçtiğiniz fiyat planı da talebinizle birlikte iletiliyor."],
+    "de": ["Auf der Website des Marketing-CRM ist die Demo jetzt auf jeder Seite nur einen Klick entfernt, und der gewählte Preisplan wird mit Ihrer Anfrage übermittelt."]
+  }
+}

@@ -5,6 +5,7 @@ import { Eye, Upload } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
+import { sendRequest } from '@/lib/sendRequest';
 
 // The mentor-limits import panel (#1808) on /admin/mentors — the same shape as
 // AttributeValueImport: paste or pick a CSV, preview it (the same run without
@@ -44,7 +45,7 @@ export function MentorLimitsImport({ onApplied }: { onApplied: () => void }) {
     setBusy(apply ? 'apply' : 'preview');
     setError('');
     try {
-      const res = await fetch('/api/admin/mentors/limits/import', {
+      const res = await sendRequest('/api/admin/mentors/limits/import', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text, apply }),
@@ -72,7 +73,7 @@ export function MentorLimitsImport({ onApplied }: { onApplied: () => void }) {
   const changes = report?.rows.filter((r) => r.status === 'UPDATE') ?? [];
 
   return (
-    <Card className="mb-6 max-w-4xl">
+    <Card className="mt-6 max-w-4xl">
       <CardHeader>
         <CardTitle>{L.title}</CardTitle>
         <CardDescription>{L.hint}</CardDescription>

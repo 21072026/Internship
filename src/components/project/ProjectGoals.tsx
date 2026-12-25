@@ -9,6 +9,9 @@ import { locales, type Locale } from '@/i18n/config';
 import { resolveTemplateTitle } from '@/lib/goalTemplates';
 import type { TeamMember } from '@/lib/projectTeam';
 import { PersonHoverCard } from '@/components/PersonHoverCard';
+import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
+import { loadJson } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 // Project goals, per person (#51).
 //
@@ -63,6 +66,8 @@ export function ProjectGoals({
   const [team, setTeam] = useState<TeamMember[]>([]);
   const [templates, setTemplates] = useState<Template[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [templatesFailed, setTemplatesFailed] = useState(false);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [draft, setDraft] = useState('');
@@ -77,19 +82,19 @@ export function ProjectGoals({
   const [templateDraft, setTemplateDraft] = useState<Partial<Record<Locale, string>>>({});
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/projects/${projectId}`);
-    if (!res.ok) { setLoading(false); return; }
-    const { project } = await res.json();
+    const got = await loadJson<{ project?: { tasks?: Task[]; team?: TeamMember[] } }>(`/api/projects/${projectId}`);
+    setFailed(got.state === 'failed');
+    if (got.state !== 'ok') { setLoading(false); return; }
+    const { project } = got.data;
     setTasks(project?.tasks ?? []);
     setTeam(project?.team ?? []);
     setLoading(false);
   }, [projectId]);
 
   const loadTemplates = useCallback(async () => {
-    const res = await fetch(`/api/projects/${projectId}/task-templates`);
-    if (!res.ok) return;
-    const d = await res.json();
-    setTemplates(d.templates ?? []);
+    const got = await loadJson<{ templates?: Template[] }>(`/api/projects/${projectId}/task-templates`);
+    setTemplatesFailed(got.state === 'failed');
+    if (got.state === 'ok') setTemplates(got.data.templates ?? []);
   }, [projectId]);
 
   useEffect(() => { load(); }, [load]);
@@ -105,13 +110,13 @@ export function ProjectGoals({
       });
       if (!res.ok) {
         const d = await res.json().catch(() => ({}));
-        throw new Error(d.error || t.common.error);
+        throw new ShownError(apiFailure(res, d, t));
       }
       await load();
       if (canLead) await loadTemplates();
       return true;
     } catch (e) {
-      setError(e instanceof Error ? e.message : t.common.error);
+      setError(shownMessage(e, t.common.error));
       return false;
     } finally {
       setBusy('');
@@ -253,6 +258,8 @@ export function ProjectGoals({
   );
 
   if (loading) return null;
+  // Without the list there is no progress to show and nothing to add to.
+  if (failed && tasks.length === 0) return <LoadErrorLine onRetry={() => void load()} testId="project-goals-error" />;
 
   const doneCount = tasks.filter((tk) => tk.done).length;
   const pct = tasks.length ? Math.round((doneCount / tasks.length) * 100) : 0;
@@ -305,7 +312,7 @@ export function ProjectGoals({
               data-testid="goal-input"
               className="w-full min-w-0 rounded-lg border border-gray-300 px-2.5 py-1.5 text-sm dark:border-gray-700 dark:bg-gray-900 sm:flex-1"
             />
-            <select
+            <select aria-label={t.projects.selectMember}
               value={draftAssignee}
               onChange={(e) => setDraftAssignee(e.target.value)}
               title={t.projects.assignedGoalsHint}
@@ -349,7 +356,9 @@ export function ProjectGoals({
                     <Plus className="mr-1 h-3.5 w-3.5" /> {t.projects.add}
                   </Button>
                 </div>
+                {templatesFailed && <LoadErrorLine onRetry={() => void loadTemplates()} testId="project-templates-error" />}
                 {templates.length === 0 ? (
+                  !templatesFailed &&
                   <p className="text-xs text-gray-400">{t.projects.noTemplates}</p>
                 ) : (
                   <>
@@ -414,6 +423,7 @@ export function ProjectGoals({
                           <input
                             type="checkbox"
                             checked={picked.includes(tpl.id)}
+                            aria-label={resolveTemplateTitle(tpl, locale)}
                             onChange={(e) =>
                               setPicked((prev) => (e.target.checked ? [...prev, tpl.id] : prev.filter((id) => id !== tpl.id)))
                             }
@@ -465,7 +475,7 @@ export function ProjectGoals({
                 )}
                 <p className="text-xs text-gray-400">{t.projects.templateRetired}</p>
                 <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-                  <select
+                  <select aria-label={t.projects.selectMember}
                     value={templateTarget}
                     onChange={(e) => setTemplateTarget(e.target.value)}
                     data-testid="template-target"

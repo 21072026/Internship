@@ -122,7 +122,7 @@ export function MeetingLauncherProvider({ children }: { children: React.ReactNod
     if (!pending || busy) return;
     const trimmed = title.trim();
     if (!trimmed) {
-      setError(t.meetings.instant.topicRequired);
+      setError(t.meetingRoom.instant.topicRequired);
       return;
     }
     setBusy(true);
@@ -144,7 +144,7 @@ export function MeetingLauncherProvider({ children }: { children: React.ReactNod
       if (!res.ok) {
         // 422: the tenant wants an external room and this organizer has none
         // saved (#2007) — say what to do, not that something "failed".
-        setError(res.status === 429 ? t.meetings.instant.tooMany : res.status === 422 ? t.meetings.linkRequired : t.meetings.instant.failed);
+        setError(res.status === 429 ? t.meetingRoom.instant.tooMany : res.status === 422 ? t.meetingRoom.linkRequired : t.meetingRoom.instant.failed);
         // Don't leave an empty notes window floating over a meeting that never
         // started — the user would have no idea what it belongs to.
         if (await notesOpening) notes.close();
@@ -159,12 +159,12 @@ export function MeetingLauncherProvider({ children }: { children: React.ReactNod
       // clipboard must not read as "the meeting failed".
       try {
         await navigator.clipboard.writeText(data.meetLink);
-        toast(t.meetings.instant.startedAndCopied.replace('{n}', String(data.invited)));
+        toast(t.meetingRoom.instant.startedAndCopied.replace('{n}', String(data.invited)));
       } catch {
-        toast(t.meetings.instant.started.replace('{n}', String(data.invited)));
+        toast(t.meetingRoom.instant.started.replace('{n}', String(data.invited)));
       }
     } catch {
-      setError(t.meetings.instant.failed);
+      setError(t.meetingRoom.instant.failed);
       if (await notesOpening) notes.close();
     } finally {
       setBusy(false);
@@ -181,7 +181,7 @@ export function MeetingLauncherProvider({ children }: { children: React.ReactNod
           className="fixed inset-0 z-[150] flex items-center justify-center bg-black/40 p-4"
           role="dialog"
           aria-modal="true"
-          aria-label={t.meetings.instant.start}
+          aria-label={t.meetingRoom.instant.start}
           tabIndex={-1}
           onClick={() => !busy && setPending(null)}
         >
@@ -190,15 +190,15 @@ export function MeetingLauncherProvider({ children }: { children: React.ReactNod
             onClick={(e) => e.stopPropagation()}
           >
             <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-1">
-              {t.meetings.instant.start}
+              {t.meetingRoom.instant.start}
             </h2>
-            <p className="text-sm text-gray-500 dark:text-gray-400 mb-3">{t.meetings.instant.topicHint}</p>
+            <p className="text-sm text-gray-500 dark:text-gray-400 mb-3">{t.meetingRoom.instant.topicHint}</p>
             <Input
               ref={inputRef}
               data-testid="instant-meeting-topic"
               value={title}
               maxLength={200}
-              placeholder={t.meetings.instant.topicPlaceholder}
+              placeholder={t.meetingRoom.instant.topicPlaceholder}
               onChange={(e) => setTitle(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') confirm();
@@ -217,7 +217,7 @@ export function MeetingLauncherProvider({ children }: { children: React.ReactNod
                 data-testid="instant-meeting-confirm"
               >
                 <Video className="h-4 w-4" />
-                {t.meetings.instant.start}
+                {t.meetingRoom.instant.start}
               </Button>
             </div>
           </div>
@@ -251,7 +251,7 @@ function MeetingSidePanel({ meeting, onClose }: { meeting: ActiveMeeting; onClos
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      window.prompt(t.meetings.copyLink, meeting.meetLink);
+      window.prompt(t.meetingRoom.copyLink, meeting.meetLink);
     }
   };
 
@@ -266,7 +266,7 @@ function MeetingSidePanel({ meeting, onClose }: { meeting: ActiveMeeting; onClos
   // frame (#2007): the provider's name is the one thing the empty box could
   // not tell the participant.
   const provider = embeddable ? null : meetingProviderName(meeting.meetLink);
-  const openLabel = provider ? t.meetings.instant.openIn.replace('{provider}', provider) : t.meetings.instant.openInNewTab;
+  const openLabel = provider ? t.meetingRoom.instant.openIn.replace('{provider}', provider) : t.meetingRoom.instant.openInNewTab;
   const linkFallback = (message: string) => (
     <div className="hidden lg:flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
       <p className="text-sm text-gray-600 dark:text-gray-400">{message}</p>
@@ -278,7 +278,7 @@ function MeetingSidePanel({ meeting, onClose }: { meeting: ActiveMeeting; onClos
       </a>
       {freeFallback && (
         <>
-          <p className="text-xs text-gray-500 dark:text-gray-400 max-w-xs">{t.meetings.instant.freeRoomHint}</p>
+          <p className="text-xs text-gray-500 dark:text-gray-400 max-w-xs">{t.meetingRoom.instant.freeRoomHint}</p>
           <a
             href={freeFallback}
             target="_blank"
@@ -292,7 +292,7 @@ function MeetingSidePanel({ meeting, onClose }: { meeting: ActiveMeeting; onClos
           >
             <Button size="sm" variant="outline">
               <ExternalLink className="h-4 w-4" />
-              {t.meetings.instant.openFreeRoom}
+              {t.meetingRoom.instant.openFreeRoom}
             </Button>
           </a>
         </>
@@ -303,7 +303,7 @@ function MeetingSidePanel({ meeting, onClose }: { meeting: ActiveMeeting; onClos
   return (
     <aside
       data-testid="meeting-side-panel"
-      aria-label={t.meetings.instant.panelTitle}
+      aria-label={t.meetingRoom.instant.panelTitle}
       className="fixed z-[140] bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-800 shadow-2xl
                  inset-x-0 bottom-0 border-t
                  lg:inset-y-0 lg:left-auto lg:right-0 lg:w-[420px] lg:border-l lg:border-t-0
@@ -318,7 +318,7 @@ function MeetingSidePanel({ meeting, onClose }: { meeting: ActiveMeeting; onClos
           <button
             type="button"
             onClick={copy}
-            aria-label={t.meetings.copyLink}
+            aria-label={t.meetingRoom.copyLink}
             className="p-1.5 rounded text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800"
           >
             {copied ? <Check className="h-4 w-4 text-green-600" /> : <Copy className="h-4 w-4" />}
@@ -327,7 +327,7 @@ function MeetingSidePanel({ meeting, onClose }: { meeting: ActiveMeeting; onClos
             href={meeting.meetLink}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label={t.meetings.instant.openInNewTab}
+            aria-label={t.meetingRoom.instant.openInNewTab}
             className="p-1.5 rounded text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800"
           >
             <ExternalLink className="h-4 w-4" />
@@ -335,7 +335,7 @@ function MeetingSidePanel({ meeting, onClose }: { meeting: ActiveMeeting; onClos
           <button
             type="button"
             onClick={onClose}
-            aria-label={t.meetings.instant.close}
+            aria-label={t.meetingRoom.instant.close}
             data-testid="meeting-side-panel-close"
             className="p-1.5 rounded text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800"
           >
@@ -357,20 +357,20 @@ function MeetingSidePanel({ meeting, onClose }: { meeting: ActiveMeeting; onClos
           <JaasCall
             meetingId={meeting.meetingId}
             meetLink={meeting.meetLink}
-            title={t.meetings.instant.panelTitle}
+            title={t.meetingRoom.instant.panelTitle}
             className="hidden lg:block flex-1 w-full"
             onReadyToClose={onClose}
-            fallback={linkFallback(t.meetings.instant.embedFailed)}
+            fallback={linkFallback(t.meetingRoom.instant.embedFailed)}
           />
         ) : embeddable ? (
           <iframe
             src={meeting.meetLink}
-            title={t.meetings.instant.panelTitle}
+            title={t.meetingRoom.instant.panelTitle}
             allow="camera; microphone; display-capture; fullscreen; autoplay; clipboard-write"
             className="hidden lg:block flex-1 w-full border-0"
           />
         ) : (
-          linkFallback(t.meetings.instant.notEmbeddable)
+          linkFallback(t.meetingRoom.instant.notEmbeddable)
         ))}
 
       {/* Phone: a strip with a Join button — a video this small helps nobody. */}
@@ -378,7 +378,7 @@ function MeetingSidePanel({ meeting, onClose }: { meeting: ActiveMeeting; onClos
         <a href={meeting.meetLink} target="_blank" rel="noopener noreferrer" className="block">
           <Button className="w-full" size="sm">
             <Video className="h-4 w-4" />
-            {provider ? openLabel : t.meetings.instant.join}
+            {provider ? openLabel : t.meetingRoom.instant.join}
           </Button>
         </a>
       </div>

@@ -96,7 +96,7 @@ test('a per-stage limit is what the board applies, and 0 silences one column', a
     // board, and a link to where it is changed.
     const banner = page.getByTestId('board-wip-saturated');
     await expect(banner).toBeVisible({ timeout: 15_000 });
-    await expect(banner.getByRole('link')).toHaveAttribute('href', '/admin/settings');
+    await expect(banner.getByRole('link')).toHaveAttribute('href', '/admin/settings?tab=pipeline');
     await expect(page.getByTestId(`board-column-count-${STAGE_A}`)).toHaveText('2');
 
     // Two of the three stages opt out with a 0; the third keeps its limit. Now
@@ -167,7 +167,7 @@ test('the org-wide limit round-trips through the settings form', async ({ page }
     original = (await (await page.request.get('/api/admin/settings')).json()).settings.boardWipLimit ?? null;
     expect(original).toMatch(/^\d{1,4}$/);
 
-    await page.goto('/admin/settings');
+    await page.goto('/admin/settings?tab=pipeline');
     // AdminNav renders its own sidebar input[type="search"] on every admin page
     // and this form holds several number inputs — hence the testid.
     const field = page.getByTestId('board-wip-limit');
@@ -190,7 +190,7 @@ test('the org-wide limit round-trips through the settings form', async ({ page }
       .toBe('0');
     // The stage editor's empty WIP boxes now say the inherited answer is "off"
     // rather than showing a number that no longer applies.
-    await page.goto('/admin/settings');
+    await page.goto('/admin/settings?tab=pipeline');
     await expect(page.getByTestId('board-wip-limit')).toHaveValue('0', { timeout: 20_000 });
     await expect(page.getByTestId(`wip-${STAGE_A}`)).toHaveAttribute('placeholder', 'off');
   } finally {

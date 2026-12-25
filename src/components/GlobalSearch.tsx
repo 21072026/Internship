@@ -4,9 +4,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Search } from 'lucide-react';
 import { useT } from '@/i18n/client';
+import { loadJson } from '@/lib/loadJson';
 
-interface UserHit { id: string; fullName: string; email: string; role: string; relationId?: string | null }
-interface CompanyHit { id: string; name: string }
+// `href` comes from the server: only it knows which page this caller may open.
+interface UserHit { id: string; fullName: string; email: string; role: string; company?: string | null; href: string }
+interface CompanyHit { id: string; name: string; href: string }
 
 interface Option {
   /** Stable key — also the DOM id (aria-activedescendant) and the testid suffix. */
@@ -14,13 +16,16 @@ interface Option {
   href: string;
 }
 
-const LISTBOX_ID = 'global-search-listbox';
-const optionDomId = (key: string) => `global-search-option-${key}`;
-
-const userHref = (u: UserHit) =>
-  u.relationId ? `/mentor/mentees/${u.relationId}` : u.role === 'MENTEE' ? `/admin/candidates/${u.id}` : `/admin/users`;
-
-export function GlobalSearch() {
+/**
+ * `surface="sales"`: the sales shell — the rep's leads and accounts, opened on
+ * /sales. `mobile`: the full-width box under the phone's top bar
+ * (ResponsiveShell mounts it only while it is open), focused as it appears and
+ * with DOM ids of its own, because the desktop box stays in the document.
+ */
+export function GlobalSearch({ surface, mobile = false }: { surface?: 'sales'; mobile?: boolean }) {
+  const idPrefix = mobile ? 'mobile-search' : 'global-search';
+  const LISTBOX_ID = `${idPrefix}-listbox`;
+  const optionDomId = useCallback((key: string) => `${idPrefix}-option-${key}`, [idPrefix]);
   const t = useT();
   const router = useRouter();
   const [q, setQ] = useState('');
@@ -31,6 +36,7 @@ export function GlobalSearch() {
   // True once a query has actually come back, so the "no results" row only
   // appears after the debounce settles — not while the user is still typing.
   const [searched, setSearched] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const ref = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -38,27 +44,25 @@ export function GlobalSearch() {
 
   useEffect(() => {
     if (q.trim().length < 2) {
-      setUsers([]); setCompanies([]); setSearched(false); setLoading(false); setActiveIndex(-1);
+      setUsers([]); setCompanies([]); setSearched(false); setFailed(false); setLoading(false); setActiveIndex(-1);
       return;
     }
     setLoading(true);
+    let current = true;
     const id = setTimeout(async () => {
-      try {
-        const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
-        const d = await res.json();
-        setUsers(d.users ?? []);
-        setCompanies(d.companies ?? []);
-        setOpen(true);
-      } catch {
-        setUsers([]); setCompanies([]);
-      } finally {
-        setLoading(false);
-        setSearched(true);
-        setActiveIndex(-1);
-      }
+      const got = await loadJson<{ users?: UserHit[]; companies?: CompanyHit[] }>(`/api/search?q=${encodeURIComponent(q)}${surface === 'sales' ? '&surface=sales' : ''}`);
+      // An older query's answer must not land under a newer one.
+      if (!current) return;
+      setFailed(got.state === 'failed');
+      setUsers(got.state === 'ok' ? got.data.users ?? [] : []);
+      setCompanies(got.state === 'ok' ? got.data.companies ?? [] : []);
+      setOpen(true);
+      setLoading(false);
+      setSearched(true);
+      setActiveIndex(-1);
     }, 250);
-    return () => clearTimeout(id);
-  }, [q]);
+    return () => { current = false; clearTimeout(id); };
+  }, [q, surface]);
 
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
@@ -71,8 +75,8 @@ export function GlobalSearch() {
   // One flat list drives both the rendering and the keyboard cursor, so the
   // active index can never drift out of step with what is on screen.
   const options = useMemo<Option[]>(() => [
-    ...users.map((u) => ({ key: `user-${u.id}`, href: userHref(u) })),
-    ...companies.map((c) => ({ key: `company-${c.id}`, href: '/admin/companies' })),
+    ...users.map((u) => ({ key: `user-${u.id}`, href: u.href })),
+    ...companies.map((c) => ({ key: `company-${c.id}`, href: c.href })),
   ], [users, companies]);
 
   const panelOpen = open && q.trim().length >= 2 && (options.length > 0 || searched || loading);
@@ -89,7 +93,7 @@ export function GlobalSearch() {
     const key = activeIndex >= 0 ? options[activeIndex]?.key : undefined;
     if (!key || !listRef.current) return;
     document.getElementById(optionDomId(key))?.scrollIntoView({ block: 'nearest' });
-  }, [activeIndex, options]);
+  }, [activeIndex, options, optionDomId]);
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Escape') {
@@ -137,12 +141,12 @@ export function GlobalSearch() {
     }`;
 
   return (
-    <div className="relative w-56" ref={ref}>
-      <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-gray-200 bg-white focus-within:ring-2 focus-within:ring-blue-500">
+    <div className={mobile ? 'relative w-full' : 'relative w-56'} ref={ref}>
+      <div className={`flex items-center gap-2 px-3 ${mobile ? 'min-h-11' : ''} py-1.5 rounded-lg border border-gray-200 bg-white focus-within:ring-2 focus-within:ring-blue-500`}>
         <Search className="h-4 w-4 text-gray-500" aria-hidden="true" />
         <input
           ref={inputRef}
-          data-testid="global-search-input"
+          data-testid={`${idPrefix}-input`}
           role="combobox"
           aria-expanded={panelOpen}
           aria-controls={panelOpen && options.length > 0 ? LISTBOX_ID : undefined}
@@ -150,52 +154,53 @@ export function GlobalSearch() {
           aria-autocomplete="list"
           aria-label={t.search.placeholder}
           autoComplete="off"
+          autoFocus={mobile}
           value={q}
           onChange={(e) => setQ(e.target.value)}
           onFocus={() => q.trim().length >= 2 && setOpen(true)}
           onKeyDown={onKeyDown}
           placeholder={t.search.placeholder}
-          className="flex-1 text-sm outline-none bg-transparent"
+          className={`min-w-0 flex-1 outline-none focus-visible:outline-none bg-transparent ${mobile ? 'text-base' : 'text-sm'}`}
         />
       </div>
       {panelOpen && (
         <div
           ref={listRef}
-          data-testid="global-search-panel"
-          className="absolute right-0 mt-2 w-72 max-h-96 overflow-y-auto rounded-xl border border-gray-200 bg-white shadow-lg z-50"
+          data-testid={`${idPrefix}-panel`}
+          className={`absolute right-0 mt-2 ${mobile ? 'w-full' : 'w-72'} max-h-96 overflow-y-auto rounded-xl border border-gray-200 bg-white shadow-lg z-50`}
         >
           {options.length > 0 ? (
             <div
               id={LISTBOX_ID}
               role="listbox"
               aria-label={t.search.placeholder}
-              data-testid="global-search-listbox"
+              data-testid={`${idPrefix}-listbox`}
             >
               {users.map((u, i) => (
                 <div
                   key={u.id}
                   id={optionDomId(`user-${u.id}`)}
-                  data-testid={`global-search-option-user-${u.id}`}
+                  data-testid={`${idPrefix}-option-user-${u.id}`}
                   role="option"
                   aria-selected={activeIndex === i}
                   onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => go(userHref(u))}
+                  onClick={() => go(u.href)}
                   className={optionClass(i)}
                 >
                   <span className="font-medium text-gray-900">{u.fullName}</span>
-                  <span className="text-xs text-gray-500 ml-2">{u.role}</span>
-                  <span className="block text-xs text-gray-500 truncate">{u.email}</span>
+                  {surface !== 'sales' && <span className="text-xs text-gray-500 ml-2">{t.search.roles[u.role as keyof typeof t.search.roles] ?? u.role}</span>}
+                  {(u.company || u.email) && <span className="block text-xs text-gray-500 truncate">{u.company || u.email}</span>}
                 </div>
               ))}
               {companies.map((c, ci) => (
                 <div
                   key={c.id}
                   id={optionDomId(`company-${c.id}`)}
-                  data-testid={`global-search-option-company-${c.id}`}
+                  data-testid={`${idPrefix}-option-company-${c.id}`}
                   role="option"
                   aria-selected={activeIndex === users.length + ci}
                   onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => go('/admin/companies')}
+                  onClick={() => go(c.href)}
                   className={optionClass(users.length + ci)}
                 >
                   <span className="font-medium text-gray-900">{c.name}</span>
@@ -204,17 +209,17 @@ export function GlobalSearch() {
               ))}
             </div>
           ) : (
-            <p data-testid="global-search-empty" className="px-4 py-3 text-sm text-gray-500">
-              {loading ? t.search.searching : t.search.noResults}
+            <p data-testid={`${idPrefix}-empty`} className="px-4 py-3 text-sm text-gray-500">
+              {loading ? t.search.searching : failed ? t.common.error : t.search.noResults}
             </p>
           )}
         </div>
       )}
       {/* Status for assistive tech: the result count, announced once the
           debounced request has settled. */}
-      <p role="status" aria-live="polite" className="sr-only" data-testid="global-search-status">
+      <p role="status" aria-live="polite" className="sr-only" data-testid={`${idPrefix}-status`}>
         {searched && !loading && q.trim().length >= 2
-          ? (options.length === 0 ? t.search.noResults : t.search.resultCount.replace('{count}', String(options.length)))
+          ? (options.length === 0 ? (failed ? t.common.error : t.search.noResults) : t.search.resultCount.replace('{count}', String(options.length)))
           : ''}
       </p>
     </div>

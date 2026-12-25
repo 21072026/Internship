@@ -12,6 +12,8 @@ import { useLocale, useT } from '@/i18n/client';
 import { formatDate } from '@/lib/relativeTime';
 import { skillsOf, type PortalJob } from '@/lib/portalJobView';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
+import { PageLoading } from '@/components/ui/Skeleton';
+import { useLatestRequest } from '@/lib/useLatestRequest';
 
 // The mentee's job board (#1830): the open roles of the programme's employers,
 // from GET /api/portal/requisitions — search and filters run on the server,
@@ -31,18 +33,23 @@ export default function PortalJobsPage() {
   const [data, setData] = useState<{ jobs: PortalJob[]; total: number } | null>(null);
   const [failed, setFailed] = useState(false);
 
+  const beginRequest = useLatestRequest();
   const load = useCallback(async () => {
+    const isLatest = beginRequest();
     const qs = new URLSearchParams({ ...Object.fromEntries(Object.entries(filters).filter(([, v]) => v)), page: String(page), pageSize: String(PAGE_SIZE) });
     try {
       const res = await fetch(`/api/portal/requisitions?${qs}`);
       if (!res.ok) throw new Error(String(res.status));
-      setData(await res.json());
+      const body = await res.json();
+      if (!isLatest()) return;
+      setData(body);
       setFailed(false);
     } catch {
+      if (!isLatest()) return;
       setFailed(true);
       setData({ jobs: [], total: 0 });
     }
-  }, [filters, page]);
+  }, [filters, page, beginRequest]);
   useEffect(() => { void load(); }, [load]);
 
   const submit = (e: FormEvent) => { e.preventDefault(); setPage(1); setFilters(draft); };
@@ -75,7 +82,7 @@ export default function PortalJobsPage() {
 
       {failed && <p className="mb-3 text-sm text-red-600 dark:text-red-400" role="alert">{J.loadFailed}</p>}
       {!data ? (
-        <p className="py-10 text-center text-gray-600 dark:text-gray-400" data-testid="page-loading">{t.common.loading}</p>
+        <PageLoading label={t.common.loading} />
       ) : data.jobs.length === 0 ? (
         <EmptyState testId="portal-jobs-empty" icon={BriefcaseBusiness} title={J.empty} body={J.emptyHint} />
       ) : (

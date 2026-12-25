@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, useSearchParams } from 'next/navigation';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge, StatusBadge } from '@/components/ui/Badge';
 import { InteractionTypeBadge } from '@/components/InteractionTypeBadge';
@@ -47,6 +47,7 @@ import { RelativeTime } from '@/components/ui/RelativeTime';
 import { Textarea } from '@/components/ui/Textarea';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { cvViewHref } from '@/lib/cvLink';
+import { localDateTimeValue } from '@/components/AddInteractionForm';
 import { apiErrorMessage } from '@/lib/apiErrorMessage';
 import { RelationHealthBadge, useRelationHealth } from '@/components/HealthBadge';
 import { AutoLoggedBadge } from '@/components/AutoLoggedBadge';
@@ -60,6 +61,9 @@ import { TrialEndPanel } from '@/components/TrialEndPanel';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { RelationLifecycleBadge } from '@/components/ui/RelationLifecycleBadge';
 import { contentLang } from '@/lib/contentLanguage';
+import { PageLoading } from '@/components/ui/Skeleton';
+import { SectionNav } from '@/components/ui/SectionNav';
+import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 
 interface InteractionLog {
   id: string;
@@ -88,6 +92,7 @@ interface RelationDetail {
   // The owner's follow-up (#2563) — only ever present for the owner and ADMIN.
   nextActionAt?: string | null;
   nextActionNote?: string | null;
+  nextActionTime?: string | null;
   // The trial window of a funnel record (#2551/#2553); null outside a trial.
   trialStartedAt?: string | null;
   trialEndsAt?: string | null;
@@ -162,6 +167,9 @@ export default function MenteeDetailPage() {
   const [deleteInteractionId, setDeleteInteractionId] = useState<string | null>(null);
   const [deletingInteraction, setDeletingInteraction] = useState(false);
   const [activeTab, setActiveTab] = useState<'overview' | 'reports'>('overview');
+  // "… handed in a weekly report" opens this page on its reports tab (#4198).
+  const askedTab = useSearchParams().get('tab');
+  useEffect(() => { if (askedTab === 'reports') setActiveTab('reports'); }, [askedTab]);
 
   // A failed load is its own state (#1374). A 404 still reads as "not found"
   // below; anything else that is not ok is an error with a retry, never an
@@ -244,12 +252,12 @@ export default function MenteeDetailPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(changes),
       });
-      if (!res.ok) throw new Error(apiErrorMessage(res, t.common, t.common.error));
+      if (!res.ok) throw new ShownError(apiFailure(res, await res.json().catch(() => null), t));
       await fetchRelation().catch(() => {});
       closeForm();
       toast(t.mentor.interactionUpdated);
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : t.common.error);
+      setFormError(shownMessage(err, t.common.error));
     } finally {
       setSubmitting(false);
     }
@@ -276,7 +284,7 @@ export default function MenteeDetailPage() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ nextActionAt: followUpDate }),
         });
-        if (!fu.ok) throw new Error(t.followUp.saveError);
+        if (!fu.ok) throw new ShownError(t.followUp.saveError);
       }
       const res = await fetch('/api/interactions', {
         method: 'POST',
@@ -285,14 +293,14 @@ export default function MenteeDetailPage() {
       });
       if (!res.ok) {
         const body = await res.json();
-        throw new Error(body.error || 'Failed');
+        throw new ShownError(apiFailure(res, body, t));
       }
       setFollowUpDate('');
       await fetchRelation();
       closeForm();
       toast(t.mentor.interactionLogged);
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Failed');
+      setFormError(shownMessage(err, t.common.error));
     } finally {
       setSubmitting(false);
     }
@@ -352,12 +360,12 @@ export default function MenteeDetailPage() {
           return;
         }
         const body = await res.json();
-        throw new Error(body.error || 'Failed to update stage');
+        throw new ShownError(apiFailure(res, body, t));
       }
       await fetchRelation();
       toast(done);
     } catch (err) {
-      setStageError(err instanceof Error ? err.message : 'Failed to update stage');
+      setStageError(shownMessage(err, t.common.error));
     } finally {
       setSavingStage(false);
     }
@@ -392,7 +400,7 @@ export default function MenteeDetailPage() {
   // The pair's health (#1904): the same score and reasons as the attention queue.
   const health = useRelationHealth(relation?.status === 'ACTIVE' ? [relation.id] : []);
 
-  if (loading) return <div className="text-center py-12 text-gray-400" data-testid="page-loading">{t.common.loading}</div>;
+  if (loading) return <PageLoading label={t.common.loading} />;
   if (loadError && !relation) return <LoadErrorCard onRetry={() => { setLoading(true); fetchRelation(); }} testId="mentee-load-error" />;
   if (!relation) return <div className="text-center py-12 text-gray-400">{t.mentor.relationNotFound}</div>;
 
@@ -419,7 +427,7 @@ export default function MenteeDetailPage() {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
             <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100 break-words">{relation.mentee.fullName}</h1>
-            <p className="text-gray-500 break-words">{relation.mentee.email}</p>
+            <p className="text-gray-500 break-words" data-private>{relation.mentee.email}</p>
             {/* The in-app thread with this mentee (#1130). It used to be reachable
                 only from the messages inbox, so the page you read about a mentee on
                 had no way to write to them. */}
@@ -496,6 +504,25 @@ export default function MenteeDetailPage() {
       {activeTab === 'reports' && <WeeklyReportsPanel relationId={id} mode="mentor" />}
 
       {activeTab === 'overview' && <>
+      <SectionNav
+        testId="mentee-sections"
+        label={t.common.onThisPage}
+        sections={[
+          { id: 'interactions', label: t.mentor.interactionLog },
+          { id: 'timeline', label: t.relationTimeline.title },
+          { id: 'evaluations', label: t.evaluation.title },
+          { id: 'goals', label: t.goals.title },
+          { id: 'agenda', label: t.agenda.title },
+          { id: 'minutes', label: t.sessionNotes.title },
+          { id: 'todos', label: t.todos.personTitle },
+          { id: 'documents', label: t.documents.title },
+          { id: 'private-notes', label: t.relationNotes.title },
+          { id: 'questions', label: t.portal.qa.titleAnswer },
+          { id: 'meeting-requests', label: t.portal.meetingRequests.titleManage },
+          { id: 'pairing', label: t.relationLifecycle.actions },
+        ]}
+      />
+
       {/* A mentee typed in by hand has no login yet — offer the way in (#1123). */}
       <MenteeActivationPanel
         menteeId={relation.mentee.id}
@@ -509,32 +536,11 @@ export default function MenteeDetailPage() {
           relationId={relation.id}
           nextActionAt={relation.nextActionAt}
           nextActionNote={relation.nextActionNote}
+          nextActionTime={relation.nextActionTime}
           pipelineStatus={relation.pipelineStatus}
           onSaved={fetchRelation}
         />
       </div>
-
-      {/* Pause, resume or end this pairing with a reason, and its history (#1770). */}
-      <Card className="mb-6" data-testid="mentee-lifecycle-card">
-        <CardHeader>
-          <CardTitle>{t.relationLifecycle.actions}</CardTitle>
-        </CardHeader>
-        <RelationLifecycleControls
-          relationId={relation.id}
-          state={effectiveLifecycleState(relation)}
-          isAdmin={false}
-          menteeName={relation.mentee.fullName}
-          mentorName={relation.mentor.fullName}
-          showHistory
-          onChanged={fetchRelation}
-        />
-        {relation.closurePlan && (
-          <div className="mt-4 rounded-lg border border-gray-200 p-3 dark:border-gray-700" data-testid="closure-plan">
-            <p className="text-xs font-medium uppercase tracking-wide text-gray-500">{t.closure.archivedPlan}</p>
-            <p className="mt-1 whitespace-pre-wrap text-sm text-gray-800 dark:text-gray-200">{relation.closurePlan}</p>
-          </div>
-        )}
-      </Card>
 
       {/* The pair's meeting rhythm (#2014). */}
       <div className="mb-6">
@@ -553,7 +559,7 @@ export default function MenteeDetailPage() {
         />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 lg:grid-rows-[auto_1fr] gap-6">
         {/* Who this mentee is and how they got here: reference material the
             mentor reads while working the panels beside it. It stays first in
             the DOM so a phone still shows the profile above the working
@@ -594,13 +600,13 @@ export default function MenteeDetailPage() {
               {relation.mentee.phone && (
                 <div>
                   <p className="text-xs text-gray-500">{t.candidateDetail.phone}</p>
-                  <p className="text-sm text-gray-900">{relation.mentee.phone}</p>
+                  <p className="text-sm text-gray-900" data-private>{relation.mentee.phone}</p>
                 </div>
               )}
               {relation.mentee.whatsapp && (
                 <div>
                   <p className="text-xs text-gray-500">{t.candidateDetail.whatsapp}</p>
-                  <p className="text-sm text-gray-900">{relation.mentee.whatsapp}</p>
+                  <p className="text-sm text-gray-900" data-private>{relation.mentee.whatsapp}</p>
                 </div>
               )}
               {(relation.mentee.whatsapp || relation.mentee.phone) && (
@@ -703,9 +709,9 @@ export default function MenteeDetailPage() {
 
         {/* The working panels: two of the three columns, stacked in reading
             order. `space-y-6` replaces the grid gap they used to inherit. */}
-        <div className="space-y-6 lg:col-start-1 lg:row-start-1 lg:col-span-2" data-testid="mentee-detail-main">
+        <div className="space-y-6 lg:col-start-1 lg:row-start-1 lg:row-span-2 lg:col-span-2" data-testid="mentee-detail-main">
           {/* Interactions */}
-          <Card>
+          <Card id="interactions" className="scroll-mt-20">
             <CardHeader>
               <div className="flex items-center justify-between">
                 <CardTitle>{t.mentor.interactionLog} ({relation.interactions.length})</CardTitle>
@@ -729,6 +735,7 @@ export default function MenteeDetailPage() {
                     label={t.mentor.date}
                     type="date"
                     data-testid="interaction-log-date"
+                    max={localDateTimeValue(new Date()).slice(0, 10)}
                     value={formData.date}
                     onChange={(e) => setFormData((p) => ({ ...p, date: e.target.value }))}
                   />
@@ -747,8 +754,8 @@ export default function MenteeDetailPage() {
                   placeholder={t.mentor.subjectPlaceholder}
                 />
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1.5">{t.mentor.notes}</label>
-                  <Textarea
+                  <label htmlFor="mentee-notes" className="block text-sm font-medium text-gray-700 mb-1.5">{t.mentor.notes}</label>
+                  <Textarea id="mentee-notes"
                     rows={3}
                     data-testid="interaction-log-notes"
                     value={formData.notes}
@@ -835,67 +842,94 @@ export default function MenteeDetailPage() {
 
           {/* The merged history (#1702) — the handover artefact when a mentor
               changes, right under the interaction log it summarizes. */}
-          <RelationTimeline relationId={id} />
+          <div id="timeline" className="scroll-mt-20"><RelationTimeline relationId={id} /></div>
 
-          <EvaluationPanel relationId={id} />
+          <div id="evaluations" className="scroll-mt-20"><EvaluationPanel relationId={id} /></div>
 
           {/* Skill levels a mentor can confirm or correct (#1822). */}
           <MenteeSkillLevels relationId={id} />
 
-          <GoalsPanel relationId={id} />
+          <div id="goals" className="scroll-mt-20"><GoalsPanel relationId={id} /></div>
 
           {/* What the next session is about (#1843): a guide from the library,
               ticked live by both sides, unfinished lines carried forward. */}
-          <AgendaPanel relationId={id} />
+          <div id="agenda" className="scroll-mt-20"><AgendaPanel relationId={id} /></div>
 
           {/* The pair's shared minutes (#1847) — beside the agenda, written by
               either seat; the two private note models stay private. */}
-          <SessionNotePanel relationId={id} />
+          <div id="minutes" className="scroll-mt-20"><SessionNotePanel relationId={id} /></div>
 
           {/* Everything on this mentee's list — what came from a project and what a
               mentor handed them directly — plus the box to add to it (#1113). */}
-          <PersonTodos userId={relation.mentee.id} fullName={relation.mentee.fullName} />
+          <div id="todos" className="scroll-mt-20"><PersonTodos userId={relation.mentee.id} fullName={relation.mentee.fullName} /></div>
 
           {/* AI results the mentee chose to share (#2044) — nothing renders until they do. */}
           <SharedAiArtifacts subjectUserId={relation.mentee.id} />
+
+          {/* The anchor a blocked stage move links to (#1590). */}
+          <div id="documents" className="scroll-mt-20">
+            <DocumentsManager targetUserId={relation.mentee.id} />
+          </div>
+
+          <div id="private-notes" className="scroll-mt-20"><RelationNotesPanel relationId={id} /></div>
+
+        </div>
+
+        {/* The pair itself — its state, its standing slot, what the mentee asked —
+            in the column that used to end under the stage history while the page
+            went on for several screens (#4175). After the working panels in the
+            DOM, so a phone still reaches the log first. `print:!block`: see above. */}
+        <aside className="space-y-6 print:!block lg:col-start-3 lg:row-start-2" data-testid="mentee-detail-pair">
+          {/* Pause, resume or end this pairing with a reason, and its history (#1770). */}
+          <Card id="pairing" className="scroll-mt-20" data-testid="mentee-lifecycle-card">
+            <CardHeader>
+              <CardTitle>{t.relationLifecycle.actions}</CardTitle>
+            </CardHeader>
+            <RelationLifecycleControls
+              relationId={relation.id}
+              state={effectiveLifecycleState(relation)}
+              isAdmin={false}
+              menteeName={relation.mentee.fullName}
+              mentorName={relation.mentor.fullName}
+              showHistory
+              onChanged={fetchRelation}
+            />
+            {relation.closurePlan && (
+              <div className="mt-4 rounded-lg border border-gray-200 p-3 dark:border-gray-700" data-testid="closure-plan">
+                <p className="text-xs font-medium uppercase tracking-wide text-gray-500">{t.closure.archivedPlan}</p>
+                <p className="mt-1 whitespace-pre-wrap text-sm text-gray-800 dark:text-gray-200">{relation.closurePlan}</p>
+              </div>
+            )}
+          </Card>
 
           {/* A standing 1:1 (#2013): the recurring slot next to the one-off requests.
               Only a live pairing takes a new rule; a completed one still shows it. */}
           <RelationRecurringMeeting relationId={id} canManage={relation.status === 'ACTIVE'} />
 
-          <MeetingRequestsPanel relationId={id} mode="manage" />
+          <div id="meeting-requests" className="scroll-mt-20"><MeetingRequestsPanel relationId={id} mode="manage" /></div>
 
-          <QuestionsPanel relationId={id} mode="answer" />
+          <div id="questions" className="scroll-mt-20"><QuestionsPanel relationId={id} mode="answer" /></div>
 
           <KudosPanel relationId={id} recipient={{ id: relation.mentee.id, fullName: relation.mentee.fullName }} />
 
-          <div className="flex flex-col gap-3">
-            {canIssueCertificate(relation, stages) && (
-              <div>
-                <CertificateGenerator
-                  relationId={id}
-                  eligible
-                  mentee={{ fullName: relation.mentee.fullName, skills: relation.mentee.skills }}
-                  mentor={{ fullName: relation.mentor.fullName }}
-                  companyName={relation.company?.name ?? null}
-                  startDate={relation.startDate}
-                  completedAt={relation.completedAt}
-                  onGenerated={fetchRelation}
-                />
-              </div>
-            )}
-            {/* The anchor a blocked stage move links to (#1590). */}
-            <div id="documents" className="scroll-mt-20">
-              <DocumentsManager targetUserId={relation.mentee.id} />
+          {canIssueCertificate(relation, stages) && (
+            <div>
+              <CertificateGenerator
+                relationId={id}
+                eligible
+                mentee={{ fullName: relation.mentee.fullName, skills: relation.mentee.skills }}
+                mentor={{ fullName: relation.mentor.fullName }}
+                companyName={relation.company?.name ?? null}
+                startDate={relation.startDate}
+                completedAt={relation.completedAt}
+                onGenerated={fetchRelation}
+              />
             </div>
-          </div>
+          )}
 
-          <RelationNotesPanel relationId={id} />
-
-          {/* Activity feed sits last — it's the least frequently acted-on panel,
-              so private notes and the working panels stay above the fold. */}
+          {/* Activity feed sits last — it's the least frequently acted-on panel. */}
           <UserActivityPanel userId={relation.mentee.id} flagInactive />
-        </div>
+        </aside>
       </div>
       </>}
     </div>

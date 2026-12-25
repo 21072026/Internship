@@ -117,7 +117,7 @@ export default async function SalesTeamPage() {
                   <th scope="col" className="py-2 pr-3 font-medium min-w-[8rem]">{s.distribution}</th>
                   <th scope="col" className="py-2 pr-3 font-medium text-right">{lb.wonWeek}</th>
                   <th scope="col" className="py-2 pr-3 font-medium text-right">{lb.wonMonth}</th>
-                  {/* Per-person overdue counts: admins and the dispatcher only (canSeeRepOverdue). */}
+                  {/* Per-person overdue counts: whoever reads the team's book (canSeeRepOverdue, #4023). */}
                   {view.repOverdueVisible && <th scope="col" className="py-2 font-medium text-right">{s.overdue}</th>}
                 </tr>
               </thead>
@@ -206,10 +206,10 @@ function WindowCard({
         </div>
         <div className="min-w-0 flex-1">
           <h2 className="text-sm font-medium text-gray-500">{title}</h2>
-          <dl className="mt-1 grid grid-cols-3 gap-2">
+          <dl className="mt-1 space-y-0.5">
             {rows.map(([label, n, key]) => (
-              <div key={key}>
-                <dt className="text-xs text-gray-500">{label}</dt>
+              <div key={key} className="flex items-baseline justify-between gap-3">
+                <dt className="min-w-0 text-sm text-gray-500">{label}</dt>
                 <dd className="text-lg font-semibold text-gray-900 tabular-nums" data-testid={`${testId}-${key}`}>{n}</dd>
               </div>
             ))}

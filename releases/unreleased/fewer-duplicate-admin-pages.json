@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "- **Two duplicate admin pages removed, analytics header folded** (#4181). `/admin/api-docs` (hand-written, one endpoint) redirects to the generated `/developers`; `/admin/account` redirects to `/account`, which already wears the admin menu. The separate reports on `/admin/analytics` sit in one *Detailed reports* menu instead of up to nine buttons; `MoreMenu` gains `showLabel`.",
+  "notes": {
+    "en": ["The separate analytics reports are now in one “Detailed reports” menu.", "The API documentation link opens the complete developer page."],
+    "tr": ["Ayrı analitik raporları artık tek bir “Ayrıntılı raporlar” menüsünde.", "API dokümantasyonu bağlantısı eksiksiz geliştirici sayfasını açıyor."],
+    "de": ["Die einzelnen Analyseberichte liegen jetzt in einem Menü „Detailberichte“.", "Der Link zur API-Dokumentation öffnet die vollständige Entwicklerseite."]
+  }
+}

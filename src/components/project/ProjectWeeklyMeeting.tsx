@@ -11,6 +11,10 @@ import { browserTimeZone } from '@/lib/timezone';
 import { nextOccurrence } from '@/lib/meetingSeriesOccurrences';
 import { MeetingDurationSelect } from '@/components/meeting/MeetingDurationSelect';
 import { DEFAULT_MEETING_MINUTES, meetingDurationMinutes } from '@/lib/meetingDuration';
+import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
+import { useSave } from '@/lib/useSave';
+import { loadJson } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 // The project's recurring meeting (#51).
 //
@@ -59,9 +63,11 @@ export function ProjectWeeklyMeeting({
   team?: MeetingTeamMember[];
 }) {
   const t = useT();
+  const sendSave = useSave();
   const locale = useLocale();
   const [series, setSeries] = useState<Series[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -71,9 +77,10 @@ export function ProjectWeeklyMeeting({
   const [stopping, setStopping] = useState(false);
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/meeting-series?projectId=${projectId}`);
-    if (!res.ok) { setLoading(false); return; }
-    const d = await res.json();
+    const got = await loadJson<{ series?: (Series & { daysOfWeek: unknown })[] }>(`/api/meeting-series?projectId=${projectId}`);
+    setFailed(got.state === 'failed');
+    if (got.state !== 'ok') { setLoading(false); return; }
+    const d = got.data;
     setSeries(
       (d.series ?? []).map((s: Series & { daysOfWeek: unknown }) => ({
         ...s,
@@ -153,12 +160,12 @@ export function ProjectWeeklyMeeting({
         }),
       });
       const d = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(d.error || t.common.error);
+      if (!res.ok) throw new ShownError(apiFailure(res, d, t));
       setShowForm(false);
       setEditing(null);
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : t.common.error);
+      setError(shownMessage(e, t.common.error));
     } finally {
       setSaving(false);
     }
@@ -170,7 +177,7 @@ export function ProjectWeeklyMeeting({
     if (!stopId || stopping) return;
     setStopping(true);
     try {
-      await fetch('/api/meeting-series', {
+      await sendSave('/api/meeting-series', {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id: stopId }),
@@ -183,6 +190,8 @@ export function ProjectWeeklyMeeting({
   };
 
   if (loading) return null;
+  // Never "none set" for a read that failed: the form below would start a second one.
+  if (failed && series.length === 0) return <LoadErrorLine onRetry={() => void load()} testId="weekly-meeting-error" />;
   // `|| canStartInstant`: a MENTOR member who may summon the team but can't edit
   // the schedule still needs somewhere to press the button (#1055).
   if (series.length === 0 && !canManage && !canStartInstant) return null;
@@ -278,7 +287,7 @@ export function ProjectWeeklyMeeting({
             })}
           </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-            <input
+            <input aria-label={t.projects.meetingTime}
               type="time"
               value={form.timeOfDay}
               onChange={(e) => setForm({ ...form, timeOfDay: e.target.value })}

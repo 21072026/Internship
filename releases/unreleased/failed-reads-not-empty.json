@@ -1,0 +1,18 @@
+{
+  "bump": "patch",
+  "changelog": "- **A failed read is no longer shown as empty data** (#4226): calendar subscription (its \"Create link\" would have replaced the subscribed one), recurring meetings of a pair or project (a second series), documents, projects, project goals, templates and join requests, a pair's meetings, cadence, skill levels and history, interview panel, sign-in identities, lead pool, header search, command palette and the password reset check. Each says so and offers a retry. The header search also drops an older query's late answer.",
+  "notes": {
+    "en": [
+      "When documents, projects, meetings or search results cannot be loaded, the screen now says so and offers a retry instead of looking empty.",
+      "A lost connection no longer makes a good password reset link look invalid."
+    ],
+    "tr": [
+      "Belgeler, projeler, görüşmeler veya arama sonuçları yüklenemediğinde ekran artık boş görünmek yerine bunu söylüyor ve yeniden denemeyi sunuyor.",
+      "Bağlantı kopması artık geçerli bir şifre sıfırlama bağlantısını geçersiz göstermiyor."
+    ],
+    "de": [
+      "Wenn Dokumente, Projekte, Termine oder Suchergebnisse nicht geladen werden können, steht das jetzt auf dem Bildschirm, mit einer Möglichkeit zum erneuten Versuch, statt einer leeren Ansicht.",
+      "Eine unterbrochene Verbindung lässt einen gültigen Link zum Zurücksetzen des Passworts nicht mehr ungültig aussehen."
+    ]
+  }
+}

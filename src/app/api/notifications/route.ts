@@ -5,6 +5,7 @@ import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { getServerDictionary } from '@/i18n/server';
 import { renderNotification } from '@/lib/notificationText';
+import { notificationTypeLabel } from '@/lib/notificationTypeLabel';
 
 const markReadSchema = z.object({
   id: z.string().min(1).optional(),
@@ -56,12 +57,21 @@ export async function GET(request: Request) {
   // from type/params itself), no total, no type list. Two indexed queries and
   // no dictionary build, on a request every signed-in page makes. Any other
   // caller (the native app, /notifications) keeps the default shape below.
+  //
+  // `display=1` (#4116) adds each row's sentence, rendered here in the reader's
+  // locale, vertical and terminology — the bell no longer carries the 31 KB
+  // `notifications` namespace on every signed-in page to render it itself. The
+  // feed asks for it only when a sentence is about to be read: a bell opening
+  // (or hovered), or a new unread row raising a browser notification. The
+  // 60-second poll stays the cheap read above.
   if (searchParams.get('view') === 'bell') {
     const [items, unread] = await Promise.all([
       prisma.notification.findMany({ where: { userId: session.user.id }, orderBy: { createdAt: 'desc' }, take: 20 }),
       prisma.notification.count({ where: { userId: session.user.id, read: false } }),
     ]);
-    return NextResponse.json({ items, unread });
+    if (searchParams.get('display') !== '1') return NextResponse.json({ items, unread });
+    const { t, locale } = await getServerDictionary();
+    return NextResponse.json({ items: items.map((n) => ({ ...n, display: renderNotification(n, t, locale) })), unread });
   }
 
   const where = {
@@ -103,6 +113,9 @@ export async function GET(request: Request) {
     page,
     pageSize,
     types: typeRows.map((r) => r.type),
+    // #4070: the filter's labels, resolved here because the catalog and the
+    // category labels are server knowledge the client dictionary lacks.
+    typeLabels: Object.fromEntries(typeRows.map((r) => [r.type, notificationTypeLabel(r.type, t)])),
   });
 }
 

@@ -30,14 +30,16 @@ test('authenticated admin sees a Sign Out control', { tag: '@smoke' }, async ({ 
   await expect(page.getByRole('menuitem', { name: /sign out/i })).toBeVisible();
 });
 
-test('admin sidebar links to the invite page', { tag: '@smoke' }, async ({ page }) => {
+test('the admin menu leads to the invite page', { tag: '@smoke' }, async ({ page }) => {
   await page.goto('/auth/signin');
   await page.fill('input[type="email"], input[name="email"]', ADMIN_EMAIL);
   await page.fill('input[type="password"]', ADMIN_PASSWORD);
   await page.click('button[type="submit"]');
   await page.waitForURL((u) => !u.pathname.includes('/auth/signin'), { timeout: 20_000 });
   await page.goto('/admin');
-  const inviteLink = page.getByRole('link', { name: 'Send Invitation', exact: true });
+  // The invite page is a tab of the "Users & access" section (#4138).
+  await page.getByTestId('nav-family-access').click();
+  const inviteLink = page.getByTestId('admin-section-tabs').getByRole('link', { name: 'Send Invitation', exact: true });
   await expect(inviteLink).toBeVisible();
   await inviteLink.click();
   await page.waitForURL((u) => u.pathname.includes('/admin/invite'), { timeout: 15_000 });

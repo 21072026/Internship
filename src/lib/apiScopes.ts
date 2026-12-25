@@ -52,6 +52,21 @@ export const API_SCOPES = [
   // The screenshot of a report: an image of a real screen, so never implied
   // by support:read and granted on its own, like interactions:read_notes.
   'support:read_screenshots',
+  // The screenshot of a report an ADMIN shared for the feedback review (#3936),
+  // and no other: `SupportReport.screenshotSharedAt` set. Like the one above,
+  // never implied by support:read and never a default; a review key holds this
+  // one instead of support:read_screenshots.
+  'support:read_shared_screenshots',
+  // The ONE write of the feedback review (#3937): the status of a report (NEW → TRIAGED /
+  // IN_PROGRESS / WONT_FIX) and the issue it opened in this repository —
+  // nothing else, and nothing the reporter is told. PATCH
+  // /api/v1/support/reports/{id}; every write audited. Never a default.
+  'support:triage',
+  // The partner list the upstream source system of a tenant pulls (#4078): GET
+  // /api/integrations/<source>/partners, outside /api/v1 like companies:write.
+  // Codes, names, contact addresses, status, links — never payout details.
+  // Never a default, never in the sandbox.
+  'affiliates:read',
 ] as const;
 
 export type ApiScope = (typeof API_SCOPES)[number];
@@ -86,6 +101,11 @@ export const SCOPE_ENTITLEMENT: Record<ApiScope, 'INTEGRATIONS_API' | null> = {
   'companies:write': null,
   'support:read': 'INTEGRATIONS_API',
   'support:read_screenshots': 'INTEGRATIONS_API',
+  'support:read_shared_screenshots': 'INTEGRATIONS_API',
+  'support:triage': 'INTEGRATIONS_API',
+  // Not the public API: the tenant's own source system syncing its partners
+  // (#4078), like companies:write. Gating it would switch off the tenant's own feed.
+  'affiliates:read': null,
 };
 
 // ── Vertical (MKT-6b) ─────────────────────────────────────────────────────────
@@ -114,6 +134,9 @@ export const SCOPE_CAPABILITY: Record<ApiScope, VerticalCapability> = {
   'companies:write': 'companies',
   'support:read': 'pipeline',
   'support:read_screenshots': 'pipeline',
+  'support:read_shared_screenshots': 'pipeline',
+  'support:triage': 'pipeline',
+  'affiliates:read': 'affiliate',
 };
 
 // The capability behind every top-level /api/v1 path segment. `null` means the

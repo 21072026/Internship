@@ -248,6 +248,12 @@ test('a MARKETING sales rep lands on the sales surface and sees only their own r
   await gotoSettled(page, `/sales/accounts/${ids.ownCompanyId}`);
   await expect(page.getByTestId('company-detail-name')).toHaveText(`Own Account ${STAMP}`);
   await expect(page.getByTestId('company-detail-relations')).toContainText(NAMES.expired);
+  // Deals first, paperwork after; no list repeating the one contact, no empty
+  // open-positions card (#4183).
+  const relationsBox = (await page.getByTestId('company-detail-relations').boundingBox())!;
+  const permissionBox = (await page.getByTestId('company-detail-permission').boundingBox())!;
+  expect(relationsBox.y).toBeLessThan(permissionBox.y);
+  await expect(page.getByTestId('company-detail-contacts')).toHaveCount(0);
   // No admin editor on the rep's view.
   await expect(page.getByRole('button', { name: 'Save' })).toHaveCount(0);
 
@@ -325,15 +331,17 @@ test('the rep logs the call they just made from the lead page', { tag: '@smoke' 
   await expect(strip.getByTestId('sales-lead-interactions-card')).toBeVisible();
   await expect(strip.getByTestId('sales-lead-interaction-row')).toHaveCount(0);
   const form = page.getByTestId('sales-lead-log-interaction');
-  await form.getByRole('button', { name: /Log interaction|Add/i }).first().click();
+  // #4049: the form opens from the card header's "Add interaction" button, not from inside the form.
+  await page.getByTestId('sales-lead-add-interaction').click();
   await form.getByRole('combobox').selectOption('Call');
   await form.locator('textarea').fill(note);
   await form.locator('button[type="submit"]').click();
   await expect(strip.getByTestId('sales-lead-interactions')).toContainText(note);
-  // #3803: a row says how long ago in calendar days — the form logs a day, so never "N hours ago";
-  // the exact date is one hover away. (Around midnight the form's UTC day may read as yesterday.)
+  // #3803: a row says how long ago in calendar days, never "N hours ago"; since #3901 the form logs
+  // a moment, so the day is followed by its clock time ("today · 03:20"). The exact date is one hover
+  // away. (Around midnight the form's day may read as yesterday.)
   const row = strip.getByTestId('sales-lead-interaction-row').first();
-  await expect(row.locator('time')).toHaveText(/^(today|yesterday)$/);
+  await expect(row.locator('time')).toHaveText(/^(today|yesterday) · \d{1,2}:\d{2}(\s?[AP]M)?$/);
   await expect(row.locator('time')).toHaveAttribute('title', /\d/);
   // The separate one-line "Last interaction" box is gone: the newest entry is the card's first row.
   await expect(page.getByTestId('sales-lead-last-interaction')).toHaveCount(0);
@@ -392,8 +400,7 @@ test('the action strip: quick dates, complete a follow-up, call or mail the cont
   const loggedSoFar = await prisma.interactionLog.count({ where: { relationId: ids.ownRelationId } });
 
   // The phone and e-mail are the device's own tel:/mailto: links (#3741). The e-mail opens a draft of that
-  // type; the phone asks "Did you reach them?" first (#3748), and "Add a note" opens the call draft — nothing
-  // is logged on the way. The browser's navigation to the scheme is stopped here; the page's own handler still runs.
+  // type; the phone asks how the call went first (#3748, #3904), and "Didn't call" logs nothing. The browser's navigation to the scheme is stopped here; the page's own handler still runs.
   await page.evaluate(() =>
     document.addEventListener('click', (e) => {
       if ((e.target as HTMLElement).closest('a[href^="tel:"], a[href^="mailto:"]')) e.preventDefault();
@@ -402,8 +409,8 @@ test('the action strip: quick dates, complete a follow-up, call or mail the cont
   await expect(page.getByTestId('sales-lead-phone-link')).toHaveAttribute('href', 'tel:+49301234567');
   await expect(page.getByTestId('sales-lead-email-link')).toHaveAttribute('href', `mailto:buyer-${STAMP}@shop.example`);
   await page.getByTestId('sales-lead-phone-link').click();
-  await page.getByTestId('contact-reached-note').click();
-  await expect(type).toHaveValue('Call');
+  await page.getByTestId('contact-reached-skip').click();
+  await expect(page.getByTestId('contact-reached')).toHaveCount(0);
   expect(await prisma.interactionLog.count({ where: { relationId: ids.ownRelationId } })).toBe(loggedSoFar);
   await page.getByTestId('sales-lead-email-link').click();
   await expect(type).toHaveValue('Email');

@@ -8,6 +8,9 @@ import { Textarea } from '@/components/ui/Textarea';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useT } from '@/i18n/client';
+import { useSave } from '@/lib/useSave';
+import { loadJson, type LoadState } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 interface Note {
   id: string;
@@ -21,8 +24,10 @@ interface Note {
 // never sees this panel or its data (EPIC: mentor private notes).
 export function RelationNotesPanel({ relationId }: { relationId: string }) {
   const t = useT();
+  const sendSave = useSave();
   const c = t.relationNotes;
   const [notes, setNotes] = useState<Note[]>([]);
+  const [loadState, setLoadState] = useState<LoadState>('loading');
   const [body, setBody] = useState('');
   const [saving, setSaving] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -31,8 +36,9 @@ export function RelationNotesPanel({ relationId }: { relationId: string }) {
   const [deleting, setDeleting] = useState(false);
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/relation-notes?relationId=${relationId}`);
-    if (res.ok) setNotes((await res.json()).notes ?? []);
+    const got = await loadJson<{ notes?: Note[] }>(`/api/relation-notes?relationId=${relationId}`);
+    if (got.state === 'ok') setNotes(got.data.notes ?? []);
+    setLoadState(got.state === 'failed' ? 'failed' : 'ready');
   }, [relationId]);
   useEffect(() => { load(); }, [load]);
 
@@ -41,7 +47,7 @@ export function RelationNotesPanel({ relationId }: { relationId: string }) {
     if (!body.trim()) return;
     setSaving(true);
     try {
-      const res = await fetch('/api/relation-notes', {
+      const res = await sendSave('/api/relation-notes', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ relationId, body }),
@@ -58,7 +64,7 @@ export function RelationNotesPanel({ relationId }: { relationId: string }) {
     if (!deleteId || deleting) return;
     setDeleting(true);
     try {
-      await fetch(`/api/relation-notes/${deleteId}`, { method: 'DELETE' });
+      await sendSave(`/api/relation-notes/${deleteId}`, { method: 'DELETE' });
       await load();
     } finally {
       setDeleting(false);
@@ -72,7 +78,7 @@ export function RelationNotesPanel({ relationId }: { relationId: string }) {
     if (!editBody.trim()) return;
     setSaving(true);
     try {
-      const res = await fetch(`/api/relation-notes/${id}`, {
+      const res = await sendSave(`/api/relation-notes/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ body: editBody }),
@@ -106,15 +112,16 @@ export function RelationNotesPanel({ relationId }: { relationId: string }) {
         <Button type="submit" size="sm" loading={saving} disabled={!body.trim()}>{c.add}</Button>
       </form>
 
+      {loadState === 'failed' && <LoadErrorLine onRetry={() => void load()} testId="relation-notes-load-error" />}
       {notes.length === 0 ? (
-        <p className="text-sm text-gray-400 text-center py-4">{c.none}</p>
+        loadState === 'ready' && <p className="text-sm text-gray-400 text-center py-4">{c.none}</p>
       ) : (
         <div className="space-y-3">
           {notes.map((n) => (
             <div key={n.id} className="rounded-lg border border-gray-100 dark:border-gray-800 p-3">
               {editingId === n.id ? (
                 <div>
-                  <Textarea
+                  <Textarea aria-label={t.common.edit}
                     value={editBody}
                     onChange={(e) => setEditBody(e.target.value)}
                     rows={3}

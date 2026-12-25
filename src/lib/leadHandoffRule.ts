@@ -44,14 +44,17 @@ export type HandoffNoteResult =
 
 /**
  * The follow-up note the new owner reads: the picked action's label, then the
- * sender's words if any — "Call: ask about the pricing tier". `other` IS the
- * words, so it needs some. Over the column width is refused, never cut: a
- * truncated instruction is a wrong one.
+ * sender's words — "Call: ask about the pricing tier". The words are required
+ * for every pick (#4102): the new owner must be able to read on the record why
+ * the lead came to them and what to do, without phoning the sender. `other` IS
+ * the words. Over the column width is refused, never cut: a truncated
+ * instruction is a wrong one. (Keeping the current follow-up writes no new step
+ * and so asks for no words; that branch never calls this.)
  */
 export function composeHandoffNote(action: HandoffAction, actionLabel: string, note: string | null | undefined): HandoffNoteResult {
   const text = (note ?? '').trim().replace(/\s+/g, ' ');
-  if (action === 'other' && !text) return { ok: false, error: 'note_required' };
-  const value = action === 'other' ? text : text ? `${actionLabel.trim()}: ${text}` : actionLabel.trim();
+  if (!text) return { ok: false, error: 'note_required' };
+  const value = action === 'other' ? text : `${actionLabel.trim()}: ${text}`;
   if (value.length > HANDOFF_NOTE_MAX) return { ok: false, error: 'too_long' };
   return { ok: true, value };
 }
@@ -103,11 +106,124 @@ export function handoffActionFromNote(
   return hit?.action ?? null;
 }
 
-/** The interaction type "Complete follow-up" opens with: the hand-off's pick, else a call. */
+/**
+ * `MentorshipRelation.nextActionType` for a follow-up write (#3900): the pick
+ * the writer sent, else the pick the note's label names, else null (a step in
+ * free text says nothing about what it is). A note of null is no step at all.
+ * The deploy backfill (prisma/backfill-next-action-type.mjs) applies the same
+ * reading to the rows written before the column; the unit test keeps the two
+ * in step.
+ */
+export function nextActionTypeFor(
+  explicit: HandoffAction | null | undefined,
+  note: string | null | undefined,
+  labelsByLocale: readonly Readonly<Record<HandoffAction, string>>[],
+): HandoffAction | null {
+  if (explicit) return explicit;
+  return handoffActionFromNote(note, labelsByLocale);
+}
+
+/**
+ * The interaction type "Complete follow-up" opens with: the stored pick
+ * (#3900), else the one the note's label names (rows the backfill has not
+ * reached), else a call.
+ */
 export function followUpInteractionType(
   note: string | null | undefined,
   labelsByLocale: readonly Readonly<Record<HandoffAction, string>>[],
+  stored?: string | null,
 ): HandoffInteractionType {
-  const action = handoffActionFromNote(note, labelsByLocale);
-  return action ? HANDOFF_INTERACTION_TYPE[action] : 'Call';
+  const action = isHandoffAction(stored) ? stored : handoffActionFromNote(note, labelsByLocale);
+  return action && action !== 'other' ? HANDOFF_INTERACTION_TYPE[action] : 'Call';
+}
+
+/**
+ * The follow-up's own words, without the pick label a hand-off composed into it
+ * (#3903): "Call: ask about pricing" → "ask about pricing", "Call" → "". The
+ * sales follow-up panel shows the pick as its own label (from
+ * `nextActionType`, in the reader's language) and edits the words alone, so
+ * the label must not be shown — or saved back — twice. Every locale's labels
+ * are tried, as in `handoffActionFromNote`; a note with no leading label is
+ * returned as it is.
+ */
+export function handoffNoteText(
+  note: string | null | undefined,
+  labelsByLocale: readonly Readonly<Record<HandoffAction, string>>[],
+): string {
+  const text = (note ?? '').trim();
+  if (!text) return '';
+  const labels = labelsByLocale
+    .flatMap((l) => (Object.keys(HANDOFF_INTERACTION_TYPE) as Exclude<HandoffAction, 'other'>[]).map((a) => l[a]?.trim()))
+    .filter((l): l is string => !!l)
+    .sort((a, b) => b.length - a.length);
+  for (const label of labels) {
+    if (text === label) return '';
+    if (text.startsWith(`${label}:`)) return text.slice(label.length + 1).trim();
+  }
+  return text;
+}
+
+/**
+ * What the hand-off notices (bell and mail) call the next step (#4101): the
+ * step's CURRENT kind in the recipient's words, then the follow-up's own words.
+ * The note keeps the label it was composed with, so once the kind is changed
+ * on the lead ("call" → "e-mail") the note's label is stale; the kind is the
+ * truth the lead page shows. `other` and an unknown kind are the words alone;
+ * with no words and no kind, the day.
+ */
+export function handoffStepText(
+  step: { type: HandoffAction | null; note: string | null; at: Date | null },
+  labels: Readonly<Record<HandoffAction, string>>,
+  labelsByLocale: readonly Readonly<Record<HandoffAction, string>>[],
+): string {
+  const words = handoffNoteText(step.note, labelsByLocale);
+  const label = step.type && step.type !== 'other' ? labels[step.type]?.trim() : '';
+  if (label) return words ? `${label}: ${words}` : label;
+  if (words) return words;
+  if (step.note?.trim()) return step.note.trim();
+  return step.at ? step.at.toISOString().slice(0, 10) : '';
+}
+
+/**
+ * The hand-off dialog's check for a NEW step (#4102): words are required for
+ * every pick — the same `note_required` `composeHandoffNote` answers on the
+ * server. Keeping the current follow-up asks for none.
+ */
+export function handoffNoteMissing(note: string | null | undefined): boolean {
+  return !(note ?? '').trim();
+}
+
+/**
+ * The one check both follow-up forms make before they write (#3903): `other`
+ * IS the words, so it needs some — the same `note_required` the hand-off
+ * route answers.
+ */
+export function followUpNoteMissing(action: HandoffAction | null | undefined, note: string | null | undefined): boolean {
+  return action === 'other' && !(note ?? '').trim();
+}
+
+/**
+ * Whether a lead may be handed to this person (#3979). An org admin can turn
+ * hand-offs to someone off (`User.acceptsLeadHandoffs`); a colleague then may
+ * not pass them a lead, but taking a lead onto your own book is always yours to
+ * do. One rule for the strip, the dialog's list and the write.
+ */
+export function mayReceiveHandoff(input: { recipientId: string; acceptsLeadHandoffs: boolean; actorId: string }): boolean {
+  return input.acceptsLeadHandoffs || input.recipientId === input.actorId;
+}
+
+/**
+ * "Handed on by me" on the team board (#3980): a record counts when the LAST
+ * hand-off it went through took it from the viewer, or was done by the viewer
+ * (the dispatcher or an admin passing a lead on), and it is not back with the
+ * viewer now. Only the last one: a lead the viewer passed to B, which B then
+ * passed to C, is C's colleague's business, not the viewer's.
+ */
+export function handedOnBy(
+  lastHandoff: { fromUserId: string | null; actorId: string | null } | null | undefined,
+  currentOwnerId: string,
+  viewerId: string,
+): boolean {
+  if (!lastHandoff || currentOwnerId === viewerId) return false;
+  return lastHandoff.fromUserId === viewerId || lastHandoff.actorId === viewerId;
 }

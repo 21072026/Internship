@@ -6,6 +6,7 @@ import { freshIp } from './helpers/rateLimit';
 // Static import, not `await import()`: Playwright resolves the `@/…` alias when
 // it transforms the spec's import graph, Node at runtime does not.
 import { defaultTemplateForVertical, templateStagePayload } from '../src/lib/programTemplates';
+import { writeSetting } from '../src/lib/settingsWrite';
 
 // Handing a lead to a colleague (#3672; refs #3657, #2578):
 // POST /api/sales/leads/[id]/handoff, GET /api/sales/team and the board dialog.
@@ -215,8 +216,8 @@ test('the team is the active ADMINs and MENTORs of the caller’s org, the calle
   for (const label of ['rep3', 'mentee', 'company', 'foreignRep', 'intMentor']) expect(byId.has(ids[label]), label).toBe(false);
   expect(byId.get(ids.rep1)?.self).toBe(true);
   expect(byId.get(ids.rep2)?.self).toBe(false);
-  // Names, avatars and the load counts (#3875), nothing else.
-  expect(Object.keys(members[0]).sort()).toEqual(['avatarUrl', 'fullName', 'id', 'open', 'overdue', 'self']);
+  // Names, avatars and the load counts (#3875, #3905), nothing else.
+  expect(Object.keys(members[0]).sort()).toEqual(['acceptsHandoffs', 'avatarUrl', 'followUps', 'fullName', 'id', 'open', 'overdue', 'self']);
   await rep1.dispose();
 });
 
@@ -228,7 +229,7 @@ test('the refusals before anything moves: same_owner, invalid_recipient, invalid
     { data: { toUserId: ids.rep3, action: 'call' }, code: 'invalid_recipient', why: 'the recipient is deactivated' },
     { data: { toUserId: ids.foreignRep, action: 'call' }, code: 'invalid_recipient', why: 'the recipient is another org’s rep' },
     { data: { toUserId: ids.mentee, action: 'call' }, code: 'invalid_recipient', why: 'the recipient is a lead, not a seller' },
-    { data: { toUserId: ids.rep2, action: 'call', dueOn: '2026-02-30' }, code: 'invalid_date', why: 'a day that does not exist' },
+    { data: { toUserId: ids.rep2, action: 'call', note: 'call them', dueOn: '2026-02-30' }, code: 'invalid_date', why: 'a day that does not exist' },
   ];
   for (const c of cases) {
     const res = await rep1.post(path, { data: c.data });
@@ -281,7 +282,7 @@ test('the owner hands their lead on: owner and next step move, the recipient is 
 
 test('the MARKETING org admin may hand off any lead of the org; its previous owner hears it left their book', async ({ playwright, baseURL }) => {
   const admin = await jar(playwright, baseURL, 'admin', true);
-  const res = await admin.post(handoffPath(ids['rel-adminMoves']), { data: { toUserId: ids.rep1, action: 'demo' } });
+  const res = await admin.post(handoffPath(ids['rel-adminMoves']), { data: { toUserId: ids.rep1, action: 'demo', note: 'they asked for a demo' } });
   expect(res.status()).toBe(200);
   expect((await res.json()).relationId).toBe(ids['rel-adminMoves']);
   expect(await owner(ids['rel-adminMoves'])).toBe(ids.rep1);
@@ -307,6 +308,9 @@ test('the board dialog: a recipient deactivated while it is open is refused in p
   const dialog = page.getByTestId('lead-handoff-dialog');
   await expect(dialog).toBeVisible();
   await dialog.getByTestId('lead-handoff-recipient').selectOption(ids.rep4);
+  // A new step needs words, whatever the pick (#4102): the new owner reads why it came to them.
+  await expect(dialog.getByTestId('lead-handoff-confirm')).toBeDisabled();
+  await dialog.getByTestId('lead-handoff-note').fill('They asked to be called back');
 
   // The colleague leaves while the dialog is open.
   await prisma.user.update({ where: { id: ids.rep4 }, data: { isActive: false } });
@@ -331,6 +335,7 @@ test('the lead page hands the record over too (#3657): same dialog, then back to
   const dialog = page.getByTestId('lead-handoff-dialog');
   await expect(dialog).toBeVisible();
   await dialog.getByTestId('lead-handoff-recipient').selectOption(ids.rep2);
+  await dialog.getByTestId('lead-handoff-note').fill('They asked to be called back');
   await dialog.getByTestId('lead-handoff-confirm').click();
 
   // The record left the rep's book: the page would 404, so the rep is back on /sales.
@@ -462,8 +467,19 @@ test('the dialog shows who has the lead and its follow-up, and can hand it on wi
   await page.context().setExtraHTTPHeaders(asHost(MARKETING_HOST));
   await signInAndSettle(page, mail.rep1, PW, '/sales');
   await gotoSettled(page, `/sales/leads/${relId}`);
+  // #4232: without the lead's current state the hand-over waits; it must not
+  // replace a follow-up the dialog could not show.
+  let down = true;
+  await page.route(new RegExp(`${handoffPath(relId)}$`), (route) =>
+    down && route.request().method() === 'GET' ? route.abort() : route.continue());
   await page.getByTestId('sales-lead-handoff').click();
   const dialog = page.getByTestId('lead-handoff-dialog');
+  await expect(dialog.getByTestId('lead-handoff-current-error')).toBeVisible();
+  await dialog.getByTestId('lead-handoff-recipient').selectOption(ids.rep2);
+  await dialog.getByTestId('lead-handoff-note').fill('A new step');
+  await expect(dialog.getByTestId('lead-handoff-confirm')).toBeDisabled();
+  down = false;
+  await dialog.getByTestId('lead-handoff-current-error-retry').click();
   const current = dialog.getByTestId('lead-handoff-current');
   await expect(current).toContainText(`Currently with Handoff rep1 ${STAMP}`);
   await expect(current).toContainText(`Send the contract ${STAMP}`);
@@ -485,22 +501,46 @@ test('the dialog shows who has the lead and its follow-up, and can hand it on wi
   expect(line).toMatchObject({ fromNote: `Send the contract ${STAMP}`, toNote: `Send the contract ${STAMP}` });
 });
 
-test('the strip shows each person\'s load: open records for everyone, overdue follow-ups only to the admin (#3875)', async ({ playwright, baseURL, page }) => {
+test('the strip shows each person\'s load: open records for everyone, overdue and per-channel follow-ups to whoever reads the team (#3875, #3905, #4023)', async ({ playwright, baseURL, page }) => {
   test.slow();
-  // One overdue follow-up on rep2's book.
+  // One overdue call follow-up on rep2's book, and an e-mail one due next week.
   const late = await lead('late', ids.rep2, ids.orgA);
-  await prisma.mentorshipRelation.update({ where: { id: late }, data: { nextActionAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000) } });
+  await prisma.mentorshipRelation.update({ where: { id: late }, data: { nextActionAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000), nextActionType: 'call' } });
+  const mail2 = await lead('mail', ids.rep2, ids.orgA);
+  await prisma.mentorshipRelation.update({ where: { id: mail2 }, data: { nextActionAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), nextActionType: 'email' } });
+  const channelOf = async (id: string) => {
+    const rows = await prisma.mentorshipRelation.findMany({
+      where: { orgId: ids.orgA, mentorId: id, status: 'ACTIVE', nextActionAt: { not: null } },
+      select: { nextActionType: true },
+    });
+    return {
+      call: rows.filter((r) => r.nextActionType === 'call').length,
+      email: rows.filter((r) => r.nextActionType === 'email').length,
+      other: rows.filter((r) => r.nextActionType !== 'call' && r.nextActionType !== 'email').length,
+    };
+  };
   const startOfToday = new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00Z');
   const openOf = (id: string) => prisma.mentorshipRelation.count({ where: { orgId: ids.orgA, mentorId: id, status: 'ACTIVE' } });
   const overdueOf = (id: string) =>
     prisma.mentorshipRelation.count({ where: { orgId: ids.orgA, mentorId: id, status: 'ACTIVE', nextActionAt: { lt: startOfToday } } });
 
-  type Member = { id: string; open: number; overdue: number | null };
+  type Member = { id: string; open: number; overdue: number | null; followUps: { call: number; email: number; other: number } | null };
   const rep1 = await jar(playwright, baseURL, 'rep1', true);
   const asRep = ((await (await rep1.get('/api/sales/team')).json()).members as Member[]).find((m) => m.id === ids.rep2)!;
   expect(asRep.open).toBe(await openOf(ids.rep2));
-  // A rep sees the open count only — the team page's rule.
-  expect(asRep.overdue).toBeNull();
+  // A rep who reads the team sees the same load as the admin (#4023) …
+  expect(asRep.overdue).toBe(await overdueOf(ids.rep2));
+  expect(asRep.followUps).toEqual(await channelOf(ids.rep2));
+  // … and, with the team read switched off, the open count only.
+  await writeSetting('salesTeamBookForReps', 'false', ids.orgA);
+  try {
+    const closed = ((await (await rep1.get('/api/sales/team')).json()).members as Member[]).find((m) => m.id === ids.rep2)!;
+    expect(closed.open).toBe(await openOf(ids.rep2));
+    expect(closed.overdue).toBeNull();
+    expect(closed.followUps).toBeNull();
+  } finally {
+    await writeSetting('salesTeamBookForReps', 'true', ids.orgA);
+  }
   await rep1.dispose();
 
   const admin = await jar(playwright, baseURL, 'admin', true);
@@ -508,12 +548,51 @@ test('the strip shows each person\'s load: open records for everyone, overdue fo
   expect(asAdmin.open).toBe(await openOf(ids.rep2));
   expect(asAdmin.overdue).toBe(await overdueOf(ids.rep2));
   expect(asAdmin.overdue).toBeGreaterThanOrEqual(1);
+  const channels = await channelOf(ids.rep2);
+  expect(asAdmin.followUps).toEqual(channels);
+  expect(channels.call).toBeGreaterThanOrEqual(1);
+  expect(channels.email).toBeGreaterThanOrEqual(1);
   await admin.dispose();
 
-  // On the board: the line under the name.
+  // On the board (#3988): a badge with the open count; the rest opens on hover.
   await page.context().setExtraHTTPHeaders(asHost(MARKETING_HOST));
   await signInAndSettle(page, mail.rep1, PW, '/sales');
   await gotoSettled(page, '/sales/board');
-  const line = page.getByTestId(`handoff-target-load-${ids.rep2}`);
-  await expect(line).toHaveText(`${await openOf(ids.rep2)} open`);
+  const openCount = await openOf(ids.rep2);
+  await expect(page.getByTestId(`handoff-target-open-${ids.rep2}`)).toHaveText(String(openCount));
+  // A rep sees the red dot and the split too (#4023), like the admin below.
+  await expect(page.getByTestId(`handoff-target-overdue-${ids.rep2}`)).toHaveText(String(asRep.overdue));
+  await expect(page.getByTestId(`handoff-target-load-detail-${ids.rep2}`)).toHaveCount(0);
+  await page.getByTestId(`handoff-target-load-${ids.rep2}`).hover();
+  await expect(page.getByTestId(`handoff-target-load-detail-${ids.rep2}`)).toContainText(`${asRep.overdue} overdue follow-ups`);
+  await page.mouse.move(0, 0);
+
+  // The admin's board: the red dot with the overdue count, and the split in the popover.
+  await page.context().clearCookies();
+  await signInAndSettle(page, mail.admin, PW, '/admin');
+  await gotoSettled(page, '/admin/board');
+  await expect(page.getByTestId(`handoff-target-overdue-${ids.rep2}`)).toHaveText(String(asAdmin.overdue));
+  await page.getByTestId(`handoff-target-load-${ids.rep2}`).hover();
+  const detail = page.getByTestId(`handoff-target-load-detail-${ids.rep2}`);
+  await expect(detail).toContainText(`${asAdmin.overdue} overdue follow-ups`);
+  await expect(detail).toContainText(`follow-ups: ${channels.call} call · ${channels.email} e-mail · ${channels.other} other`);
+  // Escape folds it; keyboard focus opens it again.
+  await page.mouse.move(0, 0);
+  await expect(detail).toHaveCount(0);
+  await page.getByTestId(`handoff-target-load-${ids.rep2}`).focus();
+  await expect(detail).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(detail).toHaveCount(0);
+
+  // The admin board's names filter it too (#3906): the owner filter follows the click.
+  await page.getByTestId(`handoff-target-filter-${ids.rep2}`).click();
+  await page.waitForURL((u) => u.searchParams.get('owners') === ids.rep2);
+  await expect(page.getByTestId(`handoff-target-filter-${ids.rep2}`)).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('board-card').filter({ hasText: `Handoff lead-late ${STAMP}` })).toHaveCount(1, { timeout: 20_000 });
+  // Nobody else's card: the admin's own lead is not on the filtered board.
+  const own = await lead('admin-own', ids.admin, ids.orgA);
+  await page.reload();
+  await expect(page.getByTestId('board-card').filter({ hasText: `Handoff lead-late ${STAMP}` })).toHaveCount(1, { timeout: 20_000 });
+  await expect(page.getByTestId('board-card').filter({ hasText: `Handoff lead-admin-own ${STAMP}` })).toHaveCount(0);
+  expect(own).toBeTruthy();
 });

@@ -35,7 +35,7 @@ choice is a required answer by design (#3130), which is why the count is
 
 | Layer | Where | Rule |
 |---|---|---|
-| Screenshot | `src/lib/feedbackScreenshot.ts` | DOM → image in the browser (`modern-screenshot`), visible viewport only, JPEG. Anything under `[data-feedback-ui]` is left out; `input[type=password]`, `autocomplete="one-time-code"` / `cc-*` inputs and anything marked `data-private` or `.rr-block` are painted over **in the copy** before rendering. Its own image/font fetches are not recorded as failed requests. |
+| Screenshot | `src/lib/feedbackScreenshot.ts` | DOM → image in the browser (`modern-screenshot`), visible viewport only, JPEG. Anything under `[data-feedback-ui]` is left out; `input[type=password]`, `type=email` / `type=tel`, `autocomplete="one-time-code"` / `cc-*` inputs and anything marked `data-private` or `.rr-block` are painted over **in the copy** before rendering; every other text in the copy goes through `maskScreenText()` (`feedbackContext.ts`: e-mail addresses, credentials, phone numbers in international form) (#3938). Its own image/font fetches are not recorded as failed requests. |
 | Console | `src/lib/feedbackCollector.ts` | the newest 20 of `console.error`, `window.onerror`, `unhandledrejection` |
 | Network | same | the newest 20 failed `fetch` calls (status ≥ 400 or no response): method, URL, status, duration, `x-request-id` (the middleware echoes one on every response, #1601). The report endpoint itself is never recorded. |
 | Page | form fields | `location.href` and the viewport size |
@@ -240,3 +240,86 @@ linked to `/account/feedback#report-<id>` (link kind `feedbackReport`). It is
 in-app only, so it needs no consent to contact — the mail stays the admin's
 explicit, consent-gated choice. The same status again without a note sends
 nothing, and an admin acting on their own report is not told.
+
+## The PRs a report was worked in (#3928)
+
+An admin links the pull requests that did the work on the report's page (card
+"Pull requests"), by hand — no GitHub automation (decision 2026-11-25). The
+links live in `SupportReport.prLinks`, a JSON list of `{ url, number, addedAt,
+addedById }`, NULL when there is none. The rule is
+`src/lib/supportReportPrLinks.ts`: only `https://github.com/21072026/Internship/pull/<n>`
+is accepted (stored in that canonical form, refused `invalid_pr_url` /
+`wrong_repo` otherwise), the same PR twice is one link, at most 10.
+
+- Write: `POST` / `DELETE /api/admin/support/reports/[id]/pr-links`
+  (`support.write`), guarded on the row as read (`409 conflict` when another
+  admin changed it meanwhile), one AuditLog row per change
+  (`support_report.pr_link_added` / `_removed`). Another org's report is 404.
+- Read: the admin inbox lists them on each row and filters `?pr=with|without`.
+- **Admin only.** The reporter's list and report (`myFeedbackReports.ts`
+  selects its fields by name), the status mail, the bell and the v1 API never
+  carry the column; `e2e/my-feedback-reports.spec.ts` pins it.
+
+## Sharing a screenshot with the feedback review (#3936)
+
+The feedback review (#3935) reads reports through the v1 API with `support:read`:
+masked text, no images. A screenshot is a real person's screen, so the review
+sees one only where an admin chose to show it: the report page has "Share the
+screenshot with the feedback review" under the screenshot
+(`PUT /api/admin/support/reports/[id]/screenshot-share`, `support.write`, one
+AuditLog row per change, `409 no_screenshot` without one). While it is on,
+`SupportReport.screenshotSharedAt` is set and a key holding
+`support:read_shared_screenshots` may read that image; unticking takes it back.
+The older `support:read_screenshots` (every screenshot) is unchanged and is not
+the review's scope.
+
+## The feedback review's write (#3937)
+
+What the review decided goes back to the report through ONE API write:
+`PATCH /api/v1/support/reports/{id}`, scope `support:triage` (never a default,
+not in the sandbox). It sets the status — NEW, TRIAGED, IN_PROGRESS or WONT_FIX,
+never RESOLVED, which stays the admin's call once the PR is in (#3928) — and the
+issue it opened in this repository, `SupportReport.reviewIssueUrl` (not
+`githubIssueUrl`, the support team's private-repository issue). Any other field
+is refused (422). The reporter is told nothing from here: their bell and their
+mail stay the admin's decision on the report page. Each change is one AuditLog
+row `API_SUPPORT_REPORT_TRIAGE` with old → new. The admin's report page shows
+the review issue in the "Pull requests" card.
+
+## What is marked `data-private` (#3938)
+
+Painted over whole in a feedback screenshot (and blocked in the replay, which
+honours the same selector). Labels stay readable; the values go.
+
+| Where | What |
+|---|---|
+| `src/components/sales/LeadContactEditor.tsx` | the lead's contact card (name, position, phone, e-mail) and its edit form |
+| `src/components/AccountMenu.tsx` | the signed-in person's name and e-mail in every role shell |
+| `src/app/admin/candidates/[id]/page.tsx` | the candidate's e-mail, phone, WhatsApp and birth date (`Field personal`) |
+| `src/app/mentor/mentees/[id]/page.tsx` | the mentee's e-mail, phone and WhatsApp |
+
+Anything else still passes `maskScreenText()`: an e-mail address or an
+international phone number written anywhere on the page is masked in the copy.
+A bare digit run is deliberately not (a date, an amount or an id looks the
+same); a field that holds a phone in local form needs `data-private`. A new
+screen that shows a person's contact details marks the value element the same
+way.
+
+## The feedback review (#3939)
+
+"Geri bildirimlere bak" runs the project skill `.claude/skills/feedback-review/`
+with the maintainer: Claude reads the NEW reports (masked, `support:read`),
+groups them, finds the code and the existing issues, and proposes one of: fix
+now / backlog issue / won't fix / ask for more. **Nothing is written before the
+maintainer says yes for that item.** Then the issue is opened in this
+repository (the `backlog` skill's rules) and the report is marked TRIAGED with
+that issue (`support:triage`, #3937). A screenshot is looked at only where an
+admin shared it (#3936).
+
+Its hands are `scripts/feedback-review.mjs` (`list`, `screenshot`, `triage`),
+reading the key from `SUPPORT_REVIEW_API_KEY` and the deployment from
+`SUPPORT_REVIEW_BASE_URL` — never from the command line, never printed; without
+them it stops (exit 2). The key holds exactly `support:read`,
+`support:read_shared_screenshots`, `support:triage`. Nothing from a report goes
+into an issue, commit or PR verbatim. `e2e/feedback-review-cli.spec.ts` runs
+the script end to end against the app.

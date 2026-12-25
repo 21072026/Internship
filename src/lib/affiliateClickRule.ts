@@ -98,7 +98,7 @@ export function ipKey(secret: string, now: Date, ip: string): string {
 // still counted in the partner's total, only without a campaign. The tag never
 // reaches the redirect target (the target comes from the settings alone).
 
-export const CAMPAIGN_TAG_RE = /^[a-z0-9_-]{1,32}$/;
+export { CAMPAIGN_TAG_RE, parseCampaignTag } from './affiliateCampaignTag';
 
 /**
  * Distinct campaign rows per partner and UTC day. A click with a new tag past
@@ -106,10 +106,3 @@ export const CAMPAIGN_TAG_RE = /^[a-z0-9_-]{1,32}$/;
  * so without a ceiling a script could mint one row per request.
  */
 export const CAMPAIGNS_PER_PARTNER_DAY = 50;
-
-/** The tag of a click, or null when there is none or it is not a valid one. */
-export function parseCampaignTag(raw: string | null | undefined): string | null {
-  if (typeof raw !== 'string') return null;
-  const tag = raw.trim().toLowerCase();
-  return CAMPAIGN_TAG_RE.test(tag) ? tag : null;
-}

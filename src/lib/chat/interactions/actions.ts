@@ -2,7 +2,7 @@ import { prisma } from '@/lib/prisma';
 import { getDictionary } from '@/i18n/dictionaries';
 import { formatInTimeZone } from '@/lib/timezone';
 import { intlLocaleFor } from '@/lib/interviewRequests';
-import { interpolate } from '@/lib/notificationText';
+import { interpolate } from '@/lib/interpolate';
 import { registerChatAction, type ChatActor } from './dispatch';
 import type { Session } from 'next-auth';
 import { appOriginForOrg } from '@/lib/orgLinkOrigin';

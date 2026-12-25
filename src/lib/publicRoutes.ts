@@ -1,3 +1,4 @@
+// i18n-scopes: no-dictionary — identifiers here (capability, route, event, consent-category names) are not namespaces (#4069).
 import { DEFAULT_VERTICAL, verticalHasCapability, type VerticalCapability, type VerticalKey } from '@/lib/verticals';
 
 // The public, signed-out pages of the site, one list for every machine-readable
@@ -52,6 +53,7 @@ export const PUBLIC_ROUTES: readonly {
   { path: '/features', llms: 'The full feature catalogue', priority: 0.8, changeFrequency: 'weekly' },
   { path: '/developers', llms: 'Developers: the public API and webhooks, their contract, error types and deprecation policy', priority: 0.6, changeFrequency: 'weekly' },
   { path: '/for-companies', llms: 'For companies that host interns: what they get and how to ask for a look', priority: 0.8, changeFrequency: 'monthly', needs: 'placements' },
+  { path: '/signup', llms: 'For organisations that run a mentoring programme: what the free Community plan holds and how to start', priority: 0.8, changeFrequency: 'monthly', needs: 'mentorship' },
   // The price is one of the two things a stranger searches for by name
   // (#1730), so it sits with /features rather than down among the legal
   // pages. `monthly` is honest: a published price list that changed weekly

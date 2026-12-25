@@ -40,6 +40,7 @@ test('admin deactivates a user and that user can no longer sign in', async ({ pa
     const patched = page.waitForResponse(
       (r) => r.url().includes(`/api/users/${mentor.id}`) && r.request().method() === 'PATCH'
     );
+    await row.getByTestId(`user-actions-${mentor.id}`).click();
     await row.getByRole('button', { name: 'Deactivate' }).click();
     await patched;
 

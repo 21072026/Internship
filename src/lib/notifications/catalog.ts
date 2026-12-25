@@ -80,9 +80,11 @@ export interface NotificationLinkIds {
   requisitionId: string;
   /** A `feedbackReport` link: the reporter's own list at that report (#3878). */
   reportId: string;
+  /** A `groupSession` link: the session's card (#4222). */
+  eventId: string;
 }
 
-export const LINK_ID_KEYS = ['relationId', 'menteeId', 'projectId', 'conversationId', 'requisitionId', 'reportId'] as const;
+export const LINK_ID_KEYS = ['relationId', 'menteeId', 'projectId', 'conversationId', 'requisitionId', 'reportId', 'eventId'] as const;
 
 export interface NotificationEventDef {
   /** Matches a key of `notifications.events` in src/i18n/dictionaries.ts. */
@@ -165,7 +167,7 @@ export const NOTIFICATION_EVENTS = [
   { key: 'contract.endsToday', category: 'deadlines', emailGroup: 'task_reminders', defaultChannels: ['inApp'], delivery: 'immediate', link: 'relation', params: ['company'] },
   // An expired trial's decision window closes in a week (#2843): one bell, in-app.
   { key: 'trial.decisionWindowClosing', category: 'deadlines', emailGroup: 'task_reminders', defaultChannels: ['inApp'], delivery: 'immediate', link: 'relation', params: ['company', 'date'] },
-  { key: 'weekly_report_reminder.due', category: 'weeklyReports', emailGroup: 'task_reminders', defaultChannels: ['inApp', 'email'], delivery: 'batched', link: 'dashboard', params: [] },
+  { key: 'weekly_report_reminder.due', category: 'weeklyReports', emailGroup: 'task_reminders', defaultChannels: ['inApp', 'email'], delivery: 'batched', link: 'weeklyReports', params: [] },
   // The document review chain (#1859): the owner hears the verdict and the expiry, the programme hears the expiry.
   { key: 'document.approved', category: 'documents', emailGroup: 'task_reminders', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: ['requirement'] },
   { key: 'document.rejected', category: 'documents', emailGroup: 'task_reminders', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: ['requirement', 'reason'] },
@@ -186,6 +188,8 @@ export const NOTIFICATION_EVENTS = [
   { key: 'event.promoted', category: 'meetingReminders', emailGroup: 'meeting_invites', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: ['title', 'when'] },
   { key: 'event.cancelled', category: 'meetingReminders', emailGroup: 'meeting_invites', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: ['title', 'when'] },
   { key: 'event.updated', category: 'meetingReminders', emailGroup: 'meeting_invites', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: ['title', 'when'] },
+  { key: 'event.placeChanged', category: 'meetingReminders', emailGroup: 'meeting_invites', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: ['title', 'when'] },
+  { key: 'event.reminder', category: 'meetingReminders', emailGroup: 'meeting_reminders', defaultChannels: ['inApp', 'push'], delivery: 'immediate', link: 'groupSession', params: ['title', 'when'] },
   // Meeting invite, reminder, move and call-off reach chat too (#1942): the
   // card carries the join link as a button and a move/cancel REWRITES the
   // earlier card (ChatCard.supersede). The mail for all of them is sent inline
@@ -416,6 +420,10 @@ export const NOTIFICATION_EVENTS = [
   // exact /sales/leads link); the mail (#3871) is this event with channels
   // ['email'] and the mail the site rendered, so the default stays in-app.
   { key: 'lead.handedOff', category: 'mentorship', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: ['menteeName', 'from', 'action'] },
+  // A colleague's note on a lead the recipient owns (#3978): the bell is the
+  // note's notify() with the exact /sales/leads link; the mail is this event
+  // with channels ['email'] and the mail the site rendered (sendLeadNoteEmail).
+  { key: 'lead.noteAdded', category: 'mentorship', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: ['menteeName', 'from'] },
   { key: 'mentorship.reassignedAway', category: 'mentorship', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'dashboard', params: ['menteeName'] },
   // A pairing paused, resumed, ended or reopened through the lifecycle endpoint
   // (#1770). In-app only: the send site notifies the pair with `notify()` and
@@ -472,8 +480,10 @@ export const NOTIFICATION_EVENTS = [
   { key: 'project.joinApproved', category: 'mentorship', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'project', params: ['project'] },
   { key: 'project.joinRejected', category: 'mentorship', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'project', params: ['project'] },
   { key: 'project.memberAdded', category: 'mentorship', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'project', params: ['project'] },
-  { key: 'weekly_report_review.approved', category: 'weeklyReports', emailGroup: 'task_reminders', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: [] },
-  { key: 'weekly_report_review.changes', category: 'weeklyReports', emailGroup: 'task_reminders', defaultChannels: ['inApp'], delivery: 'immediate', link: 'dashboard', params: [] },
+  { key: 'weekly_report_review.approved', category: 'weeklyReports', emailGroup: 'task_reminders', defaultChannels: ['inApp'], delivery: 'immediate', link: 'weeklyReports', params: [] },
+  // The mentor's half (#4198): a handed-in report waits for them.
+  { key: 'weekly_report_review.submitted', category: 'weeklyReports', emailGroup: 'task_reminders', defaultChannels: ['inApp'], delivery: 'immediate', link: 'weeklyReports', params: ['menteeName'] },
+  { key: 'weekly_report_review.changes', category: 'weeklyReports', emailGroup: 'task_reminders', defaultChannels: ['inApp'], delivery: 'immediate', link: 'weeklyReports', params: [] },
 
   // Round-ups and admin-facing counters: in-app only, batchable by nature.
   { key: 'retention.adminSummary', category: 'digest', emailGroup: 'reports_analytics', defaultChannels: ['inApp'], delivery: 'batched', link: 'dashboard', params: ['count'] },

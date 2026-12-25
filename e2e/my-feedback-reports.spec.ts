@@ -145,3 +145,126 @@ test('a status change rings the reporter\'s bell in the app, linked to the repor
   await gotoSettled(page, `/account/feedback#report-${ids.mine}`);
   await expect(page.getByTestId(`my-feedback-${ids.mine}`).getByTestId('my-feedback-status')).toHaveText('Being worked on');
 });
+
+test('"My feedback" is in the account menu of every role shell and opens the page (#3910)', async ({ page }) => {
+  // A mentee's portal and an admin's shell render the same AccountMenu.
+  for (const [label, landing] of [['me', '/portal'], ['admin', '/admin']] as const) {
+    await page.context().clearCookies();
+    await signInAndSettle(page, mail[label], PW, landing);
+    await page.getByTestId('account-menu-button').first().click();
+    const item = page.getByTestId('account-menu-feedback').first();
+    await expect(item).toBeVisible();
+    await expect(item).toHaveAttribute('role', 'menuitem');
+    await item.click();
+    await page.waitForURL((u) => u.pathname === '/account/feedback', { timeout: 20_000 });
+  }
+});
+
+test('the page says how far along it is and filters by outcome; "will not be changed" is not completed (#3929)', async ({ page }) => {
+  // The colleague's own reports only: one per status (their first report stays NEW).
+  const statuses = ['TRIAGED', 'IN_PROGRESS', 'RESOLVED', 'RESOLVED', 'WONT_FIX'] as const;
+  for (const [i, status] of statuses.entries()) {
+    await report(`c-${i}`, ids.colleague, orgId, `Colleague ${status} ${i} ${STAMP}`);
+    await prisma.supportReport.update({ where: { id: ids[`c-${i}`] }, data: { status } });
+  }
+  await signInAndSettle(page, mail.colleague, PW, '/portal');
+  await gotoSettled(page, '/account/feedback');
+  // 6 reports: NEW + TRIAGED + IN_PROGRESS waiting, 2 RESOLVED, 1 WONT_FIX.
+  await expect(page.getByTestId('my-feedback-progress')).toHaveText('2 of 6 completed, 3 waiting · 1 will not be changed');
+  await expect(page.locator('li[id^="report-"]')).toHaveCount(6);
+
+  await page.getByTestId('my-feedback-filter-done').click();
+  await expect(page.getByTestId('my-feedback-filter-done')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('li[id^="report-"]')).toHaveCount(2);
+  await expect(page.getByTestId('my-feedback-status')).toHaveText(['Resolved', 'Resolved']);
+  expect(new URL(page.url()).searchParams.get('status')).toBe('done');
+
+  await page.getByTestId('my-feedback-filter-open').click();
+  await expect(page.locator('li[id^="report-"]')).toHaveCount(3);
+  await page.getByTestId('my-feedback-filter-wontFix').click();
+  await expect(page.locator('li[id^="report-"]')).toHaveCount(1);
+  // The filter survives a reload; nobody else's report is ever on the list.
+  await page.reload();
+  await expect(page.getByTestId('my-feedback-filter-wontFix')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('li[id^="report-"]')).toHaveCount(1);
+  await page.getByTestId('my-feedback-filter-all').click();
+  await expect(page.getByText(`The goals page froze ${STAMP}`)).toHaveCount(0);
+  expect(new URL(page.url()).searchParams.get('status')).toBeNull();
+});
+
+test('an admin links the PRs a report was worked in; the reporter never sees them (#3928)', { tag: '@smoke' }, async ({ playwright, baseURL, page }) => {
+  const pr = (n: number) => `https://github.com/21072026/Internship/pull/${n}`;
+  const admin = await jar(playwright, baseURL, 'admin');
+  const add = (id: string, url: string) => admin.post(`/api/admin/support/reports/${id}/pr-links`, { data: { url } });
+
+  // Only a PR of this repository, in one canonical form; the same PR twice is one link.
+  expect((await (await add(ids.mine, 'https://github.com/someone/else/pull/1')).json()).code).toBe('wrong_repo');
+  expect((await (await add(ids.mine, `${pr(1)}`.replace('/pull/', '/issues/'))).json()).code).toBe('invalid_pr_url');
+  const first = await add(ids.mine, `${pr(3934)}/`);
+  expect(first.status()).toBe(200);
+  expect(((await first.json()).prLinks as { url: string }[]).map((l) => l.url)).toEqual([pr(3934)]);
+  expect((await (await add(ids.mine, pr(3934))).json()).unchanged).toBe(true);
+  expect((await add(ids.mine, pr(3940))).status()).toBe(200);
+  // Another org's report is a 404, like a missing one.
+  expect((await add(ids.foreignReport, pr(1))).status()).toBe(404);
+  const audits = await prisma.auditLog.count({ where: { targetId: ids.mine, action: 'support_report.pr_link_added' } });
+  expect(audits).toBe(2);
+
+  // The inbox shows them and filters by them.
+  const withPr = (await (await admin.get('/api/admin/support/reports?pr=with')).json()).reports as { id: string; prLinks: { number: number }[] }[];
+  expect(withPr.map((r) => r.id)).toEqual([ids.mine]);
+  expect(withPr[0].prLinks.map((l) => l.number)).toEqual([3934, 3940]);
+  const without = (await (await admin.get('/api/admin/support/reports?pr=without')).json()).reports as { id: string }[];
+  expect(without.map((r) => r.id)).not.toContain(ids.mine);
+
+  // The reporter's list and report never carry them; they cannot write them either.
+  const me = await jar(playwright, baseURL, 'me');
+  for (const path of ['/api/support/reports', `/api/support/reports/${ids.mine}`]) {
+    const body = await (await me.get(path)).text();
+    expect(body, path).not.toContain('/pull/');
+    expect(body, path).not.toContain('prLinks');
+  }
+  expect((await me.post(`/api/admin/support/reports/${ids.mine}/pr-links`, { data: { url: pr(1) } })).status()).toBe(403);
+  await me.dispose();
+
+  // The admin's report page: the card lists them and removes one.
+  // The page reads the context in the shape the server stores (feedbackContext.ts); this file's fixture writes bare strings.
+  await prisma.supportReport.update({ where: { id: ids.mine }, data: { context: { consoleErrors: [], failedRequests: [] } } });
+  await signInAndSettle(page, mail.admin, PW, '/admin');
+  await gotoSettled(page, `/admin/support/reports/${ids.mine}`);
+  const card = page.getByTestId('report-pr-links');
+  await expect(card.getByTestId('report-pr-3934')).toHaveAttribute('href', pr(3934));
+  await card.getByTestId('report-pr-remove-3940').click();
+  await expect(card.getByTestId('report-pr-3940')).toHaveCount(0);
+  await card.getByTestId('report-pr-url').fill('https://example.com/x');
+  await card.getByTestId('report-pr-add').click();
+  await expect(card.getByTestId('report-pr-error')).toBeVisible();
+  await admin.dispose();
+});
+
+test('the admin sees the answer given to the reporter, on the report and in the list (#4037)', async ({ page }) => {
+  test.slow();
+  const answer = `We changed the goals page so it no longer freezes ${STAMP}`;
+  await prisma.supportReport.update({ where: { id: ids.mine }, data: { reporterNote: answer, reporterNoteAt: new Date(), context: { consoleErrors: [], failedRequests: [] } } });
+  await prisma.supportReport.update({ where: { id: ids.theirs }, data: { reporterNote: null, reporterNoteAt: null, context: { consoleErrors: [], failedRequests: [] } } });
+
+  await signInAndSettle(page, mail.admin, PW, '/admin');
+  // The list marks the answered report, and only that one.
+  await gotoSettled(page, '/admin/support/reports');
+  await expect(page.getByTestId(`report-row-answered-${ids.mine}`)).toHaveAttribute('title', answer);
+  await expect(page.getByTestId(`report-row-answered-${ids.theirs}`)).toHaveCount(0);
+
+  // The report page shows the answer…
+  await gotoSettled(page, `/admin/support/reports/${ids.mine}`);
+  await expect(page.getByTestId('report-reporter-note-text')).toHaveText(answer);
+
+  // …says when there is none, and shows a new one as soon as it is sent.
+  await gotoSettled(page, `/admin/support/reports/${ids.theirs}`);
+  await expect(page.getByTestId('report-reporter-note-empty')).toBeVisible();
+  await page.getByTestId('report-notify-reporter').check();
+  const reply = `Thanks, we are looking into it ${STAMP}`;
+  await page.getByTestId('report-status-note').fill(reply);
+  await page.getByTestId('report-status-save').click();
+  await expect(page.getByTestId('report-reporter-note-text')).toHaveText(reply);
+  await expect.poll(async () => (await prisma.supportReport.findUniqueOrThrow({ where: { id: ids.theirs }, select: { reporterNote: true } })).reporterNote).toBe(reply);
+});

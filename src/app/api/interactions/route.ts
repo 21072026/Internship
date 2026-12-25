@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { outcomeAllowed } from '@/lib/interactionOutcome';
 import type { Prisma } from '@prisma/client';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
@@ -9,7 +10,8 @@ import { orgScoped, resolveOrgId } from '@/lib/orgScope';
 import { inCallerTenant } from '@/lib/tenantFilter';
 import { scopeForRole, logScopeDenial, andScope } from '@/lib/authzScope';
 import { createInteraction } from '@/lib/interactionWrite';
-import { createInteractionSchema } from '@/lib/interactionSchema';
+import { createInteractionSchema, interactionInstant } from '@/lib/interactionSchema';
+import { isFutureLog } from '@/lib/futureLogRule';
 import { z } from 'zod';
 
 
@@ -95,7 +97,14 @@ export async function POST(request: Request) {
       );
     }
 
-    const { relationId, date, subject, notes, type } = parsed.data;
+    const { relationId, date, subject, notes, type, outcome } = parsed.data;
+    if (isFutureLog(date)) {
+      return NextResponse.json({ error: 'An interaction cannot be dated in the future', code: 'date_in_future' }, { status: 400 });
+    }
+    // Only a call or a WhatsApp can go unanswered (#3902).
+    if (!outcomeAllowed(type, outcome)) {
+      return NextResponse.json({ error: 'Only a call or a WhatsApp can be unanswered', code: 'outcome_not_allowed' }, { status: 400 });
+    }
 
     const relation = await prisma.mentorshipRelation.findUnique({
       where: { id: relationId },
@@ -118,8 +127,9 @@ export async function POST(request: Request) {
     // the one write path the public API shares (#1996).
     const interaction = await createInteraction({
       relation,
-      date: new Date(date),
+      date: interactionInstant(date),
       type,
+      outcome,
       notes,
       subject,
       actorId: session.user.id,

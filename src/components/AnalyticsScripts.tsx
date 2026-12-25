@@ -1,4 +1,5 @@
 'use client';
+// i18n-scopes: no-dictionary — identifiers here (capability, route, event, consent-category names) are not namespaces (#4069).
 
 import { useEffect, useState } from 'react';
 import { configuredProviders, type AnalyticsWindow } from '@/lib/analytics';

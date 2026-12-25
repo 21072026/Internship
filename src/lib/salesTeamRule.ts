@@ -68,13 +68,37 @@ export function teamBookCounts(
 
 
 /**
- * Who sees each seller's OVERDUE follow-up count on the team page: the org's
- * admins and the sales dispatcher — the people who act on it. A rep sees only
- * the team total (orchestrator decision 2026-11-15): the page is there for
- * motivation, and a per-person overdue column in front of the whole team
- * would read as a list of who is behind. Wins and open records stay visible
- * to everyone.
+ * Who sees each seller's OVERDUE follow-up count and the split of their open
+ * follow-ups by channel (the team page, the hand-off strip's load badge):
+ * whoever may read the team's book — the org's admins, the sales dispatcher,
+ * and, while the org's team read is on (`salesTeamBookForReps`), every rep
+ * (#4023, maintainer decision 2026-11-30). It used to be admins and the
+ * dispatcher only (2026-11-15: a per-person overdue column should not read as
+ * "who is behind"); the team now wants the same detailed view as the admin.
+ * A rep who may not read the team's records does not see the team's load.
  */
-export function canSeeRepOverdue(viewer: { role: string | null | undefined; dispatcher: boolean }): boolean {
-  return viewer.role === 'ADMIN' || viewer.dispatcher;
+export function canSeeRepOverdue(viewer: { role: string | null | undefined; dispatcher: boolean; teamRead: boolean }): boolean {
+  return viewer.role === 'ADMIN' || viewer.dispatcher || (viewer.role === 'MENTOR' && viewer.teamRead);
+}
+
+/** The channels the load line counts open follow-ups by (#3905). */
+export const FOLLOW_UP_CHANNELS = ['call', 'email', 'other'] as const;
+export type FollowUpChannel = (typeof FOLLOW_UP_CHANNELS)[number];
+export type FollowUpChannelCounts = Record<FollowUpChannel, number>;
+
+/**
+ * Which channel a follow-up waits on, from its `nextActionType` (#3900): a call
+ * or an e-mail; a meeting, a demo, `other` and an untyped step are "other". The
+ * load line is a phone-or-mail split — what the meeting asked for — not the
+ * hand-off's whole vocabulary.
+ */
+export function followUpChannel(type: string | null | undefined): FollowUpChannel {
+  return type === 'call' || type === 'email' ? type : 'other';
+}
+
+/** Fold `groupBy([mentorId, nextActionType])` rows into one person's counts. */
+export function channelCounts(rows: readonly { type: string | null; count: number }[]): FollowUpChannelCounts {
+  const out: FollowUpChannelCounts = { call: 0, email: 0, other: 0 };
+  for (const r of rows) out[followUpChannel(r.type)] += r.count;
+  return out;
 }

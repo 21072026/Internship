@@ -24,8 +24,11 @@ export function JourneyTracker({
   status,
   daysInStage,
   stageDeadline,
+  summary = false,
 }: {
   status: string;
+  /** The dashboard's short form (#4145): where I am and what comes next; the full stage list is one link away on /portal/journey. */
+  summary?: boolean;
   /**
    * The stage clock (#1724), mentee side. Deliberately a different feature
    * from the mentor board's chip even though the number is the same one: a
@@ -130,7 +133,8 @@ export function JourneyTracker({
             </div>
           )}
 
-          {next && <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">{t.portal.journey.next}: {label(next)}</p>}
+          {/* The clock below names the next stage too; say it once. */}
+          {next && daysInStage == null && <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">{t.portal.journey.next}: {label(next)}</p>}
 
           {daysInStage != null && (
             <div
@@ -166,6 +170,16 @@ export function JourneyTracker({
             </div>
           )}
 
+          {summary ? (
+            <Link
+              href="/portal/journey"
+              data-testid="journey-all-stages"
+              className="inline-flex items-center gap-1 text-sm text-blue-600 hover:text-blue-800 hover:underline dark:text-blue-400"
+            >
+              {t.portal.journey.allStages}
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+            </Link>
+          ) : (
           <ol className="space-y-1.5">
             {PATH.map((s, i) => {
               const done = idx >= 0 && i < idx;
@@ -212,6 +226,7 @@ export function JourneyTracker({
               );
             })}
           </ol>
+          )}
         </>
       )}
     </Card>

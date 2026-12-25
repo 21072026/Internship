@@ -188,7 +188,7 @@ test('an ADMIN delists through the settings tab, with a reason; a complaint need
   expect(unconfirmed.status()).toBe(409);
   expect((await unconfirmed.json()).code).toBe('complaint_confirm_required');
 
-  await gotoSettled(page, '/admin/settings');
+  await gotoSettled(page, '/admin/settings?tab=email');
   await page.getByTestId('mail-tab-suppressions').click();
   await page.getByTestId('email-suppression-search').fill(a);
   const delist = page.getByTestId(`email-suppression-delist-${row.id}`);

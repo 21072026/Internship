@@ -42,7 +42,7 @@ import {
   MessageSquareWarning,
   GitBranch, Users, Building2, CalendarClock, FileText, Target,
   BarChart3, ShieldCheck, ShieldAlert, Sparkles, MessageCircle, Activity,
-  Search, Bot, KeyRound, Link2, MessageSquareHeart, UserPlus, Users2, Share2, CalendarDays, ListChecks, GraduationCap, Sprout, Globe,
+  Search, Bot, KeyRound, Link2, List, MessageSquareHeart, UserPlus, Users2, Share2, CalendarDays, ListChecks, GraduationCap, Sprout, Globe,
   Briefcase, NotebookPen, BriefcaseBusiness, CalendarCheck, Video, FlaskConical, Quote, MailMinus,
   MailQuestion, MailOpen, Fingerprint, Palette, Eye, HeartPulse, MailCheck, Accessibility, ScrollText, Repeat2,
   FolderKanban, BadgeEuro, Award, Send, ImagePlus, FileSignature, Presentation, BellRing, Puzzle, Compass,
@@ -189,6 +189,8 @@ export function getFeatures(t: Dictionary): Feature[] {
     // Same tag as the deal value: the sales target lives on /sales, which exists
     // only where there is a pipeline and no mentorship (src/lib/salesTargetRule.ts).
     { key: 'salesTarget', category: 'insights', icon: Target, color: 'blue', withoutCapability: 'mentorship', title: C.salesTarget.t, desc: C.salesTarget.d },
+    // #4153 — the reps' records as a list next to the board (/sales/leads).
+    { key: 'salesLeadList', category: 'companies', icon: List, color: 'blue', withoutCapability: 'mentorship', title: C.salesLeadList.t, desc: C.salesLeadList.d },
     // #2960 — the outbound approval inbox. The setting exists only where there is a
     // pipeline and no mentorship (src/lib/outboundApprovalRule.ts), so the same tag.
     { key: 'outboundApproval', category: 'trust', icon: MailCheck, color: 'amber', withoutCapability: 'mentorship', title: C.outboundApproval.t, desc: C.outboundApproval.d },

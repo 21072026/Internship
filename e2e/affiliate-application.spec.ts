@@ -1,7 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { test, expect } from '@playwright/test';
 import { prisma, seedUser, uniqueEmail, cleanupByEmail } from './helpers/db';
-import { MARKETING_HOST, asHost } from './helpers/auth';
+import { MARKETING_HOST, asHost, signInViaApi } from './helpers/auth';
 import { freshIp } from './helpers/rateLimit';
 
 // The public partner application (docs/affiliate-module.md, #3361).
@@ -70,7 +70,10 @@ test.beforeAll(async () => {
 
 test.afterAll(async () => {
   if (orgId) {
+    await prisma.invitationToken.deleteMany({ where: { orgId } }).catch(() => {});
     await prisma.affiliateApplication.deleteMany({ where: { orgId } }).catch(() => {});
+    await prisma.affiliatePartner.deleteMany({ where: { orgId } }).catch(() => {});
+    await prisma.auditLog.deleteMany({ where: { orgId } }).catch(() => {});
     await prisma.affiliateProgramSettings.deleteMany({ where: { orgId } }).catch(() => {});
   }
   await cleanupByEmail(adminEmail);
@@ -113,6 +116,40 @@ test('refused fields are named; duplicates, honeypot and instant submits write n
   expect((await request.post('/api/partner/apply', { headers: { ...asHost(MARKETING_HOST), ...freshIp('affiliate-application') }, data: { ...valid, email: other, website: 'https://spam.example' } })).status()).toBe(200);
   expect((await request.post('/api/partner/apply', { headers: { ...asHost(MARKETING_HOST), ...freshIp('affiliate-application') }, data: { ...valid, email: other, renderedAt: Date.now() } })).status()).toBe(200);
   expect(await prisma.affiliateApplication.count({ where: { email: other } })).toBe(0);
+});
+
+test('with auto-approval on, an application becomes a partner with a random code and the invitation (#4077)', async ({ playwright, baseURL, request }) => {
+  const admin = await playwright.request.newContext({ baseURL });
+  expect((await signInViaApi(admin, adminEmail, 'AffApply123!', { host: MARKETING_HOST })).ok).toBe(true);
+  const put = (data: unknown) => admin.put('/api/admin/affiliate/settings/auto-approve', { headers: asHost(MARKETING_HOST), data });
+  expect((await put({ autoApprovePartners: 'yes' })).status()).toBe(400);
+  expect(await (await put({ autoApprovePartners: true })).json()).toEqual({ ok: true, autoApprovePartners: true, changed: true });
+  expect((await (await admin.get('/api/admin/affiliate/applications', { headers: asHost(MARKETING_HOST) })).json()).autoApprovePartners).toBe(true);
+
+  const email = `auto-${stamp}@partner.example`;
+  const res = await request.post('/api/partner/apply', { headers: { ...asHost(MARKETING_HOST), ...freshIp('affiliate-application') }, data: { ...valid, email, firstName: 'Auto' } });
+  expect(res.status()).toBe(200);
+  // After the response: the partner, with a random code, and its invitation in the form's language.
+  await expect.poll(() => prisma.affiliatePartner.count({ where: { orgId, contactEmail: email } }), { timeout: 15_000 }).toBe(1);
+  const partner = await prisma.affiliatePartner.findFirstOrThrow({ where: { orgId, contactEmail: email } });
+  expect(partner.code).toMatch(/^[a-z2-9]{8}$/);
+  expect(partner).toMatchObject({ displayName: 'Auto Example', status: 'ACTIVE', userId: null });
+  const app = await prisma.affiliateApplication.findFirstOrThrow({ where: { orgId, email } });
+  expect(app).toMatchObject({ status: 'APPROVED', partnerId: partner.id, decidedById: 'system' });
+  await expect.poll(() => prisma.invitationToken.count({ where: { orgId, email, role: 'AFFILIATE', partnerId: partner.id, locale: 'de' } }), { timeout: 15_000 }).toBe(1);
+  expect(await prisma.auditLog.count({ where: { orgId, action: 'affiliate.application.auto_approve', targetId: app.id } })).toBe(1);
+  const listed = await (await admin.get('/api/admin/affiliate/applications?status=APPROVED', { headers: asHost(MARKETING_HOST) })).json();
+  expect(listed.applications.find((a: { id: string }) => a.id === app.id).autoApproved).toBe(true);
+
+  // Off again: the next application waits for an admin.
+  expect((await put({ autoApprovePartners: false })).status()).toBe(200);
+  const waiting = `wait-${stamp}@partner.example`;
+  expect((await request.post('/api/partner/apply', { headers: { ...asHost(MARKETING_HOST), ...freshIp('affiliate-application') }, data: { ...valid, email: waiting } })).status()).toBe(200);
+  await expect.poll(() => prisma.affiliateApplication.count({ where: { orgId, email: waiting } })).toBe(1);
+  await expect.poll(() => prisma.notification.count({ where: { userId: adminId, type: 'affiliate_application.new' } }), { timeout: 15_000 }).toBe(3);
+  expect((await prisma.affiliateApplication.findFirstOrThrow({ where: { orgId, email: waiting } })).status).toBe('PENDING');
+  expect(await prisma.affiliatePartner.count({ where: { orgId, contactEmail: waiting } })).toBe(0);
+  await admin.dispose();
 });
 
 test('the form page exists where the programme exists', async ({ page }) => {

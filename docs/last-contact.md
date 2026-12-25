@@ -22,7 +22,9 @@ sorguları `src/lib/lastContact.ts`. Bir ilişkinin **son teması**, aşağıdak
 
 | Sinyal | Sayılır mı? | Neden |
 |---|---|---|
-| `InteractionLog` kaydı | ✅ | Zaten kuralın eski hâli; elle girilen ve otomatik (toplantı) kayıtlar dâhil |
+| `InteractionLog` kaydı (`outcome = REACHED`) | ✅ | Zaten kuralın eski hâli; elle girilen ve otomatik (toplantı) kayıtlar dâhil |
+| **Gelecek tarihli** `InteractionLog` kaydı (#4193) | ❌ | Yanlış yıl yazılmış bir kayıt, o tarihe kadar bütün hatırlatmaları susturuyordu. Kural `src/lib/futureLogRule.ts`: rotalar `date_in_future` ile reddeder, okuma `latestLogDate()` ile keser. Tek istisna silme listesi (`prospectRetention.ts`): tarihi belirsiz kayıt orada kaydı korur |
+| `InteractionLog` **ulaşma denemesi** (`outcome = NOT_REACHED`, #3902) | ❌ | Açılmayan bir arama temas değildir; sayılsa "yakın zamanda temas yok" uyarısını tam da kimseye ulaşılamadığında susturur. Kural `src/lib/interactionOutcome.ts` (`CONTACT_INTERACTION_WHERE`) |
 | Mentorluk başlığındaki **birebir (DIRECT) mesaj** — her iki yönde | ✅ | Mentor yazmış ya da mentee cevaplamış; ikisi de tam olarak bu iki kişi arasında geçen temastır |
 | **Grup mesajı** — mentee'nin **kendi** yazdığı | ✅ | Bir proje kanalına yazan kişi, kayıt olup kaybolmuş biri değildir. Yaşam belirtisi kişiye aittir, eşleşmeye değil: mentee'nin bir grup mesajı, içinde bulunduğu **bütün** mentorluklara işlenir |
 | **Grup mesajı** — başkasının yazdığı | ❌ | Grup sohbeti bir yayındır. Dokuz mentee'nin bulunduğu kanala mentorun düştüğü tek satır, dokuz mentee ile temas değildir; öyle sayılsa listeyi hepsi için birden susturur — bu dokümanın düzeltmeye çalıştığı hatanın tersi |
@@ -51,8 +53,16 @@ Hepsi aynı fonksiyondan okur; biri değişirse hepsi değişir:
 
 - **Etkileşim sayaçları değişmedi.** `/mentor` panosundaki "Toplam Etkileşim",
   mentee listesindeki rozet ve `/mentor/interactions` sayfası hâlâ
-  `InteractionLog` satırlarını sayar. Orada gösterilen şey bir *kayıt defteri*;
+  `InteractionLog` satırlarını sayar — #3902'den beri yalnızca **temas**
+  (`REACHED`) satırlarını; denemeler satış kaydında ayrı sayılır. Orada gösterilen şey bir *kayıt defteri*;
   bir mesajı oraya satır olarak eklemek defterin ne olduğunu değiştirirdi.
   Değişen şey **tazelik** — yani "temas var mı?" sorusu.
 - **Mentorun grup mesajı hiçbir yerde temas sayılmıyor** — ne bu kuralda, ne de
   pasiflik kuralındaki "ilk temas" (outreach) tarafında.
+- **Lead notu temas değildir** (#3978). Satış kaydına eklenen serbest not
+  (`POST /api/sales/leads/[id]/notes`, kural `src/lib/leadNoteRule.ts`) kaydın
+  geçmişinde `FollowUpEvent` `NOTE` satırı olarak durur — `InteractionLog`'a hiç
+  yazılmaz, dolayısıyla son temas tarihini, etkileşim sayaçlarını ve fatura
+  sayacını değiştirmez. Notu kaydın sahibi (ya da onu çalışabilen dağıtıcı /
+  admin) ve kaydı daha önce sahiplenip devretmiş kişi ekleyebilir; sahibi
+  dışında birinin notu sahibine uygulama içi bildirim ve e-posta olarak gider.

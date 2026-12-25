@@ -2,7 +2,7 @@
 
 import { use, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Bug, FileText, MessageSquareText, Star } from 'lucide-react';
+import { ArrowLeft, Bug, FileText, MessageSquareReply, MessageSquareText, Star } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { RelativeTime } from '@/components/ui/RelativeTime';
@@ -11,6 +11,8 @@ import { PersonHoverCard } from '@/components/PersonHoverCard';
 import { SupportTabs } from '@/components/SupportTabs';
 import { ReplayPlayer } from '@/components/ReplayPlayer';
 import { SupportReportGithubCard } from '@/components/SupportReportGithubCard';
+import { SupportReportPrLinksCard } from '@/components/SupportReportPrLinksCard';
+import { SupportReportScreenshotShare } from '@/components/SupportReportScreenshotShare';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
 import type { FeedbackContext } from '@/lib/feedbackContext';
@@ -35,6 +37,15 @@ interface Report {
   context: FeedbackContext | null;
   contactAllowed: boolean;
   createdAt: string;
+  /** The PRs it was worked in (#3928) — admin only. */
+  prLinks: unknown;
+  /** Shared with the feedback review (#3936). */
+  screenshotSharedAt: string | null;
+  /** The issue the feedback review opened (#3937). */
+  reviewIssueUrl: string | null;
+  /** The answer the reporter reads in their own list (#3877), shown here too (#4037). */
+  reporterNote: string | null;
+  reporterNoteAt: string | null;
   user: { id: string; fullName: string; email: string; role: string };
   files: ReportFile[];
 }
@@ -76,7 +87,9 @@ export default function AdminSupportReportPage({ params }: { params: Promise<{ i
       });
       if (!res.ok) throw new Error();
       const d = await res.json();
-      setReport({ ...report, status });
+      // A note sent to the reporter is now their answer: shown below at once (#4037).
+      const sentNote = notify && report.contactAllowed && note.trim() ? note.trim() : null;
+      setReport({ ...report, status, ...(sentNote ? { reporterNote: sentNote, reporterNoteAt: new Date().toISOString() } : {}) });
       setDraftStatus(null);
       if (d.notified) setNotice(a.reporterNotified);
       setNotify(false);
@@ -170,6 +183,21 @@ export default function AdminSupportReportPage({ params }: { params: Promise<{ i
         {err && <p role="alert" className="mt-2 text-sm text-red-600">{err}</p>}
       </Card>
 
+      {/* What the reporter reads in their own list (#4037): the last answer given,
+          whether from this screen or the feedback review. */}
+      <Card className="mb-4" data-testid="report-reporter-note">
+        <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100">
+          <MessageSquareReply className="h-4 w-4 text-green-700 dark:text-green-400" aria-hidden="true" />
+          {a.reporterNoteTitle}
+          {report.reporterNoteAt && <RelativeTime date={report.reporterNoteAt} className="text-xs font-normal text-gray-500" />}
+        </h2>
+        {report.reporterNote ? (
+          <p className="whitespace-pre-line text-sm text-gray-800 dark:text-gray-200" data-testid="report-reporter-note-text">{report.reporterNote}</p>
+        ) : (
+          <p className="text-sm text-gray-500" data-testid="report-reporter-note-empty">{a.reporterNoteNone}</p>
+        )}
+      </Card>
+
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <h2 className="mb-2 text-sm font-semibold text-gray-900 dark:text-gray-100">{a.description}</h2>
@@ -194,6 +222,7 @@ export default function AdminSupportReportPage({ params }: { params: Promise<{ i
           ) : (
             <p className="text-sm text-gray-500">{a.noScreenshot}</p>
           )}
+          {screenshot && <SupportReportScreenshotShare reportId={report.id} initial={!!report.screenshotSharedAt} />}
           {attachments.length > 0 && (
             <>
               <h3 className="mb-1 mt-4 text-sm font-semibold text-gray-900 dark:text-gray-100">{a.attachments}</h3>
@@ -274,6 +303,7 @@ export default function AdminSupportReportPage({ params }: { params: Promise<{ i
           )}
         </div>
       </Card>
+      <SupportReportPrLinksCard reportId={report.id} initial={report.prLinks} reviewIssueUrl={report.reviewIssueUrl} />
       <SupportReportGithubCard reportId={report.id} />
       <ImageLightbox {...lightbox.lightboxProps} />
     </div>

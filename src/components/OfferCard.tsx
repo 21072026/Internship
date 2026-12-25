@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { Select } from '@/components/ui/Select';
 import { Textarea } from '@/components/ui/Textarea';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
@@ -11,6 +12,7 @@ import { Briefcase, PartyPopper } from 'lucide-react';
 import { useT, useLocale } from '@/i18n/client';
 import { useToast } from '@/components/ui/Toast';
 import { formatDate } from '@/lib/relativeTime';
+import { loadJson } from '@/lib/loadJson';
 import { DECLINE_REASON_CODES } from '@/lib/offers';
 import { hasStructuredCompensation, type CompensationFields } from '@/lib/compensation';
 import { CompensationSummary } from '@/components/CompensationSummary';
@@ -42,6 +44,7 @@ export function OfferCard() {
   const locale = useLocale();
   const toast = useToast();
   const [offer, setOffer] = useState<Offer | null | undefined>(undefined);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [confirmAccept, setConfirmAccept] = useState(false);
   const [declining, setDeclining] = useState(false);
   const [declineReason, setDeclineReason] = useState('');
@@ -50,13 +53,11 @@ export function OfferCard() {
   const [letterOpen, setLetterOpen] = useState(false);
 
   const load = useCallback(async () => {
-    const res = await fetch('/api/offers');
-    if (!res.ok) {
-      setOffer(null);
-      return;
-    }
-    const data = await res.json();
-    const offers: Offer[] = data.offers ?? [];
+    const got = await loadJson<{ offers?: Offer[] }>('/api/offers');
+    // An offer has a deadline: a read without an answer is said, never "no offer".
+    setLoadFailed(got.state === 'failed');
+    if (got.state === 'failed') return;
+    const offers = got.state === 'ok' ? got.data.offers ?? [] : [];
     // Prefer an offer the mentee still needs to act on; otherwise fall back
     // to the most recently decided one so the persistent state keeps showing.
     const current = offers.find((o) => o.status === 'SENT') ?? offers[0] ?? null;
@@ -67,6 +68,7 @@ export function OfferCard() {
     load();
   }, [load]);
 
+  if (loadFailed) return <LoadErrorCard onRetry={load} testId="offer-load-error" />;
   if (offer === undefined || offer === null) return null;
 
   const act = async (action: 'accept' | 'decline', extra?: Record<string, unknown>) => {

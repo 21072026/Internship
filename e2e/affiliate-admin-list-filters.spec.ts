@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { test, expect, type APIRequestContext } from '@playwright/test';
+import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
 import { prisma, seedUser, uniqueEmail, cleanupByEmail } from './helpers/db';
 import { signInViaApi, signInAndSettle, gotoSettled, MARKETING_HOST, asHost } from './helpers/auth';
 
@@ -38,6 +38,23 @@ const api: Record<string, APIRequestContext> = {};
 let stamp = '';
 
 test.describe.configure({ mode: 'serial' });
+
+/**
+ * Opens a header filter menu. The menu closes on ANY scroll (#4031), and a
+ * column that sits under the sticky actions column makes Playwright's click
+ * scroll the table box — retrying until the target is clear — so the last of
+ * those scroll events can land after the click has opened the menu and shut it
+ * again ("element was detached from the DOM", red in e2e-full on CI's
+ * production build). Scroll the header clear first and let the scroll event
+ * fire, then click without any scrolling left to do.
+ */
+async function openColumnFilter(page: Page, testId: string) {
+  const button = page.getByTestId(testId);
+  await button.evaluate((el) => el.scrollIntoView({ block: 'nearest', inline: 'center' }));
+  await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+  await button.click();
+  await expect(button).toHaveAttribute('aria-expanded', 'true');
+}
 
 const get = async (who: string, path: string) => {
   const res = await api[who].get(path, { headers: host });
@@ -199,4 +216,130 @@ test('the commission screen keeps its filters in the URL; a changed filter clear
   await page.getByTestId('affiliate-filter-clear').click();
   await expect(page).not.toHaveURL(/partnerId=/);
   await expect(rows).toHaveCount(3);
+});
+
+test('the partners page is a table: sort and filter from the headers, actions at the row end (#4020)', async ({ page }) => {
+  test.slow();
+  await page.context().setExtraHTTPHeaders(host);
+  await signInAndSettle(page, emails.admin, PW, '/admin');
+  await gotoSettled(page, '/admin/affiliates/partners');
+  const table = page.getByTestId('affiliate-partner-list');
+  const alpha = page.getByTestId(`affiliate-partner-flt-alpha-${stamp}`);
+  const beta = page.getByTestId(`affiliate-partner-flt-beta-${stamp}`);
+  await expect(alpha).toBeVisible();
+  await expect(beta).toBeVisible();
+  // Another org's partner is never here.
+  await expect(page.getByTestId(`affiliate-partner-flt-foreign-${stamp}`)).toHaveCount(0);
+
+  // Sort by paid, highest first: alpha has the one payout.
+  await page.getByTestId('affiliate-sort-paid').click();
+  await expect(page).toHaveURL(/sort=paid/);
+  await expect(table.locator('tbody tr').first()).toHaveAttribute('data-testid', `affiliate-partner-flt-alpha-${stamp}`);
+  await expect(page.getByTestId('affiliate-sort-paid').locator('xpath=..')).toHaveAttribute('aria-sort', 'descending');
+
+  // Status filter from its header.
+  await openColumnFilter(page, 'affiliate-col-filter-status');
+  await page.getByTestId('affiliate-col-filter-status-SUSPENDED').click();
+  await expect(page).toHaveURL(/status=SUSPENDED/);
+  await expect(beta).toBeVisible();
+  await expect(alpha).toHaveCount(0);
+  await expect(page.getByTestId('affiliate-col-filter-status')).toHaveAttribute('data-active', 'true');
+  await openColumnFilter(page, 'affiliate-col-filter-status');
+  await page.getByTestId('affiliate-col-filter-status-all').click();
+  await expect(page).not.toHaveURL(/status=/);
+  await expect(beta).toBeVisible();
+
+  // Payout account "given": nobody here gave one → the no-match row, in the table.
+  await openColumnFilter(page, 'affiliate-col-filter-payout');
+  await page.getByTestId('affiliate-col-filter-payout-set').click();
+  await expect(page).toHaveURL(/payout=set/);
+  await expect(page.getByTestId('affiliate-partners-no-match')).toBeVisible();
+  // A link opens the same view.
+  await gotoSettled(page, page.url());
+  await expect(page.getByTestId('affiliate-partners-no-match')).toBeVisible();
+  await openColumnFilter(page, 'affiliate-col-filter-payout');
+  await page.getByTestId('affiliate-col-filter-payout-all').click();
+  await expect(page).not.toHaveURL(/payout=/);
+  await expect(alpha).toBeVisible();
+
+  // Account "not invited": both (no account, no open invitation).
+  await openColumnFilter(page, 'affiliate-col-filter-account');
+  await page.getByTestId('affiliate-col-filter-account-none').click();
+  await expect(page).toHaveURL(/account=none/);
+  await expect(alpha).toBeVisible();
+  await expect(beta).toBeVisible();
+  await openColumnFilter(page, 'affiliate-col-filter-account');
+  await page.getByTestId('affiliate-col-filter-account-linked').click();
+  await expect(page.getByTestId('affiliate-partners-no-match')).toBeVisible();
+  await page.getByTestId('affiliate-filter-clear').click();
+  await expect(alpha).toBeVisible();
+
+  // Row actions: the invite is a visible button; the rest behind "…".
+  await expect(alpha.getByTestId(`affiliate-invite-flt-alpha-${stamp}`)).toBeVisible();
+  await alpha.getByTestId(`affiliate-row-menu-flt-alpha-${stamp}`).click();
+  // The menu lives in <body>, above every row (#4031): its items are visible and
+  // nothing covers them (a trial click fails on an obscured target).
+  await expect(page.getByTestId(`affiliate-row-menu-flt-alpha-${stamp}-suspend`)).toBeVisible();
+  await page.getByTestId(`affiliate-row-menu-flt-alpha-${stamp}-suspend`).click({ trial: true });
+  await page.getByTestId(`affiliate-row-menu-flt-alpha-${stamp}-terminate`).click();
+  const dialog = page.getByTestId('confirm-dialog');
+  await expect(dialog).toContainText('Terminate Alpha Partner');
+  await expect(page.getByTestId('confirm-dialog-confirm')).toBeDisabled(); // no date yet
+  await page.getByTestId('confirm-dialog-cancel').click();
+  await expect(dialog).toHaveCount(0);
+  expect((await prisma.affiliatePartner.findUniqueOrThrow({ where: { id: partners.alpha } })).status).toBe('ACTIVE');
+
+  // The suspended partner offers "Reactivate" in its menu.
+  await beta.getByTestId(`affiliate-row-menu-flt-beta-${stamp}`).click();
+  await expect(page.getByTestId(`affiliate-row-menu-flt-beta-${stamp}-reactivate`)).toBeVisible();
+  await page.getByTestId(`affiliate-row-menu-flt-beta-${stamp}-reactivate`).click({ trial: true });
+  // Its last item reaches over the row below (beta is the first row): still on top.
+  await page.getByTestId(`affiliate-row-menu-flt-beta-${stamp}-terminate`).click({ trial: true, timeout: 5_000 });
+});
+
+test('approved commissions are paid out from the list, one partner at a time (#4017)', async ({ page }) => {
+  test.slow();
+  // Every pending commission approved: two of alpha's, one of beta's.
+  const pending = await prisma.affiliateCommission.findMany({ where: { orgId: orgs.mine, status: 'PENDING' }, select: { id: true } });
+  const approve = await api.admin.post('/api/admin/affiliate/commissions/transition', { headers: host, data: { ids: pending.map((c) => c.id), transition: 'APPROVE' } });
+  expect(approve.status(), await approve.text()).toBe(200);
+
+  await page.context().setExtraHTTPHeaders(host);
+  await signInAndSettle(page, emails.admin, PW, '/admin');
+  await gotoSettled(page, '/admin/affiliates/commissions?status=APPROVED');
+  const rows = page.getByTestId('affiliate-commission-row');
+  await expect(rows).toHaveCount(3);
+  const payBtn = page.getByTestId('affiliate-commission-PAY');
+  await expect(payBtn).toBeDisabled();
+
+  // Two partners selected: a payout is per partner, and the screen says so.
+  await page.getByTestId('affiliate-commission-table').locator('thead input[type="checkbox"]').check();
+  await expect(payBtn).toBeDisabled();
+  await expect(page.getByTestId('affiliate-commission-pay-one-partner')).toBeVisible();
+
+  // One partner's: the payout dialog, with no account given a warning.
+  await page.getByTestId('affiliate-filter-partner').selectOption(partners.alpha);
+  await expect(rows).toHaveCount(2);
+  await page.getByTestId('affiliate-commission-table').locator('thead input[type="checkbox"]').check();
+  await expect(page.getByTestId('affiliate-commission-pay-one-partner')).toHaveCount(0);
+  await payBtn.click();
+  await expect(page.getByTestId('confirm-dialog')).toContainText('Pay out to Alpha Partner');
+  await expect(page.getByTestId('affiliate-pay-summary')).toContainText('2 approved commission(s)');
+  await expect(page.getByTestId('affiliate-pay-no-details')).toBeVisible();
+  await expect(page.getByTestId('confirm-dialog-confirm')).toHaveText('Record payout');
+  // Cancel pays nothing.
+  await page.getByTestId('confirm-dialog-cancel').click();
+  expect(await prisma.affiliateCommission.count({ where: { orgId: orgs.mine, partnerId: partners.alpha, status: 'APPROVED' } })).toBe(2);
+
+  await payBtn.click();
+  await page.getByTestId('affiliate-pay-date').fill('2026-06-01');
+  await page.getByTestId('affiliate-pay-reference').fill(`BANK-LIST-${stamp}`);
+  await page.getByTestId('confirm-dialog-confirm').click();
+  await expect(rows).toHaveCount(0);
+  await expect.poll(() => prisma.affiliateCommission.count({ where: { orgId: orgs.mine, partnerId: partners.alpha, status: 'APPROVED' } })).toBe(0);
+  const payout = await prisma.affiliatePayout.findFirstOrThrow({ where: { orgId: orgs.mine, reference: `BANK-LIST-${stamp}` } });
+  expect(payout.partnerId).toBe(partners.alpha);
+  expect(await prisma.affiliateCommission.count({ where: { payoutId: payout.id } })).toBe(2);
+  // Beta's approved commission is untouched.
+  expect(await prisma.affiliateCommission.count({ where: { orgId: orgs.mine, partnerId: partners.beta, status: 'APPROVED' } })).toBe(1);
 });

@@ -60,6 +60,12 @@ const registerSchema = z.object({
   // Anything outside the app's locales is dropped by the enum, exactly like an
   // invalid zone: registration must never fail over this.
   locale: z.enum(locales).optional(),
+  // The referral code an invited affiliate partner chose (#3961). Read only on
+  // an AFFILIATE invitation; `linkPartnerAccount` decides whether it may still
+  // change and writes it in the same guarded update as the account link.
+  partnerCode: z.string().trim().max(200).optional(),
+  // …and the name it shows under (#3963), on the same AFFILIATE invitation only.
+  partnerName: z.string().trim().max(200).optional(),
 });
 
 export async function POST(request: Request) {
@@ -149,33 +155,33 @@ export async function POST(request: Request) {
       // nothing about the other product. Permitted host use #3 in the TRUST
       // NOTE of src/lib/hostVertical.ts.
       if (!invitation || (await worldOfOrg(invitation.orgId)) !== (await hostVertical())) {
-        return NextResponse.json({ error: 'Invalid invitation token' }, { status: 400 });
+        return NextResponse.json({ error: 'Invalid invitation token', code: 'invitation_invalid' }, { status: 400 });
       }
       if (invitation.used) {
-        return NextResponse.json({ error: 'Invitation token has already been used' }, { status: 400 });
+        return NextResponse.json({ error: 'Invitation token has already been used', code: 'invitation_invalid' }, { status: 400 });
       }
       if (invitation.expiresAt < new Date()) {
-        return NextResponse.json({ error: 'Invitation token has expired' }, { status: 400 });
+        return NextResponse.json({ error: 'Invitation token has expired', code: 'invitation_invalid' }, { status: 400 });
       }
       // Revoked (#2071). Hiding a withdrawn invitation from the admin board
       // would leave the link live for whoever already has it, so the refusal
       // lives on the consumption path — right beside `used` and `expiresAt`.
       if (invitation.revokedAt) {
-        return NextResponse.json({ error: 'Invitation token has been revoked' }, { status: 400 });
+        return NextResponse.json({ error: 'Invitation token has been revoked', code: 'invitation_invalid' }, { status: 400 });
       }
       // A named invitation is bound to its address; an email-less shareable link
       // (#670) has none to match, so the registrant's own address is taken as
       // given — and written back onto the invitation further down, so the row
       // still ends up naming who used it.
       if (invitation.email && invitation.email.toLowerCase() !== email.toLowerCase()) {
-        return NextResponse.json({ error: 'Email does not match the invitation' }, { status: 400 });
+        return NextResponse.json({ error: 'Email does not match the invitation', code: 'email_mismatch' }, { status: 400 });
       }
       // A partner of the affiliate programme joins only through the programme's
       // own invitation (src/lib/affiliateInvite.ts): addressed to the partner's
       // contact (so the mailbox is proven) and naming the partner the account is
       // linked to. Anything else carrying the role creates no account.
       if (invitation.role === 'AFFILIATE' && (!invitation.partnerId || !invitation.email)) {
-        return NextResponse.json({ error: 'This invitation cannot create an account' }, { status: 400 });
+        return NextResponse.json({ error: 'This invitation cannot create an account', code: 'invitation_invalid' }, { status: 400 });
       }
       invitedPartnerId = invitation.role === 'AFFILIATE' ? invitation.partnerId : null;
       invitationEmail = invitation.email;
@@ -199,7 +205,7 @@ export async function POST(request: Request) {
           : null;
         if (!company) {
           return NextResponse.json(
-            { error: 'This invitation is no longer valid — ask for a new one' },
+            { error: 'This invitation is no longer valid — ask for a new one', code: 'invitation_invalid' },
             { status: 400 }
           );
         }
@@ -236,7 +242,7 @@ export async function POST(request: Request) {
     // default org, so it is a duplicate exactly when the INTERNSHIP world already
     // has the address. A single-world deployment gets the same 409 as before.
     if (await emailTakenInOrgWorld(email, orgId)) {
-      return NextResponse.json({ error: 'An account with this email already exists' }, { status: 409 });
+      return NextResponse.json({ error: 'An account with this email already exists', code: 'email_taken' }, { status: 409 });
     }
 
     // Accepting an ADMIN invitation takes an admin seat (#1752): refused when
@@ -300,12 +306,17 @@ export async function POST(request: Request) {
       try {
         user = await prisma.$transaction(async (tx) => {
           const created = await createUser(tx, userData, { source: selfRegistered ? 'register' : 'invite' });
-          await linkPartnerAccount(tx, { orgId, partnerId, userId: created.id });
+          await linkPartnerAccount(tx, { orgId, partnerId, userId: created.id, code: parsed.data.partnerCode || null, displayName: parsed.data.partnerName || null });
           return created;
         });
       } catch (e) {
+        // The chosen code is refused with its own code, so the form can say why
+        // and let the person pick another — the invitation is still good.
+        if (e instanceof PartnerInviteError && (e.code === 'code_taken' || e.code === 'code_invalid' || e.code === 'code_locked' || e.code === 'name_invalid')) {
+          return NextResponse.json({ error: 'The referral code or name cannot be used', code: e.code }, { status: e.code === 'code_invalid' || e.code === 'name_invalid' ? 400 : 409 });
+        }
         if (e instanceof PartnerInviteError) {
-          return NextResponse.json({ error: 'This invitation is no longer valid — ask for a new one' }, { status: 400 });
+          return NextResponse.json({ error: 'This invitation is no longer valid — ask for a new one', code: 'invitation_invalid' }, { status: 400 });
         }
         throw e;
       }

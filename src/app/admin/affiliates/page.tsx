@@ -8,10 +8,12 @@ import { SkeletonRows } from '@/components/ui/Skeleton';
 import { useLocale, useT } from '@/i18n/client';
 import { formatMinorAmount } from '@/lib/money';
 import { formatDate } from '@/lib/relativeTime';
-import { interpolate } from '@/lib/notificationText';
+import { interpolate } from '@/lib/interpolate';
 import type { AffiliateOverview } from '@/lib/affiliateOverview';
 import type { Funnel } from '@/lib/affiliateFunnelRule';
 import { AffiliateTabs } from './AffiliateTabs';
+import { HelpTip } from '@/components/guidance/HelpTip';
+import { affiliateGuideHref } from '@/lib/affiliateGuide';
 
 // The partner programme's home (docs/affiliate-module.md, #3173): what the
 // programme holds now, read through GET /api/admin/affiliate/overview — the same
@@ -43,11 +45,14 @@ export default function AdminAffiliatesPage() {
   }, []);
 
   if (forbidden) return <p className="text-sm text-gray-600 dark:text-gray-400">{L.noAccess}</p>;
+  // A count always says what it counts (#4009): "107 commissions", "5 payouts" —
+  // never a bare number beside an amount, whose own dots are thousands.
+  const counted = (n: number, one: string, many: string) => (n === 1 ? one : interpolate(many, { n: new Intl.NumberFormat(locale).format(n) }));
   const money = (minor: number, currency = data?.currency ?? 'EUR') => formatMinorAmount(minor, currency, locale);
   const steps = data
     ? [
         { key: 'plan', done: data.setup.plan, label: L.stepPlan, href: '/admin/affiliates/settings' },
-        { key: 'contract', done: data.setup.contract, label: L.stepContract, href: '/admin/affiliates/settings' },
+        { key: 'contract', done: data.setup.contract, label: L.stepContract, href: '/admin/affiliates/settings?tab=contract' },
         { key: 'partner', done: data.setup.partners, label: L.stepPartner, href: '/admin/affiliates/partners' },
       ]
     : [];
@@ -55,7 +60,10 @@ export default function AdminAffiliatesPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{L.title}</h1>
+      <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900 dark:text-gray-100">
+        {L.title}
+        <HelpTip helpKey="affiliateOverview" moreHref={affiliateGuideHref('flow')} />
+      </h1>
       <AffiliateTabs />
       {failed ? (
         <p className="text-sm text-red-600" role="alert">{L.overviewFailed}</p>
@@ -100,7 +108,7 @@ export default function AdminAffiliatesPage() {
                     className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
                     data-testid="affiliate-overview-to-approve"
                   >
-                    {interpolate(L.toApprove, { count: String(data.commissions.PENDING.count), amount: money(data.commissions.PENDING.amountMinor) })}
+                    {interpolate(L.toApprove, { count: counted(data.commissions.PENDING.count, L.commissionCountOne, L.commissionCount), amount: money(data.commissions.PENDING.amountMinor) })}
                   </Link>
                 )}
                 {data.commissions.APPROVED.count > 0 && (
@@ -109,7 +117,7 @@ export default function AdminAffiliatesPage() {
                     className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
                     data-testid="affiliate-overview-to-pay"
                   >
-                    {interpolate(L.toPay, { count: String(data.commissions.APPROVED.count), amount: money(data.commissions.APPROVED.amountMinor) })}
+                    {interpolate(L.toPay, { count: counted(data.commissions.APPROVED.count, L.commissionCountOne, L.commissionCount), amount: money(data.commissions.APPROVED.amountMinor) })}
                   </Link>
                 )}
               </div>
@@ -166,8 +174,11 @@ export default function AdminAffiliatesPage() {
                             {C[`status${s}`]}
                           </Link>
                         </dt>
-                        <dd className="tabular-nums text-gray-900 dark:text-gray-100" data-testid={`affiliate-overview-commissions-${s}`}>
-                          {interpolate(C.total, { count: String(data.commissions[s].count), amount: money(data.commissions[s].amountMinor) })}
+                        <dd className="text-right tabular-nums text-gray-900 dark:text-gray-100" data-testid={`affiliate-overview-commissions-${s}`}>
+                          <span data-testid={`affiliate-overview-commissions-${s}-amount`}>{money(data.commissions[s].amountMinor)}</span>
+                          <span className="ml-2 text-xs text-gray-500 dark:text-gray-400" data-testid={`affiliate-overview-commissions-${s}-count`}>
+                            {counted(data.commissions[s].count, C.countOne, C.count)}
+                          </span>
                         </dd>
                       </div>
                     ))}
@@ -179,7 +190,7 @@ export default function AdminAffiliatesPage() {
                     <CardTitle>{L.payoutsTitle}</CardTitle>
                   </CardHeader>
                   <p className="text-sm text-gray-900 dark:text-gray-100" data-testid="affiliate-overview-payouts-total">
-                    {interpolate(L.payoutsTotal, { count: String(data.payouts.count), amount: money(data.payouts.amountMinor) })}
+                    {interpolate(L.payoutsTotal, { count: counted(data.payouts.count, L.payoutCountOne, L.payoutCount), amount: money(data.payouts.amountMinor) })}
                   </p>
                   {data.latestPayout ? (
                     <p className="mt-2 text-sm text-gray-600 dark:text-gray-400" data-testid="affiliate-overview-latest-payout">

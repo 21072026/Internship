@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useT } from '@/i18n/client';
 import { Button } from '@/components/ui/Button';
-import { interpolate } from '@/lib/notificationText';
+import { interpolate } from '@/lib/interpolate';
 
 // The category × channel grid and the quiet-hours row (#1714,
 // docs/notification-channels.md). Reads and writes only
@@ -110,18 +110,18 @@ export function NotificationChannelMatrix() {
           <table className="text-sm text-gray-600 dark:text-gray-300" data-testid="channel-matrix">
             <thead>
               <tr>
-                <th scope="col" className="text-left font-medium pr-4 pb-1">{m.category}</th>
-                <th scope="col" className="font-medium px-3 pb-1">{m.inApp}</th>
-                <th scope="col" className="font-medium px-3 pb-1">{m.email}</th>
-                <th scope="col" className="font-medium px-3 pb-1">{m.push}</th>
+                <th scope="col" className="pb-1 pr-2 text-left font-medium sm:pr-4">{m.category}</th>
+                <th scope="col" className="px-1.5 pb-1 text-xs font-medium sm:px-3 sm:text-sm">{m.inApp}</th>
+                <th scope="col" className="px-1.5 pb-1 text-xs font-medium sm:px-3 sm:text-sm">{m.email}</th>
+                <th scope="col" className="px-1.5 pb-1 text-xs font-medium sm:px-3 sm:text-sm">{m.push}</th>
               </tr>
             </thead>
             <tbody>
               {view.categories.map((row) => (
                 <tr key={row.id}>
-                  <th scope="row" className="text-left font-normal pr-4 py-1">{labels[row.id] ?? row.id}</th>
+                  <th scope="row" className="hyphens-auto break-words py-1 pr-2 text-left font-normal sm:pr-4">{labels[row.id] ?? row.id}</th>
                   {row.channels.map((cell) => (
-                    <td key={cell.channel} className="text-center px-3 py-1">
+                    <td key={cell.channel} className="px-1.5 py-1 text-center sm:px-3">
                       <input
                         type="checkbox"
                         aria-label={`${labels[row.id] ?? row.id} — ${m[cell.channel]}`}

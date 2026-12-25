@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CheckCircle } from 'lucide-react';
 import { getServerDictionary } from '@/i18n/server';
+import { pageMetadata } from '@/lib/pageMetadata';
 import { PublicShell } from '@/components/landing/PublicShell';
 import { requireVerticalCapability } from '@/lib/verticalPage';
 import { selfServeSignupEnabled } from '@/lib/selfServeSignup';
@@ -11,15 +12,14 @@ import { SignupClient, SignupSoon } from './SignupClient';
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { t } = await getServerDictionary();
-  return { title: t.signup.metaTitle, description: t.signup.subtitle };
+  return pageMetadata((t) => ({ title: t.signup.metaTitle, description: selfServeSignupEnabled() ? t.signup.subtitle : t.signup.soonSubtitle }));
 }
 
 // Self-serve tenant signup, the client half (#1751; the endpoint is #1749).
 // INTERNSHIP-only: a MARKETING host is invitation-only (#2501), so the page is
 // a 404 there. With SELF_SERVE_SIGNUP off (production, until tenant isolation
-// is enforced) it renders an honest "opening soon" state with the enquiry form
-// as the way in — never a dead form. The endpoint is the control; this flag
+// is enforced) it says that we open the organization by hand and carries the
+// programme enquiry form itself — never a dead form. The endpoint is the control; this flag
 // read only decides which of the two states to show.
 export default async function SignupPage() {
   await requireVerticalCapability('mentorship');
@@ -41,7 +41,7 @@ export default async function SignupPage() {
       <div className="max-w-5xl mx-auto px-4 py-12 sm:py-16">
         <div className="text-center max-w-2xl mx-auto">
           <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 leading-tight">{s.title}</h1>
-          <p className="text-lg text-gray-600 mt-4">{s.subtitle}</p>
+          <p className="text-lg text-gray-600 mt-4">{selfServeSignupEnabled() ? s.subtitle : s.soonSubtitle}</p>
         </div>
 
         <div className="mt-10 grid grid-cols-1 md:grid-cols-5 gap-8 items-start">

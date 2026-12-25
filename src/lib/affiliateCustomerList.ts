@@ -1,7 +1,9 @@
 // The admin's customer list (docs/affiliate-module.md § Customers, #3538): one
 // row per referred customer of the org — its partner, first and last payment,
 // how many payments, the end of its commission window and the commission it
-// earned. Read-only; the customer's label is still edited from the payments screen.
+// earned. The customer's label is still edited from the payments screen; a row is
+// deleted (no money on it) or archived (#4013, src/lib/affiliateCustomerRemoval.ts),
+// and archived customers are listed only on request.
 //
 // Every query carries `orgId` explicitly; a partner id of another org lists
 // nothing (the route answers that as 404). A FIXED number of queries per page:
@@ -9,6 +11,7 @@
 // windows of the page's partners (src/lib/affiliateCustomerWindows.ts — the
 // engine's own value, never a second calculation).
 
+import { customerLabel } from '@/lib/affiliateCustomerNameRule';
 import { prisma } from '@/lib/prisma';
 import { customerWindowsByPartner, windowView, type WindowView } from '@/lib/affiliateCustomerWindows';
 
@@ -25,16 +28,20 @@ export interface AdminCustomerRow {
   window: WindowView;
   /** Everything but REJECTED, in minor units of the programme's currency. */
   earnedMinor: number;
+  /** No payment and no commission: deleted rather than archived (#4013). */
+  deletable: boolean;
+  archivedAt: string | null;
 }
 
 export async function listAdminCustomers(
   orgId: string,
-  opts: { partnerId?: string | null; page?: number } = {},
+  opts: { partnerId?: string | null; page?: number; archived?: boolean } = {},
 ): Promise<{ rows: AdminCustomerRow[]; total: number; page: number; perPage: number; showWindow: boolean }> {
   // Bounded: a huge or non-finite page would overflow Prisma's `skip`.
   const raw = Math.floor(opts.page ?? 1);
   const page = Number.isFinite(raw) ? Math.min(10_000, Math.max(1, raw)) : 1;
-  const where = { orgId, ...(opts.partnerId ? { partnerId: opts.partnerId } : {}) };
+  // The list shows the customers in use; `archived` shows the archived ones instead (#4013).
+  const where = { orgId, ...(opts.partnerId ? { partnerId: opts.partnerId } : {}), archivedAt: opts.archived ? { not: null } : null };
   const [customers, total] = await Promise.all([
     prisma.affiliateCustomer.findMany({
       where,
@@ -45,8 +52,10 @@ export async function listAdminCustomers(
         id: true,
         externalRef: true,
         partnerLabel: true,
+        sourceName: true,
         partner: { select: { id: true, code: true, displayName: true } },
-        _count: { select: { payments: true } },
+        archivedAt: true,
+        _count: { select: { payments: true, commissions: true } },
       },
     }),
     prisma.affiliateCustomer.count({ where }),
@@ -68,13 +77,15 @@ export async function listAdminCustomers(
       return {
         id: c.id,
         ref: c.externalRef,
-        label: c.partnerLabel,
+        label: customerLabel(c),
         partner: c.partner,
         firstPaymentAt: s?._min.receivedAt?.toISOString() ?? null,
         lastPaymentAt: s?._max.receivedAt?.toISOString() ?? null,
         payments: c._count.payments,
         window: windowView(windows?.partners.get(c.partner.id)?.windows.get(c.id)),
         earnedMinor: earnedBy.get(c.id) ?? 0,
+        deletable: c._count.payments === 0 && c._count.commissions === 0,
+        archivedAt: c.archivedAt?.toISOString() ?? null,
       };
     }),
     total,

@@ -12,6 +12,9 @@ import { Badge } from '@/components/ui/Badge';
 import { Users } from 'lucide-react';
 import { useT } from '@/i18n/client';
 import { RelativeTime } from '@/components/ui/RelativeTime';
+import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
+import { loadJson, type LoadState } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 interface PanelRow {
   id: string;
@@ -32,8 +35,10 @@ interface PanelRow {
 export default function InterviewsPage() {
   const t = useT();
   const [panels, setPanels] = useState<PanelRow[]>([]);
+  const [loadState, setLoadState] = useState<LoadState>('loading');
   const [candidates, setCandidates] = useState<{ id: string; fullName: string }[]>([]);
   const [interviewers, setInterviewers] = useState<{ id: string; fullName: string }[]>([]);
+  const [peopleFailed, setPeopleFailed] = useState(false);
   const [subjectId, setSubjectId] = useState('');
   const [chosen, setChosen] = useState<Record<string, boolean>>({});
   const [title, setTitle] = useState('');
@@ -42,23 +47,23 @@ export default function InterviewsPage() {
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const res = await fetch('/api/interview-panels');
-    if (res.ok) setPanels((await res.json()).panels ?? []);
+    const got = await loadJson<{ panels?: PanelRow[] }>('/api/interview-panels');
+    if (got.state === 'ok') setPanels(got.data.panels ?? []);
+    setLoadState(got.state === 'failed' ? 'failed' : 'ready');
   }, []);
   useEffect(() => {
     load();
   }, [load]);
 
-  useEffect(() => {
-    fetch('/api/users')
-      .then((r) => (r.ok ? r.json() : { users: [] }))
-      .then((d) => {
-        const users = (d.users ?? []) as { id: string; fullName: string; role: string; isActive?: boolean }[];
-        setCandidates(users.filter((u) => u.role === 'MENTEE'));
-        setInterviewers(users.filter((u) => u.role === 'MENTOR' || u.role === 'ADMIN'));
-      })
-      .catch(() => {});
+  const loadPeople = useCallback(async () => {
+    const got = await loadJson<{ users?: { id: string; fullName: string; role: string }[] }>('/api/users');
+    setPeopleFailed(got.state === 'failed');
+    if (got.state !== 'ok') return;
+    const users = got.data.users ?? [];
+    setCandidates(users.filter((u) => u.role === 'MENTEE'));
+    setInterviewers(users.filter((u) => u.role === 'MENTOR' || u.role === 'ADMIN'));
   }, []);
+  useEffect(() => { void loadPeople(); }, [loadPeople]);
 
   const create = async () => {
     setBusy(true);
@@ -76,14 +81,14 @@ export default function InterviewsPage() {
         }),
       });
       const body = await res.json();
-      if (!res.ok) throw new Error(body.error || 'Failed');
+      if (!res.ok) throw new ShownError(apiFailure(res, body, t));
       setSubjectId('');
       setChosen({});
       setTitle('');
       setScheduledAt('');
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed');
+      setError(shownMessage(e, t.common.error));
     } finally {
       setBusy(false);
     }
@@ -107,6 +112,7 @@ export default function InterviewsPage() {
             </div>
           </CardHeader>
           {error && <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>}
+          {peopleFailed && <LoadErrorLine onRetry={() => void loadPeople()} testId="interview-people-load-error" />}
           <div className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5" htmlFor="panel-subject">
@@ -129,11 +135,12 @@ export default function InterviewsPage() {
               <span className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
                 {t.interviewPanel.interviewers}
               </span>
-              <div className="max-h-48 overflow-y-auto space-y-1" data-testid="panel-interviewers">
+              <div className="max-h-56 overflow-y-auto" data-testid="panel-interviewers">
                 {interviewers.map((u) => (
-                  <label key={u.id} className="flex items-center gap-2 text-sm">
+                  <label key={u.id} className="flex min-h-9 cursor-pointer items-center gap-3 rounded-md px-2 text-sm hover:bg-gray-50 dark:hover:bg-gray-800">
                     <input
                       type="checkbox"
+                      className="h-4 w-4 shrink-0"
                       checked={!!chosen[u.id]}
                       onChange={(e) => setChosen((p) => ({ ...p, [u.id]: e.target.checked }))}
                     />
@@ -154,8 +161,9 @@ export default function InterviewsPage() {
           <CardHeader>
             <CardTitle>{t.interviewPanel.title}</CardTitle>
           </CardHeader>
+          {loadState === 'failed' && <LoadErrorLine onRetry={() => void load()} testId="interview-panels-load-error" />}
           {panels.length === 0 ? (
-            <p className="text-sm text-gray-400 text-center py-8">{t.interviewPanel.none}</p>
+            loadState === 'ready' && <p className="text-sm text-gray-400 text-center py-8">{t.interviewPanel.none}</p>
           ) : (
             <div className="space-y-3" data-testid="panel-list">
               {panels.map((p) => (

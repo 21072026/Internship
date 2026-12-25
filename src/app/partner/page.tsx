@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { EmailOff } from '@/components/ui/EmailOff';
 import Link from 'next/link';
 import { headers } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
@@ -6,10 +7,11 @@ import { Phone, Mail } from 'lucide-react';
 import { getServerDictionary } from '@/i18n/server';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { PartnerFooter } from './PartnerFooter';
+import { pageMetadata } from '@/lib/pageMetadata';
 import { hostBrand } from '@/lib/hostBrand';
 import { brandAssetPath } from '@/lib/brandRule';
 import { formatMinorPrice } from '@/lib/money';
-import { interpolate } from '@/lib/notificationText';
+import { interpolate } from '@/lib/interpolate';
 import { affiliateProgrammeForHost, publicProgrammeForRequest } from '@/lib/affiliatePublicPage';
 import { requestHostHeader } from '@/lib/publicHostOrg';
 import { commissionTableRows, customerSignupRedirect, landingCopyFor, maxOneOffCommission, needsLiveStats, readStoredLanding, statCards, telHref } from '@/lib/affiliateLandingRule';
@@ -33,7 +35,8 @@ export async function generateMetadata(): Promise<Metadata> {
   const { t, locale } = await getServerDictionary();
   if (!programme) return { title: t.affiliateLanding.metaTitle, robots: { index: false, follow: false } };
   const copy = landingCopyFor(programme.landing, locale);
-  return { title: copy.heroTitle ?? t.affiliateLanding.metaTitle, description: copy.intro?.slice(0, 160) };
+  // The share card too: partners pass this link on in chats and on LinkedIn.
+  return pageMetadata(() => ({ title: copy.heroTitle ?? t.affiliateLanding.metaTitle, description: copy.intro?.slice(0, 160) }));
 }
 
 const APPLY_HREF = '/partner/apply';
@@ -254,10 +257,12 @@ export default async function PartnerProgrammePage({ searchParams }: { searchPar
               {copy.ctaApplyLabel ?? L.ctaApplyLabel}
             </Link>
             {email && (
-              <a href={`mailto:${email}`} className={`${heroButton} gap-2 border-2 border-white/80 hover:bg-white/10`} data-testid="partner-contact-mail">
-                <Mail className="h-5 w-5" aria-hidden="true" />
-                {copy.ctaContactLabel ?? L.ctaContactLabel}
-              </a>
+              <EmailOff>
+                <a href={`mailto:${email}`} className={`${heroButton} gap-2 border-2 border-white/80 hover:bg-white/10`} data-testid="partner-contact-mail">
+                  <Mail className="h-5 w-5" aria-hidden="true" />
+                  {copy.ctaContactLabel ?? L.ctaContactLabel}
+                </a>
+              </EmailOff>
             )}
           </div>
         </section>

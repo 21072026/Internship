@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ShieldOff, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
+import { sendRequest } from '@/lib/sendRequest';
 
 export type EraseMode = 'anonymize' | 'delete';
 
@@ -51,7 +52,7 @@ export function UserEraseForm({ userId, fullName, allowAnonymize, onDone, onCanc
     setBusy(true);
     setError('');
     try {
-      const res = await fetch(`/api/admin/users/${userId}/erase`, {
+      const res = await sendRequest(`/api/admin/users/${userId}/erase`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ mode, confirmName, adminPassword }),
@@ -92,7 +93,7 @@ export function UserEraseForm({ userId, fullName, allowAnonymize, onDone, onCanc
         <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1">
           {c.typeNameToConfirm.replace('{name}', fullName)}
         </label>
-        <input
+        <input aria-label={c.typeNameToConfirm.replace('{name}', fullName)}
           type="text"
           data-testid="erasure-confirm-name"
           value={confirmName}
@@ -101,8 +102,8 @@ export function UserEraseForm({ userId, fullName, allowAnonymize, onDone, onCanc
         />
       </div>
       <div>
-        <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1">{c.adminPassword}</label>
-        <input
+        <label htmlFor="user-erase-form-admin-password" className="block text-xs text-gray-500 dark:text-gray-400 mb-1">{c.adminPassword}</label>
+        <input id="user-erase-form-admin-password"
           type="password"
           autoComplete="current-password"
           data-testid="erasure-admin-password"

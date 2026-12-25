@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { ATTEMPT_INTERACTION_WHERE } from '@/lib/interactionOutcome';
 import { AffiliateSourceBadge } from '@/components/AffiliateSourceBadge';
 import { affiliatePartnerNames, affiliatePartnerNameFor } from '@/lib/affiliateLeadSource';
 import { notFound } from 'next/navigation';
@@ -8,30 +9,38 @@ import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { formatInTimeZone } from '@/lib/timezone';
-import { intlLocaleFor } from '@/lib/interviewRequests';
+import { intlLocaleFor } from '@/lib/intlLocale';
 import { shellCapabilities } from '@/lib/shellCapabilities';
 import { hasSalesSurface } from '@/lib/salesSurface';
 import { isSalesDispatcher } from '@/lib/salesDispatcher';
 import { salesBookWhere, salesTeamReadWhere } from '@/lib/salesBookRule';
-import { canWriteSalesRecord, salesTeamReadAllowed } from '@/lib/salesBook';
+import { canWriteSalesRecord, salesTeamDetailAllowed, salesTeamReadAllowed } from '@/lib/salesBook';
 import { canSeeNextAction } from '@/lib/nextActionRule';
 import { getLastContacts } from '@/lib/lastContact';
 import { resolvePipelineStages, stageLabel } from '@/lib/pipelineStages';
+import { boardColumnPaint } from '@/lib/boardColumnTone';
 import { formatDate } from '@/lib/relativeTime';
 import { getServerDictionary } from '@/i18n/server';
 import { getDictionary } from '@/i18n/dictionaries';
 import { locales } from '@/i18n/config';
-import { followUpInteractionType } from '@/lib/leadHandoffRule';
+import { followUpInteractionType, handoffActionFromNote, handoffNoteText, isHandoffAction } from '@/lib/leadHandoffRule';
 import { Card, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { SalesRecordPanels } from '@/components/sales/SalesRecordPanels';
 import { PlanMeetingButton } from '@/app/sales/calendar/PlanMeetingDialog';
-import { SalesInteractionsCard, type LeadSystemEvent } from '@/components/sales/SalesInteractionsCard';
+import { LeadNoteCard, SalesInteractionsCard, type LeadSystemEvent } from '@/components/sales/SalesInteractionsCard';
+import { StageBadge } from '@/components/ui/StageBadge';
+import { LeadEnquiryCard } from '@/components/sales/LeadEnquiryCard';
+import { LeadStageControl } from '@/components/sales/LeadStageControl';
 import { LeadContactEditor } from '@/components/sales/LeadContactEditor';
 import { shownEmail } from '@/lib/leadEmail';
 import { LeadPageHandoff } from '@/components/sales/LeadPageHandoff';
 import { earlierPeriods, currentSuccessor } from '@/lib/leadJourney';
-import { followUpEventsFor, type FollowUpEventView } from '@/lib/followUpEvents';
+import { followUpEventsFor, notesForYou, type FollowUpEventView } from '@/lib/followUpEvents';
+import { RelativeTime } from '@/components/ui/RelativeTime';
+import { fillTemplate } from '@/components/ui/fillTemplate';
+import { mayNoteLead, noteRecipients } from '@/lib/leadNotes';
+import { imagesByEvent } from '@/lib/followUpImageRule';
 import { markAssignmentSeen } from '@/lib/assignedToYou';
 import { RefreshRouterCache } from '@/components/RefreshRouterCache';
 
@@ -91,6 +100,8 @@ export default async function SalesLeadPage({ params }: { params: Promise<{ id: 
       startDate: true,
       nextActionAt: true,
       nextActionNote: true,
+      nextActionTime: true,
+      nextActionType: true,
       trialStartedAt: true,
       trialEndsAt: true,
       contractEndsAt: true,
@@ -117,9 +128,17 @@ export default async function SalesLeadPage({ params }: { params: Promise<{ id: 
   // Who may WORK this record — every editor below, the hand-off (#3657), the
   // contact log (#3748), the trial end: the rule the write routes apply.
   const writable = await canWriteSalesRecord(session, relation);
-  const ownersView = writable || canSeeNextAction({ id: session.user.id, role: session.user.role }, relation);
+  // A colleague's record, read whole where the org lets the team (#4105,
+  // salesTeamDetailAllowed): everything the owner reads, no editor.
+  const teamDetail = !writable && (await salesTeamDetailAllowed(session));
+  const ownersView = writable || teamDetail || canSeeNextAction({ id: session.user.id, role: session.user.role }, relation);
+  // A free note (#3978): who may work the record, or who owned it before and
+  // handed it on — they also read the notes, even where the follow-up is not theirs.
+  const noting = await mayNoteLead(session, relation);
+  // Whom the note may be sent to (#3996) — the same list the write checks.
+  const recipients = noting.allowed && relation.orgId ? await noteRecipients(relation.orgId, relation, session.user.id) : [];
 
-  const [company, lastContact, interactions, earlier, successor, followUpEvents, stageMoves, meetings, viewer] = await Promise.all([
+  const [company, lastContact, interactions, earlier, successor, followUpEvents, unseenNotes, stageMoves, meetings, viewer, attemptCount] = await Promise.all([
     relation.companyId
       ? prisma.company.findFirst({
           where: withinTenant({ id: relation.companyId }, tenant),
@@ -133,13 +152,22 @@ export default async function SalesLeadPage({ params }: { params: Promise<{ id: 
       where: { relationId: relation.id },
       orderBy: { date: 'desc' },
       take: INTERACTION_LIMIT,
-      select: { id: true, date: true, type: true, subject: true, notes: true },
+      select: { id: true, date: true, type: true, subject: true, notes: true, outcome: true },
     }),
     earlierPeriods(relation),
     relation.status === 'ACTIVE' ? null : currentSuccessor(relation),
     // The follow-up's history (#3819) carries the owner's notes: only for the
     // viewers who may read the follow-up itself.
-    ownersView ? followUpEventsFor(relation.id) : [],
+    // Anyone else reads only the notes sent to them or written by them (#4065).
+    ownersView
+      ? followUpEventsFor(relation.id)
+      : noting.allowed
+        ? followUpEventsFor(relation.id, { notesOnly: true })
+        : followUpEventsFor(relation.id, { involving: session.user.id }),
+    // A note sent to this viewer that they have not opened the lead since
+    // (#4065): shown once on top. Stamped seen by the viewer themself only —
+    // an admin looking over their shoulder has not read it for them.
+    notesForYou(relation.id, session.user.id, !session.user.impersonatorId),
     // The stage history (#3820), read from the audit rows every stage move
     // already writes — no second record. Stages are on the page for every
     // reader; the reason note is not shown here.
@@ -161,10 +189,24 @@ export default async function SalesLeadPage({ params }: { params: Promise<{ id: 
     }),
     // A meeting's time reads in the viewer's own zone.
     prisma.user.findUnique({ where: { id: session.user.id }, select: { timezone: true } }),
+    // How often this lead was tried and not reached (#3902), over every row, not only the listed ones.
+    prisma.interactionLog.count({ where: { relationId: relation.id, ...ATTEMPT_INTERACTION_WHERE } }),
   ]);
   // The earlier owners' follow-up history (#3870) — under the same gate as this
   // record's: the notes are working prose, shown only to who may read the follow-up.
   const earlierFollowUps = await Promise.all(earlier.map((p) => (ownersView ? followUpEventsFor(p.relationId) : [])));
+  // The images each history line set (#3932): only where the follow-up is readable.
+  const imageRows = ownersView
+    ? await prisma.followUpImage.findMany({
+        where: { relationId: { in: [relation.id, ...earlier.map((p) => p.relationId)] }, attachedAt: { not: null } },
+        select: { id: true, relationId: true, attachedAt: true },
+        orderBy: { attachedAt: 'asc' },
+      })
+    : [];
+  const imagesOn = (relationId: string, events: FollowUpEventView[]) =>
+    imagesByEvent(events, imageRows.filter((r) => r.relationId === relationId));
+  const currentImageMap = imagesOn(relation.id, followUpEvents);
+  const earlierImageMaps = earlier.map((p, idx) => imagesOn(p.relationId, earlierFollowUps[idx]));
   // The banner's link only when this viewer may open the current record (the same read as this page).
   const successorOpens =
     !!successor &&
@@ -173,12 +215,17 @@ export default async function SalesLeadPage({ params }: { params: Promise<{ id: 
   const { locale, t } = await getServerDictionary();
   const s = t.sales.lead;
   const stages = await resolvePipelineStages(session.user.orgId, locale);
+  const stagePaint = boardColumnPaint(
+    relation.pipelineStatus,
+    stages.map((st) => st.key),
+    stages.find((st) => st.key === relation.pipelineStatus)?.color,
+  );
   const date = (value: Date) => formatDate(value, locale);
   const iso = (value: Date | null) => (value ? value.toISOString() : null);
   // One follow-up as a phrase: its day, its note, or both.
   const followUpText = (at: Date | null, note: string | null) =>
     [at ? date(at) : null, note].filter(Boolean).join(' — ') || s.followUpEvent.noDate;
-  const followUpLine = (e: FollowUpEventView): LeadSystemEvent => {
+  const followUpLine = (e: FollowUpEventView, images?: Map<string, string[]>): LeadSystemEvent => {
     const someone = s.followUpEvent.someone;
     const fill = (tpl: string, from: string, to: string) => tpl.replace('{from}', () => from).replace('{to}', () => to);
     const headline =
@@ -190,9 +237,13 @@ export default async function SalesLeadPage({ params }: { params: Promise<{ id: 
             ? s.followUpEvent.completed
             : e.kind === 'CLEARED'
               ? s.followUpEvent.cleared
-              : fill(s.followUpEvent.handedOff, e.fromName ?? someone, e.toName ?? someone);
+              : e.kind === 'NOTE'
+                ? s.followUpEvent.note
+                : fill(s.followUpEvent.handedOff, e.fromName ?? someone, e.toName ?? someone);
     const detail =
-      e.kind === 'HANDED_OFF'
+      e.kind === 'NOTE'
+        ? e.toNote
+        : e.kind === 'HANDED_OFF'
         ? e.fromAt || e.fromNote
           ? fill(s.followUpEvent.handedOffFollowUpFrom, followUpText(e.fromAt, e.fromNote), followUpText(e.toAt, e.toNote))
           : fill(s.followUpEvent.handedOffFollowUp, '', followUpText(e.toAt, e.toNote))
@@ -201,9 +252,12 @@ export default async function SalesLeadPage({ params }: { params: Promise<{ id: 
             ? followUpText(e.fromAt, e.fromNote)
             : null
           : null;
-    return { id: e.id, source: 'followUp', at: e.createdAt.toISOString(), headline, detail, by: e.actorName ?? someone };
+    // A note sent to a colleague (#3996) says to whom.
+    const author = e.actorName ?? someone;
+    const by = e.kind === 'NOTE' && e.toName ? s.followUpEvent.noteSentTo.replace('{by}', () => author).replace('{to}', () => e.toName!) : author;
+    return { id: e.id, source: e.kind === 'NOTE' ? 'note' : 'followUp', at: e.createdAt.toISOString(), headline, detail, by, imageIds: images?.get(e.id) };
   };
-  const systemEvents: LeadSystemEvent[] = followUpEvents.map(followUpLine);
+  const systemEvents: LeadSystemEvent[] = followUpEvents.map((e) => followUpLine(e, currentImageMap));
   for (const m of stageMoves) {
     systemEvents.push({
       id: m.id,
@@ -252,13 +306,26 @@ export default async function SalesLeadPage({ params }: { params: Promise<{ id: 
   }
   // Never the `@import.local` stand-in: the account's address, else none.
   const leadEmail = shownEmail(relation.mentee.email, company?.contactEmail);
-  // A colleague's record: the contact's name, never their e-mail or phone.
+  // A colleague's record: the contact's name only — unless the org lets the team
+  // read the whole record (#4095/#4105, salesTeamContactsForReps), still read-only.
+  const contactShown = writable || teamDetail;
   const contact = {
     name: company?.contactName ?? relation.mentee.fullName,
-    email: writable ? company?.contactEmail ?? (leadEmail.toLowerCase().endsWith('@import.local') ? null : leadEmail) : null,
-    phone: writable ? company?.contactPhone ?? relation.mentee.phone : null,
+    email: contactShown ? company?.contactEmail ?? (leadEmail.toLowerCase().endsWith('@import.local') ? null : leadEmail) : null,
+    phone: contactShown ? company?.contactPhone ?? relation.mentee.phone : null,
     position: company?.contactPosition ?? null,
   };
+  // What the prospect wrote on the public form (#4213): their own words may hold
+  // a phone or an address, so it follows the contact's e-mail and phone.
+  const enquiries =
+    contactShown && company
+      ? await prisma.companyInquiry.findMany({
+          where: withinTenant({ convertedCompanyId: company.id }, tenant),
+          orderBy: { createdAt: 'desc' },
+          take: 3,
+          select: { id: true, contactName: true, message: true, marketplaces: true, locale: true, createdAt: true },
+        })
+      : [];
   // Who may log a contact here (#3748) and move the trial end (status and stage
   // are not part of it: when the record forbids the edit, the panel says why) —
   // the write rule above, which POST /api/interactions and PATCH …/trial apply too.
@@ -306,6 +373,29 @@ export default async function SalesLeadPage({ params }: { params: Promise<{ id: 
           </Link>
         </p>
       )}
+      {unseenNotes.length > 0 && (
+        <section
+          className="mb-6 rounded-lg border border-violet-300 bg-violet-50 px-4 py-3 text-sm text-violet-900 dark:border-violet-700 dark:text-violet-100"
+          role="status"
+          data-testid="sales-lead-notes-for-you"
+        >
+          <h2 className="font-semibold">{s.notesForYou.title}</h2>
+          <ul className="mt-2 space-y-2">
+            {unseenNotes.map((n) => (
+              <li key={n.id} data-testid="sales-lead-note-for-you">
+                <p className="whitespace-pre-wrap break-words">{n.text}</p>
+                <p className="mt-0.5 text-xs text-violet-700 dark:text-violet-300">
+                  {fillTemplate(s.notesForYou.from, {
+                    by: n.authorName ?? s.followUpEvent.someone,
+                    when: <RelativeTime date={n.createdAt} />,
+                  })}
+                </p>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-xs text-violet-700 dark:text-violet-300">{s.notesForYou.hint}</p>
+        </section>
+      )}
       <div className="mb-8 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100" data-testid="sales-lead-name">
@@ -330,22 +420,38 @@ export default async function SalesLeadPage({ params }: { params: Promise<{ id: 
           {/* Plan a meeting with this lead (#3778): the calendar's dialog, prefilled; the server decides who may. */}
           {writable && relation.status === 'ACTIVE' && <PlanMeetingButton relationId={relation.id} leadName={relation.mentee.fullName} variant="outline" />}
           <AffiliateSourceBadge partnerName={affiliatePartner} />
-          <Badge variant="info" data-testid="sales-lead-stage">{stageLabel(stages, relation.pipelineStatus, locale)}</Badge>
+          {/* The stage wears the board column's paint (#3976): the same rule,
+              boardColumnPaint(), so a lead reads the same color on the board and
+              here, in both themes. Only the tint and the border, no top bar. */}
+          <StageBadge label={stageLabel(stages, relation.pipelineStatus, locale)} paint={stagePaint} testId="sales-lead-stage" />
           <Badge variant={relation.status === 'ACTIVE' ? 'success' : 'default'}>
             {relation.status === 'ACTIVE' ? s.statusActive : s.statusCompleted}
           </Badge>
         </div>
       </div>
 
+      {/* The funnel, and the move along it: the only way on a phone, where no card can be dragged. */}
+      <LeadStageControl
+        relationId={relation.id}
+        pipelineStatus={relation.pipelineStatus}
+        canEdit={writable && relation.status === 'ACTIVE'}
+      />
+
+      <LeadEnquiryCard enquiries={enquiries} locale={locale} L={s.enquiry} />
+
       <SalesRecordPanels
         relationId={relation.id}
         status={relation.status}
         pipelineStatus={relation.pipelineStatus}
         nextActionAt={ownersView ? iso(relation.nextActionAt) : null}
-        nextActionNote={ownersView ? relation.nextActionNote : null}
+        // The words alone: the pick reads as its own label, in the reader's language (#3903).
+        nextActionNote={ownersView ? handoffNoteText(relation.nextActionNote, locales.map((l) => getDictionary(l).leadHandoff.actions)) || null : null}
+        nextActionType={ownersView ? relation.nextActionType : null}
+        nextActionTime={ownersView ? relation.nextActionTime : null}
         followUpType={followUpInteractionType(
           relation.nextActionNote,
           locales.map((l) => getDictionary(l).leadHandoff.actions),
+          relation.nextActionType,
         )}
         trialStartedAt={iso(relation.trialStartedAt)}
         trialEndsAt={iso(relation.trialEndsAt)}
@@ -354,27 +460,51 @@ export default async function SalesLeadPage({ params }: { params: Promise<{ id: 
         stageName={stageLabel(stages, relation.pipelineStatus, locale)}
         readOnly={!writable}
         showFollowUp={ownersView}
-        dealValue={{
-          valueMinor: relation.value?.valueMinor ?? null,
-          currency: relation.value?.currency ?? null,
-          source: relation.value?.source ?? null,
-        }}
+        // The owner's figure: not even in the payload for a reader who may not see it.
+        dealValue={
+          ownersView
+            ? {
+                valueMinor: relation.value?.valueMinor ?? null,
+                currency: relation.value?.currency ?? null,
+                source: relation.value?.source ?? null,
+              }
+            : undefined
+        }
+        // The follow-up form may let a colleague know (#4051): the note's own rule and recipients.
+        followUpNotifyRecipients={noting.allowed && writable ? recipients : undefined}
         interactions={
           <SalesInteractionsCard
             relationId={relation.id}
             canLog={canLog}
-            interactions={interactions.map((i) => ({ id: i.id, date: i.date.toISOString(), type: i.type, subject: i.subject, notes: i.notes }))}
+            interactions={interactions.map((i) => ({ id: i.id, date: i.date.toISOString(), type: i.type, subject: i.subject, notes: i.notes, outcome: i.outcome }))}
             systemEvents={systemEvents}
+            attemptCount={attemptCount}
+            // The next follow-up from the interaction form (#4052): the owner's, like the follow-up card.
+            nextFollowUp={
+              ownersView && writable
+                ? {
+                    recipients: noting.allowed ? recipients : undefined,
+                    // The follow-up as it stands, so the form never replaces it silently.
+                    current: {
+                      at: iso(relation.nextActionAt),
+                      time: relation.nextActionTime ?? null,
+                      type: relation.nextActionType ?? null,
+                      note: handoffNoteText(relation.nextActionNote, locales.map((l) => getDictionary(l).leadHandoff.actions)) || null,
+                    },
+                  }
+                : undefined
+            }
             earlierPeriods={earlier.map((p, idx) => ({
               relationId: p.relationId,
               ownerName: p.ownerName,
               from: date(p.from),
               to: p.to ? date(p.to) : null,
-              interactions: p.interactions.map((i) => ({ id: i.id, date: i.date.toISOString(), type: i.type, subject: i.subject, notes: i.notes })),
-              events: earlierFollowUps[idx].map(followUpLine),
+              interactions: p.interactions.map((i) => ({ id: i.id, date: i.date.toISOString(), type: i.type, subject: i.subject, notes: i.notes, outcome: i.outcome })),
+              events: earlierFollowUps[idx].map((e) => followUpLine(e, earlierImageMaps[idx])),
             }))}
           />
         }
+        note={noting.allowed ? <LeadNoteCard relationId={relation.id} recipients={recipients} /> : undefined}
         contact={
           <Card padding="sm">
             {/* The person — editable by the record's rep (#3655); the account and the date below are not.
@@ -385,6 +515,20 @@ export default async function SalesLeadPage({ params }: { params: Promise<{ id: 
               initial={contact}
               canEdit={!!company && writable}
               logOnContact={canLog}
+              companyName={company?.name ?? null}
+              senderName={session.user.name ?? null}
+              // The call's answer may complete or move the follow-up (#3904): the owner's, like the panel.
+              followUp={
+                ownersView && writable
+                  ? {
+                      open: !!(relation.nextActionAt || relation.nextActionNote),
+                      isCall:
+                        (isHandoffAction(relation.nextActionType)
+                          ? relation.nextActionType
+                          : handoffActionFromNote(relation.nextActionNote, locales.map((l) => getDictionary(l).leadHandoff.actions))) === 'call',
+                    }
+                  : null
+              }
               title={<CardTitle className="text-base">{s.contact}</CardTitle>}
             />
             <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-gray-100 pt-3 dark:border-gray-800" data-testid="sales-lead-contact">

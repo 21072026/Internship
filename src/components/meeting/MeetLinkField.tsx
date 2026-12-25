@@ -49,7 +49,7 @@ export function LinkRefusalNotice({ refusal }: { refusal: MeetingLinkRefusal }) 
       className="flex items-start gap-2 p-3 rounded-lg border border-amber-200 bg-amber-50 text-amber-800 text-sm"
     >
       <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
-      <span>{refusal === 'invalid_link' ? t.meetings.linkInvalid : t.meetings.linkRequired}</span>
+      <span>{refusal === 'invalid_link' ? t.meetings.linkInvalid : t.meetingRoom.linkRequired}</span>
     </div>
   );
 }

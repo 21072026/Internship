@@ -1,6 +1,7 @@
 import { NO_INDEX } from '@/lib/pageMetadata';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
+import { offersPartnerPortal } from '@/lib/affiliatePortal';
 import { redirect } from 'next/navigation';
 import { BetaBadge } from '@/components/BetaBadge';
 import { AccountMenu } from '@/components/AccountMenu';
@@ -85,12 +86,12 @@ async function PortalLayout({ children }: { children: React.ReactNode }) {
       {/* Mounted once per authenticated shell: ⌘K / Ctrl+K and `?` (#2079). */}
       <CommandPalette role="MENTEE" capabilities={capabilities} />
     <ResponsiveShell
-      brand={<BrandWordmark oneLine />}
+      brand={<BrandWordmark oneLine href={'/portal'} />}
       sidebar={
         <aside className="w-64 h-full bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 flex flex-col">
         <div className="p-6 border-b border-gray-200">
           <div className="flex items-center gap-2">
-            <BrandWordmark />
+            <BrandWordmark href={'/portal'} />
             <BetaBadge />
           </div>
           <p className="text-xs text-gray-500 mt-1">{t.panel.mentee}</p>
@@ -111,6 +112,7 @@ async function PortalLayout({ children }: { children: React.ReactNode }) {
           avatarClassName="bg-purple-100 text-purple-700"
           accountHref="/account"
           locale={locale}
+          partnerPortal={await offersPartnerPortal(session.user)}
           version={APP_VERSION}
         />
         </aside>
