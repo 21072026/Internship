@@ -11,6 +11,7 @@ import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { shellCapabilities } from '@/lib/shellCapabilities';
 import { logActivity } from '@/lib/activity';
 import { isDealValueEnabled, validateDealValue } from '@/lib/dealValue';
+import { closeDayText, isProbability, parseCloseDay } from '@/lib/dealForecast';
 
 // GET / PUT /api/mentorship/<id>/value — a funnel record's ESTIMATED monthly
 // value (#2422, story #2393).
@@ -32,14 +33,21 @@ import { isDealValueEnabled, validateDealValue } from '@/lib/dealValue';
 //
 // WHAT: `valueMinor` is an INTEGER in minor units — a float is refused, never
 // rounded — plus an allowed ISO 4217 code (default EUR); `null` clears the
-// estimate (no row = "no estimate", which is not 0). A write is audited as an
+// estimate (no row = "no estimate", which is not 0). `expectedCloseOn`
+// ('YYYY-MM-DD') and `probability` (whole percent) feed the forecast (#4162,
+// src/lib/dealForecast.ts); left out they stay, `null` clears them. A write is audited as an
 // ActivityLog entry, which only admins read.
 
 const bodySchema = z.object({
   // Loose here on purpose; validateDealValue() is the rule (integer, bounded).
   valueMinor: z.unknown(),
   currency: z.string().max(8).optional(),
+  expectedCloseOn: z.unknown(),
+  probability: z.unknown(),
 });
+
+const VALUE_SELECT = { valueMinor: true, currency: true, source: true, updatedAt: true, expectedCloseOn: true, probability: true } as const;
+type StoredValue = { valueMinor: number; currency: string; source: string; updatedAt: Date; expectedCloseOn: Date | null; probability: number | null };
 
 /** The record, if the caller may see its value; otherwise the answer to send. */
 async function loadForEditor(session: Session, id: string, perm: Permission) {
@@ -48,7 +56,7 @@ async function loadForEditor(session: Session, id: string, perm: Permission) {
   const isAdmin = !!actor && (await can(actor, perm, undefined, session));
   const relation = await prisma.mentorshipRelation.findFirst({
     where: withinTenant({ id }, await tenantWhere(session)),
-    select: { id: true, orgId: true, mentorId: true, value: { select: { valueMinor: true, currency: true, source: true, updatedAt: true } } },
+    select: { id: true, orgId: true, mentorId: true, value: { select: VALUE_SELECT } },
   });
   if (!relation) return { denied: NextResponse.json({ error: 'Relation not found' }, { status: 404 }) } as const;
   // The owner, or the org's sales dispatcher on this record (#3656).
@@ -63,10 +71,17 @@ async function loadForEditor(session: Session, id: string, perm: Permission) {
   return { relation } as const;
 }
 
-function payload(value: { valueMinor: number; currency: string; source: string; updatedAt: Date } | null) {
+function payload(value: StoredValue | null) {
   return value
-    ? { valueMinor: value.valueMinor, currency: value.currency, source: value.source, updatedAt: value.updatedAt.toISOString() }
-    : { valueMinor: null, currency: null, source: null, updatedAt: null };
+    ? {
+        valueMinor: value.valueMinor,
+        currency: value.currency,
+        source: value.source,
+        updatedAt: value.updatedAt.toISOString(),
+        expectedCloseOn: closeDayText(value.expectedCloseOn),
+        probability: value.probability,
+      }
+    : { valueMinor: null, currency: null, source: null, updatedAt: null, expectedCloseOn: null, probability: null };
 }
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -109,8 +124,10 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
         }
 
         const before = relation.value;
-        const describe = (v: { valueMinor: number; currency: string } | null) =>
-          v ? `${v.valueMinor} ${v.currency}` : 'none';
+        const describe = (v: StoredValue | null) =>
+          v
+            ? [`${v.valueMinor} ${v.currency}`, closeDayText(v.expectedCloseOn), v.probability === null ? null : `${v.probability}%`].filter(Boolean).join(', ')
+            : 'none';
 
         if (parsed.data.valueMinor === null) {
           if (before) await prisma.relationValue.deleteMany({ where: { relationId: relation.id } });
@@ -121,13 +138,26 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
           if (!checked.ok) {
             return NextResponse.json({ error: 'Invalid estimated value', code: checked.error }, { status: 400 });
           }
-          if (before && before.valueMinor === checked.valueMinor && before.currency === checked.currency) {
+          const { expectedCloseOn: day, probability: chance } = parsed.data;
+          const expectedCloseOn = day === undefined ? before?.expectedCloseOn ?? null : day === null ? null : parseCloseDay(day);
+          if (day != null && !expectedCloseOn) {
+            return NextResponse.json({ error: 'Invalid close date', code: 'invalid_close_date' }, { status: 400 });
+          }
+          if (chance != null && !isProbability(chance)) {
+            return NextResponse.json({ error: 'Invalid probability', code: 'invalid_probability' }, { status: 400 });
+          }
+          const probability = chance === undefined ? before?.probability ?? null : (chance as number | null);
+          const sameFigure = !!before && before.valueMinor === checked.valueMinor && before.currency === checked.currency;
+          if (sameFigure && closeDayText(before.expectedCloseOn) === closeDayText(expectedCloseOn) && before.probability === probability) {
             return NextResponse.json({ value: payload(before), changed: false });
           }
           const data = {
             valueMinor: checked.valueMinor,
             currency: checked.currency,
-            source: 'MANUAL',
+            // Dating an imported figure does not make the figure a typed one.
+            source: sameFigure ? before.source : 'MANUAL',
+            expectedCloseOn,
+            probability,
             updatedById: session.user.id,
           };
           await prisma.relationValue.upsert({
@@ -141,7 +171,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
 
         const after = await prisma.relationValue.findUnique({
           where: { relationId: relation.id },
-          select: { valueMinor: true, currency: true, source: true, updatedAt: true },
+          select: VALUE_SELECT,
         });
         if (describe(before) !== describe(after)) {
           await logActivity({

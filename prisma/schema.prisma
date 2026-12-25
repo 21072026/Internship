@@ -7210,19 +7210,24 @@ model RelationValue {
   // Nullable orgId, like the relation it hangs off; every writer stamps the
   // relation's own orgId explicitly (the importer and the transfer run where
   // the middleware may bind none).
-  orgId       String?
-  org         Organization?      @relation(fields: [orgId], references: [id])
-  relationId  String             @id
-  relation    MentorshipRelation @relation(fields: [relationId], references: [id], onDelete: Cascade)
-  valueMinor  Int
-  currency    String             @default("EUR") @db.VarChar(3)
+  orgId           String?
+  org             Organization?      @relation(fields: [orgId], references: [id])
+  relationId      String             @id
+  relation        MentorshipRelation @relation(fields: [relationId], references: [id], onDelete: Cascade)
+  valueMinor      Int
+  currency        String             @default("EUR") @db.VarChar(3)
+  // The forecast (#4162, src/lib/dealForecast.ts): the calendar day the deal is
+  // expected to close and the chance of winning it, 0–100. Null = not said,
+  // and the forecast reports it as such instead of assuming a default.
+  expectedCloseOn DateTime?          @db.Date
+  probability     Int?
   // MANUAL (the record's owner or an ADMIN typed it) | IMPORT (the marketing
   // account import's `mrr` column). A transfer copies the predecessor's.
-  source      String             @default("MANUAL") @db.VarChar(20)
+  source          String             @default("MANUAL") @db.VarChar(20)
   // Plain id, no FK: erasing a person must not be blocked by, or cascade into,
   // a commercial figure they once typed (same reasoning as Placement.offerId).
-  updatedById String?
-  updatedAt   DateTime           @updatedAt
+  updatedById     String?
+  updatedAt       DateTime           @updatedAt
 
   @@index([orgId])
 }

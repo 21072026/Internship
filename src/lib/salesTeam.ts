@@ -16,10 +16,14 @@
 // header). An overdue follow-up is `isNextActionOverdue()`'s reading (a due day
 // before today, UTC), expressed as a query bound.
 //
+// The forecast is `forecastByMonth()`'s (src/lib/dealForecast.ts): sums per month,
+// never a single record.
+//
 // Every read is ANDed with the caller's tenant by hand (`withinTenant(…,
 // tenantWhere(session))`, #2542), and everything on the request path is a
 // `count` / `groupBy` on indexed columns, except the win/loss reads, which load
-// only the deals with a matching move inside the window.
+// only the deals with a matching move inside the window, and the open records'
+// estimates (four columns, one row per estimated record).
 //
 // SERVER-ONLY (Prisma).
 
@@ -30,6 +34,7 @@ import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { settingsOrgOf } from '@/lib/settingsOrg';
 import { resolveSettingRaw } from '@/lib/settingsResolver';
 import { resolvePipelineStages, outcomeStageKeysFrom, type ResolvedStage } from '@/lib/pipelineStages';
+import { forecastByMonth, type CurrencyForecast } from '@/lib/dealForecast';
 import { currentPeriod, periodRange } from '@/lib/meteringRules';
 import { loadWinCounts } from '@/lib/salesTarget';
 import { canSeeRepOverdue, teamBookCounts, type TeamBookCounts, type TeamBookSlice } from '@/lib/salesTeamRule';
@@ -88,6 +93,8 @@ export interface SalesTeamView {
   month: WindowCounts;
   /** One entry per currency — never converted, never summed across currencies. */
   pipelineValue: PipelineValue[];
+  /** The same open records by expected close month, weighted by their chance (#4162). */
+  forecast: CurrencyForecast[];
   reps: RepRow[];
   /** Overdue follow-ups across the whole team — shown to everyone. */
   overdueTotal: number;
@@ -138,11 +145,9 @@ export async function loadSalesTeamView(session: Session, locale: Locale = 'en',
       where: withinTenant({ previousRelationId: null, startDate: { gte: week.gte, lt: week.lt } }, tenant),
     }),
     // The open pipeline: active records not yet won or lost, by currency.
-    prisma.relationValue.groupBy({
-      by: ['currency'],
+    prisma.relationValue.findMany({
       where: { relation: withinTenant({ status: 'ACTIVE' as const, pipelineStatus: { notIn: closedKeys } }, tenant) },
-      _sum: { valueMinor: true },
-      _count: { _all: true },
+      select: { valueMinor: true, currency: true, expectedCloseOn: true, probability: true },
     }),
     loadWinCounts(tenant, outcome.finished, { month, week }),
     outcome.offPath.length === 0
@@ -159,6 +164,7 @@ export async function loadSalesTeamView(session: Session, locale: Locale = 'en',
         }),
   ]);
 
+  const forecast = forecastByMonth(values, now);
   const lostHistories = lostDeals.map((d) => ({
     ownerId: d.mentorId,
     moves: d.statusChanges.map((c) => ({ fromStatus: c.fromStatus, toStatus: c.toStatus, at: c.createdAt.getTime() })),
@@ -208,9 +214,11 @@ export async function loadSalesTeamView(session: Session, locale: Locale = 'en',
     stages,
     week: { newLeads: newWeek, won: totalOf(wins.week), lost: totalOf(lostWeek) },
     month: { newLeads: newMonth, won: totalOf(wins.month), lost: totalOf(lostMonth) },
-    pipelineValue: values
-      .map((v) => ({ currency: v.currency, totalMinor: v._sum.valueMinor ?? 0, deals: v._count._all }))
-      .sort((a, b) => a.currency.localeCompare(b.currency)),
+    pipelineValue: forecast.map((c) => {
+      const parts = [...c.months, c.overdue, c.undated].filter((p) => p !== null);
+      return { currency: c.currency, totalMinor: parts.reduce((n, p) => n + p.totalMinor, 0), deals: parts.reduce((n, p) => n + p.deals, 0) };
+    }),
+    forecast,
     reps,
     overdueTotal: counts.overdueTotal,
     repOverdueVisible,
