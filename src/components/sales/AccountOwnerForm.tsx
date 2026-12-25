@@ -68,7 +68,7 @@ export function AccountOwnerForm({
             id="account-owner"
             name="account-owner"
             label={labels.change}
-            hint={labels.hint}
+            aria-describedby="account-owner-hint"
             value={value}
             onChange={(e) => setValue(e.target.value)}
             options={[{ value: '', label: labels.nobody }, ...people.map((p) => ({ value: p.id, label: p.fullName }))]}
@@ -79,6 +79,9 @@ export function AccountOwnerForm({
           {labels.save}
         </Button>
       </div>
+      <p id="account-owner-hint" className="text-xs text-gray-500">
+        {labels.hint}
+      </p>
       <p aria-live="polite" className="text-sm text-green-700 dark:!text-green-300" data-testid="account-owner-saved">
         {message}
       </p>
