@@ -20,6 +20,7 @@ import { logger } from '@/lib/logger';
 import { selfServeSignupEnabled, SIGNUP_ORG_RATE_LIMIT } from '@/lib/selfServeSignup';
 import { withRequestScope } from '@/lib/requestContext';
 import { createUser } from '@/lib/userCreate';
+import { TEXT_LIMITS } from '@/lib/textLimits';
 
 // Self-serve tenant signup (#1749, story #1747): one unauthenticated POST that
 // turns a form into a working tenant — an INTERNSHIP organization (Community =
@@ -53,7 +54,7 @@ const signupSchema = z.object({
   email: z.string().trim().email().max(191),
   password: passwordSchema,
   consent: z.literal(true),
-  privacyVersion: z.string().max(32).optional(),
+  privacyVersion: z.string().max(TEXT_LIMITS.privacyVersion).optional(),
   locale: z.enum(locales).optional(),
   timezone: z.string().max(80).optional(),
 });

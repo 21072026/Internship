@@ -28,6 +28,7 @@ import { LinkRefusalNotice, MeetLinkHint, readLinkRefusal, type MeetingLinkRefus
 import { PastTimeNotice } from '@/components/meeting/PastTimeNotice';
 import { apiFailure } from '@/lib/apiFailure';
 import { sendRequest } from '@/lib/sendRequest';
+import { TEXT_LIMITS } from '@/lib/textLimits';
 
 interface Relation {
   id: string;
@@ -373,7 +374,7 @@ export function MeetingsManager() {
               </AsyncSection>
             </div>
             <div>
-              <Input label={t.meetings.meetingTitle} value={title} onChange={(e) => setTitle(e.target.value)} list="meeting-topics" />
+              <Input label={t.meetings.meetingTitle} maxLength={TEXT_LIMITS.meetingTopic} value={title} onChange={(e) => setTitle(e.target.value)} list="meeting-topics" />
               <datalist id="meeting-topics">
                 {(t.meetings.topics as string[]).map((topic) => <option key={topic} value={topic} />)}
               </datalist>

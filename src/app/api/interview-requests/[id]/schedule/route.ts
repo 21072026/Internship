@@ -30,6 +30,7 @@ import {
 } from '@/lib/interviewRequests';
 import { isPastTime } from '@/lib/pastTime';
 import { z } from 'zod';
+import { TEXT_LIMITS } from '@/lib/textLimits';
 
 class NotApproved extends Error {}
 
@@ -98,7 +99,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
       // The room: pasted link → the organiser's saved room → a room of ours,
       // as the tenant's policy says (#2007); refused under REQUIRE_EXTERNAL.
-      const title = `Interview · ${current.requisition.title} · ${current.company.name}`;
+      // Two names of up to 191 characters each, in one 191-character column.
+      const title = `Interview · ${current.requisition.title} · ${current.company.name}`.slice(0, TEXT_LIMITS.meetingTopic);
       const resolved = await resolveMeetingLink({
         pastedLink: meetLink,
         inviteeCount: 2 + (guestEmails?.length ?? 0),

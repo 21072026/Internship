@@ -14,6 +14,7 @@ import { UpgradePrompt } from '@/components/UpgradePrompt';
 import { parseGateBody, type GateInfo } from '@/lib/upgradePrompt';
 import { copyToClipboard } from '@/lib/clipboard';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
+import { TEXT_LIMITS } from '@/lib/textLimits';
 
 export default function NewMenteePage() {
   const t = useT();
@@ -169,14 +170,14 @@ export default function NewMenteePage() {
           </div>
         )}
         <form onSubmit={submit} className="space-y-4">
-          <Input label={t.mentor.fullName} required value={form.fullName} onChange={(e) => set('fullName', e.target.value)} />
+          <Input label={t.mentor.fullName} required maxLength={TEXT_LIMITS.userFullName} value={form.fullName} onChange={(e) => set('fullName', e.target.value)} />
           <Input label={t.mentor.emailOptional} type="email" value={form.email} onChange={(e) => set('email', e.target.value)} />
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Input label={t.mentor.phone} value={form.phone} onChange={(e) => set('phone', e.target.value)} />
-            <Input label={t.mentor.whatsapp} value={form.whatsapp} onChange={(e) => set('whatsapp', e.target.value)} />
-            <Input label={t.mentor.city} value={form.city} onChange={(e) => set('city', e.target.value)} />
-            <Input label={t.mentor.university} value={form.university} onChange={(e) => set('university', e.target.value)} />
-            <Input label={t.mentor.department} value={form.department} onChange={(e) => set('department', e.target.value)} />
+            <Input label={t.mentor.phone} maxLength={TEXT_LIMITS.userPhone} value={form.phone} onChange={(e) => set('phone', e.target.value)} />
+            <Input label={t.mentor.whatsapp} maxLength={TEXT_LIMITS.userPhone} value={form.whatsapp} onChange={(e) => set('whatsapp', e.target.value)} />
+            <Input label={t.mentor.city} maxLength={TEXT_LIMITS.profileShortText} value={form.city} onChange={(e) => set('city', e.target.value)} />
+            <Input label={t.mentor.university} maxLength={TEXT_LIMITS.profileShortText} value={form.university} onChange={(e) => set('university', e.target.value)} />
+            <Input label={t.mentor.department} maxLength={TEXT_LIMITS.profileShortText} value={form.department} onChange={(e) => set('department', e.target.value)} />
           </div>
           <ReferrerPicker value={encodeReferrer(referrer)} onChange={setReferrer} />
           <Button type="submit" loading={saving}>{t.mentor.create}</Button>

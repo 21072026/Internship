@@ -37,12 +37,12 @@ function isValidPastOrTodayDate(v: string): boolean {
 }
 
 const updateProfileSchema = z.object({
-  fullName: z.string().min(1).optional(),
-  phone: z.string().optional().refine((v) => !v || isValidPhone(v), 'Invalid phone number'),
-  whatsapp: z.string().optional().refine((v) => !v || isValidPhone(v), 'Invalid phone number'),
+  fullName: z.string().min(1).max(TEXT_LIMITS.userFullName).optional(),
+  phone: z.string().max(TEXT_LIMITS.userPhone).optional().refine((v) => !v || isValidPhone(v), 'Invalid phone number'),
+  whatsapp: z.string().max(TEXT_LIMITS.userPhone).optional().refine((v) => !v || isValidPhone(v), 'Invalid phone number'),
   city: z.string().max(TEXT_LIMITS.profileShortText).optional(),
   birthDate: z.string().optional().refine((v) => !v || isValidPastOrTodayDate(v), 'Birth date must be a valid date and cannot be in the future'),
-  referralSource: z.string().optional(),
+  referralSource: z.string().max(TEXT_LIMITS.profileShortText).optional(),
   university: z.string().max(TEXT_LIMITS.profileShortText).optional(),
   department: z.string().max(TEXT_LIMITS.profileShortText).optional(),
   graduationYear: z.number().int().nullable().optional(),

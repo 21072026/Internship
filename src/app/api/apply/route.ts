@@ -22,6 +22,7 @@ import { emailTakenInOrgWorld } from '@/lib/userWorld';
 import { requireCapability } from '@/lib/capabilityGate';
 import { isEligible } from '@/lib/eligibility';
 import { checkPublicAnswers, publicAnswersSchema, writeStagedAnswers } from '@/lib/forms/publicAnswers';
+import { TEXT_LIMITS } from '@/lib/textLimits';
 
 // The binding capacity rule (#1188): the link is CLOSED when the mentor said
 // "not right now" (acceptingMentees=false), or when a set mentorCapacity is
@@ -67,12 +68,12 @@ export async function GET(request: Request) {
 
 const schema = z.object({
   mentorId: z.string().min(1),
-  fullName: z.string().min(1),
+  fullName: z.string().min(1).max(TEXT_LIMITS.userFullName),
   email: z.email(),
-  phone: z.string().optional(),
-  city: z.string().optional(),
-  university: z.string().optional(),
-  department: z.string().optional(),
+  phone: z.string().max(TEXT_LIMITS.userPhone).optional(),
+  city: z.string().max(TEXT_LIMITS.profileShortText).optional(),
+  university: z.string().max(TEXT_LIMITS.profileShortText).optional(),
+  department: z.string().max(TEXT_LIMITS.profileShortText).optional(),
   // A list from the current form, a comma-joined string from an older cached
   // bundle or a hand-rolled POST. Both are split by `capSkills` (#2314).
   skills: z.union([z.string(), z.array(z.string())]).optional(),

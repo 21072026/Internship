@@ -15,6 +15,7 @@ import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 import { useSave } from '@/lib/useSave';
 import { loadJson } from '@/lib/loadJson';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { TEXT_LIMITS } from '@/lib/textLimits';
 
 // The project's recurring meeting (#51).
 //
@@ -260,6 +261,7 @@ export function ProjectWeeklyMeeting({
       {showForm && (
         <div className="mt-3 max-w-md space-y-2 rounded-xl border border-gray-200 p-3 dark:border-gray-800">
           <input
+            maxLength={TEXT_LIMITS.meetingTopic}
             value={form.title}
             onChange={(e) => setForm({ ...form, title: e.target.value })}
             placeholder={t.projects.meetingTitle}

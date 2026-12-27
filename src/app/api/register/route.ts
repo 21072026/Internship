@@ -31,6 +31,7 @@ import { isOrgEnforcingSso, SSO_REQUIRED_CODE, SSO_REQUIRED_MESSAGE } from '@/li
 import { PartnerInviteError, linkPartnerAccount } from '@/lib/affiliateInvite';
 import type { Prisma } from '@prisma/client';
 import { carryMentorApplicationAnswers } from '@/lib/forms/publicAnswers';
+import { TEXT_LIMITS } from '@/lib/textLimits';
 
 const registerSchema = z.object({
   token: z.string().optional(),
@@ -39,12 +40,12 @@ const registerSchema = z.object({
   ref: z.string().max(64).optional(),
   email: z.string().email('Invalid email'),
   password: passwordSchema,
-  fullName: z.string().min(1, 'Full name is required'),
+  fullName: z.string().min(1, 'Full name is required').max(TEXT_LIMITS.userFullName),
   // Consent to the privacy notice/terms. Optional for backward compatibility;
   // when sent it must be true. `privacyVersion` records which notice version
   // was shown (GDPR Art. 7 demonstrability).
   consent: z.boolean().optional(),
-  privacyVersion: z.string().optional(),
+  privacyVersion: z.string().max(TEXT_LIMITS.privacyVersion).optional(),
   // The IANA zone the browser was in when the account was created (#1210).
   // Recorded here so the very first emails — verification, the invitation that
   // brought them in, a meeting booked on day one — already land on the new

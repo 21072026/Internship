@@ -58,9 +58,9 @@ function isValidPastOrTodayDate(v: string): boolean {
 }
 
 const profileSchema = z.object({
-  fullName: z.string().min(1, 'Full name is required'),
-  phone: z.string().optional().refine((v) => !v || isValidPhone(v), 'Please enter a valid phone number'),
-  whatsapp: z.string().optional().refine((v) => !v || isValidPhone(v), 'Please enter a valid phone number'),
+  fullName: z.string().min(1, 'Full name is required').max(TEXT_LIMITS.userFullName),
+  phone: z.string().max(TEXT_LIMITS.userPhone).optional().refine((v) => !v || isValidPhone(v), 'Please enter a valid phone number'),
+  whatsapp: z.string().max(TEXT_LIMITS.userPhone).optional().refine((v) => !v || isValidPhone(v), 'Please enter a valid phone number'),
   city: z.string().max(TEXT_LIMITS.profileShortText).optional(),
   birthDate: z.string().optional().refine((v) => !v || isValidPastOrTodayDate(v), 'Please enter a valid date not in the future'),
   university: z.string().max(TEXT_LIMITS.profileShortText).optional(),
@@ -362,6 +362,7 @@ export function ProfileForm({ role }: { role: 'MENTOR' | 'MENTEE' }) {
           <Input
             label={t.profileForm.fullName}
             required
+            maxLength={TEXT_LIMITS.userFullName}
             {...register('fullName')}
             error={errors.fullName?.message}
           />
@@ -369,6 +370,7 @@ export function ProfileForm({ role }: { role: 'MENTOR' | 'MENTEE' }) {
             <Input
               label={t.profileForm.phone}
               type="tel"
+              maxLength={TEXT_LIMITS.userPhone}
               {...register('phone')}
               error={errors.phone?.message}
             />
@@ -376,6 +378,7 @@ export function ProfileForm({ role }: { role: 'MENTOR' | 'MENTEE' }) {
               label={t.profileForm.whatsapp}
               type="tel"
               placeholder="+49..."
+              maxLength={TEXT_LIMITS.userPhone}
               {...register('whatsapp')}
               error={errors.whatsapp?.message}
             />

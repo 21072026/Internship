@@ -38,7 +38,7 @@ import { requirePermission } from '@/lib/authz';
 
 const bodySchema = z.object({
   // '' is the untouched form field: an email-less shareable link (#670).
-  email: z.union([z.string().email('Invalid email'), z.literal('')]).optional().nullable(),
+  email: z.union([z.string().email('Invalid email').max(TEXT_LIMITS.invitationEmail), z.literal('')]).optional().nullable(),
   label: z.string().trim().max(TEXT_LIMITS.invitationLabel).optional().nullable(),
   locale: z.enum(locales).optional().nullable(),
 });

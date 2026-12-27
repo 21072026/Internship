@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { useT } from '@/i18n/client';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
+import { TEXT_LIMITS } from '@/lib/textLimits';
 
 interface Source {
   id: string;
@@ -130,7 +131,7 @@ export default function AdminSourcesPage() {
               {sources.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
           </div>
-          <div className="flex-1 min-w-[140px]"><Input id="source-login-name" label={t.sources.contactName} value={loginName} onChange={(e) => setLoginName(e.target.value)} /></div>
+          <div className="flex-1 min-w-[140px]"><Input id="source-login-name" label={t.sources.contactName} maxLength={TEXT_LIMITS.userFullName} value={loginName} onChange={(e) => setLoginName(e.target.value)} /></div>
           <div className="flex-1 min-w-[160px]"><Input id="source-login-email" label={t.sources.contactEmail} type="email" value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} required /></div>
           <Button type="submit" loading={saving}>{t.sources.createLogin}</Button>
         </form>

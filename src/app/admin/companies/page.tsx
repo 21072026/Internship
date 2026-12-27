@@ -27,6 +27,7 @@ import { Building2, Plus, Pencil, Trash2, Search, Sparkles, UserPlus, Download }
 import { SavedViews } from '@/components/SavedViews';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import type { OpenPosition } from '@/lib/openPositions';
+import { TEXT_LIMITS } from '@/lib/textLimits';
 
 interface Company {
   id: string;
@@ -425,6 +426,7 @@ export default function CompaniesPage() {
             type="text"
             aria-label={t.companiesPage.loginName}
             placeholder={t.companiesPage.loginName}
+            maxLength={TEXT_LIMITS.userFullName}
             value={clName}
             onChange={(e) => setClName(e.target.value)}
             className="px-3 py-2 border border-gray-300 rounded-lg text-sm"

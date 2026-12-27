@@ -167,7 +167,10 @@ export const TEXT_LIMITS = {
    * columns cannot be bounded independently.
    */
   todoTitle: 191,
-  /** InvitationToken.label — the inviter's private note, VARCHAR(191) */
+  /**
+   * InvitationToken.label — the inviter's private note, VARCHAR(191). Converting
+   * a company enquiry writes the contact's name here, under the same cap.
+   */
   invitationLabel: 120,
   /** InvitationToken.email — VARCHAR(191) */
   invitationEmail: 191,
@@ -210,7 +213,11 @@ export const TEXT_LIMITS = {
   agendaSummary: 500,
   /** AgendaTemplateItem.guidance — @db.Text (#1843) */
   agendaGuidance: 2000,
-  /** MeetingRequest.topic — VARCHAR(191) */
+  /**
+   * MeetingRequest.topic, Meeting.title AND MeetingSeries.title — all
+   * VARCHAR(191). An accepted request's topic becomes the meeting's title
+   * verbatim, so the columns share one bound.
+   */
   meetingTopic: 191,
   /** Document.title — VARCHAR(191) */
   documentTitle: 191,
@@ -251,10 +258,11 @@ export const TEXT_LIMITS = {
   orgSsoIssuer: 191,
   /**
    * User.linkedinUrl / githubUrl / portfolioUrl and MentorApplication.linkedinUrl
-   * — all VARCHAR(191). Same reasoning as `projectUrl`.
+   * — all VARCHAR(191). Same reasoning as `projectUrl`. Meeting.meetLink and
+   * MeetingSeries.fixedLink are the same width and share the bound.
    */
   profileUrl: 191,
-  /** User.city / university / department — VARCHAR(191), and previously uncapped */
+  /** User.city / university / department / referralSource — VARCHAR(191), and previously uncapped */
   profileShortText: 191,
 
   // ── The admin CSV import (#1432) ───────────────────────────────────────────
@@ -265,7 +273,7 @@ export const TEXT_LIMITS = {
   userFullName: 191,
   /** User.email — VARCHAR(191) (see companyContactEmail on RFC 5321) */
   userEmail: 191,
-  /** User.phone — VARCHAR(191); capped like `companyContactPhone` (a number, not a paste) */
+  /** User.phone / whatsapp — VARCHAR(191); capped like `companyContactPhone` (a number, not a paste) */
   userPhone: 40,
   /**
    * User.benchedReason — VARCHAR(500): the admin's reason for a bench (#1778).
@@ -273,6 +281,18 @@ export const TEXT_LIMITS = {
    * reason here meets (e2e/text-limits-columns.unit.spec.ts).
    */
   benchReason: 240,
+
+  // ── Columns of models the registry did not list yet ────────────────────────
+
+  /** Offer.position — VARCHAR(191) */
+  offerPosition: 191,
+  /** UserConsent.version — VARCHAR(191); holds a notice version ("2026-11-16"), not a text */
+  privacyVersion: 32,
+  /**
+   * Message.inboundMessageId — VARCHAR(191). An RFC 5322 Message-ID may be up to
+   * 998 characters; a longer one is stored as a hash (src/lib/inboundMessageKey.ts).
+   */
+  inboundMessageId: 191,
 } as const;
 
 export type TextLimitKey = keyof typeof TEXT_LIMITS;

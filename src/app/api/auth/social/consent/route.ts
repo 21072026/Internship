@@ -6,6 +6,7 @@ import { logActivity } from '@/lib/activity';
 import { PRIVACY_POLICY_VERSION } from '@/lib/privacy';
 import { enforceRateLimit } from '@/lib/rateLimit';
 import { createSocialAccount, openConsentTicket, SOCIAL_CONSENT_COOKIE } from '@/lib/socialSignIn';
+import { TEXT_LIMITS } from '@/lib/textLimits';
 
 // Social sign-up's consent step (#1962): the account a new social identity
 // would create is created only here, after the person accepted the same
@@ -17,7 +18,7 @@ import { createSocialAccount, openConsentTicket, SOCIAL_CONSENT_COOKIE } from '@
 // sealed ticket, which only the callback mints after verifying the provider's
 // ID token. The session is still minted by the `magic` provider.
 
-const schema = z.strictObject({ consent: z.literal(true), privacyVersion: z.string().max(32).optional() });
+const schema = z.strictObject({ consent: z.literal(true), privacyVersion: z.string().max(TEXT_LIMITS.privacyVersion).optional() });
 
 export async function POST(req: Request) {
   const limited = enforceRateLimit(req, 'social-consent', { limit: 20, windowMs: 10 * 60 * 1000 });

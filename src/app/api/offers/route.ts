@@ -14,6 +14,7 @@ import { compensationInputShape, mergeCompensation, pickCompensationInput } from
 import { validateOfferRequisition } from '@/lib/requisitions';
 import { resolveOrgId } from '@/lib/orgScope';
 import { requirePermission, requireRoleOrPermission } from '@/lib/authz';
+import { TEXT_LIMITS } from '@/lib/textLimits';
 
 // Fields every authorized caller may see. The compensation columns (the note
 // and, since #1851, the structured figures — OFFER_COMPENSATION_FIELDS) are
@@ -198,7 +199,7 @@ const createSchema = z.object({
   relationId: z.string().min(1),
   requisitionId: z.string().max(100).nullable().optional(),
   companyId: z.string().nullable().optional(),
-  position: z.string().min(1).max(200),
+  position: z.string().min(1).max(TEXT_LIMITS.offerPosition),
   startDate: z.string().nullable().optional(),
   compensationNote: z.string().max(2000).nullable().optional(),
   ...compensationInputShape,

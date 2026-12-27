@@ -14,6 +14,7 @@ import { compensationLine, renderOfferLetter } from '@/lib/offerLetter';
 import { BUILT_IN_OFFER_LETTERS } from '@/lib/offerLetterTemplates';
 import { formatDate } from '@/lib/relativeTime';
 import { formatMinorAmount, parseMinorUnits } from '@/lib/money';
+import { TEXT_LIMITS } from '@/lib/textLimits';
 import {
   BASE_PERIODS,
   CONTRACT_TYPES,
@@ -240,6 +241,7 @@ export function OfferWizardModal({ open, relationId, menteeName, companyName, co
               label={t.offers.wizard.position}
               placeholder={t.offers.wizard.positionPlaceholder}
               required
+              maxLength={TEXT_LIMITS.offerPosition}
               value={fields.position}
               onChange={(e) => set({ position: e.target.value })}
             />

@@ -8,6 +8,7 @@ import { useModalFocus } from '@/components/ui/useModalFocus';
 import { useT } from '@/i18n/client';
 import { UpgradePrompt } from '@/components/UpgradePrompt';
 import { parseGateBody, type GateInfo } from '@/lib/upgradePrompt';
+import { TEXT_LIMITS } from '@/lib/textLimits';
 
 export interface ConvertibleInquiry {
   id: string;
@@ -181,6 +182,7 @@ export function ConvertInquiryModal({
               />
               <Input
                 label={c.contactFullName}
+                maxLength={TEXT_LIMITS.invitationLabel}
                 value={contactFullName}
                 onChange={(e) => setContactFullName(e.target.value)}
                 data-testid="convert-contact-name"

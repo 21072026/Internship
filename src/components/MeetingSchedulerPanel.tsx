@@ -22,6 +22,7 @@ import { ConflictNotice, PolicyNotice, readConflict, readPolicy, type MeetingCon
 import { sendRequest } from '@/lib/sendRequest';
 import { loadJson } from '@/lib/loadJson';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { TEXT_LIMITS } from '@/lib/textLimits';
 
 interface Meeting {
   id: string;
@@ -163,7 +164,7 @@ export function MeetingSchedulerPanel({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl">
         <div className="sm:col-span-2">
-          <Input label={t.meetings.meetingTitle} value={title} onChange={(e) => setTitle(e.target.value)} list="cand-meeting-topics" />
+          <Input label={t.meetings.meetingTitle} maxLength={TEXT_LIMITS.meetingTopic} value={title} onChange={(e) => setTitle(e.target.value)} list="cand-meeting-topics" />
           <datalist id="cand-meeting-topics">
             {(t.meetings.topics as string[]).map((topic) => <option key={topic} value={topic} />)}
           </datalist>

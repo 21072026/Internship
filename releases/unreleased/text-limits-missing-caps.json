@@ -1,0 +1,18 @@
+{
+  "bump": "patch",
+  "changelog": "- **Text limits that were wider than the column, or missing** — `/api/apply`, `/api/register`, `/api/mentor/mentees`, `/api/profile`, the company and source login routes, meetings, meeting series, offers and the enquiry conversion now cap with `TEXT_LIMITS`, and their forms stop at the same number; a long value used to pass validation and die in the insert as a 500. An e-mailed reply whose Message-ID is longer than 191 characters is stored under a hash of it instead of failing on every mailbox tick. `Company.size` stops at 40 in the two employer forms, as in the API. `Meeting`, `MeetingSeries`, `Offer`, `InvitationToken`, `UserConsent` and `Message` joined `textLimitsRegistry.ts`, and `User.fullName`, `phone`, `whatsapp` and `referralSource` are checked there instead of exempt.",
+  "notes": {
+    "en": [
+      "A very long name, city, meeting title or job position is now stopped in the form instead of ending in a server error.",
+      "E-mail replies with an unusually long message ID now reach the conversation."
+    ],
+    "tr": [
+      "Çok uzun bir ad, şehir, toplantı başlığı veya pozisyon artık sunucu hatasına yol açmak yerine formda sınırlanıyor.",
+      "Alışılmadık derecede uzun ileti kimliği olan e-posta yanıtları artık sohbete ulaşıyor."
+    ],
+    "de": [
+      "Sehr lange Namen, Orte, Besprechungstitel oder Positionen werden jetzt im Formular begrenzt, statt mit einem Serverfehler zu enden.",
+      "E-Mail-Antworten mit ungewöhnlich langer Nachrichten-ID kommen jetzt in der Unterhaltung an."
+    ]
+  }
+}

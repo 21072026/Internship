@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { useT, useLocale } from '@/i18n/client';
 import { sendRequest } from '@/lib/sendRequest';
+import { TEXT_LIMITS } from '@/lib/textLimits';
 
 // The employer self-signup form (#1865). The server decides everything that
 // matters (free-mail refusal, rate limit, PENDING status); this only collects
@@ -73,7 +74,7 @@ export function CompanySignupForm() {
       <Input id="signup-contact" label={s.contactName} required value={contactName} maxLength={120} onChange={(e) => setContactName(e.target.value)} />
       <Input id="signup-email" type="email" label={s.email} hint={s.emailHint} required value={email} maxLength={191} onChange={(e) => setEmail(e.target.value)} />
       <Input id="signup-industry" label={s.industry} value={industry} maxLength={191} onChange={(e) => setIndustry(e.target.value)} />
-      <Input id="signup-size" label={s.size} value={size} maxLength={191} onChange={(e) => setSize(e.target.value)} />
+      <Input id="signup-size" label={s.size} value={size} maxLength={TEXT_LIMITS.companySize} onChange={(e) => setSize(e.target.value)} />
 
       {/* Honeypot — hidden from people, tempting to bots. */}
       <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" value={website} onChange={(e) => setWebsite(e.target.value)} className="hidden" />

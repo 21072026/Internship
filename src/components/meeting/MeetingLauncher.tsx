@@ -12,6 +12,7 @@ import { JaasCall } from '@/components/meeting/JaasCall';
 import { FreeRoomWarning } from '@/components/meeting/FreeRoomWarning';
 import { useIsNarrow } from '@/hooks/useIsNarrow';
 import { useModalFocus } from '@/components/ui/useModalFocus';
+import { TEXT_LIMITS } from '@/lib/textLimits';
 
 // "Start a meeting now" (#1053, #1054).
 //
@@ -197,7 +198,7 @@ export function MeetingLauncherProvider({ children }: { children: React.ReactNod
               ref={inputRef}
               data-testid="instant-meeting-topic"
               value={title}
-              maxLength={200}
+              maxLength={TEXT_LIMITS.meetingTopic}
               placeholder={t.meetingRoom.instant.topicPlaceholder}
               onChange={(e) => setTitle(e.target.value)}
               onKeyDown={(e) => {
