@@ -39,6 +39,7 @@ import { knownValue } from '@/lib/listUrlState';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { sendRequest } from '@/lib/sendRequest';
+import { TEXT_LIMITS } from '@/lib/textLimits';
 
 interface Company {
   id: string;
@@ -489,6 +490,7 @@ export default function CompaniesPage() {
             type="text"
             aria-label={t.companiesPage.loginName}
             placeholder={t.companiesPage.loginName}
+            maxLength={TEXT_LIMITS.userFullName}
             value={clName}
             onChange={(e) => setClName(e.target.value)}
             className="px-3 py-2 border border-gray-300 rounded-lg text-sm"

@@ -16,6 +16,7 @@ import { resolveMeetingContext, resolveMeetingLink, type Invitee } from '@/lib/m
 import { meetingLinkRefusal } from '@/lib/meetingRoom';
 import { requireCapability } from '@/lib/capabilityGate';
 import { logger } from '@/lib/logger';
+import { TEXT_LIMITS } from '@/lib/textLimits';
 
 // "Start a meeting now" (#1052).
 //
@@ -28,7 +29,7 @@ import { logger } from '@/lib/logger';
 //
 // POST /api/meetings is untouched — its contract has other callers.
 const schema = z.object({
-  title: z.string().min(1).max(200),
+  title: z.string().min(1).max(TEXT_LIMITS.meetingTopic),
   relationIds: z.array(z.string().min(1)).optional(),
   projectId: z.string().min(1).optional(),
   conversationId: z.string().min(1).optional(),

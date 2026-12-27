@@ -14,6 +14,7 @@ import { PastTimeNotice } from '@/components/meeting/PastTimeNotice';
 import { apiFailure } from '@/lib/apiFailure';
 import { loadJson } from '@/lib/loadJson';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { TEXT_LIMITS } from '@/lib/textLimits';
 
 // "Plan a meeting" with one of the rep's own leads (#3778) — on the sales
 // calendar ("New meeting") and on the lead page ("Plan meeting", prefilled).
@@ -221,7 +222,7 @@ function PlanMeetingDialog({
             id="plan-meeting-title-input"
             label={s.meetingTitle}
             required
-            maxLength={200}
+            maxLength={TEXT_LIMITS.meetingTopic}
             value={title}
             onChange={(e) => {
               setTitleTouched(true);
