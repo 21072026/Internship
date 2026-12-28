@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **Daily screens ask through the app's own dialog** (#4210). `useConfirm()` / `useAskText()` (`ui/ConfirmProvider`) replace `window.confirm()` / `window.prompt()` for ending a meeting, winning a customer back, removing a teammate, revoking a key, deleting a webhook, a new BCC address, the account import and \"Login as\". `e2e/native-dialogs.unit.spec.ts` pins the sites that still use the browser's box; the list only shrinks.",
-  "notes": {
-    "en": ["Questions such as \"Remove this teammate?\" now appear in the app's own window, in your language, with the action on the button."],
-    "tr": ["\"Bu ekip arkadaşı çıkarılsın mı?\" gibi sorular artık uygulamanın kendi penceresinde, sizin dilinizde ve düğmede yapılacak işin adıyla çıkıyor."],
-    "de": ["Rückfragen wie „Dieses Teammitglied entfernen?“ erscheinen jetzt im Fenster der App, in Ihrer Sprache und mit der Aktion auf der Schaltfläche."]
-  }
-}

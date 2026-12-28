@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **The current page is marked in every sidebar** (#4148). The company, affiliate and source shells render their rows through `SidebarLink` (highlight + `aria-current`), like the admin, mentor and portal menus. The desktop top strip in `ResponsiveShell` keeps its height, so pages no longer jump when the message and notification buttons appear.",
-  "notes": {
-    "en": ["The company and partner menus now highlight the page you are on.", "Pages no longer jump down while they load."],
-    "tr": ["Şirket ve partner menülerinde artık bulunduğun sayfa vurgulanıyor.", "Sayfalar açılırken içerik artık aşağı kaymıyor."],
-    "de": ["Im Unternehmens- und Partner-Menü ist jetzt die aktuelle Seite hervorgehoben.", "Seiten springen beim Laden nicht mehr nach unten."]
-  }
-}

@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **A link from an e-mail is only called invalid when the server says so** (#4230): the survey, meeting rating and unsubscribe pages offer a retry after a dropped connection, a rate limit or a server error. Survey answers that were not sent now say so and stay on the screen, and the first refused answer is scrolled into view.",
-  "notes": {
-    "en": ["Survey, meeting rating and unsubscribe links: if the connection drops, you see it and can try again. Survey answers are kept until they are sent."],
-    "tr": ["Anket, görüşme değerlendirme ve abonelikten çıkma bağlantıları: bağlantı koparsa bunu görür ve yeniden deneyebilirsin. Anket cevapların gönderilene kadar ekranda kalır."],
-    "de": ["Links zu Umfragen, Gesprächsbewertungen und Abmeldungen: Bricht die Verbindung ab, siehst du das und kannst es erneut versuchen. Umfrageantworten bleiben stehen, bis sie gesendet sind."]
-  }
-}

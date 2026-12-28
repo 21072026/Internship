@@ -1,4 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **The mentee portal ships less JavaScript** (#4163). `validateResponse()` (`src/lib/forms/schema.ts`) is plain code and `intlLocaleFor()` lives in its own file (`src/lib/intlLocale.ts`), so the validation library no longer reaches `/portal`, which had grown past its 320 KB budget."
-}
