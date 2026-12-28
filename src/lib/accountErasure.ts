@@ -128,6 +128,10 @@ async function companyContactOps(userId: string): Promise<Prisma.PrismaPromise<u
     ...realAddresses.flatMap((address) => contactScrubOps(address, user.orgId, userId, fallbackOrgId)),
     ...(nameOnlyCompanyIds.length
       ? [
+          prisma.accountNote.updateMany({
+            where: { company: erasureScoped({ id: { in: nameOnlyCompanyIds } }, user.orgId, fallbackOrgId) },
+            data: { body: '' },
+          }),
           // Same clock as in contactScrubOps(), before the name goes: a
           // company matched by name has no stored address, so its address-less
           // (phone/post) proofs are this person's.
@@ -305,9 +309,23 @@ function contactScrubOps(
   Prisma.PrismaPromise<Prisma.BatchPayload>,
   Prisma.PrismaPromise<Prisma.BatchPayload>,
   Prisma.PrismaPromise<Prisma.BatchPayload>,
+  Prisma.PrismaPromise<Prisma.BatchPayload>,
 ] {
   return [
-    // FIRST, while `Company.contactEmail` still names the person: their UWG § 7
+    // Before the address goes, like the proof below: what was written on an
+    // account that names this person (#4162) is text about them — emptied, the
+    // row and its date stay.
+    prisma.accountNote.updateMany({
+      where: {
+        company: erasureScoped(
+          { OR: [{ contactEmail: email }, { contacts: { some: { email } } }] },
+          subjectOrgId,
+          fallbackOrgId,
+        ),
+      },
+      data: { body: '' },
+    }),
+    // Also while `Company.contactEmail` still names the person: their UWG § 7
     // proof is kept as evidence (#2098), and this stamp starts its clock — the
     // `contactPermissionProof` retention entry deletes it three years after the
     // end of this year. A row is theirs when it was established for their
@@ -357,7 +375,7 @@ export async function forgetCompanyContact(
   const fallbackOrgId = await defaultOrgId();
   const address = normalizeContactEmail(email);
   const profileData = await externalProfileDataErasureOps({ orgId: erasureOrgId(orgId, fallbackOrgId), emails: [address] });
-  const [, inquiries, companies, contacts] = await prisma.$transaction([
+  const [, , inquiries, companies, contacts] = await prisma.$transaction([
     ...contactScrubOps(address, orgId, accountlessTombstoneId(randomId), fallbackOrgId),
     // The pull connector's profile of this address: a tombstone, so the next
     // sync does not write the contact straight back onto the account.
@@ -395,7 +413,8 @@ export async function forgetCompanyContact(
 // 2. Content written ABOUT them is SCRUBBED: the free text goes, the row and
 //    its dates/types/stage stay. Those columns are the organisation's
 //    operational history and carry no PII once the prose is gone.
-//      InteractionLog.notes + subject, RelationNote.body, any PersonalNote
+//      InteractionLog.notes + subject, RelationNote.body, AccountNote.body on
+//      an account whose contact they are (#4162), any PersonalNote
 //      taken in a meeting that belongs to them, and — matched on their address,
 //      inside their own tenant only — CompanyInquiry.contactName/email/phone/
 //      note and Company.contactName/contactEmail/contactPhone (#2434); for a

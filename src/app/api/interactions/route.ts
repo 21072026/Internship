@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { callDetailsAllowed } from '@/lib/callDetails';
 import { outcomeAllowed } from '@/lib/interactionOutcome';
 import type { Prisma } from '@prisma/client';
 import { getServerSession } from 'next-auth';
@@ -97,13 +98,17 @@ export async function POST(request: Request) {
       );
     }
 
-    const { relationId, date, subject, notes, type, outcome } = parsed.data;
+    const { relationId, date, subject, notes, type, outcome, callDirection, callMinutes } = parsed.data;
     if (isFutureLog(date)) {
       return NextResponse.json({ error: 'An interaction cannot be dated in the future', code: 'date_in_future' }, { status: 400 });
     }
     // Only a call or a WhatsApp can go unanswered (#3902).
     if (!outcomeAllowed(type, outcome)) {
       return NextResponse.json({ error: 'Only a call or a WhatsApp can be unanswered', code: 'outcome_not_allowed' }, { status: 400 });
+    }
+
+    if (!callDetailsAllowed(type, outcome, { callDirection, callMinutes })) {
+      return NextResponse.json({ error: 'Only a call has a direction, and only an answered one a length', code: 'call_details_not_allowed' }, { status: 400 });
     }
 
     const relation = await prisma.mentorshipRelation.findUnique({
@@ -130,6 +135,8 @@ export async function POST(request: Request) {
       date: interactionInstant(date),
       type,
       outcome,
+      callDirection,
+      callMinutes,
       notes,
       subject,
       actorId: session.user.id,

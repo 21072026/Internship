@@ -120,6 +120,14 @@ export const COLUMN_GUARDS: Record<string, Record<string, Guard>> = {
         'written by the server only (#2959): the account-event writer stamps the slug of the registered IntegrationSource it resolved, and a slug is 2–40 characters by SOURCE_SLUG_PATTERN (src/lib/accountEventRule.ts), the width of this column and of IntegrationEvent.provider. No person and no request body writes it.',
     },
   },
+  AccountNote: {
+    id: ID,
+    orgId: ID,
+    companyId: ID,
+    authorId: ID,
+    body: { limit: 'accountNote', files: ['src/app/api/companies/[id]/notes/route.ts'] },
+    kind: { exempt: 'one of ACCOUNT_NOTE_KINDS, refused otherwise (src/lib/accountNoteRule.ts)' },
+  },
   CompanyContact: {
     id: ID,
     orgId: ID,

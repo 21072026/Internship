@@ -365,6 +365,7 @@ model Organization {
   integrationEvents       IntegrationEvent[]
   integrationSources      IntegrationSource[]
   companyContacts         CompanyContact[]
+  accountNotes            AccountNote[]
   postCampaigns           PostCampaign[]
   postRecipients          PostCampaignRecipient[]
   contactSuppressions     ContactSuppression[]
@@ -1082,6 +1083,7 @@ model User {
   bookingPolicy                     MentorBookingPolicy?           @relation("MentorBookingPolicy")
   company                           Company?                       @relation("CompanyUsers", fields: [companyId], references: [id])
   ownedAccounts                     Company[]                      @relation("AccountOwner")
+  accountNotes                      AccountNote[]                  @relation("AccountNoteAuthor")
   companyMemberships                CompanyMembership[]
   source                            Source?                        @relation(fields: [sourceId], references: [id])
   documents                         Document[]                     @relation("DocumentOwner")
@@ -2379,6 +2381,8 @@ model Company {
   // The postal campaigns this account was a recipient of (#2697).
   postRecipients     PostCampaignRecipient[]
   contacts           CompanyContact[]
+  // What happened with the account itself, outside any lead (#4162).
+  accountNotes       AccountNote[]
   // The marketplaces, shop systems and carriers it works on (#2408).
   channels           CompanyChannel[]
   // The third-party marketing profiles this account was imported from or
@@ -2903,6 +2907,32 @@ model CompanyContact {
   updatedAt DateTime      @updatedAt
 
   @@unique([companyId, email])
+  @@index([orgId])
+}
+
+// What happened with an account itself (#4162): a note, or a call, e-mail or
+// meeting that belongs to no single lead. A record's own contacts stay in
+// InteractionLog; nothing here moves a lead, counts as its last contact or is
+// billed. Rule: src/lib/accountNoteRule.ts; the only writer:
+// src/lib/accountNotes.ts. The text is scrubbed when the person the account
+// names is erased (src/lib/accountErasure.ts).
+model AccountNote {
+  // Registered in TENANT_MODELS; the writer passes the company's own orgId.
+  orgId      String?
+  org        Organization? @relation(fields: [orgId], references: [id])
+  id         String        @id @default(cuid())
+  companyId  String
+  company    Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  // NOTE | CALL | EMAIL | MEETING
+  kind       String        @default("NOTE") @db.VarChar(16)
+  body       String        @db.Text
+  happenedAt DateTime
+  // SetNull: removing an account keeps the history.
+  authorId   String?
+  author     User?         @relation("AccountNoteAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  createdAt  DateTime      @default(now())
+
+  @@index([companyId, happenedAt])
   @@index([orgId])
 }
 
@@ -5301,42 +5331,47 @@ model SessionAgendaItem {
 }
 
 model InteractionLog {
-  id         String             @id @default(cuid())
-  relationId String
-  date       DateTime
+  id            String             @id @default(cuid())
+  relationId    String
+  date          DateTime
   // Optional short topic/subject line — the free-form `notes` field carries
   // the detail; this is what a filtered list scans/displays at a glance.
-  subject    String?
+  subject       String?
   // TEXT, not the default VARCHAR(191): a meeting note is prose and overflowed
   // the 191-char default after ~three sentences, which surfaced as an opaque
   // 500 (Prisma P2000) *after* the mentor's email had already been sent.
-  notes      String             @db.Text
-  type       InteractionType
+  notes         String             @db.Text
+  type          InteractionType
   // REACHED for every contact and every row written before #3902 (the default
   // fills them on db push); NOT_REACHED marks an attempt, only on Call/WhatsApp
   // (src/lib/interactionOutcome.ts). An attempt is not contact: last contact,
   // the first-contact stage advance and the interaction counts read REACHED only.
-  outcome    InteractionOutcome @default(REACHED)
+  outcome       InteractionOutcome @default(REACHED)
+  // Which way a Call went ('IN' | 'OUT') and its length in whole minutes
+  // (#4162, src/lib/callDetails.ts). NULL = not noted, never guessed; always
+  // NULL on every other type, and an attempt has no length.
+  callDirection String?            @db.VarChar(8)
+  callMinutes   Int?
   // The /api/v1 keyset (#1990); @default(now()) so db push can add it to a table with rows.
-  updatedAt  DateTime           @default(now()) @updatedAt
+  updatedAt     DateTime           @default(now()) @updatedAt
   // Written by the system rather than typed by a mentor (#1489) — a meeting
   // that took place is logged on its own, so the interaction history is the
   // history and not "whatever anybody remembered to re-type afterwards".
   // A plain boolean and not just `meetingId != null`: the link below is
   // SetNull, so deleting the meeting must not turn its log into a hand-written
   // one retroactively.
-  autoLogged Boolean            @default(false)
+  autoLogged    Boolean            @default(false)
   // Which meeting produced this log. Also the idempotency key: @unique means
   // one meeting can never write two logs, whichever path gets there first (the
   // "end meeting" click or the sweep that catches meetings nobody ended).
   // SetNull rather than Cascade — deleting the meeting row must not delete the
   // record that the meeting happened (same reasoning as PersonalNote).
-  meetingId  String?            @unique
+  meetingId     String?            @unique
   // Idempotency key of a log written from outside (#2809): `bcc:<hash>` for a
   // mail copied to the org's CRM address — a hash of its Message-ID, so one
   // mail delivered twice is still one log per funnel record. NULL for every
   // hand-written log; MySQL lets any number of NULLs share the unique below.
-  sourceRef  String?
+  sourceRef     String?
   // Who logged it (#3818). Until this column a log had no author of its own:
   // attribution ran through `relation.mentorId`, which after a hand-off names
   // the wrong person for every earlier row (docs/mentor-transfer.md). Set by the
@@ -5346,7 +5381,7 @@ model InteractionLog {
   // it. Nullable and never backfilled: `relation.mentorId` at the time of an old
   // row is not known, so guessing it would be the very misattribution this
   // column exists to stop. SetNull: removing an account keeps the history.
-  authorId   String?
+  authorId      String?
 
   relation MentorshipRelation @relation(fields: [relationId], references: [id], onDelete: Cascade)
   meeting  Meeting?           @relation(fields: [meetingId], references: [id], onDelete: SetNull)

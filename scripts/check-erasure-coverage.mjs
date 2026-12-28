@@ -87,6 +87,7 @@ const DECISIONS = new Map([
   ['MentorQuestion.answer', ERASED],
   ['PersonalNote.body', ERASED],
   ['RelationNote.body', ERASED],
+  ['AccountNote.body', ERASED], // on an account whose contact they are (#4162)
   ['Kudo.reason', ERASED],
   ['SessionNote.body', ERASED],
   ['SessionNoteRevision.body', ERASED],

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { callDetailsAllowed } from '@/lib/callDetails';
 import { outcomeAllowed } from '@/lib/interactionOutcome';
 import { getServerSession, type Session } from 'next-auth';
 import { authOptions } from '@/lib/auth';
@@ -91,6 +92,10 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     const nextOutcome = parsed.data.outcome ?? interaction.outcome;
     if (!outcomeAllowed(nextType, nextOutcome)) {
       return NextResponse.json({ error: 'Only a call or a WhatsApp can be unanswered', code: 'outcome_not_allowed' }, { status: 400 });
+    }
+
+    if (!callDetailsAllowed(nextType, nextOutcome, parsed.data)) {
+      return NextResponse.json({ error: 'Only a call has a direction, and only an answered one a length', code: 'call_details_not_allowed' }, { status: 400 });
     }
 
     // The one edit path, shared with the chat card (#1953).

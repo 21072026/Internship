@@ -13,6 +13,8 @@ import { Badge } from '@/components/ui/Badge';
 import { InteractionTypeBadge } from '@/components/InteractionTypeBadge';
 import { CompanyExternalIdForm } from '@/components/admin/CompanyExternalIdForm';
 import { AccountOwnerForm } from '@/components/sales/AccountOwnerForm';
+import { AccountNotesCard } from '@/components/sales/AccountNotesCard';
+import type { AccountNoteView } from '@/lib/accountNotes';
 import { ContactPermissionEditor } from '@/components/admin/ContactPermissionEditor';
 import { CompanyContactsEditor } from '@/components/admin/CompanyContactsEditor';
 import { CompanyChannelsEditor } from '@/components/admin/CompanyChannelsEditor';
@@ -85,6 +87,7 @@ export function CompanyDetailView({
   personHref,
   showAdminEditors,
   accountOwner,
+  accountNotes,
 }: {
   data: CompanyDetailData;
   role: string;
@@ -101,6 +104,8 @@ export function CompanyDetailView({
    * surface; `candidates` only for a viewer the owner route accepts.
    */
   accountOwner?: { candidates: { id: string; fullName: string }[] | null };
+  /** What happened with the account itself (#4162); null for a viewer who may not read it. */
+  accountNotes?: { canWrite: boolean; notes: AccountNoteView[] } | null;
 }) {
   const d = t.companyDetail;
   const company = redactCompanyForReader(data.company, role) as typeof data.company;
@@ -296,6 +301,8 @@ export function CompanyDetailView({
           </div>
         )}
       </Card>
+
+      {accountNotes && <AccountNotesCard companyId={company.id} {...accountNotes} labels={d.accountNotes} />}
 
       <div className={`mb-6 grid grid-cols-1 gap-6 ${showNeeds ? 'lg:grid-cols-2' : ''}`}>
         <Card>

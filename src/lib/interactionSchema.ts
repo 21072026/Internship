@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { INTERACTION_TYPES } from '@/lib/interactionTypes';
+import { CALL_DIRECTIONS, CALL_MINUTES_MAX } from '@/lib/callDetails';
 import { INTERACTION_OUTCOMES } from '@/lib/interactionOutcome';
 import { isDayOnly } from '@/lib/relativeTime';
 
@@ -25,6 +26,10 @@ export const interactionFieldsSchema = z.object({
   // a WhatsApp — checked by the routes with outcomeAllowed(), against the type
   // the row ends up with.
   outcome: z.enum(INTERACTION_OUTCOMES).optional(),
+  // A call's direction and length (#4162); null clears. Only on a Call —
+  // checked by the routes with callDetailsAllowed(), like the outcome.
+  callDirection: z.enum(CALL_DIRECTIONS).nullable().optional(),
+  callMinutes: z.number().int().min(1).max(CALL_MINUTES_MAX).nullable().optional(),
 });
 
 export const createInteractionSchema = interactionFieldsSchema.extend({

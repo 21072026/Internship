@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { InteractionTypeBadge } from '@/components/InteractionTypeBadge';
+import { CallDetailsLine } from '@/components/CallDetailsLine';
 import { AutoLoggedBadge } from '@/components/AutoLoggedBadge';
 import { Select } from '@/components/ui/Select';
 import { Button } from '@/components/ui/Button';
@@ -56,7 +57,7 @@ import { RelationLifecycleBadge } from '@/components/ui/RelationLifecycleBadge';
 import { stageGateFrom, useStageGateDialog } from '@/components/StageGateDialog';
 import { contentLang } from '@/lib/contentLanguage';
 
-interface Interaction { id: string; date: string; notes: string; type: string; autoLogged?: boolean }
+interface Interaction { id: string; date: string; notes: string; type: string; autoLogged?: boolean; callDirection?: string | null; callMinutes?: number | null }
 interface StatusChange { id: string; fromStatus: string; toStatus: string; createdAt: string; changedBy: { fullName: string } | null }
 interface Relation {
   id: string;
@@ -718,6 +719,7 @@ export default function AdminMenteeDetailPage() {
                       <div key={i.id} className="flex items-start gap-2 text-sm">
                         <InteractionTypeBadge type={i.type} className="text-xs flex-shrink-0" />
                         <div>
+                          <CallDetailsLine row={i} />
                           <p lang={contentLang(i.notes)} className="text-gray-700">{i.notes}</p>
                           <AutoLoggedBadge autoLogged={i.autoLogged} className="text-xs mt-1" />
                           {/* Usually a day picked in a date input (AddInteractionForm), not an instant — it stays a date. */}

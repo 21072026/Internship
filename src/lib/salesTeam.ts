@@ -34,6 +34,7 @@ import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { settingsOrgOf } from '@/lib/settingsOrg';
 import { resolveSettingRaw } from '@/lib/settingsResolver';
 import { resolvePipelineStages, outcomeStageKeysFrom, type ResolvedStage } from '@/lib/pipelineStages';
+import { callTotals, type CallTotals } from '@/lib/callDetails';
 import { forecastByMonth, type CurrencyForecast } from '@/lib/dealForecast';
 import { currentPeriod, periodRange } from '@/lib/meteringRules';
 import { loadWinCounts } from '@/lib/salesTarget';
@@ -95,6 +96,8 @@ export interface SalesTeamView {
   pipelineValue: PipelineValue[];
   /** The same open records by expected close month, weighted by their chance (#4162). */
   forecast: CurrencyForecast[];
+  /** The team's logged calls (#4162) — team totals only, never per person: activity is not ranked here. */
+  calls: { week: CallTotals; month: CallTotals };
   reps: RepRow[];
   /** Overdue follow-ups across the whole team — shown to everyone. */
   overdueTotal: number;
@@ -164,6 +167,7 @@ export async function loadSalesTeamView(session: Session, locale: Locale = 'en',
         }),
   ]);
 
+  const [callsWeek, callsMonth] = await Promise.all([loadCallTotals(tenant, week), loadCallTotals(tenant, month)]);
   const forecast = forecastByMonth(values, now);
   const lostHistories = lostDeals.map((d) => ({
     ownerId: d.mentorId,
@@ -219,12 +223,31 @@ export async function loadSalesTeamView(session: Session, locale: Locale = 'en',
       return { currency: c.currency, totalMinor: parts.reduce((n, p) => n + p.totalMinor, 0), deals: parts.reduce((n, p) => n + p.deals, 0) };
     }),
     forecast,
+    calls: { week: callsWeek, month: callsMonth },
     reps,
     overdueTotal: counts.overdueTotal,
     repOverdueVisible,
     leaderboard,
     leaderboardForReps: forReps,
   };
+}
+
+async function loadCallTotals(tenant: Awaited<ReturnType<typeof tenantWhere>>, range: { gte: Date; lt: Date }): Promise<CallTotals> {
+  const groups = await prisma.interactionLog.groupBy({
+    by: ['outcome', 'callDirection'],
+    where: { type: 'Call', date: { gte: range.gte, lt: range.lt }, relation: withinTenant({}, tenant) },
+    _count: { _all: true, callMinutes: true },
+    _sum: { callMinutes: true },
+  });
+  return callTotals(
+    groups.map((g) => ({
+      outcome: g.outcome,
+      callDirection: g.callDirection,
+      count: g._count._all,
+      timed: g._count.callMinutes,
+      minutes: g._sum.callMinutes,
+    })),
+  );
 }
 
 async function loadTeamBookCounts(

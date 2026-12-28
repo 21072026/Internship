@@ -153,7 +153,7 @@ export default async function SalesLeadPage({ params }: { params: Promise<{ id: 
       where: { relationId: relation.id },
       orderBy: { date: 'desc' },
       take: INTERACTION_LIMIT,
-      select: { id: true, date: true, type: true, subject: true, notes: true, outcome: true },
+      select: { id: true, date: true, type: true, subject: true, notes: true, outcome: true, callDirection: true, callMinutes: true },
     }),
     earlierPeriods(relation),
     relation.status === 'ACTIVE' ? null : currentSuccessor(relation),
@@ -479,7 +479,7 @@ export default async function SalesLeadPage({ params }: { params: Promise<{ id: 
           <SalesInteractionsCard
             relationId={relation.id}
             canLog={canLog}
-            interactions={interactions.map((i) => ({ id: i.id, date: i.date.toISOString(), type: i.type, subject: i.subject, notes: i.notes, outcome: i.outcome }))}
+            interactions={interactions.map((i) => ({ id: i.id, date: i.date.toISOString(), type: i.type, subject: i.subject, notes: i.notes, outcome: i.outcome, callDirection: i.callDirection, callMinutes: i.callMinutes }))}
             systemEvents={systemEvents}
             attemptCount={attemptCount}
             // The next follow-up from the interaction form (#4052): the owner's, like the follow-up card.
@@ -502,7 +502,7 @@ export default async function SalesLeadPage({ params }: { params: Promise<{ id: 
               ownerName: p.ownerName,
               from: date(p.from),
               to: p.to ? date(p.to) : null,
-              interactions: p.interactions.map((i) => ({ id: i.id, date: i.date.toISOString(), type: i.type, subject: i.subject, notes: i.notes, outcome: i.outcome })),
+              interactions: p.interactions.map((i) => ({ id: i.id, date: i.date.toISOString(), type: i.type, subject: i.subject, notes: i.notes, outcome: i.outcome, callDirection: i.callDirection, callMinutes: i.callMinutes })),
               events: earlierFollowUps[idx].map((e) => followUpLine(e, earlierImageMaps[idx])),
             }))}
           />

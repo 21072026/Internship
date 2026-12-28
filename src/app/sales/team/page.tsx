@@ -103,6 +103,45 @@ export default async function SalesTeamPage() {
         </Card>
       )}
 
+      {view.calls.week.calls + view.calls.month.calls > 0 && (
+        <Card className="mb-8" data-testid="sales-team-calls">
+          <CardHeader>
+            <CardTitle>{s.calls.title}</CardTitle>
+            <CardDescription>{s.calls.hint}</CardDescription>
+          </CardHeader>
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={s.calls.title}>
+            <table className="w-full text-left text-sm">
+              <thead>
+                <tr className="border-b border-gray-200 text-xs text-gray-500">
+                  <th scope="col" className="py-2 pr-3 font-medium">{s.calls.period}</th>
+                  <th scope="col" className="py-2 pr-3 font-medium text-right">{s.calls.calls}</th>
+                  <th scope="col" className="py-2 pr-3 font-medium text-right">{s.calls.reached}</th>
+                  <th scope="col" className="py-2 pr-3 font-medium text-right">{s.calls.outgoing}</th>
+                  <th scope="col" className="py-2 pr-3 font-medium text-right">{s.calls.incoming}</th>
+                  <th scope="col" className="py-2 font-medium text-right">{s.calls.minutes}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {([['week', s.thisWeek, view.calls.week], ['month', s.thisMonth, view.calls.month]] as const).map(([key, label, c]) => (
+                  <tr key={key} className="border-b border-gray-100 last:border-0" data-testid={`sales-team-calls-${key}`}>
+                    <th scope="row" className="py-2 pr-3 font-normal text-gray-900">{label}</th>
+                    {[c.calls, c.reached, c.outgoing, c.incoming].map((n, i) => (
+                      <td key={i} className="py-2 pr-3 text-right tabular-nums text-gray-900">{n}</td>
+                    ))}
+                    <td className="py-2 text-right tabular-nums text-gray-900">
+                      {c.timed === 0 ? '—' : c.minutes}
+                      {c.timed > 0 && c.timed < c.reached && (
+                        <span className="block text-xs text-gray-500">{fill(s.calls.timed, { n: c.timed })}</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
+
       <Card className="mb-8" data-testid="sales-team-stages">
         <CardHeader>
           <CardTitle>{s.stagesTitle}</CardTitle>
