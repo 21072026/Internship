@@ -7,6 +7,7 @@ import { apiFailure } from '@/lib/apiFailure';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { useLocale, useT } from '@/i18n/client';
 import { INTERACTION_TYPES, type InteractionType } from '@/lib/interactionTypes';
+import { CALL_DIRECTIONS, CALL_MINUTES_MAX, type CallDirection } from '@/lib/callDetails';
 import { canBeAttempt } from '@/lib/interactionOutcome';
 import { stageAdvanceFrom, useStageAdvanceToast } from '@/components/useStageAdvanceToast';
 import { useToast } from '@/components/ui/Toast';
@@ -98,6 +99,9 @@ export function AddInteractionForm({
   // An attempt nobody answered (#3902) — offered only where one is possible.
   const [notReached, setNotReached] = useState(false);
   const attemptable = canBeAttempt(type);
+  // A call's direction and length (#4162): optional, asked for on a Call only.
+  const [direction, setDirection] = useState<CallDirection | ''>('');
+  const [minutes, setMinutes] = useState('');
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -155,6 +159,8 @@ export function AddInteractionForm({
     setCompleting(!!draft.onLogged);
     setDate(localDateTimeValue(new Date()));
     setNotReached(false);
+    setDirection('');
+    setMinutes('');
     setOpen(true);
     setError(null);
     if (draft.type) setType(draft.type);
@@ -228,6 +234,8 @@ export function AddInteractionForm({
           notes,
           type,
           ...(attemptable && notReached ? { outcome: 'NOT_REACHED' } : {}),
+          ...(type === 'Call' && direction ? { callDirection: direction } : {}),
+          ...(type === 'Call' && !notReached && minutes ? { callMinutes: Number(minutes) } : {}),
         }),
       });
       if (res.ok) {
@@ -235,6 +243,8 @@ export function AddInteractionForm({
         setNotes('');
         setType('Meeting');
         setNotReached(false);
+        setDirection('');
+        setMinutes('');
         const after = afterLogged.current;
         // Captured before close() resets the section.
         const pending = nextMode !== 'keep' ? () => saveNext(nextMode) : null;
@@ -319,6 +329,40 @@ export function AddInteractionForm({
           />
           {t.logInteraction.notReached}
         </label>
+      )}
+      {type === 'Call' && (
+        <div className="flex flex-wrap gap-2">
+          <label className="flex flex-col gap-0.5 text-xs text-gray-600 dark:text-gray-400">
+            {t.logInteraction.callDirection}
+            <select
+              value={direction}
+              onChange={(e) => setDirection(e.target.value as CallDirection | '')}
+              className="rounded-lg border border-gray-300 px-2 py-1 text-sm"
+              data-testid="interaction-form-direction"
+            >
+              <option value="">{t.logInteraction.callDirectionNone}</option>
+              {CALL_DIRECTIONS.map((d) => (
+                <option key={d} value={d}>{t.logInteraction.callDirections[d]}</option>
+              ))}
+            </select>
+          </label>
+          {!notReached && (
+            <label className="flex flex-col gap-0.5 text-xs text-gray-600 dark:text-gray-400">
+              {t.logInteraction.callMinutes}
+              <input
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={CALL_MINUTES_MAX}
+                step={1}
+                value={minutes}
+                onChange={(e) => setMinutes(e.target.value)}
+                className="w-28 rounded-lg border border-gray-300 px-2 py-1 text-sm"
+                data-testid="interaction-form-minutes"
+              />
+            </label>
+          )}
+        </div>
       )}
       <input
         type="text"

@@ -255,6 +255,9 @@ const TENANT_MODELS: ReadonlySet<Prisma.ModelName> = new Set([
   // which passes the company's own orgId; the erasure match is tenant-scoped
   // by hand (src/lib/companyContactErasure.ts).
   'CompanyContact',
+  // An account's own notes and contacts (#4162). The one writer,
+  // src/lib/accountNotes.ts, passes the company's own orgId.
+  'AccountNote',
   // Machine-source events (#2450): the idempotency claim is per org. The only
   // writer (src/lib/accountEventIngest.ts) runs under an API key's bound org and
   // passes `orgId` itself.

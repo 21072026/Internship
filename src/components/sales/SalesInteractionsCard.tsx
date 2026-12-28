@@ -9,6 +9,7 @@ import { useToast } from '@/components/ui/Toast';
 import { LEAD_NOTE_MAX } from '@/lib/leadNoteRule';
 import { AddInteractionForm, type CurrentFollowUp, type InteractionFormDraft } from '@/components/AddInteractionForm';
 import { InteractionTypeBadge } from '@/components/InteractionTypeBadge';
+import { CallDetailsLine } from '@/components/CallDetailsLine';
 import { Badge } from '@/components/ui/Badge';
 import { isAttempt } from '@/lib/interactionOutcome';
 import { useT } from '@/i18n/client';
@@ -64,6 +65,9 @@ export interface LeadInteraction {
   notes: string;
   /** REACHED, or NOT_REACHED for an attempt nobody answered (#3902). */
   outcome?: string;
+  /** A call's direction and length (#4162), when noted. */
+  callDirection?: string | null;
+  callMinutes?: number | null;
 }
 
 /** A follow-up history line (#3819), already worded by the page in the viewer's language. */
@@ -137,6 +141,7 @@ function InteractionRow({ row, open, onToggle }: { row: LeadInteraction; open: b
             {t.sales.lead.attemptBadge}
           </Badge>
         )}
+        <CallDetailsLine row={row} />
         {open ? (
           <span lang={headlineLang} className="min-w-0 flex-1 select-text whitespace-pre-line break-words font-medium text-gray-900 dark:text-gray-100" data-testid="sales-lead-interaction-headline">
             {headline}

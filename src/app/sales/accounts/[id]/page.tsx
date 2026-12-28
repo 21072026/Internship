@@ -6,6 +6,7 @@ import { tenantWhere } from '@/lib/tenantFilter';
 import { shellCapabilities } from '@/lib/shellCapabilities';
 import { hasSalesSurface } from '@/lib/salesSurface';
 import { accountOwnerView } from '@/lib/accountOwnerAccess';
+import { accountNotesFor } from '@/lib/accountNotes';
 import { loadCompanyDetail } from '@/lib/companyDetail';
 import { salesTeamReadAllowed } from '@/lib/salesBook';
 import { resolvePipelineStages } from '@/lib/pipelineStages';
@@ -66,6 +67,7 @@ export default async function SalesAccountPage({ params }: { params: Promise<{ i
       personHref={(r) => `/sales/leads/${r.id}`}
       showAdminEditors={false}
       accountOwner={await accountOwnerView(session, id)}
+      accountNotes={await accountNotesFor(session, id)}
     />
   );
 }

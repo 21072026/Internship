@@ -8,6 +8,7 @@ import { emit } from '@/lib/events/emit';
 import { recordPairActivity } from '@/lib/metering';
 import { notifyIfAllowed } from '@/lib/notify';
 import { advanceOnFirstContact } from '@/lib/firstContactAdvance';
+import { clearedCallDetails } from '@/lib/callDetails';
 import { isAttempt, type InteractionOutcome } from '@/lib/interactionOutcome';
 
 // Logging an interaction, as ONE write path (#1996): the row, the metering
@@ -27,6 +28,9 @@ export async function createInteraction(opts: {
   subject?: string | null;
   /** Contact (default) or an attempt nobody answered (#3902); the caller has checked outcomeAllowed(). */
   outcome?: InteractionOutcome;
+  /** A call's direction and length (#4162); the caller has checked callDetailsAllowed(). */
+  callDirection?: string | null;
+  callMinutes?: number | null;
   /** The person logging it, or null for a machine (an API key) — never the mentee's own echo. */
   actorId: string | null;
 }) {
@@ -39,6 +43,8 @@ export async function createInteraction(opts: {
       notes: opts.notes,
       type: opts.type,
       outcome: opts.outcome ?? 'REACHED',
+      callDirection: opts.callDirection ?? null,
+      callMinutes: opts.callMinutes ?? null,
       // The person who logged it (#3818); null for an API key.
       authorId: opts.actorId,
     },
@@ -102,14 +108,20 @@ export async function interactionAccess(id: string, userId: string, isAdmin: boo
  * both call this after interactionAccess() said yes. The same fields the
  * create route takes (src/lib/interactionSchema.ts, #1356), so a Call keeps
  * its type and a subject can be corrected. An emptied subject is stored as
- * NULL, as the create path stores a missing one.
+ * NULL, as the create path stores a missing one. An edit of the type or the
+ * outcome drops the call details the row can no longer carry (#4162).
  */
 export async function updateInteraction(id: string, data: z.infer<typeof updateInteractionSchema>) {
   const { date, subject, ...rest } = data;
+  const before =
+    data.type !== undefined || data.outcome !== undefined
+      ? await prisma.interactionLog.findUnique({ where: { id }, select: { type: true, outcome: true } })
+      : null;
   return prisma.interactionLog.update({
     where: { id },
     data: {
       ...rest,
+      ...(before ? clearedCallDetails(data.type ?? before.type, data.outcome ?? before.outcome) : {}),
       ...(date !== undefined ? { date: interactionInstant(date) } : {}),
       ...(subject !== undefined ? { subject: subject?.trim() ? subject.trim() : null } : {}),
     },

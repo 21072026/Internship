@@ -243,6 +243,7 @@ async function run() {
     ['kudo', () => prisma.kudo.updateMany({ data: { reason: PLACEHOLDER } })],
     ['personalNote', () => prisma.personalNote.updateMany({ data: { body: PLACEHOLDER } })],
     ['evaluation', () => prisma.evaluation.updateMany({ data: { comment: null, publicExcerpt: null } })],
+    ['accountNote', () => prisma.accountNote.updateMany({ data: { body: PLACEHOLDER } })],
     ['interactionLog', () => prisma.interactionLog.updateMany({ data: { notes: PLACEHOLDER, subject: null } })],
     ['mentorQuestion', () => prisma.mentorQuestion.updateMany({ data: { question: PLACEHOLDER, answer: null } })],
     ['meetingRequest', () => prisma.meetingRequest.updateMany({ data: { topic: PLACEHOLDER } })],

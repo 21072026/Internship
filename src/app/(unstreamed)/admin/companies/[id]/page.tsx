@@ -5,6 +5,7 @@ import { authOptions } from '@/lib/auth';
 import { tenantWhere } from '@/lib/tenantFilter';
 import { shellCapabilities } from '@/lib/shellCapabilities';
 import { accountOwnerView } from '@/lib/accountOwnerAccess';
+import { accountNotesFor } from '@/lib/accountNotes';
 import { loadCompanyDetail } from '@/lib/companyDetail';
 import { resolvePipelineStages } from '@/lib/pipelineStages';
 import { getServerDictionary } from '@/i18n/server';
@@ -71,6 +72,7 @@ export default async function AdminCompanyDetailPage({ params }: { params: Promi
       personHref={(r) => `/admin/candidates/${r.mentee.id}`}
       showAdminEditors
       accountOwner={await accountOwnerView(session, id)}
+      accountNotes={await accountNotesFor(session, id)}
     />
   );
 }
