@@ -300,11 +300,9 @@ test.describe('group sessions', () => {
     await sendGroupEventReminders(new Date(now));
     await sendGroupEventReminders(new Date(now));
     expect(await bells(ids.a, optedOut.id)).toBe(1);
-    const last = await prisma.notificationDelivery.findMany({
-      where: { userId: ids.a, eventKey: 'event.reminder', channel: 'email', dedupeKey: { contains: optedOut.id } },
-      select: { status: true },
-    });
-    expect(last.map((d) => d.status)).toEqual(['SKIPPED']);
+    const tally = (status: string) =>
+      prisma.notificationDelivery.count({ where: { userId: ids.a, eventKey: 'event.reminder', channel: 'email', status } });
+    expect([await tally('SKIPPED'), await mails()]).toEqual([1, 4]);
   });
 
   test('a seat of a capped session is given up only after asking, and attendance opens at the door (#4222)', async ({ page, browser }) => {
