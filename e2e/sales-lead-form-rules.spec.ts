@@ -160,7 +160,7 @@ test('completing a handed-off follow-up opens the interaction form on the hand-o
   await page.context().setExtraHTTPHeaders(asHost(MARKETING_HOST));
   await signInAndSettle(page, repEmail, PW, '/sales');
   const form = page.getByTestId('sales-lead-log-interaction');
-  const type = form.getByRole('combobox');
+  const type = form.getByTestId('interaction-form-type');
 
   // The note a hand-off composes: the pick's label, then the sender's words — in the sender's language.
   // Since #3903 the page shows the words alone (the pick is its own label), so the form gets the words.
