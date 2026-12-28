@@ -15,6 +15,8 @@ import {
   parseDealValueInput,
   type DealValueInputError,
 } from '@/lib/dealValue';
+import { isProbability, type DealForecastError } from '@/lib/dealForecast';
+import { formatDate } from '@/lib/relativeTime';
 import { loadJson } from '@/lib/loadJson';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { useLatestRequest } from '@/lib/useLatestRequest';
@@ -23,6 +25,10 @@ export interface DealValueState {
   valueMinor: number | null;
   currency: string | null;
   source: string | null;
+  /** The day the deal is expected to close, 'YYYY-MM-DD' (#4162). */
+  expectedCloseOn: string | null;
+  /** The chance of winning it, in whole percent. */
+  probability: number | null;
 }
 
 /**
@@ -59,6 +65,8 @@ export function DealValuePanel({
   const [state, setState] = useState<DealValueState | null>(initial ?? null);
   const [amount, setAmount] = useState(dealValueInputText(initial?.valueMinor));
   const [currency, setCurrency] = useState(initial?.currency ?? DEFAULT_DEAL_VALUE_CURRENCY);
+  const [closeOn, setCloseOn] = useState(initial?.expectedCloseOn ?? '');
+  const [chance, setChance] = useState(initial?.probability?.toString() ?? '');
   const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -74,6 +82,14 @@ export function DealValuePanel({
     }
   }, [editing]);
 
+  /** Puts a stored estimate into the form's fields. */
+  const fill = useCallback((value: DealValueState) => {
+    setAmount(dealValueInputText(value.valueMinor));
+    setCurrency(value.currency ?? DEFAULT_DEAL_VALUE_CURRENCY);
+    setCloseOn(value.expectedCloseOn ?? '');
+    setChance(value.probability?.toString() ?? '');
+  }, []);
+
   const beginRequest = useLatestRequest();
   const load = useCallback(async () => {
     const isLatest = beginRequest();
@@ -84,14 +100,13 @@ export function DealValuePanel({
     const value = got.state === 'ok' ? got.data.value : null;
     if (!value) return;
     setState(value);
-    setAmount(dealValueInputText(value.valueMinor));
-    setCurrency(value.currency ?? DEFAULT_DEAL_VALUE_CURRENCY);
-  }, [relationId, beginRequest]);
+    fill(value);
+  }, [relationId, beginRequest, fill]);
   useEffect(() => { if (!initial) void load(); }, [initial, load]);
 
   if (!state) return loadFailed ? <LoadErrorLine onRetry={() => void load()} testId="deal-value-load-error" /> : null;
 
-  const message = (code: DealValueInputError | undefined) => (code ? d[code] : d.saveError);
+  const message = (code: DealValueInputError | DealForecastError | undefined) => (code ? d[code] : d.saveError);
 
   const save = async (next: string) => {
     setError('');
@@ -100,16 +115,21 @@ export function DealValuePanel({
       setError(message(parsed.error));
       return;
     }
+    const probability = chance.trim() ? Number(chance) : null;
+    if (parsed.valueMinor !== null && probability !== null && !isProbability(probability)) {
+      setError(d.invalid_probability);
+      return;
+    }
     setSaving(true);
     try {
       const res = await fetch(`/api/mentorship/${relationId}/value`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ valueMinor: parsed.valueMinor, currency }),
+        body: JSON.stringify({ valueMinor: parsed.valueMinor, currency, expectedCloseOn: closeOn || null, probability }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        const code = data?.code as DealValueInputError | undefined;
+        const code = data?.code as DealValueInputError | DealForecastError | undefined;
         if (res.status === 400 && code && code in d) {
           setError(message(code));
           return;
@@ -117,8 +137,7 @@ export function DealValuePanel({
         throw new Error();
       }
       setState(data.value);
-      setAmount(dealValueInputText(data.value?.valueMinor));
-      if (data.value?.currency) setCurrency(data.value.currency);
+      if (data.value) fill(data.value);
       returnFocus.current = parsed.valueMinor !== null;
       setEditing(false);
       toast(parsed.valueMinor === null ? d.cleared : d.saved);
@@ -133,8 +152,7 @@ export function DealValuePanel({
   const hasValue = state.valueMinor != null && !!state.currency;
   const formOpen = !readOnly && (!hasValue || editing);
   const cancel = () => {
-    setAmount(dealValueInputText(state.valueMinor));
-    setCurrency(state.currency ?? DEFAULT_DEAL_VALUE_CURRENCY);
+    fill(state);
     setError('');
     returnFocus.current = true;
     setEditing(false);
@@ -169,6 +187,14 @@ export function DealValuePanel({
           </span>
         )}
       </div>
+      {hasValue && !formOpen && (state.expectedCloseOn || state.probability !== null) && (
+        <p className="text-sm text-gray-600 dark:text-gray-300" data-testid="deal-value-forecast">
+          {[
+            state.expectedCloseOn && d.closesOn.replace('{date}', formatDate(state.expectedCloseOn, locale, { timeZone: 'UTC' })),
+            state.probability !== null && d.chance.replace('{n}', String(state.probability)),
+          ].filter(Boolean).join(' · ')}
+        </p>
+      )}
       {formOpen && (
         <>
           <p className="mb-2 text-xs text-gray-500 dark:text-gray-400">{d.hint}</p>
@@ -199,6 +225,29 @@ export function DealValuePanel({
                 disabled={saving}
                 onChange={(e) => setCurrency(e.target.value)}
                 data-testid="deal-value-currency"
+              />
+            </div>
+            <div className="w-44">
+              <Input
+                id={`deal-value-close-${relationId}`}
+                label={d.closeDate}
+                type="date"
+                value={closeOn}
+                disabled={saving}
+                onChange={(e) => setCloseOn(e.target.value)}
+                data-testid="deal-value-close"
+              />
+            </div>
+            <div className="w-32">
+              <Input
+                id={`deal-value-probability-${relationId}`}
+                label={d.probability}
+                inputMode="numeric"
+                placeholder="50"
+                value={chance}
+                disabled={saving}
+                onChange={(e) => setChance(e.target.value)}
+                data-testid="deal-value-probability"
               />
             </div>
             <Button size="sm" loading={saving} disabled={!amount.trim()} onClick={() => save(amount)} data-testid="deal-value-save">

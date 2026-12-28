@@ -81,6 +81,7 @@ export const COLUMN_GUARDS: Record<string, Record<string, Guard>> = {
   Company: {
     id: ID,
     orgId: ID,
+    accountOwnerId: ID,
     name: { limit: 'companyName', files: COMPANY_WRITERS },
     description: { limit: 'companyDescription', files: COMPANY_WRITERS },
     contactEmail: { limit: 'companyContactEmail', files: COMPANY_WRITERS },

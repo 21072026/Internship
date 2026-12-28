@@ -327,7 +327,7 @@ export async function transferMentorship(opts: {
       // back transfer leaves no orphan estimate behind.
       const value = await tx.relationValue.findUnique({
         where: { relationId: relation.id },
-        select: { valueMinor: true, currency: true, source: true },
+        select: { valueMinor: true, currency: true, source: true, expectedCloseOn: true, probability: true },
       });
       if (value) {
         await tx.relationValue.create({

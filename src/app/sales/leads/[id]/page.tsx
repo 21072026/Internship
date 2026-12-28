@@ -6,6 +6,7 @@ import { notFound } from 'next/navigation';
 import { getServerSession } from 'next-auth';
 import { ArrowLeft } from 'lucide-react';
 import { authOptions } from '@/lib/auth';
+import { closeDayText } from '@/lib/dealForecast';
 import { prisma } from '@/lib/prisma';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { formatInTimeZone } from '@/lib/timezone';
@@ -107,7 +108,7 @@ export default async function SalesLeadPage({ params }: { params: Promise<{ id: 
       contractEndsAt: true,
       // The record's estimated monthly value (#2422) — its own row, read by
       // name here and on the owner/ADMIN value route only.
-      value: { select: { valueMinor: true, currency: true, source: true } },
+      value: { select: { valueMinor: true, currency: true, source: true, expectedCloseOn: true, probability: true } },
       mentee: { select: { id: true, fullName: true, email: true, phone: true, source: { select: { name: true } } } },
       // Through the tenant filter too: a record pointing at another tenant's
       // company (a bad import) shows no account rather than a foreign one.
@@ -467,6 +468,8 @@ export default async function SalesLeadPage({ params }: { params: Promise<{ id: 
                 valueMinor: relation.value?.valueMinor ?? null,
                 currency: relation.value?.currency ?? null,
                 source: relation.value?.source ?? null,
+                expectedCloseOn: closeDayText(relation.value?.expectedCloseOn),
+                probability: relation.value?.probability ?? null,
               }
             : undefined
         }
