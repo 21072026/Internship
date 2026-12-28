@@ -300,7 +300,7 @@ test.describe('group sessions', () => {
     await sendGroupEventReminders(new Date(now));
     await sendGroupEventReminders(new Date(now));
     expect(await bells(ids.a, optedOut.id)).toBe(1);
-    const tally = (status: string) =>
+    const tally = (status: 'SKIPPED' | 'QUEUED') =>
       prisma.notificationDelivery.count({ where: { userId: ids.a, eventKey: 'event.reminder', channel: 'email', status } });
     expect([await tally('SKIPPED'), await mails()]).toEqual([1, 4]);
   });
