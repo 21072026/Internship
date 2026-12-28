@@ -37,6 +37,8 @@ interface QueueTerm {
 
 type Panel = { id: string; kind: 'edit' | 'merge' | 'alias' | 'edges' } | null;
 
+/** Rows shown at once; the rest comes with "show more". */
+const PAGE = 25;
 const STATUS_FILTERS = ['ACTIVE', 'RETIRED', 'MERGED', 'ALL'] as const;
 
 /** `{slot}` substitution for plain-text copy (counts, names). */
@@ -108,6 +110,7 @@ function Vocabulary() {
   const [limit, setLimit] = useState(0);
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState('');
+  const [visible, setVisible] = useState(PAGE);
   const [status, setStatus] = useState<(typeof STATUS_FILTERS)[number]>('ACTIVE');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
@@ -121,6 +124,9 @@ function Vocabulary() {
   const [edgeDraft, setEdgeDraft] = useState<{ skillId: string; label: string; weight: number }[]>([]);
   const [edgeAdd, setEdgeAdd] = useState('');
   const [allActive, setAllActive] = useState<{ id: string; labelEn: string }[]>([]);
+
+  // Another filter is another list: start at its top.
+  useEffect(() => setVisible(PAGE), [q, status]);
 
   const load = useCallback(() => {
     setLoading(true);
@@ -199,7 +205,12 @@ function Vocabulary() {
   const create = async () => {
     if (!newLabel.trim()) return;
     const ok = await call('new', '/api/admin/skills', { method: 'POST', body: JSON.stringify({ labelEn: newLabel }) });
-    if (ok) setNewLabel('');
+    if (ok) {
+      // The list is alphabetical, so the new skill may sit past the first rows: look it up.
+      setQ(newLabel.trim());
+      setStatus('ACTIVE');
+      setNewLabel('');
+    }
   };
 
   const counter = fmt(m.count, { n: String(orgTotal), max: String(limit) });
@@ -281,7 +292,7 @@ function Vocabulary() {
               </tr>
             </thead>
             <tbody>
-              {rows.map((row) => {
+              {rows.slice(0, visible).map((row) => {
                 const merged = !!row.mergedIntoId;
                 return (
                   <tr key={row.id} data-testid={`skill-row-${row.key}`} className="border-b border-gray-100 dark:border-gray-800/60 last:border-0 align-top">
@@ -564,6 +575,18 @@ function Vocabulary() {
               })}
             </tbody>
           </table>
+          {rows.length > visible && (
+            <div className="border-t border-gray-100 p-3 text-center dark:border-gray-800">
+              <button
+                type="button"
+                onClick={() => setVisible((v) => v + PAGE)}
+                data-testid="skill-admin-more"
+                className="min-h-11 rounded-lg px-4 py-2 text-sm font-medium text-blue-600 hover:bg-gray-50 dark:text-blue-400 dark:hover:bg-gray-800"
+              >
+                {fmt(m.showMore, { shown: String(visible), total: String(rows.length) })}
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>

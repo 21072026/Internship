@@ -165,7 +165,8 @@ test('a MARKETING admin reads deal language on /admin/companies — and no mento
     await page.getByRole('button', { name: 'Cancel', exact: true }).click();
     await expect(page.locator('#company-form-title')).toHaveCount(0);
 
-    await page.getByRole('button', { name: 'Premium features', exact: true }).first().click();
+    await page.getByTestId(`company-actions-${fixture.companyId}`).click();
+    await page.getByRole('button', { name: 'Premium features', exact: true }).click();
     await expect(page.locator('#company-entitlements-title')).toBeVisible();
     await expect(page.getByText('Rep and lead features are always free')).toBeVisible();
     expect(await mainText(page)).not.toMatch(MENTORSHIP_WORDS);
@@ -179,6 +180,7 @@ test('a MARKETING admin reads deal language on /admin/companies — and no mento
     // irreversible action. The fixture gives the account one open position (a
     // requisition since #1875) and one funnel record, so both sides of the
     // dialog are populated.
+    await page.getByTestId(`company-actions-${fixture.companyId}`).click();
     await page.getByTestId(`delete-company-${fixture.companyId}`).click();
     await expect(page.getByTestId('company-delete-cascade')).toContainText('1 requisitions');
     await expect(page.getByTestId('company-delete-detach')).toContainText('1 deals');
@@ -203,7 +205,8 @@ test('an INTERNSHIP admin still reads the original /admin/companies strings (#24
     await expect(page.getByText('Internship Needs', { exact: true })).toBeVisible();
     await expect(page.getByText('Internship Quota', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Cancel', exact: true }).click();
-    await page.getByRole('button', { name: 'Premium features', exact: true }).first().click();
+    await page.getByTestId(`company-actions-${fixture.companyId}`).click();
+    await page.getByRole('button', { name: 'Premium features', exact: true }).click();
     await expect(page.getByText('Mentor and mentee features are always free')).toBeVisible();
   } finally {
     await teardown(intn.org.id, [intn.email, ...fixture.emails], fixture.companyId);
@@ -348,8 +351,8 @@ for (const path of ['/admin/invite', '/admin/users', '/admin/analytics', '/admin
   });
 }
 
-// #2558: a rep's own account page. It has no role shell (no #main-content), so
-// the check reads the page body; the rep is a MENTOR, whose account page
+// #2558: a rep's own account page. The check reads the page body, so
+// the menu around the page counts too; the rep is a MENTOR, whose account page
 // carries the capacity and expertise block a mentor fills in.
 test('a MARKETING rep reads /account with no mentorship word (#2558)', async ({ page }) => {
   const mkt = await adminIn('MARKETING');
@@ -358,7 +361,7 @@ test('a MARKETING rep reads /account with no mentorship word (#2558)', async ({ 
     await page.context().setExtraHTTPHeaders(asHost(MARKETING_HOST)); // MARKETING-org account => marketing host only (#2590)
     await signInAndSettle(page, fixture.ownerEmail, 'TermPass123', '/');
     await page.goto('/account');
-    await expect(page.getByTestId('account-menu-button').or(page.locator('h1, h2').first())).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('h1, h2').first()).toBeVisible({ timeout: 20_000 });
     await expect(page.locator('.animate-pulse')).toHaveCount(0, { timeout: 20_000 });
     expect(await page.locator('body').innerText()).not.toMatch(MENTORSHIP_WORDS);
   } finally {

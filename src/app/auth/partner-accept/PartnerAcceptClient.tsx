@@ -8,8 +8,9 @@ import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { Button } from '@/components/ui/Button';
 import { useT, useLocale } from '@/i18n/client';
 import { interpolate } from '@/lib/interpolate';
+import { NO_CONNECTION, sendRequest } from '@/lib/sendRequest';
 
-type ErrorCode = 'invalid_invitation' | 'wrong_account' | 'account_has_partner' | 'already_linked';
+type ErrorCode = 'invalid_invitation' | 'wrong_account' | 'account_has_partner' | 'already_linked' | typeof NO_CONNECTION;
 
 // Accepting a partner invitation with an account that exists already (#4015).
 export default function PartnerAcceptClient({ token, partnerName, signedInAs }: { token: string | null; partnerName: string | null; signedInAs: string }) {
@@ -25,7 +26,7 @@ export default function PartnerAcceptClient({ token, partnerName, signedInAs }: 
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch('/api/invite/partner-accept', {
+      const res = await sendRequest('/api/invite/partner-accept', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ token }),
@@ -36,7 +37,7 @@ export default function PartnerAcceptClient({ token, partnerName, signedInAs }: 
         return;
       }
       const body = await res.json().catch(() => ({}));
-      setError((body.code as ErrorCode) in L.errors ? (body.code as ErrorCode) : 'invalid_invitation');
+      setError(body.code === NO_CONNECTION ? NO_CONNECTION : (body.code as ErrorCode) in L.errors ? (body.code as ErrorCode) : 'invalid_invitation');
     } finally {
       setBusy(false);
     }
@@ -63,7 +64,7 @@ export default function PartnerAcceptClient({ token, partnerName, signedInAs }: 
           )}
           {error && (
             <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm" role="alert" data-testid="partner-accept-error" data-code={error}>
-              {L.errors[error]}
+              {error === NO_CONNECTION ? t.apiErrors.codes.no_connection : L.errors[error]}
             </div>
           )}
           {token && error !== 'already_linked' && (

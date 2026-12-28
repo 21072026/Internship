@@ -56,7 +56,7 @@ test('unverified user is read-only until they confirm their email', async ({ pag
     await signInAsFreshUser(page, email, password, '/mentor');
     await expect(page.getByText(/read-only until you confirm/i)).toHaveCount(0);
     const allowed = await page.request.post('/api/mentor/mentees', {
-      data: { fullName: 'Now Allowed Mentee' },
+      data: { fullName: `Now Allowed Mentee ${Date.now()}` },
     });
     expect(allowed.status()).toBe(201);
   } finally {

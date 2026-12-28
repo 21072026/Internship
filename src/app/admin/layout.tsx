@@ -100,7 +100,7 @@ async function AdminLayout({ children }: { children: React.ReactNode }) {
           avatarUrl={me?.avatarUrl}
           fallback="A"
           avatarClassName="bg-blue-100 text-blue-700"
-          accountHref="/admin/account"
+          accountHref="/account"
           locale={locale}
           partnerPortal={await offersPartnerPortal(session.user)}
           version={APP_VERSION}

@@ -12,6 +12,7 @@ import { useLocale, useT } from '@/i18n/client';
 import { formatDate } from '@/lib/relativeTime';
 import { KNOWN_GRANTABLE_FEATURES } from '@/lib/plans';
 import { useOrgBilling } from '@/components/billing/OrgBillingContext';
+import { sendRequest } from '@/lib/sendRequest';
 
 // The "included features" tab of /admin/billing (#1734): what the plan
 // includes and what was granted on top, each marked with its source. Reads the
@@ -125,7 +126,7 @@ function GrantForm({ onDone }: { onDone: () => void }) {
     setBusy(true);
     setMessage(null);
     try {
-      const res = await fetch('/api/admin/billing/entitlements', {
+      const res = await sendRequest('/api/admin/billing/entitlements', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

@@ -29,7 +29,7 @@ export async function PUT(request: Request) {
     }
     // Don't allow rotating the impersonated user's email/password while impersonating it.
     if (session.user.impersonatorId) {
-      return NextResponse.json({ error: 'Cannot change account credentials while impersonating' }, { status: 400 });
+      return NextResponse.json({ error: 'Cannot change account credentials while impersonating', code: 'impersonating' }, { status: 400 });
     }
     return await withTenantScope(session, async () => {
     const parsed = schema.safeParse(await request.json());
@@ -61,7 +61,7 @@ export async function PUT(request: Request) {
       // world is the one of the row being changed (its own org), never the
       // address's, so this can only ever move THIS account.
       if (await emailTakenInOrgWorld(email, user.orgId)) {
-        return NextResponse.json({ error: 'Email already in use' }, { status: 409 });
+        return NextResponse.json({ error: 'Email already in use', code: 'email_taken' }, { status: 409 });
       }
       data.email = email;
     }
@@ -140,7 +140,7 @@ export async function DELETE(request: Request) {
 
     // Don't allow deleting an account while impersonating it.
     if (session.user.impersonatorId) {
-      return NextResponse.json({ error: 'Cannot delete an account while impersonating it' }, { status: 400 });
+      return NextResponse.json({ error: 'Cannot delete an account while impersonating it', code: 'impersonating' }, { status: 400 });
     }
 
     return await withTenantScope(session, async () => {
@@ -170,7 +170,7 @@ export async function DELETE(request: Request) {
     // longer administer itself. The twin of another world lives in another org,
     // so the org scope already leaves it out.
     if (me.role === 'ADMIN' && (await isLastActiveOrgAdmin(me))) {
-      return NextResponse.json({ error: 'The last admin account cannot be deleted' }, { status: 400 });
+      return NextResponse.json({ error: 'The last admin account cannot be deleted', code: 'last_admin' }, { status: 400 });
     }
 
     // Acts on exactly this one row (#2590): hardDeleteUser is keyed by user id,

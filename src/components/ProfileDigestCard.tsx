@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/Badge';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { fillTemplate } from '@/components/ui/fillTemplate';
 import { useT } from '@/i18n/client';
+import { sendRequest } from '@/lib/sendRequest';
 
 // The person's own profile digest (#2038): the summary and themes the
 // semantic match rule compares them by, shown exactly as stored, with one
@@ -38,7 +39,7 @@ export function ProfileDigestCard() {
   const regenerate = async () => {
     setBusy(true);
     setMsg('');
-    const res = await fetch('/api/profile/digest', { method: 'POST' });
+    const res = await sendRequest('/api/profile/digest', { method: 'POST' });
     const body = await res.json().catch(() => null);
     setBusy(false);
     if (body && 'digest' in body) setDigest(body.digest);

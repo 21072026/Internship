@@ -9,6 +9,7 @@ import { PremiumAnalyticsLocked } from '@/components/admin/PremiumAnalyticsLocke
 import { useT, useLocale } from '@/i18n/client';
 import { useAdvancedAnalytics } from '@/lib/analyticsEntitlementsClient';
 import { formatMinor, type RoiAssumptions, type RoiResult, type RoiStep } from '@/lib/roi';
+import { useLatestRequest } from '@/lib/useLatestRequest';
 
 // Programme ROI (#1895): the number, then every step that produced it, then
 // every assumption with its value and why it is there — editable, as query
@@ -89,19 +90,24 @@ export default function RoiPage() {
     return params.toString();
   }, [from, to, cohortId, currency, edits, mentorHours, digits]);
 
+  const beginRequest = useLatestRequest();
   const load = useCallback(async () => {
+    const isLatest = beginRequest();
     setLoading(true);
     setError('');
     try {
       const res = await fetch(`/api/admin/analytics/roi?${query}`);
       if (!res.ok) throw new Error(String(res.status));
-      setData(await res.json());
+      const body = await res.json();
+      if (!isLatest()) return;
+      setData(body);
     } catch {
+      if (!isLatest()) return;
       setError(t.common.error);
     } finally {
-      setLoading(false);
+      if (isLatest()) setLoading(false);
     }
-  }, [query, t.common.error]);
+  }, [query, t.common.error, beginRequest]);
 
   useEffect(() => {
     if (premium !== true) return;

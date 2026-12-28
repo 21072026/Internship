@@ -9,6 +9,7 @@ import { notify } from '@/lib/notify';
 import { withTenantScope } from '@/lib/orgContext';
 import { resolveOrgId } from '@/lib/orgScope';
 import { inCallerTenant } from '@/lib/tenantFilter';
+import { PORTAL_LINKS } from '@/lib/portalLinks';
 
 const schema = z.object({ answer: z.string().min(1).max(4000) });
 
@@ -46,7 +47,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   const link = q.askedById === q.relation.mentorId
     ? `/mentor/mentees/${q.relation.id}`
     : q.askedById === q.relation.menteeId
-      ? '/portal'
+      ? PORTAL_LINKS.questions
       : `/messages/${q.relation.id}`;
   await notify(q.askedById, 'question.answered', {}, link);
   return NextResponse.json({ question: updated });

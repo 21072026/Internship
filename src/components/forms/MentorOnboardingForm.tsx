@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -13,6 +13,11 @@ import { SkillsField } from '@/components/ui/SkillsField';
 import { DynamicFields, useDynamicFields } from '@/components/forms/DynamicFields';
 import { useT } from '@/i18n/client';
 import { TEXT_LIMITS } from '@/lib/textLimits';
+import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
+import { sendRequest } from '@/lib/sendRequest';
+import { loadJson, type LoadState } from '@/lib/loadJson';
+import { LoadErrorCard, LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { SkeletonRows } from '@/components/ui/Skeleton';
 
 const step1Schema = z.object({
   fullName: z.string().min(1, 'Full name is required'),
@@ -30,6 +35,14 @@ const step3Schema = z.object({
 type Step1Data = z.infer<typeof step1Schema>;
 type Step2Data = z.infer<typeof step2Schema>;
 type Step3Data = z.infer<typeof step3Schema>;
+
+interface StoredProfile {
+  fullName?: string | null;
+  bio?: string | null;
+  interests?: string | null;
+  mentorCapacity?: number | null;
+  skills?: unknown;
+}
 
 interface Slot { id: string; weekday: number; startTime: string; endTime: string }
 
@@ -55,6 +68,8 @@ export function MentorOnboardingForm() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
+  const [profileState, setProfileState] = useState<LoadState>('loading');
+  const [slotsFailed, setSlotsFailed] = useState(false);
   const [slots, setSlots] = useState<Slot[]>([]);
   const [weekday, setWeekday] = useState('1');
   const [startTime, setStartTime] = useState('09:00');
@@ -68,32 +83,33 @@ export function MentorOnboardingForm() {
   const step2Form = useForm<z.input<typeof step2Schema>, unknown, Step2Data>({ resolver: zodResolver(step2Schema), defaultValues: allData });
   const step3Form = useForm<z.input<typeof step3Schema>, unknown, Step3Data>({ resolver: zodResolver(step3Schema), defaultValues: allData });
 
-  // Prefill from the existing profile, same pattern as the mentee form.
-  useEffect(() => {
-    Promise.all([
-      fetch('/api/profile').then((r) => r.json()),
-      fetch('/api/availability').then((r) => r.json()),
-    ])
-      .then(([profileBody, availabilityBody]) => {
-        const user = profileBody.user;
-        if (user) {
-          const seed = {
-            fullName: user.fullName || '',
-            bio: user.bio || '',
-            interests: user.interests || '',
-            mentorCapacity: user.mentorCapacity ?? undefined,
-          };
-          setAllData(seed);
-          setSkills(Array.isArray(user.skills) ? user.skills : []);
-          step1Form.reset({ fullName: seed.fullName, bio: seed.bio });
-          step2Form.reset({ interests: seed.interests });
-          step3Form.reset({ mentorCapacity: seed.mentorCapacity as number | undefined });
-        }
-        setSlots(availabilityBody.slots ?? []);
-      })
-      .catch(() => {});
+  // Prefill from the existing profile, same pattern as the mentee form: the
+  // steps wait for it, because Finish sends every field (#4208).
+  const loadProfile = useCallback(async () => {
+    setProfileState('loading');
+    const got = await loadJson<{ user?: StoredProfile | null }>('/api/profile');
+    const user = got.state === 'ok' ? got.data.user : null;
+    if (!user) { setProfileState('failed'); return; }
+    const seed = {
+      fullName: user.fullName || '',
+      bio: user.bio || '',
+      interests: user.interests || '',
+      mentorCapacity: user.mentorCapacity ?? undefined,
+    };
+    setAllData(seed);
+    setSkills(Array.isArray(user.skills) ? user.skills : []);
+    step1Form.reset({ fullName: seed.fullName, bio: seed.bio });
+    step2Form.reset({ interests: seed.interests });
+    step3Form.reset({ mentorCapacity: seed.mentorCapacity });
+    setProfileState('ready');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  const loadSlots = useCallback(async () => {
+    const got = await loadJson<{ slots?: Slot[] }>('/api/availability');
+    setSlotsFailed(got.state === 'failed');
+    if (got.state === 'ok') setSlots(got.data.slots ?? []);
+  }, []);
+  useEffect(() => { void loadProfile(); void loadSlots(); }, [loadProfile, loadSlots]);
 
   const handleStep1 = step1Form.handleSubmit((data) => {
     setAllData((prev) => ({ ...prev, ...data }));
@@ -115,7 +131,7 @@ export function MentorOnboardingForm() {
   const saveProfile = async () => {
     const skillsArray = skills;
 
-    const res = await fetch('/api/profile', {
+    const res = await sendRequest('/api/profile', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -128,9 +144,9 @@ export function MentorOnboardingForm() {
     });
     if (!res.ok) {
       const body = await res.json();
-      throw new Error(body.error || 'Failed to save profile');
+      throw new ShownError(apiFailure(res, body, t));
     }
-    if (await customFields.save()) throw new Error(t.dynamicFields.saveFailed);
+    if (await customFields.save()) throw new ShownError(t.dynamicFields.saveFailed);
   };
 
   const addSlot = async (e: React.FormEvent) => {
@@ -144,10 +160,10 @@ export function MentorOnboardingForm() {
         body: JSON.stringify({ weekday: Number(weekday), startTime, endTime }),
       });
       const body = await res.json();
-      if (!res.ok) throw new Error(body.error || 'Failed to add slot');
+      if (!res.ok) throw new ShownError(apiFailure(res, body, t));
       setSlots((prev) => [...prev, body.slot]);
     } catch (err) {
-      setSlotError(err instanceof Error ? err.message : 'Failed to add slot');
+      setSlotError(shownMessage(err, t.common.error));
     } finally {
       setSavingSlot(false);
     }
@@ -160,7 +176,7 @@ export function MentorOnboardingForm() {
       await saveProfile();
       router.push('/mentor');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong');
+      setError(shownMessage(err, t.common.error));
     } finally {
       setLoading(false);
     }
@@ -226,8 +242,11 @@ export function MentorOnboardingForm() {
         </div>
       )}
 
+      {profileState === 'loading' && <SkeletonRows rows={3} />}
+      {profileState === 'failed' && <LoadErrorCard onRetry={() => void loadProfile()} testId="mentor-onboarding-load-error" />}
+
       {/* Step 1: Profile */}
-      {currentStep === 0 && (
+      {profileState === 'ready' && currentStep === 0 && (
         <form onSubmit={handleStep1} className="space-y-4">
           <h2 className="text-xl font-semibold text-gray-900">{t.onboarding.mentor.stepProfile}</h2>
           <Input
@@ -322,8 +341,8 @@ export function MentorOnboardingForm() {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">{t.availability.from}</label>
-              <input
+              <label htmlFor="mentor-onboarding-form-from" className="block text-sm font-medium text-gray-700 mb-1.5">{t.availability.from}</label>
+              <input id="mentor-onboarding-form-from"
                 type="time"
                 value={startTime}
                 onChange={(e) => setStartTime(e.target.value)}
@@ -331,8 +350,8 @@ export function MentorOnboardingForm() {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">{t.availability.to}</label>
-              <input
+              <label htmlFor="mentor-onboarding-form-to" className="block text-sm font-medium text-gray-700 mb-1.5">{t.availability.to}</label>
+              <input id="mentor-onboarding-form-to"
                 type="time"
                 value={endTime}
                 onChange={(e) => setEndTime(e.target.value)}
@@ -343,6 +362,7 @@ export function MentorOnboardingForm() {
               {t.availability.add}
             </Button>
           </form>
+          {slotsFailed && <LoadErrorLine onRetry={() => void loadSlots()} testId="mentor-onboarding-slots-load-error" />}
           {slots.length > 0 && (
             <ul className="divide-y divide-gray-50 border border-gray-100 rounded-lg">
               {slots.map((s) => (

@@ -1,8 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { CalendarCheck, Link2, Unlink, Loader2, AlertTriangle, RefreshCw } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
 import { useT } from '@/i18n/client';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { fillTemplate } from '@/components/ui/fillTemplate';
@@ -49,6 +51,7 @@ export function ConnectedCalendarsCard() {
   const t = useT();
   const c = t.connectedCalendars;
   const [rows, setRows] = useState<ProviderRow[] | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   // The STATUS KEY, not the translated sentence. Keeping the key here is what
   // lets this effect run exactly once: the dictionary object `useT()` returns is
@@ -61,11 +64,14 @@ export function ConnectedCalendarsCard() {
   // key (`?google=` / `?microsoft=`, #1991).
   const [flashProvider, setFlashProvider] = useState<'google' | 'microsoft'>('google');
 
+  const load = useCallback(async () => {
+    const got = await loadJson<{ providers?: ProviderRow[] }>('/api/integrations/calendar/status');
+    setLoadFailed(got.state === 'failed');
+    if (got.state !== 'failed') setRows(got.state === 'ok' ? got.data.providers ?? [] : []);
+  }, []);
+
   useEffect(() => {
-    fetch('/api/integrations/calendar/status')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => setRows(d?.providers ?? []))
-      .catch(() => setRows([]));
+    void load();
     // The connect/callback flow is a redirect, so its outcome comes back in the
     // query string rather than in a fetch response.
     const params = new URLSearchParams(window.location.search);
@@ -76,7 +82,7 @@ export function ConnectedCalendarsCard() {
       setFlashKey(status);
       window.history.replaceState({}, '', window.location.pathname);
     }
-  }, []);
+  }, [load]);
 
   const g = flashProvider === 'microsoft' ? t.microsoftCalendar : t.googleCalendar;
   const flash = flashKey
@@ -90,6 +96,7 @@ export function ConnectedCalendarsCard() {
       } as Record<string, string>)[flashKey] ?? null)
     : null;
 
+  if (loadFailed) return <div className="mt-6 max-w-4xl"><LoadErrorCard onRetry={load} testId="connected-calendars-load-error" /></div>;
   if (!rows || rows.length === 0) return null;
 
   const disconnect = async (row: ProviderRow) => {

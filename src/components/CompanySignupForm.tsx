@@ -6,6 +6,7 @@ import { CheckCircle } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { useT, useLocale } from '@/i18n/client';
+import { sendRequest } from '@/lib/sendRequest';
 
 // The employer self-signup form (#1865). The server decides everything that
 // matters (free-mail refusal, rate limit, PENDING status); this only collects
@@ -36,7 +37,7 @@ export function CompanySignupForm() {
     }
     setBusy(true);
     try {
-      const res = await fetch('/api/public/signup/company', {
+      const res = await sendRequest('/api/public/signup/company', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

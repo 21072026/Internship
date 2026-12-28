@@ -12,6 +12,7 @@ import { AiBadge } from '@/components/AiBadge';
 import { ArtifactMeta, type ArtifactInfo } from '@/components/ai/ArtifactMeta';
 import { useLocale, useT } from '@/i18n/client';
 import { formatDate } from '@/lib/relativeTime';
+import { useLatestRequest } from '@/lib/useLatestRequest';
 
 // /admin/insights (#2046) — the themes behind evaluation comments and the
 // weekly-report digest. Every number is drawn from GET /api/admin/insights/*
@@ -65,19 +66,23 @@ function InsightPanel({ kind }: { kind: Kind }) {
 
   const query = useCallback((r: { from: string; to: string } | null): Record<string, string> => (r ? { from: `${r.from}T00:00:00.000Z`, to: `${r.to}T23:59:59.999Z` } : {}), []);
 
+  const beginRequest = useLatestRequest();
   const load = useCallback(async (r: { from: string; to: string } | null) => {
+    const isLatest = beginRequest();
     setError(false);
     try {
       const res = await fetch(`/api/admin/insights/${kind}?${new URLSearchParams(query(r)).toString()}`);
       if (!res.ok) throw new Error(String(res.status));
       const body: Body = await res.json();
+      if (!isLatest()) return;
       setData(body);
       setOpen(null);
       if (!r) setRange({ from: day(body.from), to: day(body.to) });
     } catch {
+      if (!isLatest()) return;
       setError(true);
     }
-  }, [kind, query]);
+  }, [kind, query, beginRequest]);
 
   useEffect(() => {
     load(null);

@@ -1,6 +1,8 @@
 import { test, expect, type APIRequestContext } from '@playwright/test';
 import { prisma, seedUser, uniqueEmail, cleanupByEmail } from './helpers/db';
 import { signInViaApi, signInAndSettle, gotoSettled } from './helpers/auth';
+import { acceptConfirmDialog, cancelConfirmDialog } from './helpers/confirm';
+import { sendGroupEventReminders } from '../src/lib/groupEventReminders';
 
 // Group sessions and office hours (#1856): publish → register to capacity →
 // waitlist → cancel → promote, through the API, against a real database.
@@ -35,6 +37,7 @@ test.describe('group sessions', () => {
 
   test.afterAll(async () => {
     for (const ctx of contexts) await ctx.dispose();
+    await prisma.job.deleteMany({ where: { orgId, name: 'notification.email' } });
     await prisma.programStep.deleteMany({ where: { orgId } });
     await prisma.programEvent.deleteMany({ where: { orgId } });
     await prisma.mentorshipRelation.deleteMany({ where: { orgId } });
@@ -145,6 +148,193 @@ test.describe('group sessions', () => {
     if (new URL(link).hostname === 'meet.jit.si') await expect(card.getByTestId(`event-video-note-${eventId}`)).toBeVisible();
   });
 
+  test('the host edits a published session; registered people hear about the time and the place', async ({ page, playwright }) => {
+    test.setTimeout(120_000);
+    const host = await as(playwright, 'host');
+    const mentee = await as(playwright, 'b');
+    const startsAt = new Date(Date.now() + 6 * 24 * 3600_000);
+    startsAt.setUTCSeconds(0, 0);
+    const created = await host.post('/api/events', {
+      data: { title: 'Portfolio clnic', startsAt: startsAt.toISOString(), timeZone: 'Asia/Tokyo', durationMinutes: 30, capacity: 4, audience: 'MENTEES', publish: true, joinUrl: 'https://meet.example.com/clinic' },
+    });
+    const eventId = (await created.json()).event.id as string;
+    expect((await mentee.post(`/api/events/${eventId}/register`)).status()).toBe(201);
+    const told = (type: string) => prisma.notification.count({ where: { userId: ids.b, type, link: { contains: eventId } } });
+
+    await signInAndSettle(page, emails.host, PASSWORD, '/mentor');
+    await gotoSettled(page, '/mentor/events');
+    const card = page.getByTestId(`event-card-${eventId}`);
+    await card.getByTestId(`event-edit-${eventId}`).click();
+    const form = card.getByTestId('event-edit-form');
+    await form.getByTestId('event-title').fill('Portfolio clinic');
+
+    // A refusal is said in the form, and the typed text stays.
+    await page.route(`**/api/events/${eventId}`, (route) => route.abort());
+    await form.getByTestId('event-edit-submit').click();
+    await expect(form.getByTestId('event-form-error')).toContainText('No connection');
+    await page.unroute(`**/api/events/${eventId}`);
+    await form.getByTestId('event-edit-submit').click();
+    await expect(form).toHaveCount(0);
+    await expect(card).toContainText('Portfolio clinic');
+    // A new title moves nothing: same instant, same link, nobody is told.
+    const row = () => prisma.programEvent.findUniqueOrThrow({ where: { id: eventId }, select: { startsAt: true, joinUrl: true, location: true } });
+    expect(await row()).toEqual({ startsAt, joinUrl: 'https://meet.example.com/clinic', location: null });
+    expect(await told('event.updated')).toBe(0);
+    expect(await told('event.placeChanged')).toBe(0);
+
+    // From a call to a room: the link goes, and the registered mentee hears it.
+    await card.getByTestId(`event-edit-${eventId}`).click();
+    await form.getByTestId('event-location').fill('Room 7');
+    await form.getByTestId('event-join-url').fill('');
+    await form.getByTestId('event-edit-submit').click();
+    await expect(form).toHaveCount(0);
+    expect(await row()).toEqual({ startsAt, joinUrl: null, location: 'Room 7' });
+    await expect.poll(() => told('event.placeChanged')).toBe(1);
+
+    // A new time is the other notice; the place is not announced again.
+    const later = new Date(startsAt.getTime() + 24 * 3600_000).toISOString();
+    expect((await host.patch(`/api/events/${eventId}`, { data: { startsAt: later } })).status()).toBe(200);
+    await expect.poll(() => told('event.updated')).toBe(1);
+    expect(await told('event.placeChanged')).toBe(1);
+    expect((await mentee.patch(`/api/events/${eventId}`, { data: { title: 'Mine' } })).status()).toBe(404);
+  });
+
+  test('an ended session is past and only past, its link still opens, and it is never announced', async ({ page, playwright }) => {
+    test.setTimeout(120_000);
+    const host = await as(playwright, 'host');
+    const make = async (title: string, publish: boolean, startedMinutesAgo: number) => {
+      const res = await host.post('/api/events', {
+        data: { title, startsAt: new Date(Date.now() + 24 * 3600_000).toISOString(), timeZone: 'Europe/Berlin', durationMinutes: 60, audience: 'MENTEES', location: 'Room 2', publish },
+      });
+      const id = (await res.json()).event.id as string;
+      await prisma.programEvent.update({ where: { id }, data: { startsAt: new Date(Date.now() - startedMinutesAgo * 60_000) } });
+      return id;
+    };
+    const ended = await make('Ended talk', true, 120);
+    const live = await make('Live talk', true, 10);
+    const staleDraft = await make('Stale draft', false, 120);
+
+    const idsOf = async (query: string) => ((await (await host.get(`/api/events${query}`)).json()).events as { id: string }[]).map((e) => e.id);
+    const [upcoming, past] = [await idsOf(''), await idsOf('?when=past')];
+    expect(upcoming).toContain(live);
+    expect(upcoming).not.toContain(ended);
+    expect(past).toContain(ended);
+    expect(past).not.toContain(live);
+
+    const refused = await host.patch(`/api/events/${staleDraft}`, { data: { publish: true } });
+    expect(refused.status()).toBe(400);
+    expect((await refused.json()).code).toBe('starts_in_past');
+    expect(await prisma.notification.count({ where: { link: { contains: staleDraft } } })).toBe(0);
+
+    // The bell's link to a session that is over by now finds it under Past.
+    await signInAndSettle(page, emails.host, PASSWORD, '/mentor');
+    await gotoSettled(page, `/mentor/events?event=${ended}`);
+    await expect(page.getByTestId(`event-card-${ended}`)).toBeInViewport();
+    await expect(page.getByTestId('event-tab-past')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByTestId(`event-participant-list-${ended}`)).toBeVisible();
+    await expect(page.getByTestId(`event-publish-${staleDraft}`)).toHaveCount(0);
+    await expect(page.getByTestId(`event-edit-${staleDraft}`)).toBeVisible();
+  });
+
+  test('a dropped connection is said on the card, and a failed list offers a retry', async ({ page, playwright }) => {
+    test.setTimeout(120_000);
+    const host = await as(playwright, 'host');
+    const created = await host.post('/api/events', {
+      data: { title: 'Flaky line', startsAt: new Date(Date.now() + 4 * 24 * 3600_000).toISOString(), timeZone: 'Europe/Berlin', audience: 'MENTEES', location: 'Room 3', publish: true },
+    });
+    const eventId = (await created.json()).event.id as string;
+
+    await signInAndSettle(page, emails.c, PASSWORD, '/portal');
+    await page.route('**/api/events', (route) => route.abort());
+    await gotoSettled(page, '/portal/events');
+    await expect(page.getByTestId('events-load-error')).toBeVisible();
+    await page.unroute('**/api/events');
+    await page.getByTestId('events-load-error-retry').click();
+    const card = page.getByTestId(`event-card-${eventId}`);
+    await expect(card).toBeVisible();
+
+    await page.route(`**/api/events/${eventId}/register`, (route) => route.abort());
+    await card.getByTestId(`event-register-${eventId}`).click();
+    await expect(card.getByTestId('event-notice')).toContainText('No connection');
+    await page.unroute(`**/api/events/${eventId}/register`);
+    await card.getByTestId(`event-register-${eventId}`).click();
+    await expect(card.getByTestId(`event-my-state-${eventId}`)).toBeVisible();
+  });
+
+  test('the host and everyone with a place are reminded once per lead, again after a move, and never on the waitlist (#4222)', async () => {
+    test.setTimeout(120_000);
+    const now = Date.now();
+    const seed = (title: string, minutesAhead: number, over: { publishedAt?: Date | null; cancelledAt?: Date } = {}) =>
+      prisma.programEvent.create({
+        data: {
+          orgId, hostId: ids.host, createdById: ids.host, title, startsAt: new Date(now + minutesAhead * 60_000), timeZone: 'Europe/Berlin',
+          durationMinutes: 45, capacity: 1, audience: 'MENTEES', location: 'Room 9', publishedAt: new Date(), ...over,
+          registrations: { create: [{ userId: ids.a, state: 'REGISTERED' }, { userId: ids.b, state: 'WAITLISTED' }] },
+        },
+        select: { id: true },
+      });
+    const session = await seed('Reminded', 23 * 60);
+    const silent = [await seed('Too early', 30 * 60), await seed('Draft', 50, { publishedAt: null }), await seed('Called off', 50, { cancelledAt: new Date() })];
+    const bells = (userId: string, id = session.id) => prisma.notification.count({ where: { userId, type: 'event.reminder', link: { contains: id } } });
+    const mails = () => prisma.notificationDelivery.count({ where: { userId: ids.a, eventKey: 'event.reminder', channel: 'email' } });
+
+    await sendGroupEventReminders(new Date(now), { email: true });
+    await sendGroupEventReminders(new Date(now + 15 * 60_000), { email: true });
+    expect([await bells(ids.host), await bells(ids.a), await bells(ids.b)]).toEqual([1, 1, 0]);
+    expect(await mails()).toBe(1);
+    for (const s of silent) expect(await bells(ids.a, s.id)).toBe(0);
+    expect((await prisma.notification.findFirstOrThrow({ where: { userId: ids.a, type: 'event.reminder' } })).link).toBe(`/portal/events?event=${session.id}`);
+
+    // The hour-before lead is its own reminder; so is the same lead on a new date.
+    await sendGroupEventReminders(new Date(now + (22 * 60 + 15) * 60_000), { email: true });
+    expect(await bells(ids.a)).toBe(2);
+    await prisma.programEvent.update({ where: { id: session.id }, data: { startsAt: new Date(now + 47 * 60 * 60_000) } });
+    await sendGroupEventReminders(new Date(now + 24 * 60 * 60_000), { email: true });
+    expect(await bells(ids.a)).toBe(3);
+    expect(await mails()).toBe(3);
+
+    // As the job calls it: bell, no mail.
+    const quiet = await seed('Bell only', 50);
+    await sendGroupEventReminders(new Date(now));
+    await sendGroupEventReminders(new Date(now));
+    expect(await bells(ids.a, quiet.id)).toBe(1);
+    expect(await mails()).toBe(3);
+  });
+
+  test('a seat of a capped session is given up only after asking, and attendance opens at the door (#4222)', async ({ page, browser }) => {
+    test.setTimeout(120_000);
+    const event = await prisma.programEvent.create({
+      data: {
+        orgId, hostId: ids.host, createdById: ids.host, title: 'Door check', startsAt: new Date(Date.now() + 10 * 60_000), timeZone: 'Europe/Berlin',
+        durationMinutes: 45, capacity: 3, audience: 'MENTEES', location: 'Room 9', publishedAt: new Date(),
+        registrations: { create: [{ userId: ids.a, state: 'REGISTERED' }, { userId: ids.c, state: 'REGISTERED' }] },
+      },
+      select: { id: true },
+    });
+    const card = page.getByTestId(`event-card-${event.id}`);
+    const mine = () => prisma.eventRegistration.count({ where: { eventId: event.id, userId: ids.a, state: 'REGISTERED' } });
+
+    await signInAndSettle(page, emails.a, PASSWORD, '/portal');
+    await gotoSettled(page, '/portal/events');
+    await card.getByTestId(`event-unregister-${event.id}`).click();
+    await cancelConfirmDialog(page);
+    expect(await mine()).toBe(1);
+    await card.getByTestId(`event-unregister-${event.id}`).click();
+    await acceptConfirmDialog(page);
+    await expect(card.getByTestId('event-notice')).toContainText('no longer registered');
+    expect(await mine()).toBe(0);
+
+    // Ten minutes before the start the host ticks people off as they arrive.
+    const hostContext = await browser.newContext();
+    const hostPage = await hostContext.newPage();
+    await signInAndSettle(hostPage, emails.host, PASSWORD, '/mentor');
+    await gotoSettled(hostPage, `/mentor/events?event=${event.id}`);
+    const list = hostPage.getByTestId(`event-participant-list-${event.id}`);
+    await expect(list).toBeVisible();
+    await expect(list.getByTestId(`event-attendance-${ids.c}`)).toBeEnabled();
+    await hostContext.close();
+  });
+
   test('a GROUP_SESSION journey step publishes its session and invites the pair; the calendar shows it', async ({ playwright }) => {
     test.setTimeout(120_000);
     const admin = await as(playwright, 'admin');
@@ -180,5 +370,11 @@ test.describe('group sessions', () => {
     expect((await mentee.post(`/api/events/${eventId}/register`)).status()).toBe(201);
     const cal = (await (await mentee.get('/api/calendar-events')).json()).events as { id: string; type: string; link: string }[];
     expect(cal.find((e) => e.id === `group-${eventId}`)).toMatchObject({ type: 'group', link: `/portal/events?event=${eventId}` });
+    // …and on the calendar they subscribed to, title and time only.
+    const { token } = await (await mentee.post('/api/account/ics-feed')).json();
+    const ics = await (await mentee.get(`/api/calendar/feed/${token}`)).text();
+    expect(ics).toContain(`UID:group-${eventId}`);
+    expect(ics).toContain('Programme kickoff');
+    expect(ics).not.toContain('Room 1');
   });
 });

@@ -2,7 +2,7 @@
 
 <!-- GENERATED FILE — do not edit by hand.
      Regenerate with: npm run check:licenses -- --write
-     license-inventory-signature: 54d9b4fbc68347e9 -->
+     license-inventory-signature: 96779d49882a6c3f -->
 
 > Not legal advice. This is the machine-checked inventory a procurement
 > questionnaire asks for, and the input to a lawyer’s review — not a
@@ -18,11 +18,11 @@ commercial grant impossible. Both questions are checked separately, per
 package, by `npm run check:licenses` on every pull request.
 
 **Scope**: the production dependency tree read from `package-lock.json`
-— 286 packages over 303 installation paths, the same set
+— 285 packages over 306 installation paths, the same set
 described by that build’s CycloneDX SBOM at `/sbom.cdx.json` (both read this
 one source, so the two documents cannot disagree).
 
-**Development dependencies** (369 packages) are not listed here and do not
+**Development dependencies** (370 packages) are not listed here and do not
 gate the build: nothing imports them at runtime, so no licence obligation
 attaches to them through this application. Worth stating plainly rather than
 waving through, though — the container image does physically contain them,
@@ -35,7 +35,7 @@ generation — so the exclusion changes no answer today.
 
 | Verdict | Packages | What it means |
 |---|---:|---|
-| ok | 269 | Permissive. No obligation beyond keeping the copyright notice. |
+| ok | 268 | Permissive. No obligation beyond keeping the copyright notice. |
 | ok · attribution | 1 | Permissive with an explicit attribution requirement (usually a data set rather than code). Satisfied by this inventory plus the notice shipped inside the package. |
 | ok · weak copyleft | 15 | File- or library-level copyleft (LGPL, MPL, EPL). Compatible with both the AGPL distribution and the commercial grant as long as the package is shipped unmodified and its own source stays available. Modifying one of these in place is what would change the answer. |
 | ok · allowlisted | 1 | The declared string is not a resolvable SPDX expression, and the real licence was established by hand. Every entry carries its reason in scripts/license-policy.mjs. |
@@ -48,7 +48,7 @@ licence being granted on top of it.
 
 | Declared licence | Packages | Verdict |
 |---|---:|---|
-| `MIT` | 187 | ok |
+| `MIT` | 186 | ok |
 | `Apache-2.0` | 31 | ok |
 | `ISC` | 30 | ok |
 | `LGPL-3.0-or-later` | 10 | ok · weak copyleft |
@@ -129,15 +129,15 @@ Declares the bare, non-SPDX string "BSD", which by itself is unresolvable — "B
 | `@napi-rs/canvas-linux-x64-gnu` | 0.1.80 | `MIT` | ok |
 | `@napi-rs/canvas-linux-x64-musl` | 0.1.80 | `MIT` | ok |
 | `@napi-rs/canvas-win32-x64-msvc` | 0.1.80 | `MIT` | ok |
-| `@next/env` | 15.5.29 | `MIT` | ok |
-| `@next/swc-darwin-arm64` | 15.5.29 | `MIT` | ok |
-| `@next/swc-darwin-x64` | 15.5.29 | `MIT` | ok |
-| `@next/swc-linux-arm64-gnu` | 15.5.29 | `MIT` | ok |
-| `@next/swc-linux-arm64-musl` | 15.5.29 | `MIT` | ok |
-| `@next/swc-linux-x64-gnu` | 15.5.29 | `MIT` | ok |
-| `@next/swc-linux-x64-musl` | 15.5.29 | `MIT` | ok |
-| `@next/swc-win32-arm64-msvc` | 15.5.29 | `MIT` | ok |
-| `@next/swc-win32-x64-msvc` | 15.5.29 | `MIT` | ok |
+| `@next/env` | 15.5.31 | `MIT` | ok |
+| `@next/swc-darwin-arm64` | 15.5.31 | `MIT` | ok |
+| `@next/swc-darwin-x64` | 15.5.31 | `MIT` | ok |
+| `@next/swc-linux-arm64-gnu` | 15.5.31 | `MIT` | ok |
+| `@next/swc-linux-arm64-musl` | 15.5.31 | `MIT` | ok |
+| `@next/swc-linux-x64-gnu` | 15.5.31 | `MIT` | ok |
+| `@next/swc-linux-x64-musl` | 15.5.31 | `MIT` | ok |
+| `@next/swc-win32-arm64-msvc` | 15.5.31 | `MIT` | ok |
+| `@next/swc-win32-x64-msvc` | 15.5.31 | `MIT` | ok |
 | `@node-saml/node-saml` | 5.2.0 | `MIT` | ok |
 | `@opentelemetry/api` | 1.10.0 | `Apache-2.0` | ok |
 | `@panva/hkdf` | 1.2.1 | `MIT` | ok |
@@ -226,21 +226,20 @@ Declares the bare, non-SPDX string "BSD", which by itself is unresolvable — "B
 | `detect-libc` | 2.1.2 | `Apache-2.0` | ok |
 | `dijkstrajs` | 1.0.3 | `MIT` | ok |
 | `dingbat-to-unicode` | 1.0.1 | `BSD-2-Clause` | ok |
-| `dom-serializer` | 2.0.0 | `MIT` | ok |
-| `domelementtype` | 2.3.0 | `BSD-2-Clause` | ok |
-| `domhandler` | 5.0.3 | `BSD-2-Clause` | ok |
-| `domutils` | 3.2.2 | `BSD-2-Clause` | ok |
+| `dom-serializer` | 2.0.0, 3.2.0 | `MIT` | ok |
+| `domelementtype` | 2.3.0, 3.0.0 | `BSD-2-Clause` | ok |
+| `domhandler` | 5.0.3, 6.0.1 | `BSD-2-Clause` | ok |
+| `domutils` | 4.1.2 | `BSD-2-Clause` | ok |
 | `duck` | 0.1.12 | `BSD` | ok · allowlisted |
 | `ecdsa-sig-formatter` | 1.0.11 | `Apache-2.0` | ok |
 | `emoji-regex` | 8.0.0 | `MIT` | ok |
 | `encoding-japanese` | 2.3.0, 2.5.0 | `MIT` | ok |
-| `entities` | 4.5.0, 7.0.1 | `BSD-2-Clause` | ok |
+| `entities` | 4.5.0, 7.0.1, 9.0.0 | `BSD-2-Clause` | ok |
 | `escape-html` | 1.0.3 | `MIT` | ok |
 | `fast-sha256` | 1.3.0 | `Unlicense` | ok |
 | `fflate` | 0.4.9 | `MIT` | ok |
 | `find-up` | 4.1.0 | `MIT` | ok |
 | `frac` | 1.1.2 | `Apache-2.0` | ok |
-| `fsevents` | 2.3.3 | `MIT` | ok |
 | `get-caller-file` | 2.0.5 | `ISC` | ok |
 | `he` | 1.2.0 | `MIT` | ok |
 | `html-to-text` | 10.0.1 | `MIT` | ok |
@@ -265,12 +264,12 @@ Declares the bare, non-SPDX string "BSD", which by itself is unresolvable — "B
 | `libmime` | 5.4.3, 5.6.5 | `MIT` | ok |
 | `libqp` | 2.1.1, 3.0.2 | `MIT` | ok |
 | `lie` | 3.3.0 | `MIT` | ok |
-| `linkify-it` | 6.1.0 | `MIT` | ok |
+| `linkify-it` | 6.1.1 | `MIT` | ok |
 | `locate-path` | 5.0.0 | `MIT` | ok |
 | `lop` | 0.4.2 | `BSD-2-Clause` | ok |
 | `lru-cache` | 6.0.0 | `ISC` | ok |
 | `lucide-react` | 0.577.0 | `ISC` | ok |
-| `mailparser` | 3.15.4 | `MIT` | ok |
+| `mailparser` | 3.15.5 | `MIT` | ok |
 | `mammoth` | 1.13.1 | `BSD-2-Clause` | ok |
 | `minimalistic-assert` | 1.0.1 | `ISC` | ok |
 | `minimist` | 1.2.8 | `MIT` | ok |
@@ -278,10 +277,10 @@ Declares the bare, non-SPDX string "BSD", which by itself is unresolvable — "B
 | `modern-screenshot` | 4.7.0 | `MIT` | ok |
 | `ms` | 2.1.3 | `MIT` | ok |
 | `nanoid` | 3.3.20 | `MIT` | ok |
-| `next` | 15.5.29 | `MIT` | ok |
+| `next` | 15.5.31 | `MIT` | ok |
 | `next-auth` | 4.24.15 | `ISC` | ok |
 | `node-cron` | 3.0.3 | `ISC` | ok |
-| `nodemailer` | 10.6.6 | `MIT-0` | ok |
+| `nodemailer` | 10.6.7 | `MIT-0` | ok |
 | `oauth` | 0.9.15 | `MIT` | ok |
 | `object-hash` | 2.2.0 | `MIT` | ok |
 | `oidc-token-hash` | 5.2.0 | `MIT` | ok |
@@ -303,7 +302,7 @@ Declares the bare, non-SPDX string "BSD", which by itself is unresolvable — "B
 | `pino-abstract-transport` | 3.0.0 | `MIT` | ok |
 | `pino-std-serializers` | 7.1.0 | `MIT` | ok |
 | `pngjs` | 5.0.0 | `MIT` | ok |
-| `postcss` | 8.5.34 | `MIT` | ok |
+| `postcss` | 8.5.35 | `MIT` | ok |
 | `preact` | 10.29.0 | `MIT` | ok |
 | `preact-render-to-string` | 5.2.6 | `MIT` | ok |
 | `pretty-format` | 3.8.0 | `MIT` | ok |

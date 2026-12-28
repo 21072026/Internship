@@ -67,7 +67,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ toke
   // sales surface exists — an internship mentor's feed is unchanged.
   const salesFeed = hasSalesSurface(user.role, await shellCapabilities(orgId));
 
-  const [meetings, teamMeetings, series, relations, followUps] = await Promise.all([
+  const [meetings, teamMeetings, series, relations, followUps, groupSessions] = await Promise.all([
     // The user's own meetings, on either side of a relation. `seriesId: null`
     // drops the rows the old materialising generator left behind — the
     // occurrence is rendered from the rule below, and listing both double-books
@@ -158,6 +158,24 @@ export async function GET(request: Request, { params }: { params: Promise<{ toke
           take: MAX_EVENTS,
         })
       : Promise.resolve([]),
+    // Group sessions (#4222), the in-app calendar's rule: hosted, or a confirmed
+    // place; an admin sees every published one. Never a cancelled one.
+    user.role === 'ADMIN' || user.role === 'MENTOR' || user.role === 'MENTEE'
+      ? prisma.programEvent.findMany({
+          where: {
+            orgId,
+            cancelledAt: null,
+            startsAt: { gte: since },
+            OR: [
+              { hostId: user.id },
+              { publishedAt: { not: null }, ...(user.role === 'ADMIN' ? {} : { registrations: { some: { userId: user.id, state: 'REGISTERED' } } }) },
+            ],
+          },
+          select: { id: true, title: true, startsAt: true, durationMinutes: true },
+          orderBy: { startsAt: 'asc' },
+          take: MAX_EVENTS,
+        })
+      : Promise.resolve([]),
   ]);
   // The tenant's own stage names — a MARKETING org's funnel stages, not the
   // internship catalogue's.
@@ -186,6 +204,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ toke
       // always had rather than inheriting the meeting default (#1984).
       durationMinutes: DEADLINE_EVENT_MINUTES,
     })),
+    ...groupSessions.map((g) => ({ uid: `group-${g.id}`, title: g.title, start: g.startsAt, durationMinutes: g.durationMinutes })),
     // The same synthetic id the sales calendar gives the item, and the deadline's
     // half-hour marker: a follow-up is a day's reminder, not a meeting.
     ...followUps.map((r) => ({

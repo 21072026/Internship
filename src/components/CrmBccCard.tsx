@@ -4,7 +4,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { Copy, Mail, RefreshCw } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
+import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { useT } from '@/i18n/client';
+import { useSave } from '@/lib/useSave';
 
 type State = { enabled: boolean; explicit: boolean; address: string | null; domainConfigured: boolean };
 
@@ -13,6 +15,8 @@ type State = { enabled: boolean; explicit: boolean; address: string | null; doma
 // account. Rotating makes the old address dead at once — the answer to a leak.
 export function CrmBccCard() {
   const t = useT();
+  const sendSave = useSave();
+  const confirm = useConfirm();
   const s = t.settings;
   const [state, setState] = useState<State | null>(null);
   const [busy, setBusy] = useState(false);
@@ -29,10 +33,10 @@ export function CrmBccCard() {
   }, [load]);
 
   const act = async (action: 'rotate' | 'enable' | 'disable' | 'default') => {
-    if (action === 'rotate' && !window.confirm(s.crmBccRotateConfirm)) return;
+    if (action === 'rotate' && !(await confirm({ message: s.crmBccRotateConfirm, confirmLabel: s.crmBccRotate, danger: true }))) return;
     setBusy(true);
     try {
-      const res = await fetch('/api/admin/crm-bcc', {
+      const res = await sendSave('/api/admin/crm-bcc', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action }),
@@ -74,7 +78,7 @@ export function CrmBccCard() {
             <p className="text-sm text-amber-700 dark:text-amber-300" data-testid="crm-bcc-no-domain">{s.crmBccNoDomain}</p>
           ) : (
             <div className="flex items-center gap-2">
-              <input
+              <input aria-label={s.crmBccTitle}
                 readOnly
                 value={state.address}
                 onFocus={(e) => e.target.select()}

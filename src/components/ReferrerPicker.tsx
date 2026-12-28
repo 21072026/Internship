@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Select } from '@/components/ui/Select';
 import { Button } from '@/components/ui/Button';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
 import { useT } from '@/i18n/client';
 import { REFERRER_NEW_SOURCE, decodeReferrer } from '@/lib/referrer';
 
@@ -52,21 +54,24 @@ export function ReferrerPicker({
   const t = useT();
   const [people, setPeople] = useState<Person[]>([]);
   const [sources, setSources] = useState<SourceRow[]>([]);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [creating, setCreating] = useState(false);
   const [newName, setNewName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    fetch('/api/users?view=picker')
-      .then((r) => (r.ok ? r.json() : { users: [] }))
-      .then((d) => setPeople(d.users ?? []))
-      .catch((e) => console.error('[referrer] people load failed', e));
-    fetch('/api/sources')
-      .then((r) => (r.ok ? r.json() : { sources: [] }))
-      .then((d) => setSources(d.sources ?? []))
-      .catch((e) => console.error('[referrer] sources load failed', e));
+  // Without the source list the obvious next step is "new source", which would
+  // create one that exists already (#4220).
+  const load = useCallback(async () => {
+    const [users, known] = await Promise.all([
+      loadJson<{ users?: Person[] }>('/api/users?view=picker'),
+      loadJson<{ sources?: SourceRow[] }>('/api/sources'),
+    ]);
+    if (users.state === 'ok') setPeople(users.data.users ?? []);
+    if (known.state === 'ok') setSources(known.data.sources ?? []);
+    setLoadFailed(users.state === 'failed' || known.state === 'failed');
   }, []);
+  useEffect(() => { void load(); }, [load]);
 
   // Create a source and select it in one go. Used both by the inline form and by
   // the "save the old free text as a source" shortcut.
@@ -133,6 +138,8 @@ export function ReferrerPicker({
           onChange(decodeReferrer(picked));
         }}
       />
+
+      {loadFailed && <div className="mt-2"><LoadErrorLine onRetry={load} testId="referrer-load-error" /></div>}
 
       {creating && (
         <div className="mt-2 flex flex-wrap items-center gap-2">

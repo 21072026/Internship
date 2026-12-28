@@ -31,7 +31,8 @@ if (!session.user.impersonatorId && !me?.twoFactorEnabled &&
 }
 ```
 
-It lives in `src/components/RoleShell.tsx` and the admin, mentor, portal, sales,
+It lives in `src/components/RoleShell.tsx` (before it hands a company or referral partner to
+`PartnerShell`, which has no gate of its own) and the admin, mentor, portal, sales,
 company and source layouts — the last two were added by #1644, because `all` is a false
 claim if a role can walk around it. Impersonation always skips it: the admin behind the
 session is already authenticated and cannot enrol on someone else's behalf. The gate page

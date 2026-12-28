@@ -57,6 +57,7 @@ test.describe('first destination report', () => {
     test.slow();
     await signInAndSettle(page, admin, PW, '/admin');
     await page.goto('/admin/analytics');
+    await page.getByTestId('analytics-reports-menu').click();
     await page.getByTestId('outcomes-link').click();
     await page.waitForURL('**/admin/analytics/outcomes');
 

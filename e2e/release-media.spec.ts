@@ -7,6 +7,7 @@ import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { signInAndSettle } from './helpers/auth';
 import { createSurvey } from '../src/lib/surveys';
 import { createSurveyInvitation } from '../src/lib/surveyTokens';
+import { acceptConfirmDialog } from './helpers/confirm';
 
 /**
  * Release-note media capture (#2233) — a PRODUCER, not a test.
@@ -458,8 +459,8 @@ test.describe('release media', () => {
       });
       await page.setViewportSize({ width: 1280, height: 900 });
       await signInAndSettle(page, mentorEmail, 'MediaFeedback123!', '/mentor');
-      page.once('dialog', (d) => d.accept());
       await page.getByTestId('upcoming-meeting-end').click();
+      await acceptConfirmDialog(page);
       // The attendance step (#2014) comes before the rating card.
       await page.getByTestId('attendance-skip').click();
       await page.getByTestId('meeting-feedback-happened-yes').click();

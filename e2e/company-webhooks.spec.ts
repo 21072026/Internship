@@ -2,6 +2,7 @@ import { test, expect, request as playwrightRequest, type APIRequestContext } fr
 import { randomBytes } from 'crypto';
 import { prisma, seedUser, setOrgFeature, uniqueEmail } from './helpers/db';
 import { gotoSettled, signInViaApi } from './helpers/auth';
+import { acceptConfirmDialog } from './helpers/confirm';
 
 // Self-served company webhooks (#2006). A COMPANY owner registers a hook for
 // its own hiring events: the event list is capped (above → 403, never trimmed),
@@ -129,8 +130,8 @@ test('the company integrations page registers a webhook, shows the secret once a
   await expect(page.getByTestId('company-hook-secret').locator('code')).toHaveText(/^[0-9a-f]{48}$/);
   const row = await prisma.webhook.findFirstOrThrow({ where: { orgId, companyId: companyB, events: { equals: ['offer.accepted'] } } });
   await expect(page.getByTestId(`company-hook-${row.id}`)).toBeVisible();
-  page.once('dialog', (d) => d.accept());
   await page.getByTestId(`company-hook-delete-${row.id}`).click();
+  await acceptConfirmDialog(page);
   await expect(page.getByTestId(`company-hook-${row.id}`)).toHaveCount(0);
   expect(await prisma.webhook.count({ where: { id: row.id } })).toBe(0);
 });

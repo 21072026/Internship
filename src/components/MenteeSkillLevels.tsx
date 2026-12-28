@@ -7,6 +7,10 @@ import { Button } from '@/components/ui/Button';
 import { SkillRating } from '@/components/SkillRating';
 import { useToast } from '@/components/ui/Toast';
 import { useLocale, useT } from '@/i18n/client';
+import { apiFailure } from '@/lib/apiFailure';
+import { sendRequest } from '@/lib/sendRequest';
+import { loadJson } from '@/lib/loadJson';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 
 interface SkillLevelRow {
   skillId: string;
@@ -25,14 +29,16 @@ export function MenteeSkillLevels({ relationId }: { relationId: string }) {
   const locale = useLocale();
   const toast = useToast();
   const [rows, setRows] = useState<SkillLevelRow[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const [canConfirm, setCanConfirm] = useState(false);
   const [draft, setDraft] = useState<Record<string, number>>({});
   const [busy, setBusy] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/mentorship/${relationId}/skills?locale=${locale}`);
-    if (!res.ok) return setRows([]);
-    const data = await res.json();
+    const got = await loadJson<{ skills?: SkillLevelRow[]; canConfirm?: boolean }>(`/api/mentorship/${relationId}/skills?locale=${locale}`);
+    setFailed(got.state === 'failed');
+    if (got.state === 'failed') return;
+    const data = got.state === 'ok' ? got.data : {};
     setRows(data.skills ?? []);
     setCanConfirm(Boolean(data.canConfirm));
     setDraft({});
@@ -47,20 +53,21 @@ export function MenteeSkillLevels({ relationId }: { relationId: string }) {
     if (!level) return toast(t.skillConfirm.pickLevel, 'error');
     setBusy(row.skillId);
     try {
-      const res = await fetch(`/api/mentorship/${relationId}/skills/${row.skillId}/confirm`, {
+      const res = await sendRequest(`/api/mentorship/${relationId}/skills/${row.skillId}/confirm`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ level }),
       });
       if (res.status === 409) toast(t.skillConfirm.conflict, 'error');
       else if (res.ok) toast(t.skillConfirm.saved);
+      else toast(apiFailure(res, await res.json().catch(() => null), t), 'error');
       await load();
     } finally {
       setBusy(null);
     }
   }
 
-  if (rows === null) return null;
+  if (rows === null) return failed ? <LoadErrorCard onRetry={() => void load()} testId="skill-levels-error" /> : null;
   return (
     <Card data-testid="mentee-skill-levels">
       <CardHeader>

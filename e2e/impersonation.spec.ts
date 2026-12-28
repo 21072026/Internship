@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { decode, encode } from 'next-auth/jwt';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
+import { acceptConfirmDialog } from './helpers/confirm';
 
 test.afterAll(async () => {
   await prisma.$disconnect();
@@ -40,6 +41,7 @@ test('impersonating a company user loads that company\'s candidates', async ({ p
     const row = page.getByTestId(`user-row-${companyUser.id}`);
     await expect(row).toBeVisible({ timeout: 10_000 });
     await row.getByRole('button', { name: 'Login as' }).click();
+    await acceptConfirmDialog(page);
     await page.waitForURL((u) => u.pathname.startsWith('/company'), { timeout: 20_000 });
 
     // The impersonated company session must carry companyId → candidates load.
@@ -74,6 +76,7 @@ test('admin can impersonate a user and return to their own account', async ({ pa
     const row = page.getByTestId(`user-row-${mentee.id}`);
     await expect(row).toBeVisible({ timeout: 10_000 });
     await row.getByRole('button', { name: 'Login as' }).click();
+    await acceptConfirmDialog(page);
     await page.waitForURL((u) => u.pathname.startsWith('/portal'), { timeout: 20_000 });
 
     // The "viewing as" banner is shown, and the action was audited.
@@ -123,6 +126,7 @@ test('the account page hides credential + delete cards while impersonating', asy
     const row = page.getByTestId(`user-row-${mentee.id}`);
     await expect(row).toBeVisible({ timeout: 10_000 });
     await row.getByRole('button', { name: 'Login as' }).click();
+    await acceptConfirmDialog(page);
     await page.waitForURL((u) => u.pathname.startsWith('/portal'), { timeout: 20_000 });
 
     // Impersonated: /api/account rejects credential changes and deletion, so the
@@ -165,6 +169,7 @@ test('impersonation cannot change 2FA or sign out the user\'s devices', async ({
     const row = page.getByTestId(`user-row-${mentee.id}`);
     await expect(row).toBeVisible({ timeout: 10_000 });
     await row.getByRole('button', { name: 'Login as' }).click();
+    await acceptConfirmDialog(page);
     await page.waitForURL((u) => u.pathname.startsWith('/portal'), { timeout: 20_000 });
 
     await page.goto('/account');
@@ -227,6 +232,7 @@ test('two impersonations in one tab: the way back works both times (#3876)', asy
       const row = page.getByTestId(`user-row-${mentee.id}`);
       await expect(row).toBeVisible({ timeout: 20_000 });
       await row.getByRole('button', { name: 'Login as' }).click();
+      await acceptConfirmDialog(page);
       await page.waitForURL((u) => u.pathname.startsWith('/portal'), { timeout: 20_000 });
       const back = page.getByTestId('impersonation-return');
       await expect(back, `round ${round}`).toBeEnabled({ timeout: 10_000 });
@@ -254,6 +260,7 @@ test('when the 30-minute cap reverts the session, the bar says so instead of van
     await signInAdmin(page, adminEmail, 'AdminPass123!');
     await page.goto('/admin/users');
     await page.getByTestId(`user-row-${mentee.id}`).getByRole('button', { name: 'Login as' }).click();
+    await acceptConfirmDialog(page);
     await page.waitForURL((u) => u.pathname.startsWith('/portal'), { timeout: 20_000 });
     await expect(page.getByTestId('impersonation-banner')).toBeVisible({ timeout: 10_000 });
 

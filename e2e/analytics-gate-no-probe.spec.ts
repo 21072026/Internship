@@ -56,6 +56,8 @@ test('an unentitled admin opens analytics with no failed requests', async ({ pag
     await expect(page.getByTestId('cohort-compare')).toHaveCount(0);
     await expect(page.getByTestId('benchmark')).toHaveCount(0);
     await expect(page.getByTestId('source-conversion')).toHaveCount(0);
+    await page.getByTestId('analytics-reports-menu').click();
+    await expect(page.getByTestId('outcomes-link')).toBeVisible();
     await expect(page.getByTestId('full-report-link')).toHaveCount(0);
     expect(analyticsFailures).toEqual([]);
 
@@ -98,6 +100,7 @@ test('an entitled admin still gets the premium cards, and still no failed reques
     // Behaviour with the tier ON is unchanged (#540): the cohort card renders
     // and the two full-report controls are back.
     await expect(page.getByTestId('cohort-compare')).toBeVisible({ timeout: 15_000 });
+    await page.getByTestId('analytics-reports-menu').click();
     await expect(page.getByTestId('full-report-link')).toBeVisible();
     await expect(page.getByTestId('full-report-excel')).toBeVisible();
     await expect(page.getByTestId('premium-analytics-locked')).toHaveCount(0);

@@ -9,7 +9,8 @@ import type { Session } from 'next-auth';
 import { emit } from '@/lib/events/emit';
 import { withTenantScope } from '@/lib/orgContext';
 import { TEXT_LIMITS } from '@/lib/textLimits';
-import { canReadWeeklyReports } from '@/lib/weeklyReports';
+import { canReadWeeklyReports, tellMentorOfWeeklyReport } from '@/lib/weeklyReports';
+import { PORTAL_LINKS } from '@/lib/portalLinks';
 import { notify } from '@/lib/notify';
 import { notificationCategoryAllowed } from '@/lib/notificationPrefs';
 
@@ -81,6 +82,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
           { reportId: report.id, relationId: report.relationId, weekStart: reportUpdate.weekStart.toISOString(), resubmission: report.status === 'CHANGES_REQUESTED' },
           { orgId: reportUpdate.orgId, actor: { id: session.user.id, type: 'user' } },
         );
+        await tellMentorOfWeeklyReport({ id: report.relationId, mentorId: report.relation.mentorId }, session.user.name);
       }
       return NextResponse.json({ report: reportUpdate });
     }
@@ -102,7 +104,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         report.relation.menteeId,
         parsed.data.status === 'APPROVED' ? 'weekly_report_review.approved' : 'weekly_report_review.changes',
         {},
-        '/portal',
+        PORTAL_LINKS.weeklyReports,
       );
     }
     return NextResponse.json({ report: reportUpdate });

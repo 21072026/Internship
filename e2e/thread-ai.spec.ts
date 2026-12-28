@@ -111,3 +111,28 @@ test('a suggested reply lands in the composer as an editable draft in the recipi
   await expect(page.getByTestId('ai-draft-badge')).toHaveCount(0);
   expect(await prisma.message.count({ where: { conversationId } })).toBe(before);
 });
+
+test('a suggested reply never costs the writer what they typed, not even while it was being written (#4224)', async ({ page }) => {
+  await signInAsFreshUser(page, pair.mentorEmail, PASSWORD, '/mentor');
+  await page.goto(`/messages/c/${conversationId}`);
+  const box = page.getByTestId('message-input');
+  await expect(box).toBeVisible();
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route('**/suggest-reply', async (route) => { await held; await route.continue(); });
+
+  await page.getByTestId('suggest-reply-toggle').click();
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('suggest-reply-tones')).toHaveCount(0);
+  await expect(page.getByTestId('suggest-reply-toggle')).toBeFocused();
+
+  await page.getByTestId('suggest-reply-toggle').click();
+  await page.getByTestId('suggest-reply-warm').click();
+  // A click elsewhere closes the menu; the draft still arrives.
+  await box.click();
+  await expect(page.getByTestId('suggest-reply-tones')).toHaveCount(0);
+  await box.fill('My own words.');
+  release();
+  await expect(box).toHaveValue(`My own words.\n\n${DRAFT}`);
+  await expect(page.getByTestId('ai-draft-badge')).toHaveCount(0);
+});

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Coins, Pencil } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -15,6 +15,9 @@ import {
   parseDealValueInput,
   type DealValueInputError,
 } from '@/lib/dealValue';
+import { loadJson } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { useLatestRequest } from '@/lib/useLatestRequest';
 
 export interface DealValueState {
   valueMinor: number | null;
@@ -56,6 +59,7 @@ export function DealValuePanel({
   const [state, setState] = useState<DealValueState | null>(initial ?? null);
   const [amount, setAmount] = useState(dealValueInputText(initial?.valueMinor));
   const [currency, setCurrency] = useState(initial?.currency ?? DEFAULT_DEAL_VALUE_CURRENCY);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [editing, setEditing] = useState(false);
@@ -70,24 +74,22 @@ export function DealValuePanel({
     }
   }, [editing]);
 
-  useEffect(() => {
-    if (initial) return;
-    let cancelled = false;
-    fetch(`/api/mentorship/${relationId}/value`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (cancelled || !data?.value) return;
-        setState(data.value);
-        setAmount(dealValueInputText(data.value.valueMinor));
-        setCurrency(data.value.currency ?? DEFAULT_DEAL_VALUE_CURRENCY);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [initial, relationId]);
+  const beginRequest = useLatestRequest();
+  const load = useCallback(async () => {
+    const isLatest = beginRequest();
+    setLoadFailed(false);
+    const got = await loadJson<{ value?: DealValueState }>(`/api/mentorship/${relationId}/value`);
+    if (!isLatest()) return;
+    setLoadFailed(got.state === 'failed');
+    const value = got.state === 'ok' ? got.data.value : null;
+    if (!value) return;
+    setState(value);
+    setAmount(dealValueInputText(value.valueMinor));
+    setCurrency(value.currency ?? DEFAULT_DEAL_VALUE_CURRENCY);
+  }, [relationId, beginRequest]);
+  useEffect(() => { if (!initial) void load(); }, [initial, load]);
 
-  if (!state) return null;
+  if (!state) return loadFailed ? <LoadErrorLine onRetry={() => void load()} testId="deal-value-load-error" /> : null;
 
   const message = (code: DealValueInputError | undefined) => (code ? d[code] : d.saveError);
 

@@ -15,6 +15,7 @@ import { SkeletonRows } from '@/components/ui/Skeleton';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { fillTemplate } from '@/components/ui/fillTemplate';
 import { useLocale, useT } from '@/i18n/client';
+import { useLatestRequest } from '@/lib/useLatestRequest';
 
 // /admin/safeguarding (#2056) — the review queue for messages that shared a
 // contact detail or hit the org's watch list, plus the watch list itself and
@@ -165,18 +166,23 @@ export default function SafeguardingPage() {
     return () => clearTimeout(t);
   }, [q]);
 
+  const beginRequest = useLatestRequest();
   const load = useCallback(async () => {
+    const isLatest = beginRequest();
     setError(false);
     const params = new URLSearchParams({ status, page: String(page) });
     if (kind) params.set('kind', kind);
     if (query) params.set('q', query);
     const res = await fetch(`/api/admin/safeguarding?${params.toString()}`).catch(() => null);
+    if (!isLatest()) return;
     if (!res?.ok) {
       setError(true);
       return;
     }
-    setData((await res.json()) as QueueBody);
-  }, [status, kind, query, page]);
+    const body = (await res.json()) as QueueBody;
+    if (!isLatest()) return;
+    setData(body);
+  }, [status, kind, query, page, beginRequest]);
 
   useEffect(() => {
     void load();

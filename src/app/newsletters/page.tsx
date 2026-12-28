@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/Button';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useT } from '@/i18n/client';
+import { useLatestRequest } from '@/lib/useLatestRequest';
+import { useSave } from '@/lib/useSave';
 
 /**
  * The reader's newsletter archive (#1469).
@@ -45,6 +47,7 @@ const PAGE_SIZE = 10;
 
 export default function NewslettersPage() {
   const t = useT();
+  const sendSave = useSave();
   const n = t.newsletter;
   const [items, setItems] = useState<Issue[]>([]);
   const [total, setTotal] = useState(0);
@@ -53,21 +56,25 @@ export default function NewslettersPage() {
   const [subscribed, setSubscribed] = useState(true);
   const [resubscribed, setResubscribed] = useState(false);
 
+  const beginRequest = useLatestRequest();
   const load = useCallback(async () => {
+    const isLatest = beginRequest();
     setLoading(true);
     try {
       const res = await fetch(`/api/newsletters?page=${page}&pageSize=${PAGE_SIZE}`);
       if (!res.ok) throw new Error('failed');
       const data = await res.json();
+      if (!isLatest()) return;
       setItems(data.newsletters ?? []);
       setTotal(data.total ?? 0);
       setSubscribed(data.subscribed !== false);
     } catch {
+      if (!isLatest()) return;
       setItems([]);
     } finally {
-      setLoading(false);
+      if (isLatest()) setLoading(false);
     }
-  }, [page]);
+  }, [page, beginRequest]);
 
   useEffect(() => {
     load();
@@ -79,7 +86,7 @@ export default function NewslettersPage() {
   // the master e-mail switch off it stays off, and the banner must not claim
   // otherwise.
   const resubscribe = async () => {
-    const res = await fetch('/api/newsletter/subscription', {
+    const res = await sendSave('/api/newsletter/subscription', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ subscribed: true }),

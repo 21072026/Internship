@@ -13,6 +13,8 @@ test('a mentor edits a log: date, type, subject and notes; a Call stays a Call',
   const mentorEmail = uniqueEmail('ie-mentor');
   const otherEmail = uniqueEmail('ie-other');
   const menteeEmail = uniqueEmail('ie-mentee');
+  const adminEmail = uniqueEmail('ie-admin');
+  await seedUser(adminEmail, 'AdminPass123', 'ADMIN', 'IE Admin');
   const mentor = await seedUser(mentorEmail, 'MentorPass123', 'MENTOR', 'IE Mentor');
   await seedUser(otherEmail, 'MentorPass123', 'MENTOR', 'IE Other');
   const mentee = await seedUser(menteeEmail, 'x', 'MENTEE', 'IE Mentee');
@@ -52,6 +54,26 @@ test('a mentor edits a log: date, type, subject and notes; a Call stays a Call',
     expect(after.date.toISOString().slice(0, 10)).toBe('2026-02-01');
     expect((await api.put(`/api/interactions/${log.id}`, { data: { date: 'not-a-date' } })).status()).toBe(400);
 
+    // A contact cannot be dated ahead (#4193): it would silence the reminders until then.
+    const ahead = new Date(Date.now() + 300 * 86_400_000).toISOString();
+    const editAhead = await api.put(`/api/interactions/${log.id}`, { data: { date: ahead.slice(0, 10) } });
+    expect(editAhead.status()).toBe(400);
+    expect((await editAhead.json()).code).toBe('date_in_future');
+    const createAhead = await api.post('/api/interactions', { data: { relationId: rel.id, date: ahead, type: 'Call', notes: 'Wrong year' } });
+    expect((await createAhead.json()).code).toBe('date_in_future');
+    // The form says it, and keeps what was typed.
+    await page.reload();
+    await page.getByTestId(`interaction-edit-${log.id}`).click();
+    await page.getByTestId('interaction-log-date').fill(ahead.slice(0, 10));
+    await page.getByTestId('interaction-log-save').click();
+    await expect(form.getByText('The date is in the future.', { exact: false })).toBeVisible();
+    await expect(page.getByTestId('interaction-log-date')).toHaveValue(ahead.slice(0, 10));
+    // A row stored before the rule is no last contact: the real one is.
+    await prisma.interactionLog.create({ data: { relationId: rel.id, date: new Date(ahead), type: 'Call', notes: 'Old typo' } });
+    expect((await signInViaApi(other, adminEmail, 'AdminPass123')).ok).toBe(true);
+    const { user } = await (await other.get(`/api/users/${mentee.id}`)).json();
+    expect(String(user.menteeRelations[0].lastContactAt).slice(0, 10)).toBe('2026-02-01');
+
     // Another mentor may not edit it (existing rule, kept).
     expect((await signInViaApi(other, otherEmail, 'MentorPass123')).ok).toBe(true);
     expect((await other.put(`/api/interactions/${log.id}`, { data: { notes: 'hijack' } })).status()).toBe(403);
@@ -60,6 +82,6 @@ test('a mentor edits a log: date, type, subject and notes; a Call stays a Call',
     await other.dispose();
     await prisma.interactionLog.deleteMany({ where: { relationId: rel.id } });
     await prisma.mentorshipRelation.deleteMany({ where: { id: rel.id } });
-    for (const e of [mentorEmail, otherEmail, menteeEmail]) await cleanupByEmail(e);
+    for (const e of [mentorEmail, otherEmail, menteeEmail, adminEmail]) await cleanupByEmail(e);
   }
 });

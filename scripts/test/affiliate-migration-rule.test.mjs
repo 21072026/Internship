@@ -255,6 +255,8 @@ test('special terms until a day, then the programme terms from the next day', ()
   ]);
   // after_counter defaults to CONTINUE.
   assert.equal(partnerRow('2025-01-01,25,,,2026-11-30,').partners[0].termPeriods[1].counter, 'CONTINUE');
+  // RESUME (#4239): the programme count carries on without the special customers.
+  assert.equal(partnerRow('2025-01-01,25,1,60,2026-11-30,resume').partners[0].termPeriods[1].counter, 'RESUME');
 });
 
 test('special terms the periods would refuse are row issues', () => {

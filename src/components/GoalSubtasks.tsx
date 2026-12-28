@@ -6,6 +6,7 @@ import { useT } from '@/i18n/client';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { TEXT_LIMITS } from '@/lib/textLimits';
+import { useSave } from '@/lib/useSave';
 
 export interface GoalSubtask {
   id: string;
@@ -26,6 +27,7 @@ export interface GoalSubtask {
  */
 export function GoalSubtasks({ goalId, subtasks, readOnly, onChanged }: { goalId: string; subtasks: GoalSubtask[]; readOnly: boolean; onChanged: () => void }) {
   const t = useT();
+  const sendSave = useSave();
   const [title, setTitle] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -43,7 +45,7 @@ export function GoalSubtasks({ goalId, subtasks, readOnly, onChanged }: { goalId
     e.preventDefault();
     if (!title.trim()) return;
     void run(async () => {
-      const res = await fetch(`/api/goals/${goalId}/subtasks`, {
+      const res = await sendSave(`/api/goals/${goalId}/subtasks`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ title: title.trim() }),
@@ -66,7 +68,7 @@ export function GoalSubtasks({ goalId, subtasks, readOnly, onChanged }: { goalId
                 aria-label={s.done ? t.goals.markOpen : t.goals.markDone}
                 onClick={() =>
                   void run(() =>
-                    fetch(`/api/project-tasks/${s.id}`, {
+                    sendSave(`/api/project-tasks/${s.id}`, {
                       method: 'PATCH',
                       headers: { 'Content-Type': 'application/json' },
                       body: JSON.stringify({ done: !s.done }),
@@ -84,7 +86,7 @@ export function GoalSubtasks({ goalId, subtasks, readOnly, onChanged }: { goalId
                   type="button"
                   disabled={busy}
                   aria-label={t.common.delete}
-                  onClick={() => void run(() => fetch(`/api/project-tasks/${s.id}`, { method: 'DELETE' }))}
+                  onClick={() => void run(() => sendSave(`/api/project-tasks/${s.id}`, { method: 'DELETE' }))}
                   className="text-gray-300 hover:text-red-600"
                 >
                   <Trash2 className="h-3.5 w-3.5" />

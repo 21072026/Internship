@@ -10,6 +10,7 @@ import { Select } from '@/components/ui/Select';
 import { exportXlsx } from '@/lib/excel';
 import { useResolvedStages, useStageLabel } from '@/lib/pipelineStagesClient';
 import { useT } from '@/i18n/client';
+import { useLatestRequest } from '@/lib/useLatestRequest';
 
 interface MentorAnalyticsRow {
   menteeId: string;
@@ -84,20 +85,25 @@ export default function MentorAnalyticsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const beginRequest = useLatestRequest();
   const load = useCallback(async () => {
+    const isLatest = beginRequest();
     setLoading(true);
     setError(null);
     try {
       const response = await fetch(`/api/mentor/analytics${rangeQuery(range)}`);
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      setData(await response.json());
+      const body = await response.json();
+      if (!isLatest()) return;
+      setData(body);
     } catch (loadError) {
+      if (!isLatest()) return;
       console.error('[mentor/analytics]', loadError);
       setError(t.common.error);
     } finally {
-      setLoading(false);
+      if (isLatest()) setLoading(false);
     }
-  }, [range, t.common.error]);
+  }, [range, t.common.error, beginRequest]);
 
   useEffect(() => {
     void load();
@@ -144,20 +150,22 @@ export default function MentorAnalyticsPage() {
         {/* `no-print` is what the existing global @media print block keys off,
             so the controls disappear from the printed report with no new CSS. */}
         <div className="flex flex-wrap items-center gap-2 no-print">
-          <Select
-            aria-label={t.analytics.dateRange}
-            className="w-auto"
-            value={range}
-            onChange={(e) => setRange(e.target.value as RangePreset)}
-            data-testid="mentor-analytics-range"
-            options={[
-              { value: '30', label: t.analytics.last30 },
-              { value: '90', label: t.analytics.last90 },
-              { value: '6m', label: t.analytics.last6m },
-              { value: '12m', label: t.analytics.last12m },
-              { value: 'all', label: t.analytics.allTime },
-            ]}
-          />
+          {/* Select fills its parent; unboxed it pushed the buttons to a second line. */}
+          <div className="w-40">
+            <Select
+              aria-label={t.analytics.dateRange}
+              value={range}
+              onChange={(e) => setRange(e.target.value as RangePreset)}
+              data-testid="mentor-analytics-range"
+              options={[
+                { value: '30', label: t.analytics.last30 },
+                { value: '90', label: t.analytics.last90 },
+                { value: '6m', label: t.analytics.last6m },
+                { value: '12m', label: t.analytics.last12m },
+                { value: 'all', label: t.analytics.allTime },
+              ]}
+            />
+          </div>
           <Button
             variant="outline"
             size="sm"

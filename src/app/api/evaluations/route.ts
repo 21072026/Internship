@@ -13,6 +13,7 @@ import { allowedCriterionKeys, criteriaByTemplate, resolveTemplateId } from '@/l
 import { emit } from '@/lib/events/emit';
 import { notifyIfAllowed } from '@/lib/notify';
 import { markEvaluationCompleted } from '@/lib/evaluationDue';
+import { PORTAL_LINKS } from '@/lib/portalLinks';
 
 // GET ?relationId= — evaluations for a relation (participants/admin).
 export async function GET(request: Request) {
@@ -172,7 +173,7 @@ export async function POST(request: Request) {
   // page that shows it behind a session.
   const recipientId = session.user.id === rel.menteeId ? rel.mentorId : rel.menteeId;
   if (recipientId !== session.user.id) {
-    const link = recipientId === rel.menteeId ? '/portal' : `/mentor/mentees/${rel.id}`;
+    const link = recipientId === rel.menteeId ? PORTAL_LINKS.evaluations : `/mentor/mentees/${rel.id}`;
     await notifyIfAllowed(recipientId, 'goalsEvaluations', 'evaluation.added', {}, link);
   }
   return NextResponse.json({ evaluation }, { status: 201 });

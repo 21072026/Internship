@@ -16,11 +16,13 @@ import { inCallerTenant } from '@/lib/tenantFilter';
 import { emailGroupAllowedForCategory } from '@/lib/emailGroups';
 import { sendMeetingRequestEmail } from '@/services/emailService';
 import { parseUserDateTime } from '@/lib/timezone';
+import { isPastTime } from '@/lib/pastTime';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { meetingEnd } from '@/lib/meetingDuration';
 import { conflictBody, findConflictFor, EXTERNAL_PAD_MS } from '@/lib/busyWindows';
 import { providerBusy } from '@/lib/calendarFreeBusy';
 import { findPolicyViolation, loadBookingPolicy, policyBody, policyExempt } from '@/lib/bookingPolicy';
+import { PORTAL_LINKS } from '@/lib/portalLinks';
 
 const schema = z.object({
   relationId: z.string().min(1),
@@ -64,6 +66,7 @@ export async function createMeetingRequest(session: Session, input: unknown): Pr
   });
   const proposedAt = parseUserDateTime(parsed.data.proposedAt, requester?.timezone);
   if (!proposedAt) return NextResponse.json({ error: 'Validation failed' }, { status: 400 });
+  if (isPastTime(proposedAt)) return NextResponse.json({ error: 'The proposed time has already passed', code: 'slot_in_past' }, { status: 400 });
 
   // Asking for an hour the pair already has booked is answered now, not when
   // the mentor tries to accept it (#1995). Accepting re-checks under a lock.
@@ -92,7 +95,7 @@ export async function createMeetingRequest(session: Session, input: unknown): Pr
   // Notify the other party (the mentor) of the request.
   const recipient = otherParticipant(rel, session.user.id);
   if (recipient && recipient !== session.user.id) {
-    const link = recipient === rel.mentorId ? `/mentor/mentees/${rel.id}` : '/portal';
+    const link = recipient === rel.mentorId ? `/mentor/mentees/${rel.id}` : PORTAL_LINKS.meetingRequests;
     const requesterName = session.user.name;
     await notify(
       recipient,

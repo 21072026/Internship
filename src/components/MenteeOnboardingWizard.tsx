@@ -7,6 +7,7 @@ import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { useT } from '@/i18n/client';
 import { ONBOARDING_STEPS, type OnboardingStep } from '@/lib/menteeOnboarding';
+import { useSave } from '@/lib/useSave';
 
 // The mentor's onboarding wizard (#51). It appears by itself when a mentee joins
 // the site or one of the mentor's projects, and disappears once the checklist is
@@ -35,6 +36,7 @@ const COLLAPSE_KEY = 'mentee-onboarding-collapsed';
 
 export function MenteeOnboardingWizard() {
   const t = useT();
+  const sendSave = useSave();
   const [items, setItems] = useState<Onboarding[]>([]);
   const [busy, setBusy] = useState('');
   // menteeId → explicitly collapsed?, i.e. only the ones the mentor toggled.
@@ -73,7 +75,7 @@ export function MenteeOnboardingWizard() {
   const patch = async (body: Record<string, unknown>, key: string) => {
     setBusy(key);
     try {
-      await fetch('/api/mentee-onboarding', {
+      await sendSave('/api/mentee-onboarding', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),

@@ -1,11 +1,14 @@
 'use client';
 
-import { use, useEffect, useState } from 'react';
+import { use, useCallback, useEffect, useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { BrandTile } from '@/components/BrandMark';
 import { Button } from '@/components/ui/Button';
 import { Textarea } from '@/components/ui/Textarea';
 import { useT } from '@/i18n/client';
+import { sendRequest } from '@/lib/sendRequest';
+import { loadJson } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 // The external reviewer's page (#1859): one document, one step, approve or
 // reject — and nothing else. No navigation, no session; the emailed token is
@@ -22,13 +25,16 @@ export default function DocumentReviewTokenPage({ params }: { params: Promise<{ 
   const [error, setError] = useState('');
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
 
-  useEffect(() => {
-    fetch(`/api/document-review/${token}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((body) => setReview(body))
-      .catch(() => setReview(null));
+  const load = useCallback(async () => {
+    setLoadFailed(false);
+    const got = await loadJson<Review>(`/api/document-review/${token}`);
+    // Only an answer may say the link is used up (#4200).
+    if (got.state === 'failed') setLoadFailed(true);
+    else setReview(got.state === 'ok' ? got.data : null);
   }, [token]);
+  useEffect(() => { void load(); }, [load]);
 
   const decide = async (decision: 'APPROVED' | 'REJECTED') => {
     if (!review) return;
@@ -36,7 +42,7 @@ export default function DocumentReviewTokenPage({ params }: { params: Promise<{ 
     if (decision === 'REJECTED' && !note.trim()) { setError(text.reasonRequired); return; }
     setBusy(true);
     try {
-      const res = await fetch(`/api/document-review/${token}`, {
+      const res = await sendRequest(`/api/document-review/${token}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ step: review.step, decision, ...(note.trim() ? { note: note.trim() } : {}) }),
@@ -56,7 +62,9 @@ export default function DocumentReviewTokenPage({ params }: { params: Promise<{ 
           <BrandTile />
           <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">{text.tokenTitle}</h1>
         </div>
-        {review === undefined ? (
+        {loadFailed ? (
+          <LoadErrorLine onRetry={() => void load()} />
+        ) : review === undefined ? (
           <p className="text-sm text-gray-600 dark:text-gray-400">{t.common.loading}</p>
         ) : done ? (
           <p className="flex items-center gap-2 text-green-700 dark:text-green-400" role="status" data-testid="document-review-done">

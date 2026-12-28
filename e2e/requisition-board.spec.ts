@@ -154,10 +154,14 @@ test('the board moves a card from the keyboard-reachable select, bulk-rejects wi
 
   // Move Bo to Screening with the card's select.
   await page.getByTestId(`applicant-move-${apps.m2}`).selectOption('SCREENING');
-  await page.getByTestId(`applicant-move-submit-${apps.m2}`).click();
+  // A double click is one move: the second used to answer "someone else moved this applicant" (#4195).
+  const moves: string[] = [];
+  page.on('request', (r) => { if (r.method() === 'PATCH' && r.url().endsWith('/stage')) moves.push(r.url()); });
+  await page.getByTestId(`applicant-move-submit-${apps.m2}`).evaluate((b: HTMLButtonElement) => { b.click(); b.click(); });
   await expect(page.getByTestId('applicant-count-SCREENING')).toHaveText('2');
   await expect(page.getByTestId('applicant-column-SCREENING').getByTestId(`applicant-card-${apps.m2}`)).toBeVisible();
   expect((await prisma.application.findUniqueOrThrow({ where: { id: apps.m2 } })).stage).toBe('SCREENING');
+  expect(moves).toHaveLength(1);
 
   // Bulk: reject Ada and Bo together; a rejection needs a reason first.
   await page.getByTestId(`applicant-select-${apps.m1}`).check();

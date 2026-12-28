@@ -133,6 +133,9 @@ test('the editor page: pick, edit, preview, save, reset', async ({ page, context
   await context.addCookies([{ name: 'locale', value: 'en', url: test.info().project.use.baseURL! }]);
   await signInAsFreshUser(page, seeded.adminEmail, PW, '/admin');
   await gotoSettled(page, '/admin/notification-templates');
+  await page.getByTestId('templates-search').fill('no such mail');
+  await expect(page.getByTestId('templates-list').getByRole('button')).toHaveCount(0);
+  await page.getByTestId('templates-search').fill('');
   await page.getByTestId(`template-event-${EVENT}`).click();
   const editor = page.getByTestId('template-editor');
   await editor.getByTestId('template-lang-tr').click();

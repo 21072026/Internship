@@ -18,6 +18,7 @@ import {
   Table2,
   RefreshCw,
   Zap,
+  HelpCircle,
   type LucideIcon,
   ShieldAlert,
   FileSearch,
@@ -144,7 +145,7 @@ export const NAV_FAMILIES = {
   fields: ['tags', 'orgAttributes', 'skills', 'forms'],
   compliance: ['retention', 'safeguarding', 'agreements', 'contributorTerms'],
   usage: ['billing', 'aiConsole'],
-  integrations: ['integrations', 'rosterFeeds', 'migrate', 'apiDocs', 'apiExplorer'],
+  integrations: ['integrations', 'rosterFeeds', 'migrate', 'apiExplorer'],
 } as const satisfies Record<string, readonly string[]>;
 export type NavFamily = keyof typeof NAV_FAMILIES;
 
@@ -355,8 +356,6 @@ export const ADMIN_NAV_LINKS: NavLink[] = [
   { href: '/admin/integrations', icon: Webhook, key: 'integrations', group: 'settings' },
   // Scheduled HR roster sync (#1967): config, runs, row-level outcomes.
   { href: '/admin/roster-feeds', icon: RefreshCw, key: 'rosterFeeds', group: 'settings' },
-  // The public API's reference, for the keys made on the integrations page.
-  { href: '/admin/api-docs', icon: BookOpen, key: 'apiDocs', group: 'settings' },
   // The whole deployment's API map — the operator's (#1575).
   { href: '/admin/api-explorer', icon: Braces, key: 'apiExplorer', superAdminOnly: true, group: 'settings' },
   // The operations console (#1607): for the deployment's operators.
@@ -471,6 +470,8 @@ export const AFFILIATE_NAV_LINKS: NavLink[] = [
   // Questions about a row (#3353) go to the ordinary support channel, kept inside the portal.
   { href: '/affiliate/support', icon: LifeBuoy, key: 'affiliateSupport', capability: 'affiliate' },
   { href: '/affiliate/contract', icon: FileSignature, key: 'affiliateContract', capability: 'affiliate' },
+  // The partner guide (#4242).
+  { href: '/affiliate/help', icon: HelpCircle, key: 'affiliateHelp', capability: 'affiliate' },
 ];
 
 /** Roles that get a sidebar (and therefore a "Go to" group in the palette). */

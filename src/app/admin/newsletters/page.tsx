@@ -35,6 +35,8 @@ import {
   type NewsletterIssueContent,
   type NewsletterTip,
 } from '@/lib/newsletter';
+import { loadJson, type LoadState } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 /**
  * The newsletter composer and the issue history (#1469).
@@ -121,6 +123,9 @@ export default function AdminNewslettersPage() {
   const [cadenceAudience, setCadenceAudience] = useState<NewsletterAudience>('MENTEE');
   const [cadenceHour, setCadenceHour] = useState('9');
   const [cadenceSaved, setCadenceSaved] = useState(false);
+  // Save writes all three values, so it waits for the stored ones: the default
+  // here is 'off' and would stop a running schedule (#4200).
+  const [cadenceState, setCadenceState] = useState<LoadState>('loading');
   // The month's broadcast band (#1754), shown on the send row and re-read after
   // every dispatch so the figure is never one issue out of date.
   const { quota, refreshQuota } = useBroadcastQuota();
@@ -140,22 +145,25 @@ export default function AdminNewslettersPage() {
     }
   }, []);
 
+  const loadCadence = useCallback(async () => {
+    setCadenceState('loading');
+    const got = await loadJson<{ settings?: Record<string, string | null> }>('/api/admin/settings');
+    const stored = got.state === 'ok' ? got.data.settings : null;
+    if (!stored) { setCadenceState('failed'); return; }
+    setCadence(stored.newsletterSchedule ?? 'off');
+    setCadenceAudience((stored.newsletterAudience as NewsletterAudience) ?? 'MENTEE');
+    setCadenceHour(stored.newsletterSendHour ?? '9');
+    setCadenceState('ready');
+  }, []);
+
   useEffect(() => {
     fetchHistory();
     fetch('/api/admin/newsletters/templates')
       .then((r) => (r.ok ? r.json() : { templates: [] }))
       .then((d) => setTemplates(d.templates ?? []))
       .catch(() => setTemplates([]));
-    fetch('/api/admin/settings')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (!d?.settings) return;
-        setCadence(d.settings.newsletterSchedule ?? 'off');
-        setCadenceAudience((d.settings.newsletterAudience as NewsletterAudience) ?? 'MENTEE');
-        setCadenceHour(d.settings.newsletterSendHour ?? '9');
-      })
-      .catch(() => {});
-  }, [fetchHistory]);
+    void loadCadence();
+  }, [fetchHistory, loadCadence]);
 
   const patch = (changes: Partial<NewsletterIssueContent>) =>
     setBodies((prev) => ({ ...prev, [tab]: { ...(prev[tab] ?? emptyIssue()), ...changes } }));
@@ -697,6 +705,7 @@ export default function AdminNewslettersPage() {
           <CardTitle>{n.cadenceTitle}</CardTitle>
           <p className="text-sm text-gray-500 mt-1">{n.cadenceHint}</p>
         </CardHeader>
+        {cadenceState === 'failed' && <div className="px-4"><LoadErrorLine onRetry={() => void loadCadence()} testId="cadence-load-error" /></div>}
         <div className="grid gap-4 p-4 pt-0 sm:grid-cols-4">
           <Select
             options={[
@@ -724,7 +733,7 @@ export default function AdminNewslettersPage() {
             onChange={(e) => setCadenceHour(e.target.value)}
           />
           <div className="flex items-end gap-2">
-            <Button type="button" variant="secondary" onClick={saveCadence} data-testid="newsletter-cadence-save">
+            <Button type="button" variant="secondary" disabled={cadenceState !== 'ready'} onClick={saveCadence} data-testid="newsletter-cadence-save">
               {n.cadenceSave}
             </Button>
             {cadenceSaved && <span className="pb-2 text-sm text-green-700 dark:text-green-300">{n.cadenceSaved}</span>}

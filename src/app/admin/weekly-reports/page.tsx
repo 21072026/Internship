@@ -12,6 +12,7 @@ import { useToast } from '@/components/ui/Toast';
 import { useModalFocus } from '@/components/ui/useModalFocus';
 import { useLocale, useT } from '@/i18n/client';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
+import { useLatestRequest } from '@/lib/useLatestRequest';
 
 // /admin/weekly-reports (#1918) — "every intern's submission status this term"
 // on one screen. Every number comes from GET /api/admin/weekly-reports, i.e.
@@ -80,7 +81,9 @@ export default function AdminWeeklyReportsPage() {
   const [sending, setSending] = useState(false);
   const [openRow, setOpenRow] = useState<Row | null>(null);
 
+  const beginRequest = useLatestRequest();
   const load = useCallback(async () => {
+    const isLatest = beginRequest();
     setLoading(true);
     setFailed(false);
     const params = new URLSearchParams({ pageSize: String(PAGE_SIZE) });
@@ -90,19 +93,21 @@ export default function AdminWeeklyReportsPage() {
       const res = await fetch(`/api/admin/weekly-reports?${params}`);
       if (!res.ok) throw new Error(String(res.status));
       const body = await res.json();
+      if (!isLatest()) return;
       setRows(body.rows);
       setRollUp(body.rollUp);
       setTotal(body.total);
       if (body.facets) setFacets(body.facets);
       setSelected(new Set());
     } catch {
+      if (!isLatest()) return;
       setFailed(true);
     } finally {
-      setLoading(false);
+      if (isLatest()) setLoading(false);
     }
     // `facets` is read once on the first load and deliberately not a dependency.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filters]);
+  }, [filters, beginRequest]);
   useEffect(() => { load(); }, [load]);
 
   const dateFmt = useMemo(() => new Intl.DateTimeFormat(locale, { day: '2-digit', month: '2-digit', timeZone: 'UTC' }), [locale]);

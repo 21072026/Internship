@@ -4,12 +4,14 @@ import { useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { telHref } from '@/lib/telHref';
 import { useToast } from '@/components/ui/Toast';
 import { useLocale, useT } from '@/i18n/client';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { openInteractionDraft } from './interactionDraft';
 import { ContactActions, type ContactFollowUp } from '@/components/ContactActions';
 import { EmailTemplatePicker, emailHref, useEmailTemplates } from './EmailTemplatePicker';
+import { sendRequest } from '@/lib/sendRequest';
 
 // The lead's contact on its record page (#3655): the account's primary contact
 // — name, position, e-mail, phone — shown and, for the record's rep (or an
@@ -48,11 +50,6 @@ function Row({ label, value, testId, href, onOpen, custom, wide, after }: { labe
   );
 }
 
-/** A `tel:` target from a phone as people type it: digits and a leading +, nothing else. */
-export function telHref(phone: string): string | undefined {
-  const digits = phone.trim().replace(/(?!^\+)[^\d]/g, '');
-  return /^\+?\d{3,}$/.test(digits) ? `tel:${digits}` : undefined;
-}
 
 export function LeadContactEditor({
   relationId,
@@ -107,7 +104,7 @@ export function LeadContactEditor({
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(`/api/sales/leads/${relationId}/contact`, {
+      const res = await sendRequest(`/api/sales/leads/${relationId}/contact`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(form),

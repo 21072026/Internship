@@ -109,8 +109,8 @@ export async function POST(request: Request) {
   const { type, title, isTemplate, requirementId } = parsed.data;
 
   if (!(file instanceof File)) return NextResponse.json({ error: 'No file provided' }, { status: 400 });
-  if (!ALLOWED_DOC_MIME.has(file.type)) return NextResponse.json({ error: 'Unsupported file type' }, { status: 400 });
-  if (file.size > MAX_DOC_BYTES) return NextResponse.json({ error: 'File too large (max 10 MB)' }, { status: 400 });
+  if (!ALLOWED_DOC_MIME.has(file.type)) return NextResponse.json({ error: 'Unsupported file type', code: 'file_type' }, { status: 400 });
+  if (file.size > MAX_DOC_BYTES) return NextResponse.json({ error: 'File too large (max 10 MB)', code: 'file_too_large', maxMb: 10 }, { status: 400 });
 
   // Templates are admin-only and have no owner.
   if (isTemplate) {

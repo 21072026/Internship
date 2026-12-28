@@ -1,11 +1,14 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
 import { useDurationText } from '@/components/meeting/ConflictNotice';
 import { POLICY_LIMITS, type BookingPolicy } from '@/lib/bookingPolicyRule';
+import { sendRequest } from '@/lib/sendRequest';
+import { loadJson } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 // The ONLY place a mentor's five booking rules are edited (#2003). Stored in
 // minutes; notice is typed in hours because that is how a person thinks about
@@ -29,7 +32,9 @@ export function BookingRulesCard({ mentorId }: { mentorId?: string } = {}) {
   const [error, setError] = useState('');
   // Inputs stay locked until the saved rules arrive: typing into a form the
   // first read then overwrites would save the blanks (and clear the rules).
+  // They stay locked when that read fails, for the same reason (#4200).
   const [loaded, setLoaded] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const fill = (p: BookingPolicy) => {
     setSaved(p);
@@ -42,13 +47,14 @@ export function BookingRulesCard({ mentorId }: { mentorId?: string } = {}) {
     });
   };
 
-  useEffect(() => {
-    fetch(`/api/availability/policy${mentorId ? `?mentorId=${encodeURIComponent(mentorId)}` : ''}`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((d) => d?.policy && fill(d.policy))
-      .catch(() => {})
-      .finally(() => setLoaded(true));
+  const load = useCallback(async () => {
+    setLoadFailed(false);
+    const got = await loadJson<{ policy?: BookingPolicy | null }>(`/api/availability/policy${mentorId ? `?mentorId=${encodeURIComponent(mentorId)}` : ''}`);
+    if (got.state !== 'ok') { setLoadFailed(true); return; }
+    if (got.data.policy) fill(got.data.policy);
+    setLoaded(true);
   }, [mentorId]);
+  useEffect(() => { void load(); }, [load]);
 
   const num = (v: string) => (v.trim() === '' ? null : Number(v));
   const save = async (e: React.FormEvent) => {
@@ -67,7 +73,7 @@ export function BookingRulesCard({ mentorId }: { mentorId?: string } = {}) {
       return;
     }
     setStatus('saving');
-    const res = await fetch('/api/availability/policy', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, ...(mentorId ? { mentorId } : {}) }) });
+    const res = await sendRequest('/api/availability/policy', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, ...(mentorId ? { mentorId } : {}) }) });
     if (!res.ok) {
       setStatus('idle');
       setError(t.common.error);
@@ -113,7 +119,9 @@ export function BookingRulesCard({ mentorId }: { mentorId?: string } = {}) {
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{r.subtitle}</p>
         </div>
       </CardHeader>
-      <p className="mb-4 text-sm text-gray-800 dark:text-gray-200" data-testid="booking-rules-summary">{summary}</p>
+      {loadFailed
+        ? <LoadErrorLine onRetry={() => void load()} testId="booking-rules-load-error" />
+        : <p className="mb-4 text-sm text-gray-800 dark:text-gray-200" data-testid="booking-rules-summary">{summary}</p>}
       {error && <div className="mb-3 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>}
       <form onSubmit={save} className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
         {field('slot', r.slotMinutes, POLICY_LIMITS.defaultSlotMinutes, 5)}

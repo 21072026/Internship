@@ -9711,6 +9711,9 @@ enum AffiliateTermsCounter {
   CONTINUE
   // The period counts its own customers from zero.
   RESTART
+  // STANDARD only (#4239): carries on the count of the nearest STANDARD period
+  // before it, without the customers of the periods in between (a campaign).
+  RESUME
 }
 
 // A partner's dated commission terms (#4075, src/lib/affiliatePartnerTermsRule.ts).

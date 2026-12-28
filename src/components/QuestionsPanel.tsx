@@ -3,10 +3,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { HelpCircle } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
+import { loadJson, type LoadState } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Textarea } from '@/components/ui/Textarea';
 import { useT } from '@/i18n/client';
+import { useSave } from '@/lib/useSave';
 
 interface Q {
   id: string;
@@ -30,14 +33,17 @@ export function QuestionsPanel({
   readOnly?: boolean;
 }) {
   const t = useT();
+  const sendSave = useSave();
   const [items, setItems] = useState<Q[]>([]);
   const [question, setQuestion] = useState('');
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
 
+  const [loadState, setLoadState] = useState<LoadState>('loading');
   const load = useCallback(async () => {
-    const res = await fetch(`/api/questions?relationId=${relationId}`);
-    if (res.ok) setItems((await res.json()).questions ?? []);
+    const got = await loadJson<{ questions?: Q[] }>(`/api/questions?relationId=${relationId}`);
+    if (got.state === 'ok') setItems(got.data.questions ?? []);
+    setLoadState(got.state === 'failed' ? 'failed' : 'ready');
   }, [relationId]);
   useEffect(() => { load(); }, [load]);
 
@@ -46,7 +52,7 @@ export function QuestionsPanel({
     if (!question.trim()) return;
     setBusy(true);
     try {
-      const res = await fetch('/api/questions', {
+      const res = await sendSave('/api/questions', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ relationId, question }),
       });
       if (res.ok) { setQuestion(''); await load(); }
@@ -60,7 +66,7 @@ export function QuestionsPanel({
     if (!a) return;
     setBusy(true);
     try {
-      const res = await fetch(`/api/questions/${id}`, {
+      const res = await sendSave(`/api/questions/${id}`, {
         method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ answer: a }),
       });
       if (res.ok) { setDrafts((p) => ({ ...p, [id]: '' })); await load(); }
@@ -74,7 +80,7 @@ export function QuestionsPanel({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2"><HelpCircle className="h-4 w-4 text-gray-400" />{t.portal.qa.title}</CardTitle>
+        <CardTitle className="flex items-center gap-2"><HelpCircle className="h-4 w-4 text-gray-400" />{mode === 'answer' ? t.portal.qa.titleAnswer : t.portal.qa.title}</CardTitle>
       </CardHeader>
 
       {mode === 'ask' && !readOnly && (
@@ -91,8 +97,9 @@ export function QuestionsPanel({
         </form>
       )}
 
+      {loadState === 'failed' && <LoadErrorLine onRetry={() => void load()} testId="questions-load-error" />}
       {shown.length === 0 ? (
-        <p className="text-sm text-gray-400">{mode === 'answer' ? t.portal.qa.noneAnswer : t.portal.qa.none}</p>
+        loadState === 'ready' && <p className="text-sm text-gray-400">{mode === 'answer' ? t.portal.qa.noneAnswer : t.portal.qa.none}</p>
       ) : (
         <div className="space-y-3">
           {shown.map((q) => (

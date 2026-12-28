@@ -46,8 +46,8 @@ export default async function PortalRequestsPage() {
       {relation ? (
         <div className="space-y-6">
           {isArchived && <ArchivedNotice title={t.portal.archived.title} hint={t.portal.archived.hint} />}
-          <QuestionsPanel relationId={relation.id} mode="ask" readOnly={isArchived} />
-          <MeetingRequestsPanel
+          <div id="questions" className="scroll-mt-20"><QuestionsPanel relationId={relation.id} mode="ask" readOnly={isArchived} /></div>
+          <div id="meeting-requests" className="scroll-mt-20"><MeetingRequestsPanel
             relationId={relation.id}
             mode="request"
             readOnly={isArchived}
@@ -56,7 +56,7 @@ export default async function PortalRequestsPage() {
               name: relation.mentor.fullName,
               timezone: relation.mentor.timezone,
             }}
-          />
+          /></div>
         </div>
       ) : (
         <Card>

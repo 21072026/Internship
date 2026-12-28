@@ -81,7 +81,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       // re-authenticates them first.
       if (!isPendingActivation(mentee)) {
         return NextResponse.json(
-          { error: 'This mentee already has a password; only they can change their e-mail' },
+          { error: 'This mentee already has a password; only they can change their e-mail', code: 'password_set' },
           { status: 409 }
         );
       }
@@ -96,7 +96,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         // mailbox holding an account in the other product is a different
         // person-record and must not block promoting this one.
         if (await emailTakenInOrgWorld(email, mentee.orgId)) {
-          return NextResponse.json({ error: 'A user with this email already exists' }, { status: 409 });
+          return NextResponse.json({ error: 'A user with this email already exists', code: 'email_taken' }, { status: 409 });
         }
         await prisma.user.update({ where: { id: mentee.id }, data: { email } });
       }

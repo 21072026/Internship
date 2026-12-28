@@ -2,6 +2,7 @@ import { test, expect, request as playwrightRequest, type APIRequestContext } fr
 import { randomBytes } from 'crypto';
 import { prisma, seedUser, setOrgFeature, uniqueEmail } from './helpers/db';
 import { gotoSettled, signInViaApi } from './helpers/auth';
+import { acceptConfirmDialog } from './helpers/confirm';
 
 // Self-served SOURCE API keys (#2006) — the company model (company-api-keys.spec)
 // over the candidates a referring source owns. A SOURCE owner mints a key bound
@@ -121,8 +122,8 @@ test('the source integrations page creates a key, shows it once and revokes it',
   await expect(page.getByTestId('company-key-fresh').locator('code')).toHaveText(/^\S{20,}$/);
   const row = await prisma.apiKey.findFirstOrThrow({ where: { orgId, name: 'Referral bridge' } });
   expect(row.sourceId).toBe(sourceBId);
-  page.once('dialog', (d) => d.accept());
   await page.getByTestId(`company-key-revoke-${row.id}`).click();
+  await acceptConfirmDialog(page);
   await expect(page.getByTestId(`company-key-revoke-${row.id}`)).toHaveCount(0);
   expect((await prisma.apiKey.findUniqueOrThrow({ where: { id: row.id } })).revokedAt).not.toBeNull();
 });

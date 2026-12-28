@@ -8,6 +8,7 @@ import { hasSalesSurface, SALES_HOME } from '@/lib/salesSurface';
 import { settingsOrgOf } from '@/lib/settingsOrg';
 import { shellCapabilities } from '@/lib/shellCapabilities';
 import { is2faRequiredFor } from '@/lib/twoFactorPolicy';
+import { hasPartnerPortal, isPartnerRole } from '@/components/PartnerShell';
 import { RoleShell } from '@/components/RoleShell';
 
 /**
@@ -16,8 +17,9 @@ import { RoleShell } from '@/components/RoleShell';
  * page whose only way out was a link carrying their own name.
  *
  * Three cases stay on the bare frame with a "back to the dashboard" link:
- *  - COMPANY, SOURCE and AFFILIATE, whose shells RoleShell does not draw;
- *  - a person whose vertical has no shell for their role (a MARKETING lead):
+ *  - AFFILIATE, whose shell RoleShell does not draw;
+ *  - a person whose vertical has no shell for their role (a MARKETING lead or
+ *    customer):
  *    /account is their terminal page, and a menu would only bounce back to it;
  *  - anyone the 2FA policy still holds. RoleShell sends them to
  *    /security-setup, and account self-service, deleting the account included,
@@ -36,7 +38,10 @@ export async function SharedPageShell({
   const capabilities = await shellCapabilities(session.user.orgId);
   const salesRep = role === 'MENTOR' && hasSalesSurface(role, capabilities);
   const hasShell =
-    role === 'ADMIN' || salesRep || ((role === 'MENTOR' || role === 'MENTEE') && capabilities.includes('mentorship'));
+    role === 'ADMIN' ||
+    salesRep ||
+    (isPartnerRole(role) && (await hasPartnerPortal(role, session.user.orgId))) ||
+    ((role === 'MENTOR' || role === 'MENTEE') && capabilities.includes('mentorship'));
 
   if (hasShell && !(await heldBy2fa(session))) {
     return (

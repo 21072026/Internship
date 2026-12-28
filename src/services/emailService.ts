@@ -127,6 +127,7 @@ import { outboundBlockedReason } from '@/lib/outboundApprovalRule';
 import { customerMailLocked } from '@/lib/customerMailLock';
 import { CUSTOMER_MAIL_LOCK_REASON } from '@/lib/customerMailLockRule';
 import { PAUSED, activeRelationWhere } from '@/lib/relationLifecycle';
+import { PORTAL_LINKS } from '@/lib/portalLinks';
 
 // Resolved branding for a transactional email (#546). When no orgId is given
 // (single-tenant, or a caller without tenant context) this returns the product
@@ -2577,6 +2578,45 @@ export async function sendGroupEventEmail({
       </div>
     `,
   });
+}
+
+/** The reminder before a group session (#4222), rendered for one person; src/lib/groupEventReminders.ts sends it. */
+export async function groupEventReminderMail({
+  event,
+  person,
+  isHost,
+}: {
+  event: { id: string; orgId: string | null; title: string; startsAt: Date; capacity: number | null; location: string | null; joinUrl: string | null };
+  person: { role: string; fullName: string | null; timezone: string | null; preferredLanguage: string | null; orgId: string | null };
+  isHost: boolean;
+}) {
+  const orgId = person.orgId ?? event.orgId;
+  const brand = await emailBrand(orgId);
+  const base = orgId ? brand.appUrl : appUrl();
+  const locale = resolveLocale(person.preferredLanguage);
+  const D = await emailDictionary(locale, orgId);
+  const E = D.notifications.groupEventEmail;
+  const when = formatInTimeZone(event.startsAt, person.timezone, { dateStyle: 'full', timeStyle: 'short' }, dateLocale(locale));
+  const link = `${base}${notificationLink(person.role as NotificationRole, 'groupSession', { eventId: event.id })}`;
+  const url = event.joinUrl ? esc(event.joinUrl) : null;
+  return {
+    locale,
+    fromName: brand.name,
+    subject: E.reminderSubject.replace('{title}', event.title),
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        ${worldHeading(brand, esc(event.title), `<h2 style="color: #2563eb;">${esc(event.title)}</h2>`)}
+        ${person.fullName ? `<p>${esc(D.notifications.meetingInviteEmail.greeting.replace('{name}', person.fullName))}</p>` : ''}
+        <p>${esc(isHost ? E.reminderHostBody : E.reminderBody)}</p>
+        <p><strong>${esc(E.when)}</strong> ${when}</p>
+        ${event.location ? `<p><strong>${esc(E.where)}</strong> ${esc(event.location)}</p>` : ''}
+        ${url ? `<p><strong>${esc(D.notifications.meetingReminderEmail.link)}</strong> <a href="${url}">${url}</a></p>` : ''}
+        ${!isHost && event.capacity != null ? `<p>${esc(E.reminderRelease)}</p>` : ''}
+        ${ctaBlock(brand, link, esc(E.open))}
+        ${timeZoneNote(person.timezone, locale, base)}
+      </div>
+    `,
+  };
 }
 
 // The guest siblings — see sendMeetingGuestInviteEmail for why they are separate
@@ -5184,7 +5224,7 @@ export async function sendWeeklyReportReminders(now = new Date(), options: { rel
         fromName: brand.name,
         locale: relation.mentee.preferredLanguage,
         subject: copy.reminderSubject,
-        html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;">${brandHeader(brand, copy.reminderHeading)}<p>${copy.reminderGreeting.replace('{name}', esc(relation.mentee.fullName))}</p><p>${copy.reminderBody.replace('{date}', formattedWeek)}</p>${ctaBlock(brand, `${base}/portal`, copy.reminderCta)}</div>`,
+        html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;">${brandHeader(brand, copy.reminderHeading)}<p>${copy.reminderGreeting.replace('{name}', esc(relation.mentee.fullName))}</p><p>${copy.reminderBody.replace('{date}', formattedWeek)}</p>${ctaBlock(brand, `${base}${PORTAL_LINKS.weeklyReports}`, copy.reminderCta)}</div>`,
       },
     });
     // The mail leaves through the router's e-mail job; `queued` is the mail.

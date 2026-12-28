@@ -116,7 +116,12 @@ const nextConfig = {
   // The admin sidebar's group hub pages (#3752) became tabs (#4138); an old
   // bookmark lands on the dashboard, whose sidebar shows every section.
   async redirects() {
-    return [{ source: '/admin/hub/:group', destination: '/admin', permanent: false }];
+    return [
+      { source: '/admin/hub/:group', destination: '/admin', permanent: false },
+      // Duplicates removed in #4181: the generated API reference and the one account page.
+      { source: '/admin/api-docs', destination: '/developers', permanent: false },
+      { source: '/admin/account', destination: '/account', permanent: false },
+    ];
   },
   async headers() {
     return [

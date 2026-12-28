@@ -5,6 +5,9 @@ import { Button } from '@/components/ui/Button';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { fillTemplate } from '@/components/ui/fillTemplate';
 import { useT } from '@/i18n/client';
+import { sendRequest } from '@/lib/sendRequest';
+import { loadJson } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 // The person's own social sign-in identities (#1962), inside the sessions card
 // on /account. Reads /api/account/identities; "Connect" goes through the
@@ -23,11 +26,13 @@ export function SocialIdentitiesSection() {
   const [providers, setProviders] = useState<Provider[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState('');
+  const [failed, setFailed] = useState(false);
 
   const load = useCallback(async () => {
-    const res = await fetch('/api/account/identities');
-    if (!res.ok) return;
-    const data = await res.json();
+    const got = await loadJson<{ identities?: Identity[]; providers?: Provider[] }>('/api/account/identities');
+    setFailed(got.state === 'failed');
+    if (got.state !== 'ok') return;
+    const { data } = got;
     setIdentities(data.identities ?? []);
     setProviders(data.providers ?? []);
   }, []);
@@ -35,6 +40,7 @@ export function SocialIdentitiesSection() {
     load();
   }, [load]);
 
+  if (identities === null && failed) return <LoadErrorLine onRetry={() => void load()} testId="social-identities-error" />;
   if (identities === null || (providers.length === 0 && identities.length === 0)) return null;
   const label = (id: string) => providers.find((p) => p.id === id)?.label ?? id;
 
@@ -42,7 +48,7 @@ export function SocialIdentitiesSection() {
     setBusy(id);
     setError('');
     try {
-      const res = await fetch(`/api/account/identities?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+      const res = await sendRequest(`/api/account/identities?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
       if (res.status === 409) setError(a.socialLastMethod);
       else if (!res.ok) setError(a.socialUnlinkFailed);
       await load();

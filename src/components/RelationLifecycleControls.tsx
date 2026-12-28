@@ -20,6 +20,9 @@ import {
   isTerminal,
   type RelationLifecycleState,
 } from '@/lib/relationLifecycle';
+import { sendRequest } from '@/lib/sendRequest';
+import { loadJson } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 type Action = 'pause' | 'end' | 'reopen';
 
@@ -62,12 +65,14 @@ export function RelationLifecycleControls({
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [events, setEvents] = useState<LifecycleEvent[] | null>(null);
+  const [historyFailed, setHistoryFailed] = useState(false);
   const dialogRef = useModalFocus<HTMLDivElement>(action !== null, () => setAction(null));
 
   const loadHistory = useCallback(async () => {
     if (!showHistory) return;
-    const res = await fetch(`/api/mentorship/${relationId}/lifecycle`);
-    if (res.ok) setEvents((await res.json()).events);
+    const got = await loadJson<{ events: LifecycleEvent[] }>(`/api/mentorship/${relationId}/lifecycle`);
+    setHistoryFailed(got.state === 'failed');
+    if (got.state === 'ok') setEvents(got.data.events);
   }, [relationId, showHistory]);
 
   useEffect(() => {
@@ -86,7 +91,7 @@ export function RelationLifecycleControls({
     setSaving(true);
     setError('');
     try {
-      const res = await fetch(`/api/mentorship/${relationId}/lifecycle`, {
+      const res = await sendRequest(`/api/mentorship/${relationId}/lifecycle`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ to, ...body }),
@@ -140,7 +145,7 @@ export function RelationLifecycleControls({
 
   return (
     <div data-testid={`lifecycle-controls-${relationId}`}>
-      <div className="flex flex-col gap-2 w-full sm:w-auto sm:flex-row" role="group" aria-label={L.actions}>
+      <div className="flex flex-col gap-2 w-full sm:w-auto sm:flex-row sm:flex-wrap" role="group" aria-label={L.actions}>
         {state === 'ACTIVE' && (
           <Button variant="outline" size="sm" className="w-full sm:w-auto" data-testid="lifecycle-pause" onClick={() => open('pause')}>
             {L.pause}
@@ -168,6 +173,7 @@ export function RelationLifecycleControls({
         </p>
       )}
 
+      {showHistory && historyFailed && <div className="mt-4"><LoadErrorLine onRetry={() => void loadHistory()} testId="lifecycle-history-error" /></div>}
       {showHistory && events && (
         <div className="mt-4" data-testid="lifecycle-history">
           <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-2">{L.history}</h3>

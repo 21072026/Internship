@@ -12,3 +12,9 @@
   the wrong reason: open the menu and assert a neighbour first (`e2e/admin-reset-2fa.spec.ts`).
 - **Run marketing-host specs on the config's own server.** With `BASE_URL` pointing at a server you
   started, sign-ins on the marketing host time out.
+- **An async server component directly inside a plain element of a client tree can break hydration.** It
+  arrives as a lazy reference. When it is late, React retries the element around it without moving its
+  hydration cursor back and logs #418 (about 1 page load in 20). Wrap it in `HydrationSlot`. To find such
+  a place on a production build, log the fiber chain in `throwOnHydrationMismatch` of
+  `node_modules/next/dist/compiled/react-dom/cjs/react-dom-client.production.js` (put the file back after);
+  `next dev` never showed it.

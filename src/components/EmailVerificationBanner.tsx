@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { AlertTriangle } from 'lucide-react';
 import { useT } from '@/i18n/client';
+import { apiFailure } from '@/lib/apiFailure';
 
 // Shown to signed-in users whose email isn't verified yet. While unverified the
 // app is read-only (enforced server-side in middleware); this offers a re-send.
@@ -25,7 +26,7 @@ export function EmailVerificationBanner() {
         setSent(true);
       } else {
         const data = await res.json().catch(() => ({}));
-        setError(data.error || t.accountChrome.verifyResendFailed);
+        setError(apiFailure(res, data, t, { fallback: t.accountChrome.verifyResendFailed }));
       }
     } catch {
       setError(t.accountChrome.verifyResendFailed);

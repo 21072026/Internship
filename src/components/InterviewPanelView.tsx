@@ -24,6 +24,11 @@ import { DIVERGENCE_THRESHOLD, type CriterionDivergence } from '@/lib/interviewP
 import type { ResolvedCriterion } from '@/lib/evaluation';
 import { DISPOSITION_CODES } from '@/lib/applications';
 import { INTERVIEW_OUTCOMES, type InterviewOutcome } from '@/lib/interviewOutcome';
+import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
+import { sendRequest } from '@/lib/sendRequest';
+import { useSave } from '@/lib/useSave';
+import { loadJson } from '@/lib/loadJson';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 
 interface PanelData {
   panel: {
@@ -82,6 +87,7 @@ function OutcomeCard({ panelId, panel, applications, text, dispositionText, onDo
   dispositionText: Record<string, string>;
   onDone: () => Promise<void>;
 }) {
+  const t = useT();
   const [applicationId, setApplicationId] = useState(applications[0]?.id ?? '');
   const [decision, setDecision] = useState<InterviewOutcome>('ADVANCE');
   const [dispositionCode, setDispositionCode] = useState('');
@@ -106,7 +112,7 @@ function OutcomeCard({ panelId, panel, applications, text, dispositionText, onDo
     setBusy(true);
     setError('');
     try {
-      const res = await fetch(`/api/interview-panels/${panelId}/outcome`, {
+      const res = await sendRequest(`/api/interview-panels/${panelId}/outcome`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -118,7 +124,7 @@ function OutcomeCard({ panelId, panel, applications, text, dispositionText, onDo
         }),
       });
       const body = await res.json().catch(() => ({}));
-      if (!res.ok) { setError(body.error ?? 'Failed'); return; }
+      if (!res.ok) { setError(apiFailure(res, body, t)); return; }
       if (body.pipeline) {
         setNotice(body.pipeline.moved ? text.outcomePipelineMoved.replace('{stage}', body.pipeline.to ?? '') : text.outcomePipelineSkipped.replace('{reason}', body.pipeline.reason ?? ''));
       }
@@ -176,9 +182,11 @@ function OutcomeCard({ panelId, panel, applications, text, dispositionText, onDo
 
 export function InterviewPanelView({ panelId }: { panelId: string }) {
   const t = useT();
+  const sendSave = useSave();
   const locale = useLocale();
   const criterionLabel = useCriterionLabel();
   const [data, setData] = useState<PanelData | null>(null);
+  const [failed, setFailed] = useState(false);
   const [scores, setScores] = useState<Record<string, number>>({});
   const [comment, setComment] = useState('');
   const [busy, setBusy] = useState(false);
@@ -186,9 +194,10 @@ export function InterviewPanelView({ panelId }: { panelId: string }) {
   const [confirmSubmit, setConfirmSubmit] = useState(false);
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/interview-panels/${panelId}`);
-    if (!res.ok) return;
-    const d: PanelData = await res.json();
+    const got = await loadJson<PanelData>(`/api/interview-panels/${panelId}`);
+    setFailed(got.state === 'failed');
+    if (got.state !== 'ok') return;
+    const d = got.data;
     setData(d);
     if (d.own) {
       setScores(d.own.scores ?? {});
@@ -209,10 +218,10 @@ export function InterviewPanelView({ panelId }: { panelId: string }) {
         body: JSON.stringify({ scores, comment, submit }),
       });
       const body = await res.json();
-      if (!res.ok) throw new Error(body.details?.formErrors?.[0] || body.error || 'Failed');
+      if (!res.ok) throw new ShownError(apiFailure(res, body, t));
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed');
+      setError(shownMessage(e, t.common.error));
     } finally {
       setBusy(false);
       setConfirmSubmit(false);
@@ -222,7 +231,7 @@ export function InterviewPanelView({ panelId }: { panelId: string }) {
   const closePanel = async () => {
     setBusy(true);
     try {
-      await fetch(`/api/interview-panels/${panelId}/close`, { method: 'POST' });
+      await sendSave(`/api/interview-panels/${panelId}/close`, { method: 'POST' });
       await load();
     } finally {
       setBusy(false);
@@ -232,14 +241,14 @@ export function InterviewPanelView({ panelId }: { panelId: string }) {
   const reopenPanel = async () => {
     setBusy(true);
     try {
-      await fetch(`/api/interview-panels/${panelId}/reopen`, { method: 'POST' });
+      await sendSave(`/api/interview-panels/${panelId}/reopen`, { method: 'POST' });
       await load();
     } finally {
       setBusy(false);
     }
   };
 
-  if (!data) return null;
+  if (!data) return failed ? <LoadErrorCard onRetry={() => void load()} testId="interview-panel-error" /> : null;
   const { panel, criteria, roster, own, revealed } = data;
   const isMember = roster.some((r) => r.isMe);
   const submitted = !!own?.submittedAt;

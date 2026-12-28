@@ -36,10 +36,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
   if (!ALLOWED.has(file.type)) {
-    return NextResponse.json({ error: 'Only PDF or Word documents are allowed' }, { status: 400 });
+    return NextResponse.json({ error: 'Only PDF or Word documents are allowed', code: 'file_type' }, { status: 400 });
   }
   if (file.size > MAX_BYTES) {
-    return NextResponse.json({ error: 'File too large (max 5 MB)' }, { status: 400 });
+    return NextResponse.json({ error: 'File too large (max 5 MB)', code: 'file_too_large', maxMb: 5 }, { status: 400 });
   }
 
   const data = Buffer.from(await file.arrayBuffer());

@@ -59,7 +59,7 @@ export async function POST(request: Request) {
       select: { id: true, fullName: true },
     });
     if (interviewers.length === 0) {
-      return NextResponse.json({ error: 'No valid interviewers' }, { status: 400 });
+      return NextResponse.json({ error: 'No valid interviewers', code: 'no_valid_interviewers' }, { status: 400 });
     }
 
     const orgId = subject.orgId ?? resolveOrgId(session);

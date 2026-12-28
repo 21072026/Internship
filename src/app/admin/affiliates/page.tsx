@@ -12,6 +12,8 @@ import { interpolate } from '@/lib/interpolate';
 import type { AffiliateOverview } from '@/lib/affiliateOverview';
 import type { Funnel } from '@/lib/affiliateFunnelRule';
 import { AffiliateTabs } from './AffiliateTabs';
+import { HelpTip } from '@/components/guidance/HelpTip';
+import { affiliateGuideHref } from '@/lib/affiliateGuide';
 
 // The partner programme's home (docs/affiliate-module.md, #3173): what the
 // programme holds now, read through GET /api/admin/affiliate/overview — the same
@@ -58,7 +60,10 @@ export default function AdminAffiliatesPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{L.title}</h1>
+      <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900 dark:text-gray-100">
+        {L.title}
+        <HelpTip helpKey="affiliateOverview" moreHref={affiliateGuideHref('flow')} />
+      </h1>
       <AffiliateTabs />
       {failed ? (
         <p className="text-sm text-red-600" role="alert">{L.overviewFailed}</p>

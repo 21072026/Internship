@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { UserX } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
+import { sendRequest } from '@/lib/sendRequest';
 
 /**
  * "Forget this contact" for a person who never had an account (#2559) —
@@ -33,7 +34,7 @@ export function ContactForgetForm({ email, onDone }: { email: string; onDone: ()
     setBusy(true);
     setError('');
     try {
-      const res = await fetch('/api/admin/company-contacts/forget', {
+      const res = await sendRequest('/api/admin/company-contacts/forget', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, confirmEmail, adminPassword }),
@@ -70,7 +71,7 @@ export function ContactForgetForm({ email, onDone }: { email: string; onDone: ()
         <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1">
           {c.forgetContactTypeEmail.replace('{email}', email)}
         </label>
-        <input
+        <input aria-label={c.forgetContactTypeEmail.replace('{email}', email)}
           type="email"
           data-testid="forget-contact-confirm-email"
           value={confirmEmail}
@@ -79,8 +80,8 @@ export function ContactForgetForm({ email, onDone }: { email: string; onDone: ()
         />
       </div>
       <div>
-        <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1">{c.adminPassword}</label>
-        <input
+        <label htmlFor="contact-forget-form-admin-password" className="block text-xs text-gray-500 dark:text-gray-400 mb-1">{c.adminPassword}</label>
+        <input id="contact-forget-form-admin-password"
           type="password"
           autoComplete="current-password"
           data-testid="forget-contact-admin-password"

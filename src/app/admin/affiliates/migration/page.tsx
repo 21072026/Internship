@@ -13,6 +13,8 @@ import { formatMinorAmount } from '@/lib/money';
 import { interpolate } from '@/lib/interpolate';
 import { MIGRATION_COLUMNS, type MigrationFile, type MigrationIssue, type ReconciliationRow } from '@/lib/affiliateMigrationRule';
 import { AffiliateTabs } from '../AffiliateTabs';
+import { HelpTip } from '@/components/guidance/HelpTip';
+import { affiliateGuideHref } from '@/lib/affiliateGuide';
 
 // Taking over a previous system's affiliate history (#3118, docs/affiliate-module.md).
 // Three CSV files → a dry run (issues + the reconciliation per partner) → the real
@@ -111,7 +113,7 @@ export default function AffiliateMigrationPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>{L.title}</CardTitle>
+          <CardTitle className="flex items-center gap-1">{L.title} <HelpTip helpKey="affiliateMigration" moreHref={affiliateGuideHref('migration')} /></CardTitle>
           <p className="text-sm text-gray-600 dark:text-gray-400">{L.intro}</p>
         </CardHeader>
         {!canWrite ? (

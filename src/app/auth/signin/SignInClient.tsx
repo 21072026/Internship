@@ -23,6 +23,8 @@ import { sameOriginPath } from '@/lib/safeRedirect';
 import { useVertical } from '@/lib/verticalClient';
 import { verticalCapabilities, verticalHasCapability } from '@/lib/verticals';
 import { useProductName } from '@/lib/brandClient';
+import { apiFailure } from '@/lib/apiFailure';
+import { sendRequest } from '@/lib/sendRequest';
 
 // Whether the "keep me signed in" box was ticked last time, per browser. A UI
 // preference only: the credential itself is the httpOnly cookie the server
@@ -135,11 +137,15 @@ export function SignInClient({ demo, tenantSso = null, social = [], offerDemo = 
   const resendVerification = async () => {
     setResending(true);
     try {
-      await fetch('/api/auth/verify-email/resend', {
+      const res = await sendRequest('/api/auth/verify-email/resend', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: getValues('email') }),
       });
+      if (!res.ok) {
+        setError(apiFailure(res, await res.json().catch(() => null), t));
+        return;
+      }
       setError('');
       setNeedsVerify(false);
       setNotice(t.auth.verificationResent);

@@ -14,6 +14,8 @@ import { PortalPager } from '../PortalPager';
 import { recordRef } from '@/lib/affiliateRecordRefRule';
 import { interpolate } from '@/lib/interpolate';
 import { CustomerName } from '@/components/affiliate/CustomerName';
+import { HelpTip } from '@/components/guidance/HelpTip';
+import { affiliatePartnerGuideHref } from '@/lib/affiliatePartnerGuide';
 
 const STATUS_VARIANT: Record<CustomerStatus, 'default' | 'success' | 'warning' | 'info'> = {
   FREE_PERIOD: 'info',
@@ -51,7 +53,7 @@ export default async function AffiliateCustomersPage({ searchParams }: { searchP
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{L.customersTitle}</h1>
+      <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900 dark:text-gray-100">{L.customersTitle} <HelpTip helpKey="partnerCustomers" moreHref={affiliatePartnerGuideHref('customers')} /></h1>
       {data.all > 0 && (
         <nav className="flex flex-wrap gap-2" aria-label={L.colStatus}>
           {filter(null, `${L.filterAll} (${data.all})`)}

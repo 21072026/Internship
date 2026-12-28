@@ -7,25 +7,32 @@ import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { useT, useLocale } from '@/i18n/client';
+import { NO_CONNECTION, sendRequest } from '@/lib/sendRequest';
 
 export default function ForgotPasswordPage() {
   const t = useT();
   const locale = useLocale();
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
+  const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    setError('');
     try {
-      await fetch('/api/auth/forgot', {
+      const res = await sendRequest('/api/auth/forgot', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email }),
       });
+      // Every answer of the server reads the same (it never says whether the
+      // address has an account); only a request that never left is told apart.
+      const body = res.ok ? null : await res.json().catch(() => null);
+      if (body?.code === NO_CONNECTION) setError(t.apiErrors.codes.no_connection);
+      else setSent(true);
     } finally {
-      setSent(true);
       setLoading(false);
     }
   };
@@ -55,6 +62,7 @@ export default function ForgotPasswordPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                error={error || undefined}
               />
               <Button type="submit" className="w-full" size="lg" loading={loading}>
                 {t.auth.forgotSubmit}

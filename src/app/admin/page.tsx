@@ -351,8 +351,8 @@ async function AdminDashboard() {
               <p className="text-sm text-gray-600 dark:text-gray-400 text-center py-4">{t.dashboard.noCandidates}</p>
             )}
             {stats.recentCandidates.map((candidate) => (
-              <div key={candidate.id} className="flex items-start justify-between py-2">
-                <div>
+              <div key={candidate.id} className="flex items-start justify-between gap-3 py-2">
+                <div className="min-w-0 break-words">
                   <Link href={`/admin/candidates/${candidate.id}`} className="text-sm font-medium text-gray-900 hover:text-blue-700 hover:underline">
                     {candidate.fullName}
                   </Link>

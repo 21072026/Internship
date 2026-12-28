@@ -14,6 +14,7 @@ import { Users, AlertTriangle } from 'lucide-react';
 import type { MentorAvailabilityStatus } from '@/lib/mentorAvailability';
 import { clipSkillLabel } from '@/lib/skills';
 import { contentLang } from '@/lib/contentLanguage';
+import { useLatestRequest } from '@/lib/useLatestRequest';
 
 interface DirectoryMentor {
   id: string;
@@ -70,7 +71,9 @@ export default function MentorDirectoryPage() {
     self_match_full: t.mentorDirectory.selfMatchFull,
   };
 
+  const beginRequest = useLatestRequest();
   const fetchMentors = useCallback(async () => {
+    const isLatest = beginRequest();
     setLoading(true);
     setError('');
     try {
@@ -83,16 +86,18 @@ export default function MentorDirectoryPage() {
       const res = await fetch(`/api/mentors?${params}`);
       if (!res.ok) throw new Error(String(res.status));
       const data = await res.json();
+      if (!isLatest()) return;
       setMentors(data.mentors || []);
       setTotal(typeof data.total === 'number' ? data.total : (data.mentors?.length ?? 0));
       setPartial(data.partial === true);
       setCap(typeof data.cap === 'number' ? data.cap : 0);
     } catch {
+      if (!isLatest()) return;
       setError(t.mentorDirectory.loadError);
     } finally {
-      setLoading(false);
+      if (isLatest()) setLoading(false);
     }
-  }, [skillFilter, languageFilter, acceptingOnly, page, t]);
+  }, [skillFilter, languageFilter, acceptingOnly, page, t, beginRequest]);
 
   useEffect(() => {
     const timeout = setTimeout(fetchMentors, 300);

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { RefreshCw, Share2 } from 'lucide-react';
 import { useT, useLocale } from '@/i18n/client';
 import { formatDateTime } from '@/lib/relativeTime';
+import { useSave } from '@/lib/useSave';
 
 // The line under a kept AI result (#2044): when it was generated, whether this
 // answer came from the saved copy, an explicit Regenerate, and — for the
@@ -31,6 +32,7 @@ export function ArtifactMeta({
   canShare?: boolean;
 }) {
   const t = useT();
+  const sendSave = useSave();
   const a = t.aiArtifact;
   const s = t.portal.aiShare;
   const locale = useLocale();
@@ -41,7 +43,7 @@ export function ArtifactMeta({
   const toggleShare = async () => {
     setBusy(true);
     try {
-      const res = await fetch(`/api/ai/artifacts/${encodeURIComponent(artifact.id)}`, {
+      const res = await sendSave(`/api/ai/artifacts/${encodeURIComponent(artifact.id)}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ visibility: shared ? 'PRIVATE' : 'SHARED_WITH_MENTOR' }),

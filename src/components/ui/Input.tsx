@@ -1,4 +1,4 @@
-import { InputHTMLAttributes, forwardRef } from 'react';
+import { InputHTMLAttributes, ReactNode, forwardRef } from 'react';
 import { clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
@@ -8,12 +8,15 @@ function cn(...inputs: Parameters<typeof clsx>) {
 
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string;
+  // Rendered beside the label, outside the <label> element — e.g. a HelpTip
+  // (#4244), whose button must not sit inside the label it explains.
+  labelAside?: ReactNode;
   error?: string;
   hint?: string;
 }
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(
-  ({ className, label, error, hint, id, ...props }, ref) => {
+  ({ className, label, labelAside, error, hint, id, ...props }, ref) => {
     const inputId = id || label?.toLowerCase().replace(/\s+/g, '-');
 
     return (
@@ -23,7 +26,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
       // is how a 360px German screen ends up with nine overflowing boxes
       // (#2310). It changes nothing outside a flex/grid parent.
       <div className="w-full min-w-0">
-        {label && (
+        {label && !labelAside && (
           <label
             htmlFor={inputId}
             className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5"
@@ -31,6 +34,15 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             {label}
             {props.required && <span className="text-red-500 ml-1">*</span>}
           </label>
+        )}
+        {label && labelAside && (
+          <div className="mb-1.5 flex items-center gap-1">
+            <label htmlFor={inputId} className="text-sm font-medium text-gray-700 dark:text-gray-300">
+              {label}
+              {props.required && <span className="text-red-500 ml-1">*</span>}
+            </label>
+            {labelAside}
+          </div>
         )}
         <input
           ref={ref}

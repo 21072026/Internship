@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
+import { PageLoading } from '@/components/ui/Skeleton';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
@@ -15,6 +16,8 @@ import { DEFAULT_HIRED_STAGE_KEY } from '@/lib/offers';
 import type { ResolvedStage } from '@/lib/pipeline';
 import type { CompensationFields } from '@/lib/compensation';
 import { CompensationSummary } from '@/components/CompensationSummary';
+import { loadJson } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 interface Offer extends Partial<CompensationFields> {
   id: string;
@@ -79,6 +82,7 @@ export function OfferManagementPanel({
   const toast = useToast();
   const [offers, setOffers] = useState<Offer[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [wizardOpen, setWizardOpen] = useState(false);
   const [editing, setEditing] = useState<OfferDraftFields | null>(null);
   const [confirm, setConfirm] = useState<{ id: string; action: 'send' | 'withdraw' } | null>(null);
@@ -89,8 +93,9 @@ export function OfferManagementPanel({
   const [movingStage, setMovingStage] = useState(false);
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/offers?relationId=${relationId}`);
-    if (res.ok) setOffers((await res.json()).offers ?? []);
+    const got = await loadJson<{ offers?: Offer[] }>(`/api/offers?relationId=${relationId}`);
+    if (got.state === 'ok') setOffers(got.data.offers ?? []);
+    setLoadFailed(got.state === 'failed');
     setLoading(false);
   }, [relationId]);
 
@@ -207,10 +212,11 @@ export function OfferManagementPanel({
         </div>
       )}
 
+      {loadFailed && <LoadErrorLine onRetry={() => void load()} testId="offers-load-error" />}
       {loading ? (
-        <p className="text-sm text-gray-400 py-4 text-center">{t.common.loading}</p>
+        <PageLoading label={t.common.loading} rows={3} />
       ) : offers.length === 0 ? (
-        <p className="text-sm text-gray-400 py-4 text-center">{t.offers.none}</p>
+        !loadFailed && <p className="text-sm text-gray-400 py-4 text-center">{t.offers.none}</p>
       ) : (
         <div className="space-y-3">
           {offers.map((o) => (

@@ -155,7 +155,7 @@ test('a mentor with no posted hours leaves the free-text request working', async
 
     await expect(page.getByTestId('slot-offers')).toHaveCount(0);
     await page.getByLabel(/Topic|Konu|Thema/).fill('Free text still works');
-    await page.getByLabel(/Proposed time|Önerilen zaman|Vorgeschlagene Zeit/).fill('2026-12-01T10:00');
+    await page.getByLabel(/Proposed time|Önerilen zaman|Vorgeschlagene Zeit/).fill(`${new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10)}T10:00`);
     await page.getByRole('button', { name: /^(Request|Talep et|Anfragen)$/ }).click();
 
     await expect

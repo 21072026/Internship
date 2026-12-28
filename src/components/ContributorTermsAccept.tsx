@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Check, Loader2 } from 'lucide-react';
+import { useT } from '@/i18n/client';
+import { apiFailure } from '@/lib/apiFailure';
 
 /**
  * The click-wrap itself (#1025).
@@ -36,6 +38,7 @@ export function ContributorTermsAccept({
     versionChanged: string;
   };
 }) {
+  const t = useT();
   const router = useRouter();
   const [checked, setChecked] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -55,13 +58,13 @@ export function ContributorTermsAccept({
         // The text on screen is stale. Untick and reload so they read the new
         // wording before accepting it.
         setChecked(false);
-        setError(data?.code === 'version_changed' ? labels.versionChanged : (data?.error ?? 'Failed'));
+        setError(data?.code === 'version_changed' ? labels.versionChanged : apiFailure(res, data, t));
         router.refresh();
         return;
       }
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        setError(data?.error ?? 'Failed');
+        setError(apiFailure(res, data, t));
         return;
       }
       if (nextHref) router.push(nextHref);

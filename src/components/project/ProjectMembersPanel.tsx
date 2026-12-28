@@ -7,6 +7,10 @@ import { Badge } from '@/components/ui/Badge';
 import { useT, useLocale } from '@/i18n/client';
 import { durationSince, formatDateTime } from '@/lib/relativeTime';
 import { PersonHoverCard } from '@/components/PersonHoverCard';
+import { apiFailure } from '@/lib/apiFailure';
+import { loadJson } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { sendRequest } from '@/lib/sendRequest';
 
 // Managing who is on the project (#617/#618/#51).
 //
@@ -60,46 +64,48 @@ export function ProjectMembersPanel({
   const [addFunc, setAddFunc] = useState<'DEVELOPER' | 'TESTER' | 'MARKETING'>('DEVELOPER');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [peopleFailed, setPeopleFailed] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/projects/${projectId}/members`);
-    if (res.ok) setMembers((await res.json()).members ?? []);
+    const got = await loadJson<{ members?: Member[] }>(`/api/projects/${projectId}/members`);
+    if (got.state === 'ok') setMembers(got.data.members ?? []);
+    setLoadFailed(got.state === 'failed');
     setLoading(false);
   }, [projectId]);
 
   useEffect(() => { load(); }, [load]);
-  useEffect(() => {
+  const loadPeople = useCallback(async () => {
     if (viewerRole === 'ADMIN') {
-      fetch('/api/users?view=picker')
-        .then((r) => (r.ok ? r.json() : { users: [] }))
-        .then((d) => {
-          const users = (d.users ?? []) as { id: string; fullName: string; role: string }[];
-          setMentors(users.filter((u) => u.role === 'MENTOR' || u.role === 'ADMIN'));
-          setMentees(users.filter((u) => u.role === 'MENTEE'));
-        })
-        .catch(() => {});
+      const got = await loadJson<{ users?: { id: string; fullName: string; role: string }[] }>('/api/users?view=picker');
+      if (got.state === 'ok') {
+        const users = got.data.users ?? [];
+        setMentors(users.filter((u) => u.role === 'MENTOR' || u.role === 'ADMIN'));
+        setMentees(users.filter((u) => u.role === 'MENTEE'));
+      }
+      setPeopleFailed(got.state === 'failed');
       return;
     }
-    fetch(`/api/projects/${projectId}/members/candidates`)
-      .then((r) => (r.ok ? r.json() : { candidates: [] }))
-      .then((d) => {
-        const people = (d.candidates ?? []) as { id: string; fullName: string; seats: string[] }[];
-        setMentors(people.filter((u) => u.seats.includes('MENTOR')));
-        setMentees(people.filter((u) => u.seats.includes('MENTEE')));
-      })
-      .catch(() => {});
+    const got = await loadJson<{ candidates?: { id: string; fullName: string; seats: string[] }[] }>(`/api/projects/${projectId}/members/candidates`);
+    if (got.state === 'ok') {
+      const people = got.data.candidates ?? [];
+      setMentors(people.filter((u) => u.seats.includes('MENTOR')));
+      setMentees(people.filter((u) => u.seats.includes('MENTEE')));
+    }
+    setPeopleFailed(got.state === 'failed');
   }, [viewerRole, projectId]);
+  useEffect(() => { void loadPeople(); }, [loadPeople]);
 
   const call = async (method: 'POST' | 'DELETE', body: Record<string, unknown>) => {
     setError('');
-    const res = await fetch(`/api/projects/${projectId}/members`, {
+    const res = await sendRequest(`/api/projects/${projectId}/members`, {
       method,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
     if (!res.ok) {
       const d = await res.json().catch(() => ({}));
-      setError(d.code === 'last_owner' ? t.projects.lastOwnerError : d.error || t.common.error);
+      setError(d.code === 'last_owner' ? t.projects.lastOwnerError : apiFailure(res, d, t));
       return false;
     }
     await load();
@@ -124,6 +130,7 @@ export function ProjectMembersPanel({
       </h2>
       {error && <p className="mb-2 text-xs text-red-600">{error}</p>}
 
+      {loadFailed && <LoadErrorLine onRetry={() => void load()} testId="project-members-load-error" />}
       <div className="mb-3 space-y-1" data-testid="owners-members">
         {members.map((m) => (
           <div key={m.user.id} className="flex flex-wrap items-center gap-2 text-sm">
@@ -166,7 +173,7 @@ export function ProjectMembersPanel({
         {/* Owners & mentors. Stacked on a phone: three controls side by side leave
             the select ~60px wide and unreadable. */}
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-          <select
+          <select aria-label={t.projects.manageOwners}
             value={addUserId}
             onChange={(e) => setAddUserId(e.target.value)}
             data-testid="member-picker"
@@ -177,7 +184,7 @@ export function ProjectMembersPanel({
               <option key={m.id} value={m.id}>{m.fullName}</option>
             ))}
           </select>
-          <select
+          <select aria-label={t.projects.memberRole}
             value={addRole}
             onChange={(e) => setAddRole(e.target.value as 'OWNER' | 'MENTOR')}
             className="w-full min-w-0 rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-sm dark:border-gray-700 dark:bg-gray-900 sm:w-auto"
@@ -201,7 +208,7 @@ export function ProjectMembersPanel({
         <div className="mt-3 border-t border-gray-100 pt-3 dark:border-gray-800">
           <p className="mb-2 text-xs font-medium text-gray-500 dark:text-gray-400">{t.projects.addMenteeMember}</p>
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-            <select
+            <select aria-label={t.projects.addMenteeMember}
               value={addMenteeId}
               onChange={(e) => setAddMenteeId(e.target.value)}
               data-testid="mentee-picker"
@@ -212,7 +219,7 @@ export function ProjectMembersPanel({
                 <option key={m.id} value={m.id}>{m.fullName}</option>
               ))}
             </select>
-            <select
+            <select aria-label={t.projects.memberRole}
               value={addFunc}
               onChange={(e) => setAddFunc(e.target.value as 'DEVELOPER' | 'TESTER' | 'MARKETING')}
               data-testid="functional-role-picker"
@@ -226,7 +233,8 @@ export function ProjectMembersPanel({
               {t.projects.add}
             </Button>
           </div>
-          {mentees.length === 0 && <p className="mt-1.5 text-xs text-gray-400">{t.projects.noMenteesToAdd}</p>}
+          {peopleFailed && <div className="mt-2"><LoadErrorLine onRetry={loadPeople} testId="project-people-load-error" /></div>}
+          {mentees.length === 0 && !peopleFailed && <p className="mt-1.5 text-xs text-gray-400">{t.projects.noMenteesToAdd}</p>}
         </div>
         {/* A mentee owner's pickers hold only the people they are connected to
             through their mentorship; anyone else still arrives by a join

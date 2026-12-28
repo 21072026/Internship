@@ -6,10 +6,14 @@ import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Ca
 import { Select } from '@/components/ui/Select';
 import { Input } from '@/components/ui/Input';
 import { SkeletonRows } from '@/components/ui/Skeleton';
+import { PremiumAnalyticsLocked } from '@/components/admin/PremiumAnalyticsLocked';
+import { parseGateError } from '@/lib/upgradePrompt';
+import type { PremiumFeature } from '@/lib/entitlementsCatalog';
 import { useT, useLocale } from '@/i18n/client';
 import { REPORT_DEFINITIONS } from '@/lib/reports/definitions';
 import { pick } from '@/lib/reports/render';
 import { attributeLabel } from '@/lib/orgAttributesRule';
+import { useLatestRequest } from '@/lib/useLatestRequest';
 
 // The report registry, readable and sliceable (#1920, part 3): pick a named
 // report, optionally slice it by one of the org's attributes (all segments
@@ -48,6 +52,8 @@ export default function AdminReportsPage() {
   const [report, setReport] = useState<Report | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  // The entitlement a refusal named: the plan notice takes the report's place.
+  const [locked, setLocked] = useState<PremiumFeature | null>(null);
 
   useEffect(() => {
     fetch('/api/admin/attributes')
@@ -68,18 +74,27 @@ export default function AdminReportsPage() {
   }, [attr, segment, def.segmentSubject]);
   const base = `/api/admin/reports/${encodeURIComponent(def.key)}`;
 
+  const beginRequest = useLatestRequest();
   const load = useCallback(async () => {
+    const isLatest = beginRequest();
     setLoading(true);
     setError('');
     const res = await fetch(`${base}?${query}`);
-    const body = await res.json().catch(() => ({}));
-    if (res.ok) setReport(body);
-    else {
+    if (!isLatest()) return;
+    if (res.ok) {
+      const body = await res.json();
+      if (!isLatest()) return;
+      setReport(body);
+      setLocked(null);
+    } else {
+      const wall = await parseGateError(res);
+      if (!isLatest()) return;
       setReport(null);
-      setError(body.code === 'feature_locked' ? L.locked : res.status === 404 ? L.unavailable : t.common.error);
+      setLocked(wall?.code === 'feature_locked' ? wall.feature : null);
+      setError(res.status === 404 ? L.unavailable : t.common.error);
     }
     setLoading(false);
-  }, [base, query, L, t.common.error]);
+  }, [base, query, L, t.common.error, beginRequest]);
   useEffect(() => { load(); }, [load]);
 
   const exportHref = (format: 'csv' | 'xlsx') => `${base}?${query ? `${query}&` : ''}format=${format}`;
@@ -143,6 +158,7 @@ export default function AdminReportsPage() {
         {attributes.length === 0 && <p className="mt-3 text-xs text-gray-500">{L.noAttributes}</p>}
       </Card>
 
+      {locked ? <PremiumAnalyticsLocked feature={locked} /> : (
       <Card>
         <CardHeader>
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -210,6 +226,7 @@ export default function AdminReportsPage() {
           </div>
         ) : null}
       </Card>
+      )}
     </div>
   );
 }

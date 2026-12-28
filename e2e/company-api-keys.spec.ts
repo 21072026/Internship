@@ -2,6 +2,7 @@ import { test, expect, request as playwrightRequest, type APIRequestContext } fr
 import { randomBytes } from 'crypto';
 import { prisma, seedUser, setOrgFeature, uniqueEmail } from './helpers/db';
 import { gotoSettled, signInViaApi } from './helpers/auth';
+import { acceptConfirmDialog } from './helpers/confirm';
 
 // Self-served company API keys (#2006). A COMPANY owner mints a key bound to
 // their own company; its scopes never exceed the company ceiling (above → 403,
@@ -136,8 +137,8 @@ test('the company integrations page creates a key, shows it once and revokes it'
   const row = await prisma.apiKey.findFirstOrThrow({ where: { orgId, name: 'Payroll bridge' } });
   expect(row.companyId).toBe(companyBId);
   expect(row.expiresAt).not.toBeNull();
-  page.once('dialog', (d) => d.accept());
   await page.getByTestId(`company-key-revoke-${row.id}`).click();
+  await acceptConfirmDialog(page);
   await expect(page.getByTestId(`company-key-revoke-${row.id}`)).toHaveCount(0);
   expect((await prisma.apiKey.findUniqueOrThrow({ where: { id: row.id } })).revokedAt).not.toBeNull();
 });

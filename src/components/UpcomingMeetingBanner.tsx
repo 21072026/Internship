@@ -3,6 +3,7 @@
 import { useCallback, useState } from 'react';
 import { CalendarClock, CheckCircle2, Users, Video } from 'lucide-react';
 import { useT, useLocale } from '@/i18n/client';
+import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { formatDateTime } from '@/lib/relativeTime';
 import { endUpcomingMeeting, useUpcomingMeeting } from '@/hooks/useUpcomingMeeting';
 import { MeetingFeedbackCard } from '@/components/meeting/MeetingFeedbackCard';
@@ -20,6 +21,7 @@ import { AttendanceStep } from '@/components/meeting/AttendanceStep';
 export function UpcomingMeetingBanner() {
   const t = useT();
   const locale = useLocale();
+  const confirm = useConfirm();
   const { meeting } = useUpcomingMeeting();
   const [ending, setEnding] = useState(false);
   // The meeting just marked as ended, while its "how was it?" card is up
@@ -42,7 +44,7 @@ export function UpcomingMeetingBanner() {
   const markEnded = async () => {
     // A one-click action that hides the banner for every participant deserves
     // one explicit "are you sure" — there is no undo.
-    if (!window.confirm(t.upcomingMeeting.markEndedConfirm)) return;
+    if (!(await confirm({ message: t.upcomingMeeting.markEndedConfirm, confirmLabel: t.upcomingMeeting.markEnded }))) return;
     setEnding(true);
     const ended = await endUpcomingMeeting(meeting.id);
     setEnding(false);

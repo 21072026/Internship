@@ -47,6 +47,7 @@ test('an affiliate partner gets the partner menu only — never the portal (#311
     '/affiliate/payout-details',
     '/affiliate/support',
     '/affiliate/contract',
+    '/affiliate/help',
   ]);
   // The internship product carries no affiliate module: nothing at all.
   assert.deepEqual(hrefs(appNavLinks('AFFILIATE', INTERNSHIP)), []);

@@ -16,7 +16,8 @@ import { is2faRequiredFor } from '@/lib/twoFactorPolicy';
 import { settingsOrgOf } from '@/lib/settingsOrg';
 import { shellCapabilities } from '@/lib/shellCapabilities';
 import { I18nScope } from '@/i18n/scope';
-import { linkedPartner } from '@/lib/affiliateContract';
+import { contractState, linkedPartner } from '@/lib/affiliateContract';
+import { TourProvider } from '@/components/guidance/TourProvider';
 import { roleHome } from '@/lib/roleHome';
 
 // The partner portal shell (docs/affiliate-module.md). AFFILIATE accounts and
@@ -43,44 +44,52 @@ async function AffiliateLayout({ children }: { children: React.ReactNode }) {
     redirect('/security-setup');
   }
 
+  // The first-run tour (#4245) is offered once the partner can use the portal:
+  // not over the contract page, not under impersonation (the admin and mentor
+  // shells' rule), and not to an account without a partner record.
+  const tourAutostart =
+    !session.user.impersonatorId && partnerOfAccount !== null && !(await contractState(partnerOfAccount.orgId, partnerOfAccount.id)).mustAccept;
+
   return (
-    <ResponsiveShell
-      brand={<BrandWordmark oneLine href={'/affiliate'} />}
-      sidebar={
-        <aside className="w-64 h-full bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 flex flex-col">
-          <div className="p-6 border-b border-gray-200">
-            <div className="flex items-center gap-2">
-              <BrandWordmark href={'/affiliate'} />
-              <BetaBadge />
+    <TourProvider role="AFFILIATE" autostart={tourAutostart}>
+      <ResponsiveShell
+        brand={<BrandWordmark oneLine href={'/affiliate'} />}
+        sidebar={
+          <aside className="w-64 h-full bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 flex flex-col">
+            <div className="p-6 border-b border-gray-200">
+              <div className="flex items-center gap-2">
+                <BrandWordmark href={'/affiliate'} />
+                <BetaBadge />
+              </div>
+              <p className="text-xs text-gray-500 mt-1">{t.panel.affiliate}</p>
             </div>
-            <p className="text-xs text-gray-500 mt-1">{t.panel.affiliate}</p>
-          </div>
 
-          <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
-            {AFFILIATE_NAV_LINKS.map(({ href, icon: Icon, key, exact }) => (
-              <SidebarLink key={href} href={href} exact={exact} icon={<Icon />}>{t.nav[key as keyof typeof t.nav]}</SidebarLink>
-            ))}
-            {ownHome && (
-              <SidebarLink href={ownHome} testId="affiliate-back-to-panel" icon={<ArrowLeft />}>{t.affiliatePortal.backToPanel}</SidebarLink>
-            )}
-            <InstallAppButton />
-          </nav>
+            <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
+              {AFFILIATE_NAV_LINKS.map(({ href, icon: Icon, key, exact }) => (
+                <SidebarLink key={href} href={href} exact={exact} tourId={`nav-${key}`} icon={<Icon />}>{t.nav[key as keyof typeof t.nav]}</SidebarLink>
+              ))}
+              {ownHome && (
+                <SidebarLink href={ownHome} testId="affiliate-back-to-panel" icon={<ArrowLeft />}>{t.affiliatePortal.backToPanel}</SidebarLink>
+              )}
+              <InstallAppButton />
+            </nav>
 
-          <AccountMenu
-            name={session.user.name}
-            email={session.user.email}
-            avatarUrl={me?.avatarUrl}
-            fallback="P"
-            avatarClassName="bg-blue-100 text-blue-700"
-            accountHref="/account"
-            locale={locale}
-            version={APP_VERSION}
-          />
-        </aside>
-      }
-    >
-      {children}
-    </ResponsiveShell>
+            <AccountMenu
+              name={session.user.name}
+              email={session.user.email}
+              avatarUrl={me?.avatarUrl}
+              fallback="P"
+              avatarClassName="bg-blue-100 text-blue-700"
+              accountHref="/account"
+              locale={locale}
+              version={APP_VERSION}
+            />
+          </aside>
+        }
+      >
+        {children}
+      </ResponsiveShell>
+    </TourProvider>
   );
 }
 

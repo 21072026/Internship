@@ -24,7 +24,7 @@ export interface ApiErrorCopy {
 }
 
 /** `fallback` is the caller's own localized "this did not work" line. */
-export function apiErrorMessage(res: Response, copy: ApiErrorCopy, fallback: string): string {
+export function apiErrorMessage(res: { status: number }, copy: ApiErrorCopy, fallback: string): string {
   if (res.status === 401) return copy.sessionExpired;
   if (res.status === 403) return copy.forbidden;
   if (res.status === 404) return copy.alreadyGone;

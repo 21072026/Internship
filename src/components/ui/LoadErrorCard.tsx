@@ -20,3 +20,19 @@ export function LoadErrorCard({ onRetry, testId = 'load-error' }: { onRetry: () 
     </Card>
   );
 }
+
+/**
+ * The same answer inside a panel that keeps its heading and its form (#4198):
+ * one line where the "nothing here yet" text would have stood.
+ */
+export function LoadErrorLine({ onRetry, testId = 'load-error' }: { onRetry: () => void; testId?: string }) {
+  const t = useT();
+  return (
+    <div role="alert" className="mb-3 flex flex-wrap items-center gap-3" data-testid={testId}>
+      <p className="text-sm text-red-600 dark:text-red-400">{t.common.error}</p>
+      <Button type="button" variant="outline" size="sm" onClick={onRetry} data-testid={`${testId}-retry`}>
+        {t.errorBoundary.retry}
+      </Button>
+    </div>
+  );
+}

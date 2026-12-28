@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { freshIp } from './helpers/rateLimit';
+import { gotoSettled, signInAndSettle } from './helpers/auth';
 
 test.afterAll(async () => {
   await prisma.$disconnect();
@@ -131,6 +132,56 @@ test('support chat: first message opens a ticket, next one appends, admin is not
     await prisma.supportMessage.deleteMany({ where: { ticket: { requesterId: user.id } } });
     await prisma.supportTicket.deleteMany({ where: { requesterId: user.id } });
     await cleanupByEmail(userEmail);
+    await cleanupByEmail(adminEmail);
+  }
+});
+
+test('a hidden tab does not read a support reply, a refresh does not move the reader, and a long ticket shows its newest message (#4224)', async ({ page }) => {
+  const email = uniqueEmail('sup-hold');
+  const adminEmail = uniqueEmail('sup-hold-admin');
+  const pw = 'SupportPass123';
+  const user = await seedUser(email, pw, 'MENTEE', 'Support Holder');
+  const admin = await seedUser(adminEmail, 'x', 'ADMIN', 'Support Holder Admin');
+  try {
+    const t0 = Date.now() - 3 * 3600_000;
+    const ticket = await prisma.supportTicket.create({ data: { requesterId: user.id, status: 'IN_PROGRESS', subject: 'Long one' } });
+    await prisma.supportMessage.createMany({
+      data: Array.from({ length: 110 }, (_, i) => ({ ticketId: ticket.id, senderId: i % 2 ? admin.id : user.id, body: `Line ${i}`, createdAt: new Date(t0 + i * 1000), readAt: new Date() })),
+    });
+    await signInAndSettle(page, email, pw, '/portal');
+    await gotoSettled(page, '/messages/support');
+    const list = page.getByTestId(`ticket-${ticket.id}`);
+    await expect(list.getByText('Line 109', { exact: true })).toBeInViewport();
+    await expect(list.getByText('Line 5', { exact: true })).toHaveCount(0);
+
+    const nudge = () => page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    const isRead = (url: URL) => url.pathname === '/api/support';
+    // Reading back: a refresh with the same messages leaves the place alone.
+    await list.getByText('Line 40', { exact: true }).scrollIntoViewIfNeeded();
+    const refreshed = page.waitForResponse((r) => isRead(new URL(r.url())));
+    await nudge();
+    await refreshed;
+    await page.waitForTimeout(300);
+    await expect(list.getByText('Line 40', { exact: true })).toBeInViewport();
+
+    const visibility = (state: string) =>
+      page.evaluate((value) => {
+        Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => value });
+        document.dispatchEvent(new Event('visibilitychange'));
+      }, state);
+    await visibility('hidden');
+    const reply = await prisma.supportMessage.create({ data: { ticketId: ticket.id, senderId: admin.id, body: 'Here is the answer' } });
+    const readAt = async () => (await prisma.supportMessage.findUniqueOrThrow({ where: { id: reply.id } })).readAt;
+    await nudge();
+    await page.waitForTimeout(1_000);
+    expect(await readAt()).toBeNull();
+    await visibility('visible');
+    await expect(list.getByText('Here is the answer')).toBeInViewport();
+    await expect.poll(readAt).not.toBeNull();
+  } finally {
+    await prisma.supportMessage.deleteMany({ where: { ticket: { requesterId: user.id } } });
+    await prisma.supportTicket.deleteMany({ where: { requesterId: user.id } });
+    await cleanupByEmail(email);
     await cleanupByEmail(adminEmail);
   }
 });

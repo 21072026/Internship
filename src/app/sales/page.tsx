@@ -26,6 +26,7 @@ import { verticalFor } from '@/lib/verticalContext';
 import { LeadPoolCard } from '@/components/sales/LeadPoolCard';
 import { SalesTodayCard } from '@/components/SalesTodayCard';
 import { AssignedToYouCard } from '@/components/sales/AssignedToYouCard';
+import { StatTiles } from '@/components/ui/StatTiles';
 
 // The sales rep's dashboard (#2580): their own attention queue and their own
 // records. Every read is the rep's rows only (`mentorId = self`) AND the rep's
@@ -106,41 +107,13 @@ export default async function SalesDashboard() {
 
       {/* The three numbers first, as on every other dashboard of the product; the lists they
           count follow. */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-8">
-        <Card>
-          <Link href="/sales/board" className="flex items-center gap-4" data-testid="sales-stat-open">
-            <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center">
-              <Columns3 className="h-6 w-6 text-blue-600" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold text-gray-900">{openCount}</p>
-              <p className="text-sm text-gray-500">{s.stats.open}</p>
-            </div>
-          </Link>
-        </Card>
-        <Card>
-          <Link href="/sales/accounts" className="flex items-center gap-4" data-testid="sales-stat-accounts">
-            <div className="w-12 h-12 bg-green-100 rounded-xl flex items-center justify-center">
-              <Building2 className="h-6 w-6 text-green-600" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold text-gray-900">{accountCount}</p>
-              <p className="text-sm text-gray-500">{s.stats.accounts}</p>
-            </div>
-          </Link>
-        </Card>
-        <Card>
-          <div className="flex items-center gap-4" data-testid="sales-stat-attention">
-            <div className="w-12 h-12 bg-amber-100 rounded-xl flex items-center justify-center">
-              <AlertTriangle className="h-6 w-6 text-amber-600" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold text-gray-900">{attention.items.length}</p>
-              <p className="text-sm text-gray-500">{s.stats.attention}</p>
-            </div>
-          </div>
-        </Card>
-      </div>
+      <StatTiles
+        tiles={[
+          { icon: Columns3, tone: 'blue', value: openCount, label: s.stats.open, href: '/sales/board', testId: 'sales-stat-open' },
+          { icon: Building2, tone: 'green', value: accountCount, label: s.stats.accounts, href: '/sales/accounts', testId: 'sales-stat-accounts' },
+          { icon: AlertTriangle, tone: 'amber', value: attention.items.length, label: s.stats.attention, testId: 'sales-stat-attention' },
+        ]}
+      />
 
       {/* What is due today, each line a link (#3778). */}
       <SalesTodayCard userId={session.user.id} orgId={session.user.orgId} />

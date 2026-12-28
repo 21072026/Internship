@@ -292,8 +292,7 @@ test('deleting a company asks in the app and names what is lost and what is only
     await page.goto('/admin/companies');
     await expect(page.getByTestId('companies-search')).toBeVisible({ timeout: 20_000 });
     await page.getByTestId('companies-search').fill(tag);
-    await expect(page.getByTestId(`delete-company-${company.id}`)).toBeVisible({ timeout: 20_000 });
-
+    await page.getByTestId(`company-actions-${company.id}`).click({ timeout: 20_000 });
     await page.getByTestId(`delete-company-${company.id}`).click();
 
     // The in-app dialog, not the browser's confirm() — a spec that had to
@@ -313,6 +312,7 @@ test('deleting a company asks in the app and names what is lost and what is only
     await cancelConfirmDialog(page);
     expect(await prisma.company.count({ where: { id: company.id } })).toBe(1);
 
+    await page.getByTestId(`company-actions-${company.id}`).click();
     await page.getByTestId(`delete-company-${company.id}`).click();
     await acceptConfirmDialog(page);
     await expect(page.getByTestId('empty-admin-companies')).toBeVisible({ timeout: 20_000 });

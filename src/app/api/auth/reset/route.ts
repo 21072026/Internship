@@ -50,7 +50,7 @@ export async function POST(request: Request) {
     const record = await prisma.passwordResetToken.findUnique({ where: { token } });
 
     if (!record || record.used || record.expiresAt < new Date()) {
-      return NextResponse.json({ error: 'This link is invalid or has expired' }, { status: 400 });
+      return NextResponse.json({ error: 'This link is invalid or has expired', code: 'link_invalid' }, { status: 400 });
     }
 
     // Enforced SSO (#1950). Both purposes land here — a self-service RESET and

@@ -15,6 +15,9 @@ import { formatMinorAmount } from '@/lib/money';
 import { formatDate } from '@/lib/relativeTime';
 import { interpolate } from '@/lib/interpolate';
 import { AffiliateTabs } from '../AffiliateTabs';
+import { useLatestRequest } from '@/lib/useLatestRequest';
+import { HelpTip } from '@/components/guidance/HelpTip';
+import { affiliateGuideHref } from '@/lib/affiliateGuide';
 
 // The programme's referred customers, one row each (docs/affiliate-module.md
 // § Customers, #3538). Payments are recorded, and the partner-facing label edited,
@@ -57,13 +60,18 @@ export default function AffiliateCustomersPage() {
   const [busy, setBusy] = useState(false);
   const toast = useToast();
 
+  const beginRequest = useLatestRequest();
   const load = useCallback(async () => {
+    const isLatest = beginRequest();
     const res = await fetch(`/api/admin/affiliate/customers?page=${page}${archived ? '&archived=1' : ''}`).catch(() => null);
+    if (!isLatest()) return;
     if (!res) return setFailed(true);
     if (res.status === 403) return setForbidden(true);
     if (!res.ok) return setFailed(true);
-    setData(await res.json());
-  }, [page, archived]);
+    const body = await res.json();
+    if (!isLatest()) return;
+    setData(body);
+  }, [page, archived, beginRequest]);
 
   useEffect(() => {
     void load();
@@ -100,7 +108,10 @@ export default function AffiliateCustomersPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{t.affiliateAdmin.title}</h1>
+      <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900 dark:text-gray-100">
+        {t.affiliateAdmin.title}
+        <HelpTip helpKey="affiliateCustomers" moreHref={affiliateGuideHref('customers')} />
+      </h1>
       <AffiliateTabs />
       <p className="text-sm text-gray-600 dark:text-gray-400">{L.intro}</p>
       <div className="flex justify-end">

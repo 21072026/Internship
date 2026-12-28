@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { getServerDictionary } from '@/i18n/server';
+import { pageMetadata } from '@/lib/pageMetadata';
 import { hostBrand } from '@/lib/hostBrand';
 import { requestHostHeader } from '@/lib/publicHostOrg';
 import { affiliateProgrammeForHost } from '@/lib/affiliatePublicPage';
@@ -20,8 +21,7 @@ import { PartnerFooter } from '../PartnerFooter';
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { t } = await getServerDictionary();
-  return { title: t.affiliateLanding.contractTitle };
+  return pageMetadata((t) => ({ title: t.affiliateLanding.contractTitle }));
 }
 
 export default async function PartnerTermsPage() {

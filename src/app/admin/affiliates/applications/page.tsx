@@ -14,6 +14,9 @@ import { useT } from '@/i18n/client';
 import { interpolate } from '@/lib/interpolate';
 import { APPLICATION_REJECTION_CODES, type ApplicationRejectionCode, type AffiliateHeardFrom } from '@/lib/affiliateApplicationRule';
 import { AffiliateTabs, APPLICATIONS_CHANGED } from '../AffiliateTabs';
+import { useLatestRequest } from '@/lib/useLatestRequest';
+import { HelpTip } from '@/components/guidance/HelpTip';
+import { affiliateGuideHref } from '@/lib/affiliateGuide';
 
 // Partner applications from the public form (docs/affiliate-module.md, #3362):
 // the pending ones first, approve with a referral code (creates the partner and
@@ -74,16 +77,20 @@ export default function AffiliateApplicationsPage() {
     }
   }
 
+  const beginRequest = useLatestRequest();
   const load = useCallback(async () => {
+    const isLatest = beginRequest();
     const res = await fetch(`/api/admin/affiliate/applications${filter ? `?status=${filter}` : ''}`);
+    if (!isLatest()) return;
     if (res.status === 403) return setForbidden(true);
     if (!res.ok) return setFailed(true);
     const body = (await res.json()) as { applications: Row[]; canWrite: boolean; autoApprovePartners?: boolean };
+    if (!isLatest()) return;
     setRows(body.applications);
     setAutoApprove(body.autoApprovePartners ?? false);
     setCanWrite(body.canWrite);
     setCodes(Object.fromEntries(body.applications.filter((r) => r.suggestedCode).map((r) => [r.id, r.suggestedCode as string])));
-  }, [filter]);
+  }, [filter, beginRequest]);
 
   useEffect(() => {
     void load();
@@ -138,7 +145,10 @@ export default function AffiliateApplicationsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{L.title}</h1>
+      <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900 dark:text-gray-100">
+        {L.title}
+        <HelpTip helpKey="affiliateApplications" moreHref={affiliateGuideHref('applications')} />
+      </h1>
       <AffiliateTabs />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <p className="max-w-2xl text-sm text-gray-600 dark:text-gray-400">{L.hint}</p>

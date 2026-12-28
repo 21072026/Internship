@@ -8,18 +8,20 @@
 // start" cannot be outrun by a payment written at the same moment. Because a new
 // period starts after every payment, no commission changes when one is added or
 // removed: nothing is re-evaluated, and that is the guarantee, not an omission.
+// RESUME (#4239) also changes how the customers before it count, so for it the
+// guarantee is checked, not assumed: `changedPaymentIds()` must find nothing.
 
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { parseCommissionPlan, termsPlan, type PartnerTermPeriod } from '@/lib/affiliateCommissionRule';
 import { parseCalendarDay } from '@/lib/calendarDay';
-import { canRemovePeriod, checkNewPeriod, parseTermPeriod, type TermsIssue } from '@/lib/affiliatePartnerTermsRule';
+import { canRemovePeriod, changedPaymentIds, checkNewPeriod, parseTermPeriod, type TermsIssue } from '@/lib/affiliatePartnerTermsRule';
 
 type Db = Prisma.TransactionClient | typeof prisma;
 
 const SELECT = { id: true, partnerId: true, effectiveFrom: true, kind: true, percentBps: true, switchAtCustomer: true, windowMonths: true, counter: true } as const;
 
-function toPeriod(row: { effectiveFrom: Date; kind: 'STANDARD' | 'SPECIAL'; percentBps: number | null; switchAtCustomer: number | null; windowMonths: number | null; counter: 'CONTINUE' | 'RESTART' }): PartnerTermPeriod {
+function toPeriod(row: { effectiveFrom: Date; kind: 'STANDARD' | 'SPECIAL'; percentBps: number | null; switchAtCustomer: number | null; windowMonths: number | null; counter: 'CONTINUE' | 'RESTART' | 'RESUME' }): PartnerTermPeriod {
   return {
     effectiveFrom: row.effectiveFrom,
     kind: row.kind,
@@ -93,7 +95,7 @@ export interface PartnerTermsRow {
   percentBps: number | null;
   switchAtCustomer: number | null;
   windowMonths: number | null;
-  counter: 'CONTINUE' | 'RESTART';
+  counter: 'CONTINUE' | 'RESTART' | 'RESUME';
   removable: boolean;
 }
 
@@ -156,6 +158,19 @@ export async function addPartnerTerms(
     const existing = await t.affiliatePartnerTerms.findMany({ where: { orgId, partnerId }, select: SELECT });
     const issues = checkNewPeriod({ period: parsed.period, existing: existing.map(toPeriod), latestPaymentAt: await latestPaymentAt(t, orgId, partnerId) });
     if (issues.length > 0) throw new PartnerTermsError('invalid_input', issues);
+    // RESUME takes the campaign before it out of the standard count (#4239): refused
+    // when that would move a commission already earned.
+    if (parsed.period.counter === 'RESUME' && plan) {
+      const [partner, payments] = await Promise.all([
+        t.affiliatePartner.findFirst({ where: { id: partnerId, orgId }, select: { noticeEffectiveAt: true } }),
+        t.affiliatePayment.findMany({
+          where: { orgId, customer: { partnerId } },
+          select: { id: true, customerId: true, amountMinor: true, listAmountMinor: true, currency: true, receivedAt: true },
+        }),
+      ]);
+      const changed = changedPaymentIds({ plan, partner: { noticeEffectiveAt: partner?.noticeEffectiveAt ?? null }, payments, existing: existing.map(toPeriod), added: parsed.period });
+      if (changed.length > 0) throw new PartnerTermsError('invalid_input', [{ field: 'counter', code: 'changes_past' }]);
+    }
     const row = await t.affiliatePartnerTerms.create({ data: { orgId, partnerId, ...parsed.period, createdById: actorId === 'system' ? null : actorId }, select: { id: true } });
     if (!tx) {
       await t.auditLog.create({

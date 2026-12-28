@@ -56,7 +56,7 @@ export async function POST(request: Request) {
   // written to the activity log as the *user*, so the audit trail would name the
   // wrong person. Same 400 as the credential changes on /api/account.
   if (session.user.impersonatorId) {
-    return NextResponse.json({ error: 'Cannot change two-factor authentication while impersonating' }, { status: 400 });
+    return NextResponse.json({ error: 'Cannot change two-factor authentication while impersonating', code: 'impersonating' }, { status: 400 });
   }
 
   return await withTenantScope(session, async () => {
@@ -68,9 +68,15 @@ export async function POST(request: Request) {
   if (!user) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
   if (action === 'setup') {
-    // Generate (or regenerate while still disabled) a pending secret.
+    // Generate (or regenerate while still disabled) a pending secret. Only while
+    // disabled (#4206): writing a new secret over a live one switches the factor
+    // off, and that is `disable`'s job — with a code, a log row and a notice.
+    // Conditional, so an `enable` landing in between is not undone either.
     const secret = generateSecret();
-    await prisma.user.update({ where: { id: session.user.id }, data: { twoFactorSecret: secret, twoFactorEnabled: false } });
+    const pending = await prisma.user.updateMany({ where: { id: session.user.id, twoFactorEnabled: false }, data: { twoFactorSecret: secret } });
+    if (pending.count !== 1) {
+      return NextResponse.json({ error: 'Two-factor sign-in is already on', code: 'two_factor_on' }, { status: 409 });
+    }
     // The authenticator entry is filed under the account's OWN product
     // (docs/worlds.md): a MARKETING factor must never sit in the phone as
     // "Internship CRM: <address>", and one address holding an account in each
@@ -87,7 +93,7 @@ export async function POST(request: Request) {
   if (action === 'enable') {
     if (!user.twoFactorSecret) return NextResponse.json({ error: 'Run setup first' }, { status: 400 });
     if (!code || !verifyTotp(user.twoFactorSecret, code)) {
-      return NextResponse.json({ error: 'Invalid authenticator code' }, { status: 400 });
+      return NextResponse.json({ error: 'Invalid authenticator code', code: 'invalid_totp' }, { status: 400 });
     }
     await prisma.user.update({ where: { id: session.user.id }, data: { twoFactorEnabled: true } });
     // Minted here rather than on request: a second factor with no way back in
@@ -124,7 +130,7 @@ export async function POST(request: Request) {
   // disable — require a valid code to turn it off.
   if (!user.twoFactorEnabled) return NextResponse.json({ enabled: false });
   if (!user.twoFactorSecret || !code || !verifyTotp(user.twoFactorSecret, code)) {
-    return NextResponse.json({ error: 'Invalid authenticator code' }, { status: 400 });
+    return NextResponse.json({ error: 'Invalid authenticator code', code: 'invalid_totp' }, { status: 400 });
   }
   await prisma.user.update({ where: { id: session.user.id }, data: { twoFactorEnabled: false, twoFactorSecret: null } });
   // The codes are part of the second factor, so they go with it — leaving them

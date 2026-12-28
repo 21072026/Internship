@@ -25,6 +25,7 @@ import { useAnalyticsEntitlements } from '@/lib/analyticsEntitlementsClient';
 import { shownEmail } from '@/lib/leadEmail';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { UNASSIGNED_FILTER, isUnassignedFilter } from '@/lib/unassignedCandidates';
+import { useLatestRequest } from '@/lib/useLatestRequest';
 
 interface Candidate {
   id: string;
@@ -189,7 +190,9 @@ export default function CandidatesPage() {
     return params;
   }, [skillFilter, yearFilter, search, statusFilter, cityFilter, projectFilter, sourceFilter, archived, orphanOnly, mine, tagFilter, tagMode]);
 
+  const beginRequest = useLatestRequest();
   const fetchCandidates = useCallback(async () => {
+    const isLatest = beginRequest();
     setLoading(true);
     try {
       const params = buildFilterParams();
@@ -197,14 +200,16 @@ export default function CandidatesPage() {
       params.set('pageSize', String(PAGE_SIZE));
       const res = await fetch(`/api/candidates?${params}`);
       const data = await res.json();
+      if (!isLatest()) return;
       setCandidates(data.candidates || []);
       setTotal(typeof data.total === 'number' ? data.total : (data.candidates?.length ?? 0));
     } catch {
+      if (!isLatest()) return;
       setError('Failed to load candidates');
     } finally {
-      setLoading(false);
+      if (isLatest()) setLoading(false);
     }
-  }, [buildFilterParams, page]);
+  }, [buildFilterParams, page, beginRequest]);
 
   useEffect(() => {
     fetch('/api/tags')
@@ -732,7 +737,7 @@ export default function CandidatesPage() {
                     <div className="flex min-w-0 items-center gap-1.5">
                       <Link
                         href={`/admin/candidates/${candidate.id}`}
-                        className="block break-words font-semibold text-gray-900 dark:text-gray-100 hover:text-blue-700 dark:hover:text-blue-300 hover:underline"
+                        className="block min-w-0 break-words font-semibold text-gray-900 dark:text-gray-100 hover:text-blue-700 dark:hover:text-blue-300 hover:underline"
                       >
                         {candidate.fullName}
                       </Link>
@@ -814,7 +819,7 @@ export default function CandidatesPage() {
                     <div className="min-w-0">
                       <Link
                         href={`/admin/candidates/${candidate.id}`}
-                        className="font-semibold text-gray-900 hover:text-blue-700 hover:underline"
+                        className="block break-words font-semibold text-gray-900 hover:text-blue-700 hover:underline"
                       >
                         {candidate.fullName}
                       </Link>

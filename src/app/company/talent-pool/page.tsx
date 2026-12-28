@@ -9,6 +9,9 @@ import { SkeletonRows } from '@/components/ui/Skeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { useT } from '@/i18n/client';
 import { UpgradePrompt } from '@/components/UpgradePrompt';
+import { useLatestRequest } from '@/lib/useLatestRequest';
+import { sendRequest } from '@/lib/sendRequest';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 
 type IntroStatus = 'PENDING' | 'APPROVED' | 'DECLINED' | 'CLOSED';
 
@@ -35,6 +38,7 @@ export default function TalentPoolPage() {
   const [skill, setSkill] = useState('');
   const [candidates, setCandidates] = useState<Candidate[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [locked, setLocked] = useState(false);
   // The endpoint used to return an unpaginated, silently truncated list (#1392).
   // `total` is now the count of the whole matching set, so the page can say how
@@ -56,8 +60,11 @@ export default function TalentPoolPage() {
   const hasFilters = Boolean(q.trim() || skill.trim());
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
+  const beginRequest = useLatestRequest();
   const load = useCallback(async () => {
+    const isLatest = beginRequest();
     setLoading(true);
+    setFailed(false);
     try {
       const params = new URLSearchParams();
       if (q) params.set('q', q);
@@ -65,17 +72,21 @@ export default function TalentPoolPage() {
       params.set('page', String(page));
       params.set('pageSize', String(PAGE_SIZE));
       const res = await fetch(`/api/company/talent-pool?${params.toString()}`);
+      if (!isLatest()) return;
       if (res.status === 403) { setLocked(true); return; }
+      if (!res.ok) throw new Error(String(res.status));
       const d = await res.json();
+      if (!isLatest()) return;
       setLocked(false);
       setCandidates(d.candidates ?? []);
       setTotal(typeof d.total === 'number' ? d.total : (d.candidates?.length ?? 0));
     } catch {
-      /* ignore */
+      // Not "the pool is empty" (#4208): the company would stop looking.
+      if (isLatest()) setFailed(true);
     } finally {
-      setLoading(false);
+      if (isLatest()) setLoading(false);
     }
-  }, [q, skill, page]);
+  }, [q, skill, page, beginRequest]);
 
   // Any filter change goes back to page 1. Without this, retyping a filter while
   // on page 3 asks for page 3 of a smaller result set and renders an empty grid
@@ -129,6 +140,8 @@ export default function TalentPoolPage() {
 
       {loading ? (
         <Card><SkeletonRows rows={4} /></Card>
+      ) : failed ? (
+        <LoadErrorCard onRetry={() => void load()} testId="talent-pool-load-error" />
       ) : candidates.length === 0 ? (
         <Card
           data-testid="talent-pool-empty-state"
@@ -239,7 +252,7 @@ function IntroRequest({ menteeId, status, onSent }: { menteeId: string; status?:
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch('/api/company/outreach', {
+      const res = await sendRequest('/api/company/outreach', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ menteeId, message, via: 'TALENT_POOL' }),

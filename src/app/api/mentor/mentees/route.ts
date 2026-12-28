@@ -82,7 +82,7 @@ export async function POST(request: Request) {
       // record — not a reason to refuse this mentee.
       const orgId = resolveOrgId(session);
       if (await emailTakenInOrgWorld(finalEmail, orgId)) {
-        return NextResponse.json({ error: 'A user with this email already exists' }, { status: 409 });
+        return NextResponse.json({ error: 'A user with this email already exists', code: 'email_taken' }, { status: 409 });
       }
 
       // Plan gate (#547): a new mentee here means a new active relation. Gate on

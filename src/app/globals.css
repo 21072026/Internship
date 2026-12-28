@@ -3,6 +3,12 @@
 @tailwind utilities;
 
 @layer base {
+  /* A bare <select> with a border but no background of its own is drawn grey by
+     the browser and reads as disabled. Any bg-* utility still wins; the dark
+     colour is set further down. */
+  select {
+    background-color: #fff;
+  }
   :root {
     --background: 0 0% 100%;
     --foreground: 222.2 84% 4.9%;
@@ -889,5 +895,17 @@ html[data-embedded-app] [data-app-chrome] {
   }
   .pt-reveal[data-armed][data-anim='zoom']:not([data-shown]) {
     transform: scale(0.95);
+  }
+}
+
+/*
+ * Safari on an iPhone zooms the page into any field whose text is under 16px
+ * and never zooms back. On a phone every field is therefore at least 16px, as
+ * ui/Textarea already was; the size preference still scales it up from there.
+ * One :is(), so a select outranks the .text-sm it carries like an input does.
+ */
+@media (max-width: 639.98px) {
+  :is(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']), select, textarea) {
+    font-size: max(1rem, 16px);
   }
 }

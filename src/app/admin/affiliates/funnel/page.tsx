@@ -13,6 +13,8 @@ import { FUNNEL_PERIODS, type Funnel } from '@/lib/affiliateFunnelRule';
 import { parseFunnelBoardQuery, type FunnelBadge, type FunnelBoardQuery, type FunnelSort } from '@/lib/affiliateFunnelBoardRule';
 import type { FunnelBoard, FunnelBoardPartnerRow } from '@/lib/affiliateFunnelBoard';
 import { AffiliateTabs } from '../AffiliateTabs';
+import { HelpTip } from '@/components/guidance/HelpTip';
+import { affiliateGuideHref } from '@/lib/affiliateGuide';
 
 // The partner funnel (docs/affiliate-module.md § Partner funnel, #3544): one row
 // per partner — clicks, registrations, paying, active, passive, conversion, the
@@ -100,7 +102,10 @@ function AffiliateFunnelScreen() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{A.title}</h1>
+      <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900 dark:text-gray-100">
+        {A.title}
+        <HelpTip helpKey="affiliateFunnel" moreHref={affiliateGuideHref('funnel')} />
+      </h1>
       <AffiliateTabs />
       <div className="space-y-2">
         <p className="text-sm text-gray-600 dark:text-gray-400">{L.intro}</p>

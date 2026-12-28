@@ -179,6 +179,14 @@ test('the portal hands out the /r/ link and keeps the direct one as the old link
   expect(url.pathname).toBe(`/r/${codes.active}`);
   expect(url.search).toBe('');
   await expect(page.getByTestId('affiliate-referral-link-direct')).toHaveText(`${REFERRAL_URL}?ref=${codes.active}`);
+
+  // A channel name becomes a valid tag on the same link, and its QR code downloads (#4214).
+  const channel = page.getByTestId('affiliate-channel-link-value');
+  await expect(channel).toHaveText(url.href);
+  await page.locator('#affiliate-channel-name').fill('Instagram Profil: Küche');
+  await expect(channel).toHaveText(`${url.href}?c=instagram-profil-kueche`);
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('affiliate-channel-qr').click()]);
+  expect(download.suggestedFilename()).toBe('qr-instagram-profil-kueche.png');
 });
 
 test('without a referral URL the visitor lands on the home page and nothing is counted', async () => {

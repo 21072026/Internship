@@ -193,7 +193,7 @@ export async function POST(request: Request) {
         const inviterOrgId = resolveOrgId(session);
         if (await emailTakenInOrgWorld(email, inviterOrgId)) {
           return NextResponse.json(
-            { error: 'A user with this email already exists' },
+            { error: 'A user with this email already exists', code: 'email_taken' },
             { status: 409 }
           );
         }
@@ -209,7 +209,7 @@ export async function POST(request: Request) {
         });
         if (existingToken) {
           return NextResponse.json(
-            { error: 'An active invitation has already been sent to this email' },
+            { error: 'An active invitation has already been sent to this email', code: 'invite_pending' },
             { status: 409 }
           );
         }

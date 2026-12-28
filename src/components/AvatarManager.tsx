@@ -6,6 +6,8 @@ import { useSession } from 'next-auth/react';
 import { Upload, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
+import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
+import { useSave } from '@/lib/useSave';
 
 // Upload / replace / remove a profile picture.
 export function AvatarManager({
@@ -18,6 +20,7 @@ export function AvatarManager({
   name?: string | null;
 }) {
   const t = useT();
+  const sendSave = useSave();
   const router = useRouter();
   const { update } = useSession();
   const [avatarUrl, setAvatarUrl] = useState<string | null>(initialAvatarUrl ?? null);
@@ -39,11 +42,11 @@ export function AvatarManager({
       fd.append('targetUserId', targetUserId);
       const res = await fetch('/api/avatar', { method: 'POST', body: fd });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Upload failed');
+      if (!res.ok) throw new ShownError(apiFailure(res, data, t));
       setAvatarUrl(`/api/avatar/${targetUserId}?t=${Date.now()}`);
       await refreshChrome();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Upload failed');
+      setError(shownMessage(e, t.common.error));
     } finally {
       setBusy(false);
       if (fileRef.current) fileRef.current.value = '';
@@ -53,7 +56,8 @@ export function AvatarManager({
   const remove = async () => {
     setBusy(true);
     try {
-      await fetch(`/api/avatar/${targetUserId}`, { method: 'DELETE' });
+      const res = await sendSave(`/api/avatar/${targetUserId}`, { method: 'DELETE' });
+      if (!res.ok) return;
       setAvatarUrl(null);
       await refreshChrome();
     } finally {

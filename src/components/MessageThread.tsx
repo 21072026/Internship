@@ -111,7 +111,7 @@ export function MessageComposer({
   attachLabel: string;
   fileInputRef: RefObject<HTMLInputElement | null>;
   accept: string;
-  onFilesSelected: (files: FileList) => void;
+  onFilesSelected: (files: File[]) => void;
   onPaste?: React.ClipboardEventHandler<HTMLTextAreaElement>;
   onKeyDown?: React.KeyboardEventHandler<HTMLTextAreaElement>;
   inputTestId?: string;
@@ -125,7 +125,10 @@ export function MessageComposer({
   return (
     <form onSubmit={(event) => { event.preventDefault(); if (!empty) onSubmit(); }} className="flex gap-2">
       <input ref={fileInputRef} type="file" multiple accept={accept} className="hidden" onChange={(event) => {
-        if (event.target.files) onFilesSelected(event.target.files);
+        // A copy, then an empty input: the same file can be picked again after it was removed.
+        const picked = Array.from(event.target.files ?? []);
+        event.target.value = '';
+        if (picked.length) onFilesSelected(picked);
       }} data-testid={inputTestId} />
       <Button type="button" variant="outline" disabled={sending} onClick={() => fileInputRef.current?.click()} aria-label={attachLabel} title={attachLabel} data-testid={attachTestId}>
         <Paperclip className="h-4 w-4" />

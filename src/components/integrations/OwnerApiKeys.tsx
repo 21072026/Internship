@@ -6,11 +6,13 @@ import { KeyRound } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { Input } from '@/components/ui/Input';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useLocale } from '@/i18n/client';
 import { formatDate } from '@/lib/relativeTime';
 import type { Dictionary } from '@/i18n/dictionaries';
+import { sendRequest } from '@/lib/sendRequest';
 
 // The self-serve API key screen of a non-admin owner (#2006) — a COMPANY
 // (/company/integrations) or a SOURCE (/source/integrations). Everything that
@@ -50,6 +52,7 @@ export function OwnerApiKeys({
   extra?: (onLocked: () => void) => React.ReactNode;
 }) {
   const locale = useLocale();
+  const confirm = useConfirm();
   const [keys, setKeys] = useState<KeyRow[] | null>(null);
   const [blocked, setBlocked] = useState<Blocked>(null);
   const [error, setError] = useState(false);
@@ -81,7 +84,7 @@ export function OwnerApiKeys({
     try {
       // End of the chosen day, in the browser's own zone.
       const expiresAt = new Date(`${expires}T23:59:59`).toISOString();
-      const res = await fetch(endpoint, {
+      const res = await sendRequest(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: name.trim(), scopes, expiresAt }),
@@ -99,8 +102,8 @@ export function OwnerApiKeys({
   }
 
   async function revoke(id: string) {
-    if (!window.confirm(c.revokeConfirm)) return;
-    const res = await fetch(`${endpoint}?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+    if (!(await confirm({ message: c.revokeConfirm, confirmLabel: c.revoke, danger: true }))) return;
+    const res = await sendRequest(`${endpoint}?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
     if (!res.ok) return setError(true);
     await load();
   }

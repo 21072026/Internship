@@ -136,6 +136,13 @@ export function parseWallClockInZone(value: string, tz?: string | null): Date | 
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
+// The inverse: what a clock in `tz` shows at this instant, in the shape an
+// `<input type="datetime-local">` takes and `parseWallClockInZone()` reads back.
+export function wallClockAt(instant: Date | string, tz?: string | null): string {
+  const date = new Date(instant);
+  return new Date(date.getTime() + offsetAt(date, resolveTimeZone(tz))).toISOString().slice(0, 16);
+}
+
 // Accepts either form and always returns a real instant: zone-qualified input is
 // taken at face value, a bare wall clock is anchored to `tz`. Use this wherever
 // an API takes a user-entered date/time.
@@ -245,9 +252,16 @@ export function supportedTimeZones(): string[] {
   return cachedZones;
 }
 
-/** `<Select>` options for the zone picker. */
-export function timeZoneOptions(): { value: string; label: string }[] {
-  return supportedTimeZones().map((tz) => ({ value: tz, label: tz }));
+/**
+ * `<Select>` options for the zone picker. `current` is the value the picker
+ * holds: the runtime's list leaves out `UTC` and every alias, and a `<select>`
+ * whose value is not among its options shows the first one instead, so a zone
+ * the list lacks is put in front of it rather than silently rewritten on save.
+ */
+export function timeZoneOptions(current?: string | null): { value: string; label: string }[] {
+  const zones = supportedTimeZones();
+  const missing = [...new Set([current, 'UTC'])].filter((tz): tz is string => isValidTimeZone(tz) && !zones.includes(tz));
+  return [...missing, ...zones].map((tz) => ({ value: tz, label: tz }));
 }
 
 /**

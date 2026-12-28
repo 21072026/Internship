@@ -23,6 +23,7 @@ import { PasswordRules } from '@/components/auth/PasswordRules';
 import { passwordPolicyError, passwordRefusalText, usePasswordPolicy, type PasswordPolicyDict } from '@/lib/passwordPolicyClient';
 import type { PasswordPolicy } from '@/lib/passwordPolicyRule';
 import { randomPartnerCode, type CodeAvailability } from '@/lib/affiliateCodeRule';
+import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 
 // The password rule is the org's policy (#1544), fetched once and applied with
 // the same pure check the server runs — so the form never accepts a password
@@ -213,14 +214,14 @@ function RegisterForm({ social, offerDemo }: { social: { id: string; label: stri
         // user's language; anything else keeps the server's sentence.
         // The org has no free admin seat (#1752): the invitee is not the buyer —
         // a neutral sentence, never the plan or a price.
-        if (body.code === 'plan_limit_reached') throw new Error(t.auth.adminSeatUnavailable);
+        if (body.code === 'plan_limit_reached') throw new ShownError(t.auth.adminSeatUnavailable);
         if (body.code === 'code_taken') {
           setCodeStatus('taken');
-          throw new Error(t.auth.partnerCodeTaken);
+          throw new ShownError(t.auth.partnerCodeTaken);
         }
-        if (body.code === 'code_invalid' || body.code === 'code_locked') throw new Error(t.auth.partnerCodeInvalid);
-        if (body.code === 'name_invalid') throw new Error(t.auth.partnerNameInvalid);
-        throw new Error(passwordRefusalText(body, pw.policy, t.passwordPolicy) ?? body.error ?? 'Registration failed');
+        if (body.code === 'code_invalid' || body.code === 'code_locked') throw new ShownError(t.auth.partnerCodeInvalid);
+        if (body.code === 'name_invalid') throw new ShownError(t.auth.partnerNameInvalid);
+        throw new ShownError(passwordRefusalText(body, pw.policy, t.passwordPolicy) ?? apiFailure(res, body, t));
       }
 
       track(ANALYTICS_EVENTS.SIGNUP_COMPLETED);
@@ -229,7 +230,7 @@ function RegisterForm({ social, offerDemo }: { social: { id: string; label: stri
       const next = body.pending ? 'pending' : body.selfRegistered ? 'verify' : 'registered';
       router.push(`/auth/signin?${next}=true`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong');
+      setError(shownMessage(err, t.common.error));
     } finally {
       setLoading(false);
     }

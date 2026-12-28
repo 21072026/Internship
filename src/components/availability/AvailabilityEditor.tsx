@@ -11,6 +11,11 @@ import { useT, useLocale } from '@/i18n/client';
 import { apiErrorMessage } from '@/lib/apiErrorMessage';
 import { calendarDate } from '@/lib/availabilitySlots';
 import { BookingRulesCard } from '@/components/availability/BookingRulesCard';
+import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
+import { sendRequest } from '@/lib/sendRequest';
+import { loadJson, type LoadState } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { SkeletonRows } from '@/components/ui/Skeleton';
 
 interface Slot { id: string; weekday: number; startTime: string; endTime: string; date?: string | null; note?: string | null }
 interface Away { id: string; startDate: string; endDate: string; reason?: string | null }
@@ -32,6 +37,9 @@ export function AvailabilityEditor({ mentorId }: { mentorId?: string }) {
   const days = t.availability.days as string[];
   const [slots, setSlots] = useState<Slot[]>([]);
   const [away, setAway] = useState<Away[]>([]);
+  // "No hours yet" and "not away" are the server's answers, never a failed read's (#4208).
+  const [slotsState, setSlotsState] = useState<LoadState>('loading');
+  const [awayState, setAwayState] = useState<LoadState>('loading');
   const [oneOff, setOneOff] = useState(false);
   const [weekday, setWeekday] = useState('1');
   const [date, setDate] = useState('');
@@ -63,18 +71,17 @@ export function AvailabilityEditor({ mentorId }: { mentorId?: string }) {
   // a remove needs.
   const forMentor = mentorId ? `?mentorId=${encodeURIComponent(mentorId)}` : '';
   const load = useCallback(async () => {
-    const [res, awayRes] = await Promise.all([
-      fetch(`/api/availability${forMentor}`),
-      mentorId ? fetch(`/api/availability/exceptions${forMentor}`) : Promise.resolve(null),
+    const [got, awayGot] = await Promise.all([
+      loadJson<{ slots?: Slot[]; exceptions?: Away[]; timezone?: string; timezoneSet?: boolean }>(`/api/availability${forMentor}`),
+      mentorId ? loadJson<{ exceptions?: Away[] }>(`/api/availability/exceptions${forMentor}`) : null,
     ]);
-    if (!res.ok) return;
-    const d = await res.json();
+    const awayRead = awayGot ?? got;
+    setSlotsState(got.state === 'ok' ? 'ready' : 'failed');
+    setAwayState(awayRead.state === 'ok' ? 'ready' : 'failed');
+    if (awayRead.state === 'ok') setAway(awayRead.data.exceptions ?? []);
+    if (got.state !== 'ok') return;
+    const d = got.data;
     setSlots(d.slots ?? []);
-    if (awayRes) {
-      if (awayRes.ok) setAway((await awayRes.json()).exceptions ?? []);
-    } else {
-      setAway(d.exceptions ?? []);
-    }
     setZone(d.timezone ?? '');
     setZoneSet(d.timezoneSet !== false);
     // The delete box below describes this list and has no dismiss control of
@@ -113,13 +120,13 @@ export function AvailabilityEditor({ mentorId }: { mentorId?: string }) {
       });
       const d = await res.json();
       if (!res.ok) {
-        if (d.code === 'overlap' && d.clash) throw new Error(clashMessage(d.clash));
-        throw new Error(d.error || 'Failed');
+        if (d.code === 'overlap' && d.clash) throw new ShownError(clashMessage(d.clash));
+        throw new ShownError(apiFailure(res, d, t));
       }
       setNote('');
       await load();
     } catch (e2) {
-      setError(e2 instanceof Error ? e2.message : 'Failed');
+      setError(shownMessage(e2, t.common.error));
     } finally {
       setSaving(false);
     }
@@ -129,7 +136,7 @@ export function AvailabilityEditor({ mentorId }: { mentorId?: string }) {
     if (!editing) return;
     setSaving(true); setEditError('');
     try {
-      const res = await fetch('/api/availability', {
+      const res = await sendRequest('/api/availability', {
         method: 'PATCH', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           id: editing.id,
@@ -141,7 +148,7 @@ export function AvailabilityEditor({ mentorId }: { mentorId?: string }) {
       });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setEditError(d.code === 'overlap' && d.clash ? clashMessage(d.clash) : d.error || t.common.error);
+        setEditError(d.code === 'overlap' && d.clash ? clashMessage(d.clash) : apiFailure(res, d, t));
         return;
       }
       setEditing(null);
@@ -154,13 +161,13 @@ export function AvailabilityEditor({ mentorId }: { mentorId?: string }) {
   const addAway = async (e: React.FormEvent) => {
     e.preventDefault();
     setAwayError('');
-    const res = await fetch('/api/availability/exceptions', {
+    const res = await sendRequest('/api/availability/exceptions', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ startDate: awayFrom, endDate: awayTo || awayFrom, ...(awayReason.trim() ? { reason: awayReason.trim() } : {}), ...(mentorId ? { mentorId } : {}) }),
     });
     if (!res.ok) {
       const d = await res.json().catch(() => ({}));
-      setAwayError(d.error || t.common.error);
+      setAwayError(apiFailure(res, d, t));
       return;
     }
     setAwayFrom(''); setAwayTo(''); setAwayReason('');
@@ -169,7 +176,7 @@ export function AvailabilityEditor({ mentorId }: { mentorId?: string }) {
 
   const removeAway = async (id: string) => {
     setAwayError('');
-    const res = await fetch(`/api/availability/exceptions?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+    const res = await sendRequest(`/api/availability/exceptions?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
     if (!res.ok) setAwayError(apiErrorMessage(res, t.common, t.common.deleteFailed));
     await load();
   };
@@ -206,11 +213,11 @@ export function AvailabilityEditor({ mentorId }: { mentorId?: string }) {
       setDeleting(false);
       setDeleteId(null);
     }
-    // Outside the try, and swallowing its own error: a reload that throws must
-    // not be reported as a failed delete after the slot is already gone. It runs
+    // Outside the try: a reload that fails must not be reported as a failed
+    // delete after the slot is already gone; it says so on its own line. It runs
     // on the failure path too, so a slot the server no longer has (404) stops
     // being listed instead of sitting there failing on every retry.
-    await load().catch(() => {});
+    await load();
     // After load(), which clears the box — a successful reload says nothing
     // about whether this delete worked.
     if (failure) setDeleteError(failure);
@@ -296,8 +303,8 @@ export function AvailabilityEditor({ mentorId }: { mentorId?: string }) {
           </div>
           {oneOff ? (
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">{t.availability.date}</label>
-              <input type="date" required value={date} onChange={(e) => setDate(e.target.value)} data-testid="slot-date" className={timeInput} />
+              <label htmlFor="availability-editor-date" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">{t.availability.date}</label>
+              <input id="availability-editor-date" type="date" required value={date} onChange={(e) => setDate(e.target.value)} data-testid="slot-date" className={timeInput} />
             </div>
           ) : (
             <div className="min-w-[140px]">
@@ -306,16 +313,16 @@ export function AvailabilityEditor({ mentorId }: { mentorId?: string }) {
             </div>
           )}
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">{t.availability.from}</label>
-            <input type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} className={timeInput} />
+            <label htmlFor="availability-editor-from" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">{t.availability.from}</label>
+            <input id="availability-editor-from" type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} className={timeInput} />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">{t.availability.to}</label>
-            <input type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} className={timeInput} />
+            <label htmlFor="availability-editor-to" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">{t.availability.to}</label>
+            <input id="availability-editor-to" type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} className={timeInput} />
           </div>
           <div className="flex-1 min-w-[140px]">
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">{t.availability.note}</label>
-            <input type="text" value={note} maxLength={120} placeholder={t.availability.notePlaceholder} onChange={(e) => setNote(e.target.value)} className={`${timeInput} w-full`} />
+            <label htmlFor="availability-editor-note" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">{t.availability.note}</label>
+            <input id="availability-editor-note" type="text" value={note} maxLength={120} placeholder={t.availability.notePlaceholder} onChange={(e) => setNote(e.target.value)} className={`${timeInput} w-full`} />
           </div>
           <Button type="submit" loading={saving}>{t.availability.add}</Button>
         </form>
@@ -324,7 +331,7 @@ export function AvailabilityEditor({ mentorId }: { mentorId?: string }) {
       <BookingRulesCard mentorId={mentorId} />
 
       <Card className="mb-6">
-        <CardHeader><CardTitle>{mentorId ? t.adminAvailability.mentorSlots : t.availability.yourSlots} ({slots.length})</CardTitle></CardHeader>
+        <CardHeader><CardTitle>{mentorId ? t.adminAvailability.mentorSlots : t.availability.yourSlots}{slotsState === 'ready' && ` (${slots.length})`}</CardTitle></CardHeader>
         {deleteError && (
           <div
             data-testid="availability-delete-error"
@@ -333,8 +340,10 @@ export function AvailabilityEditor({ mentorId }: { mentorId?: string }) {
             {deleteError}
           </div>
         )}
+        {slotsState === 'failed' && <LoadErrorLine onRetry={() => void load()} testId="availability-load-error" />}
+        {slotsState === 'loading' && <SkeletonRows rows={2} />}
         {slots.length === 0 ? (
-          <p className="text-center py-8 text-gray-400">{t.availability.none}</p>
+          slotsState === 'ready' && <p className="text-center py-8 text-gray-400">{t.availability.none}</p>
         ) : (
           /* Grouped by day rather than one flat list (#1363): the day name used
              to repeat on every row, which at a glance read as noise instead of
@@ -375,21 +384,22 @@ export function AvailabilityEditor({ mentorId }: { mentorId?: string }) {
         {awayError && <div className="mb-3 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{awayError}</div>}
         <form onSubmit={addAway} className="flex flex-wrap items-end gap-3 mb-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">{t.availability.away.from}</label>
-            <input type="date" required value={awayFrom} onChange={(e) => setAwayFrom(e.target.value)} data-testid="away-from" className={timeInput} />
+            <label htmlFor="availability-editor-away-from" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">{t.availability.away.from}</label>
+            <input id="availability-editor-away-from" type="date" required value={awayFrom} onChange={(e) => setAwayFrom(e.target.value)} data-testid="away-from" className={timeInput} />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">{t.availability.away.to}</label>
-            <input type="date" value={awayTo} min={awayFrom || undefined} onChange={(e) => setAwayTo(e.target.value)} data-testid="away-to" className={timeInput} />
+            <label htmlFor="availability-editor-away-to" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">{t.availability.away.to}</label>
+            <input id="availability-editor-away-to" type="date" value={awayTo} min={awayFrom || undefined} onChange={(e) => setAwayTo(e.target.value)} data-testid="away-to" className={timeInput} />
           </div>
           <div className="flex-1 min-w-[160px]">
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">{t.availability.away.reason}</label>
-            <input type="text" maxLength={120} value={awayReason} onChange={(e) => setAwayReason(e.target.value)} className={`${timeInput} w-full`} />
+            <label htmlFor="availability-editor-away-reason" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">{t.availability.away.reason}</label>
+            <input id="availability-editor-away-reason" type="text" maxLength={120} value={awayReason} onChange={(e) => setAwayReason(e.target.value)} className={`${timeInput} w-full`} />
           </div>
           <Button type="submit" variant="outline" data-testid="away-add">{t.availability.away.add}</Button>
         </form>
+        {awayState === 'failed' && <LoadErrorLine onRetry={() => void load()} testId="availability-away-load-error" />}
         {away.length === 0 ? (
-          <p className="text-sm text-gray-400">{t.availability.away.none}</p>
+          awayState === 'ready' && <p className="text-sm text-gray-400">{t.availability.away.none}</p>
         ) : (
           <ul className="divide-y divide-gray-100 dark:divide-gray-800">
             {away.map((a) => (

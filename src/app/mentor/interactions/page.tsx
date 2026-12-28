@@ -97,6 +97,7 @@ export default function MentorInteractionsPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t.mentor.interactionSearchPlaceholder}
+            aria-label={t.mentor.interactionSearchPlaceholder}
             className="ml-auto w-full sm:w-64 rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400"
           />
         </div>

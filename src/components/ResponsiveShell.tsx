@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { Menu, Search, X } from 'lucide-react';
 import { EmailVerificationBanner } from '@/components/EmailVerificationBanner';
@@ -43,6 +43,19 @@ export function ResponsiveShell({
   const pathname = usePathname();
   // Picking a result navigates; the box has done its job.
   useEffect(() => setSearchOpen(false), [pathname]);
+  // A menu longer than the window opened at its top, so on a page further down
+  // the highlighted row was out of sight. Moves the menu's own scroll box only
+  // (`scrollIntoView` may move the window too), and only when the row is hidden.
+  const sidebarRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const row = sidebarRef.current?.querySelector<HTMLElement>('[aria-current="page"]');
+    let box = row?.parentElement ?? null;
+    while (box && box !== sidebarRef.current && !/auto|scroll/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
+    if (!row || !box) return;
+    const r = row.getBoundingClientRect();
+    const b = box.getBoundingClientRect();
+    if (r.top < b.top || r.bottom > b.bottom) box.scrollTop += r.top - b.top - (b.height - r.height) / 2;
+  }, [pathname]);
 
   return (
     // `min-h-screen` is 100vh, which on a phone is taller than the 100dvh a
@@ -115,6 +128,7 @@ export function ResponsiveShell({
             show, so mobile users couldn't reach sign-out. Buttons (account
             toggle, theme/language/font-size) now keep the drawer open. */}
         <div
+          ref={sidebarRef}
           className="h-full"
           onClick={(e) => {
             if ((e.target as HTMLElement).closest('a')) setOpen(false);
@@ -134,7 +148,9 @@ export function ResponsiveShell({
           <MessagesButton />
           <NotificationBell />
         </div>
-        <div className={mobileChrome ? 'p-4 lg:p-8 lg:pt-2' : 'lg:p-8 lg:pt-2'}>
+        {/* Room under the last card for the floating feedback button (16px + 48px):
+            at the end of a page it used to sit on that card's last control. */}
+        <div className={mobileChrome ? 'p-4 pb-20 lg:p-8 lg:pb-20 lg:pt-2' : 'lg:p-8 lg:pt-2'}>
           {/* The impersonation banner is rendered app-wide in Providers — it has to
               show on the shell-less screens too (/messages, /account, ...). */}
           {mobileChrome ? (

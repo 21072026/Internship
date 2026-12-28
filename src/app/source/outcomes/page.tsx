@@ -9,6 +9,7 @@ import { SkeletonRows } from '@/components/ui/Skeleton';
 import { useLocale, useT } from '@/i18n/client';
 import { formatDate } from '@/lib/relativeTime';
 import { exportXlsx } from '@/lib/excel';
+import { sendRequest } from '@/lib/sendRequest';
 
 // The SOURCE outcome panel (#1914): the referral partner's own referrals, what
 // they became. Every number is computed by GET /api/source/outcomes
@@ -70,7 +71,7 @@ export default function SourceOutcomesPage() {
     const qs = new URLSearchParams();
     if (range.from) qs.set('from', range.from);
     if (range.to) qs.set('to', range.to);
-    const res = await fetch(`/api/source/outcomes?${qs}`);
+    const res = await sendRequest(`/api/source/outcomes?${qs}`);
     if (res.ok) {
       const body: Outcomes = await res.json();
       setData(body);

@@ -4,6 +4,7 @@ import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { getServerDictionary } from '@/i18n/server';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
+import { pageMetadata } from '@/lib/pageMetadata';
 import { hostBrand } from '@/lib/hostBrand';
 import { requestHostHeader } from '@/lib/publicHostOrg';
 import { affiliateProgrammeForHost } from '@/lib/affiliatePublicPage';
@@ -21,8 +22,7 @@ import { PartnerFooter } from '../PartnerFooter';
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { t } = await getServerDictionary();
-  return { title: t.affiliateApply.title };
+  return pageMetadata((t) => ({ title: t.affiliateApply.title, description: t.affiliateApply.intro }));
 }
 
 export default async function PartnerApplyPage() {

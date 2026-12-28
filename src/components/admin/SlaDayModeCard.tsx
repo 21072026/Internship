@@ -100,7 +100,7 @@ export function SlaDayModeCard() {
     }
   }, [state, calendars, locale]);
 
-  const zones = useMemo(() => timeZoneOptions(), []);
+  const zones = useMemo(() => timeZoneOptions(state?.timeZone), [state?.timeZone]);
 
   if (!state) return null;
   const set = (patch: Partial<ModeState>) => setState({ ...state, ...patch });

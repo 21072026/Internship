@@ -19,6 +19,7 @@ import { pushMeetingInBackground, pushableSelect } from '@/lib/googleCalendarSyn
 import { meetingEnd } from '@/lib/meetingDuration';
 import { bookWithoutConflict, conflictBody } from '@/lib/busyWindows';
 import { findPolicyViolation, loadBookingPolicy, policyBody, policyExempt } from '@/lib/bookingPolicy';
+import { PORTAL_LINKS } from '@/lib/portalLinks';
 
 const schema = z.object({ action: z.enum(['accept', 'decline']) });
 
@@ -76,14 +77,14 @@ export async function decideMeetingRequest(session: Session, id: string, input: 
   const isAdmin = !!actor && (await can(actor, 'relation.write', undefined, session));
   const allowed = isAdmin || rel.mentorId === session.user.id;
   if (!allowed) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-  if (req.status !== 'PENDING') return NextResponse.json({ error: 'Already handled' }, { status: 409 });
+  if (req.status !== 'PENDING') return NextResponse.json({ error: 'Already handled', code: 'already_handled' }, { status: 409 });
 
   const parsed = schema.safeParse(input);
   if (!parsed.success) return NextResponse.json({ error: 'Validation failed' }, { status: 400 });
   const requesterLink = req.requestedById === rel.mentorId
     ? `/mentor/mentees/${rel.id}`
     : req.requestedById === rel.menteeId
-      ? '/portal'
+      ? PORTAL_LINKS.meetingRequests
       : `/messages/${rel.id}`;
 
   if (parsed.data.action === 'decline') {

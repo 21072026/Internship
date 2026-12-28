@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail, markSuperAdmin } from './helpers/db';
 import { signInAndSettle } from './helpers/auth';
 import { makeMeetingFeedbackToken } from '../src/lib/meetingFeedbackToken';
+import { acceptConfirmDialog } from './helpers/confirm';
 
 // Post-meeting feedback (#1896). Its own org: one mentor with six mentees,
 // each pair with one past meeting.
@@ -136,8 +137,8 @@ test.describe('meeting feedback', () => {
     });
     await signInAndSettle(page, mentor, PW, '/mentor');
     await expect(page.getByTestId('upcoming-meeting-banner')).toContainText(`Live ${stamp}`);
-    page.once('dialog', (d) => d.accept());
     await page.getByTestId('upcoming-meeting-end').click();
+    await acceptConfirmDialog(page);
     // Who was there comes first since #2014 — everyone defaults to attended.
     await page.getByTestId('attendance-save').click();
     await expect(page.getByTestId('meeting-feedback-card')).toBeVisible();

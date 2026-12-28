@@ -21,6 +21,9 @@ import { AffiliateTabs } from '../AffiliateTabs';
 import { PartnerTermsDialog } from './PartnerTermsDialog';
 import { AffiliateListToolbar, SortHeader, useAffiliateListQuery } from '@/components/affiliate/AffiliateListControls';
 import { PARTNER_LIST, hasListFilter, listQueryParams } from '@/lib/affiliateListQueryRule';
+import { useLatestRequest } from '@/lib/useLatestRequest';
+import { HelpTip } from '@/components/guidance/HelpTip';
+import { affiliateGuideHref } from '@/lib/affiliateGuide';
 
 // The programme's partners (docs/affiliate-module.md, #3116): list with totals,
 // add a partner, suspend / reactivate / terminate, and reveal the payout IBAN for
@@ -88,8 +91,11 @@ function AffiliatePartners() {
   const [emailInviteLink, setEmailInviteLink] = useState<string | null>(null);
   const [inviting, setInviting] = useState(false);
 
+  const beginRequest = useLatestRequest();
   const load = useCallback(async () => {
+    const isLatest = beginRequest();
     const res = await fetch(`/api/admin/affiliate/partners?${qs}`);
+    if (!isLatest()) return;
     if (res.status === 403) {
       setForbidden(true);
       return;
@@ -99,9 +105,10 @@ function AffiliatePartners() {
       return;
     }
     const body = await res.json();
+    if (!isLatest()) return;
     setRows(body.partners);
     setCanWrite(Boolean(body.canWrite));
-  }, [qs]);
+  }, [qs, beginRequest]);
 
   useEffect(() => {
     void load();
@@ -225,7 +232,10 @@ function AffiliatePartners() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{t.affiliateAdmin.title}</h1>
+      <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900 dark:text-gray-100">
+        {t.affiliateAdmin.title}
+        <HelpTip helpKey="affiliatePartners" moreHref={affiliateGuideHref('partners')} />
+      </h1>
       <AffiliateTabs />
       {rows && !canWrite && <p className="text-sm text-gray-600 dark:text-gray-400">{L.readOnly}</p>}
 

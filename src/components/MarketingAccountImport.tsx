@@ -15,6 +15,7 @@
 
 import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/Button';
+import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { useT } from '@/i18n/client';
 
 type RowStatus = 'CREATE' | 'UPDATE' | 'UNCHANGED' | 'SKIP' | 'ERROR';
@@ -65,6 +66,7 @@ export function MarketingAccountImport({
   selfId: string | null;
 }) {
   const t = useT();
+  const confirm = useConfirm();
   const m = t.settings.marketingImport;
   const [text, setText] = useState('');
   const [fileLabel, setFileLabel] = useState<string | null>(null);
@@ -93,7 +95,7 @@ export function MarketingAccountImport({
 
   const run = async (apply: boolean) => {
     if (!text.trim()) return;
-    if (apply && !window.confirm(m.confirmApply)) return;
+    if (apply && !(await confirm({ message: m.confirmApply, confirmLabel: m.apply }))) return;
     setBusy(true);
     setError(null);
     try {

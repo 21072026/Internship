@@ -6,6 +6,9 @@ import { Check, X, MessageSquareOff } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
+import { sendRequest } from '@/lib/sendRequest';
+import { loadJson } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 // Company → candidate message requests on /messages (#1840). One panel, three
 // views from the same GET: a mentor or admin sees the pending queue with the
@@ -29,10 +32,12 @@ export function CandidateOutreachPanel({ role }: { role: string }) {
   const [rows, setRows] = useState<Row[]>([]);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const load = useCallback(async () => {
-    const res = await fetch('/api/company/outreach');
-    if (res.ok) setRows((await res.json()).requests ?? []);
+    const got = await loadJson<{ requests?: Row[] }>('/api/company/outreach');
+    setLoadFailed(got.state === 'failed');
+    if (got.state === 'ok') setRows(got.data.requests ?? []);
   }, []);
   useEffect(() => { load(); }, [load]);
 
@@ -40,7 +45,7 @@ export function CandidateOutreachPanel({ role }: { role: string }) {
     setBusy(`${action}-${id}`);
     setError('');
     try {
-      const res = await fetch(`/api/company/outreach/${id}`, {
+      const res = await sendRequest(`/api/company/outreach/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action }),
@@ -52,7 +57,8 @@ export function CandidateOutreachPanel({ role }: { role: string }) {
     }
   };
 
-  if (rows.length === 0) return null;
+  // A waiting request must not vanish with a failed read (#4232).
+  if (rows.length === 0) return loadFailed ? <LoadErrorLine onRetry={() => void load()} testId="outreach-load-error" /> : null;
   const decider = role === 'MENTOR' || role === 'ADMIN';
   const title = decider ? L.queueTitle : role === 'MENTEE' ? L.channelsTitle : L.sentTitle;
   const hint = decider ? L.queueHint : role === 'MENTEE' ? L.channelsHint : L.sentHint;

@@ -1,3 +1,5 @@
+import { notifyIfAllowed } from '@/lib/notify';
+import { notificationLink } from '@/lib/notificationLink';
 import { prisma } from '@/lib/prisma';
 import { withinTenant, type TenantWhere } from '@/lib/tenantFilter';
 
@@ -37,4 +39,20 @@ export function canReadWeeklyReports(viewer: WeeklyReportViewer, relation: { men
 
 export function reportOrganizationId(relation: { orgId: string | null; mentee: { orgId: string | null } }): string | null {
   return relation.orgId ?? relation.mentee.orgId;
+}
+
+/**
+ * A handed-in report waits for its mentor, who heard nothing about it (#4198):
+ * the mentee was told of the review, never the mentor of the report. In-app,
+ * under the mentor's own weekly-report switch. The first hand-in and the one
+ * after "changes requested" both count; a saved draft does not.
+ */
+export async function tellMentorOfWeeklyReport(relation: { id: string; mentorId: string }, menteeName: string | null | undefined): Promise<void> {
+  await notifyIfAllowed(
+    relation.mentorId,
+    'weeklyReports',
+    'weekly_report_review.submitted',
+    { menteeName: menteeName ?? '' },
+    notificationLink('MENTOR', 'weeklyReports', { relationId: relation.id }),
+  );
 }

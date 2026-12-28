@@ -32,6 +32,12 @@ Son gözden geçirme: **2026-11-16** · Kaynak epic: [#823](https://github.com/2
 | `xlsx` | high | **Yama yok** | Prototype pollution + ReDoS. Upstream (SheetJS) npm'deki `xlsx` paketini terk etti; düzeltme yalnız kendi CDN'lerinde yayınlanıyor. Tek kullanım yerimiz `src/lib/excel.ts`: **istemci tarafında**, dinamik `import('xlsx')` ile, yalnız `XLSX.writeFile` — hiç dosya okumuyoruz. Her iki advisory de *parse* yolunda, üstelik kod sunucuda değil tarayıcıda çalışıyor. Kalıcı çözüm paketi değiştirmek — ayrı iş. |
 | `node-cron` · `uuid` | moderate | Majör gerekiyor (3.x → 4.x) | `uuid` v3/v5/v6'da buffer sınır kontrolü eksikliği; `node-cron` üzerinden geliyor. Bu kod yolunu **hiç çağırmıyoruz** — cron yalnız zamanlama için kullanılıyor. |
 
+## Kapatılanlar (2026-12-23, #4237)
+
+| Paket | Nasıl |
+|---|---|
+| `domutils` · `htmlparser2` · `html-to-text` · `mailparser` | `mailparser` `htmlparser2@10.1.0`'ı sabitliyor, o da `domutils` 3.x istiyor; `npm audit` yalnız `mailparser`'ı **düşürmeyi** öneriyordu. `overrides` ile `domutils` `^4.1.2` (GHSA-42h4-gpjh-8xhf ve beş advisory daha). Etkilenen fonksiyonları ne biz ne `mailparser`/`html-to-text` çağırıyor (`DomUtils` yalnız yeniden dışa aktarılıyor). `domutils` 4 yalnız ESM: `require()` ile yüklenmesi Node ≥ 20.19 ister, 20.19.0'da denendi. `htmlparser2` 12'ye geçen bir `mailparser` çıkınca override silinebilir. |
+
 ## Kapatılanlar (2026-11-05, #3558)
 
 | Paket | Nasıl |

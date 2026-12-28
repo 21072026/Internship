@@ -7,7 +7,8 @@
 // by the API (`canManage`, the join link it returns or withholds); this
 // component only renders what it was given.
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { ExternalLink, MapPin, Users, Video } from 'lucide-react';
 import { useLocale, useT } from '@/i18n/client';
 import { Button } from '@/components/ui/Button';
@@ -16,10 +17,18 @@ import { Badge } from '@/components/ui/Badge';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { Textarea } from '@/components/ui/Textarea';
+import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { PageLoading } from '@/components/ui/Skeleton';
+import { LinkRefusalNotice, MeetLinkHint, readLinkRefusal, type MeetingLinkRefusal } from '@/components/meeting/MeetLinkField';
+import { apiFailure } from '@/lib/apiFailure';
+import { loadJson, type LoadState } from '@/lib/loadJson';
 import { formatDateTimeWithZone } from '@/lib/relativeTime';
-import { parseWallClockInZone, timeZoneOptions, viewerTimeZone } from '@/lib/timezone';
-import { EVENT_ATTENDANCE_STATES, EVENT_AUDIENCES, eventPhase } from '@/lib/groupEventRule';
+import { parseWallClockInZone, timeZoneOptions, viewerTimeZone, wallClockAt } from '@/lib/timezone';
+import { useLatestRequest } from '@/lib/useLatestRequest';
+import { EVENT_ATTENDANCE_STATES, EVENT_AUDIENCES, attendanceOpen, eventPhase } from '@/lib/groupEventRule';
+import { sendRequest } from '@/lib/sendRequest';
 
 interface MyRegistration {
   state: 'REGISTERED' | 'WAITLISTED' | 'CANCELLED';
@@ -70,44 +79,70 @@ export function GroupEventsBoard({ canCreate = false, isAdmin = false }: { canCr
   const t = useT();
   const g = t.groupEvents;
   const locale = useLocale();
+  const confirm = useConfirm();
   const [when, setWhen] = useState<'upcoming' | 'past'>('upcoming');
   const [events, setEvents] = useState<EventItem[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [notice, setNotice] = useState<{ id: string; text: string; error: boolean } | null>(null);
   const [creating, setCreating] = useState(false);
+  const [editing, setEditing] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [cancelId, setCancelId] = useState<string | null>(null);
+  const latest = useLatestRequest();
 
   const load = useCallback(async () => {
-    setError(null);
-    try {
-      const res = await fetch(`/api/events${when === 'past' ? '?when=past' : ''}`);
-      if (!res.ok) throw new Error(String(res.status));
-      setEvents((await res.json()).events);
-    } catch {
-      setError(g.loadError);
-    }
-  }, [when, g.loadError]);
+    const isLatest = latest();
+    setFailed(false);
+    const res = await loadJson<{ events: EventItem[] }>(`/api/events${when === 'past' ? '?when=past' : ''}`);
+    if (!isLatest()) return;
+    if (res.state === 'ok') setEvents(res.data.events);
+    else setFailed(true);
+  }, [when, latest]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
-  // Deep link from a notification: `?event=<id>` opens that card.
-  useEffect(() => {
-    const id = new URLSearchParams(window.location.search).get('event');
-    if (id) setOpen(id);
-  }, []);
+  const show = (w: 'upcoming' | 'past') => {
+    if (w === when) return;
+    setEvents(null);
+    setEditing(null);
+    setNotice(null);
+    setWhen(w);
+  };
 
-  async function act(id: string, run: () => Promise<Response>, ok?: (body: { state?: string }) => void) {
+  // Deep link from a notification: `?event=<id>` brings that card into view, on
+  // whichever tab it is by now — the session may be over when the link is opened.
+  const linked = useSearchParams().get('event');
+  const search = useRef<{ id: string; tried: number } | null>(null);
+  useEffect(() => {
+    search.current = linked ? { id: linked, tried: 0 } : null;
+    if (linked) setOpen(linked);
+  }, [linked]);
+  useEffect(() => {
+    const target = search.current;
+    if (!target || !events) return;
+    if (events.some((e) => e.id === target.id)) {
+      search.current = null;
+      document.getElementById(`event-${target.id}`)?.scrollIntoView({ block: 'center' });
+      return;
+    }
+    // The other tab once, then back to where the reader started.
+    target.tried += 1;
+    if (target.tried >= 2) search.current = null;
+    setEvents(null);
+    setWhen((w) => (w === 'past' ? 'upcoming' : 'past'));
+  }, [events, linked]);
+
+  async function act(id: string, url: string, init: RequestInit, done?: (body: { state?: string }) => string) {
     setBusy(id);
     setNotice(null);
     try {
-      const res = await run();
+      const res = await sendRequest(url, init);
       const body = await res.json().catch(() => ({}));
-      if (!res.ok) setNotice(g.actionError);
-      else ok?.(body);
+      if (!res.ok) setNotice({ id, text: apiFailure(res, body, t, { codes: g.codes, fallback: g.actionError }), error: true });
+      else if (done) setNotice({ id, text: done(body), error: false });
       await load();
     } finally {
       setBusy(null);
@@ -115,14 +150,15 @@ export function GroupEventsBoard({ canCreate = false, isAdmin = false }: { canCr
   }
 
   const register = (e: EventItem) =>
-    act(e.id, () => fetch(`/api/events/${e.id}/register`, { method: 'POST' }), (b) =>
-      setNotice(b.state === 'WAITLISTED' ? g.waitlisted : g.registered),
-    );
-  const unregister = (e: EventItem) => act(e.id, () => fetch(`/api/events/${e.id}/register`, { method: 'DELETE' }));
+    act(e.id, `/api/events/${e.id}/register`, { method: 'POST' }, (b) => (b.state === 'WAITLISTED' ? g.waitlisted : g.registered));
+  const unregister = async (e: EventItem) => {
+    // A seat of a capped session goes to the waitlist in the same request.
+    const holdsSeat = e.capacity != null && e.myRegistration?.state === 'REGISTERED';
+    if (holdsSeat && !(await confirm({ message: fill(g.leaveConfirm, { title: e.title }), confirmLabel: g.cancelRegistration, danger: true }))) return;
+    await act(e.id, `/api/events/${e.id}/register`, { method: 'DELETE' }, () => g.left);
+  };
   const publish = (e: EventItem) =>
-    act(e.id, () =>
-      fetch(`/api/events/${e.id}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ publish: true }) }),
-    );
+    act(e.id, `/api/events/${e.id}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ publish: true }) });
 
   const when_ = (iso: string) => formatDateTimeWithZone(iso, locale, viewerTimeZone());
 
@@ -137,10 +173,10 @@ export function GroupEventsBoard({ canCreate = false, isAdmin = false }: { canCr
       </div>
 
       {creating && (
-        <CreateEventForm
+        <EventForm
           isAdmin={isAdmin}
           onClose={() => setCreating(false)}
-          onCreated={() => {
+          onSaved={() => {
             setCreating(false);
             void load();
           }}
@@ -149,30 +185,25 @@ export function GroupEventsBoard({ canCreate = false, isAdmin = false }: { canCr
 
       <div className="mb-4 flex gap-2" role="tablist">
         {(['upcoming', 'past'] as const).map((w) => (
-          <Button key={w} size="sm" role="tab" aria-selected={when === w} variant={when === w ? 'primary' : 'outline'} onClick={() => setWhen(w)}>
+          <Button key={w} size="sm" role="tab" aria-selected={when === w} variant={when === w ? 'primary' : 'outline'} onClick={() => show(w)} data-testid={`event-tab-${w}`}>
             {w === 'upcoming' ? g.upcoming : g.past}
           </Button>
         ))}
       </div>
 
-      {notice && (
-        <p role="status" className="mb-4 rounded-md bg-blue-50 p-3 text-sm text-blue-700" data-testid="event-notice">
-          {notice}
-        </p>
-      )}
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {failed && <LoadErrorLine onRetry={() => void load()} testId="events-load-error" />}
+      {!events && !failed && <PageLoading label={t.common.loading} />}
       {events && events.length === 0 && <p className="text-gray-500">{when === 'past' ? g.emptyPast : g.empty}</p>}
 
       <div className="space-y-4">
         {events?.map((e) => {
-          const phase = eventPhase(
-            { startsAt: new Date(e.startsAt), durationMinutes: e.durationMinutes, publishedAt: e.publishedAt ? new Date(e.publishedAt) : null, cancelledAt: e.cancelledAt ? new Date(e.cancelledAt) : null },
-            new Date(),
-          );
+          const shape = { startsAt: new Date(e.startsAt), durationMinutes: e.durationMinutes, publishedAt: e.publishedAt ? new Date(e.publishedAt) : null, cancelledAt: e.cancelledAt ? new Date(e.cancelledAt) : null };
+          const phase = eventPhase(shape, new Date());
           const mine = e.myRegistration?.state === 'CANCELLED' ? null : e.myRegistration;
           const isHost = e.canManage;
+          const started = new Date(e.startsAt).getTime() <= Date.now();
           return (
-            <Card key={e.id} className="p-4" data-testid={`event-card-${e.id}`}>
+            <Card key={e.id} id={`event-${e.id}`} className={`p-4 ${linked === e.id ? 'ring-2 ring-blue-400' : ''}`} data-testid={`event-card-${e.id}`}>
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">{e.title}</h2>
@@ -233,6 +264,16 @@ export function GroupEventsBoard({ canCreate = false, isAdmin = false }: { canCr
                 </p>
               )}
 
+              {notice?.id === e.id && (
+                <p
+                  role={notice.error ? 'alert' : 'status'}
+                  className={`mt-3 rounded-md p-3 text-sm ${notice.error ? 'bg-red-50 text-red-700' : 'bg-blue-50 text-blue-700'}`}
+                  data-testid="event-notice"
+                >
+                  {notice.text}
+                </p>
+              )}
+
               <div className="mt-3 flex flex-wrap gap-2">
                 {!isHost && phase === 'upcoming' && !mine && (
                   <Button size="sm" loading={busy === e.id} onClick={() => register(e)} data-testid={`event-register-${e.id}`}>
@@ -244,7 +285,7 @@ export function GroupEventsBoard({ canCreate = false, isAdmin = false }: { canCr
                     {mine.state === 'WAITLISTED' ? g.leaveWaitlist : g.cancelRegistration}
                   </Button>
                 )}
-                {isHost && phase === 'draft' && (
+                {isHost && phase === 'draft' && !started && (
                   <Button size="sm" loading={busy === e.id} onClick={() => publish(e)} data-testid={`event-publish-${e.id}`}>
                     {g.publish}
                   </Button>
@@ -254,6 +295,11 @@ export function GroupEventsBoard({ canCreate = false, isAdmin = false }: { canCr
                     {g.participants}
                   </Button>
                 )}
+                {isHost && (phase === 'draft' || phase === 'upcoming') && editing !== e.id && (
+                  <Button size="sm" variant="outline" onClick={() => setEditing(e.id)} data-testid={`event-edit-${e.id}`}>
+                    {t.common.edit}
+                  </Button>
+                )}
                 {isHost && (phase === 'draft' || phase === 'upcoming') && (
                   <Button size="sm" variant="ghost" onClick={() => setCancelId(e.id)} data-testid={`event-cancel-${e.id}`}>
                     {g.cancelEvent}
@@ -261,7 +307,21 @@ export function GroupEventsBoard({ canCreate = false, isAdmin = false }: { canCr
                 )}
               </div>
 
-              {isHost && open === e.id && <ParticipantsPanel event={e} attendanceOpen={phase === 'live' || phase === 'past'} />}
+              {isHost && phase === 'draft' && started && <p className="mt-2 text-xs text-gray-500">{g.draftStarted}</p>}
+
+              {isHost && editing === e.id && (
+                <EventForm
+                  event={e}
+                  isAdmin={isAdmin}
+                  onClose={() => setEditing(null)}
+                  onSaved={() => {
+                    setEditing(null);
+                    void load();
+                  }}
+                />
+              )}
+
+              {isHost && open === e.id && <ParticipantsPanel event={e} attendanceOpen={attendanceOpen(shape, new Date())} />}
             </Card>
           );
         })}
@@ -278,7 +338,7 @@ export function GroupEventsBoard({ canCreate = false, isAdmin = false }: { canCr
         onConfirm={() => {
           const id = cancelId;
           if (!id) return;
-          void act(id, () => fetch(`/api/events/${id}/cancel`, { method: 'POST' })).then(() => setCancelId(null));
+          void act(id, `/api/events/${id}/cancel`, { method: 'POST' }).then(() => setCancelId(null));
         }}
       />
     </div>
@@ -289,15 +349,18 @@ function ParticipantsPanel({ event, attendanceOpen }: { event: EventItem; attend
   const t = useT();
   const g = t.groupEvents;
   const [rows, setRows] = useState<Participant[] | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [state, setState] = useState<LoadState>('loading');
+  const [error, setError] = useState<string | null>(null);
+  const [marking, setMarking] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/events/${event.id}`);
-    if (!res.ok) {
-      setFailed(true);
+    const res = await loadJson<{ participants?: Participant[] }>(`/api/events/${event.id}`);
+    if (res.state !== 'ok') {
+      setState('failed');
       return;
     }
-    setRows((await res.json()).participants ?? []);
+    setRows(res.data.participants ?? []);
+    setState('ready');
   }, [event.id]);
 
   useEffect(() => {
@@ -305,19 +368,33 @@ function ParticipantsPanel({ event, attendanceOpen }: { event: EventItem; attend
   }, [load]);
 
   async function mark(userId: string, attendance: string) {
-    const res = await fetch(`/api/events/${event.id}/attendance`, {
-      method: 'PATCH',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ userId, attendance: attendance || null }),
-    });
-    if (!res.ok) setFailed(true);
-    await load();
+    setMarking(userId);
+    setError(null);
+    try {
+      const res = await sendRequest(`/api/events/${event.id}/attendance`, {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ userId, attendance: attendance || null }),
+      });
+      if (!res.ok) {
+        setError(apiFailure(res, await res.json().catch(() => null), t, { codes: g.codes, fallback: g.actionError }));
+        return;
+      }
+      setRows((list) => list?.map((p) => (p.userId === userId ? { ...p, attendance: attendance || null } : p)) ?? list);
+    } finally {
+      setMarking(null);
+    }
   }
 
   const options = [{ value: '', label: g.attendance.none }, ...EVENT_ATTENDANCE_STATES.map((s) => ({ value: s, label: g.attendance[s] }))];
   return (
     <div className="mt-4 border-t border-gray-200 pt-3 dark:border-gray-700" data-testid={`event-participant-list-${event.id}`}>
-      {failed && <p className="text-sm text-red-600">{g.actionError}</p>}
+      {state === 'failed' && <LoadErrorLine onRetry={() => void load()} testId="event-participants-error" />}
+      {error && (
+        <p role="alert" className="mb-2 text-sm text-red-600 dark:text-red-400" data-testid="event-attendance-error">
+          {error}
+        </p>
+      )}
       {!attendanceOpen && <p className="mb-2 text-xs text-gray-500">{g.attendanceOpensLater}</p>}
       {rows && rows.length === 0 && <p className="text-sm text-gray-500">{g.noParticipants}</p>}
       <ul className="divide-y divide-gray-100 dark:divide-gray-800">
@@ -331,6 +408,7 @@ function ParticipantsPanel({ event, attendanceOpen }: { event: EventItem; attend
                 aria-label={g.attendanceLabel.replace('{name}', p.user.fullName)}
                 className="rounded-md border border-gray-300 bg-white px-2 py-1 text-sm dark:border-gray-600 dark:bg-gray-800"
                 value={p.attendance ?? ''}
+                disabled={marking === p.userId}
                 onChange={(ev) => void mark(p.userId, ev.target.value)}
                 data-testid={`event-attendance-${p.userId}`}
               >
@@ -348,74 +426,88 @@ function ParticipantsPanel({ event, attendanceOpen }: { event: EventItem; attend
   );
 }
 
-function CreateEventForm({ isAdmin, onClose, onCreated }: { isAdmin: boolean; onClose: () => void; onCreated: () => void }) {
+/** Create, or — with `event` — change a session that has not started. Audience and programme are fixed once it exists. */
+function EventForm({ event, isAdmin, onClose, onSaved }: { event?: EventItem; isAdmin: boolean; onClose: () => void; onSaved: () => void }) {
   const t = useT();
   const g = t.groupEvents;
   const f = g.form;
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [startsAt, setStartsAt] = useState('');
-  const [timeZone, setTimeZone] = useState(() => viewerTimeZone());
-  const [duration, setDuration] = useState('60');
-  const [capacity, setCapacity] = useState('');
+  const [title, setTitle] = useState(event?.title ?? '');
+  const [description, setDescription] = useState(event?.description ?? '');
+  const [storedStart] = useState(() => (event ? wallClockAt(event.startsAt, event.timeZone) : ''));
+  const [startsAt, setStartsAt] = useState(storedStart);
+  const [timeZone, setTimeZone] = useState(() => event?.timeZone ?? viewerTimeZone());
+  const [duration, setDuration] = useState(String(event?.durationMinutes ?? 60));
+  const [capacity, setCapacity] = useState(event?.capacity != null ? String(event.capacity) : '');
   const [audience, setAudience] = useState<string>('MENTEES');
   const [programId, setProgramId] = useState('');
   const [programs, setPrograms] = useState<{ id: string; name: string }[]>([]);
-  const [location, setLocation] = useState('');
-  const [joinUrl, setJoinUrl] = useState('');
+  const [location, setLocation] = useState(event?.location ?? '');
+  const [joinUrl, setJoinUrl] = useState(event?.joinUrl ?? '');
   const [publishNow, setPublishNow] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [refusal, setRefusal] = useState<MeetingLinkRefusal | null>(null);
 
   useEffect(() => {
-    if (!isAdmin) return;
+    if (!isAdmin || event) return;
     fetch('/api/cohorts')
       .then((r) => (r.ok ? r.json() : { cohorts: [] }))
       .then((b: { cohorts?: { id: string; name: string }[] }) => setPrograms(b.cohorts ?? []))
       .catch(() => setPrograms([]));
-  }, [isAdmin]);
+  }, [isAdmin, event]);
 
   async function submit(ev: React.FormEvent) {
     ev.preventDefault();
     setError(null);
+    setRefusal(null);
     const instant = parseWallClockInZone(startsAt, timeZone);
     if (!title.trim() || !instant) {
-      setError(g.actionError);
+      setError(t.apiErrors.invalid);
       return;
     }
+    // An untouched start is not sent: the server only takes one in the future.
+    const moved = !event || startsAt !== storedStart || timeZone !== event.timeZone;
+    if (moved && instant.getTime() <= Date.now()) {
+      setError(g.codes.starts_in_past);
+      return;
+    }
+    const fields = {
+      title: title.trim(),
+      description: description.trim() || null,
+      ...(moved ? { startsAt: instant.toISOString(), timeZone } : {}),
+      durationMinutes: Number(duration) || 60,
+      capacity: capacity ? Number(capacity) : null,
+      location: location.trim() || null,
+    };
+    const link = joinUrl.trim() || null;
     setSaving(true);
     try {
-      const res = await fetch('/api/events', {
-        method: 'POST',
+      const res = await sendRequest(event ? `/api/events/${event.id}` : '/api/events', {
+        method: event ? 'PATCH' : 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          title: title.trim(),
-          description: description.trim() || null,
-          startsAt: instant.toISOString(),
-          timeZone,
-          durationMinutes: Number(duration) || 60,
-          capacity: capacity ? Number(capacity) : null,
-          audience,
-          programId: programId || null,
-          location: location.trim() || null,
-          joinUrl: joinUrl.trim() || null,
-          publish: publishNow,
-        }),
+        body: JSON.stringify(
+          event
+            ? { ...fields, ...(link !== event.joinUrl ? { joinUrl: link } : {}) }
+            : { ...fields, joinUrl: link, audience, programId: programId || null, publish: publishNow },
+        ),
       });
       if (!res.ok) {
-        setError(g.actionError);
+        const body = await res.json().catch(() => null);
+        const link = readLinkRefusal(body);
+        if (link) setRefusal(link);
+        else setError(apiFailure(res, body, t, { codes: g.codes, fallback: g.actionError }));
         return;
       }
-      onCreated();
+      onSaved();
     } finally {
       setSaving(false);
     }
   }
 
   return (
-    <Card className="mb-6 p-4">
-      <form onSubmit={submit} className="space-y-3" data-testid="event-create-form">
-        <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">{f.heading}</h2>
+    <Card className={event ? 'mt-4 p-4' : 'mb-6 p-4'}>
+      <form onSubmit={submit} className="space-y-3" data-testid={event ? 'event-edit-form' : 'event-create-form'}>
+        <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">{event ? f.editHeading : f.heading}</h2>
         <Input label={f.title} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={191} required data-testid="event-title" />
         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
           {f.description}
@@ -423,16 +515,18 @@ function CreateEventForm({ isAdmin, onClose, onCreated }: { isAdmin: boolean; on
         </label>
         <div className="grid gap-3 sm:grid-cols-2">
           <Input label={f.startsAt} type="datetime-local" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} required data-testid="event-starts-at" />
-          <Select label={f.timeZone} value={timeZone} onChange={(e) => setTimeZone(e.target.value)} options={timeZoneOptions()} />
+          <Select label={f.timeZone} value={timeZone} onChange={(e) => setTimeZone(e.target.value)} options={timeZoneOptions(timeZone)} />
           <Input label={f.duration} type="number" min={5} max={480} value={duration} onChange={(e) => setDuration(e.target.value)} />
           <Input label={f.capacity} type="number" min={1} max={1000} value={capacity} onChange={(e) => setCapacity(e.target.value)} hint={f.capacityHint} data-testid="event-capacity" />
-          <Select
-            label={f.audience}
-            value={audience}
-            onChange={(e) => setAudience(e.target.value)}
-            options={EVENT_AUDIENCES.map((a) => ({ value: a, label: g.audience[a] }))}
-          />
-          {isAdmin && (
+          {!event && (
+            <Select
+              label={f.audience}
+              value={audience}
+              onChange={(e) => setAudience(e.target.value)}
+              options={EVENT_AUDIENCES.map((a) => ({ value: a, label: g.audience[a] }))}
+            />
+          )}
+          {isAdmin && !event && (
             <Select
               label={f.program}
               value={programId}
@@ -440,17 +534,29 @@ function CreateEventForm({ isAdmin, onClose, onCreated }: { isAdmin: boolean; on
               options={[{ value: '', label: f.wholeOrg }, ...programs.map((p) => ({ value: p.id, label: p.name }))]}
             />
           )}
-          <Input label={f.location} value={location} onChange={(e) => setLocation(e.target.value)} maxLength={191} />
-          <Input label={f.joinUrl} type="url" value={joinUrl} onChange={(e) => setJoinUrl(e.target.value)} hint={f.joinUrlHint} />
+          <Input label={f.location} value={location} onChange={(e) => setLocation(e.target.value)} maxLength={191} data-testid="event-location" />
+          <div>
+            <Input label={f.joinUrl} type="url" value={joinUrl} onChange={(e) => setJoinUrl(e.target.value)} hint={f.joinUrlHint} data-testid="event-join-url" />
+            <MeetLinkHint link={joinUrl} className="mt-1" />
+          </div>
         </div>
         <p className="text-xs text-gray-500">{g.videoNote}</p>
-        <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-          <input type="checkbox" checked={publishNow} onChange={(e) => setPublishNow(e.target.checked)} />
-          {f.publishNow}
-        </label>
-        {error && <p className="text-sm text-red-600">{error}</p>}
+        {event ? (
+          event.publishedAt && <p className="text-xs text-gray-500">{f.editTells}</p>
+        ) : (
+          <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+            <input type="checkbox" checked={publishNow} onChange={(e) => setPublishNow(e.target.checked)} />
+            {f.publishNow}
+          </label>
+        )}
+        {refusal && <LinkRefusalNotice refusal={refusal} />}
+        {error && (
+          <p role="alert" className="text-sm text-red-600 dark:text-red-400" data-testid="event-form-error">
+            {error}
+          </p>
+        )}
         <div className="flex gap-2">
-          <Button type="submit" loading={saving} data-testid="event-create-submit">
+          <Button type="submit" loading={saving} data-testid={event ? 'event-edit-submit' : 'event-create-submit'}>
             {f.save}
           </Button>
           <Button type="button" variant="ghost" onClick={onClose}>

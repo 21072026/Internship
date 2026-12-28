@@ -9,6 +9,7 @@ import { SkeletonRows } from '@/components/ui/Skeleton';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useT } from '@/i18n/client';
 import { AUDIT_EXPORT_MAX_ROWS } from '@/lib/auditRetentionRule';
+import { useLatestRequest } from '@/lib/useLatestRequest';
 
 interface Person {
   id: string;
@@ -62,12 +63,15 @@ export default function AdminAuditPage() {
     return params.toString();
   }, [action, actor, targetId, from, to]);
 
+  const beginRequest = useLatestRequest();
   const load = useCallback(async () => {
+    const isLatest = beginRequest();
     setLoading(true);
     const params = new URLSearchParams(filters);
     params.set('page', String(page));
     const res = await fetch(`/api/admin/audit?${params}`);
     const data = await res.json().catch(() => ({}));
+    if (!isLatest()) return;
     if (!res.ok) {
       setError(res.status === 403 ? t.audit.forbidden : t.audit.loadError);
       setItems([]);
@@ -78,7 +82,7 @@ export default function AdminAuditPage() {
       setTotal(data.total ?? 0);
     }
     setLoading(false);
-  }, [filters, page, t]);
+  }, [filters, page, t, beginRequest]);
 
   useEffect(() => {
     load();

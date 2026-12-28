@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { prisma, seedUser, uniqueEmail, cleanupByEmail } from './helpers/db';
 import { signInAndSettle, gotoSettled, asHost, MARKETING_HOST } from './helpers/auth';
 import { defaultTemplateForVertical, templateStagePayload } from '../src/lib/programTemplates';
+import { acceptConfirmDialog } from './helpers/confirm';
 
 // A lost customer comes back (#2842): the lost journey
 // closes as churned and a new one opens, linked back — never an in-place
@@ -34,8 +35,8 @@ test('win-back opens a new journey and closes the lost one as churned', async ({
     await page.context().setExtraHTTPHeaders(asHost(MARKETING_HOST));
     await signInAndSettle(page, emails[1], PW, '/sales');
     await gotoSettled(page, `/sales/leads/${lost.id}`);
-    page.once('dialog', (d) => d.accept());
     await page.getByTestId('win-back-won').click();
+    await acceptConfirmDialog(page);
     await page.waitForURL((u) => u.pathname.startsWith('/sales/leads/') && !u.pathname.endsWith(lost.id), { timeout: 30_000 });
 
     const old = await prisma.mentorshipRelation.findUniqueOrThrow({ where: { id: lost.id } });

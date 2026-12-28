@@ -5,23 +5,30 @@ import { CalendarPlus, Copy, RefreshCw, Trash2 } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
+import { useSave } from '@/lib/useSave';
+import { loadJson } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 // Subscribe-in-your-calendar-app card (#915). The URL embeds a personal,
 // unguessable token; rotating invalidates the old URL immediately, revoking
 // kills the feed. The feed itself is PII-minimal (title + time only).
 export function IcsFeedCard() {
   const t = useT();
+  const sendSave = useSave();
   const [token, setToken] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
 
   const load = useCallback(() => {
-    fetch('/api/account/ics-feed')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => setToken(d?.token ?? null))
-      .catch(() => {})
-      .finally(() => setLoaded(true));
+    void loadJson<{ token?: string | null }>('/api/account/ics-feed').then((got) => {
+      // Never "no link yet" for a read that failed: creating one replaces the
+      // link the person's calendar app is already subscribed to.
+      setFailed(got.state === 'failed');
+      if (got.state !== 'failed') setToken(got.state === 'ok' ? got.data.token ?? null : null);
+      setLoaded(true);
+    });
   }, []);
   useEffect(() => {
     load();
@@ -32,7 +39,7 @@ export function IcsFeedCard() {
   const rotate = async () => {
     setBusy(true);
     try {
-      const res = await fetch('/api/account/ics-feed', { method: 'POST' });
+      const res = await sendSave('/api/account/ics-feed', { method: 'POST' });
       if (res.ok) setToken((await res.json()).token);
     } finally {
       setBusy(false);
@@ -43,7 +50,7 @@ export function IcsFeedCard() {
   const revoke = async () => {
     setBusy(true);
     try {
-      const res = await fetch('/api/account/ics-feed', { method: 'DELETE' });
+      const res = await sendSave('/api/account/ics-feed', { method: 'DELETE' });
       if (res.ok) setToken(null);
     } finally {
       setBusy(false);
@@ -73,6 +80,8 @@ export function IcsFeedCard() {
       <p className="mb-3 text-sm text-gray-500">{t.portal.icsFeed.hint}</p>
       {!loaded ? (
         <p className="text-sm text-gray-400">{t.common.loading}</p>
+      ) : failed ? (
+        <LoadErrorLine onRetry={load} testId="ics-feed-error" />
       ) : !token ? (
         <Button type="button" loading={busy} onClick={rotate} data-testid="ics-feed-create">
           {t.portal.icsFeed.create}
@@ -80,7 +89,7 @@ export function IcsFeedCard() {
       ) : (
         <div className="space-y-3">
           <div className="flex items-center gap-2">
-            <input
+            <input aria-label={t.portal.icsFeed.title}
               readOnly
               value={feedUrl ?? ''}
               onFocus={(e) => e.target.select()}
