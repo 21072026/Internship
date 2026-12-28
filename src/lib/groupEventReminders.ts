@@ -29,9 +29,8 @@ const PERSON = {
   isActive: true,
 } as const;
 
-// The mail is built but OFF: mailing people is the maintainer's decision, and
-// the job passes no `email`. Bell and push go out either way.
-export async function sendGroupEventReminders(now = new Date(), { email = false }: { email?: boolean } = {}): Promise<{ sessions: number; notified: number; emailed: number }> {
+// Bell, push and mail, each under the person's own `meeting_reminders` choices.
+export async function sendGroupEventReminders(now = new Date()): Promise<{ sessions: number; notified: number; emailed: number }> {
   const horizon = new Date(now.getTime() + lookaheadMinutes([MAX_LEAD_MINUTES]) * 60_000);
   const events = await prisma.programEvent.findMany({
     where: { startsAt: { gt: now, lte: horizon }, publishedAt: { not: null }, cancelledAt: null },
@@ -66,7 +65,7 @@ export async function sendGroupEventReminders(now = new Date(), { email = false 
     const key = `group-session:${event.id}:${event.startsAt.toISOString()}:${lead}`;
     // The window stays open for hours: whoever has the row of the last send
     // is done, so later ticks render nothing for them.
-    const doneKey = (userId: string) => deliveryDedupeKey('event.reminder', userId, email ? 'email' : 'inApp', key);
+    const doneKey = (userId: string) => deliveryDedupeKey('event.reminder', userId, 'email', key);
     const done = new Set(
       (
         await prisma.notificationDelivery.findMany({
@@ -85,7 +84,6 @@ export async function sendGroupEventReminders(now = new Date(), { email = false 
       try {
         const bell = await notifyEvent(p.id, 'event.reminder', payload, { orgId: event.orgId, dedupeKey: key });
         result.notified += bell.sent;
-        if (!email) continue;
         const mail = await groupEventReminderMail({ event, person: p, isHost: p.id === event.host.id });
         const told = await notifyEvent(p.id, 'event.reminder', payload, {
           channels: ['email'],
