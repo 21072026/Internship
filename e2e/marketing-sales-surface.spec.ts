@@ -358,7 +358,7 @@ test('the action strip: quick dates, complete a follow-up, call or mail the cont
   await signInRep(page);
   await gotoSettled(page, `/sales/leads/${ids.ownRelationId}`);
   const form = page.getByTestId('sales-lead-log-interaction');
-  const type = form.getByRole('combobox');
+  const type = form.getByTestId('interaction-form-type');
   const notes = form.locator('textarea');
 
   // Quick dates fill the field only; Save stores it (#3739). Same local-day rule as the page.
