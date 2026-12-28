@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { signInAndSettle, gotoSettled, asHost, MARKETING_HOST } from './helpers/auth';
@@ -101,7 +102,7 @@ test('an admin has the same card and may delete anybody’s note', async ({ page
 
 test('forgetting the contact empties the notes of this tenant only', async () => {
   const note = await prisma.accountNote.create({ data: { orgId: ids.orgA, companyId: ids.company, body: 'Pat prefers mornings', happenedAt: new Date() } });
-  await forgetCompanyContact(CONTACT, ids.orgA, `an-${STAMP}`);
+  await forgetCompanyContact(CONTACT, ids.orgA, crypto.randomUUID());
   expect((await prisma.accountNote.findUniqueOrThrow({ where: { id: note.id } })).body).toBe('');
   expect((await prisma.accountNote.findUniqueOrThrow({ where: { id: ids.foreignNote } })).body).toBe('Other tenant');
 });
