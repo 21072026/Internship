@@ -3184,6 +3184,9 @@ const en = {
     },
   },
   companiesPage: {
+    exportExcel: 'Export (Excel)',
+    exportSheet: 'Companies',
+    exportColumns: { name: 'Company', size: 'Size', address: 'Address' },
     moreActions: 'More actions',
     verification: {
       filterLabel: 'Verification',
@@ -10993,6 +10996,7 @@ const en = {
         locale: 'Unknown language “{value}”. Allowed: {n}.',
         stage: 'Your pipeline has no stage “{value}”. Use a stage’s name or key: {n}.',
         transactions: 'Monthly transactions must be a whole number, not “{value}”.',
+        mrrCurrency: 'Monthly revenue has to be in euros, not “{value}”.',
         mrr: 'Monthly revenue “{value}” is not a usable amount.',
         channel: 'Unknown sales channel “{value}”. Known: {n}.',
         email: '{field}: “{value}” is not an email address.',
@@ -17624,6 +17628,9 @@ const tr: Dict = {
     },
   },
   companiesPage: {
+    exportExcel: 'Dışa aktar (Excel)',
+    exportSheet: 'Şirketler',
+    exportColumns: { name: 'Şirket', size: 'Büyüklük', address: 'Adres' },
     moreActions: 'Diğer işlemler',
     verification: {
       filterLabel: 'Doğrulama',
@@ -25257,6 +25264,7 @@ const tr: Dict = {
         locale: 'Bilinmeyen dil: “{value}”. Kullanılabilenler: {n}.',
         stage: 'Satış sürecinizde “{value}” aşaması yok. Aşamanın adını veya anahtarını yazın: {n}.',
         transactions: 'Aylık işlem tam sayı olmalı, “{value}” değil.',
+        mrrCurrency: 'Aylık gelir avro olmalı, “{value}” değil.',
         mrr: 'Aylık gelir “{value}” kullanılabilir bir tutar değil.',
         channel: 'Bilinmeyen satış kanalı: “{value}”. Bilinenler: {n}.',
         email: '{field}: “{value}” bir e-posta adresi değil.',
@@ -31835,6 +31843,9 @@ const de: Dict = {
     },
   },
   companiesPage: {
+    exportExcel: 'Exportieren (Excel)',
+    exportSheet: 'Unternehmen',
+    exportColumns: { name: 'Unternehmen', size: 'Größe', address: 'Adresse' },
     moreActions: 'Weitere Aktionen',
     verification: {
       filterLabel: 'Verifizierung',
@@ -39470,6 +39481,7 @@ const de: Dict = {
         locale: 'Unbekannte Sprache „{value}“. Erlaubt: {n}.',
         stage: 'Ihre Pipeline hat keine Phase „{value}“. Verwenden Sie den Namen oder Schlüssel einer Phase: {n}.',
         transactions: 'Transaktionen pro Monat müssen eine ganze Zahl sein, nicht „{value}“.',
+        mrrCurrency: 'Der monatliche Umsatz muss in Euro angegeben sein, nicht „{value}“.',
         mrr: 'Der monatliche Umsatz „{value}“ ist kein verwendbarer Betrag.',
         channel: 'Unbekannter Vertriebskanal „{value}“. Bekannt: {n}.',
         email: '{field}: „{value}“ ist keine E-Mail-Adresse.',

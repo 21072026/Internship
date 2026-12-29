@@ -24,6 +24,7 @@ import { COMPANY_VERIFICATION_STATUSES, isCompanyVerificationStatus } from '@/li
 import { useVertical } from '@/lib/verticalClient';
 import { marketingEmailAllowed, type PermissionRow } from '@/lib/contactPermissionRule';
 import { Building2, Plus, Pencil, Trash2, Search, Sparkles, UserPlus, Download } from 'lucide-react';
+import { useAnalyticsEntitlements } from '@/lib/analyticsEntitlementsClient';
 import { SavedViews } from '@/components/SavedViews';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import type { OpenPosition } from '@/lib/openPositions';
@@ -188,19 +189,22 @@ export default function CompaniesPage() {
   // There is deliberately no client-side `filter()` or re-sort left — with a
   // page of 24 rows, filtering in the browser would hide matches that are on
   // another page and quietly turn "search" into "search this screen".
+  const filterParams = useCallback(() => {
+    const params = new URLSearchParams({ sort });
+    if (search.trim()) params.set('search', search.trim());
+    if (permission === 'email') params.set('permission', 'email');
+    if (owner === 'me') params.set('owner', 'me');
+    if (source === 'klaviyo') params.set('source', 'klaviyo');
+    if (verification !== 'all') params.set('verification', verification);
+    return params;
+  }, [search, sort, permission, owner, source, verification]);
+
   const fetchCompanies = useCallback(async () => {
     setLoading(true);
     try {
-      const params = new URLSearchParams({
-        page: String(page),
-        pageSize: String(PAGE_SIZE),
-        sort,
-      });
-      if (search.trim()) params.set('search', search.trim());
-      if (permission === 'email') params.set('permission', 'email');
-      if (owner === 'me') params.set('owner', 'me');
-      if (source === 'klaviyo') params.set('source', 'klaviyo');
-      if (verification !== 'all') params.set('verification', verification);
+      const params = filterParams();
+      params.set('page', String(page));
+      params.set('pageSize', String(PAGE_SIZE));
       const res = await fetch(`/api/companies?${params}`);
       const data = await res.json();
       setCompanies(data.companies || []);
@@ -210,7 +214,7 @@ export default function CompaniesPage() {
     } finally {
       setLoading(false);
     }
-  }, [page, search, sort, permission, owner, source, verification, t]);
+  }, [page, filterParams, t]);
 
   const fetchAllCompanies = useCallback(async () => {
     try {
@@ -244,6 +248,30 @@ export default function CompaniesPage() {
   useEffect(() => {
     setPage(1);
   }, [search, sort, permission, owner, source]);
+
+  // Every company the filters match, not only this page (#4376). The file is
+  // built and gated on the server; the button only reflects the answer.
+  const entitlements = useAnalyticsEntitlements();
+  const canExport = entitlements?.reportExport === true;
+  const [exporting, setExporting] = useState(false);
+  const exportExcel = async () => {
+    setExporting(true);
+    setError('');
+    try {
+      const res = await fetch(`/api/admin/export/companies?${filterParams()}`);
+      if (!res.ok) {
+        setError(res.status === 403 ? t.common.exportLocked : t.common.error);
+        return;
+      }
+      const { sheets } = await res.json();
+      const { exportXlsxSheets } = await import('@/lib/excel');
+      await exportXlsxSheets(`companies-${new Date().toISOString().slice(0, 10)}`, sheets);
+    } catch {
+      setError(t.common.error);
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
@@ -373,6 +401,17 @@ export default function CompaniesPage() {
           <Button variant={isMarketing ? 'outline' : 'primary'} onClick={() => setShowForm(true)}>
             <Plus className="h-4 w-4" />
             {t.companiesPage.addCompany}
+          </Button>
+          <Button
+            variant="outline"
+            onClick={exportExcel}
+            loading={exporting}
+            disabled={total === 0 || !canExport}
+            title={entitlements && !canExport ? t.common.exportLocked : undefined}
+            data-testid="companies-export"
+          >
+            <Download className="h-4 w-4" />
+            {t.companiesPage.exportExcel}
           </Button>
         </div>
       </div>

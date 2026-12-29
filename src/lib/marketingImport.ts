@@ -487,6 +487,9 @@ export function makeMarketingValidator(context: MarketingValidateContext) {
     }
 
     const rawMrr = read('mrr');
+    // The column is euros. "49 CHF" read as 49 euros would be a wrong figure with
+    // nothing to show for it (#4376: the export writes other currencies this way).
+    if (/[$£₺¥]|\b(?!eur\b)[a-z]{3}\b|\btl\b/i.test(rawMrr)) return reject(`mrr is not in euros: "${rawMrr}"`);
     const mrrMinor = rawMrr ? parseMinorUnits(rawMrr) : null;
     if (mrrMinor !== null && !Number.isSafeInteger(mrrMinor)) return reject(`mrr is not a number: "${rawMrr}"`);
     if (mrrMinor !== null && mrrMinor < 0) return reject(`mrr must not be negative: "${rawMrr}"`);

@@ -92,11 +92,15 @@ test('a country and a stage may be written by name', () => {
   assert.equal(stageNamesOf([[{ key: 'A', label: 'Offen' }, { key: 'B', label: 'offen' }]]).size, 0);
 });
 
+test('an amount may say that it is in euros', () => {
+  for (const mrr of ['1.234,50 €', 'EUR 1234.50', '1234,5 eur']) assert.equal(check({ name: 'x', mrr }).value.mrrMinor, 123450, mrr);
+});
+
 test('every refusal of the validator has a translation', () => {
   const n = { name: 'Örnek' };
   const refused = [
     { name: '' }, { ...n, country: 'Atlantis' }, { ...n, vat_id: 'x1' }, { ...n, locale: 'xx' }, { ...n, stage: 'NOPE' },
-    { ...n, monthly_transactions: 'çok' }, { ...n, mrr: 'abc' }, { ...n, mrr: '-5' }, { ...n, mrr: '999999999999' }, { ...n, channels: 'Pazar; X' },
+    { ...n, monthly_transactions: 'çok' }, { ...n, mrr: '???' }, { ...n, mrr: '49 CHF' }, { ...n, mrr: '49,90 TL' }, { ...n, mrr: '-5' }, { ...n, mrr: '999999999999' }, { ...n, channels: 'Pazar; X' },
     { ...n, contact_email: 'yok' }, { ...n, contact_email: 'x@import.local' }, { ...n, owner_email: 'yok' }, { ...n, trial_ends_at: '01.03.2026' },
     { ...n, trial_started_at: '2026-03-02', trial_ends_at: '2026-03-01' }, { ...n, stage: 'LEAD_NEW', contract_ends_at: '2026-03-01' }, { ...n, city: 'x'.repeat(400) },
   ];
@@ -107,7 +111,7 @@ test('every refusal of the validator has a translation', () => {
   }
   // Every reject() in the source is one of the shapes above.
   const source = readFileSync(new URL('../../src/lib/marketingImport.ts', import.meta.url), 'utf8');
-  assert.equal(source.match(/return reject\(/g).length, 17, 'a new refusal needs a rule in marketingImportReasons.ts and a case here');
+  assert.equal(source.match(/return reject\(/g).length, 18, 'a new refusal needs a rule in marketingImportReasons.ts and a case here');
 });
 
 test('the planner’s notes are translated one by one, with the reader’s names for the columns', () => {
@@ -131,4 +135,44 @@ test('the planner’s notes are translated one by one, with the reader’s names
   notes.splice(0, notes.length, ...notes.filter((note) => note.includes(' ')));
   assert.ok(notes.length >= 15, `found ${notes.length}`);
   for (const note of notes) assert.notEqual(importReasonText(note, TR), note, note);
+});
+
+// ── The exported account file is importable (#4376) ─────────────────────────
+
+const { accountsSheet } = await import('../../src/lib/reports/companySheets.ts');
+
+test('every column name the app shows is recognized by the import it belongs to', () => {
+  for (const [locale, t] of Object.entries(dictionaries)) {
+    for (const [fields, columns] of [[t.importFile.accountFields, MARKETING_IMPORT_COLUMNS], [t.importFile.peopleFields, CANDIDATE_IMPORT_COLUMNS]]) {
+      const labels = Object.entries(fields);
+      const mapping = matchColumns(labels.map(([, label]) => label), columns);
+      labels.forEach(([field], i) => assert.equal(mapping[field], i, `${locale}: ${field}`));
+    }
+  }
+});
+
+test('an exported account comes back through the import as the same row', () => {
+  const day = (s) => new Date(`${s}T00:00:00Z`);
+  const account = {
+    name: 'Örnek Ticaret A.Ş.', vatId: 'DE811234567', country: 'DE', industry: 'Handel', size: null, address: null,
+    contactName: 'Ada Örnek', contactEmail: 'ada@ornek.example', contactPhone: '+49 30 1', externalId: 'x-1', channels: [{ channel: 'amazon' }, { channel: 'ebay' }],
+    mentorships: [{ pipelineStatus: 'LEAD_QUALIFIED', value: { valueMinor: 123450, currency: 'EUR' }, startDate: day('2026-01-05'), trialStartedAt: day('2026-02-01'), trialEndsAt: day('2026-03-01'), contractEndsAt: null, mentor: { email: 'rep@acme.example' }, mentee: { city: 'Köln', preferredLanguage: 'tr', referralSource: 'Fuar' } }],
+  };
+  const label = (key) => ({ LEAD_QUALIFIED: 'Nitelikli' })[key] ?? key;
+  for (const t of Object.values(dictionaries)) {
+    const sheet = accountsSheet([account], 'x', t.importFile.accountFields, label);
+    const text = toCsv([sheet.columns, ...sheet.rows]);
+    const table = parseDelimited(applyMapping(text, MARKETING_IMPORT_COLUMNS, matchColumns(sheet.columns, MARKETING_IMPORT_COLUMNS)));
+    const row = validate(table.rows[0], table.header);
+    assert.equal(row.ok, true, row.reason);
+    const { name, vatId, country, city, stage, mrrMinor, ownerEmail, channels, externalId, contactEmail, locale } = row.value;
+    assert.deepEqual(
+      { name, vatId, country, city, stage, mrrMinor, ownerEmail, channels, externalId, contactEmail, locale },
+      { name: account.name, vatId: 'DE811234567', country: 'DE', city: 'Köln', stage: 'LEAD_QUALIFIED', mrrMinor: 123450, ownerEmail: 'rep@acme.example', channels: ['amazon', 'ebay'], externalId: 'x-1', contactEmail: 'ada@ornek.example', locale: 'tr' },
+    );
+    assert.equal(row.value.trialEndsAt.toISOString().slice(0, 10), '2026-03-01');
+  }
+  const foreign = accountsSheet([{ ...account, mentorships: [{ ...account.mentorships[0], value: { valueMinor: 4990, currency: 'CHF' } }] }], 'x', dictionaries.en.importFile.accountFields, label);
+  const at = foreign.columns.indexOf(dictionaries.en.importFile.accountFields.mrr);
+  assert.equal(check({ name: 'x', mrr: foreign.rows[0][at] }).ok, false);
 });

@@ -13,6 +13,7 @@ const RULES: [RegExp, string, ('value' | 'field' | 'fields' | 'n' | 'date')[]][]
   [/^locale must be one of (.*), got "(.*)"$/, 'locale', ['n', 'value']],
   [/^stage "(.*)" is not one of this organization's pipeline stages \((.*)\)$/, 'stage', ['value', 'n']],
   [/^monthly_transactions must be a whole number, got "(.*)"$/, 'transactions', ['value']],
+  [/^mrr is not in euros: "(.*)"$/, 'mrrCurrency', ['value']],
   [/^mrr (?:is not a number|must not be negative|is too large): "(.*)"$/, 'mrr', ['value']],
   [/^channel "(.*)" is not a known sales channel \((.*)\)$/, 'channel', ['value', 'n']],
   [/^(contact_email|owner_email) is not an address: "(.*)"$/, 'email', ['field', 'value']],

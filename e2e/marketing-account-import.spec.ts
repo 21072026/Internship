@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { signInAndSettle, signInAsFreshUser, gotoSettled, asHost, MARKETING_HOST } from './helpers/auth';
 import { defaultTemplateForVertical, templateStagePayload } from '../src/lib/programTemplates';
+import { setOrgFeatureFor } from './helpers/entitlements';
 import { acceptConfirmDialog } from './helpers/confirm';
 
 // The marketing account import, run from the admin panel (#2552, with the
@@ -158,7 +159,27 @@ test('the sample file: preview writes nothing, apply lands it, a second apply is
     expect(await prisma.company.count({ where: { orgId: org.id } })).toBe(6);
     expect(await prisma.mentorshipRelation.count({ where: { orgId: org.id } })).toBe(5);
     expect(await prisma.statusChange.count({ where: { relation: { orgId: org.id } } })).toBe(0);
+
+    // 4. The exported account list (#4376) is a file the import reads back:
+    // unchanged in Excel, it changes nothing here.
+    await setOrgFeatureFor(page, 'REPORT_EXPORT', true);
+    await gotoSettled(page, '/admin/companies');
+    const button = page.getByTestId('companies-export');
+    await expect(button).toBeEnabled({ timeout: 15_000 });
+    const [download] = await Promise.all([page.waitForEvent('download'), button.click()]);
+    await gotoSettled(page, '/admin/import');
+    await page.getByTestId('marketing-import-file').setInputFiles({
+      name: download.suggestedFilename(),
+      mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      buffer: readFileSync(await download.path()),
+    });
+    await expect(page.getByTestId('marketing-import-text')).toHaveValue(/Kaya Elektronik/);
+    await expect(page.getByTestId('column-mapping-unused')).toHaveCount(0);
+    await page.getByTestId('marketing-import-preview').click();
+    await expect(report).toHaveAttribute('data-dry-run', 'true', { timeout: 30_000 });
+    expect(await counts(page)).toEqual({ CREATE: 0, UPDATE: 0, UNCHANGED: 6, SKIP: 0, ERROR: 0 });
   } finally {
+    await prisma.orgEntitlement.deleteMany({ where: { orgId: org.id } }).catch(() => {});
     await cleanupOrg(org.id, [adminEmail]);
   }
 });
