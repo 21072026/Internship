@@ -61,6 +61,9 @@ function initials(name: string): string {
     .join('');
 }
 
+/** How long a board waits for the team before it shows itself without the strip. */
+const TEAM_WAIT_MS = 1_500;
+
 /**
  * Everything the board needs: the strip, the dialog and an opener for the
  * per-card button. `includeSelf` is the admin board's choice (an admin may take
@@ -86,17 +89,26 @@ export function useLeadHandoff(opts: {
 
   const [teamFailed, setTeamFailed] = useState(false);
   const [teamTry, setTeamTry] = useState(0);
+  // The strip sits above the columns and the button inside every card, so a
+  // team that arrives after the cards pushes the whole board down under the
+  // pointer: a drag that starts in that moment grabs the empty column instead
+  // of the card. The board stays on its loading line until the team answered,
+  // and no longer than TEAM_WAIT_MS — a slow team never hides the records.
+  const [settled, setSettled] = useState(!active);
 
   useEffect(() => {
     if (!active) return;
     let alive = true;
+    const giveUp = setTimeout(() => setSettled(true), TEAM_WAIT_MS);
     void loadJson<{ members?: TeamMember[] }>('/api/sales/team').then((got) => {
       if (!alive) return;
       setTeamFailed(got.state === 'failed');
       setMembers(got.state === 'ok' ? (got.data.members ?? []).filter((m) => includeSelf || !m.self) : []);
+      setSettled(true);
     });
     return () => {
       alive = false;
+      clearTimeout(giveUp);
     };
   }, [includeSelf, active, teamTry]);
 
@@ -115,6 +127,8 @@ export function useLeadHandoff(opts: {
   const enabled = recipients.length > 0;
   return {
     enabled,
+    /** The team has answered (or took too long): showing the board now does not move it later. */
+    settled,
     openFor: (relationId: string) => open(relationId, null),
     strip: enabled ? <LeadHandoffStrip members={recipients} select={select} onDrop={(memberId, relationId) => open(relationId, memberId)} />
       : teamFailed ? <LoadErrorLine onRetry={() => setTeamTry((n) => n + 1)} testId="lead-handoff-team-error" /> : null,

@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { logActivity } from '@/lib/activity';
 import { requirePermission } from '@/lib/authz';
 import { requireCapability } from '@/lib/capabilityGate';
+import { logger } from '@/lib/logger';
 import { CompanyMergeError, mergeCompanies } from '@/lib/mergeCompanies';
 import { COMPANY_CHOICE_FIELDS } from '@/lib/mergeCompanyPlan';
 import { withTenantScope } from '@/lib/orgContext';
@@ -59,7 +60,7 @@ export async function POST(request: Request) {
       result = await mergeCompanies({ primaryId, duplicateId, take });
     } catch (error) {
       if (error instanceof CompanyMergeError) return NextResponse.json({ error: error.code }, { status: STATUS[error.code] });
-      console.error('Company merge failed:', error);
+      logger.error('Company merge failed', { error });
       return NextResponse.json({ error: 'Merge failed' }, { status: 500 });
     }
 
@@ -92,7 +93,7 @@ export async function POST(request: Request) {
         request,
       });
     } catch (error) {
-      console.error('COMPANY_MERGE committed but writing its audit trail failed:', error);
+      logger.error('COMPANY_MERGE committed but writing its audit trail failed', { error });
     }
     return NextResponse.json({ ok: true, counts: result.counts });
   });

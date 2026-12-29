@@ -694,6 +694,14 @@ used to be "re-run it", which teaches everybody to read red as noise. Instead:
   rate per test over the last 40 runs, least reliable first. The top 10 go into the job summary,
   the `ci-alert` issue and the failure e-mail. Locally:
   `git fetch origin test-history && git show origin/test-history:history.jsonl > /tmp/h.jsonl && npm run test:e2e:reliability -- --history /tmp/h.jsonl`.
+  Each failed or flaky entry keeps the start of its error, and the report shows the latest one per test, so
+  a flake can still be read after its run and artifacts are gone.
+- **The two usual causes are handled for every spec** (#4311). `e2e/support/test.ts`, which
+  `e2e/tsconfig.json` puts behind the name `@playwright/test`, makes each navigation wait for
+  React's streamed second copy to go and for the page's buttons to be hydrated, and closes the
+  contexts a test left open. `e2e/navigation-settle.spec.ts` fails if that mapping is lost.
+  `scripts/test/e2e-async-predicate.test.mjs` refuses `waitForFunction(async …)`, which resolves
+  at once instead of waiting.
 
 ## Scheduled full E2E summary email
 
