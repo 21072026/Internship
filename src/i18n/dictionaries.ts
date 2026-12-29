@@ -5863,6 +5863,8 @@ const en = {
         'These two records are linked by a mentorship relation, so they are not the same person. Resolve that first.',
       active_mentor_conflict:
         'Both records have an active mentor ({a} and {b}). Close one of the two mentorships first, then merge — we will not decide for you which mentor is the real one.',
+      placement_conflict:
+        'Both records have a running mentorship with the same mentor, and a placement on each. Complete one of the two first, then merge: both placements stay on record.',
     },
     mergeTitle: 'Merge records',
     mergeHint:
@@ -19617,6 +19619,8 @@ const tr: Dict = {
         'Bu iki kayıt bir mentorluk ilişkisiyle bağlı, yani aynı kişi değiller. Önce bunu çözün.',
       active_mentor_conflict:
         'İki kaydın da aktif bir mentörü var ({a} ve {b}). Önce bu iki mentorluktan birini kapatın, sonra birleştirin — hangi mentörün gerçek olduğuna sizin yerinize karar vermeyiz.',
+      placement_conflict:
+        'İki kaydın da aynı mentörle süren bir mentorluğu ve birer yerleştirmesi var. Önce ikisinden birini tamamlayın, sonra birleştirin; iki yerleştirme de kayıtta kalır.',
     },
     mergeTitle: 'Kayıtları birleştir',
     mergeHint:
@@ -33223,6 +33227,8 @@ const de: Dict = {
         'Diese beiden Datensätze sind über eine Mentorschaft verbunden, sind also nicht dieselbe Person. Kläre das zuerst.',
       active_mentor_conflict:
         'Beide Datensätze haben einen aktiven Mentor ({a} und {b}). Schließe zuerst eine der beiden Mentorschaften, dann führe zusammen — wir entscheiden nicht für dich, welcher Mentor der richtige ist.',
+      placement_conflict:
+        'Beide Datensätze haben eine laufende Mentorschaft mit demselben Mentor und je eine Vermittlung. Schließe zuerst eine der beiden ab, dann führe zusammen: Beide Vermittlungen bleiben erhalten.',
     },
     mergeTitle: 'Datensätze zusammenführen',
     mergeHint:

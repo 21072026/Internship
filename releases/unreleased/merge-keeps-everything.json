@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "- **Merging two candidates no longer deletes what the old inventory did not know.** Applications, placements, attendance, event seats, tags, custom field values, session notes, deal values and more went with the absorbed record. What happens to every user- and relation-keyed column is now declared in `src/lib/mergeUserPlan.ts` and compared with the schema by `scripts/test/merge-coverage.test.mjs`; when both records share a mentor, the running relation survives a closed one (#4285).",
+  "notes": {
+    "en": ["Merging duplicate candidates now keeps everything from both records: applications, placements, tags, custom fields, session notes and event seats. A running mentorship is never replaced by a finished one."],
+    "tr": ["Yinelenen adayları birleştirmek artık iki kayıttaki her şeyi koruyor: başvurular, yerleştirmeler, etiketler, özel alanlar, görüşme notları ve etkinlik yerleri. Süren bir mentorluğun yerine bitmiş olanı geçmiyor."],
+    "de": ["Beim Zusammenführen doppelter Kandidaten bleibt jetzt alles aus beiden Datensätzen erhalten: Bewerbungen, Vermittlungen, Tags, eigene Felder, Gesprächsnotizen und Veranstaltungsplätze. Eine laufende Mentorschaft wird nie durch eine abgeschlossene ersetzt."]
+  }
+}
