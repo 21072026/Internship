@@ -57,6 +57,8 @@ export function CompanyInquiryForm({ variant = 'internship' }: { variant?: 'inte
   const [website, setWebsite] = useState(''); // honeypot
   const [status, setStatus] = useState<'idle' | 'sending' | 'sent'>('idle');
   const [error, setError] = useState('');
+  const [emailInvalid, setEmailInvalid] = useState(false);
+  const emailField = useRef<HTMLInputElement>(null);
   // The form is replaced by a much shorter card: without this the visitor is
   // left looking at whatever came after the form.
   const success = useRef<HTMLDivElement>(null);
@@ -72,6 +74,7 @@ export function CompanyInquiryForm({ variant = 'internship' }: { variant?: 'inte
     }
     setStatus('sending');
     setError('');
+    setEmailInvalid(false);
     try {
       const res = await fetch('/api/company-inquiry', {
         method: 'POST',
@@ -101,6 +104,13 @@ export function CompanyInquiryForm({ variant = 'internship' }: { variant?: 'inte
       if (res.ok) {
         track(ANALYTICS_EVENTS.COMPANY_INQUIRY_SUBMITTED);
         setStatus('sent');
+        return;
+      }
+      const code = res.status === 400 ? ((await res.json().catch(() => null)) as { code?: string } | null)?.code : undefined;
+      if (code === 'invalid_email') {
+        setEmailInvalid(true);
+        setStatus('idle');
+        emailField.current?.focus();
         return;
       }
       // Never fail silently (#679): 429 gets its own wording, everything else
@@ -153,9 +163,9 @@ export function CompanyInquiryForm({ variant = 'internship' }: { variant?: 'inte
         </p>
       )}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <Input id="company" label={isProgram ? c.fieldOrganization : c.fieldCompany} required autoComplete="organization" value={companyName} onChange={(e) => setCompanyName(e.target.value)} />
-        <Input id="your-name" label={c.fieldContact} required autoComplete="name" value={contactName} onChange={(e) => setContactName(e.target.value)} />
-        <Input id="work-email" label={c.fieldEmail} type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <Input id="company" label={isProgram ? c.fieldOrganization : c.fieldCompany} required autoComplete="organization" maxLength={160} value={companyName} onChange={(e) => setCompanyName(e.target.value)} />
+        <Input id="your-name" label={c.fieldContact} required autoComplete="name" maxLength={120} value={contactName} onChange={(e) => setContactName(e.target.value)} />
+        <Input id="work-email" label={c.fieldEmail} ref={emailField} type="email" required autoComplete="email" maxLength={191} value={email} onChange={(e) => { setEmail(e.target.value); setEmailInvalid(false); }} error={emailInvalid ? c.errorEmail : undefined} />
         <Select
           label={c.fieldReach}
           value={reach}
@@ -185,7 +195,7 @@ export function CompanyInquiryForm({ variant = 'internship' }: { variant?: 'inte
           data-testid="inquiry-marketplaces"
         />
       ) : isProgram ? null : (
-        <Input label={c.fieldRoles} value={openRoles} onChange={(e) => setOpenRoles(e.target.value)} />
+        <Input label={c.fieldRoles} maxLength={300} value={openRoles} onChange={(e) => setOpenRoles(e.target.value)} />
       )}
       <div>
         <label htmlFor="inquiry-message" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">

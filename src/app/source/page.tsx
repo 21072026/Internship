@@ -35,11 +35,15 @@ export default function SourcePortal() {
   const [error, setError] = useState('');
   const [ok, setOk] = useState('');
   const [loadFailed, setLoadFailed] = useState(false);
+  // A login whose source was deleted keeps the account and loses the link:
+  // the list answers 403, and so would every submission.
+  const [closed, setClosed] = useState(false);
 
   const load = useCallback(async () => {
     const got = await loadJson<{ mentees?: Mentee[] }>('/api/source/mentees');
     if (got.state === 'ok') setMentees(got.data.mentees ?? []);
     setLoadFailed(got.state === 'failed');
+    setClosed(got.state === 'closed');
     setLoading(false);
   }, []);
   useEffect(() => { load(); }, [load]);
@@ -75,6 +79,12 @@ export default function SourcePortal() {
         </Link>
       </div>
 
+      {closed ? (
+        <Card className="max-w-2xl">
+          <p className="text-sm text-gray-700" data-testid="source-not-linked">{t.sourcePortal.notLinked}</p>
+        </Card>
+      ) : (
+      <>
       <Card className="mb-6 max-w-2xl">
         <CardHeader><CardTitle>{t.sourcePortal.addMentee}</CardTitle></CardHeader>
         {error && <div role="alert" className="mb-3 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>}
@@ -116,6 +126,8 @@ export default function SourcePortal() {
           </div>
         )}
       </Card>
+      </>
+      )}
     </div>
   );
 }

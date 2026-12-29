@@ -41,3 +41,19 @@ test('public application form creates a mentee linked to the mentor', async ({ p
     await cleanupByEmail(mentorEmail);
   }
 });
+
+test('the application links the privacy notice, and a wrong link leads home', async ({ page }) => {
+  const mentorEmail = uniqueEmail('applyprivacy');
+  const mentor = await seedUser(mentorEmail, 'MentorPass123!', 'MENTOR', 'Privacy Mentor');
+  try {
+    await page.goto(`/apply/${mentor.id}`);
+    await expect(page.getByTestId('apply-privacy')).toHaveAttribute('href', '/privacy');
+
+    await page.goto('/apply/not-a-mentor');
+    await expect(page.getByText('This application link is invalid.')).toBeVisible();
+    await page.getByTestId('apply-home').click();
+    await page.waitForURL((u) => u.pathname === '/');
+  } finally {
+    await cleanupByEmail(mentorEmail);
+  }
+});

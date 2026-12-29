@@ -76,7 +76,7 @@ export function CompanyOnboardingCard() {
           const href = HREF[item];
           return (
             <li key={item} className="flex items-start gap-2 text-sm" data-testid={`onboarding-item-${item}`} data-done={done ? 'true' : 'false'}>
-              {done ? <CheckCircle2 className="mt-0.5 h-4 w-4 text-green-600" aria-hidden /> : <Circle className="mt-0.5 h-4 w-4 text-gray-400" aria-hidden />}
+              {done ? <CheckCircle2 className="mt-0.5 h-4 w-4 flex-shrink-0 text-green-600" aria-hidden /> : <Circle className="mt-0.5 h-4 w-4 flex-shrink-0 text-gray-400" aria-hidden />}
               <span className={done ? 'text-gray-500 line-through' : 'text-gray-900'}>
                 {href && !done ? <Link href={href} className="text-blue-600 hover:underline">{o.items[item]}</Link> : o.items[item]}
                 <span className="sr-only"> — {done ? o.done : o.todo}</span>
