@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
-import { LogOut, Settings, ChevronUp, MessageSquareWarning, Handshake } from 'lucide-react';
+import { LogOut, Settings, ChevronUp, MessageSquareWarning, Handshake, HelpCircle } from 'lucide-react';
 import { signOutEverywhere } from '@/lib/signOutClient';
 import { SidebarAvatar } from '@/components/SidebarAvatar';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
@@ -27,6 +27,7 @@ export function AccountMenu({
   locale,
   version,
   partnerPortal = false,
+  helpHref = '/help',
 }: {
   name?: string | null;
   email?: string | null;
@@ -38,6 +39,8 @@ export function AccountMenu({
   version: string;
   /** The account is linked to an affiliate partner record (#4015): offer the way into the partner portal. */
   partnerPortal?: boolean;
+  /** The guide for this shell (#4287); the partner portal has its own. */
+  helpHref?: string;
 }) {
   const t = useT();
   const [open, setOpen] = useState(false);
@@ -74,6 +77,16 @@ export function AccountMenu({
           >
             <Settings className="h-4 w-4" />
             {t.accountChrome.nav}
+          </Link>
+          <Link
+            href={helpHref}
+            role="menuitem"
+            onClick={() => setOpen(false)}
+            className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+            data-testid="account-menu-help"
+          >
+            <HelpCircle className="h-4 w-4" />
+            {t.accountChrome.help}
           </Link>
           {/* The reports this person sent with the feedback button (#3877), one
               click from every role's shell (#3910) — it used to be findable only
