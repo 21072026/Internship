@@ -12,3 +12,5 @@
 - `/sales` had no `TourProvider`, so its new reps never got a tour; a shell without the provider fails silently.
 - `next start` plus `E2E_MARKETING_HOST=marketing.localhost` runs help, tour and first-login specs in one minute.
   Without that variable the MARKETING specs land in the wrong world.
+- `help-guides.test.mjs` compares every quoted label in a guide with the dictionary of that vertical. Renaming a
+  button therefore fails the test until the guide says the new name: fix the guide text, not the test.
