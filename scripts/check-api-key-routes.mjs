@@ -37,7 +37,8 @@ const DOOR = 'src/lib/apiKey.ts';
 const SPEC = 'src/app/api/v1/openapi.json/route.ts';
 // The spec route is the public description of the API, not part of it: it is
 // served anonymously on purpose so integrators can discover the surface.
-const UNAUTHENTICATED = new Set([SPEC]);
+// The catch-all (#4275) answers a path that does not exist: no key, no data.
+const UNAUTHENTICATED = new Set([SPEC, 'src/app/api/v1/[[...path]]/route.ts']);
 
 const problems = [];
 

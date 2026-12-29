@@ -686,8 +686,8 @@ export default function AdminNewslettersPage() {
               e-mail box is ticked. */}
           <BroadcastQuotaLine quota={quota} />
 
-          {result && <p className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800 dark:bg-green-950/40 dark:text-green-200" data-testid="newsletter-result">{result}</p>}
-          {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800 dark:bg-red-950/40 dark:text-red-200" data-testid="newsletter-error">{error}</p>}
+          {result && <p role="status" className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800 dark:bg-green-950/40 dark:text-green-200" data-testid="newsletter-result">{result}</p>}
+          {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800 dark:bg-red-950/40 dark:text-red-200" data-testid="newsletter-error">{error}</p>}
 
           {previewHtml && (
             <iframe

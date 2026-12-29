@@ -46,7 +46,7 @@ check, enforced by branch protection on `main` together with `Forbidden terms (P
 `gh pr merge --auto` waits for both. (Protection was unenforceable while the repo was private,
 2026-10-08..14 — public again since 2026-10-14, #2949.) The workflow has **no `paths-ignore`**
 (#2719): a path-filtered workflow reports nothing and left every docs-only PR `BLOCKED`
-forever. Instead its `changes` job reads the PR's
+forever. Instead the first step of its `build` job reads the PR's
 file list and the smoke job is *skipped* — which branch protection counts as passing — only
 when every path is `docs/**`, `releases/unreleased/**`, `*.md` or a root `.HANDOFF-*`; any
 other path (a rename counts by both names) runs it, and a failed detection runs it too.
@@ -217,6 +217,9 @@ marketing names redirect there, and their apex now serves **mail only**.
   The switch is documented in the header of `deploy-prod.yml` (drop `push:`, uncomment the
   weekly `schedule:`).
 - `topic-preview.yml` — per-PR isolated environment, torn down when the PR closes (#583).
+  **A PR that changes nothing in the image gets none** (only docs, `*.md`, `e2e/`, `scripts/test/`,
+  `k6/`, `apps/`, `.claude/`, `.github/`: the `paths:` filter in the workflow; this check is not required, so
+  the filter cannot block a PR), and topic images are built for arm64 only.
   **Fork PRs get none** (their `GITHUB_TOKEN` can't push to ghcr, and unreviewed fork code
   shouldn't run on the production host). A run whose PR **became conflicted while it was
   building** (another PR landed on `main`) skips the server deploy — its `mergeable` job asks
@@ -226,6 +229,11 @@ marketing names redirect there, and their apex now serves **mail only**.
   was **removed on 2026-09-15** — dead since 2026-07-17, superseded by the three workflows
   above, and its SSH target no longer exists. Don't reintroduce a GitHub→SSH deploy; the
   self-hosted runner is the deploy path.
+- **Hosted jobs are limited to 20 at a time for the whole organization** (GitHub Free), and one PR
+  push costs roughly 50 runner minutes, so CI time is a queue shared by every open PR. Push finished
+  work, not intermediate steps; do not merge `main` into a branch that has no conflict; do not cancel
+  and restart a waiting run. In a workflow, every extra job waits in that queue again: a step in an
+  existing job is cheaper than a job of its own.
 - `infra/autodeploy.sh` is a break-glass poller that **builds on the server** — don't put it
   on a cron (see `infra/README.md`).
 - Each **topic env has its own database** (`internship_pr<N>`, #1185), created on first
@@ -236,6 +244,10 @@ marketing names redirect there, and their apex now serves **mail only**.
 
 ## Conventions & gotchas for agents
 
+- **One search rule** ([`docs/search.md`](docs/search.md)): what a typed text matches is `src/lib/searchText.ts` —
+  `matchesSearch()` for loaded rows, `searchWhere()` for a Prisma `where`. Never a bare
+  `{ contains: q }` or `toLowerCase().includes(q)` for a search box: the column collation does not
+  read ı as i or ß as ss.
 - **Schema first**: change `prisma/schema.prisma`, run `prisma format && prisma validate &&
   prisma generate`. This project uses **`db push`**, there is **no `migrations/` folder** — do
   not author SQL migrations. Expand/contract, rollback, a half-applied push and the

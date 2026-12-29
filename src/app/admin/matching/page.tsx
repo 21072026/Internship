@@ -411,7 +411,7 @@ export default function MatchingRulesPage() {
                   <Plus className="h-4 w-4" /> {L.addRule}
                 </Button>
                 <span className="flex-1" />
-                {msg && <span className="text-sm text-gray-600" data-testid="matching-msg">{msg}</span>}
+                {msg && <span role="status" className="text-sm text-gray-600" data-testid="matching-msg">{msg}</span>}
                 {draft.id && (
                   <Button size="sm" variant="ghost" onClick={() => setArchiving(true)} data-testid="matching-archive">
                     <Archive className="h-4 w-4" /> {L.archive}

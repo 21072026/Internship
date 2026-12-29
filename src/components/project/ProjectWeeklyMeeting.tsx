@@ -314,7 +314,7 @@ export function ProjectWeeklyMeeting({
               people={team.map((m) => ({ name: m.fullName, timezone: m.timezone }))}
             />
           )}
-          {error && <p className="text-xs text-red-600">{error}</p>}
+          {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
           <div className="flex gap-2">
             <Button type="button" size="sm" loading={saving} onClick={save} data-testid="save-weekly-meeting">{t.projects.save}</Button>
             <Button type="button" size="sm" variant="outline" onClick={() => { setShowForm(false); setEditing(null); }}>{t.common.cancel}</Button>

@@ -14,6 +14,7 @@ import { useT } from '@/i18n/client';
 import { resultCountMessage, useFilterAnnouncement } from '@/hooks/useFilterAnnouncement';
 import type { MatchScore } from '@/lib/matching/types';
 import type { RoundDiagnostics } from '@/lib/matching/roundDiagnostics';
+import { matchesSearch } from '@/lib/searchText';
 
 // /admin/matching/rounds/[id] (#1796): the round board. Every proposal with
 // its score and reasons; swap a mentor (scored on the server — the browser
@@ -125,7 +126,7 @@ export default function MatchRoundBoardPage() {
   }, [round, filter]);
   const lockedCount = (round?.proposals ?? []).filter((p) => p.state === 'LOCKED').length;
   const searchHits = useMemo(
-    () => (search.trim() ? pool.filter((m) => m.fullName.toLowerCase().includes(search.trim().toLowerCase())).slice(0, 10) : []),
+    () => (search.trim() ? pool.filter((m) => matchesSearch(search, [m.fullName])).slice(0, 10) : []),
     [pool, search],
   );
   // The mentor search speaks its result count, like every filter box (VPAT 4.1.3).

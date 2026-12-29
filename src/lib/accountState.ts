@@ -61,13 +61,3 @@ export function accountState(user: AccountStateInput): AccountState {
 export function canResendVerification(state: AccountState): boolean {
   return state === 'unverified';
 }
-
-/** Can this person read an in-app message we send them? */
-export function canReceiveInApp(state: AccountState): boolean {
-  return state === 'active';
-}
-
-/** Is there a real mailbox behind this account? */
-export function hasReachableEmail(state: AccountState): boolean {
-  return state !== 'placeholder_email' && state !== 'erased';
-}

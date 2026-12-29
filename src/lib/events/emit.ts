@@ -9,10 +9,10 @@
 // delivery survives a restart. The rules are in ./emitCore.ts; this file only
 // binds them to Prisma and the queue. docs/domain-events.md § emit().
 //
-// THE ROW INSERT. #1680 (transactional outbox) owns `publishEvent(tx, …)`; it
-// has not landed, so `insertDomainEvent` below is the single insert path into
-// `DomainEvent` until it does. When #1680 lands, this function becomes a call
-// to `publishEvent` and the enqueue moves to its relay — nothing else changes.
+// THE OUTBOX (#1680). `emitThrough(db)` below is the single insert path into
+// `DomainEvent`: `emit()` binds it to the root client, `emitInTransaction()` to
+// the caller's transaction. A row whose jobs were not all queued stays PENDING
+// and `runOutboxRelay()` (the `outbox.relay` job) finishes it.
 
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
@@ -22,37 +22,36 @@ import { ambientRequestId } from '@/lib/requestId';
 import { enqueue } from '@/lib/jobs/queue';
 import { prismaQueueStore } from '@/lib/jobs/queueStore';
 import type { DomainEventName, EventPayload } from './catalog';
-import { createEmitter, deliverEvent, type DeliveryOutcome, type EmitContext, type NewDomainEvent } from './emitCore';
+import { createEmitter, deliverEvent, relayPendingEvents, type DeliveryOutcome, type EmitContext } from './emitCore';
 import { subscriberRegistry } from './subscribers';
 import { registerAllSubscribers } from './subscribers/index';
 
 export type { EmitContext } from './emitCore';
 
-async function insertDomainEvent(row: NewDomainEvent): Promise<{ id: string }> {
-  return prisma.domainEvent.create({
-    data: { ...row, payload: row.payload as Prisma.InputJsonValue },
-    select: { id: true },
+function fanOutThrough(db: Prisma.TransactionClient) {
+  registerAllSubscribers();
+  return {
+    registry: subscriberRegistry,
+    enqueueDelivery: ({ eventId, subscriber, orgId, idempotencyKey }: { eventId: string; subscriber: string; orgId: string | null; idempotencyKey: string }) =>
+      enqueue('event.deliver', { eventId, subscriber }, { orgId, idempotencyKey, trigger: 'event', store: prismaQueueStore(db) }),
+    // Guarded on PENDING: the emit and the relay may both finish one row.
+    markRelayed: (id: string) =>
+      db.domainEvent.updateMany({ where: { id, status: 'PENDING' }, data: { status: 'RELAYED', relayedAt: new Date() } }),
+    logger,
+  };
+}
+
+function emitThrough(db: Prisma.TransactionClient) {
+  return createEmitter({
+    ...fanOutThrough(db),
+    insertEvent: (row) => db.domainEvent.create({ data: { ...row, payload: row.payload as Prisma.InputJsonValue }, select: { id: true } }),
+    ambientOrgId: currentOrgId,
+    ambientCorrelationId: ambientRequestId,
+    production: process.env.NODE_ENV === 'production',
   });
 }
 
 let emitter: ReturnType<typeof createEmitter> | null = null;
-
-function getEmitter() {
-  if (!emitter) {
-    registerAllSubscribers();
-    emitter = createEmitter({
-      registry: subscriberRegistry,
-      insertEvent: insertDomainEvent,
-      enqueueDelivery: ({ eventId, subscriber, orgId, idempotencyKey }) =>
-        enqueue('event.deliver', { eventId, subscriber }, { orgId, idempotencyKey, trigger: 'event' }),
-      ambientOrgId: currentOrgId,
-      ambientCorrelationId: ambientRequestId,
-      production: process.env.NODE_ENV === 'production',
-      logger,
-    });
-  }
-  return emitter;
-}
 
 /**
  * Raise a domain event. Resolves to the new `DomainEvent` id, or null when
@@ -60,16 +59,16 @@ function getEmitter() {
  * event the catalogue does not describe rejects (InvalidDomainEventError).
  */
 export function emit<N extends DomainEventName>(name: N, payload: EventPayload<N>, ctx?: EmitContext): Promise<string | null> {
-  return getEmitter()(name, payload as Record<string, unknown>, ctx);
+  emitter ??= emitThrough(prisma);
+  return emitter(name, payload as Record<string, unknown>, ctx);
 }
 
 /**
  * `emit()` inside a caller's interactive transaction (#1998): the `DomainEvent`
  * row and its `event.deliver` jobs are written THROUGH `tx`, so a rollback —
  * a refused write later in the unit, an import's dry run — takes the event
- * with it, and the worker sees it only once the transaction commits. The
- * transactional half of the outbox (#1680) for producers that already run in
- * a transaction; everything else still calls `emit()`.
+ * with it, and the worker sees it only once the transaction commits. For
+ * producers that already run in a transaction; everything else calls `emit()`.
  */
 export function emitInTransaction<N extends DomainEventName>(
   tx: Prisma.TransactionClient,
@@ -77,18 +76,34 @@ export function emitInTransaction<N extends DomainEventName>(
   payload: EventPayload<N>,
   ctx?: EmitContext,
 ): Promise<string | null> {
-  registerAllSubscribers();
-  const inTx = createEmitter({
-    registry: subscriberRegistry,
-    insertEvent: (row) => tx.domainEvent.create({ data: { ...row, payload: row.payload as Prisma.InputJsonValue }, select: { id: true } }),
-    enqueueDelivery: ({ eventId, subscriber, orgId, idempotencyKey }) =>
-      enqueue('event.deliver', { eventId, subscriber }, { orgId, idempotencyKey, trigger: 'event', store: prismaQueueStore(tx) }),
-    ambientOrgId: currentOrgId,
-    ambientCorrelationId: ambientRequestId,
-    production: process.env.NODE_ENV === 'production',
-    logger,
+  return emitThrough(tx)(name, payload as Record<string, unknown>, ctx);
+}
+
+/** An event younger than this may still be fanning out in the request that raised it. */
+export const RELAY_MIN_AGE_MS = 60_000;
+
+/**
+ * The `outbox.relay` job body (registered in src/jobs/index.ts). It runs with no
+ * session and no bound org, so the isolation middleware leaves the read
+ * unscoped: every tenant's rows, as a background reader must
+ * (docs/domain-events.md § One table).
+ */
+export function runOutboxRelay(now: Date = new Date()): Promise<{ relayed: number; failed: number; held: number }> {
+  return relayPendingEvents({
+    ...fanOutThrough(prisma),
+    loadPending: (take) =>
+      prisma.domainEvent.findMany({
+        where: { status: 'PENDING', createdAt: { lt: new Date(now.getTime() - RELAY_MIN_AGE_MS) } },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        select: { id: true, name: true, orgId: true, subjectType: true, subjectId: true, attempts: true },
+        take,
+      }),
+    recordFailure: (id, giveUp) =>
+      prisma.domainEvent.updateMany({
+        where: { id, status: 'PENDING' },
+        data: { attempts: { increment: 1 }, ...(giveUp ? { status: 'FAILED' as const } : {}) },
+      }),
   });
-  return inTx(name, payload as Record<string, unknown>, ctx);
 }
 
 /** The `event.deliver` job body (registered in src/jobs/index.ts). */

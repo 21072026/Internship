@@ -48,6 +48,24 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, closed]
     branches: [main]
+    # No environment for a PR that changes nothing in the image: there would be
+    # nothing to click on, and the build is the most expensive job a push has
+    # (#4349). The filter reads the PR's whole diff, so a PR that starts with docs
+    # and gains code gets its environment with that push. The other way round the
+    # `closed` event is filtered too; topic-sweep.yml removes what is left.
+    # The last matching pattern wins, hence the two workflow files at the end.
+    paths:
+      - '**'
+      - '!**/*.md'
+      - '!docs/**'
+      - '!e2e/**'
+      - '!k6/**'
+      - '!apps/**'
+      - '!scripts/test/**'
+      - '!.claude/**'
+      - '!.github/**'
+      - '.github/workflows/topic-preview.yml'
+      - '.github/workflows/build-image.yml'
 
 # One in-flight run per PR; a new push cancels the previous deploy.
 concurrency:
@@ -86,6 +104,10 @@ jobs:
       ref: ${{ github.event.pull_request.head.sha }}
       tag: topic-pr${{ github.event.pull_request.number }}
       app_env: preview
+      # Only the arm64 server runs a topic image, and ci.yml lints and
+      # type-checks the same commit.
+      amd64: false
+      skip_build_checks: true
 
   # ── Still mergeable? (GitHub-hosted, seconds) ───────────────────────────────
   # GitHub starts no pull_request run for a PR that is already in conflict, but

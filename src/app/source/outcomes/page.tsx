@@ -124,7 +124,7 @@ export default function SourceOutcomesPage() {
         </Button>
       </form>
 
-      {error && <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm" data-testid="outcomes-error">{error}</div>}
+      {error && <div role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm" data-testid="outcomes-error">{error}</div>}
 
       {loading && !data ? (
         <SkeletonRows rows={6} />

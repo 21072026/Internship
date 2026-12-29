@@ -3272,6 +3272,7 @@ export async function sendLeadNoteEmail({
 // org), so outbound approval never holds it.
 export async function sendLeadHandedOffEmail({
   relationId,
+  path = `/sales/leads/${encodeURIComponent(relationId)}`,
   leadName,
   fromName,
   action,
@@ -3283,6 +3284,8 @@ export async function sendLeadHandedOffEmail({
   dedupeKey,
 }: {
   relationId: string;
+  /** Where the button goes; the lead itself unless several were handed over at once. */
+  path?: string;
   leadName: string;
   fromName: string;
   action: string;
@@ -3324,7 +3327,7 @@ export async function sendLeadHandedOffEmail({
           <p>${esc(fill(M.body))}</p>
           <p><strong>${esc(fill(M.next))}</strong></p>
           ${day ? `<p>${esc(M.due.replace('{date}', () => day))}</p>` : ''}
-          ${ctaBlock(brand, `${base}/sales/leads/${encodeURIComponent(relationId)}`, esc(M.cta))}
+          ${ctaBlock(brand, `${base}${path}`, esc(M.cta))}
         </div>
       `,
     },
@@ -5438,11 +5441,6 @@ export async function sendDormantCheckIns(now = new Date()) {
   return { checked, sent };
 }
 
-// How far ahead a meeting reminder fires. The job ticks every 15 minutes
-// (`meetings.reminders` in src/lib/jobs/schedules.ts), so a meeting is reminded 45-60 minutes before it starts —
-// close enough to "one hour before" to be useful, and never late.
-export const MEETING_REMINDER_WINDOW_MINUTES = 60;
-
 // Reminders for meetings starting within the next ~60 minutes that haven't been
 // reminded yet (#777).
 //
@@ -7315,4 +7313,3 @@ export async function pruneEmailLog(
   });
   return { deleted: processed, cutoff, capped };
 }
-

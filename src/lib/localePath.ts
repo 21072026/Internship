@@ -24,9 +24,6 @@ export const LOCALE_HEADER = 'x-locale';
 /** The page's path WITHOUT a language prefix — what metadata builds URLs from. */
 export const LOCALE_PATH_HEADER = 'x-locale-path';
 
-/** The languages that carry a prefix: every one but the default. */
-export const PREFIXED_LOCALES = locales.filter((l) => l !== defaultLocale);
-
 /**
  * Split a request path into its language prefix (if any) and the rest.
  * `/tr` → { locale: 'tr', rest: '/' }; `/tr/features` → { locale: 'tr', rest: '/features' };

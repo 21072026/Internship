@@ -14,6 +14,8 @@ import {
   parseInvitationStatus,
   type InvitationStatus,
 } from '@/lib/invitationStatus';
+import { searchWhere } from '@/lib/searchText';
+import type { Prisma } from '@prisma/client';
 
 // The invitation status board's data source (#2071).
 //
@@ -113,7 +115,7 @@ export async function GET(request: Request) {
         {
           ...(role ? { role: role as (typeof ROLE_VALUES)[number] } : {}),
           ...(from || to ? { createdAt } : {}),
-          ...(q ? { OR: [{ email: { contains: q } }, { label: { contains: q } }] } : {}),
+          ...searchWhere<Prisma.InvitationTokenWhereInput>(q, (text) => [{ email: text }, { label: text }]),
         },
         tenant,
       );

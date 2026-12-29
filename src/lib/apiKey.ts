@@ -11,6 +11,9 @@ import { clientIp, enforceRateLimit, rateLimitState } from '@/lib/rateLimit';
 import { consumeApiKeyQuota } from '@/lib/apiKeyQuota';
 import { bindingLimit, rateLimitHeaders, type LimitState } from '@/lib/apiKeyQuotaRules';
 import { apiError } from '@/lib/api/v1';
+import { captureError } from '@/lib/errorTracking';
+import { logger } from '@/lib/logger';
+import { currentRequestId, withRequestScope } from '@/lib/requestContext';
 
 export function hashApiKey(raw: string): string {
   return createHash('sha256').update(raw).digest('hex');
@@ -139,6 +142,10 @@ export function requireApiScope(key: ApiKeyIdentity, scope: ApiScope): NextRespo
  * a flood of garbage keys from one address stops costing database round trips
  * once that address is over its limit.
  *
+ * An exception below the door is answered here too (#4275): `500 internal_error`,
+ * a problem document like every other failure, reported to the log and the error
+ * tracker, which Next's own hook no longer sees once it is caught.
+ *
  * Every response carries `RateLimit-Limit` / `-Remaining` / `-Reset` for the
  * limit closest to exhaustion, so a client can slow down before it is refused.
  */
@@ -158,7 +165,9 @@ export async function withApiKey(
   route: { companyScoped?: boolean; sourceScoped?: boolean } = {},
 ): Promise<NextResponse> {
   const limits: { minute?: LimitState; quota?: LimitState | null } = {};
-  const response = await door(request, scope, handler, limits, route);
+  const response = await withRequestScope(request, () =>
+    door(request, scope, handler, limits, route).catch((error: unknown) => internalError(request, error)),
+  );
   const binding = bindingLimit([limits.minute, limits.quota]);
   if (binding) for (const [name, value] of Object.entries(rateLimitHeaders(binding))) response.headers.set(name, value);
   return response;
@@ -173,7 +182,18 @@ function rateLimited(limited: NextResponse): NextResponse {
 
 // One body for every 401: unknown, expired and revoked are deliberately alike.
 function invalidKey(): NextResponse {
-  return apiError(401, 'invalid_api_key', 'Invalid or missing API key');
+  // RFC 9110 § 11.6.1: a 401 names the scheme it wants.
+  return apiError(401, 'invalid_api_key', 'Invalid or missing API key', undefined, { headers: { 'WWW-Authenticate': 'Bearer' } });
+}
+
+// The caller gets the request id and nothing about the error itself.
+function internalError(request: Request, error: unknown): NextResponse {
+  const requestId = currentRequestId();
+  // Ids out of the path, so one failing route is one group in the tracker.
+  const route = new URL(request.url).pathname.replace(/\/c[a-z0-9]{20,}(?=\/|$)/g, '/[id]');
+  logger.error('API request failed', { route, method: request.method, error: error instanceof Error ? error.stack ?? error.message : String(error) });
+  void captureError({ error, tags: { source: 'server', route, method: request.method, requestId } });
+  return apiError(500, 'internal_error', 'Internal error', 'The request could not be completed. Retry later, a write with its Idempotency-Key.', { requestId });
 }
 
 async function door(

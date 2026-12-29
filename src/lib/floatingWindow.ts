@@ -15,11 +15,6 @@ export interface FloatingWindow {
   mount: HTMLElement;
 }
 
-// Feature test, not a user-agent sniff: the API either exists or it doesn't.
-export function supportsDocumentPip(): boolean {
-  return typeof window !== 'undefined' && 'documentPictureInPicture' in window;
-}
-
 interface DocumentPipApi {
   requestWindow(options?: { width?: number; height?: number }): Promise<Window>;
   window: Window | null;

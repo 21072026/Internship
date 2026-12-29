@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "- **Lead list: act on several leads at once** — tick leads, then set one follow-up day or hand them to a colleague (`POST /api/sales/leads/bulk`, at most one page). Each lead goes through the rule of its own page (`src/lib/salesLeadBulk.ts`), the answer lists what was left out and why, and the recipient gets one bell and one mail per action instead of one per lead (#4273).",
+  "notes": {
+    "en": [
+      "In the lead list you can tick several leads and set their follow-up day or hand them to a colleague in one go."
+    ],
+    "tr": [
+      "Lead listesinde birden çok lead'i işaretleyip tek seferde takip tarihi verebilir ya da bir ekip arkadaşına devredebilirsin."
+    ],
+    "de": [
+      "In der Lead-Liste kannst du mehrere Leads markieren und ihnen in einem Schritt eine Wiedervorlage geben oder sie übergeben."
+    ]
+  }
+}

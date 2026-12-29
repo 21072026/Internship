@@ -1027,6 +1027,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         mergeErrors: {
           linked_by_mentorship: 'These two records are linked by a deal, so they are not the same person. Resolve that first.',
           active_mentor_conflict: 'Both records have an active rep ({a} and {b}). Close one of the two deals first, then merge — we will not decide for you which rep is the real one.',
+          placement_conflict: 'Both records have a running deal with the same rep, and a placement on each. Close one of the two first, then merge.',
         },
       },
       availability: {
@@ -2070,6 +2071,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         mergeErrors: {
           linked_by_mentorship: 'Bu iki kayıt bir fırsatla bağlı, yani aynı kişi değiller. Önce bunu çözün.',
           active_mentor_conflict: 'İki kaydın da aktif bir temsilcisi var ({a} ve {b}). Önce bu iki fırsattan birini kapatın, sonra birleştirin — hangi temsilcinin gerçek olduğuna sizin yerinize karar vermeyiz.',
+          placement_conflict: 'İki kaydın da aynı temsilciyle açık bir fırsatı ve birer yerleştirmesi var. Önce ikisinden birini kapatın, sonra birleştirin.',
         },
       },
       availability: {
@@ -3170,6 +3172,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         mergeErrors: {
           linked_by_mentorship: 'Diese beiden Datensätze sind über einen Deal verbunden, sind also nicht dieselbe Person. Kläre das zuerst.',
           active_mentor_conflict: 'Beide Datensätze haben einen aktiven Vertriebsmitarbeiter ({a} und {b}). Schließe zuerst einen der beiden Deals, dann führe zusammen — wir entscheiden nicht für dich, welcher Vertriebsmitarbeiter der richtige ist.',
+          placement_conflict: 'Beide Datensätze haben einen offenen Deal mit demselben Vertriebsmitarbeiter und je eine Vermittlung. Schließe zuerst einen der beiden, dann führe zusammen.',
         },
       },
       availability: {

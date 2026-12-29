@@ -174,8 +174,11 @@ export async function noticeMeetingsRescheduled(ids: string[], actorId: string) 
   }
 }
 
-/** Rows that were just called off, with the reason the canceller gave. */
-export async function noticeMeetingsCancelled(ids: string[], actorId: string, reason: string | null) {
+/**
+ * Rows that were just called off, with the reason the canceller gave.
+ * `inAppOnly` is the outright delete (#4283): it rings the bell and sends no mail.
+ */
+export async function noticeMeetingsCancelled(ids: string[], actorId: string, reason: string | null, { inAppOnly = false } = {}) {
   if (ids.length === 0) return;
   const rows = await loadRows(ids);
   if (rows.length === 0) return;
@@ -193,6 +196,7 @@ export async function noticeMeetingsCancelled(ids: string[], actorId: string, re
         ? notifyEvent(person.id, 'meeting.cancelledReason', { title: row.title, when, reason: why }, { dedupeKey, chatCard: card })
         : notifyEvent(person.id, 'meeting.cancelled', { title: row.title, when }, { dedupeKey, chatCard: card }),
     );
+    if (inAppOnly) continue;
     await attempt('mail', () =>
       sendMeetingCancelledEmail({
         to: person.email,
@@ -209,6 +213,7 @@ export async function noticeMeetingsCancelled(ids: string[], actorId: string, re
       }),
     );
   }
+  if (inAppOnly) return;
   for (const guest of guestsOf(rows)) {
     await attempt('guestMail', () =>
       sendMeetingGuestCancelledEmail({

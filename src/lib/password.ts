@@ -4,7 +4,6 @@ import { resolveSettings } from '@/lib/settingsResolver';
 import { settingsOrgOfRow } from '@/lib/settingsOrg';
 import { lookupBreachedPassword } from '@/lib/breachedPassword';
 import {
-  DEFAULT_PASSWORD_POLICY,
   PASSWORD_MAX_LENGTH,
   describePasswordRule,
   failedPasswordRules,
@@ -81,14 +80,4 @@ export function passwordRefusal(verdict: Exclude<PasswordVerdict, { ok: true }>)
     { error: verdict.message, code: verdict.code, ...(verdict.code === 'password_policy' ? { failed: verdict.failed } : {}) },
     { status: 400 },
   );
-}
-
-/**
- * Policy-only, synchronous check against an explicit policy (the code default
- * when none is given). Kept for callers that cannot await the settings; the
- * routes use `checkPassword()`.
- */
-export function validatePassword(pw: string, policy: PasswordPolicy = DEFAULT_PASSWORD_POLICY): string | null {
-  const failed = failedPasswordRules(pw, policy);
-  return failed.length ? describePasswordRule(failed[0], policy) : null;
 }

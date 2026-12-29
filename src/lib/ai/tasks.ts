@@ -156,7 +156,3 @@ export const AI_TASK_IDS = Object.keys(AI_TASKS) as AiTaskId[];
 export function isAiTaskId(value: unknown): value is AiTaskId {
   return typeof value === 'string' && Object.prototype.hasOwnProperty.call(AI_TASKS, value);
 }
-
-export function aiTask(id: AiTaskId): AiTaskSpec {
-  return AI_TASKS[id];
-}

@@ -25,7 +25,7 @@ import { useBoardWipLimits } from '@/components/board/useBoardWipLimits';
 import { DropoffReasonDialog } from '@/components/DropoffReasonDialog';
 import { StageClockChip } from '@/components/StageClockChip';
 import { useFilterAnnouncement } from '@/hooks/useFilterAnnouncement';
-import { foldSearchText, matchesMenteeQuery } from '@/lib/menteeFilter';
+import { matchesMenteeQuery } from '@/lib/menteeFilter';
 import { FollowUpChip } from '@/components/FollowUpPanel';
 import { TrialEndChip } from '@/components/TrialEndPanel';
 import { LostTrialOpenChip } from '@/components/LostTrialOpen';
@@ -377,7 +377,7 @@ export function MentorBoard({
 
   // WCAG 4.1.3, same as the admin board: the box re-filters every column in
   // place and moves no focus, so the outcome is announced once typing settles.
-  const q = foldSearchText(search);
+  const q = search.trim();
   // Counted over the stage keys the columns actually walk, not over `relations`.
   // A row can carry a key the org's resolved catalogue no longer holds (stages
   // are per-tenant since #747 — an admin renamed or removed one after the row

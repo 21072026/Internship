@@ -135,7 +135,7 @@ export function SsoMetadataImport({ orgId, onApply }: { orgId: string; onApply: 
           {o.ssoImportRead}
         </Button>
       </div>
-      {error && <p className="text-sm text-red-700" data-testid="sso-metadata-error">{error}</p>}
+      {error && <p role="alert" className="text-sm text-red-700" data-testid="sso-metadata-error">{error}</p>}
       {preview && (
         <div data-testid="sso-metadata-preview" className="rounded-lg bg-gray-50 p-3 text-sm space-y-1">
           <p className="font-medium text-gray-700">{o.ssoImportPreview}</p>
@@ -203,7 +203,7 @@ export function SsoTestConnection({ orgId }: { orgId: string }) {
         </Button>
         <span className="text-xs text-gray-500">{o.ssoTestHint}</span>
       </div>
-      {error && <p className="text-sm text-red-700">{error}</p>}
+      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       {result && (
         <div data-testid="sso-test-result" data-ok={String(result.ok)} className="text-sm">
           <p className={result.ok ? 'text-green-700' : 'text-red-700'}>{result.ok ? o.ssoTestPassed : o.ssoTestFailed}</p>

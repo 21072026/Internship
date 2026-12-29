@@ -370,7 +370,7 @@ export default function AdminInvitationsPage() {
       </div>
 
       {error && (
-        <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700" data-testid="invitations-error">
+        <div role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700" data-testid="invitations-error">
           {error}
         </div>
       )}

@@ -176,7 +176,7 @@ export function ReferrerPicker({
         </div>
       )}
 
-      {error && <p className="mt-1.5 text-xs text-red-600">{error}</p>}
+      {error && <p role="alert" className="mt-1.5 text-xs text-red-600">{error}</p>}
 
       {/* Records typed before the merge kept the answer in free text. Show it,
           and make promoting it to a real source a single click. */}

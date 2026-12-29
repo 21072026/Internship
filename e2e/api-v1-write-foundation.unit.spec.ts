@@ -96,3 +96,32 @@ test('write scope, idempotent replay, the 409 on a changed body, the 422 contrac
     await dropApiOrg(reader.orgId);
   }
 });
+
+test('an exception below the door is a 500 problem document that names the request, not the error, and frees the idempotency key (#4275)', async () => {
+  const writer = await seedApiOrg('V1 Internal Error', 'interactions:write');
+  let fail = true;
+  const call = (req: Request) =>
+    withApiKey(req, 'interactions:write', (key) =>
+      apiWrite(req, key, schema, async (body) => {
+        if (fail) throw new Error('secret detail of the failure');
+        return writeOk(apiOk({ name: body.name }, undefined, undefined, { status: 201 }), { action: 'api.test_write', targetType: 'Test', targetId: 'x' });
+      }),
+    );
+  try {
+    const idem = `boom-${Date.now()}`;
+    const res = await call(post({ ...writer.headers, 'x-request-id': 'req-e2e-4275-abcdef' }, { name: 'Ada' }, idem));
+    expect(res.status).toBe(500);
+    expect(res.headers.get('content-type')).toContain('application/problem+json');
+    expect(res.headers.get('ratelimit-remaining')).not.toBeNull();
+    const text = await res.text();
+    expect(JSON.parse(text)).toMatchObject({ type: 'internal_error', status: 500, requestId: 'req-e2e-4275-abcdef' });
+    expect(text).not.toContain('secret detail');
+
+    // The same key works once the failure is over.
+    fail = false;
+    expect((await call(post(writer.headers, { name: 'Ada' }, idem))).status).toBe(201);
+  } finally {
+    await prisma.activityLog.deleteMany({ where: { orgId: writer.orgId } });
+    await dropApiOrg(writer.orgId);
+  }
+});

@@ -14,7 +14,7 @@ import { runApiImport } from '@/lib/api/v1Imports';
 import { runApiExport } from '@/lib/api/v1Exports';
 import { runPlanResync } from '@/lib/affiliatePlanResync';
 import { sweepDueRosterFeeds } from '@/lib/rosterFeedRunner';
-import { runEventDelivery } from '@/lib/events/emit';
+import { runEventDelivery, runOutboxRelay } from '@/lib/events/emit';
 import { runWebhookDelivery } from '@/lib/webhookDelivery';
 import { runNudgeScan, runNudgeSend } from '@/lib/nudges/evaluate';
 import { runDelayedAutomation } from '@/lib/automation/evaluate';
@@ -92,6 +92,11 @@ export function registerAllJobs(): void {
     const outcome = await runEventDelivery(payload);
     return { [outcome]: 1 };
   }, { timeoutMs: 60_000 });
+
+  // Finishes the fan-out of events whose emit could not (#1680). Every job it
+  // enqueues carries the same `<eventId>:<subscriber>` key the emit uses, so a
+  // rerun — or an emit still running — finds the job instead of adding one.
+  registerJob('outbox.relay', async () => counters(await runOutboxRelay()), { timeoutMs: 120_000 });
 
   // One webhook POST for one (event × subscription) (#1695). Each attempt
   // writes its own WebhookDelivery row and every attempt carries the same

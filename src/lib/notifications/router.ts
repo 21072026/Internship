@@ -18,7 +18,8 @@
 //   one of their two allowed mails on a message that was never sent — the quota
 //   was consumed by nothing. Here a suppressed delivery is written as SKIPPED
 //   with its reason and never claims the send identity, so a later retry with
-//   the same dedupe key is still free to deliver if the preference changed.
+//   the same dedupe key is still free to deliver if the preference changed
+//   (`claimDelivery()` takes such a row over).
 //
 // NEVER THROWS, NEVER BLOCKS THE CALLER'S TRANSACTION
 //   Every step is wrapped. A failed preference read, a failed ledger write, a
@@ -330,21 +331,23 @@ export async function runDeferredDelivery(d: DeferredDelivery): Promise<'sent' |
   const def = eventDef(d.eventKey as NotificationEventKey);
   const row = await prisma.notificationDelivery.findUnique({ where: { id: d.deliveryId }, select: { status: true } });
   if (!def || !row || row.status !== 'QUEUED') return 'gone';
+  // Kept on a skipped row too: it says this delivery was claimed once and had its
+  // try, so the ledger does not hand its identity out again (ledger.ts).
+  const templateId = `notifications.events.${def.key}`;
   const user = await prisma.user.findUnique({ where: { id: d.userId }, select: RECIPIENT_SELECT });
   if (!user) {
-    await settleDelivery(d.deliveryId, 'SKIPPED', { skipReason: 'no_address' });
+    await settleDelivery(d.deliveryId, 'SKIPPED', { skipReason: 'no_address', templateId });
     return 'skipped';
   }
   const skip = channelAllowed(def, d.channel, user);
   if (skip) {
-    await settleDelivery(d.deliveryId, 'SKIPPED', { skipReason: skip });
+    await settleDelivery(d.deliveryId, 'SKIPPED', { skipReason: skip, templateId });
     return 'skipped';
   }
   const adapter = CHANNEL_ADAPTERS[d.channel];
   const outcome = await adapter
     .deliver({ deliveryId: d.deliveryId, def, userId: d.userId, orgId: d.orgId, locale: d.locale, params: d.params, link: d.link, dedupeKey: d.dedupeKey, card: d.card ?? null, email: d.sealedEmail ? openEmail(d.sealedEmail) : null })
     .catch((e: unknown) => ({ status: 'FAILED' as const, error: String(e) }));
-  const templateId = `notifications.events.${def.key}`;
   if (outcome.status === 'SENT') {
     await settleDelivery(d.deliveryId, 'SENT', { templateId });
     return 'sent';

@@ -9,7 +9,7 @@ import { prisma } from '@/lib/prisma';
 import { withinTenant, type TenantWhere } from '@/lib/tenantFilter';
 import { parseProgramParam, type ProgramFilter } from '@/lib/programFilterRule';
 
-export { relationProgramWhere, UNASSIGNED_PROGRAM, type ProgramFilter } from '@/lib/programFilterRule';
+export { relationProgramWhere, type ProgramFilter } from '@/lib/programFilterRule';
 
 export async function resolveProgramFilter(
   raw: string | null,

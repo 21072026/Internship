@@ -98,6 +98,11 @@ channel, the catalogue default, the stored override (`null` = default) and
 whether it is settable, plus the quiet hours. `PUT` takes
 `{ channels?: { <category>: { inApp?|email?|push?: boolean | null } }, quietHours?: {…} | null }`,
 **merges** into the JSON (never touching the category booleans) and is refused
-inside an impersonation session. `PUT /api/profile` — which replaces the column —
-carries `channels` and `quietHours` over from the stored row and ignores them in
-the body.
+inside an impersonation session. `PUT /api/profile` merges too: it changes only the
+switches in the body and ignores `channels` and `quietHours` there.
+
+The column has several writers (both routes, the footer link, a mail client's
+one-click POST, the newsletter link). Each locks the row before it reads the JSON
+(`src/lib/notificationPrefsStore.ts`); a new writer goes through
+`updateNotificationPrefs()` or takes `lockUserPrefs()` first, otherwise two
+opt-outs pressed at the same moment lose one of them.

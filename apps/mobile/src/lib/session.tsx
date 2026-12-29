@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { getSession, resumeSession, signOut as signOutRemote } from './authClient';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { restoreSession, signOut as signOutRemote } from './authClient';
 import type { SessionUser } from './authProtocol';
 import { launchProduct, originFor, productById, PRODUCTS, type AppEnv, type Product } from './products';
 import { markFreshSignIn, unregisterPush } from './pushDevice';
@@ -14,7 +14,9 @@ const PRODUCT_KEY = 'interncrm.product';
 
 export const APP_ENV: AppEnv = Constants.expoConfig?.extra?.appEnv === 'preview' ? 'preview' : 'production';
 
-type Status = 'loading' | 'no-product' | 'signed-out' | 'signed-in';
+// `unreachable`: a product is chosen but its host did not answer, so whether the
+// person is signed in is unknown. It shows a retry, never the sign-in form.
+type Status = 'loading' | 'no-product' | 'signed-out' | 'signed-in' | 'unreachable';
 
 interface SessionState {
   status: Status;
@@ -26,7 +28,15 @@ interface SessionState {
   /** False when the build serves one product only: there is nothing to switch to. */
   canSwitchProduct: boolean;
   signedIn: (user: SessionUser) => void;
+  /** The person signs out: ends the session AND forgets the remembered device. */
   signOut: () => Promise<void>;
+  /**
+   * The server said the session is over (SessionLostError). Only the app's own
+   * state changes. This is not a sign-out, and nothing is revoked.
+   */
+  sessionEnded: () => void;
+  /** Ask the product's host again after `unreachable`. */
+  retry: () => Promise<void>;
 }
 
 const Ctx = createContext<SessionState | null>(null);
@@ -42,6 +52,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<SessionUser | null>(null);
   const origin = product ? originFor(product, APP_ENV) : null;
 
+  // Settle the session of a product's host. Only the latest call may answer: a
+  // second product picked while the first is still being asked must win.
+  const asked = useRef(0);
+  const settle = useCallback(async (p: Product) => {
+    const turn = ++asked.current;
+    setStatus('loading');
+    const outcome = await restoreSession(originFor(p, APP_ENV));
+    if (turn !== asked.current) return;
+    setUser(outcome.status === 'signed-in' ? outcome.user : null);
+    setStatus(outcome.status);
+  }, []);
+
   // Launch: the stored product, then a live session, then a remembered device.
   useEffect(() => {
     (async () => {
@@ -54,12 +76,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         return;
       }
       setProduct(stored);
-      const o = originFor(stored, APP_ENV);
-      const current = (await getSession(o)) ?? (await resumeSession(o));
-      setUser(current);
-      setStatus(current ? 'signed-in' : 'signed-out');
+      await settle(stored);
     })();
-  }, []);
+  }, [settle]);
 
   // Picking a product reuses whatever that product's host already has: the
   // cookie jar holds each host's session separately, so switching away and back
@@ -68,17 +87,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const p = productById(id);
     if (!p) return;
     await AsyncStorage.setItem(PRODUCT_KEY, p.id).catch(() => {});
-    setStatus('loading');
     setProduct(p);
-    const o = originFor(p, APP_ENV);
-    const current = (await getSession(o)) ?? (await resumeSession(o));
-    setUser(current);
-    setStatus(current ? 'signed-in' : 'signed-out');
-  }, []);
+    await settle(p);
+  }, [settle]);
+
+  const retry = useCallback(async () => {
+    if (product) await settle(product);
+  }, [product, settle]);
 
   // Back to the product picker. Deliberately NOT a sign-out: the session of the
   // product being left stays in the jar for when the person switches back.
   const clearProduct = useCallback(async () => {
+    asked.current++;
     await AsyncStorage.removeItem(PRODUCT_KEY).catch(() => {});
     setProduct(null);
     setUser(null);
@@ -106,9 +126,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setStatus('signed-out');
   }, [origin, product]);
 
+  const sessionEnded = useCallback(() => {
+    setUser(null);
+    setStatus('signed-out');
+  }, []);
+
   const value = useMemo(
-    () => ({ status, product, origin, user, chooseProduct, clearProduct, canSwitchProduct: CAN_SWITCH_PRODUCT, signedIn, signOut }),
-    [status, product, origin, user, chooseProduct, clearProduct, signedIn, signOut],
+    () => ({
+      status, product, origin, user, chooseProduct, clearProduct, canSwitchProduct: CAN_SWITCH_PRODUCT, signedIn, signOut, sessionEnded, retry,
+    }),
+    [status, product, origin, user, chooseProduct, clearProduct, signedIn, signOut, sessionEnded, retry],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

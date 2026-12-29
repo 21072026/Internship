@@ -7,7 +7,9 @@ import { getThreadIfAllowed } from '@/lib/messaging';
 import { conversationForRelation, getConversationIfAllowed } from '@/lib/conversations';
 import { withTenantScope } from '@/lib/orgContext';
 import { withRequestScope } from '@/lib/requestContext';
-import { likeLiteral, searchSnippet } from '@/lib/messagePage';
+import { searchSnippet } from '@/lib/messagePage';
+import { searchWhere } from '@/lib/searchText';
+import type { Prisma } from '@prisma/client';
 import { getServerDictionary } from '@/i18n/server';
 
 // GET ?q= — search the caller's own message threads (#1609).
@@ -73,7 +75,7 @@ async function handleGet(request: Request) {
           ...(relationIds.length ? [{ relationId: { in: relationIds } }] : []),
           ...(conversationIds.length ? [{ conversationId: { in: conversationIds } }] : []),
         ],
-        body: { contains: likeLiteral(q) },
+        ...searchWhere<Prisma.MessageWhereInput>(q, (text) => [{ body: text }]),
         deletedForEveryoneAt: null,
         hiddenFor: { none: { userId: me } },
       },

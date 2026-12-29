@@ -48,6 +48,7 @@ const ERROR_STATUS: Record<ApiErrorType, string> = {
   stage_gate_blocked: '409',
   rate_limited: '429',
   quota_exceeded: '429',
+  internal_error: '500',
 };
 
 const METHODS = ['get', 'post', 'put', 'patch', 'delete'] as const;

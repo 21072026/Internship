@@ -190,6 +190,14 @@ test('a reopened panel still hides the other scorecards, and a scored interviewe
     });
     expect(aScored.status()).toBe(201);
 
+    // Submitted is final (#824): A may not delete it either — that would be a
+    // way to score again after reading the others'.
+    const { scorecardId } = await aScored.json();
+    const dropped = await page.request.delete(`/api/evaluations/${scorecardId}`);
+    expect(dropped.status()).toBe(409);
+    expect((await dropped.json()).code).toBe('panel_scorecard');
+    expect(await prisma.evaluation.count({ where: { id: scorecardId } })).toBe(1);
+
     await signInAsFreshUser(page, ADMIN_EMAIL, ADMIN_PASSWORD, '/admin');
     expect((await page.request.post(`/api/interview-panels/${panelId}/close`)).status()).toBe(200);
 

@@ -79,6 +79,22 @@ Reviewed and left alone: `PageView` already has `[userId, createdAt]` for its on
 reader; `MentorshipRelation`'s hot filters (`mentorId`, `menteeId`, `orgId`) are foreign keys
 MySQL indexes already, and its low-cardinality `status` adds little as a second column.
 
+# Error ledger
+
+Every captured error is counted in our own database, with or without an external tracker: one
+`ErrorGroup` row per **distinct** error, shown on `/admin/operations` to the platform operator
+(the super admin of the default world) under *Application errors*.
+
+| | |
+|---|---|
+| Fed by | `captureError()` (`src/lib/errorTracking.ts`), i.e. all three sources in the table below |
+| Same error | same source, type, message pattern (ids, numbers and quoted values replaced), route template and job: `ledgerEntry()` in `src/lib/errorLedgerRule.ts` |
+| Written | from an in-memory buffer by the job worker's tick (every 5 s) and on SIGTERM: `flushErrorLedger()` in `src/lib/errorLedger.ts`. Never on the failing request. A failed write goes back into the buffer; a killed process loses at most one tick |
+| Holds | what the tracker event holds (§ PII posture), 12 frames, a count, first/last seen, first/last version, the last request id. No `orgId`, no user |
+| Left out | noise nobody can fix: cut-off requests, `ResizeObserver`, extension code, and the browser's copy of a server error (`isNoise()`) |
+| Resolved | by hand; the row opens again when the error is seen again |
+| Kept | 90 days after it was last seen (`errorGroup` retention entry) |
+
 # Error tracking (#1600)
 
 A runtime failure used to exist only as container stdout. Now it can also become a grouped
@@ -112,8 +128,7 @@ scheduled body is a job failure and is reported.
 
 The browser never talks to the tracker: the relay keeps the DSN server-side, needs no CSP
 `connect-src` host (relevant to #1552), requires a session (signed-out visitors are not
-reported), is rate-limited to 30 per person per 10 min, and answers **204 doing nothing** when
-no DSN is set.
+reported), and is rate-limited to 30 per person per 10 min.
 
 ## PII posture — what an event may carry
 
@@ -147,10 +162,10 @@ might add one on ingest.
 |---|---|---|---|
 | `ERROR_TRACKING_DSN` | server env (runtime) | unset → **off** | `https://<publicKey>@<host>[/<path>]/<projectId>`; https only (http for localhost). Malformed reads as off. |
 | `ERROR_TRACKING_ENVIRONMENT` | server env (runtime) | `NEXT_PUBLIC_APP_ENV` | The `environment` field. |
-| `NEXT_PUBLIC_ERROR_TRACKING` | build arg | unset → browser reporter off | `1` attaches the browser listeners. Inlined at build time; without a DSN the relay still does nothing. |
+| `NEXT_PUBLIC_ERROR_TRACKING` | build arg | unset → browser reporter **on** | `0` leaves the browser listeners out. Inlined at build time. |
 
-With the DSN unset the app behaves exactly as before: `captureError()` returns before building
-anything — no fetch, no timer, no console line. A send that fails (wrong DSN, receiver down)
+With the DSN unset `captureError()` only counts the error in the ledger above: no fetch, no
+timer, no console line. A send that fails (wrong DSN, receiver down)
 logs one `[error-tracking] send failed` warning per process and is otherwise silent; it never
 fails the request or changes how a job settles.
 
@@ -206,13 +221,16 @@ shares no failure domain with the server (the self-hosted runner and uptime-kuma
 
 | Check | Target | Rule |
 |---|---|---|
-| Liveness | `/api/health` on production, preview, demo and the marketing hosts | non-200 twice, 30 s apart, is down (503 = degraded counts as down) |
-| Readiness | production `/api/health?db=1` with `X-Health-Token` | the body must say `db: "ok"`; needs the `HEALTH_TOKEN` repository secret, skipped with a notice without it |
+| Liveness | `/api/health` on production, preview, demo and the marketing hosts | non-200 three times within two minutes is down (503 = degraded counts as down) |
+| Readiness | production `/api/health?db=1` | 503 when the database does not answer; the status code is public, so no token is needed |
+| Scheduler | production `/api/health?scheduler=1` | 503 when the newest `StatusSample` is older than 20 minutes (`schedulerState()` in `src/lib/statusRule.ts`). A deployment that never sampled (preview, demo, topic) is `idle`, not down |
 | Content | the marketing pages (`MARKETING_PROBE_URLS`) | the right product's name in `<title>` (#2579) |
 
-- **Cadence and its limit:** `*/5`, best effort — GitHub runs scheduled workflows late or not at
-  all under load, so detection is ~5–20 min. Good enough for paging; not an SLA measurement
-  (that is `/status`'s in-app samples, #1604).
+- **Cadence and its limit:** the schedule says `*/5`, but GitHub starts it when it likes: over the
+  100 scheduled runs up to 2026-12-29 the median gap was **6.2 hours** (p90 8.4 h). A check also
+  runs whenever CI or a production deploy finishes (`workflow_run`), so detection is minutes on a
+  working day and hours on a quiet night. For minute-level paging put a dedicated monitor on the
+  same three URLs; this is not an SLA measurement either (that is `/status`'s in-app samples, #1604).
 - **Alert state:** an open `uptime-alert` issue; created on the way down, closed on the way up,
   one notification per transition. Mail is best effort (#2322).
 - **Acknowledgement and escalation:** the `acknowledged` label on the issue; unacknowledged after

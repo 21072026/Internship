@@ -88,7 +88,7 @@ export function UserQuickActions({
           <LogIn className="mr-1 h-4 w-4" /> {t.usersAdmin.loginAs}
         </Button>
       )}
-      {error && <span className="text-xs text-red-600">{error}</span>}
+      {error && <span role="alert" className="text-xs text-red-600">{error}</span>}
     </div>
   );
 }

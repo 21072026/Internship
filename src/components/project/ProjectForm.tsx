@@ -221,7 +221,7 @@ export function ProjectForm({
   return (
     <Card className="mb-6 max-w-3xl" data-testid="project-form">
       <CardHeader><CardTitle>{editingId ? t.projects.editProject : t.projects.newProject}</CardTitle></CardHeader>
-      {error && <div className="mb-3 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>}
+      {error && <div role="alert" className="mb-3 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>}
       <form onSubmit={submit} className="space-y-3">
         <Input label={t.projects.name} required disabled={locked} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
         {locked && <p className="text-xs text-gray-400 -mt-2">{t.projects.ownerOnlyHint}</p>}

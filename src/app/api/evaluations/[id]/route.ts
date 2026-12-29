@@ -29,6 +29,8 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
         id: true,
         authorId: true,
         relationId: true,
+        panelId: true,
+        submittedAt: true,
         type: true,
         relation: { select: { orgId: true } },
         panel: { select: { orgId: true } },
@@ -48,6 +50,11 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
       if (!actor || !(await can(actor, 'relation.write', undefined, session))) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
       }
+    } else if (evaluation.panelId && evaluation.submittedAt) {
+      // A submitted interview scorecard is final for its author (#824): deleting
+      // it would let them score again after reading the panel. Taking a mistaken
+      // one off the record is another admin's call, and it is logged below.
+      return NextResponse.json({ error: 'Scorecards cannot be deleted by their author', code: 'panel_scorecard' }, { status: 409 });
     }
 
     await prisma.evaluation.delete({ where: { id } });
@@ -57,7 +64,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
       actorEmail: session.user.email,
       targetType: 'Evaluation',
       targetId: evaluation.id,
-      detail: `relation=${evaluation.relationId} type=${evaluation.type}`,
+      detail: `relation=${evaluation.relationId} type=${evaluation.type}${evaluation.panelId ? ` panel=${evaluation.panelId}` : ''}`,
       request,
     });
 

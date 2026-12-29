@@ -1,4 +1,4 @@
-// Paging a message thread (#1609). Client-safe and dependency-free on purpose:
+// Paging a message thread (#1609). Client-safe on purpose:
 // the server encodes cursors with it, the thread view merges pages with it, and
 // scripts/test/message-page.test.mjs pins both without Next or a database.
 //
@@ -18,6 +18,8 @@
 //   without opening a gap: if the fresh page no longer overlaps what was loaded
 //   (more than a page arrived between two polls), it starts over from the fresh
 //   page instead of showing two runs with a hole between them.
+
+import { foldSearchText, searchWords } from './searchText';
 
 export const MESSAGE_PAGE_DEFAULT = 50;
 export const MESSAGE_PAGE_MAX = 100;
@@ -111,24 +113,16 @@ export function prependOlderPage<T extends Row>(onScreen: T[], older: T[]): T[] 
 }
 
 /**
- * `q` as text for a Prisma `contains` on MySQL. Prisma passes the value into
- * LIKE '%…%' unescaped, so a `%` or `_` someone types would be a wildcard ("%%"
- * matched every message); backslash is MySQL's LIKE escape and goes first.
- */
-export function likeLiteral(q: string): string {
-  return q.replace(/[\\%_]/g, (c) => `\\${c}`);
-}
-
-/**
  * A short excerpt of `body` around the first case-insensitive match of
- * `query`, with an ellipsis on whichever side was cut. No match (the database
- * collation matched where a plain lower-case comparison does not, e.g. an
- * accent) falls back to the start of the body.
+ * `query`, else around its first word read without accents, with an ellipsis on
+ * whichever side was cut. No match falls back to the start of the body.
  */
 export function searchSnippet(body: string, query: string, width = 140): string {
   const flat = body.replace(/\s+/g, ' ').trim();
   if (flat.length <= width) return flat;
-  const at = flat.toLocaleLowerCase().indexOf(query.trim().toLocaleLowerCase());
+  let at = flat.toLocaleLowerCase().indexOf(query.trim().toLocaleLowerCase());
+  // The database matched word by word and without accents: centre on the first word it found.
+  if (at < 0) at = foldSearchText(flat).indexOf(foldSearchText(searchWords(query)[0] ?? ''));
   if (at < 0) return `${flat.slice(0, width).trimEnd()}…`;
   const start = Math.max(0, Math.min(at - Math.floor((width - query.length) / 2), flat.length - width));
   const end = Math.min(flat.length, start + width);

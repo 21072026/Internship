@@ -91,7 +91,7 @@ export function ContactForgetForm({ email, onDone }: { email: string; onDone: ()
         />
         <p className="text-xs text-gray-400 mt-1">{c.adminPasswordHint}</p>
       </div>
-      {error && <p className="text-xs text-red-600" data-testid="forget-contact-error">{error}</p>}
+      {error && <p role="alert" className="text-xs text-red-600" data-testid="forget-contact-error">{error}</p>}
       <div className="flex items-center gap-2">
         <Button
           variant="danger"

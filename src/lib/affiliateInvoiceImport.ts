@@ -49,12 +49,6 @@ export type InvoiceImportResult =
   | { ok: false; code: 'columns'; header: string[]; columns: InvoiceColumns | null; issues: ColumnsIssue[] }
   | { ok: true; header: string[]; columns: InvoiceColumns; report: ImportReport<InvoicePlan> };
 
-/** The saved column choice, or null. */
-export async function savedInvoiceColumns(orgId: string): Promise<InvoiceColumns | null> {
-  const row = await prisma.affiliateProgramSettings.findUnique({ where: { orgId }, select: { invoiceColumns: true } });
-  return readStoredInvoiceColumns(row?.invoiceColumns);
-}
-
 export async function runInvoiceImport(input: {
   orgId: string;
   actorId: string;

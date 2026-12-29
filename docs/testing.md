@@ -726,6 +726,8 @@ depends on SMTP:
 | Net | `ALERT_KEY` | Signature (one comment per change) | Closed by |
 |---|---|---|---|
 | `e2e-full.yml` | `e2e-full` | commit sha | the next green run |
+| `e2e.yml` (push to `main` only) | `e2e-main` | commit sha | the next green push |
+| `ci.yml` (push to `main` only) | `ci-main` | commit sha | the next green push |
 | `k6-load.yml` | `k6-load` | UTC day | the next green night |
 | `k6-auth-load.yml` | `k6-auth-load` | UTC day | the next green night |
 | `stress.yml` | `stress` | UTC day | the next green run |
@@ -741,7 +743,7 @@ depends on SMTP:
   refreshes it in place. It comments only when `ALERT_SIGNATURE` moves, so a broken commit
   re-tested 4×/day pings once. A new issue `cc`s the maintainer, which makes its creation a
   notification.
-- The e2e-full issue **names the failing tests** (`file:line — title`, after retries; at
+- The e2e-full and e2e-main issues **name the failing tests** (`scripts/e2e-failing-list.mjs`: `file:line — title`, after retries; at
   most 30). They are read from the shards' JSON reports, so the reader doesn't have to dig
   through four artifacts. If no report holds a failure, the issue says a shard probably
   crashed first.

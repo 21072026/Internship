@@ -201,7 +201,7 @@ export default function AdminSupportPage() {
         ))}
       </div>
 
-      {err && <p className="text-sm text-red-600 mb-3">{err}</p>}
+      {err && <p role="alert" className="text-sm text-red-600 mb-3">{err}</p>}
 
       {tickets === null ? (
         <p className="text-center py-10 text-gray-400" data-testid="page-loading">{t.common.loading}</p>

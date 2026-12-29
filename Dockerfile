@@ -47,7 +47,9 @@ ENV NEXT_TELEMETRY_DISABLED=1 \
     NEXTAUTH_URL="http://localhost:3000"
 
 # Build-only heap budget; the runtime stage keeps its own default.
-RUN NODE_OPTIONS=--max-old-space-size=4096 npm run build
+# `1` skips lint and tsc inside `next build` (next.config.js). Topic images only.
+ARG NEXT_SKIP_BUILD_CHECKS=""
+RUN NODE_OPTIONS=--max-old-space-size=4096 NEXT_SKIP_BUILD_CHECKS=$NEXT_SKIP_BUILD_CHECKS npm run build
 
 # ---- runner ----
 FROM node:20-slim AS runner

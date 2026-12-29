@@ -7,6 +7,8 @@ import { isTagMode, parseTagIds } from '@/lib/tags';
 import { markOrphanApplicants, orphanApplicantWhere } from '@/lib/orphanApplicant';
 import { skillTermsWhere } from '@/lib/skillFilter';
 import { resolveOrgId } from '@/lib/orgScope';
+import { searchWhere } from '@/lib/searchText';
+import type { Prisma } from '@prisma/client';
 import { programMenteeWhere, programRelationWhere } from '@/lib/programScopeRule';
 import { candidateSort, isUnassignedFilter, unassignedMenteeWhere } from '@/lib/unassignedCandidates';
 
@@ -104,16 +106,14 @@ export async function GET(request: Request) {
       }
     }
 
-    if (search) {
-      where.OR = [
-        { fullName: { contains: search } },
-        { email: { contains: search } },
-        // A marketing lead's real address is on its account (src/lib/leadEmail.ts).
-        { company: { contactEmail: { contains: search } } },
-        { university: { contains: search } },
-        { department: { contains: search } },
-      ];
-    }
+    const searchFilter = searchWhere<Prisma.UserWhereInput>(search ?? '', (text) => [
+      { fullName: text },
+      { email: text },
+      // A marketing lead's real address is on its account (src/lib/leadEmail.ts).
+      { company: { contactEmail: text } },
+      { university: text },
+      { department: text },
+    ]);
 
     const select = {
       id: true,
@@ -165,6 +165,7 @@ export async function GET(request: Request) {
     const base = {
       AND: [
         where,
+        searchFilter,
         ...(orphanOnly ? [orphanApplicantWhere()] : []),
         ...(unassignedOnly ? [unassignedMenteeWhere()] : []),
         ...programScope,

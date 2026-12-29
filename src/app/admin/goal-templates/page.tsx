@@ -14,6 +14,7 @@ import { afterEdit } from '@/lib/machineTranslation';
 import { locales, type Locale } from '@/i18n/config';
 import { resolveTemplateTitle } from '@/lib/goalTemplates';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
+import { matchesSearch } from '@/lib/searchText';
 
 // Management for the shared goal-template pool (#51 follow-up). Every project
 // sees these on top of its own, and a mentor hands them to a new member in one
@@ -144,9 +145,9 @@ export default function AdminGoalTemplatesPage() {
     </div>
   );
 
-  const q = search.trim().toLowerCase();
+  const q = search.trim();
   const filtered = templates.filter(
-    (tpl) => !q || [tpl.title, ...Object.values(tpl.translations)].some((v) => v?.toLowerCase().includes(q))
+    (tpl) => matchesSearch(q, [tpl.title, ...Object.values(tpl.translations)])
   );
 
   // WCAG 4.1.3 (#2864): the list is rewritten in place without moving focus,
@@ -174,7 +175,7 @@ export default function AdminGoalTemplatesPage() {
             </Button>
           </div>
         </form>
-        {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+        {error && <p role="alert" className="mt-2 text-sm text-red-600">{error}</p>}
       </Card>
 
       <Card className="max-w-3xl">

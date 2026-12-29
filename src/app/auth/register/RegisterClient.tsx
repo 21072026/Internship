@@ -262,7 +262,7 @@ function RegisterForm({ social, offerDemo }: { social: { id: string; label: stri
         ) : (
         <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-8">
           {error && (
-            <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
+            <div role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
               {error}
             </div>
           )}
@@ -389,7 +389,7 @@ function RegisterForm({ social, offerDemo }: { social: { id: string; label: stri
                 <Link href="/terms" className="text-blue-600 hover:underline">{t.auth.termsLink}</Link>
               </span>
             </label>
-            {errors.consent && <p className="text-xs text-red-600">{t.auth.consentRequired}</p>}
+            {errors.consent && <p role="alert" className="text-xs text-red-600">{t.auth.consentRequired}</p>}
             <Button type="submit" className="w-full" size="lg" loading={loading}>
               {t.auth.createAccount}
             </Button>

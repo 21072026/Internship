@@ -20,6 +20,7 @@ import { orgWhere, withinTenant } from '@/lib/tenantFilter';
 import { shellCapabilities } from '@/lib/shellCapabilities';
 import { COMPLIANCE_RELATION_SELECT, INTERNED_WHERE, complianceRows } from '@/lib/weeklyReportComplianceQuery';
 import { cohortComparison, mentorWorkload, sourceConversion, type AnalyticsScope } from '@/lib/analyticsReports';
+import { CURRENT_LINK_WHERE, FIRST_LINK_WHERE } from '@/lib/dealChainWhere';
 import { slaCompliance } from '@/lib/slaQueue';
 import { loadInvitationFunnel } from '@/lib/invitationFunnel';
 import { funnelRate } from '@/lib/invitationFunnelRule';
@@ -99,7 +100,7 @@ const LOADERS: Record<string, (ctx: LoaderContext) => Promise<Row[]>> = {
     const { tenant, stageOrgId } = await scopeOf(ctx);
     const [stages, counts] = await Promise.all([
       resolvePipelineStages(stageOrgId, ctx.locale),
-      prisma.mentorshipRelation.groupBy({ by: ['pipelineStatus'], where: withinTenant(menteeIn(ctx), tenant), _count: { _all: true } }),
+      prisma.mentorshipRelation.groupBy({ by: ['pipelineStatus'], where: withinTenant<Prisma.MentorshipRelationWhereInput>({ AND: [menteeIn(ctx), CURRENT_LINK_WHERE] }, tenant), _count: { _all: true } }),
     ]);
     const byKey = new Map(counts.map((c) => [c.pipelineStatus, c._count._all]));
     return stages.map((s) => ({ stage: s.label, count: byKey.get(s.key) ?? 0 }));
@@ -110,8 +111,8 @@ const LOADERS: Record<string, (ctx: LoaderContext) => Promise<Row[]>> = {
     const weekAgo = new Date(Date.now() - 7 * 86_400_000);
     const [stages, counts, newRelations, interactions] = await Promise.all([
       resolvePipelineStages(stageOrgId, ctx.locale),
-      prisma.mentorshipRelation.groupBy({ by: ['pipelineStatus'], where: withinTenant(menteeIn(ctx), tenant), _count: { _all: true } }),
-      prisma.mentorshipRelation.count({ where: withinTenant({ startDate: { gte: weekAgo }, ...menteeIn(ctx) }, tenant) }),
+      prisma.mentorshipRelation.groupBy({ by: ['pipelineStatus'], where: withinTenant<Prisma.MentorshipRelationWhereInput>({ AND: [menteeIn(ctx), CURRENT_LINK_WHERE] }, tenant), _count: { _all: true } }),
+      prisma.mentorshipRelation.count({ where: withinTenant<Prisma.MentorshipRelationWhereInput>({ AND: [{ startDate: { gte: weekAgo } }, menteeIn(ctx), FIRST_LINK_WHERE] }, tenant) }),
       prisma.interactionLog.count({
         where: { date: { gte: weekAgo }, ...CONTACT_INTERACTION_WHERE, ...interactionInTenant(tenant), ...(ctx.person || ctx.relation ? { AND: [{ relation: { is: menteeIn(ctx) } }] } : {}) },
       }),

@@ -21,6 +21,7 @@ import {
   type MessageTemplateDto,
 } from '@/lib/messageTemplates';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
+import { matchesSearch } from '@/lib/searchText';
 
 // Management for the org-wide canned-response pool (#1871). The mirror of
 // /admin/goal-templates, one level up in length: a canned reply is a paragraph,
@@ -173,9 +174,9 @@ export default function AdminMessageTemplatesPage() {
     </div>
   );
 
-  const q = search.trim().toLowerCase();
+  const q = search.trim();
   const filtered = templates.filter(
-    (tpl) => !q || [tpl.title, ...Object.values(tpl.translations)].some((v) => v?.toLowerCase().includes(q))
+    (tpl) => matchesSearch(q, [tpl.title, ...Object.values(tpl.translations)])
   );
 
   // WCAG 4.1.3 (#2864): the list is rewritten in place without moving focus,
@@ -225,7 +226,7 @@ export default function AdminMessageTemplatesPage() {
             </Button>
           </div>
         </form>
-        {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+        {error && <p role="alert" className="mt-2 text-sm text-red-600">{error}</p>}
       </Card>
 
       <Card className="max-w-3xl">

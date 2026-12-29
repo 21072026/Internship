@@ -24,7 +24,7 @@ test('PR CI runs the accessibility scan outside the smoke grep', { tag: '@smoke'
   expect(workflow).toMatch(/- \{ label: 'a11y', suite: a11y/);
   // The required check is the aggregator over the matrix, and it must wait
   // for the a11y row like any shard.
-  expect(workflow).toMatch(/\n    name: Playwright smoke\n    needs: \[changes, e2e\]/);
+  expect(workflow).toMatch(/\n    name: Playwright smoke\n    needs: \[build, e2e\]/);
   expect(gateStep).toContain('npx playwright test e2e/a11y-scan.spec.ts');
   expect(gateStep).not.toContain('A11Y_UPDATE_BASELINE');
   expect(scan).toMatch(/console\.warn\([\s\S]*WIDENS/);

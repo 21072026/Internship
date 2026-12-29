@@ -79,7 +79,13 @@ export async function busyWindows(
       select: { title: true, scheduledAt: true, durationMinutes: true, endedAt: true },
     }),
     db.meetingSeries.findMany({
-      where: { active: true, ...participantWhere(userIds) },
+      // A standing 1:1 ends with its mentorship (#4279): a completed relation's
+      // rule stays stored but holds nobody's hour any more.
+      where: {
+        active: true,
+        ...participantWhere(userIds),
+        AND: [{ OR: [{ relationId: null }, { relation: { is: { status: 'ACTIVE' } } }] }],
+      },
       select: { title: true, durationMinutes: true, ...SERIES_RULE_SELECT },
     }),
   ]);

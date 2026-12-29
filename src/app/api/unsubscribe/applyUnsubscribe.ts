@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import { lockUserPrefs } from '@/lib/notificationPrefsStore';
 import {
   EMAIL_GROUPS,
   EMAIL_GROUP_IDS,
@@ -135,12 +136,14 @@ export async function applyGroupPref(
   group: EmailGroupId | 'all',
   enabled: boolean
 ): Promise<UnsubResult | null> {
-  // Interactive transaction so the read and the write cannot interleave with
-  // another writer: Gmail's one-click POST and the browser's own POST race on
-  // the same message routinely, and a lost update here would be an unsubscribe
-  // the user watched succeed and that never took effect. For a single group both
-  // racers write the same value, so the outcome is idempotent either way.
+  // The row is locked before it is read, so the read and the write cannot
+  // interleave with another writer: Gmail's one-click POST and the browser's own
+  // POST race on the same message routinely, and two mails' links pressed one
+  // after the other change DIFFERENT groups. A lost update here would be an
+  // unsubscribe the user watched succeed and that never took effect. The
+  // transaction alone does not give that (src/lib/notificationPrefsStore.ts).
   return prisma.$transaction(async (tx) => {
+    await lockUserPrefs(tx, userId);
     const user = await tx.user.findUnique({ where: { id: userId }, select: USER_SELECT });
     if (!user) return null;
 

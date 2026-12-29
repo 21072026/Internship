@@ -477,32 +477,7 @@ jobs:
       - name: List the failing tests
         id: failing
         continue-on-error: true
-        run: |
-          node --input-type=module -e '
-            import { readdirSync, readFileSync, appendFileSync } from "node:fs";
-            const dir = "e2e-json-reports";
-            let files = [];
-            try { files = readdirSync(dir).filter((f) => f.endsWith(".json")); } catch {}
-            const out = [];
-            const walk = (suites, chain) => {
-              for (const s of suites ?? []) {
-                const next = s.title ? [...chain, s.title] : chain;
-                for (const spec of s.specs ?? []) {
-                  if (spec.ok !== false) continue;
-                  const line = spec.line ? `:${spec.line}` : "";
-                  out.push(`- \`${spec.file || s.file || "?"}${line}\` — ${[...next.slice(1), spec.title].join(" › ").replace(/[\r\n`]/g, " ").slice(0, 200)}`);
-                }
-                walk(s.suites, next);
-              }
-            };
-            for (const f of files) {
-              try { walk(JSON.parse(readFileSync(`${dir}/${f}`, "utf8")).suites, []); } catch {}
-            }
-            const list = out.length
-              ? `Failing (${out.length}, after retries):\n${out.slice(0, 30).join("\n")}${out.length > 30 ? `\n- … and ${out.length - 30} more` : ""}`
-              : `No failing test in the ${files.length} shard report(s) found — a shard may have crashed before writing one; see the run log.`;
-            appendFileSync(process.env.GITHUB_OUTPUT, `list<<FAILING_EOF\n${list}\nFAILING_EOF\n`);
-          '
+        run: node scripts/e2e-failing-list.mjs e2e-json-reports
 
       - name: Download quarantine JSON results
         uses: actions/download-artifact@v8

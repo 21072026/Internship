@@ -40,6 +40,7 @@ import { sendRequest } from '@/lib/sendRequest';
 import { loadJson, type LoadState } from '@/lib/loadJson';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { LoadErrorCard, LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { matchesSearch } from '@/lib/searchText';
 
 interface Attachment {
   id: string;
@@ -328,9 +329,9 @@ export function MessageThreadView({ target }: { target: ThreadTarget }) {
     );
   };
 
-  const cannedQ = cannedQuery.trim().toLowerCase();
+  const cannedQ = cannedQuery.trim();
   const cannedList = (canned ?? []).filter(
-    (tpl) => !cannedQ || resolveMessageTemplateText(tpl, locale).toLowerCase().includes(cannedQ)
+    (tpl) => matchesSearch(cannedQ, [resolveMessageTemplateText(tpl, locale)])
   );
   // WCAG 4.1.3 (#2864): the list is rewritten in place without moving focus,
   // so the new result count is spoken (debounced) while a filter is active.

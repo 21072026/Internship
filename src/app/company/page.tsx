@@ -14,6 +14,7 @@ import { SkeletonRows } from '@/components/ui/Skeleton';
 import { useResolvedStages, useStageLabel } from '@/lib/pipelineStagesClient';
 import { useT } from '@/i18n/client';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
+import { matchesSearch } from '@/lib/searchText';
 
 interface Relation {
   id: string;
@@ -51,11 +52,11 @@ export default function CompanyOverviewPage() {
   }, []);
   useEffect(() => { load(); }, [load]);
 
-  const q = search.trim().toLowerCase();
+  const q = search.trim();
   const shown = relations.filter(
     (r) =>
       (!stage || r.pipelineStatus === stage) &&
-      (!q || r.mentee.fullName.toLowerCase().includes(q) || (r.mentee.university?.toLowerCase().includes(q) ?? false))
+      matchesSearch(q, [r.mentee.fullName, r.mentee.university])
   );
 
   // WCAG 4.1.3 (#2864): the list is rewritten in place without moving focus,
