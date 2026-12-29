@@ -12,6 +12,8 @@ import { SkeletonRows } from '@/components/ui/Skeleton';
 import { useLocale, useT } from '@/i18n/client';
 import { FORM_AUDIENCES, FORM_SURFACES, FORM_KEY_RE, liveVersion } from '@/lib/forms/definitionRule';
 import { localized } from '@/components/forms/FormFieldInput';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
 
 // The programme's admin-defined forms (#1802): one row per form key, its live
 // and newest versions, and the way into the builder. The rules live in
@@ -35,6 +37,7 @@ export default function AdminFormsPage() {
   const locale = useLocale();
   const router = useRouter();
   const [rows, setRows] = useState<FormRow[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const [key, setKey] = useState('');
   const [audience, setAudience] = useState<string>('MENTEE');
   const [surface, setSurface] = useState<string>('REGISTRATION');
@@ -43,8 +46,10 @@ export default function AdminFormsPage() {
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
-    const res = await fetch('/api/admin/forms');
-    setRows(res.ok ? (await res.json()).forms : []);
+    setFailed(false);
+    const got = await loadJson<{ forms: FormRow[] }>('/api/admin/forms');
+    if (got.state === 'ok') setRows(got.data.forms);
+    else setFailed(true);
   }, []);
   useEffect(() => { load(); }, [load]);
 
@@ -95,7 +100,7 @@ export default function AdminFormsPage() {
       </Card>
 
       <Card>
-        {rows === null ? <SkeletonRows rows={3} /> : byKey.size === 0 ? (
+        {failed ? <LoadErrorLine onRetry={() => void load()} /> : rows === null ? <SkeletonRows rows={3} /> : byKey.size === 0 ? (
           <p className="py-8 text-center text-gray-400">{F.none}</p>
         ) : (
           <ul className="divide-y divide-gray-100" data-testid="form-list">

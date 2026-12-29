@@ -11,6 +11,8 @@ import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useT, useLocale } from '@/i18n/client';
 import { formatDateTime } from '@/lib/relativeTime';
 import type { AuditDrainFormat } from '@/lib/auditDrainRule';
+import { useAdminWrite } from '@/hooks/useAdminWrite';
+import { useConfirm } from '@/components/ui/ConfirmProvider';
 
 // Type-only import above: auditDrainRule.ts imports node:crypto for the
 // signature, which has no place in a client bundle. The catalogue is repeated
@@ -38,6 +40,8 @@ interface Drain {
 
 export function AuditDrainsCard({ onLocked }: { onLocked?: () => void }) {
   const t = useT();
+  const write = useAdminWrite();
+  const confirm = useConfirm();
   const locale = useLocale();
   const [drains, setDrains] = useState<Drain[]>([]);
   const [auditRows, setAuditRows] = useState<number | null>(null);
@@ -90,12 +94,13 @@ export function AuditDrainsCard({ onLocked }: { onLocked?: () => void }) {
     await load();
   };
   const remove = async (id: string) => {
-    await fetch(`/api/admin/audit-drains?id=${id}`, { method: 'DELETE' });
+    if (!(await confirm({ message: t.common.confirmDelete, confirmLabel: t.common.delete, danger: true }))) return;
+    await write(`/api/admin/audit-drains?id=${id}`, { method: 'DELETE' });
     await load();
   };
   const rotate = async (id: string) => {
-    if (!confirm(t.integrations.rotateSecretConfirm)) return;
-    const res = await fetch(`/api/admin/audit-drains/rotate-secret?id=${id}`, { method: 'POST' });
+    if (!(await confirm({ message: t.integrations.rotateSecretConfirm, confirmLabel: t.integrations.rotateSecret, danger: true }))) return;
+    const res = await write(`/api/admin/audit-drains/rotate-secret?id=${id}`, { method: 'POST' });
     if (res.ok) setSecret((await res.json()).secret);
   };
   const sendTest = async (id: string) => {

@@ -65,8 +65,8 @@ test('a postal campaign: eligibility, objection + block list, print, lock, short
 
     // The owner of one account objected by phone: recorded on the account page.
     await gotoSettled(page, `/admin/companies/${objecting.id}`);
-    page.once('dialog', (d) => void d.accept());
     await page.getByTestId('contact-permission-objection').click();
+    await page.getByTestId('confirm-dialog-confirm').click();
     await expect(page.getByTestId('contact-permission-objection-done')).toBeVisible({ timeout: 20_000 });
     const rows = await prisma.contactPermission.findMany({ where: { companyId: objecting.id } });
     expect(rows.map((r) => r.channel).sort()).toEqual(['EMAIL', 'PHONE', 'POST']);
@@ -140,8 +140,8 @@ test('a postal campaign: eligibility, objection + block list, print, lock, short
     await print.close();
 
     // Posted: locked for good.
-    page.once('dialog', (d) => void d.accept());
     await page.getByTestId('post-campaign-mark-sent').click();
+    await page.getByTestId('confirm-dialog-confirm').click();
     await expect(page.getByTestId('post-campaign-locked')).toBeVisible({ timeout: 20_000 });
     const sent = await prisma.postCampaignRecipient.findFirstOrThrow({ where: { campaignId: campaign.id, companyId: ok.id } });
     expect(sent.sentAt).not.toBeNull();

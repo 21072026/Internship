@@ -11,6 +11,8 @@ import { useT, useLocale } from '@/i18n/client';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { locales, type Locale } from '@/i18n/config';
 import type { EmailGroupId } from '@/lib/emailGroups';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
 
 // The notification template editor (#1719, data #1718, docs/notification-templates.md).
 //
@@ -42,6 +44,7 @@ export default function NotificationTemplatesPage() {
   const n = t.notificationTemplates;
   const uiLocale = useLocale();
   const [groups, setGroups] = useState<Group[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const [programs, setPrograms] = useState<Program[]>([]);
   const [programId, setProgramId] = useState('');
   const [filter, setFilter] = useState('');
@@ -55,9 +58,10 @@ export default function NotificationTemplatesPage() {
   const bodyRef = useRef<HTMLTextAreaElement | null>(null);
 
   const load = useCallback(async (pid: string) => {
-    const res = await fetch(`/api/admin/notification-templates${pid ? `?programId=${encodeURIComponent(pid)}` : ''}`);
-    if (!res.ok) return;
-    const d = await res.json();
+    setFailed(false);
+    const got = await loadJson<{ groups: Group[]; programs?: Program[] }>(`/api/admin/notification-templates${pid ? `?programId=${encodeURIComponent(pid)}` : ''}`);
+    if (got.state !== 'ok') { setFailed(true); return; }
+    const d = got.data;
     setGroups(d.groups);
     setPrograms(d.programs ?? []);
   }, []);
@@ -191,7 +195,9 @@ export default function NotificationTemplatesPage() {
           <CardHeader>
             <CardTitle>{n.events}</CardTitle>
           </CardHeader>
-          {!groups ? (
+          {failed ? (
+            <LoadErrorLine onRetry={() => void load(programId)} />
+          ) : !groups ? (
             <p className="text-sm text-gray-500">{n.loading}</p>
           ) : (
             <>

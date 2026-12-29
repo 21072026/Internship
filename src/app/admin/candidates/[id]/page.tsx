@@ -58,6 +58,7 @@ import { DealValuePanel } from '@/components/DealValuePanel';
 import { RelationLifecycleBadge } from '@/components/ui/RelationLifecycleBadge';
 import { stageGateFrom, useStageGateDialog } from '@/components/StageGateDialog';
 import { contentLang } from '@/lib/contentLanguage';
+import { useAdminWrite } from '@/hooks/useAdminWrite';
 
 interface Interaction { id: string; date: string; notes: string; type: string; autoLogged?: boolean; callDirection?: string | null; callMinutes?: number | null }
 interface StatusChange { id: string; fromStatus: string; toStatus: string; createdAt: string; changedBy: { fullName: string } | null }
@@ -141,6 +142,7 @@ function Field({ label, value, personal = false }: { label: string; value?: stri
 export default function AdminMenteeDetailPage() {
   const id = useParams().id as string;
   const t = useT();
+  const write = useAdminWrite();
   const vertical = useVertical();
   const locale = useLocale();
   const label = useStageLabel();
@@ -235,13 +237,12 @@ export default function AdminMenteeDetailPage() {
   const resetPassword = useCallback(async () => {
     setResetting(true);
     try {
-      const res = await fetch(`/api/admin/users/${id}/reset-password`, { method: 'POST' });
-      const data = await res.json();
-      if (res.ok) setResetSent(data.emailSent !== false);
+      const res = await write(`/api/admin/users/${id}/reset-password`, { method: 'POST' });
+      if (res.ok) setResetSent((await res.json()).emailSent !== false);
     } finally {
       setResetting(false);
     }
-  }, [id]);
+  }, [id, write]);
 
   // Manual stage-history corrections (S9.4): add or remove audit entries.
   const [histFrom, setHistFrom] = useState(stages[0]?.key ?? '');

@@ -29,6 +29,9 @@ import { ConferencingPolicyCard } from '@/components/admin/ConferencingPolicyCar
 import { OrgLifecycleCard } from '@/components/admin/OrgLifecycleCard';
 import { matchesSearch } from '@/lib/searchText';
 import { adminFailure } from '@/lib/adminFailure';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { useAdminWrite } from '@/hooks/useAdminWrite';
+import { useConfirm } from '@/components/ui/ConfirmProvider';
 
 interface Organization {
   id: string;
@@ -348,6 +351,8 @@ function InviteAdminPanel({ org, onClose }: { org: Organization; onClose: () => 
 
 export default function AdminOrganizationsPage() {
   const t = useT();
+  const confirm = useConfirm();
+  const write = useAdminWrite();
   const [orgs, setOrgs] = useState<Organization[]>([]);
   const [plans, setPlans] = useState<OrgPlan[]>([]);
   // Keys come from the server's catalogue (#2350) — never hard-coded here, or
@@ -365,6 +370,7 @@ export default function AdminOrganizationsPage() {
   const [vertical, setVertical] = useState('');
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   // Which org the "invite admin" panel is open for (super admin only).
@@ -372,8 +378,9 @@ export default function AdminOrganizationsPage() {
   const inviteOrg = orgs.find((o) => o.id === inviteOrgId) ?? null;
 
   const load = useCallback(async () => {
-    const res = await fetch('/api/admin/organizations');
-    if (res.ok) {
+    const res = await fetch('/api/admin/organizations').catch(() => null);
+    setFailed(!res?.ok);
+    if (res?.ok) {
       const data = await res.json();
       setOrgs(data.organizations ?? []);
       setPlans(data.plans ?? []);
@@ -407,7 +414,7 @@ export default function AdminOrganizationsPage() {
   const changePlan = async (id: string, plan: string) => {
     setSaving(true);
     try {
-      const res = await fetch('/api/admin/organizations', {
+      const res = await write('/api/admin/organizations', {
         method: 'PATCH', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id, plan }),
       });
@@ -667,7 +674,7 @@ export default function AdminOrganizationsPage() {
     const question = next
       ? t.organizations.ssoEnforceConfirm.replace('{count}', String(org.sso.sessionsToEnd))
       : t.organizations.ssoRelaxConfirm;
-    if (!window.confirm(question)) return;
+    if (!(await confirm({ message: question, confirmLabel: t.common.save, danger: next }))) return;
     setSaving(true); setSsoMsg(null);
     try {
       const res = await fetch('/api/admin/organizations', {
@@ -791,6 +798,8 @@ export default function AdminOrganizationsPage() {
         <CardHeader><CardTitle>{t.organizations.title} ({filtered.length})</CardTitle></CardHeader>
         {loading ? (
           <SkeletonRows rows={5} />
+        ) : failed ? (
+          <LoadErrorLine onRetry={() => void load()} />
         ) : orgs.length === 0 ? (
           <p className="text-center py-10 text-gray-400">{t.organizations.none}</p>
         ) : filtered.length === 0 ? (

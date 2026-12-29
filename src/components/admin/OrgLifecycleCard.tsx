@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { useT, useLocale } from '@/i18n/client';
 import { adminFailure } from '@/lib/adminFailure';
+import { useConfirm } from '@/components/ui/ConfirmProvider';
 
 // Tenant lifecycle (#1580, docs/tenant-lifecycle.md): rename / re-slug,
 // archive / unarchive and export one organization. Rename and archive are the
@@ -36,6 +37,7 @@ export function OrgLifecycleCard({
   superAdmin: boolean;
 }) {
   const t = useT();
+  const confirm = useConfirm();
   const locale = useLocale();
   const L = t.orgLifecycle;
   const [name, setName] = useState('');
@@ -56,7 +58,7 @@ export function OrgLifecycleCard({
 
   const deletion = async (method: 'POST' | 'DELETE' | 'EXECUTE') => {
     if (!org) return;
-    if (method === 'EXECUTE' && !window.confirm(L.deleteFinalConfirm.replace('{org}', org.name))) return;
+    if (method === 'EXECUTE' && !(await confirm({ message: L.deleteFinalConfirm.replace('{org}', org.name), confirmLabel: L.deleteExecute, danger: true }))) return;
     setBusy(true); setMsg(null);
     try {
       const res = method === 'EXECUTE'
@@ -121,7 +123,7 @@ export function OrgLifecycleCard({
   const toggleArchive = async () => {
     if (!org) return;
     const archive = !org.archivedAt;
-    if (!window.confirm((archive ? L.archiveConfirm : L.unarchiveConfirm).replace('{org}', org.name))) return;
+    if (!(await confirm({ message: (archive ? L.archiveConfirm : L.unarchiveConfirm).replace('{org}', org.name), confirmLabel: archive ? L.archive : L.unarchive, danger: archive }))) return;
     setBusy(true); setMsg(null);
     try {
       const res = await fetch(`/api/admin/organizations/${org.id}/archive`, { method: archive ? 'POST' : 'DELETE' });

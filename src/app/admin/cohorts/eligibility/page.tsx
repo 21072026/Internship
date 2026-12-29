@@ -9,6 +9,8 @@ import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { useLocale, useT } from '@/i18n/client';
 import { attributeLabel } from '@/lib/orgAttributesRule';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
 
 // The programme eligibility builder (#1945): one scope at a time — the whole
 // organisation, or one programme (a Cohort row). Every rule is server-side
@@ -61,6 +63,7 @@ function EligibilityPage() {
   const params = useSearchParams();
   const programId = params.get('programId');
   const [scope, setScope] = useState<Scope | null>(null);
+  const [failed, setFailed] = useState(false);
   const [mode, setMode] = useState('OPEN');
   const [preview, setPreview] = useState<{ total: number; admitted: number; mentors?: { total: number; admitted: number } } | null>(null);
   const [error, setError] = useState('');
@@ -69,9 +72,10 @@ function EligibilityPage() {
 
   const api = `/api/admin/eligibility${programId ? `?programId=${encodeURIComponent(programId)}` : ''}`;
   const load = useCallback(async () => {
-    const res = await fetch(api);
-    if (!res.ok) return;
-    const data: Scope = await res.json();
+    setFailed(false);
+    const got = await loadJson<Scope>(api);
+    if (got.state !== 'ok') { setFailed(true); return; }
+    const data = got.data;
     setScope(data);
     setMode(programId ? data.program?.eligibilityMode ?? 'OPEN' : data.orgMode);
   }, [api, programId]);
@@ -214,6 +218,8 @@ function EligibilityPage() {
         </label>
       </Card>
 
+      {/* Without the saved rules the form would start from a guess. */}
+      {failed ? <LoadErrorCard onRetry={() => void load()} /> : <>
       <Card>
         <CardHeader><CardTitle>{e.modeTitle}</CardTitle></CardHeader>
         <div className="space-y-2 text-sm">
@@ -320,6 +326,7 @@ function EligibilityPage() {
         )}
         <p className="mt-1 text-xs text-gray-500">{e.mentorRulesHint}</p>
       </Card>
+      </>}
     </div>
   );
 }

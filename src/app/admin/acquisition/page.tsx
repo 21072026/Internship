@@ -12,6 +12,8 @@ import { SkeletonRows } from '@/components/ui/Skeleton';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useT } from '@/i18n/client';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
 
 // Postal campaigns (#2697): the list and the "new campaign" form. Design and
 // the legal frame: docs/marketing-vertical/postal-campaigns.md.
@@ -47,6 +49,7 @@ export default function PostCampaignsPage() {
   const c = t.postCampaigns;
   const router = useRouter();
   const [rows, setRows] = useState<CampaignRow[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const [defaults, setDefaults] = useState<CampaignDefaults | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [name, setName] = useState('');
@@ -60,10 +63,11 @@ export default function PostCampaignsPage() {
   const [templateNote, setTemplateNote] = useState<{ ok: boolean; text: string } | null>(null);
 
   const load = useCallback(async () => {
-    const res = await fetch('/api/admin/post-campaigns');
-    const data = res.ok ? await res.json() : { campaigns: [] };
-    setRows(data.campaigns ?? []);
-    if (data.defaults) setDefaults(data.defaults as CampaignDefaults);
+    setFailed(false);
+    const got = await loadJson<{ campaigns?: CampaignRow[]; defaults?: CampaignDefaults }>('/api/admin/post-campaigns');
+    if (got.state !== 'ok') { setFailed(true); return; }
+    setRows(got.data.campaigns ?? []);
+    if (got.data.defaults) setDefaults(got.data.defaults);
   }, []);
 
   useEffect(() => {
@@ -212,7 +216,9 @@ export default function PostCampaignsPage() {
         </Card>
       )}
 
-      {rows === null ? (
+      {failed ? (
+        <LoadErrorCard onRetry={() => void load()} />
+      ) : rows === null ? (
         <SkeletonRows />
       ) : rows.length === 0 ? (
         !showForm && <EmptyState testId="post-campaigns-empty" title={c.title} body={c.empty} icon={Send} />

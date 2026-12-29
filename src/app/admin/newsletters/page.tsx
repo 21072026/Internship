@@ -121,6 +121,7 @@ export default function AdminNewslettersPage() {
   const [previewHtml, setPreviewHtml] = useState<string | null>(null);
 
   const [history, setHistory] = useState<IssueRecord[]>([]);
+  const [historyFailed, setHistoryFailed] = useState(false);
   const [historyLoading, setHistoryLoading] = useState(true);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [rowBusy, setRowBusy] = useState(false);
@@ -143,9 +144,9 @@ export default function AdminNewslettersPage() {
   const fetchHistory = useCallback(async () => {
     setHistoryLoading(true);
     try {
-      const res = await fetch('/api/admin/newsletters');
-      const data = await res.json();
-      setHistory(data.newsletters ?? []);
+      const got = await loadJson<{ newsletters?: IssueRecord[] }>('/api/admin/newsletters');
+      setHistoryFailed(got.state !== 'ok');
+      if (got.state === 'ok') setHistory(got.data.newsletters ?? []);
     } finally {
       setHistoryLoading(false);
     }
@@ -731,6 +732,8 @@ export default function AdminNewslettersPage() {
         <div className="p-4 pt-0">
           {historyLoading ? (
             <SkeletonRows rows={3} />
+          ) : historyFailed ? (
+            <LoadErrorLine onRetry={() => void fetchHistory()} />
           ) : history.length === 0 ? (
             <p className="text-sm text-gray-500">{n.historyEmpty}</p>
           ) : (

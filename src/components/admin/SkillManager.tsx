@@ -4,6 +4,7 @@ import { tabKeys } from '@/components/ui/rovingKeys';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { useCallback, useEffect, useState } from 'react';
 import { Check, GitMerge, Link2, Loader2, Pencil, Plus, X } from 'lucide-react';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { useT } from '@/i18n/client';
 import { useNumberFormat } from '@/lib/useNumberFormat';
 import { interpolate } from '@/lib/interpolate';
@@ -128,18 +129,20 @@ function Vocabulary() {
   // Another filter is another list: start at its top.
   useEffect(() => setVisible(PAGE), [q, status]);
 
+  const [failed, setFailed] = useState(false);
   const load = useCallback(() => {
     setLoading(true);
     const params = new URLSearchParams({ q, status });
     fetch(`/api/admin/skills?${params}`)
-      .then((r) => (r.ok ? r.json() : { skills: [], total: 0 }))
+      .then((r) => { if (!r.ok) throw new Error('load'); return r.json(); })
       .then((d) => {
+        setFailed(false);
         setRows(d.skills ?? []);
         setTotal(d.total ?? 0);
         setOrgTotal(d.orgTotal ?? 0);
         setLimit(d.limit ?? 0);
       })
-      .catch(() => {})
+      .catch(() => setFailed(true))
       .finally(() => setLoading(false));
   }, [q, status]);
   // WCAG 4.1.3 (#2864): the list is rewritten in place without moving focus,
@@ -275,6 +278,8 @@ function Vocabulary() {
 
       {loading && rows.length === 0 ? (
         <p className="text-sm text-gray-400">{m.loading}</p>
+      ) : failed ? (
+        <LoadErrorLine onRetry={load} />
       ) : rows.length === 0 ? (
         <p data-testid="skill-admin-empty" className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-10 text-center text-gray-500">
           {m.none}
@@ -605,12 +610,13 @@ function Queue() {
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
 
+  const [failed, setFailed] = useState(false);
   const load = useCallback(() => {
     setLoading(true);
     fetch('/api/admin/skills/unmapped')
-      .then((r) => (r.ok ? r.json() : { terms: [] }))
-      .then((d) => setTerms(d.terms ?? []))
-      .catch(() => {})
+      .then((r) => { if (!r.ok) throw new Error('load'); return r.json(); })
+      .then((d) => { setTerms(d.terms ?? []); setFailed(false); })
+      .catch(() => setFailed(true))
       .finally(() => setLoading(false));
   }, []);
   useEffect(load, [load]);
@@ -653,7 +659,9 @@ function Queue() {
       <p className="mb-3 max-w-3xl text-sm text-gray-500 dark:text-gray-400">{m.queueHint}</p>
       {notice && <p role="status" data-testid="skill-queue-notice" className="mb-3 text-sm text-green-700 dark:text-green-300">{notice}</p>}
       {error && <p role="alert" data-testid="skill-queue-error" className="mb-3 text-sm text-red-700 dark:text-red-300">{error}</p>}
-      {terms.length === 0 ? (
+      {failed ? (
+        <LoadErrorLine onRetry={load} />
+      ) : terms.length === 0 ? (
         <p data-testid="skill-queue-empty" className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-10 text-center text-gray-500">
           {m.queueNone}
         </p>

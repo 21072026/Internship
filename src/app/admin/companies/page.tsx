@@ -35,6 +35,7 @@ import { ShownError } from '@/lib/apiFailure';
 import { useListState, useListScroll } from '@/lib/useListState';
 import { knownValue } from '@/lib/listUrlState';
 import { useLatestRequest } from '@/lib/useLatestRequest';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 
 interface Company {
   id: string;
@@ -95,6 +96,7 @@ export default function CompaniesPage() {
   const { search } = values;
   const sort = knownValue(values.sort, COMPANY_SORT_KEYS, DEFAULT_COMPANY_SORT);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const permission: PermissionFilter = values.permission === 'email' ? 'email' : 'all';
   // "My accounts" (#2397) — MARKETING only, where an admin can own leads too.
   const owner = knownValue(values.owner, ['me', 'none'] as const, 'all');
@@ -220,18 +222,20 @@ export default function CompaniesPage() {
       if (source === 'klaviyo') params.set('source', 'klaviyo');
       if (verification !== 'all') params.set('verification', verification);
       const res = await fetch(`/api/companies?${params}`);
+      if (!res.ok) throw new Error('load');
       const data = await res.json();
       if (!isLatest()) return;
+      setFailed(false);
       // Only what is on screen can be acted on.
       setSelected([]);
       setCompanies(data.companies || []);
       setTotal(typeof data.total === 'number' ? data.total : (data.companies?.length ?? 0));
     } catch {
-      if (isLatest()) setError(t.companiesPage.loadFailed);
+      if (isLatest()) setFailed(true);
     } finally {
       if (isLatest()) setLoading(false);
     }
-  }, [beginRequest, page, search, sort, permission, owner, source, verification, t]);
+  }, [beginRequest, page, search, sort, permission, owner, source, verification]);
 
   const fetchAllCompanies = useCallback(async () => {
     try {
@@ -698,6 +702,8 @@ export default function CompaniesPage() {
       {/* Companies Grid */}
       {loading ? (
         <div className="text-center py-12 text-gray-400" data-testid="page-loading">{t.common.loading}</div>
+      ) : failed ? (
+        <LoadErrorCard onRetry={() => void fetchCompanies()} />
       ) : companies.length === 0 ? (
         <Card>
           <EmptyState

@@ -8,6 +8,8 @@ import { Badge } from '@/components/ui/Badge';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { useLocale, useT } from '@/i18n/client';
 import { intlLocaleFor } from '@/lib/intlLocale';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
 
 // The mentoring agreement editor (#1790). Every save publishes a NEW version
 // (the server numbers it); there is no edit control because there is no edit
@@ -30,6 +32,7 @@ export default function AdminAgreementsPage() {
   const locale = useLocale();
   const [versions, setVersions] = useState<Version[]>([]);
   const [report, setReport] = useState<{ version: string | null; relations: PairRow[] } | null>(null);
+  const [failed, setFailed] = useState(false);
   const [show, setShow] = useState<'all' | 'incomplete'>('all');
   const [bodies, setBodies] = useState<Record<Loc, string>>({ en: '', tr: '', de: '' });
   const [authoritative, setAuthoritative] = useState<Loc>('en');
@@ -38,9 +41,10 @@ export default function AdminAgreementsPage() {
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
   const load = useCallback(async () => {
-    const res = await fetch('/api/admin/agreements');
-    if (!res.ok) return;
-    const body = await res.json();
+    setFailed(false);
+    const got = await loadJson<{ versions: Version[]; report: { version: string | null; relations: PairRow[] } }>('/api/admin/agreements');
+    if (got.state !== 'ok') { setFailed(true); return; }
+    const body = got.data;
     setVersions(body.versions);
     setReport(body.report);
     // The editor starts from the newest version's text, so a change is an edit of what is in force.
@@ -116,13 +120,13 @@ export default function AdminAgreementsPage() {
             </label>
           </div>
           {message && <p role={message.ok ? 'status' : 'alert'} className={message.ok ? 'text-sm text-green-700' : 'text-sm text-red-600'} data-testid="agreement-message">{message.text}</p>}
-          <Button type="submit" loading={saving} data-testid="agreement-save">{A.newVersion}</Button>
+          <Button type="submit" loading={saving} disabled={failed} data-testid="agreement-save">{A.newVersion}</Button>
         </form>
       </Card>
 
       <Card>
         <CardHeader><CardTitle>{A.versions} ({versions.length})</CardTitle></CardHeader>
-        {versions.length === 0 ? <SkeletonRows rows={2} /> : (
+        {failed ? <LoadErrorLine onRetry={() => void load()} /> : versions.length === 0 ? <SkeletonRows rows={2} /> : (
           <ul className="divide-y divide-gray-100" data-testid="agreement-versions">
             {versions.map((v) => (
               <li key={v.version} className="flex flex-wrap items-center gap-2 py-2 text-sm" data-testid={`agreement-version-${v.version}`}>
@@ -139,7 +143,7 @@ export default function AdminAgreementsPage() {
 
       <Card>
         <CardHeader><CardTitle>{A.pairings}</CardTitle></CardHeader>
-        {!report ? <SkeletonRows rows={3} /> : report.relations.length === 0 ? <p className="text-sm text-gray-400">{A.noPairings}</p> : (
+        {failed ? <LoadErrorLine onRetry={() => void load()} /> : !report ? <SkeletonRows rows={3} /> : report.relations.length === 0 ? <p className="text-sm text-gray-400">{A.noPairings}</p> : (
           <>
           <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
             <p className="text-sm text-gray-600 dark:text-gray-300" data-testid="agreement-summary">{A.signedCount.replace('{n}', String(signed)).replace('{total}', String(report.relations.length))}</p>

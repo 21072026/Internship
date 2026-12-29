@@ -151,8 +151,8 @@ test('an old prospect is listed and erased by hand; fresh, customer, DOI and for
   const panel = page.getByTestId('prospect-retention');
   await expect(panel.getByTestId(`prospect-retention-row-${old.id}`)).toBeVisible();
   await expect(panel.getByTestId(`prospect-retention-row-${fresh.id}`)).toHaveCount(0);
-  page.once('dialog', (d) => void d.accept());
   await panel.getByTestId(`prospect-retention-erase-${old.id}`).click();
+  await page.getByTestId('confirm-dialog-confirm').click();
   await expect(panel.getByTestId(`prospect-retention-row-${old.id}`)).toHaveCount(0);
 
   // --- what the erasure did ---

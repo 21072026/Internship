@@ -17,6 +17,8 @@ import { useLocale, useT } from '@/i18n/client';
 import { availableReports, REPORT_DEFINITIONS } from '@/lib/reports/definitions';
 import { useCapabilities } from '@/lib/capabilitiesClient';
 import { CADENCES, FORMATS, SUBSCRIPTION_LOCALES } from '@/lib/reportSubscriptions';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { useAdminWrite } from '@/hooks/useAdminWrite';
 
 // /admin/reports/subscriptions (#1905): the org's scheduled reports. The
 // rules — what is valid, who may receive, when it is due — are all server-side
@@ -69,10 +71,12 @@ const BLANK = {
 export default function ReportSubscriptionsPage() {
   const capabilities = useCapabilities();
   const t = useT();
+  const write = useAdminWrite();
   const locale = useLocale();
   const U = t.reportSubscriptions.ui;
   const toast = useToast();
   const [subs, setSubs] = useState<Subscription[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const [locked, setLocked] = useState(false);
   // Which entitlement the 403 named (#1745): export or analytics, read from its `code` body.
   const [lockedFeature, setLockedFeature] = useState<PremiumFeature>('REPORT_EXPORT');
@@ -84,13 +88,16 @@ export default function ReportSubscriptionsPage() {
   const [deleting, setDeleting] = useState<Subscription | null>(null);
 
   const load = useCallback(async () => {
-    const res = await fetch('/api/admin/report-subscriptions');
+    setFailed(false);
+    const res = await fetch('/api/admin/report-subscriptions').catch(() => null);
+    if (!res) { setFailed(true); return; }
     if (res.status === 403) {
       const wall = await parseGateError(res);
       if (wall?.code === 'feature_locked') setLockedFeature(wall.feature);
       setLocked(true); setSubs([]); return;
     }
-    setSubs(res.ok ? (await res.json()).subscriptions : []);
+    if (res.ok) setSubs((await res.json()).subscriptions);
+    else setFailed(true);
   }, []);
   useEffect(() => { load(); }, [load]);
   useEffect(() => {
@@ -184,7 +191,7 @@ export default function ReportSubscriptionsPage() {
     if (!deleting) return;
     setBusy(deleting.id);
     try {
-      await fetch(`/api/admin/report-subscriptions/${deleting.id}`, { method: 'DELETE' });
+      await write(`/api/admin/report-subscriptions/${deleting.id}`, { method: 'DELETE' });
       setDeleting(null);
       await load();
     } finally {
@@ -208,7 +215,9 @@ export default function ReportSubscriptionsPage() {
         <p className="mt-1 text-gray-500 dark:text-gray-400">{U.subtitle}</p>
       </div>
 
-      {subs === null ? (
+      {failed ? (
+        <LoadErrorCard onRetry={() => void load()} />
+      ) : subs === null ? (
         <SkeletonRows />
       ) : subs.length === 0 ? (
         <Card className="mb-6"><p className="text-sm text-gray-500 dark:text-gray-400" data-testid="report-subs-empty">{U.empty}</p></Card>

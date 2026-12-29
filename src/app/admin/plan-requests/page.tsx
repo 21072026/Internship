@@ -10,6 +10,7 @@ import { SkeletonRows } from '@/components/ui/Skeleton';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useT } from '@/i18n/client';
 import { adminFailure } from '@/lib/adminFailure';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 
 // The operator queue of plan-change requests (#1743). Super admins only — the
 // API answers 403 to everybody else, and this screen says so instead of
@@ -40,6 +41,7 @@ export default function PlanRequestsPage() {
   const p = t.planRequests;
   const [filter, setFilter] = useState<Filter>('NEW');
   const [rows, setRows] = useState<Row[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const [forbidden, setForbidden] = useState(false);
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [discount, setDiscount] = useState<Record<string, boolean>>({});
@@ -47,16 +49,18 @@ export default function PlanRequestsPage() {
   const [flash, setFlash] = useState<string | null>(null);
 
   const load = useCallback(() => {
+    setFailed(false);
     fetch(`/api/admin/plan-requests?status=${filter}`)
       .then(async (r) => {
         if (r.status === 403) {
           setForbidden(true);
           return;
         }
-        const d = r.ok ? await r.json() : { requests: [] };
+        if (!r.ok) throw new Error('load');
+        const d = await r.json();
         setRows(d.requests ?? []);
       })
-      .catch(() => setRows([]));
+      .catch(() => setFailed(true));
   }, [filter]);
   useEffect(() => {
     load();
@@ -129,7 +133,9 @@ export default function PlanRequestsPage() {
         ))}
       </div>
 
-      {rows === null ? (
+      {failed ? (
+        <LoadErrorCard onRetry={load} />
+      ) : rows === null ? (
         <SkeletonRows rows={4} />
       ) : rows.length === 0 ? (
         <Card>

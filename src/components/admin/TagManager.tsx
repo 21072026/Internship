@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Check, GitMerge, Loader2, Pencil, Trash2, X } from 'lucide-react';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { useT } from '@/i18n/client';
 import { MAX_TAGS_PER_ORG, isValidTagName } from '@/lib/tags';
 import { adminFailure } from '@/lib/adminFailure';
@@ -38,12 +39,13 @@ export function TagManager() {
   const [mergeInto, setMergeInto] = useState('');
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
 
+  const [failed, setFailed] = useState(false);
   const load = useCallback(() => {
     setLoading(true);
     fetch('/api/tags')
-      .then((r) => (r.ok ? r.json() : { tags: [] }))
-      .then((d) => setRows(d.tags ?? []))
-      .catch(() => {})
+      .then((r) => { if (!r.ok) throw new Error('load'); return r.json(); })
+      .then((d) => { setRows(d.tags ?? []); setFailed(false); })
+      .catch(() => setFailed(true))
       .finally(() => setLoading(false));
   }, []);
 
@@ -96,6 +98,7 @@ export function TagManager() {
 
   if (loading) return <p className="text-sm text-gray-400">{m.loading}</p>;
 
+  if (failed) return <LoadErrorLine onRetry={load} />;
   if (rows.length === 0) {
     return (
       <div data-testid="tag-admin-empty" className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-10 text-center">

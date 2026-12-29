@@ -12,6 +12,8 @@ import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnno
 import { MentorScreeningPolicyCard } from '@/components/admin/MentorScreeningPolicyCard';
 import { parseChecklist, screeningProgress, type ScreeningItem } from '@/lib/mentorScreeningRule';
 import { matchesSearch } from '@/lib/searchText';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
 
 interface ApplicationRow {
   id: string;
@@ -45,19 +47,20 @@ export default function MentorApplicationsPage() {
   const [statusFilter, setStatusFilter] = useState<(typeof STATUS_TABS)[number]>('PENDING');
   const [rows, setRows] = useState<ApplicationRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [search, setSearch] = useState('');
   const [screeningRequired, setScreeningRequired] = useState<ScreeningItem[]>([]);
 
-  const load = useCallback(() => {
+  const load = useCallback(async () => {
     setLoading(true);
     const qs = statusFilter === 'ALL' ? '' : `?status=${statusFilter}`;
-    fetch(`/api/mentor-applications${qs}`)
-      .then((res) => (res.ok ? res.json() : { items: [] }))
-      .then((d) => {
-        setRows(d.items ?? []);
-        setScreeningRequired(d.screeningRequired ?? []);
-      })
-      .finally(() => setLoading(false));
+    const got = await loadJson<{ items?: ApplicationRow[]; screeningRequired?: ScreeningItem[] }>(`/api/mentor-applications${qs}`);
+    setFailed(got.state !== 'ok');
+    if (got.state === 'ok') {
+      setRows(got.data.items ?? []);
+      setScreeningRequired(got.data.screeningRequired ?? []);
+    }
+    setLoading(false);
   }, [statusFilter]);
 
   useEffect(() => { load(); }, [load]);
@@ -120,6 +123,8 @@ export default function MentorApplicationsPage() {
 
         {loading ? (
           <SkeletonRows rows={6} />
+        ) : failed ? (
+          <LoadErrorLine onRetry={() => void load()} />
         ) : shown.length === 0 ? (
           <p className="text-center py-12 text-gray-400">{q ? t.common.noMatches : a.none}</p>
         ) : (

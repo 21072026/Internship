@@ -69,8 +69,8 @@ test('create → dry run → enable → history, with the route refusing a mento
     expect(await prisma.job.count({ where: { name: 'nudge.send', orgId: org.id } })).toBe(0);
 
     // Enable: audited.
-    page.once('dialog', (d) => d.accept());
     await page.getByTestId('nudge-toggle').click();
+    await page.getByTestId('confirm-dialog-confirm').click();
     await expect(page.getByTestId('nudge-status')).toHaveText(/On/);
     const log = await prisma.activityLog.findFirst({ where: { action: 'nudge.enabled', targetId: rule.id } });
     expect(log?.actorId).toBe(admin.id);

@@ -42,6 +42,8 @@ import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnno
 import { useListState, useListScroll } from '@/lib/useListState';
 import { knownValue } from '@/lib/listUrlState';
 import { useLatestRequest } from '@/lib/useLatestRequest';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { useAdminWrite } from '@/hooks/useAdminWrite';
 
 // The assign dropdowns show a name plus capacity/availability (#942), so this
 // asks the API for the `mentorAvailability` field set — still no email/phone/
@@ -107,6 +109,7 @@ function sortForPicker(users: User[], expected: string): User[] {
 
 export default function MentorshipPage() {
   const t = useT();
+  const write = useAdminWrite();
   const locale = useLocale();
   const [relations, setRelations] = useState<MentorshipRelation[]>([]);
   const [total, setTotal] = useState(0);
@@ -119,6 +122,7 @@ export default function MentorshipPage() {
   // neither control renders, and the server scope still decides what is seen.
   const [programs, setPrograms] = useState<{ id: string; name: string }[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const openAssign = () => {
     // A stale refusal from the last attempt must not greet the next one.
@@ -184,16 +188,18 @@ export default function MentorshipPage() {
       params.set('page', String(page));
       params.set('pageSize', String(PAGE_SIZE));
       const res = await fetch(`/api/mentorship?${params}`);
+      if (!res.ok) throw new Error('load');
       const data = await res.json();
       if (!isLatest()) return;
+      setFailed(false);
       setRelations(data.relations || []);
       setTotal(typeof data.total === 'number' ? data.total : (data.relations?.length ?? 0));
     } catch {
-      if (isLatest()) setError(t.mentorships.loadFailed);
+      if (isLatest()) setFailed(true);
     } finally {
       if (isLatest()) setLoading(false);
     }
-  }, [beginRequest, statusFilter, search, agreementFilter, programFilter, sort, page, t.mentorships.loadFailed]);
+  }, [beginRequest, statusFilter, search, agreementFilter, programFilter, sort, page]);
 
   const fetchPickers = async () => {
     try {
@@ -333,7 +339,7 @@ export default function MentorshipPage() {
   // Reassign (or clear) the company on an existing mentorship. The backend PUT
   // already accepts companyId; this just exposes it in the UI.
   const handleChangeCompany = async (id: string, companyId: string) => {
-    await fetch(`/api/mentorship/${id}`, {
+    await write(`/api/mentorship/${id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ companyId: companyId || null }),
@@ -785,6 +791,8 @@ export default function MentorshipPage() {
       {/* Relations */}
       {loading ? (
         <Card><SkeletonRows rows={6} /></Card>
+      ) : failed ? (
+        <LoadErrorCard onRetry={() => void fetchRelations()} />
       ) : relations.length === 0 ? (
         <Card>
           {/* The explanation is for an empty programme; a filter that matches

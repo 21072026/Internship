@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
+import { useAdminWrite } from '@/hooks/useAdminWrite';
 
 // The tenant's IdP role mapping (#1940), inside the Enterprise SSO card. Reads
 // and writes /api/admin/organizations/[id]/sso-role-mappings; the rule that
@@ -22,6 +23,7 @@ interface Mapping {
 
 export function SsoRoleMappings({ orgId, locked }: { orgId: string; locked: boolean }) {
   const t = useT();
+  const write = useAdminWrite();
   const [mappings, setMappings] = useState<Mapping[]>([]);
   const [roles, setRoles] = useState<string[]>([]);
   const [syncRole, setSyncRole] = useState(false);
@@ -70,7 +72,7 @@ export function SsoRoleMappings({ orgId, locked }: { orgId: string; locked: bool
   const remove = async (id: string) => {
     setBusy(true);
     try {
-      await fetch(`${base}?mappingId=${encodeURIComponent(id)}`, { method: 'DELETE' });
+      await write(`${base}?mappingId=${encodeURIComponent(id)}`, { method: 'DELETE' });
       await load();
     } finally {
       setBusy(false);
@@ -80,7 +82,7 @@ export function SsoRoleMappings({ orgId, locked }: { orgId: string; locked: bool
   const toggleSync = async (next: boolean) => {
     setBusy(true);
     try {
-      const res = await fetch(base, {
+      const res = await write(base, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ syncRole: next }),

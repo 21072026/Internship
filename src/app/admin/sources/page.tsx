@@ -11,6 +11,9 @@ import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnno
 import { matchesSearch } from '@/lib/searchText';
 import { adminFailure } from '@/lib/adminFailure';
 import { useNumberFormat } from '@/lib/useNumberFormat';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
+import { useAdminWrite } from '@/hooks/useAdminWrite';
 
 interface Source {
   id: string;
@@ -24,6 +27,7 @@ interface Source {
 
 export default function AdminSourcesPage() {
   const t = useT();
+  const write = useAdminWrite();
   const nf = useNumberFormat();
   const [sources, setSources] = useState<Source[]>([]);
   const [name, setName] = useState('');
@@ -31,12 +35,14 @@ export default function AdminSourcesPage() {
   const [contactEmail, setContactEmail] = useState('');
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
 
   const load = useCallback(async () => {
-    const res = await fetch('/api/admin/sources');
-    if (res.ok) setSources((await res.json()).sources ?? []);
+    const got = await loadJson<{ sources?: Source[] }>('/api/admin/sources');
+    setFailed(got.state !== 'ok');
+    if (got.state === 'ok') setSources(got.data.sources ?? []);
     setLoading(false);
   }, []);
   useEffect(() => { load(); }, [load]);
@@ -91,7 +97,7 @@ export default function AdminSourcesPage() {
   const remove = async (id: string) => {
     setSaving(true);
     try {
-      const res = await fetch(`/api/admin/sources/${id}`, { method: 'DELETE' });
+      const res = await write(`/api/admin/sources/${id}`, { method: 'DELETE' });
       if (res.ok) await load();
     } finally {
       setSaving(false);
@@ -130,6 +136,8 @@ export default function AdminSourcesPage() {
         <CardHeader><CardTitle>{t.sources.title} ({filtered.length})</CardTitle></CardHeader>
         {loading ? (
           <SkeletonRows rows={5} />
+        ) : failed ? (
+          <LoadErrorLine onRetry={() => void load()} />
         ) : sources.length === 0 ? (
           <p className="text-center py-10 text-gray-400">{t.sources.none}</p>
         ) : filtered.length === 0 ? (
