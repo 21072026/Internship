@@ -11,6 +11,9 @@ import { useSession } from '../../lib/session';
 import { useAppTheme, type Palette } from '../../lib/theme';
 import { daysUntil, isLate, MAX_TITLE, newTitle, sections, todoTitle, withDone, type Todo, type TodoList } from '../../lib/todos';
 
+// A crash stays on this screen; the rest of the app keeps running.
+export { CrashScreen as ErrorBoundary } from '../../components/CrashScreen';
+
 type Row = Todo & { take?: boolean };
 
 // Native to-dos (#2775): the person's own list from GET /api/todos — see it,
