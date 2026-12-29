@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "**A new mentee is led to the mentor request** — the first-run checklist gains \"Ask for a mentor\" after profile and CV (done by a pending request or any mentorship), the public profile is marked optional, and the empty journey, questions and mentor-directory pages link to the request form instead of only saying that nothing is there.",
+  "notes": {
+    "en": [
+      "New here? \"Get started\" now takes you all the way to asking for a mentor."
+    ],
+    "tr": [
+      "Yeni başlayanlar için \"Başlayalım\" listesi artık mentor talebine kadar götürüyor."
+    ],
+    "de": [
+      "Neu hier? Die Startliste führt dich jetzt bis zur Mentoring-Anfrage."
+    ]
+  }
+}

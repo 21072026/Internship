@@ -310,7 +310,7 @@ const messages: typeof en = {
       title: 'Dein Board ist leer',
       adminBody: 'Jede Mentorschaft im Programm erscheint hier als Karte, in der Phase, die sie erreicht hat. Lade die ersten Leute ein — sobald ein Mentor zugewiesen ist, taucht ihre Karte auf.',
       adminCta: 'Einladung senden',
-      mentorBody: 'Deine Mentees erscheinen hier als Karten, sobald ein Admin sie dir zuweist. Für dich gibt es noch nichts zu tun — die erste Zuweisung füllt dieses Board.',
+      mentorBody: 'Deine Mentees erscheinen hier als Karten. Ein Admin kann sie dir zuweisen, oder du fügst den ersten selbst hinzu.',
     },
     boardStage: {
       title: 'Nichts in dieser Phase',

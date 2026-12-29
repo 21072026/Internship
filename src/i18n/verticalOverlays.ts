@@ -443,6 +443,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       },
       checklist: {
         steps: {
+          requestMentor: 'Ask for a sales rep',
           inviteMentors: 'Invite your first reps',
           inviteMentees: 'Add your first leads',
           assignMentorship: 'Create the first deal',
@@ -450,6 +451,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           mentorCapacity: 'Set your lead capacity',
         },
         guides: {
+          requestMentor: 'A sales rep is your one contact for questions, meetings and next steps. Say in a sentence or two what you need. The team reads it and assigns somebody, and you hear from us as soon as it is decided.',
           profile: 'Your details and your skills are what a sales rep reads before you ever speak. A filled-in profile gets routed to the right person; an empty one waits. Five minutes now saves a first call spent on questions you could have answered in writing.',
           cv: 'A CV or company profile is what your sales rep actually reads. Upload the version you would send today even if it is not perfect. Keep it to facts that are true and checkable.',
           public: 'A public profile is a page others can find that carries no phone number, no e-mail and no address. It is optional and reversible: switch it off and the page is gone the same second.',
@@ -1233,6 +1235,8 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         subtitle: 'Everything on your list: what your contact person asked for, what your projects need, and what you wrote yourself.',
       },
       mentorDirectory: {
+        emptyHint: 'You do not need to pick somebody: ask for a sales rep and the team assigns one.',
+        emptyAction: 'Ask for a sales rep',
         title: 'Sales reps',
         subtitle: 'Sales reps who chose to be listed — see who could work with you',
         acceptingOnly: 'Accepting new leads',
@@ -1720,6 +1724,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       },
       checklist: {
         steps: {
+          requestMentor: 'Satış temsilcisi talep et',
           inviteMentors: 'İlk temsilcilerini davet et',
           inviteMentees: 'İlk müşteri adaylarını ekle',
           assignMentorship: 'İlk fırsatı oluştur',
@@ -1727,6 +1732,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           mentorCapacity: 'Müşteri adayı kapasiteni belirle',
         },
         guides: {
+          requestMentor: 'Satış temsilcisi; soruların, görüşmelerin ve sonraki adımların için tek muhatabındır. Neye ihtiyacın olduğunu bir iki cümleyle yaz. Ekip talebini okuyup birini atar, karar çıkınca haberin olur.',
           profile: 'Bilgilerin ve yeteneklerin, bir satış temsilcisinin seninle konuşmadan önce okuduğu şeydir. Doldurulmuş bir profil doğru kişiye yönlendirilir; boş profil bekler. Şimdi ayıracağın beş dakika, ilk görüşmenin yazıyla cevaplanabilecek sorulara harcanmasını önler.',
           cv: 'CV ya da şirket profili, satış temsilcinin gerçekten okuduğu şeydir. Mükemmel olmasa da bugün gönderebileceğin sürümü yükle. İçinde yalnızca doğru ve doğrulanabilir bilgi olsun.',
           public: 'Herkese açık profil; telefon, e-posta ve adres içermeyen, dışarıdan bulunabilen bir sayfadır. İsteğe bağlıdır ve geri alınabilir: kapattığın anda sayfa da kaybolur.',
@@ -2410,6 +2416,8 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         subtitle: 'Listendeki her şey: muhatabının istedikleri, projelerinden gelenler ve kendine yazdıkların.',
       },
       mentorDirectory: {
+        emptyHint: 'Birini seçmen gerekmiyor: satış temsilcisi talep et, ekip birini atasın.',
+        emptyAction: 'Satış temsilcisi talep et',
         title: 'Satış temsilcileri',
         subtitle: 'Listelenmeyi seçen satış temsilcileri — seninle kimin çalışabileceğini gör',
         acceptingOnly: 'Yeni müşteri adayı kabul edenler',
@@ -2951,6 +2959,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       },
       checklist: {
         steps: {
+          requestMentor: 'Frage einen Vertriebsmitarbeiter an',
           inviteMentors: 'Lade deine ersten Mitarbeiter ein',
           inviteMentees: 'Füge deine ersten Leads hinzu',
           assignMentorship: 'Ersten Deal anlegen',
@@ -2958,6 +2967,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           mentorCapacity: 'Lege deine Lead-Kapazität fest',
         },
         guides: {
+          requestMentor: 'Ein Vertriebsmitarbeiter ist dein Ansprechpartner für Fragen, Termine und nächste Schritte. Schreib in ein, zwei Sätzen, was du brauchst. Das Team liest es und weist jemanden zu, und du erfährst, sobald es entschieden ist.',
           profile: 'Deine Angaben und Skills sind das, was ein Vertriebsmitarbeiter liest, bevor ihr je miteinander sprecht. Ein ausgefülltes Profil wird an die richtige Person geleitet, ein leeres wartet. Fünf Minuten jetzt ersparen ein erstes Gespräch voller Fragen, die schriftlich längst beantwortet wären.',
           cv: 'Lebenslauf oder Firmenprofil ist das, was dein Vertriebsmitarbeiter tatsächlich liest. Lade die Fassung hoch, die du heute abschicken würdest, auch wenn sie nicht perfekt ist. Halte dich an Angaben, die stimmen und überprüfbar sind.',
           public: 'Ein öffentliches Profil ist eine auffindbare Seite ohne Telefonnummer, ohne E-Mail-Adresse und ohne Anschrift. Es ist freiwillig und umkehrbar: Schaltest du es aus, ist die Seite in derselben Sekunde weg.',
@@ -3637,6 +3647,8 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         subtitle: 'Alles auf deiner Liste: was deine Ansprechperson erwartet, was deine Projekte brauchen und was du dir selbst notiert hast.',
       },
       mentorDirectory: {
+        emptyHint: 'Du musst niemanden auswählen: Stelle eine Anfrage, dann weist dir das Team jemanden zu.',
+        emptyAction: 'Betreuung anfragen',
         title: 'Vertriebsmitarbeiter',
         subtitle: 'Vertriebsmitarbeiter, die gelistet werden möchten — sieh, wer dich betreuen könnte',
         acceptingOnly: 'Nimmt neue Leads an',

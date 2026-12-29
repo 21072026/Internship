@@ -310,7 +310,7 @@ const messages: typeof en = {
       title: 'Panon boş',
       adminBody: 'Programdaki her mentorluk burada, ulaştığı aşamada bir kart olarak görünür. İlk kişileri davet et; bir mentor atandığı anda kartları burada belirir.',
       adminCta: 'Davet gönder',
-      mentorBody: 'Bir yönetici sana mentee atadığında burada kart olarak görünecekler. Şimdilik yapman gereken bir şey yok — ilk atama bu panoyu doldurur.',
+      mentorBody: 'Mentee’lerin burada kart olarak görünür. Bir yönetici sana mentee atayabilir, ilkini kendin de ekleyebilirsin.',
     },
     boardStage: {
       title: 'Bu aşamada kimse yok',

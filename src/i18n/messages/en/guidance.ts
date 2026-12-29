@@ -137,6 +137,7 @@ const messages = {
     steps: {
       profile: 'Complete your profile',
       cv: 'Upload your CV',
+      requestMentor: 'Ask for a mentor',
       public: 'Make your profile public',
       bio: 'Write a short bio',
       interestsOrSkills: 'Add your interests or skills',
@@ -158,6 +159,7 @@ const messages = {
     guides: {
       profile: 'Your field of study and your skills are what a mentor reads before you ever speak. A profile with a subject and two or three honest skills gets matched; an empty one waits. You are not selling yourself here — you are telling the programme what kind of help would fit you. Five minutes now saves a first meeting spent on questions you could have answered in writing.',
       cv: 'The CV is what your mentor, and any interested company, actually reads. Upload the version you would send today even if it is not perfect — telling you what to fix in it is often a mentor’s first useful job. Keep it to work and study that is true and checkable.',
+      requestMentor: 'With a mentor the programme really starts: goals, feedback, meetings and introductions to companies all run through that pairing. Say in a sentence or two what you want help with. The programme team reads it and matches you, and you hear from us as soon as it is decided. It opens once your profile basics and your CV are in.',
       public: 'A public profile is a page others can find that carries no phone number, no e-mail and no address. Turning it on is how a company or a mentor comes across you without you applying anywhere. It is optional and reversible: switch it off and the page is gone the same second.',
       bio: 'Two or three sentences about what you do and what you can help with are enough. A mentee choosing between mentors reads this before anything else, and “I have been building web apps for eight years and I am good at first interviews” helps more than a job title. Write it the way you would say it out loud.',
       interestsOrSkills: 'Matching runs on this. Naming the areas you know — and the ones you enjoy — is what puts a fitting mentee in front of you instead of a random one. Two or three specific entries beat ten vague ones.',

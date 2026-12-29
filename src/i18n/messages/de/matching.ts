@@ -149,6 +149,8 @@ const messages: typeof en = {
     activeCount: '{active} / {capacity}',
   },
   mentorDirectory: {
+    emptyHint: 'Du musst niemanden auswählen: Stelle eine Anfrage, dann ordnet dich das Programmteam zu.',
+    emptyAction: 'Mentoring anfragen',
     title: 'Mentoren',
     subtitle: 'Mentoren, die gelistet werden möchten — sieh, wer dich begleiten könnte',
     filterSkill: 'Fachgebiet',

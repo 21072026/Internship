@@ -87,6 +87,14 @@ test('the page renders the open roles only, without contact details', async ({ p
   await expect(page.getByText(privateEmail)).toHaveCount(0);
   await expect(page.getByText(privateAddress)).toHaveCount(0);
 
+  // Findable: in the sitemap, one address per language, with structured data.
+  const sitemap = await (await page.request.get('/sitemap.xml')).text();
+  for (const lang of ['', '/tr', '/de']) expect(sitemap).toContain(`${lang}/employers/${slug}</loc>`);
+  expect(sitemap).not.toContain(`pending-employer-${stamp}`);
+  expect((await page.request.get(`/de/employers/${slug}`)).status()).toBe(200);
+  const org = (await page.locator('script[type="application/ld+json"]').allTextContents()).map((s) => JSON.parse(s)).find((d) => d['@type'] === 'Organization' && d.name === companyName);
+  expect(org).toMatchObject({ description: 'We make glass.\nAnd robots.', url: 'https://acme.example/careers' });
+
   // A shared link speaks of the employer, and a signed-out reader is told how to apply.
   await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', new RegExp(companyName));
   await expect(page.locator('meta[property="og:description"]')).toHaveAttribute('content', 'We make glass. And robots.');

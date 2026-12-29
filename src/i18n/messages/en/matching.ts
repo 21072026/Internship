@@ -161,6 +161,8 @@ const messages = {
     activeCount: '{active} / {capacity}',
   },
   mentorDirectory: {
+    emptyHint: 'You do not need to pick somebody: ask for a mentor and the programme team matches you.',
+    emptyAction: 'Ask for a mentor',
     title: 'Mentors',
     subtitle: 'Mentors who chose to be listed — see who could accompany you',
     filterSkill: 'Expertise',

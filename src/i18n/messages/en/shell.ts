@@ -321,7 +321,7 @@ const messages = {
       title: 'Your board is empty',
       adminBody: 'Every mentorship in the programme shows up here as a card, in the stage it has reached. Invite the first people and their cards appear as soon as a mentor is assigned.',
       adminCta: 'Send an invitation',
-      mentorBody: 'Your mentees appear here as cards once an admin assigns them to you. Nothing for you to do yet — the first assignment fills this board.',
+      mentorBody: 'Your mentees appear here as cards. An admin can assign them to you, or you add your first one yourself.',
     },
     boardStage: {
       title: 'Nothing at this stage',

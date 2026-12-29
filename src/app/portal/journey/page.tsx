@@ -113,6 +113,9 @@ export default async function PortalJourneyPage() {
               {t.portal.noMentorHint}
             </p>
             <p className="text-sm text-gray-400 mt-1">{t.portal.noRelationSection}</p>
+            <Link href="/portal#mentor-request" data-testid="no-mentor-request" className="mt-4 inline-flex min-h-11 items-center rounded-lg bg-blue-600 px-4 text-sm font-medium text-white hover:bg-blue-700">
+              {t.mentorDirectory.emptyAction}
+            </Link>
           </div>
         ) : (
           <div className="space-y-6">

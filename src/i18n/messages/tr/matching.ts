@@ -149,6 +149,8 @@ const messages: typeof en = {
     activeCount: '{active} / {capacity}',
   },
   mentorDirectory: {
+    emptyHint: 'Birini seçmen gerekmiyor: mentor talep et, program ekibi seni eşleştirsin.',
+    emptyAction: 'Mentor talep et',
     title: 'Mentorlar',
     subtitle: 'Listelenmeyi seçen mentorlar — sana kimin eşlik edebileceğini gör',
     filterSkill: 'Uzmanlık',

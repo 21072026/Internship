@@ -125,6 +125,7 @@ const messages: typeof en = {
     steps: {
       profile: 'Vervollständige dein Profil',
       cv: 'Lade deinen Lebenslauf hoch',
+      requestMentor: 'Frage eine Mentorin oder einen Mentor an',
       public: 'Mache dein Profil öffentlich',
       bio: 'Schreibe eine kurze Bio',
       interestsOrSkills: 'Füge deine Interessen oder Skills hinzu',
@@ -147,6 +148,7 @@ const messages: typeof en = {
     guides: {
       profile: 'Dein Studienfach und deine Skills sind das, was eine Mentorin liest, bevor ihr je miteinander sprecht. Ein Profil mit Fach und zwei, drei ehrlichen Skills wird vermittelt, ein leeres wartet. Du verkaufst dich hier nicht — du sagst dem Programm, welche Art von Hilfe zu dir passt. Fünf Minuten jetzt ersparen dir ein erstes Gespräch voller Fragen, die schriftlich längst beantwortet wären.',
       cv: 'Der Lebenslauf ist das, was deine Mentorin und ein interessiertes Unternehmen tatsächlich lesen. Lade die Fassung hoch, die du heute abschicken würdest, auch wenn sie nicht perfekt ist — dir zu sagen, was daran zu ändern ist, ist oft die erste nützliche Aufgabe einer Mentorin. Halte dich an Arbeit und Ausbildung, die stimmen und überprüfbar sind.',
+      requestMentor: 'Mit einer Mentorin oder einem Mentor beginnt das Programm erst richtig: Ziele, Feedback, Gespräche und Kontakte zu Unternehmen laufen über diese Zuordnung. Schreib in ein, zwei Sätzen, wobei du Hilfe möchtest. Das Programmteam liest es und ordnet dich zu, und du erfährst, sobald es entschieden ist. Die Anfrage öffnet sich, sobald dein Profil in den Grundzügen steht und dein Lebenslauf da ist.',
       public: 'Ein öffentliches Profil ist eine auffindbare Seite ohne Telefonnummer, ohne E-Mail-Adresse und ohne Anschrift. Wenn du es einschaltest, können ein Unternehmen oder eine Mentorin auf dich stoßen, ohne dass du dich irgendwo bewirbst. Es ist freiwillig und umkehrbar: Schaltest du es aus, ist die Seite in derselben Sekunde weg.',
       bio: 'Zwei oder drei Sätze dazu, was du machst und wobei du helfen kannst, reichen. Ein Mentee, der zwischen Mentorinnen wählt, liest das als Erstes, und „Ich baue seit acht Jahren Web-Anwendungen und bin gut in ersten Vorstellungsgesprächen“ hilft mehr als eine Positionsbezeichnung. Schreib es so, wie du es aussprechen würdest.',
       interestsOrSkills: 'Die Vermittlung läuft darüber. Die Felder zu benennen, die du kennst — und die, die dir Spaß machen —, sorgt dafür, dass ein passender Mentee vor dir sitzt und nicht ein zufälliger. Zwei, drei konkrete Einträge schlagen zehn vage.',
