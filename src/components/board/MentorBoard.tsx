@@ -399,7 +399,7 @@ export function MentorBoard({
       : null,
   );
 
-  if (loading) return <PageLoading label={t.common.loading} />;
+  if (loading || !leadHandoff.settled) return <PageLoading label={t.common.loading} />;
   if (loadError && relations.length === 0) {
     return <LoadErrorCard onRetry={() => { setLoading(true); fetchRelations(); }} testId="board-load-error" />;
   }

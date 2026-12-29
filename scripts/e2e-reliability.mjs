@@ -21,9 +21,12 @@
 //        --history <file> --run <id> --sha <sha>
 //   node scripts/e2e-reliability.mjs report --history <file> [--runs 40] [--top 10]
 //
-// A record line: { run, sha, at, tests: [{ id, title, status, retries, ms, q }] }
+// A record line: { run, sha, at, tests: [{ id, title, status, retries, ms, q, err }] }
 //   status: pass (first try) | flaky (passed on a retry) | fail | skip
 //   q:      1 when the test was quarantined (ran in the non-gating step)
+//   err:    flaky and failed tests only: the first attempt's error, shortened.
+//           Traces expire after 7 days and old runs get deleted, so without it
+//           a test that flakes once a week had a rate and no cause.
 
 import { readFileSync, readdirSync, existsSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -32,6 +35,22 @@ import { fileURLToPath } from 'node:url';
 export const MAX_RUNS = 200;
 
 const STATUS = { expected: 'pass', flaky: 'flaky', unexpected: 'fail', skipped: 'skip' };
+
+export const MAX_ERROR = 500;
+
+/** The first failed attempt's message, without colour codes and shortened. */
+export function firstError(results) {
+  const failed = (results ?? []).find((r) => r.error?.message || r.errors?.[0]?.message);
+  if (!failed) return undefined;
+  const text = String(failed.error?.message ?? failed.errors[0].message)
+    // eslint-disable-next-line no-control-regex
+    .replace(/\u001b\[[0-9;]*m/g, '')
+    .replace(/[ \t]+/g, ' ')
+    .replace(/\n\s*\n+/g, '\n')
+    .trim();
+  const line = failed.errorLocation?.line ?? failed.error?.location?.line;
+  return `${line ? `:${line} ` : ''}${text}`.slice(0, MAX_ERROR);
+}
 
 /** Flatten one Playwright JSON report into per-test records. */
 export function recordsFromReport(report, { quarantined = false } = {}) {
@@ -45,13 +64,16 @@ export function recordsFromReport(report, { quarantined = false } = {}) {
         for (const t of spec.tests ?? []) {
           const results = t.results ?? [];
           const tags = spec.tags ?? [];
+          const status = STATUS[t.status] ?? 'fail';
+          const err = status === 'flaky' || status === 'fail' ? firstError(results) : undefined;
           out.push({
             id: `${file} › ${title}`,
             title,
-            status: STATUS[t.status] ?? 'fail',
+            status,
             retries: Math.max(0, results.length - 1),
             ms: results.reduce((sum, r) => sum + (r.duration ?? 0), 0),
             ...(quarantined || tags.some((g) => String(g).replace(/^@/, '') === 'quarantine') ? { q: 1 } : {}),
+            ...(err ? { err } : {}),
           });
         }
       }
@@ -77,6 +99,7 @@ export function summarize(history, { runs = 40 } = {}) {
       s.runs += 1;
       s[t.status] = (s[t.status] ?? 0) + 1;
       if (t.q) s.q = true;
+      if (t.err) s.lastError = { run: run.run, text: t.err };
       byId.set(t.id, s);
     }
   }
@@ -106,6 +129,15 @@ export function markdown(summary, { top = 10 } = {}) {
     '|---|---:|---:|---:|---:|---:|',
     ...shaky.map((t) => `| ${t.q ? '`Q` ' : ''}\`${t.id.replace(/\|/g, '\\|')}\` | ${t.runs} | ${t.pass} | ${t.flaky} | ${t.fail} | ${pct(t.passRate)} |`),
   ];
+  const causes = shaky.filter((t) => t.lastError);
+  if (causes.length) {
+    lines.push('', '<details><summary>Last recorded error of each</summary>', '');
+    for (const t of causes) {
+      // A fence longer than any run of backticks an error could hold.
+      lines.push(`\`${t.id}\` (run ${t.lastError.run})`, '', '``````', t.lastError.text.replace(/`{6,}/g, '`````'), '``````', '');
+    }
+    lines.push('</details>');
+  }
   return lines.join('\n');
 }
 

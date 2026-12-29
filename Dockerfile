@@ -1,5 +1,11 @@
+# Node major: the one the tests run on (scripts/test/node-version.test.mjs keeps
+# the two equal). It is also the largest lever on server CPU we have measured:
+# the same build answers 2 to 2.7 times the requests on 24 that it did on 20
+# (#4353), and 20 has had no security fixes since 2026-04-30. Debian is
+# named so a base-image move is a deliberate change (Prisma's engine links
+# against its OpenSSL).
 # ---- dependencies ----
-FROM node:20-slim AS deps
+FROM node:24-bookworm-slim AS deps
 WORKDIR /app
 COPY package*.json ./
 # --ignore-scripts skips the postinstall `prisma generate` which needs
@@ -8,7 +14,7 @@ COPY package*.json ./
 RUN npm ci --ignore-scripts
 
 # ---- builder ----
-FROM node:20-slim AS builder
+FROM node:24-bookworm-slim AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
@@ -52,7 +58,7 @@ ARG NEXT_SKIP_BUILD_CHECKS=""
 RUN NODE_OPTIONS=--max-old-space-size=4096 NEXT_SKIP_BUILD_CHECKS=$NEXT_SKIP_BUILD_CHECKS npm run build
 
 # ---- runner ----
-FROM node:20-slim AS runner
+FROM node:24-bookworm-slim AS runner
 WORKDIR /app
 # Commit SHA baked in at build time (CI passes --build-arg GIT_SHA), surfaced
 # in the UI footer so a running deployment can be traced back to its commit.
