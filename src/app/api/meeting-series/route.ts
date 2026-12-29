@@ -21,7 +21,7 @@ import { checkPastedMeetingLink, meetingLinkRefusal, resolveMeetingLink } from '
 import { requireCapability } from '@/lib/capabilityGate';
 import { withdrawMeetings } from '@/lib/googleCalendarSync';
 import { syncSeriesBounded, syncSeriesInBackground } from '@/lib/googleCalendarSeriesSync';
-import { durationMinutesField } from '@/lib/meetingDuration';
+import { durationMinutesField } from '@/lib/meetingDurationField';
 
 // A recurring project meeting is a *rule*, not a pile of rows (#1110).
 //
