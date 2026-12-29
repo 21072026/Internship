@@ -1,0 +1,18 @@
+{
+  "bump": "patch",
+  "changelog": "- **Fixed: browser push ends with the session, and notices no longer replace each other** — signing out (or revoking every session) now removes the browser's push subscription, the same person gets it back at the next sign-in there, and an impersonating admin cannot subscribe their browser. One-shot push events carry their own tag, an outage of the push service no longer deletes working devices, and a push that no device accepted is `FAILED` in the ledger instead of `no_device` (#4487).",
+  "notes": {
+    "en": [
+      "After you sign out, the browser no longer shows notifications of your account. They return when you sign in there again.",
+      "Several notifications in a row now stay visible side by side instead of replacing each other."
+    ],
+    "tr": [
+      "Çıkış yaptıktan sonra tarayıcı artık hesabının bildirimlerini göstermez. Orada yeniden giriş yapınca geri gelir.",
+      "Art arda gelen bildirimler artık birbirinin yerine geçmez, ayrı ayrı görünür."
+    ],
+    "de": [
+      "Nach dem Abmelden zeigt der Browser keine Benachrichtigungen deines Kontos mehr. Meldest du dich dort wieder an, sind sie zurück.",
+      "Mehrere Benachrichtigungen hintereinander bleiben jetzt nebeneinander sichtbar, statt sich zu ersetzen."
+    ]
+  }
+}
