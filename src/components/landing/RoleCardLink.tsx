@@ -1,5 +1,5 @@
 'use client';
-import Link from 'next/link';
+import { PublicClientLink as Link } from '@/components/landing/PublicClientLink';
 import type { ComponentProps } from 'react';
 import { track, ANALYTICS_EVENTS } from '@/lib/track';
 import type { EventProps } from '@/lib/analyticsEvents';
