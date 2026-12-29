@@ -11,6 +11,7 @@ import { useLocale, useT } from '@/i18n/client';
 import { attributeLabel } from '@/lib/orgAttributesRule';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
+import { sendRequest } from '@/lib/sendRequest';
 
 // The programme eligibility builder (#1945): one scope at a time — the whole
 // organisation, or one programme (a Cohort row). Every rule is server-side
@@ -100,7 +101,7 @@ function EligibilityPage() {
       ...(draftValid ? [{ ...draft, value: draftValue }] : []),
     ];
     const handle = setTimeout(async () => {
-      const res = await fetch('/api/admin/eligibility/preview', {
+      const res = await sendRequest('/api/admin/eligibility/preview', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ programId, mode, rules }),
@@ -124,7 +125,7 @@ function EligibilityPage() {
     setBusy(true);
     setError('');
     try {
-      const res = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...init });
+      const res = await sendRequest(url, { headers: { 'Content-Type': 'application/json' }, ...init });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
         setError((e.errors as Record<string, string>)[body.code] ?? e.errors.generic);

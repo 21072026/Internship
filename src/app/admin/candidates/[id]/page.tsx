@@ -59,6 +59,9 @@ import { RelationLifecycleBadge } from '@/components/ui/RelationLifecycleBadge';
 import { stageGateFrom, useStageGateDialog } from '@/components/StageGateDialog';
 import { contentLang } from '@/lib/contentLanguage';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
+import { sendRequest } from '@/lib/sendRequest';
 
 interface Interaction { id: string; date: string; notes: string; type: string; autoLogged?: boolean; callDirection?: string | null; callMinutes?: number | null }
 interface StatusChange { id: string; fromStatus: string; toStatus: string; createdAt: string; changedBy: { fullName: string } | null }
@@ -157,6 +160,7 @@ export default function AdminMenteeDetailPage() {
   const toast = useToast();
   const { show: showGate, dialog: gateDialog } = useStageGateDialog();
   const [user, setUser] = useState<MenteeDetail | null>(null);
+  const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [resetting, setResetting] = useState(false);
@@ -167,9 +171,10 @@ export default function AdminMenteeDetailPage() {
   const [cohorts, setCohorts] = useState<{ id: string; name: string }[]>([]);
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/users/${id}`);
-    const data = await res.json();
-    setUser(data.user ?? null);
+    const got = await loadJson<{ user?: MenteeDetail }>(`/api/users/${id}`);
+    setFailed(got.state === 'failed');
+    // A refresh that fails after a save keeps the record on screen.
+    if (got.state !== 'failed') setUser((got.state === 'ok' && got.data.user) || null);
     setLoading(false);
   }, [id]);
 
@@ -254,7 +259,7 @@ export default function AdminMenteeDetailPage() {
     async (relationId: string, reasonCode?: string, reasonNote?: string) => {
       setHistBusy(true);
       try {
-        const res = await fetch('/api/status-changes', {
+        const res = await sendRequest('/api/status-changes', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -433,6 +438,7 @@ export default function AdminMenteeDetailPage() {
   const health = useRelationHealth(activeRelationId && hasMentorship ? [activeRelationId] : []);
 
   if (loading) return <div className="text-center py-12 text-gray-400" data-testid="page-loading">{t.common.loading}</div>;
+  if (failed && !user) return <LoadErrorCard onRetry={() => void load()} />;
   if (!user) return <div className="text-center py-12 text-gray-400">{t.common.notFound}</div>;
 
   const rel = user.menteeRelations[0];

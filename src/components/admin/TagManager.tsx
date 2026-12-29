@@ -6,6 +6,7 @@ import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { useT } from '@/i18n/client';
 import { MAX_TAGS_PER_ORG, isValidTagName } from '@/lib/tags';
 import { adminFailure } from '@/lib/adminFailure';
+import { sendRequest } from '@/lib/sendRequest';
 
 interface Row {
   id: string;
@@ -55,7 +56,7 @@ export function TagManager() {
     setBusyId(id);
     setError('');
     try {
-      const res = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...init });
+      const res = await sendRequest(url, { headers: { 'Content-Type': 'application/json' }, ...init });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
         setError(adminFailure(res, body, t, { codes: { duplicate: m.errorDuplicate }, fallback: m.errorGeneric }));

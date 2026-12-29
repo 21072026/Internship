@@ -32,6 +32,7 @@ import { knownValue } from '@/lib/listUrlState';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
+import { sendRequest } from '@/lib/sendRequest';
 
 interface AdminUser {
   id: string;
@@ -203,8 +204,8 @@ export default function AdminUsersPage() {
     try {
       const res =
         ids.length === 1
-          ? await fetch(`/api/admin/users/${ids[0]}/bench`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ benched }) })
-          : await fetch('/api/admin/users/bench', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ userIds: ids, benched }) });
+          ? await sendRequest(`/api/admin/users/${ids[0]}/bench`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ benched }) })
+          : await sendRequest('/api/admin/users/bench', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ userIds: ids, benched }) });
       if (res.ok) {
         setSelected(new Set());
         await load();
@@ -216,7 +217,7 @@ export default function AdminUsersPage() {
   const reinviteBench = async () => {
     setBusyId('reinvite');
     try {
-      const res = await fetch('/api/admin/users/bench/reinvite', { method: 'POST' });
+      const res = await sendRequest('/api/admin/users/bench/reinvite', { method: 'POST' });
       const data = await res.json().catch(() => ({}));
       setBenchNote(res.ok ? t.bench.reinvited.replace('{n}', String(data.reminded ?? 0)) : t.bench.failed);
     } finally {

@@ -30,6 +30,7 @@ import { interpolate } from '@/lib/interpolate';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
+import { sendRequest } from '@/lib/sendRequest';
 
 // The roster feeds console (#1967): what each feed is, when it runs, what its
 // last run did, and every row it touched. Schedules are stored and evaluated in
@@ -223,7 +224,7 @@ export default function AdminRosterFeedsPage() {
   }, [load]);
 
   const loadRuns = useCallback(async (feed: Feed) => {
-    const res = await fetch(`/api/admin/roster-feeds/${feed.id}/runs`);
+    const res = await sendRequest(`/api/admin/roster-feeds/${feed.id}/runs`);
     if (res.ok) setRuns((await res.json()).runs);
   }, []);
 
@@ -234,7 +235,7 @@ export default function AdminRosterFeedsPage() {
     const seq = ++rowsRequest.current;
     const q = new URLSearchParams({ page: String(page) });
     if (status) q.set('status', status);
-    const res = await fetch(`/api/admin/roster-feeds/${feed.id}/runs/${run.id}?${q}`);
+    const res = await sendRequest(`/api/admin/roster-feeds/${feed.id}/runs/${run.id}?${q}`);
     if (!res.ok || seq !== rowsRequest.current) return;
     const body = await res.json();
     if (seq !== rowsRequest.current) return;
@@ -287,7 +288,7 @@ export default function AdminRosterFeedsPage() {
       secret: draft.secret || undefined,
       clearSecret: draft.clearSecret || undefined,
     };
-    const res = await fetch(editingId ? `/api/admin/roster-feeds/${editingId}` : '/api/admin/roster-feeds', {
+    const res = await sendRequest(editingId ? `/api/admin/roster-feeds/${editingId}` : '/api/admin/roster-feeds', {
       method: editingId ? 'PATCH' : 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
@@ -318,7 +319,7 @@ export default function AdminRosterFeedsPage() {
   const run = async (f: Feed, dryRun: boolean) => {
     setBusy(`${dryRun ? 'dry' : 'run'}-${f.id}`);
     setNotice('');
-    const res = await fetch(`/api/admin/roster-feeds/${f.id}/run`, {
+    const res = await sendRequest(`/api/admin/roster-feeds/${f.id}/run`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ dryRun }),
@@ -344,7 +345,7 @@ export default function AdminRosterFeedsPage() {
   const approve = async (f: Feed, r: RunSummary) => {
     setPendingApprove(null);
     setBusy(`approve-${r.id}`);
-    const res = await fetch(`/api/admin/roster-feeds/${f.id}/runs/${r.id}/approve`, { method: 'POST' });
+    const res = await sendRequest(`/api/admin/roster-feeds/${f.id}/runs/${r.id}/approve`, { method: 'POST' });
     const data = await res.json().catch(() => ({}));
     setBusy('');
     setNotice(res.ok ? interpolate(L.runDone, { status: statusLabel(data.status ?? data.outcome) }) : adminFailure(res, data, t));

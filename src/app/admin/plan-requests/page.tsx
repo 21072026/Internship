@@ -11,6 +11,7 @@ import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useT } from '@/i18n/client';
 import { adminFailure } from '@/lib/adminFailure';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { sendRequest } from '@/lib/sendRequest';
 
 // The operator queue of plan-change requests (#1743). Super admins only — the
 // API answers 403 to everybody else, and this screen says so instead of
@@ -70,7 +71,7 @@ export default function PlanRequestsPage() {
     setBusy(row.id);
     setFlash(null);
     try {
-      const res = await fetch(`/api/admin/plan-requests/${row.id}`, {
+      const res = await sendRequest(`/api/admin/plan-requests/${row.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

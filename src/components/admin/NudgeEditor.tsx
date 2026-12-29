@@ -11,6 +11,7 @@ import { useT } from '@/i18n/client';
 import { ConditionRow, defaultConditionValue, type ConditionFieldDef, type ConditionValue } from '@/components/admin/ConditionRow';
 import { NUDGE_CHANNELS, NUDGE_EVENT_TRIGGERS, NUDGE_LOCALES, SEGMENT_FIELDS, missingLocales, type NudgeEventTrigger } from '@/lib/nudges/rule';
 import { adminFailure } from '@/lib/adminFailure';
+import { sendRequest } from '@/lib/sendRequest';
 
 export interface NudgeOptions {
   stages: { key: string; label: string; guarded: boolean }[];
@@ -100,7 +101,7 @@ export function NudgeEditor({
   const save = async () => {
     setBusy(true);
     setError('');
-    const res = await fetch(ruleId ? `/api/admin/nudges/${encodeURIComponent(ruleId)}` : '/api/admin/nudges', {
+    const res = await sendRequest(ruleId ? `/api/admin/nudges/${encodeURIComponent(ruleId)}` : '/api/admin/nudges', {
       method: ruleId ? 'PATCH' : 'POST',
       headers: { 'Content-Type': 'application/json' },
       // A save never flips the switch: enabling is its own audited action.

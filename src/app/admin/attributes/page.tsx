@@ -16,6 +16,7 @@ import { ATTRIBUTE_TYPES, MAX_LABEL_LENGTH, attributeLabel, type AttributeType }
 import { adminFailure } from '@/lib/adminFailure';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
+import { sendRequest } from '@/lib/sendRequest';
 
 // The org's segmentation attributes (#1920): the dimensions a report can be
 // sliced by — a department, a level, a location, a start date. The admin names
@@ -86,7 +87,7 @@ export default function AdminAttributesPage() {
     setBusy(key);
     setError('');
     try {
-      const res = await fetch('/api/admin/attributes', { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const res = await sendRequest('/api/admin/attributes', { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) return { ok: false as const, status: res.status, json };
       await load();

@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/Badge';
 import { useT } from '@/i18n/client';
 import { availableVerificationActions, type VerificationAction } from '@/lib/companyVerification';
 import { useAskText } from '@/components/ui/ConfirmProvider';
+import { sendRequest } from '@/lib/sendRequest';
 
 const STATUS_VARIANT: Record<string, 'success' | 'warning' | 'danger' | 'default'> = {
   VERIFIED: 'success',
@@ -47,7 +48,7 @@ export function CompanyVerificationControl({
     setBusy(true);
     setMessage(null);
     try {
-      const res = await fetch(`/api/admin/companies/${companyId}/verification`, {
+      const res = await sendRequest(`/api/admin/companies/${companyId}/verification`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),

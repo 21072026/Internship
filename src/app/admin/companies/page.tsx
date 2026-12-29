@@ -36,6 +36,7 @@ import { useListState, useListScroll } from '@/lib/useListState';
 import { knownValue } from '@/lib/listUrlState';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { sendRequest } from '@/lib/sendRequest';
 
 interface Company {
   id: string;
@@ -177,7 +178,7 @@ export default function CompaniesPage() {
     setClBusy(true);
     setClMsg('');
     try {
-      const res = await fetch('/api/admin/company-users', {
+      const res = await sendRequest('/api/admin/company-users', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ companyId: clCompanyId, email: clEmail, fullName: clName }),
@@ -274,7 +275,7 @@ export default function CompaniesPage() {
     contactEmail?: string;
     industry?: string;
   }) => {
-    const res = await fetch('/api/companies', {
+    const res = await sendRequest('/api/companies', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data),
@@ -297,7 +298,7 @@ export default function CompaniesPage() {
     industry?: string;
   }) => {
     if (!editingCompany) return;
-    const res = await fetch(`/api/companies/${editingCompany.id}`, {
+    const res = await sendRequest(`/api/companies/${editingCompany.id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data),
@@ -350,7 +351,7 @@ export default function CompaniesPage() {
     if (!pendingDelete) return;
     setDeleting(true);
     try {
-      const res = await fetch(`/api/companies/${pendingDelete.id}`, { method: 'DELETE' });
+      const res = await sendRequest(`/api/companies/${pendingDelete.id}`, { method: 'DELETE' });
       if (!res.ok) setError(t.common.deleteFailed);
       closeDeleteDialog();
       await Promise.all([fetchCompanies(), refreshPickerIfLoaded()]);

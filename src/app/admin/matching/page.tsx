@@ -18,6 +18,7 @@ import { humanizeCustomKey } from '@/components/matching/useCustomFieldLabels';
 import type { LocalizedText } from '@/lib/forms/schema';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
+import { sendRequest } from '@/lib/sendRequest';
 
 // /admin/matching (#1783): the org's matching rule sets — weights, hard rules,
 // per-dimension settings — and a dry run of the draft on screen. Nothing on
@@ -135,7 +136,7 @@ export default function MatchingRulesPage() {
     setBusy(true);
     setMsg('');
     try {
-      const res = await fetch('/api/admin/matching/rule-sets', {
+      const res = await sendRequest('/api/admin/matching/rule-sets', {
         method: draft.id ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...(draft.id ? { id: draft.id } : {}), ...body(draft), ...(makeDefault ? { isDefault: true } : {}) }),
@@ -157,7 +158,7 @@ export default function MatchingRulesPage() {
   const archive = async () => {
     if (!draft?.id) return;
     setArchiving(false);
-    const res = await fetch(`/api/admin/matching/rule-sets/${draft.id}`, { method: 'DELETE' });
+    const res = await sendRequest(`/api/admin/matching/rule-sets/${draft.id}`, { method: 'DELETE' });
     if (res.ok) {
       setDraft(null);
       await load();
@@ -168,7 +169,7 @@ export default function MatchingRulesPage() {
     if (!draft) return;
     setSimBusy(true);
     try {
-      const res = await fetch('/api/admin/matching/simulate', {
+      const res = await sendRequest('/api/admin/matching/simulate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

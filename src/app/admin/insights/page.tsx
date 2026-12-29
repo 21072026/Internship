@@ -14,6 +14,7 @@ import { ArtifactMeta, type ArtifactInfo } from '@/components/ai/ArtifactMeta';
 import { useLocale, useT } from '@/i18n/client';
 import { formatDate } from '@/lib/relativeTime';
 import { useLatestRequest } from '@/lib/useLatestRequest';
+import { sendRequest } from '@/lib/sendRequest';
 
 // /admin/insights (#2046) — the themes behind evaluation comments and the
 // weekly-report digest. Every number is drawn from GET /api/admin/insights/*
@@ -92,7 +93,7 @@ function InsightPanel({ kind }: { kind: Kind }) {
   const run = async (regenerate = false) => {
     setRunning(true);
     try {
-      const res = await fetch(`/api/admin/insights/${kind}`, {
+      const res = await sendRequest(`/api/admin/insights/${kind}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...query(range), regenerate }),

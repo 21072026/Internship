@@ -31,6 +31,7 @@ import { UNASSIGNED_FILTER, candidateSort, isUnassignedFilter } from '@/lib/unas
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { useListState, useListScroll } from '@/lib/useListState';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
+import { sendRequest } from '@/lib/sendRequest';
 
 interface Candidate {
   id: string;
@@ -132,7 +133,7 @@ export default function CandidatesPage() {
   const fetchExport = async (format: 'csv' | 'json'): Promise<Response | null> => {
     const params = buildFilterParams();
     if (format === 'csv') params.set('format', 'csv');
-    const res = await fetch(`/api/admin/export/candidates?${params}`);
+    const res = await sendRequest(`/api/admin/export/candidates?${params}`);
     if (!res.ok) {
       setError(res.status === 403 ? t.common.exportLocked : t.common.error);
       return null;

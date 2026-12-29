@@ -16,6 +16,7 @@ import { adminFailure } from '@/lib/adminFailure';
 import { matchesSearch } from '@/lib/searchText';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
+import { sendRequest } from '@/lib/sendRequest';
 
 // What the three template screens share (goals, canned replies, session
 // guides): the pool read from one endpoint and written back to it, and the
@@ -68,7 +69,7 @@ export function useTemplatePool<T>(
     setBusy(key);
     setError('');
     try {
-      const res = await fetch(endpoint, {
+      const res = await sendRequest(endpoint, {
         method,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),

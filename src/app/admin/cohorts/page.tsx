@@ -21,6 +21,7 @@ import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
 import { useAskText } from '@/components/ui/ConfirmProvider';
+import { sendRequest } from '@/lib/sendRequest';
 
 interface Cohort {
   id: string;
@@ -64,7 +65,7 @@ export default function AdminCohortsPage() {
     if (!name.trim()) return;
     setSaving(true);
     try {
-      const res = await fetch('/api/cohorts', {
+      const res = await sendRequest('/api/cohorts', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name, term }),
       });
@@ -104,7 +105,7 @@ export default function AdminCohortsPage() {
     if (!cloning || saving || !cloneName.trim()) return;
     setSaving(true);
     try {
-      const res = await fetch(`/api/cohorts/${cloning.id}/clone`, {
+      const res = await sendRequest(`/api/cohorts/${cloning.id}/clone`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: cloneName.trim(), term: cloneTerm.trim() || null }),
       });

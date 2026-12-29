@@ -9,6 +9,7 @@ import { useT } from '@/i18n/client';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { adminFailure } from '@/lib/adminFailure';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { sendRequest } from '@/lib/sendRequest';
 
 // Testimonial moderation (#1098). Only consented-on-both-sides evaluations
 // ever reach this screen (the API enforces it — moderation never overrides
@@ -53,7 +54,7 @@ export default function AdminTestimonialsPage() {
     setBusy(evaluationId);
     setFlash(null);
     try {
-      const res = await fetch('/api/admin/testimonials', {
+      const res = await sendRequest('/api/admin/testimonials', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ evaluationId, action, excerpt }),

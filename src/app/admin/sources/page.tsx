@@ -14,6 +14,7 @@ import { useNumberFormat } from '@/lib/useNumberFormat';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
+import { sendRequest } from '@/lib/sendRequest';
 
 interface Source {
   id: string;
@@ -57,7 +58,7 @@ export default function AdminSourcesPage() {
     if (!loginSourceId || !loginEmail.trim()) return;
     setSaving(true); setLoginMsg(null);
     try {
-      const res = await fetch('/api/admin/source-users', {
+      const res = await sendRequest('/api/admin/source-users', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ sourceId: loginSourceId, email: loginEmail, fullName: loginName || loginEmail }),
       });
@@ -83,7 +84,7 @@ export default function AdminSourcesPage() {
     setSaving(true);
     setError(null);
     try {
-      const res = await fetch('/api/admin/sources', {
+      const res = await sendRequest('/api/admin/sources', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name, contactName, contactEmail }),
       });

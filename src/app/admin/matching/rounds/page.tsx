@@ -12,6 +12,7 @@ import { useT } from '@/i18n/client';
 import { ROUND_NAME_MAX } from '@/lib/matching/round';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
+import { sendRequest } from '@/lib/sendRequest';
 
 // /admin/matching/rounds (#1796): the tenant's bulk matching rounds and a form
 // to open a new one. A round only proposes; nothing here pairs anybody — the
@@ -57,7 +58,7 @@ export default function MatchRoundsPage() {
   const create = async () => {
     setBusy(true);
     setError('');
-    const res = await fetch('/api/admin/match-rounds', {
+    const res = await sendRequest('/api/admin/match-rounds', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name: name.trim(), ...(cohortId ? { cohortId } : {}) }),

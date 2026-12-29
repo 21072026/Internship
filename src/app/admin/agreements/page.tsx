@@ -10,6 +10,7 @@ import { useLocale, useT } from '@/i18n/client';
 import { intlLocaleFor } from '@/lib/intlLocale';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
+import { sendRequest } from '@/lib/sendRequest';
 
 // The mentoring agreement editor (#1790). Every save publishes a NEW version
 // (the server numbers it); there is no edit control because there is no edit
@@ -66,7 +67,7 @@ export default function AdminAgreementsPage() {
     setSaving(true);
     setMessage(null);
     try {
-      const res = await fetch('/api/admin/agreements', {
+      const res = await sendRequest('/api/admin/agreements', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ bodies, authoritativeLocale: authoritative, ...(effectiveFrom ? { effectiveFrom: new Date(`${effectiveFrom}T00:00:00Z`).toISOString() } : {}) }),

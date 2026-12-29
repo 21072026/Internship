@@ -32,6 +32,7 @@ import { adminFailure } from '@/lib/adminFailure';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
+import { sendRequest } from '@/lib/sendRequest';
 
 interface Organization {
   id: string;
@@ -194,7 +195,7 @@ function InviteAdminPanel({ org, onClose }: { org: Organization; onClose: () => 
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(`/api/admin/organizations/${org.id}/invite-admin`, {
+      const res = await sendRequest(`/api/admin/organizations/${org.id}/invite-admin`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: email.trim(), label: label.trim() || null, locale }),
@@ -400,7 +401,7 @@ export default function AdminOrganizationsPage() {
     setSaving(true);
     setError(null);
     try {
-      const res = await fetch('/api/admin/organizations', {
+      const res = await sendRequest('/api/admin/organizations', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name, slug, vertical }),
       });
@@ -431,7 +432,7 @@ export default function AdminOrganizationsPage() {
     setSaving(true);
     setError(null);
     try {
-      const res = await fetch('/api/admin/organizations', {
+      const res = await sendRequest('/api/admin/organizations', {
         method: 'PATCH', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id, vertical: next }),
       });
@@ -483,7 +484,7 @@ export default function AdminOrganizationsPage() {
     if (!brandOrgId) return;
     setSaving(true); setBrandMsg(null);
     try {
-      const res = await fetch('/api/admin/organizations', {
+      const res = await sendRequest('/api/admin/organizations', {
         method: 'PATCH', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           id: brandOrgId, brandName, brandLogoUrl, brandColor, supportEmail: brandSupport,
@@ -522,7 +523,7 @@ export default function AdminOrganizationsPage() {
     try {
       const form = new FormData();
       form.append('file', markFile);
-      const res = await fetch(`/api/admin/organizations/${brandOrgId}/brand-mark`, { method: 'POST', body: form });
+      const res = await sendRequest(`/api/admin/organizations/${brandOrgId}/brand-mark`, { method: 'POST', body: form });
       const data = await res.json().catch(() => ({}));
       setBrandMsg(res.ok ? t.organizations.brandMarkUploaded : markRefusalText(data.code, res.status === 429 ? 'busy' : data.reason));
       if (res.ok) { setMarkFile(null); setMarkInputKey((k) => k + 1); await load(); }
@@ -535,7 +536,7 @@ export default function AdminOrganizationsPage() {
     if (!brandOrgId) return;
     setSaving(true); setBrandMsg(null);
     try {
-      const res = await fetch(`/api/admin/organizations/${brandOrgId}/brand-mark`, { method: 'DELETE' });
+      const res = await sendRequest(`/api/admin/organizations/${brandOrgId}/brand-mark`, { method: 'DELETE' });
       setBrandMsg(res.ok ? t.organizations.brandMarkRemoved : t.common.error);
       if (res.ok) await load();
     } finally {
@@ -599,7 +600,7 @@ export default function AdminOrganizationsPage() {
         Object.assign(body, { ssoClientId, ssoDiscoveryUrl, ssoScopes });
         if (ssoClientSecret.trim()) body.ssoClientSecret = ssoClientSecret;
       }
-      const res = await fetch('/api/admin/organizations', {
+      const res = await sendRequest('/api/admin/organizations', {
         method: 'PATCH', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       });
@@ -641,7 +642,7 @@ export default function AdminOrganizationsPage() {
     if (!brandOrgId) return;
     setSaving(true); setBrandMsg(null);
     try {
-      const res = await fetch('/api/admin/organizations', {
+      const res = await sendRequest('/api/admin/organizations', {
         method: 'PATCH', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           id: brandOrgId, brandName: '', brandLogoUrl: '', brandColor: '', supportEmail: '',
@@ -677,7 +678,7 @@ export default function AdminOrganizationsPage() {
     if (!(await confirm({ message: question, confirmLabel: t.common.save, danger: next }))) return;
     setSaving(true); setSsoMsg(null);
     try {
-      const res = await fetch('/api/admin/organizations', {
+      const res = await sendRequest('/api/admin/organizations', {
         method: 'PATCH', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id: ssoOrgId, ssoEnforced: next }),
       });
@@ -708,7 +709,7 @@ export default function AdminOrganizationsPage() {
     if (!ssoOrgId) return;
     setSaving(true); setSsoMsg(null);
     try {
-      const res = await fetch('/api/admin/organizations', {
+      const res = await sendRequest('/api/admin/organizations', {
         method: 'PATCH', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id: ssoOrgId, ssoEnabled: false }),
       });

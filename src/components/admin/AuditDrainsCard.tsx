@@ -13,6 +13,7 @@ import { formatDateTime } from '@/lib/relativeTime';
 import type { AuditDrainFormat } from '@/lib/auditDrainRule';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
+import { sendRequest } from '@/lib/sendRequest';
 
 // Type-only import above: auditDrainRule.ts imports node:crypto for the
 // signature, which has no place in a client bundle. The catalogue is repeated
@@ -53,7 +54,7 @@ export function AuditDrainsCard({ onLocked }: { onLocked?: () => void }) {
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
-    const res = await fetch('/api/admin/audit-drains');
+    const res = await sendRequest('/api/admin/audit-drains');
     if (!res.ok) return;
     const d = await res.json();
     setDrains(d.drains ?? []);
@@ -72,7 +73,7 @@ export function AuditDrainsCard({ onLocked }: { onLocked?: () => void }) {
     if (!url) return;
     setBusy(true);
     setError('');
-    const res = await fetch('/api/admin/audit-drains', {
+    const res = await sendRequest('/api/admin/audit-drains', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url, format }),
     });
     setBusy(false);
@@ -87,7 +88,7 @@ export function AuditDrainsCard({ onLocked }: { onLocked?: () => void }) {
     }
   };
   const patch = async (id: string, body: Record<string, unknown>) => {
-    const res = await fetch(`/api/admin/audit-drains?id=${id}`, {
+    const res = await sendRequest(`/api/admin/audit-drains?id=${id}`, {
       method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
     });
     await noteLocked(res);
@@ -104,7 +105,7 @@ export function AuditDrainsCard({ onLocked }: { onLocked?: () => void }) {
     if (res.ok) setSecret((await res.json()).secret);
   };
   const sendTest = async (id: string) => {
-    const res = await fetch(`/api/admin/audit-drains/test?id=${id}`, { method: 'POST' });
+    const res = await sendRequest(`/api/admin/audit-drains/test?id=${id}`, { method: 'POST' });
     const d = await res.json().catch(() => ({}));
     const message = res.status === 429
       ? t.integrations.auditStreamTestRateLimited

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
+import { sendRequest } from '@/lib/sendRequest';
 
 // The tenant's IdP role mapping (#1940), inside the Enterprise SSO card. Reads
 // and writes /api/admin/organizations/[id]/sso-role-mappings; the rule that
@@ -37,7 +38,7 @@ export function SsoRoleMappings({ orgId, locked }: { orgId: string; locked: bool
   const roleLabel = (r: string) => (t.roleNames as Record<string, string>)[r.toLowerCase()] ?? r;
 
   const load = useCallback(async () => {
-    const res = await fetch(base);
+    const res = await sendRequest(base);
     if (!res.ok) return;
     const data = await res.json();
     setMappings(data.mappings ?? []);
@@ -53,7 +54,7 @@ export function SsoRoleMappings({ orgId, locked }: { orgId: string; locked: bool
     setBusy(true);
     setError('');
     try {
-      const res = await fetch(base, {
+      const res = await sendRequest(base, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ claim, matchValue, role, priority }),

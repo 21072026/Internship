@@ -19,6 +19,7 @@ import { useCapabilities } from '@/lib/capabilitiesClient';
 import { CADENCES, FORMATS, SUBSCRIPTION_LOCALES } from '@/lib/reportSubscriptions';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
+import { sendRequest } from '@/lib/sendRequest';
 
 // /admin/reports/subscriptions (#1905): the org's scheduled reports. The
 // rules — what is valid, who may receive, when it is due — are all server-side
@@ -130,7 +131,7 @@ export default function ReportSubscriptionsPage() {
     setSaving(true);
     setFormError(null);
     try {
-      const res = await fetch('/api/admin/report-subscriptions', {
+      const res = await sendRequest('/api/admin/report-subscriptions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -162,7 +163,7 @@ export default function ReportSubscriptionsPage() {
   const testSend = async (s: Subscription) => {
     setBusy(s.id);
     try {
-      const res = await fetch(`/api/admin/report-subscriptions/${s.id}/test`, { method: 'POST' });
+      const res = await sendRequest(`/api/admin/report-subscriptions/${s.id}/test`, { method: 'POST' });
       const body = await res.json().catch(() => ({}));
       if (body.outcome === 'SENT') toast(U.testSent, 'success');
       else toast(U.testNotSent.replace('{reason}', reasonText(body.reason) || U.errors.generic), 'error');
@@ -175,7 +176,7 @@ export default function ReportSubscriptionsPage() {
   const toggle = async (s: Subscription) => {
     setBusy(s.id);
     try {
-      const res = await fetch(`/api/admin/report-subscriptions/${s.id}`, {
+      const res = await sendRequest(`/api/admin/report-subscriptions/${s.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ isActive: !s.isActive }),

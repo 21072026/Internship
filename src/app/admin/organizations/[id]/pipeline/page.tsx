@@ -9,6 +9,7 @@ import { PIPELINE_PHASES, defaultPipelineStages, stageKeyFromLabel } from '@/lib
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { GATE_CAPABILITY_CHOICES } from '@/lib/stageGateRule';
 import { adminFailure } from '@/lib/adminFailure';
+import { sendRequest } from '@/lib/sendRequest';
 
 // Admin editor for a tenant's pipeline stages (#747, Slice A.2). Relabel /
 // reorder / recolor / mark on-path/terminal over the canonical keys; reset to
@@ -73,7 +74,7 @@ export default function PipelineStagesPage({ params }: { params: Promise<{ id: s
 
   const load = useCallback(async () => {
     setLoading(true);
-    const res = await fetch(`/api/admin/organizations/${id}/pipeline-stages`);
+    const res = await sendRequest(`/api/admin/organizations/${id}/pipeline-stages`);
     if (res.ok) {
       const data = await res.json();
       setStages(withGates(data.stages, data.gates));
@@ -134,7 +135,7 @@ export default function PipelineStagesPage({ params }: { params: Promise<{ id: s
     const payload = {
       stages: stages.map(({ isNew: _isNew, uid: _uid, ...s }, idx) => ({ ...s, order: idx })),
     };
-    const res = await fetch(`/api/admin/organizations/${id}/pipeline-stages`, {
+    const res = await sendRequest(`/api/admin/organizations/${id}/pipeline-stages`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -151,7 +152,7 @@ export default function PipelineStagesPage({ params }: { params: Promise<{ id: s
 
   const reset = async () => {
     setSaving(true); setMsg(null); setErr(null); setErrDetail(null);
-    const res = await fetch(`/api/admin/organizations/${id}/pipeline-stages`, { method: 'DELETE' });
+    const res = await sendRequest(`/api/admin/organizations/${id}/pipeline-stages`, { method: 'DELETE' });
     const data = await res.json().catch(() => ({}));
     if (res.ok) { setStages(withUid(data.stages)); setCustom(false); setMsg(t.pipelineStages.resetDone); }
     else { setErr(t.pipelineStages.resetFailed); setErrDetail(adminFailure(res, data, t)); }

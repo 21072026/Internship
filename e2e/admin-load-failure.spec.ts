@@ -11,6 +11,7 @@ const LISTS: { url: string; api: string }[] = [
   { url: '/admin/agenda-templates', api: '/api/admin/agenda-templates' },
   { url: '/admin/attributes', api: '/api/admin/attributes' },
   { url: '/admin/availability', api: '/api/users' },
+  { url: '/admin/board', api: '/api/mentorship' },
   { url: '/admin/cohorts', api: '/api/cohorts' },
   { url: '/admin/companies', api: '/api/companies' },
   { url: '/admin/company-inquiries', api: '/api/admin/company-inquiries' },
@@ -28,6 +29,14 @@ const LISTS: { url: string; api: string }[] = [
   { url: '/admin/tags', api: '/api/tags' },
   { url: '/admin/testimonials', api: '/api/admin/testimonials' },
   { url: '/admin/users', api: '/api/users' },
+  // Record pages (#4493): with an id nobody has, the retry ends in "not found", not in the error card.
+  { url: '/admin/acquisition/no-such-id', api: '/api/admin/post-campaigns/no-such-id' },
+  { url: '/admin/candidates/no-such-id', api: '/api/users/no-such-id' },
+  { url: '/admin/forms/no-such-id', api: '/api/admin/forms/no-such-id' },
+  { url: '/admin/matching/rounds/no-such-id', api: '/api/admin/match-rounds/no-such-id' },
+  { url: '/admin/mentor-applications/no-such-id', api: '/api/mentor-applications/no-such-id' },
+  { url: '/admin/programs/no-such-id/journey', api: '/api/admin/programs/no-such-id/journey' },
+  { url: '/admin/support/reports/no-such-id', api: '/api/admin/support/reports/no-such-id' },
 ];
 
 async function signIn(page: Page, email: string) {
@@ -62,6 +71,22 @@ test.describe('Admin screens say when something failed', () => {
           await page.unroute('**/api/**', handler);
         });
       }
+    } finally {
+      await cleanupByEmail(email);
+    }
+  });
+
+  test('a save whose connection drops gives the button back and says so', async ({ page }) => {
+    const email = uniqueEmail('save-offline');
+    try {
+      await signIn(page, email);
+      const org = await prisma.organization.findFirstOrThrow({ where: { slug: 'default' } });
+      await page.route('**/pipeline-stages', (route) => (route.request().method() === 'GET' ? route.fallback() : route.abort('connectionfailed')));
+      await page.goto(`/admin/organizations/${org.id}/pipeline`);
+      const save = page.getByTestId('pipeline-stages-editor').getByTestId('pipeline-stages-save');
+      await save.click();
+      await expect(page.getByTestId('pipeline-stages-editor').getByRole('alert')).toBeVisible();
+      await expect(save).toBeEnabled();
     } finally {
       await cleanupByEmail(email);
     }

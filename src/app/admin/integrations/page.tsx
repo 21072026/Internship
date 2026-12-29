@@ -22,6 +22,7 @@ import { useVertical } from '@/lib/verticalClient';
 import { TabStrip, useUrlTab } from '@/components/ui/UrlTabs';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
+import { sendRequest } from '@/lib/sendRequest';
 
 interface Hook {
   id: string;
@@ -161,11 +162,11 @@ export default function IntegrationsPage() {
   const [failed, setFailed] = useState({ hooks: false, keys: false });
   const load = useCallback(async () => {
     const [w, k, g, h, v] = await Promise.all([
-      fetch('/api/admin/webhooks'),
-      fetch('/api/admin/api-keys'),
-      fetch('/api/admin/integrations/google/status'),
-      fetch('/api/admin/integrations/health'),
-      fetch('/api/admin/integrations/jaas-usage'),
+      sendRequest('/api/admin/webhooks'),
+      sendRequest('/api/admin/api-keys'),
+      sendRequest('/api/admin/integrations/google/status'),
+      sendRequest('/api/admin/integrations/health'),
+      sendRequest('/api/admin/integrations/jaas-usage'),
     ]);
     setFailed({ hooks: !w.ok, keys: !k.ok });
     if (w.ok) { const d = await w.json(); setHooks(d.webhooks ?? []); setEventTypes(d.eventTypes ?? []); }
@@ -203,7 +204,7 @@ export default function IntegrationsPage() {
     if (res.ok) { const d = await res.json(); setSecret(d.secret); setOldSecretUntil(d.previousSecretUntil); }
   };
   const sendTest = async (id: string) => {
-    const res = await fetch(`/api/admin/webhooks/test?id=${id}`, { method: 'POST' });
+    const res = await sendRequest(`/api/admin/webhooks/test?id=${id}`, { method: 'POST' });
     const d = await res.json().catch(() => ({}));
     const message = res.status === 429
       ? t.integrations.testRateLimited

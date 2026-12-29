@@ -1,7 +1,7 @@
 'use client';
 
 import { tabKeys } from '@/components/ui/rovingKeys';
-import { use, useEffect, useState } from 'react';
+import { use, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Bug, FileText, MessageSquareReply, MessageSquareText, Star } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
@@ -22,6 +22,8 @@ import {
   SUPPORT_REPORT_STATUS_VARIANT,
   type SupportReportStatusKey,
 } from '@/lib/supportReportStatus';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
 
 interface ReportFile { id: string; kind: 'SCREENSHOT' | 'ATTACHMENT' | 'REPLAY'; filename: string; contentType: string; size: number }
 interface Report {
@@ -58,6 +60,7 @@ export default function AdminSupportReportPage({ params }: { params: Promise<{ i
   const t = useT();
   const a = t.adminReports;
   const [report, setReport] = useState<Report | null | 'missing'>(null);
+  const [failed, setFailed] = useState(false);
   const [tab, setTab] = useState<'console' | 'network'>('console');
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState('');
@@ -67,12 +70,13 @@ export default function AdminSupportReportPage({ params }: { params: Promise<{ i
   const [notice, setNotice] = useState('');
   const lightbox = useImageLightbox();
 
-  useEffect(() => {
-    fetch(`/api/admin/support/reports/${id}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => setReport(d?.report ?? 'missing'))
-      .catch(() => setReport('missing'));
+  const load = useCallback(async () => {
+    setFailed(false);
+    const got = await loadJson<{ report?: Report }>(`/api/admin/support/reports/${id}`);
+    if (got.state === 'failed') setFailed(true);
+    else setReport((got.state === 'ok' && got.data.report) || 'missing');
   }, [id]);
+  useEffect(() => { void load(); }, [load]);
 
   const saveStatus = async () => {
     if (!report || report === 'missing') return;
@@ -116,8 +120,9 @@ export default function AdminSupportReportPage({ params }: { params: Promise<{ i
     </>
   );
 
+  if (failed) return <div>{header}<LoadErrorCard onRetry={() => void load()} /></div>;
   if (report === null) return <div>{header}<p className="py-10 text-center text-gray-400" data-testid="page-loading">{t.common.loading}</p></div>;
-  if (report === 'missing') return <div>{header}<Card><p className="py-10 text-center text-gray-500">{t.common.error}</p></Card></div>;
+  if (report === 'missing') return <div>{header}<Card><p className="py-10 text-center text-gray-500">{t.common.notFound}</p></Card></div>;
 
   const fileUrl = (f: ReportFile) => `/api/admin/support/reports/${report.id}/files/${f.id}`;
   const screenshot = report.files.find((f) => f.kind === 'SCREENSHOT');

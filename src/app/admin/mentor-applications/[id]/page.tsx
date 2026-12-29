@@ -17,6 +17,8 @@ import { isRejectReasonAmbiguous } from '@/lib/mentorApplicationRejectReason';
 import { MentorScreeningPanel, type ScreeningFields } from '@/components/admin/MentorScreeningPanel';
 import type { ScreeningItem } from '@/lib/mentorScreeningRule';
 import { adminFailure } from '@/lib/adminFailure';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
 
 type Status = 'PENDING' | 'UNDER_REVIEW' | 'APPROVED' | 'REJECTED';
 
@@ -62,6 +64,7 @@ export default function MentorApplicationDetailPage() {
   const a = t.mentorApplicationsAdmin;
   const toast = useToast();
   const [app, setApp] = useState<ApplicationDetail | null>(null);
+  const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
@@ -74,9 +77,10 @@ export default function MentorApplicationDetailPage() {
   const [promotionChoice, setPromotionChoice] = useState<PromotionChoice | null>(null);
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/mentor-applications/${id}`);
-    if (res.ok) {
-      const d = await res.json();
+    const got = await loadJson<{ application?: ApplicationDetail; screeningRequired?: ScreeningItem[]; openRelations?: OpenRelationSummary[] }>(`/api/mentor-applications/${id}`);
+    setFailed(got.state === 'failed');
+    if (got.state === 'ok') {
+      const d = got.data;
       setApp(d.application ?? null);
       setScreeningRequired(d.screeningRequired ?? []);
       setOpenRelations(Array.isArray(d.openRelations) ? d.openRelations : []);
@@ -142,6 +146,7 @@ export default function MentorApplicationDetailPage() {
   };
 
   if (loading) return <p className="text-gray-400 py-12 text-center">…</p>;
+  if (failed && !app) return <LoadErrorCard onRetry={() => void load()} />;
   if (!app) return <p className="text-gray-400 py-12 text-center">{a.notFound}</p>;
 
   const decidable = app.status === 'PENDING' || app.status === 'UNDER_REVIEW';

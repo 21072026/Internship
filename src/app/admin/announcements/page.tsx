@@ -36,6 +36,7 @@ import { adminFailure } from '@/lib/adminFailure';
 import { ShownError, shownMessage } from '@/lib/apiFailure';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
+import { sendRequest } from '@/lib/sendRequest';
 
 type Bodies = Partial<Record<Locale, string>>;
 
@@ -230,7 +231,7 @@ export default function AdminAnnouncementsPage() {
   const cancelScheduled = async (id: string) => {
     setError(null);
     setResult(null);
-    const res = await fetch(`/api/admin/announcements/${id}/cancel`, { method: 'POST' });
+    const res = await sendRequest(`/api/admin/announcements/${id}/cancel`, { method: 'POST' });
     if (res.ok) setResult(t.announcements.canceled);
     else setError(t.common.error);
     await fetchHistory();

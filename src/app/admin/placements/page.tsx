@@ -12,6 +12,7 @@ import { EMPLOYMENT_ATTRIBUTIONS } from '@/lib/placementKind';
 import { INVOICE_STATES, effectiveAttribution, formatMinor, nextInvoiceStates, type InvoiceState, type ManualInvoiceState } from '@/lib/placementRule';
 import type { PlacementRow } from '@/lib/placementQuery';
 import { useAskText } from '@/components/ui/ConfirmProvider';
+import { sendRequest } from '@/lib/sendRequest';
 
 const STATE_VARIANT: Record<string, 'default' | 'success' | 'warning' | 'info'> = {
   NOT_INVOICEABLE: 'default',
@@ -84,7 +85,7 @@ export default function PlacementsPage() {
     setBusyId(row.id);
     setMessage(null);
     try {
-      const res = await fetch(`/api/admin/placements/${row.id}`, {
+      const res = await sendRequest(`/api/admin/placements/${row.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ invoiceState: to, invoiceRef }),

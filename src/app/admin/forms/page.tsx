@@ -14,6 +14,7 @@ import { FORM_AUDIENCES, FORM_SURFACES, FORM_KEY_RE, liveVersion } from '@/lib/f
 import { localized } from '@/components/forms/FormFieldInput';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
+import { sendRequest } from '@/lib/sendRequest';
 
 // The programme's admin-defined forms (#1802): one row per form key, its live
 // and newest versions, and the way into the builder. The rules live in
@@ -59,7 +60,7 @@ export default function AdminFormsPage() {
     setError(null);
     try {
       const titleBody = Object.fromEntries(Object.entries(title).filter(([, v]) => v.trim()));
-      const res = await fetch('/api/admin/forms', {
+      const res = await sendRequest('/api/admin/forms', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ key, audience, surface, title: Object.keys(titleBody).length ? titleBody : null, fields: [] }),

@@ -40,6 +40,7 @@ import {
 import { loadJson, type LoadState } from '@/lib/loadJson';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { adminFailure } from '@/lib/adminFailure';
+import { sendRequest } from '@/lib/sendRequest';
 
 /**
  * The newsletter composer and the issue history (#1469).
@@ -209,7 +210,7 @@ export default function AdminNewslettersPage() {
 
   const loadPreview = async () => {
     setError(null);
-    const res = await fetch('/api/admin/newsletters/preview', {
+    const res = await sendRequest('/api/admin/newsletters/preview', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ content: bodies, audience, locale: tab, asRole: previewAs }),
@@ -289,7 +290,7 @@ export default function AdminNewslettersPage() {
     if (!id) return;
     setBusy(true);
     try {
-      const res = await fetch(`/api/admin/newsletters/${id}/send`, {
+      const res = await sendRequest(`/api/admin/newsletters/${id}/send`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ mode: 'test' }),
@@ -305,7 +306,7 @@ export default function AdminNewslettersPage() {
   const rowAction = async (id: string, body: object, method: 'PATCH' | 'POST' | 'DELETE', path = '') => {
     setRowBusy(true);
     try {
-      const res = await fetch(`/api/admin/newsletters/${id}${path}`, {
+      const res = await sendRequest(`/api/admin/newsletters/${id}${path}`, {
         method,
         ...(method === 'DELETE' ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
       });
@@ -325,7 +326,7 @@ export default function AdminNewslettersPage() {
 
   const saveCadence = async () => {
     setCadenceSaved(false);
-    const res = await fetch('/api/admin/settings', {
+    const res = await sendRequest('/api/admin/settings', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({

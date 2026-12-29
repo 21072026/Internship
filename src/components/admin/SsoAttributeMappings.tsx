@@ -6,6 +6,7 @@ import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useT, useLocale } from '@/i18n/client';
 import { attributeLabel } from '@/lib/orgAttributesRule';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
+import { sendRequest } from '@/lib/sendRequest';
 
 // The tenant's SSO directory sync (#1943), inside the Enterprise SSO card next
 // to the role mapping. Reads and writes
@@ -71,7 +72,7 @@ export function SsoAttributeMappings({ orgId, locked }: { orgId: string; locked:
   };
 
   const load = useCallback(async () => {
-    const res = await fetch(base);
+    const res = await sendRequest(base);
     if (!res.ok) return;
     const data = await res.json();
     setMappings(data.mappings ?? []);
@@ -94,7 +95,7 @@ export function SsoAttributeMappings({ orgId, locked }: { orgId: string; locked:
     setBusy(true);
     setError('');
     try {
-      const res = await fetch(base, {
+      const res = await sendRequest(base, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ claim, target: selected }),

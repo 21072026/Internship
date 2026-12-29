@@ -24,6 +24,9 @@ import {
   type StepPayload,
   type StepStatus,
 } from '@/lib/programJourneyRule';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
+import { sendRequest } from '@/lib/sendRequest';
 
 // The journey builder (#1853): a programme's steps in order, grouped under
 // their milestones, edited in three languages, previewed against a real pair
@@ -91,6 +94,7 @@ export default function ProgramJourneyPage() {
   const stages = useResolvedStages();
   const { id } = useParams<{ id: string }>();
   const [program, setProgram] = useState<{ name: string; term: string | null } | null>(null);
+  const [failed, setFailed] = useState(false);
   const [steps, setSteps] = useState<Step[]>([]);
   const [pairings, setPairings] = useState<Pairing[]>([]);
   const [loading, setLoading] = useState(true);
@@ -103,13 +107,14 @@ export default function ProgramJourneyPage() {
   const [timeline, setTimeline] = useState<Map<string, TimelineRow>>(new Map());
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/admin/programs/${id}/journey`);
-    if (!res.ok) {
-      setMissing(true);
+    const got = await loadJson<{ program: { name: string; term: string | null }; steps: Step[]; relations: Pairing[] }>(`/api/admin/programs/${id}/journey`);
+    setFailed(got.state === 'failed');
+    if (got.state !== 'ok') {
+      setMissing(got.state === 'closed');
       setLoading(false);
       return;
     }
-    const body = await res.json();
+    const body = got.data;
     setProgram(body.program);
     setSteps(body.steps);
     setPairings(body.relations);
@@ -130,7 +135,7 @@ export default function ProgramJourneyPage() {
 
   const loadPreview = useCallback(async () => {
     if (!relationId) { setTimeline(new Map()); return; }
-    const res = await fetch(`/api/admin/programs/${id}/journey/preview?relationId=${encodeURIComponent(relationId)}`);
+    const res = await sendRequest(`/api/admin/programs/${id}/journey/preview?relationId=${encodeURIComponent(relationId)}`);
     if (!res.ok) { setTimeline(new Map()); return; }
     const rows: TimelineRow[] = (await res.json()).timeline;
     setTimeline(new Map(rows.map((r) => [r.stepId, r])));
@@ -143,7 +148,7 @@ export default function ProgramJourneyPage() {
     setSaving(true);
     setError(null);
     try {
-      const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
+      const res = await sendRequest(url, { method, headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
       if (!res.ok) {
         setError(errorText((await res.json().catch(() => ({}))).code));
         return false;
@@ -191,6 +196,7 @@ export default function ProgramJourneyPage() {
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setDraft((d) => ({ ...d, [k]: v }));
   const statusVariant = (s: StepStatus) => (s === 'delivered' || s === 'due' ? 'success' : s === 'missed' || s === 'unresolved' ? 'danger' : s === 'skipped' || s === 'would_skip' ? 'warning' : 'default');
 
+  if (failed && !program) return <LoadErrorCard onRetry={() => void load()} />;
   if (missing) return <p className="py-10 text-center text-gray-500">{T.errors.generic}</p>;
 
   return (

@@ -17,6 +17,7 @@ import type { SurveyOverviewRow } from '@/lib/surveyOverview';
 import { DealValueTable } from '@/components/admin/DealValueTable';
 import type { DealValueMonth } from '@/lib/dealValue';
 import { useNumberFormat } from '@/lib/useNumberFormat';
+import { sendRequest } from '@/lib/sendRequest';
 
 type DealValuePayload =
   | { enabled: false }
@@ -114,13 +115,13 @@ export default function AnalyticsReportPage() {
     if (premium !== true) return;
     setLoading(true);
     Promise.all([
-      fetch('/api/admin/analytics').then((r) => (r.ok ? r.json() : null)),
+      sendRequest('/api/admin/analytics').then((r) => (r.ok ? r.json() : null)),
       // The programme comparison is the mentoring product's; anywhere else its route answers 403.
-      mentoring ? fetch('/api/admin/analytics/programs').then(async (r) => (r.ok ? (await r.json()).programs : null)) : null,
-      fetch('/api/admin/analytics/sources').then(async (r) => (r.ok ? (await r.json()).sources : null)),
+      mentoring ? sendRequest('/api/admin/analytics/programs').then(async (r) => (r.ok ? (await r.json()).programs : null)) : null,
+      sendRequest('/api/admin/analytics/sources').then(async (r) => (r.ok ? (await r.json()).sources : null)),
       // Trial → paid (#2556): null for a tenant with no trial stage.
-      fetch('/api/admin/analytics/funnel').then(async (r) => (r.ok ? (await r.json()).trialConversion ?? null : null)),
-      fetch('/api/admin/analytics/deal-value').then((r) => (r.ok ? r.json() : null)),
+      sendRequest('/api/admin/analytics/funnel').then(async (r) => (r.ok ? (await r.json()).trialConversion ?? null : null)),
+      sendRequest('/api/admin/analytics/deal-value').then((r) => (r.ok ? r.json() : null)),
     ])
       .then(([a, co, so, tr, dv]) => {
         setDealValue(dv);

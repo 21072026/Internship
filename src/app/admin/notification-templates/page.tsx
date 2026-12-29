@@ -13,6 +13,7 @@ import { locales, type Locale } from '@/i18n/config';
 import type { EmailGroupId } from '@/lib/emailGroups';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
+import { sendRequest } from '@/lib/sendRequest';
 
 // The notification template editor (#1719, data #1718, docs/notification-templates.md).
 //
@@ -107,12 +108,12 @@ export default function NotificationTemplatesPage() {
       const q = new URLSearchParams({ eventKey: event.key, locale: lang, ...(programId ? { programId } : {}) });
       const res =
         method === 'PUT'
-          ? await fetch('/api/admin/notification-templates', {
+          ? await sendRequest('/api/admin/notification-templates', {
               method: 'PUT',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ eventKey: event.key, locale: lang, subject, body, ...(programId ? { programId } : {}) }),
             })
-          : await fetch(`/api/admin/notification-templates?${q}`, { method: 'DELETE' });
+          : await sendRequest(`/api/admin/notification-templates?${q}`, { method: 'DELETE' });
       if (!res.ok) {
         const d = await res.json().catch(() => null);
         setMessage(d?.code ? (n.refusals as Record<string, string>)[d.code] ?? n.failed : n.failed);
@@ -130,7 +131,7 @@ export default function NotificationTemplatesPage() {
     setBusy(true);
     setMessage(null);
     try {
-      const res = await fetch('/api/admin/notification-templates/test', {
+      const res = await sendRequest('/api/admin/notification-templates/test', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ eventKey: event.key, locale: lang, subject, body }),

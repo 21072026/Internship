@@ -8,6 +8,7 @@ import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { useT } from '@/i18n/client';
 import { useNumberFormat } from '@/lib/useNumberFormat';
 import { interpolate } from '@/lib/interpolate';
+import { sendRequest } from '@/lib/sendRequest';
 
 interface Edge {
   id: string;
@@ -166,7 +167,7 @@ function Vocabulary() {
     setBusy(id);
     setError('');
     try {
-      const res = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...init });
+      const res = await sendRequest(url, { headers: { 'Content-Type': 'application/json' }, ...init });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
         setError(errorText(m, body?.code));
@@ -201,7 +202,7 @@ function Vocabulary() {
     setMergeTarget(targetId);
     setMergeInfo(null);
     if (!targetId) return;
-    const res = await fetch(`/api/admin/skills/${row.id}/merge?targetId=${encodeURIComponent(targetId)}`);
+    const res = await sendRequest(`/api/admin/skills/${row.id}/merge?targetId=${encodeURIComponent(targetId)}`);
     if (res.ok) setMergeInfo(await res.json());
   };
 
@@ -626,7 +627,7 @@ function Queue() {
     setError('');
     setNotice('');
     try {
-      const res = await fetch(`/api/admin/skills/unmapped/${term.id}`, {
+      const res = await sendRequest(`/api/admin/skills/unmapped/${term.id}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
