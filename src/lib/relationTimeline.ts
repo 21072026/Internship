@@ -35,6 +35,7 @@ import { prisma } from '@/lib/prisma';
 import { isStageTransition } from '@/lib/stageChange';
 import { SUBMITTED_WEEKLY_REPORT_STATUSES } from '@/lib/weeklyReports';
 import { readableGoalsWhere } from '@/lib/goalVisibilityRule';
+import type { VerticalCapability } from '@/lib/verticals';
 
 // `attempt` (#3902): a call nobody answered — an InteractionLog with outcome
 // NOT_REACHED, listed as its own kind so it never reads as a contact and has
@@ -75,8 +76,23 @@ const MENTEE_KINDS: readonly TimelineKind[] = ['stage', 'interaction', 'meeting'
 /** The relation's own evaluations — never an interview panel's scorecard. */
 const RELATION_EVALUATION_TYPES = ['INTERIM', 'FINAL'] as const;
 
-export function visibleKinds(role: TimelineViewerRole): TimelineKind[] {
-  return role === 'MENTEE' ? [...MENTEE_KINDS] : [...TIMELINE_KINDS];
+// The module a kind belongs to. A product without it has no such rows, so its
+// filter chip could only ever answer "nothing here" (a MARKETING lead's record
+// offered goals, weekly reports and offers).
+const KIND_CAPABILITY: Partial<Record<TimelineKind, VerticalCapability>> = {
+  goal: 'mentorship',
+  question: 'mentorship',
+  evaluation: 'evaluations',
+  report: 'evaluations',
+  offer: 'placements',
+};
+
+export function visibleKinds(role: TimelineViewerRole, capabilities?: readonly VerticalCapability[]): TimelineKind[] {
+  const byRole = role === 'MENTEE' ? MENTEE_KINDS : TIMELINE_KINDS;
+  return byRole.filter((kind) => {
+    const needs = KIND_CAPABILITY[kind];
+    return !needs || !capabilities || capabilities.includes(needs);
+  });
 }
 
 export interface TimelineEntry {
@@ -196,13 +212,15 @@ export interface TimelineRequest {
   viewerId: string;
   /** Narrow to these kinds; empty/absent means "every kind the role may see". */
   kinds?: readonly string[];
+  /** The org's modules; kinds of a missing module are left out. Absent means "all". */
+  capabilities?: readonly VerticalCapability[];
   limit?: number;
   cursor?: string | null;
 }
 
 export async function buildRelationTimeline(req: TimelineRequest): Promise<TimelinePage> {
   const { relationId, role, viewerId } = req;
-  const allowed = visibleKinds(role);
+  const allowed = visibleKinds(role, req.capabilities);
   const requested = (req.kinds ?? []).filter(isTimelineKind);
   const kinds = new Set<TimelineKind>(requested.length ? requested.filter((k) => allowed.includes(k)) : allowed);
 

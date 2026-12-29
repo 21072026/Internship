@@ -1,0 +1,21 @@
+{
+  "bump": "minor",
+  "changelog": "- **Admin record page and phone layouts** (#4466). `/admin/candidates/[id]` gets the section links the mentor's page has; a MARKETING lead no longer shows cohort, project or internship timeline filters (`visibleKinds()` follows the org's modules) and the page stops calling routes that answer 403 there. The to-do row wraps by its card's width. The stage editor, relation health, operations and mentee activity fit a phone, `/admin/attributes` lists before it creates, and `/admin/subscribers` shows loading, empty and error states.",
+  "notes": {
+    "en": [
+      "A person's record in the admin area now has links to its sections, so you no longer scroll through the whole page.",
+      "In the marketing product, a lead's record shows only fields that product uses.",
+      "Relation health, operations, pipeline stages and mentee activity are readable on a phone."
+    ],
+    "tr": [
+      "Yönetim tarafında bir kişinin kaydında artık bölümlere giden bağlantılar var, bütün sayfayı kaydırmanız gerekmiyor.",
+      "Pazarlama ürününde müşteri adayı kaydı yalnızca o üründe kullanılan alanları gösteriyor.",
+      "İlişki sağlığı, operasyon, süreç aşamaları ve mentee etkinliği telefonda rahat okunuyor."
+    ],
+    "de": [
+      "Der Datensatz einer Person im Adminbereich hat jetzt Links zu seinen Abschnitten, sodass Sie nicht mehr durch die ganze Seite scrollen müssen.",
+      "Im Marketing-Produkt zeigt der Datensatz eines Leads nur noch Felder, die dieses Produkt nutzt.",
+      "Beziehungsgesundheit, Betrieb, Pipeline-Phasen und Mentee-Aktivität sind auf dem Smartphone gut lesbar."
+    ]
+  }
+}

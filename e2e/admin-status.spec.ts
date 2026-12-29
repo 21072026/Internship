@@ -30,12 +30,12 @@ test('admin can move a completed mentee back to an earlier stage; history is app
     await page.waitForURL((u) => !u.pathname.includes('/auth/signin'), { timeout: 20_000 });
 
     await page.goto(`/admin/candidates/${mentee.id}`);
-    await expect(page.getByLabel('Stage')).toBeVisible();
+    await expect(page.getByTestId('stage-select')).toBeVisible();
     // Move backward 700 -> 220, waiting for the PUT to complete
     const putDone = page.waitForResponse(
       (r) => r.url().includes(`/api/mentorship/${relation.id}`) && r.request().method() === 'PUT'
     );
-    await page.getByLabel('Stage').selectOption('APPROVAL_PENDING_220');
+    await page.getByTestId('stage-select').selectOption('APPROVAL_PENDING_220');
     await putDone;
     await page.waitForTimeout(600);
 
