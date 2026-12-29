@@ -6,31 +6,48 @@
 // rather than as a string a translator silently never receives.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import ts from 'typescript';
-import { DICT_PATH, ImportRefused, applyImport, buildExport, quoteLiteral, readDictionary } from '../i18n-dict-lib.mjs';
+import { ImportRefused, applyImport, buildExport, loadMessages, localeIndex, quoteLiteral, readDictionary } from '../i18n-dict-lib.mjs';
 
-const REAL = readFileSync(DICT_PATH, 'utf8');
+const REAL = loadMessages();
 
-const SAMPLE = `const en = {
+const SAMPLE = new Map([
+  [
+    'en/shell.ts',
+    `const messages = {
   nav: {
     // Shown in the sidebar.
     home: 'Home',
     hello: 'Hello {name}',
     'dotted.key': "It's here",
   },
-  days: ['Mon', 'Tue'],
 };
-type Dict = typeof en;
-const de: Dict = {
+
+export default messages;
+`,
+  ],
+  ['en/dates.ts', "const messages = {\n  days: ['Mon', 'Tue'],\n};\n\nexport default messages;\n"],
+  ['en/index.ts', localeIndex('en', ['shell', 'dates'])],
+  [
+    'de/shell.ts',
+    `import type en from '../en/shell.ts';
+
+const messages: typeof en = {
   nav: {
     home: 'Start',
     hello: 'Hallo {name}',
     'dotted.key': 'Hier',
   },
-  days: ['Mo', 'Di'],
 };
-`;
+
+export default messages;
+`,
+  ],
+  ['de/dates.ts', "import type en from '../en/dates.ts';\n\nconst messages: typeof en = {\n  days: ['Mo', 'Di'],\n};\n\nexport default messages;\n"],
+  ['de/index.ts', localeIndex('de', ['shell', 'dates'])],
+]);
+
+const parses = (text) => ts.createSourceFile('x.ts', text, ts.ScriptTarget.Latest, true).parseDiagnostics.length === 0;
 
 test('every string of the real dictionary is exported, and nothing is skipped', () => {
   const all = readDictionary(REAL);
@@ -49,7 +66,7 @@ test('export → import with no edits is a byte-identical no-op, for every local
     assert.equal(doc.meta.missing, 0);
     const res = applyImport(REAL, doc);
     assert.deepEqual(res.changed, []);
-    assert.equal(res.text, REAL, `${locale}: the no-op import changed the file`);
+    assert.deepEqual([...res.files], [...REAL], `${locale}: the no-op import changed a file`);
   }
 });
 
@@ -62,18 +79,23 @@ test('an edited string is written in place, escaped, and nothing else moves', ()
   doc.strings['days.1'].target = 'Die';
   const res = applyImport(SAMPLE, doc);
   assert.deepEqual(res.changed.sort(), ['days.1', 'nav.home', 'nav["dotted.key"]'].sort());
-  const back = readDictionary(res.text).get('de');
+  const back = readDictionary(res.files).get('de');
   assert.equal(back.entries.get('nav.home').value, "Startseite 'neu'\nzwei");
   assert.equal(back.entries.get('nav["dotted.key"]').value, 'Da "drin"');
   assert.equal(back.entries.get('days.1').value, 'Die');
   // Only the three literals differ: the rest of the file is the same lines.
-  const before = SAMPLE.split('\n');
-  const after = res.text.split('\n');
+  const before = [...SAMPLE.values()].join('').split('\n');
+  const after = [...res.files.values()].join('').split('\n');
+  assert.deepEqual([...res.files.keys()], [...SAMPLE.keys()]);
   assert.equal(after.length, before.length);
   assert.equal(after.filter((l, i) => l !== before[i]).length, 3);
   // And the result still parses as TypeScript.
-  const sf = ts.createSourceFile('x.ts', res.text, ts.ScriptTarget.Latest, true);
-  assert.equal(sf.parseDiagnostics.length, 0);
+  assert.ok([...res.files.values()].every(parses));
+});
+
+test('two area files that declare the same key are an error, not a silent overwrite', () => {
+  const twice = new Map([...SAMPLE, ['en/other.ts', "const messages = {\n  nav: { home: 'Twice' },\n};\n"]]);
+  assert.throws(() => readDictionary(twice), /duplicate key path nav\.home \(en\/shell\.ts, en\/other\.ts\)/);
 });
 
 test('a file that would drop a key, or invents one, is refused whole', () => {
@@ -127,30 +149,39 @@ test('quoteLiteral keeps the quote style and round-trips through the parser', ()
   }
 });
 
-const SAMPLE_WITH_MAP = `${SAMPLE}
+const SAMPLE_DICTIONARIES = `import type { Locale } from './config';
+import en, { type Dict } from './messages/en/index.ts';
+import de from './messages/de/index.ts';
+
 export const dictionaries: Record<Locale, Dict> = { en, de };
 `;
 
-test('--create builds a new locale block from a complete file, in the English shape', async () => {
-  const { addLocaleToConfig } = await import('../i18n-dict-lib.mjs');
-  const doc = buildExport(SAMPLE_WITH_MAP, 'fr');
+test('--create builds a new locale folder from a complete file, in the English shape', async () => {
+  const { addLocaleToConfig, addLocaleToDictionaries } = await import('../i18n-dict-lib.mjs');
+  const doc = buildExport(SAMPLE, 'fr');
   for (const row of Object.values(doc.strings)) {
     row.target = `fr:${row.source}`;
     delete row.status;
   }
   // Without --create it is still refused.
-  assert.throws(() => applyImport(SAMPLE_WITH_MAP, doc), /--create/);
-  const res = applyImport(SAMPLE_WITH_MAP, doc, { create: true });
+  assert.throws(() => applyImport(SAMPLE, doc), /--create/);
+  const res = applyImport(SAMPLE, doc, { create: true });
   assert.equal(res.created, 'fr');
-  assert.match(res.text, /export const dictionaries: Record<Locale, Dict> = \{ en, de, fr \};/);
-  const all = readDictionary(res.text);
+  const all = readDictionary(res.files);
   assert.deepEqual([...all.get('fr').entries.keys()], [...all.get('en').entries.keys()]);
   assert.equal(all.get('fr').entries.get('nav.hello').value, 'fr:Hello {name}');
   assert.equal(all.get('fr').entries.get('nav["dotted.key"]').value, "fr:It's here");
-  // The blocks before it are untouched.
-  assert.ok(res.text.startsWith(SAMPLE));
-  const sf = ts.createSourceFile('x.ts', res.text, ts.ScriptTarget.Latest, true);
-  assert.equal(sf.parseDiagnostics.length, 0);
+  // The other locales are untouched, and the new files have the shape of the German ones.
+  for (const [file, text] of SAMPLE) assert.equal(res.files.get(file), text);
+  assert.deepEqual([...res.files.keys()].filter((f) => !SAMPLE.has(f)), ['fr/shell.ts', 'fr/dates.ts', 'fr/index.ts']);
+  assert.ok(res.files.get('fr/dates.ts').startsWith("import type en from '../en/dates.ts';\n\nconst messages: typeof en = {\n  days: ['fr:Mon'"));
+  assert.equal(res.files.get('fr/index.ts'), SAMPLE.get('de/index.ts').replaceAll('const de', 'const fr').replace('default de', 'default fr'));
+  assert.ok([...res.files.values()].every(parses));
+
+  const map = addLocaleToDictionaries(SAMPLE_DICTIONARIES, 'fr');
+  assert.match(map, /import de from '.*';\nimport fr from '\.\/messages\/fr\/index\.ts';\n/);
+  assert.match(map, /export const dictionaries: Record<Locale, Dict> = \{ en, de, fr \};/);
+  assert.equal(addLocaleToDictionaries(map, 'fr'), map, 'adding twice is a no-op');
 
   const config = "export const locales = ['en', 'tr', 'de'] as const;\nexport type Locale = (typeof locales)[number];\n";
   const next = addLocaleToConfig(config, 'fr');
@@ -159,17 +190,17 @@ test('--create builds a new locale block from a complete file, in the English sh
 });
 
 test('--create refuses an incomplete, unreviewed or malformed new locale', () => {
-  const partial = buildExport(SAMPLE_WITH_MAP, 'fr');
+  const partial = buildExport(SAMPLE, 'fr');
   partial.strings['nav.home'] = { source: 'Home', target: 'Accueil' };
-  assert.throws(() => applyImport(SAMPLE_WITH_MAP, partial, { create: true }), /still MISSING/);
+  assert.throws(() => applyImport(SAMPLE, partial, { create: true }), /still MISSING/);
 
-  const mt = buildExport(SAMPLE_WITH_MAP, 'fr');
+  const mt = buildExport(SAMPLE, 'fr');
   for (const row of Object.values(mt.strings)) Object.assign(row, { target: row.source, status: 'MT' });
-  assert.throws(() => applyImport(SAMPLE_WITH_MAP, mt, { create: true }), /not reviewed/);
+  assert.throws(() => applyImport(SAMPLE, mt, { create: true }), /not reviewed/);
 
-  const bad = buildExport(SAMPLE_WITH_MAP, 'FR-x');
+  const bad = buildExport(SAMPLE, 'FR-x');
   for (const row of Object.values(bad.strings)) Object.assign(row, { target: row.source, status: undefined });
-  assert.throws(() => applyImport(SAMPLE_WITH_MAP, bad, { create: true }), /two-letter/);
+  assert.throws(() => applyImport(SAMPLE, bad, { create: true }), /two-letter/);
 });
 
 test('check:locale-list counts hand-written lists, not quotations of them', async () => {
