@@ -7254,6 +7254,7 @@ const en = {
     reminderHint: 'You both get a reminder the day before and an hour before — in the app, and by email unless meeting emails are switched off.',
   },
   projects: {
+    joinHint: 'Want to work on this project? Sign in and ask to join. The team decides on your request.',
     capacityReached: 'No new projects can be created right now. Your existing projects are unaffected — please try again later.',
     planLimitReached:
       'Plan limit reached: {usage}/{limit} projects on the {plan} plan. Existing projects are unaffected — upgrade, or archive one, to add another.',
@@ -12012,6 +12013,7 @@ const en = {
     checkFailed: 'The check could not be completed.',
   },
   employerPage: {
+    applyHint: 'Would you like to apply? Sign in or create a free account, then open the role.',
     metaTitle: '{company} — employer profile',
     metaDescription: 'Open roles and what it is like to work at {company}.',
     about: 'About',
@@ -14995,6 +14997,7 @@ const en = {
   // one model (src/lib/roi.ts); the step labels are `roi.steps`. Numbers are
   // formatted by the page, never baked into these strings.
   roiCalculator: {
+    talkToUs: 'Talk to us about your programme',
     title: 'ROI calculator',
     subtitle: 'Build your own business case in two minutes — with your numbers and our published price next to the result.',
     noSignup: 'No account and no e-mail: everything is computed in your browser and nothing is sent anywhere.',
@@ -22345,6 +22348,7 @@ const tr: Dict = {
     reminderHint: 'İkiniz de bir gün ve bir saat önce hatırlatma alırsınız — uygulamada ve toplantı e-postaları kapalı değilse e-postayla.',
   },
   projects: {
+    joinHint: 'Bu projede çalışmak ister misiniz? Giriş yapıp katılma talebi gönderin. Talebinize ekip karar verir.',
     capacityReached: 'Şu anda yeni proje oluşturulamıyor. Mevcut projelerin etkilenmez — lütfen daha sonra tekrar dene.',
     planLimitReached:
       '{plan} planında proje sınırına ulaşıldı: {usage}/{limit}. Mevcut projeler etkilenmez — yenisini eklemek için planı yükseltin ya da birini arşivleyin.',
@@ -27025,6 +27029,7 @@ const tr: Dict = {
     checkFailed: 'Kontrol tamamlanamadı.',
   },
   employerPage: {
+    applyHint: 'Başvurmak ister misiniz? Giriş yapın veya ücretsiz hesap oluşturun, ardından ilanı açın.',
     metaTitle: '{company} — işveren profili',
     metaDescription: '{company} şirketindeki açık pozisyonlar ve çalışma ortamı.',
     about: 'Hakkında',
@@ -29972,6 +29977,7 @@ const tr: Dict = {
     lastReminder: 'Bu anketle ilgili son hatırlatmamız bu.',
   },
   roiCalculator: {
+    talkToUs: 'Programınızı bizimle konuşun',
     title: 'Yatırım getirisi hesaplayıcı',
     subtitle: 'Kendi iş gerekçenizi iki dakikada kurun — sizin rakamlarınızla ve sonucun yanında yayımlanmış fiyatımızla.',
     noSignup: 'Hesap ve e-posta gerekmez: her şey tarayıcınızda hesaplanır, hiçbir yere gönderilmez.',
@@ -37318,6 +37324,7 @@ const de: Dict = {
     reminderHint: 'Sie beide erhalten am Vortag und eine Stunde vorher eine Erinnerung — in der App und per E-Mail, sofern Termin-E-Mails nicht abgeschaltet sind.',
   },
   projects: {
+    joinHint: 'Möchten Sie an diesem Projekt mitarbeiten? Melden Sie sich an und fragen Sie den Beitritt an. Das Team entscheidet über Ihre Anfrage.',
     capacityReached: 'Derzeit können keine neuen Projekte angelegt werden. Deine bestehenden Projekte sind nicht betroffen — bitte versuche es später erneut.',
     planLimitReached:
       'Plan-Limit erreicht: {usage}/{limit} Projekte im {plan}-Plan. Bestehende Projekte bleiben unberührt — für ein weiteres den Plan hochstufen oder eines archivieren.',
@@ -41999,6 +42006,7 @@ const de: Dict = {
     checkFailed: 'Die Prüfung konnte nicht abgeschlossen werden.',
   },
   employerPage: {
+    applyHint: 'Möchten Sie sich bewerben? Melden Sie sich an oder erstellen Sie ein kostenloses Konto und öffnen Sie dann die Stelle.',
     metaTitle: '{company} – Arbeitgeberprofil',
     metaDescription: 'Offene Stellen und Arbeiten bei {company}.',
     about: 'Über uns',
@@ -44946,6 +44954,7 @@ const de: Dict = {
     lastReminder: 'Das ist unsere letzte Erinnerung zu dieser Umfrage.',
   },
   roiCalculator: {
+    talkToUs: 'Sprechen Sie mit uns über Ihr Programm',
     title: 'ROI-Rechner',
     subtitle: 'Bauen Sie Ihren eigenen Business Case in zwei Minuten — mit Ihren Zahlen und unserem veröffentlichten Preis neben dem Ergebnis.',
     noSignup: 'Kein Konto, keine E-Mail: Alles wird in Ihrem Browser berechnet, nichts wird gesendet.',

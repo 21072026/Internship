@@ -7,6 +7,10 @@ import { getServerDictionary } from '@/i18n/server';
 import { PublicShell } from '@/components/landing/PublicShell';
 import { requestHostHeader, resolvePublicInquiryTarget } from '@/lib/publicHostOrg';
 import { loadPublicEmployer } from '@/lib/employerPageStore';
+import { socialMetadata } from '@/lib/pageMetadata';
+import { snippet } from '@/lib/snippet';
+import { JoinHint } from '@/components/landing/JoinHint';
+import { hasSessionCookie } from '@/lib/sessionCookie';
 import { formatDate } from '@/lib/relativeTime';
 import { contentLang } from '@/lib/contentLanguage';
 
@@ -29,11 +33,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const employer = await employerFor(slug);
   if (!employer) return {};
   const { t } = await getServerDictionary();
-  const about = employer.about?.replace(/\s+/g, ' ').trim();
-  return {
+  const copy = {
     title: t.employerPage.metaTitle.replace('{company}', employer.name),
-    description: about ? (about.length > 160 ? `${about.slice(0, 157)}…` : about) : t.employerPage.metaDescription.replace('{company}', employer.name),
+    description: snippet(employer.about) ?? t.employerPage.metaDescription.replace('{company}', employer.name),
   };
+  return { ...copy, ...(await socialMetadata(copy)) };
 }
 
 // /employers/[slug] (#1867, docs/employer-page.md) — what a candidate may learn
@@ -100,6 +104,9 @@ export default async function EmployerPage({ params }: Props) {
                 </li>
               ))}
             </ul>
+          )}
+          {employer.roles.length > 0 && !(await hasSessionCookie()) && (
+            <JoinHint text={e.applyHint} backTo={employer.roles.length === 1 ? `/portal/jobs/${employer.roles[0].id}` : `/employers/${slug}`} testId="employer-apply-hint" />
           )}
         </section>
       </div>
