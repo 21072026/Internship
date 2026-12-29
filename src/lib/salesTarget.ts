@@ -133,16 +133,9 @@ export async function loadWinCounts<K extends string>(
     ),
     select,
   });
-  const loaded = new Set(deals.map((d) => d.id));
-  // Bounded: chains are a handful of links; a cycle (no write path makes one)
-  // stops at the `loaded` check.
-  for (let depth = 0; depth < 20; depth++) {
-    const missing = [...new Set(deals.map((d) => d.previousRelationId).filter((id): id is string => !!id && !loaded.has(id)))];
-    if (missing.length === 0) break;
-    const prev = await prisma.mentorshipRelation.findMany({ where: withinTenant({ id: { in: missing } }, tenant), select });
-    for (const id of missing) loaded.add(id);
-    deals.push(...prev);
-  }
+  await addPredecessors(deals, (ids) =>
+    prisma.mentorshipRelation.findMany({ where: withinTenant({ id: { in: ids } }, tenant), select }),
+  );
   const histories = deals.map((d) => ({
     id: d.id,
     previousId: d.previousRelationId,
@@ -152,4 +145,23 @@ export async function loadWinCounts<K extends string>(
   const out = empty();
   for (const k of names) out[k] = wonCountsByOwner(histories, wonKeys, ranges[k]);
   return out;
+}
+
+/**
+ * Appends the relations `deals` were handed over (or won back) from, link by
+ * link, so a chain can be folded into one deal. Bounded: chains are a handful
+ * of links; a cycle (no write path makes one) stops at the `loaded` check.
+ */
+export async function addPredecessors<T extends { id: string; previousRelationId: string | null }>(
+  deals: T[],
+  fetch: (ids: string[]) => Promise<T[]>,
+): Promise<void> {
+  const loaded = new Set(deals.map((d) => d.id));
+  for (let depth = 0; depth < 20; depth++) {
+    const missing = [...new Set(deals.map((d) => d.previousRelationId).filter((id): id is string => !!id && !loaded.has(id)))];
+    if (missing.length === 0) break;
+    const prev = await fetch(missing);
+    for (const id of missing) loaded.add(id);
+    deals.push(...prev);
+  }
 }

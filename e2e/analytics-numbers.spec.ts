@@ -74,6 +74,13 @@ test('all time is all time, a handed-over record counts once, loss reasons follo
     expect(await reasons('?from=2023-01-01&to=2023-01-31')).toEqual(hit);
     expect(await reasons('?from=2024-01-01&to=2024-12-31')).toEqual([]);
     expect(await reasons('?from=all')).toEqual(hit);
+
+    // A bar opens the candidate list on that stage: the stage a record is at
+    // now, not the one it was handed over on.
+    await prisma.mentorshipRelation.updateMany({ where: { orgId: org.id, mentorId: m2.id }, data: { pipelineStatus: 'EMPLOYED_700' } });
+    const names = async (stage: string) => ((await (await ctx.get(`/api/candidates?status=${stage}`)).json()).candidates as { fullName: string }[]).map((x) => x.fullName);
+    expect(await names('HIRED_660')).toEqual([]);
+    expect(await names('EMPLOYED_700')).toEqual(['Num Handed']);
   } finally {
     await ctx.dispose();
     const relation = { orgId: org.id };

@@ -4,6 +4,7 @@ import { UpcomingMeetingBanner } from '@/components/UpcomingMeetingBanner';
 import type { Session } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { CURRENT_LINK_WHERE } from '@/lib/dealChainWhere';
 import { withTenantScope } from '@/lib/orgContext';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { programGrantsFor } from '@/lib/authzScope';
@@ -81,7 +82,8 @@ async function getStats(session: Session | null) {
       }),
       prisma.mentorshipRelation.groupBy({
         by: ['pipelineStatus'],
-        where: withinTenant<Prisma.MentorshipRelationWhereInput>(rel, tenant),
+        // A handed-over record is one record, as on the analytics page (#4274).
+        where: withinTenant<Prisma.MentorshipRelationWhereInput>({ AND: [rel, CURRENT_LINK_WHERE] }, tenant),
         _count: { _all: true },
       }),
       // Stage service levels (#817): the overdue count existed only inside the
