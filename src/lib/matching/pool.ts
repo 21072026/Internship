@@ -7,7 +7,7 @@
  */
 
 import { prisma } from '@/lib/prisma';
-import { orgWhere, withinTenant, type TenantWhere } from '@/lib/tenantFilter';
+import { rowOrgWhere, withinTenant, type TenantWhere } from '@/lib/tenantFilter';
 import type { MatchMentee, MatchMentor } from './dimensions';
 import { selfSelectedCounts } from '@/lib/selfMatchSeats';
 import { normalizeThemes } from './semantic';
@@ -132,7 +132,7 @@ export async function loadPairForScoring(
   const { _count, ...mo } = mentor;
   const seats = mo.selfMatchLimit != null ? await selfSelectedCounts([mo.id]) : new Map<string, number>();
   // The caller already vetted the pair; the questions are the mentee's org's.
-  const tenant: TenantWhere = mentee.orgId ? await orgWhere(mentee.orgId) : {};
+  const tenant: TenantWhere = await rowOrgWhere(mentee.orgId);
   const [withAnswersMentee, withAnswersMentor] = await withMatchExtras(tenant, [
     { ...withThemes(me), pastMentorIds: menteeRelations.map((r) => r.mentorId) } as PoolMentee,
     { ...withThemes(mo), activeMenteeCount: _count.mentorRelations, selfSelectedCount: seats.get(mo.id) ?? 0 } as PoolMentee & PoolMentor,

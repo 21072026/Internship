@@ -28,6 +28,15 @@
 //   site a reader has to reason about, and this check makes that reasoning
 //   explicit instead of trusting a dormant middleware.
 //
+// WIDE READS IN src/lib AND src/services
+//   A helper there is handed ids by a route that already checked them, so a
+//   query keyed on an id says nothing and listing them all would only bury the
+//   ones that matter. What a helper can get wrong by itself is a query over a
+//   whole table: a `findMany | count | groupBy | aggregate | updateMany |
+//   deleteMany` whose `where` names neither a tenant nor any row or parent id
+//   (`id`, `relationId`, …). Those are the sites counted for these two trees;
+//   a deployment-wide sweep is a legitimate one and says so in its reason.
+//
 // THE RATCHET
 //   scripts/tenant-queries-baseline.json lists, per file, the unscoped sites
 //   that were reviewed and found safe, with the REASON they are safe — the
@@ -52,6 +61,10 @@ import path from 'node:path';
 const SRC_DIR = 'src/app';
 const BASELINE_FILE = 'scripts/tenant-queries-baseline.json';
 const GUARD_WINDOW = 40;
+/** Trees where only the wide queries count (see WIDE READS above). */
+const WIDE_DIRS = ['src/lib', 'src/services'];
+const WIDE_OPS = new Set(['findMany', 'count', 'groupBy', 'aggregate', 'updateMany', 'deleteMany']);
+const ROW_KEY = /\b(?:id|\w+Ids?|tenant)\b/;
 
 const OPS = [
   'findMany', 'findFirst', 'findFirstOrThrow', 'findUnique', 'findUniqueOrThrow',
@@ -61,7 +74,7 @@ const ONE_ROW_OPS = new Set(['findFirst', 'findFirstOrThrow', 'findUnique', 'fin
 
 /** Helpers that write the caller's org into the where they return. Each was read; add one only after reading it. */
 export const SCOPING_HELPERS = [
-  'withinTenant', 'tenantWhere', 'orgWhere', 'orgScoped', 'tenantAdminWhere', 'invitationOrgWhere',
+  'withinTenant', 'tenantWhere', 'orgWhere', 'rowOrgWhere', 'orgScoped', 'tenantAdminWhere', 'invitationOrgWhere',
   'visibleApplicationsWhere', 'interviewRequestActorWhere', 'readableGoalsWhere', 'visibleGoals',
   'outreachActorWhere', 'visibleEventsWhere', 'auditWhereFor', 'agendaTemplateWhere', 'scopeForRole',
   'meetingOrgWhere', 'visibleDraftsWhere', 'talentPoolVisibleWhere', 'mentorPoolWhere', 'settingsOrgOf',
@@ -137,6 +150,60 @@ export function sitesInSource(text, file, modelNames) {
   return sites;
 }
 
+/** The text of the top-level `where` of a query's arguments ('' = none). */
+function whereText(args) {
+  const open = args.indexOf('{');
+  let depth = 0;
+  for (let i = open; i >= 0 && i < args.length; i++) {
+    const c = args[i];
+    if (c === '{' || c === '(' || c === '[') depth++;
+    else if (c === '}' || c === ')' || c === ']') depth--;
+    if (depth !== 1 || !/^where\b/.test(args.slice(i, i + 6)) || /[\w$.]/.test(args[i - 1])) continue;
+    let d = 0;
+    let j = i;
+    for (; j < args.length; j++) {
+      const e = args[j];
+      if (e === '{' || e === '(' || e === '[') d++;
+      else if ((e === '}' || e === ')' || e === ']') && --d < 0) break;
+      else if (e === ',' && d === 0) break;
+    }
+    return args.slice(i, j);
+  }
+  return '';
+}
+
+/** The queries over a whole tenant table in one library file's text. Pure — the unit test drives it. */
+export function wideSitesInSource(text, file, modelNames) {
+  const models = new Map(modelNames.map((m) => [m[0].toLowerCase() + m.slice(1), m]));
+  const re = new RegExp(String.raw`\b(?:prisma|tx|db|trx|client)\.(\w+)\.(${OPS.join('|')})\(`, 'g');
+  const src = stripComments(text);
+  const lines = src.split('\n');
+  const sites = [];
+  let m;
+  while ((m = re.exec(src))) {
+    const model = models.get(m[1]);
+    if (!model || !WIDE_OPS.has(m[2])) continue;
+    const where = whereText(argsAt(src, m.index + m[0].length));
+    if (SCOPE_RE.test(where) || ROW_KEY.test(where)) continue;
+    const line = src.slice(0, m.index).split('\n').length;
+    const before = lines.slice(Math.max(0, line - GUARD_WINDOW), line).join('\n');
+    // A where held in a variable, or spread from one, was built just above.
+    const built = /^where$|^where:\s*[A-Za-z_$][\w$]*\s*$|\.\.\.[A-Za-z_$]/.test(where.trim());
+    if (built && SCOPE_RE.test(before)) continue;
+    sites.push({ file, line, model, op: m[2] });
+  }
+  return sites;
+}
+
+/** Every counted site of the guarded trees: all unscoped ones in src/app, the wide ones in the libraries. */
+export function guardedSites(root = '.') {
+  const modelNames = tenantModels(root);
+  const wide = WIDE_DIRS.flatMap((dir) => walk(path.join(root, dir))).flatMap((file) =>
+    wideSitesInSource(readFileSync(file, 'utf8'), path.relative(root, file).split(path.sep).join('/'), modelNames),
+  );
+  return [...unscopedSites(root), ...wide];
+}
+
 /** Every unscoped tenant-model site under `dir`, as { file, line, model, op }. */
 export function unscopedSites(root = '.', dir = SRC_DIR) {
   const modelNames = tenantModels(root);
@@ -156,7 +223,7 @@ function countByFile(sites) {
 
 function main() {
   const args = new Set(process.argv.slice(2));
-  const sites = unscopedSites();
+  const sites = guardedSites();
   if (args.has('--list')) {
     for (const s of sites) console.log(`${s.file}:${s.line}  ${s.model}.${s.op}`);
     return;
@@ -213,7 +280,7 @@ function main() {
     process.exit(1);
   }
   const total = Object.values(reviewed).reduce((n, e) => n + e.count, 0);
-  console.log(`check:tenant-queries — ok: every tenant-model query in ${SRC_DIR} is scoped or reviewed (${total} reviewed site(s) in ${Object.keys(reviewed).length} file(s)).`);
+  console.log(`check:tenant-queries — ok: every tenant-model query in ${[SRC_DIR, ...WIDE_DIRS].join(', ')} is scoped or reviewed (${total} reviewed site(s) in ${Object.keys(reviewed).length} file(s)).`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) main();
