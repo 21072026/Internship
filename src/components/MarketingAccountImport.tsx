@@ -47,6 +47,8 @@ interface Report {
     trialEnd: Record<'file' | 'kept' | 'default' | 'missing', number>;
   };
   rows: ReportRow[];
+  /** Stage key → its name, for the notes that name stages. */
+  stageLabels?: Record<string, string>;
   /** Who owns the rows that name no owner_email — resolved by the server, the same way for the preview and the apply. */
   owner?: { id: string; email: string };
 }
@@ -72,7 +74,6 @@ export function MarketingAccountImport({
   const t = useT();
   const confirm = useConfirm();
   const m = t.peopleImport.marketingImport;
-  const words = { reasons: m.reasons, fields: t.importFile.accountFields, parts: m.parts };
   const [text, setText] = useState('');
   const columns = useColumnMapping(text, MARKETING_IMPORT_COLUMNS);
   const [ownerId, setOwnerId] = useState('');
@@ -80,6 +81,7 @@ export function MarketingAccountImport({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [report, setReport] = useState<Report | null>(null);
+  const words = { reasons: m.reasons, fields: t.importFile.accountFields, parts: m.parts, stages: report?.stageLabels };
   const [showAll, setShowAll] = useState(false);
   // The input the last successful PREVIEW ran on. Apply is offered only for it.
   const [previewedInput, setPreviewedInput] = useState<string | null>(null);

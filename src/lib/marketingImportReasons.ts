@@ -6,12 +6,12 @@
 // sentences through this list.
 
 /** Pattern → key in `peopleImport.marketingImport.reasons`, and what its groups are. */
-const RULES: [RegExp, string, ('value' | 'field' | 'fields' | 'n' | 'date')[]][] = [
+const RULES: [RegExp, string, ('value' | 'field' | 'fields' | 'n' | 'date' | 'stage' | 'stages')[]][] = [
   [/^name is required$/, 'nameRequired', []],
   [/^country must be an ISO.* got "(.*)"$/, 'country', ['value']],
   [/^vat_id is too short to be an identity: "(.*)"$/, 'vatShort', ['value']],
   [/^locale must be one of (.*), got "(.*)"$/, 'locale', ['n', 'value']],
-  [/^stage "(.*)" is not one of this organization's pipeline stages \((.*)\)$/, 'stage', ['value', 'n']],
+  [/^stage "(.*)" is not one of this organization's pipeline stages \((.*)\)$/, 'stage', ['value', 'stages']],
   [/^monthly_transactions must be a whole number, got "(.*)"$/, 'transactions', ['value']],
   [/^mrr is not in euros: "(.*)"$/, 'mrrCurrency', ['value']],
   [/^mrr (?:is not a number|must not be negative|is too large): "(.*)"$/, 'mrr', ['value']],
@@ -35,9 +35,9 @@ const RULES: [RegExp, string, ('value' | 'field' | 'fields' | 'n' | 'date')[]][]
   [/^(.*) already has an active owner in this organization — .*$/, 'otherOwner', ['value']],
   [/^left alone: (.*)$/, 'leftAlone', ['fields']],
   [/^(.*) not stored: the row places no funnel record$/, 'datesNotStored', ['fields']],
-  [/^stage "(.*)" not placed: the row has no primary contact e-mail$/, 'noContact', ['value']],
-  [/^stage "(.*)" not placed: owner_email "(.*)" is not a user of this organization$/, 'unknownOwner', ['value', 'n']],
-  [/^stage "(.*)" not placed: contact (.*) is already the lead of row (\d+)$/, 'contactTwice', ['value', 'date', 'n']],
+  [/^stage "(.*)" not placed: the row has no primary contact e-mail$/, 'noContact', ['stage']],
+  [/^stage "(.*)" not placed: owner_email "(.*)" is not a user of this organization$/, 'unknownOwner', ['stage', 'n']],
+  [/^stage "(.*)" not placed: contact (.*) is already the lead of row (\d+)$/, 'contactTwice', ['stage', 'date', 'n']],
   [/^trial_ends_at is blank: the default trial window applies \((\d+) days from trial_started_at\)$/, 'trialDefaultStart', ['n']],
   [/^trial_ends_at is blank: the default trial window applies \((\d+) days from the import day\)$/, 'trialDefault', ['n']],
   [/^the record is in TRIAL_ACTIVE with no trial end.*$/, 'trialNoEnd', []],
@@ -50,6 +50,8 @@ export interface ReasonWords {
   fields: Record<string, string>;
   /** Parts of a change that are not a column of the file. */
   parts: Record<string, string>;
+  /** Stage key → its name in this pipeline; the engine's note lists keys. */
+  stages?: Record<string, string>;
 }
 
 // The records' own names for what the file calls something else.
@@ -86,7 +88,10 @@ function one(reason: string, words: ReasonWords): string | null {
     const filled: Record<string, string> = {};
     groups.forEach((g, i) => {
       const v = m[i + 1] ?? '';
-      filled[g] = g === 'field' ? importFieldLabel(v, words) : g === 'fields' ? importFieldLabels(v.split(', '), words) : v;
+      const stageName = (key: string) => words.stages?.[key] ?? key;
+      if (g === 'stage') filled.value = stageName(v);
+      else if (g === 'stages') filled.n = v.split(', ').map(stageName).join(', ');
+      else filled[g] = g === 'field' ? importFieldLabel(v, words) : g === 'fields' ? importFieldLabels(v.split(', '), words) : v;
     });
     return template.replace(/\{(\w+)\}/g, (all, name: string) => filled[name] ?? all);
   }

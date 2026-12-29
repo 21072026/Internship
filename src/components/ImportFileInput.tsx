@@ -19,7 +19,7 @@ export function ImportFileInput({ onText, label, id, testId }: {
 }) {
   const t = useT();
   const f = t.importFile;
-  const [status, setStatus] = useState<{ text: string; error: boolean } | null>(null);
+  const [status, setStatus] = useState<{ text: string; error: boolean; quiet?: boolean } | null>(null);
 
   const [fileName, setFileName] = useState<string | null>(null);
 
@@ -32,7 +32,7 @@ export function ImportFileInput({ onText, label, id, testId }: {
       onText(text);
       setFileName(file.name);
       const loaded = f.loaded.replace('{name}', file.name);
-      setStatus({ text: sheet ? `${loaded} · ${f.sheet.replace('{sheet}', sheet)}` : loaded, error: false });
+      setStatus({ text: sheet ? `${loaded} · ${f.sheet.replace('{sheet}', sheet)}` : loaded, error: false, quiet: !sheet });
     } catch (error) {
       setStatus({ text: f.errors[error instanceof ImportFileError ? error.code : 'unreadable'], error: true });
     }
@@ -55,7 +55,7 @@ export function ImportFileInput({ onText, label, id, testId }: {
         }}
       />
       {status && (
-        <p role={status.error ? 'alert' : 'status'} data-testid={`${testId}-status`} className={`mt-1 text-xs ${status.error ? 'text-red-700 dark:text-red-400' : 'text-gray-500 dark:text-gray-400'}`}>
+        <p role={status.error ? 'alert' : 'status'} data-testid={`${testId}-status`} className={`mt-1 text-xs ${status.quiet ? 'sr-only' : ''} ${status.error ? 'text-red-700 dark:text-red-400' : 'text-gray-500 dark:text-gray-400'}`}>
           {status.text}
         </p>
       )}

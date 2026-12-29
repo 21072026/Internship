@@ -11,6 +11,8 @@ import { findLeadOwner, resolveDefaultLeadOwner } from '@/lib/leadOwner';
 import { MARKETING_IMPORT_MAX_ROWS, marketingImportMetrics } from '@/lib/marketingImport';
 import { MarketingImportError, runMarketingAccountImport } from '@/lib/marketingImportStore';
 import { requirePermission } from '@/lib/authz';
+import { resolvePipelineStages } from '@/lib/pipelineStages';
+import { getLocale } from '@/i18n/server';
 
 // The marketing account import, runnable in production (#2552, story #2391).
 //
@@ -190,6 +192,7 @@ async function handlePost(request: Request) {
         actor: { id: session.user.id, email: session.user.email ?? null },
         request,
       });
+      const stages = await resolvePipelineStages(orgId, await getLocale());
       const rows: ReportRow[] = report.rows.map((r) => ({
         row: r.row,
         status: r.status,
@@ -207,6 +210,7 @@ async function handlePost(request: Request) {
         metrics: marketingImportMetrics(report.rows),
         rows,
         stageKeys,
+        stageLabels: Object.fromEntries(stages.map((s) => [s.key, s.label])),
         owner: { id: owner.id, email: owner.email },
       });
     } catch (error) {

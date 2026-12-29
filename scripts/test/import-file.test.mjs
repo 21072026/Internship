@@ -176,3 +176,11 @@ test('an exported account comes back through the import as the same row', () => 
   const at = foreign.columns.indexOf(dictionaries.en.importFile.accountFields.mrr);
   assert.equal(check({ name: 'x', mrr: foreign.rows[0][at] }).ok, false);
 });
+
+test('a note that lists stages names them the way the pipeline does', () => {
+  const words = { ...TR, stages: { LEAD_NEW: 'Yeni', LEAD_WON: 'Kazanıldı' } };
+  const refused = importReasonText('stage "foo" is not one of this organization\'s pipeline stages (LEAD_NEW, LEAD_WON)', words);
+  assert.match(refused, /foo.*Yeni, Kazanıldı/);
+  assert.doesNotMatch(refused, /LEAD_/);
+  assert.match(importReasonText('stage "LEAD_WON" not placed: the row has no primary contact e-mail', words), /Kazanıldı/);
+});
