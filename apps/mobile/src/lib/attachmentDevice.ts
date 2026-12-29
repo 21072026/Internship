@@ -46,16 +46,17 @@ const folder = () => new Directory(Paths.cache, 'attachments');
  */
 export async function openAttachment(origin: string, a: { id: string; filename: string; contentType: string }): Promise<boolean> {
   const { bytes } = await apiDownload(origin, `/api/messages/attachments/${encodeURIComponent(a.id)}`);
-  return show(bytes, a.filename, a.contentType);
+  return openBytes(bytes, a.filename, a.contentType);
 }
 
 /** The same for a page of the in-app web view that answered with a file (an offer letter, an export). */
 export async function openDownload(origin: string, path: string): Promise<boolean> {
   const { bytes, contentType, disposition } = await apiDownload(origin, path);
-  return show(bytes, downloadName(disposition, path), contentType);
+  return openBytes(bytes, downloadName(disposition, path), contentType);
 }
 
-async function show(bytes: Uint8Array, name: string, contentType: string): Promise<boolean> {
+/** Shows bytes the app already has; also what a web page built itself (pageFiles.ts). */
+export async function openBytes(bytes: Uint8Array, name: string, contentType: string): Promise<boolean> {
   clearAttachments();
   const dir = folder();
   dir.create({ intermediates: true });
