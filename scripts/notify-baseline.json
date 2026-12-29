@@ -56,7 +56,6 @@
     "src/lib/announcementMail.ts": 1,
     "src/lib/announcementSend.ts": 1,
     "src/lib/jobs/reportSubscriptions.ts": 1,
-    "src/lib/messagePush.ts": 1,
     "src/lib/surveyCampaigns.ts": 1,
     "src/lib/surveyReminders.ts": 1,
     "src/services/email/accountMails.ts": 7,
