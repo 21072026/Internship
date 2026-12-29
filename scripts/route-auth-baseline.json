@@ -117,7 +117,7 @@
   },
   "src/app/api/cron/start/route.ts": {
     "methods": ["POST"],
-    "why": "Registers the node-cron schedules in this server process, called once at boot by src/instrumentation.ts. A boot hook has no session; CRON_SECRET in a header, compared with timingSafeEqual, is the credential, and an unconfigured secret answers 503 rather than opening the door. (GET /api/cron, which RUNS the jobs, is admin-only and not on this list.)"
+    "why": "Starts the scheduler tick in this server process, called once at boot by src/instrumentation.ts. A boot hook has no session; CRON_SECRET in a header, compared with timingSafeEqual, is the credential, and an unconfigured secret answers 503 rather than opening the door. (GET /api/cron, which RUNS the jobs, is admin-only and not on this list.)"
   },
   "src/app/api/email-action/route.ts": {
     "methods": ["POST"],

@@ -103,7 +103,7 @@ src/
     pipeline.ts     # the pipeline stages + their EN/TR labels
   i18n/             # the EN/TR translation system (cookie-based locale, default English)
   services/
-    emailService.ts # SMTP + node-cron reminders
+    emailService.ts # SMTP + reminder sweeps
 prisma/
   schema.prisma     # ⭐ the source of truth for the data model — read this first
   seed.mjs          # first-admin + companies seeder

@@ -2,7 +2,7 @@
 
 <!-- GENERATED FILE — do not edit by hand.
      Regenerate with: npm run check:licenses -- --write
-     license-inventory-signature: 54d9b4fbc68347e9 -->
+     license-inventory-signature: eab31b5b3c88f3ad -->
 
 > Not legal advice. This is the machine-checked inventory a procurement
 > questionnaire asks for, and the input to a lawyer’s review — not a
@@ -18,11 +18,11 @@ commercial grant impossible. Both questions are checked separately, per
 package, by `npm run check:licenses` on every pull request.
 
 **Scope**: the production dependency tree read from `package-lock.json`
-— 286 packages over 308 installation paths, the same set
+— 285 packages over 306 installation paths, the same set
 described by that build’s CycloneDX SBOM at `/sbom.cdx.json` (both read this
 one source, so the two documents cannot disagree).
 
-**Development dependencies** (368 packages) are not listed here and do not
+**Development dependencies** (367 packages) are not listed here and do not
 gate the build: nothing imports them at runtime, so no licence obligation
 attaches to them through this application. Worth stating plainly rather than
 waving through, though — the container image does physically contain them,
@@ -35,7 +35,7 @@ generation — so the exclusion changes no answer today.
 
 | Verdict | Packages | What it means |
 |---|---:|---|
-| ok | 269 | Permissive. No obligation beyond keeping the copyright notice. |
+| ok | 268 | Permissive. No obligation beyond keeping the copyright notice. |
 | ok · attribution | 1 | Permissive with an explicit attribution requirement (usually a data set rather than code). Satisfied by this inventory plus the notice shipped inside the package. |
 | ok · weak copyleft | 15 | File- or library-level copyleft (LGPL, MPL, EPL). Compatible with both the AGPL distribution and the commercial grant as long as the package is shipped unmodified and its own source stays available. Modifying one of these in place is what would change the answer. |
 | ok · allowlisted | 1 | The declared string is not a resolvable SPDX expression, and the real licence was established by hand. Every entry carries its reason in scripts/license-policy.mjs. |
@@ -50,7 +50,7 @@ licence being granted on top of it.
 |---|---:|---|
 | `MIT` | 187 | ok |
 | `Apache-2.0` | 31 | ok |
-| `ISC` | 30 | ok |
+| `ISC` | 29 | ok |
 | `LGPL-3.0-or-later` | 10 | ok · weak copyleft |
 | `BSD-2-Clause` | 8 | ok |
 | `Apache-2.0 AND LGPL-3.0-or-later` | 3 | ok · weak copyleft |
@@ -280,7 +280,6 @@ Declares the bare, non-SPDX string "BSD", which by itself is unresolvable — "B
 | `nanoid` | 3.3.20 | `MIT` | ok |
 | `next` | 15.5.31 | `MIT` | ok |
 | `next-auth` | 4.24.15 | `ISC` | ok |
-| `node-cron` | 3.0.3 | `ISC` | ok |
 | `nodemailer` | 10.6.11, 11.1.0 | `MIT-0` | ok |
 | `oauth` | 0.9.15 | `MIT` | ok |
 | `object-hash` | 2.2.0 | `MIT` | ok |
@@ -355,7 +354,7 @@ Declares the bare, non-SPDX string "BSD", which by itself is unresolvable — "B
 | `underscore` | 1.13.8 | `MIT` | ok |
 | `undici-types` | 6.21.0 | `MIT` | ok |
 | `util-deprecate` | 1.0.2 | `MIT` | ok |
-| `uuid` | 11.1.1, 8.3.2 | `MIT` | ok |
+| `uuid` | 11.1.1 | `MIT` | ok |
 | `web-push` | 3.6.7 | `MPL-2.0` | ok · weak copyleft |
 | `which-module` | 2.0.1 | `ISC` | ok |
 | `wmf` | 1.0.2 | `Apache-2.0` | ok |
