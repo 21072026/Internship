@@ -249,6 +249,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          # Two commits: the affected specs are read from the diff to main.
+          fetch-depth: 2
 
       - name: Setup Node
         uses: actions/setup-node@v7
@@ -328,11 +331,35 @@ jobs:
               e2e/smoke.spec.ts e2e/auth.spec.ts e2e/health.spec.ts
               e2e/authz-matrix.spec.ts e2e/role-scoping.spec.ts
               e2e/invite.spec.ts e2e/pipeline.spec.ts e2e/free-core-regression.spec.ts
+              e2e/web-vitals-budget.spec.ts
               e2e/*.unit.spec.ts
             )
           fi
           echo "Smoke scope: $E2E_SCOPE (${#files[@]} file filter(s))"
           npx playwright test "${files[@]}" --grep "$E2E_GREP" --shard="$E2E_SHARD" --pass-with-no-tests --reporter=list,html,json
+
+      # The specs a PR's own diff touches (#4312, scripts/affected-specs.mjs). The
+      # core files above cannot see a change that breaks the spec of the very
+      # screen it changes, so those merged green and went red on main (#4251,
+      # #4264). At most 80 files, tagged @smoke or not; a small PR gets a
+      # handful. The checkout is the PR's merge commit, so its first parent is
+      # main and the diff between them is exactly what the PR adds.
+      # A step of the smoke shards, not a job: the setup is paid already, and one
+      # more job would wait for a runner once more. It also runs after a red step
+      # above, so one push reports everything it broke.
+      - name: Run the specs this PR affects
+        if: ${{ !cancelled() && matrix.suite == 'smoke' && github.event_name == 'pull_request' }}
+        env:
+          E2E_SHARD: ${{ matrix.shard }}
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/affected
+        run: |
+          set -euo pipefail
+          node scripts/affected-specs.mjs --base HEAD^1 > affected.txt
+          mapfile -t files < affected.txt
+          echo "${#files[@]} affected spec file(s)"
+          if [ "${#files[@]}" -gt 0 ]; then
+            npx playwright test "${files[@]}" --shard="$E2E_SHARD" --pass-with-no-tests
+          fi
 
       # The accessibility regression gate, run OUTSIDE the grep (#826).
       #
