@@ -84,7 +84,7 @@ export function shouldComment(previous, sig) {
 
 export function buildIssue({ key, title, summary, sig, reds, runUrl, isNew }) {
   const body = [
-    `The scheduled **${key}** run is red.`,
+    `The **${key}** run is red.`,
     '',
     summary || '_No summary was passed — open the run for details._',
     '',

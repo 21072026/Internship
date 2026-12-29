@@ -311,6 +311,7 @@ jobs:
         env:
           E2E_GREP: ${{ inputs.grep || '@smoke' }}
           E2E_SHARD: ${{ matrix.shard }}
+          PLAYWRIGHT_JSON_OUTPUT_NAME: e2e-json/smoke-${{ strategy.job-index }}.json
           E2E_SCOPE: ${{ github.event_name == 'pull_request' && (vars.E2E_SMOKE_SCOPE || 'core') || 'full' }}
         run: |
           set -euo pipefail
@@ -324,7 +325,7 @@ jobs:
             )
           fi
           echo "Smoke scope: $E2E_SCOPE (${#files[@]} file filter(s))"
-          npx playwright test "${files[@]}" --grep "$E2E_GREP" --shard="$E2E_SHARD" --pass-with-no-tests
+          npx playwright test "${files[@]}" --grep "$E2E_GREP" --shard="$E2E_SHARD" --pass-with-no-tests --reporter=list,html,json
 
       # The accessibility regression gate, run OUTSIDE the grep (#826).
       #
@@ -340,7 +341,9 @@ jobs:
       # run is targeting something else on purpose.
       - name: Accessibility regression gate
         if: ${{ matrix.suite == 'a11y' && !inputs.grep }}
-        run: npx playwright test e2e/a11y-scan.spec.ts
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: e2e-json/a11y.json
+        run: npx playwright test e2e/a11y-scan.spec.ts --reporter=list,html,json
 
       - name: Upload Playwright report
         if: always()
@@ -349,6 +352,16 @@ jobs:
           name: playwright-report-${{ strategy.job-index }}-${{ matrix.suite }}
           path: playwright-report/
           retention-days: 7
+
+      # Read by `main-alert` below, so the issue names the failing tests.
+      - name: Upload JSON result
+        if: ${{ !cancelled() && github.event_name == 'push' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-json-${{ strategy.job-index }}-${{ matrix.suite }}
+          path: e2e-json/
+          retention-days: 7
+          if-no-files-found: ignore
 
   # The tenant leak gate (#1568): the `isolation` Playwright project —
   # e2e/isolation/**, including the leak matrix (leak-matrix.spec.ts) and the
@@ -442,7 +455,9 @@ jobs:
         run: npx playwright install chromium
 
       - name: Run the isolation project
-        run: npx playwright test --project=isolation
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: e2e-json/isolation.json
+        run: npx playwright test --project=isolation --reporter=list,html,json
 
       - name: Upload Playwright report
         if: always()
@@ -451,6 +466,15 @@ jobs:
           name: playwright-report-isolation-gate
           path: playwright-report/
           retention-days: 7
+
+      - name: Upload JSON result
+        if: ${{ !cancelled() && github.event_name == 'push' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-json-isolation-gate
+          path: e2e-json/
+          retention-days: 7
+          if-no-files-found: ignore
 
   # The leak matrix again, against a server with MT_ENFORCE_ISOLATION=false —
   # the way every deployment runs today (#3588). The gate above proves the
@@ -572,3 +596,47 @@ jobs:
             echo "Docs-only PR: nothing for the smoke suite to test."; exit 0
           fi
           exit 1
+
+  # A red run on `main` reaches a person (docs/testing.md § Scheduled full E2E
+  # summary email). A PR runs only the CORE smoke files, so the first run of the
+  # rest of @smoke is the push after auto-merge — and nobody opens the Actions
+  # tab for a merged PR. Same `ci-alert` issue as every other net: opened by a
+  # red push, closed by the next green one. Pushes to main are serialised by the
+  # concurrency group above, so a green run is always the newer commit. A run
+  # that was cancelled says nothing and touches nothing.
+  main-alert:
+    name: Record a red main as an issue
+    needs: [changes, build, e2e, isolation-gate, leak-matrix-flag-off]
+    if: ${{ !cancelled() && github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Download JSON results
+        uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          pattern: e2e-json-*
+          path: e2e-json-reports
+          merge-multiple: true
+      - name: List the failing tests
+        id: failing
+        continue-on-error: true
+        run: node scripts/e2e-failing-list.mjs e2e-json-reports
+      - name: Record the result as an issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ALERT_KEY: e2e-main
+          ALERT_SIGNATURE: ${{ github.sha }}
+          ALERT_TITLE: '🚨 e2e smoke on main is red'
+          ALERT_SUMMARY: |
+            Commit `${{ github.sha }}`. Build: **${{ needs.build.result }}**, smoke + a11y: **${{ needs.e2e.result }}**, tenant isolation: **${{ needs.isolation-gate.result }}**, leak matrix (flag off): **${{ needs.leak-matrix-flag-off.result }}**.
+            ${{ steps.failing.outputs.list }}
+            Errors and traces are in the run's `playwright-report-*` artifacts. A PR runs only the core `@smoke` files, so this can be the first run that saw the change.
+        run: node scripts/ci-alert-issue.mjs ${{ (needs.build.result == 'success' && needs.e2e.result == 'success' && needs.isolation-gate.result == 'success' && needs.leak-matrix-flag-off.result == 'success') && 'green' || 'red' }}
