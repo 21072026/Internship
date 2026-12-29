@@ -37,7 +37,7 @@ Same table as `docs/sla.md` — change both together.
 | Site or production database not answering | `.github/workflows/uptime.yml` (GitHub-hosted; three failures within two minutes; runs after every CI and production deploy, otherwise when GitHub starts the schedule, which is often hours late: observability.md § External uptime monitoring) | an `uptime-alert` issue (GitHub notification), a best-effort mail, and after 30 min unacknowledged an @-mention of `UPTIME_ESCALATE_TO` |
 | Background scheduler stopped (reminders, digests and the dead-letter alert stop with it) | `uptime.yml`, `/api/health?scheduler=1` | the same `uptime-alert` issue |
 | MySQL down and staying down | `.github/workflows/mysql-watchdog.yml` | a `ci-alert` issue |
-| Application errors | the error ledger (`/admin/operations`, docs/observability.md § Error ledger); an external tracker as well when `ERROR_TRACKING_DSN` is set | the console; the tracker's own alert rules |
+| Application errors | the error ledger (`/admin/operations`, docs/observability.md § Error ledger); an external tracker as well when `ERROR_TRACKING_DSN` is set | a mail within about ten minutes, once per new error (`errors.alert`); the console; the tracker's own alert rules |
 | Jobs dead-lettering | the daily dead-letter digest (`jobs.deadLetterAlert`) | mail |
 | A person tells us | support inbox, in-app bug report | the admin inbox |
 

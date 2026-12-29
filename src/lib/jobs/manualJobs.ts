@@ -30,6 +30,7 @@ const PLATFORM: Record<string, JobName> = {
   dormant: 'dormancy.sweep',
   'audit-drain': 'audit.drain',
   'dlq-alert': 'jobs.deadLetterAlert',
+  'error-alert': 'errors.alert',
   'retention-prune': 'retention.prune',
   'usage-rollup': 'usage.rollup',
   'meeting-series-reminders': 'meetings.seriesReminders',

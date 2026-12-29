@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { signInAsFreshUser, gotoSettled } from './helpers/auth';
+import { E2E_ALERT_EMAIL_TO } from '../playwright.config';
 
 // The error ledger end to end: a browser error reported to the relay becomes a
 // row on the platform operator's console, repeats raise its count instead of
@@ -11,6 +12,7 @@ const RUN = Date.now().toString(36);
 const PW = 'ErrorLedgerPass123';
 const operator = uniqueEmail('ledger-operator');
 const TYPE = `LedgerProbe${RUN}`;
+const startedAt = new Date();
 
 test.beforeAll(async () => {
   const def = await prisma.organization.upsert({
@@ -50,8 +52,38 @@ test('a reported browser error is grouped, shown to the operator, resolved, and 
   await expect(item).toContainText('/admin/board');
   await item.getByRole('button', { name: 'Mark resolved' }).click();
   await expect(item).toHaveCount(0);
+  await prisma.errorGroup.updateMany({ where: { type: TYPE }, data: { alertedAt: new Date() } });
 
   expect((await report()).status()).toBe(204);
   await expect.poll(async () => (await row())?.count, { timeout: 20_000 }).toBe(3);
   await expect.poll(async () => (await row())?.resolvedAt).toBeNull();
+  // Back again is news again: the alert run may announce it a second time.
+  expect((await row())!.alertedAt).toBeNull();
+});
+
+test('a new error is mailed to the operator address once', async ({ page }) => {
+  const id = `alert${RUN}`.padEnd(32, '0');
+  // In the future, so it is the newest due error and names the mail.
+  const at = new Date(Date.now() + 60_000);
+  await prisma.errorGroup.create({
+    data: { id, source: 'log', level: 'error', type: TYPE, message: 'Create user error: boom', firstSeenAt: at, lastSeenAt: at },
+  });
+  await signInAsFreshUser(page, operator, PW, '/admin');
+  const run = async () => {
+    const res = await page.request.get('/api/cron?job=error-alert&enqueue=1');
+    expect(res.ok()).toBeTruthy();
+    const job = await prisma.job.findFirstOrThrow({ where: { name: 'errors.alert' }, orderBy: { createdAt: 'desc' } });
+    await expect.poll(async () => (await prisma.job.findUnique({ where: { id: job.id } }))?.status, { timeout: 20_000 }).toBe('SUCCEEDED');
+  };
+  const alertedAt = async () => (await prisma.errorGroup.findUniqueOrThrow({ where: { id } })).alertedAt;
+  const mails = () => prisma.emailLog.count({ where: { to: E2E_ALERT_EMAIL_TO, category: 'ops-alert', createdAt: { gte: startedAt } } });
+
+  const before = await mails();
+  await run();
+  const first = await alertedAt();
+  expect(first).not.toBeNull();
+  expect(await mails()).toBeGreaterThan(before);
+  // Other errors of the test server may be due by now; this one is not again.
+  await run();
+  expect(await alertedAt()).toEqual(first);
 });

@@ -93,6 +93,7 @@ Every captured error is counted in our own database, with or without an external
 | Holds | what the tracker event holds (§ PII posture), 12 frames, a count, first/last seen, first/last version, the last request id. No `orgId`, no user |
 | Left out | noise nobody can fix: cut-off requests, `ResizeObserver`, extension code, and the browser's copy of a server error (`isNoise()`) |
 | Resolved | by hand; the row opens again when the error is seen again |
+| Announced | `errors.alert` (`src/lib/jobs/errorAlert.ts`, every 10 minutes) mails `ALERT_EMAIL_TO` the errors that are new, one mail per run and each error once. Resolved and seen again = announced again. A browser error waits for its third occurrence; a job attempt that will be retried is not announced, its dead letter is |
 | Kept | 90 days after it was last seen (`errorGroup` retention entry) |
 
 # Error tracking (#1600)
