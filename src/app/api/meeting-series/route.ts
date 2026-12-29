@@ -286,7 +286,7 @@ async function announceNextOccurrence(
     mailed.add(rel.mentee.email);
     try {
       await sendMeetingInviteEmail({
-        to: rel.mentee.email,
+        attendeeEmail: rel.mentee.email,
         fullName: rel.mentee.fullName,
         title: series.title,
         scheduledAt: next,

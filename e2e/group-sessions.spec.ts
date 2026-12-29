@@ -4,6 +4,7 @@ import { signInViaApi, signInAndSettle, gotoSettled } from './helpers/auth';
 import { acceptConfirmDialog, cancelConfirmDialog } from './helpers/confirm';
 import { sendGroupEventReminders } from '../src/lib/groupEventReminders';
 import { emailGroupPrefKey } from '../src/lib/emailGroups';
+import { drainNotificationMail } from './helpers/notificationMail';
 
 // Group sessions and office hours (#1856): publish → register to capacity →
 // waitlist → cancel → promote, through the API, against a real database.
@@ -105,7 +106,12 @@ test.describe('group sessions', () => {
     await expect.poll(() => prisma.notification.count({ where: { userId: secondId, type: 'event.promoted' } })).toBe(1);
     // …and mailed through sendEmail() — the delivery log has the row, whatever the transport did with it.
     const secondEmail = second === a ? emails.a : emails.b;
-    await expect.poll(() => prisma.emailLog.count({ where: { to: secondEmail, category: 'meeting-invite', subject: { contains: 'Office hour' } } })).toBe(1);
+    await expect
+      .poll(async () => {
+        await drainNotificationMail([secondId]);
+        return prisma.emailLog.count({ where: { to: secondEmail, category: 'meeting-invite', subject: { contains: 'Office hour' } } });
+      })
+      .toBe(1);
 
     // Raising the cap fills from the waitlist too.
     expect((await host.patch(`/api/events/${eventId}`, { data: { capacity: 2 } })).status()).toBe(200);

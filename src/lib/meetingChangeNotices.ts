@@ -58,6 +58,7 @@ async function loadRows(ids: string[]) {
       title: true,
       scheduledAt: true,
       previousScheduledAt: true,
+      rescheduledAt: true,
       meetLink: true,
       batchKey: true,
       timeZone: true,
@@ -133,6 +134,9 @@ export async function noticeMeetingsRescheduled(ids: string[], actorId: string) 
 
   for (const { person, row, invitee } of peopleOf(rows, actorId)) {
     const to = row.scheduledAt as Date;
+    // `rescheduledAt` names this move: a meeting moved back and then to the same
+    // hour again is a new move, and must be told again.
+    const dedupeKey = `meeting-moved:${row.id}:${(row.rescheduledAt ?? to).toISOString()}`;
     // The bell, and chat for a person who linked it (#1942): the move rewrites
     // their earlier invite/reminder card for this meeting, join button kept.
     await attempt('inApp', () =>
@@ -140,12 +144,13 @@ export async function noticeMeetingsRescheduled(ids: string[], actorId: string) 
         person.id,
         'meeting.rescheduled',
         { title: row.title, from: row.previousScheduledAt ? readOn(row.previousScheduledAt, person) : '—', to: readOn(to, person) },
-        { dedupeKey: `meeting-moved:${row.id}:${to.toISOString()}`, chatCard: meetingChatCard(row, 'moved') },
+        { dedupeKey, chatCard: meetingChatCard(row, 'moved') },
       ),
     );
     await attempt('mail', () =>
       sendMeetingRescheduledEmail({
-        to: person.email,
+        changeKey: dedupeKey,
+        attendeeEmail: person.email,
         fullName: person.fullName,
         title: row.title,
         previousAt: row.previousScheduledAt,
@@ -159,6 +164,7 @@ export async function noticeMeetingsRescheduled(ids: string[], actorId: string) 
         locale: person.preferredLanguage,
         orgId: person.orgId,
         calendar: invitee ? calendarOf(row) : null,
+        durationMinutes: row.durationMinutes,
       }),
     );
   }
@@ -207,7 +213,8 @@ export async function noticeMeetingsCancelled(ids: string[], actorId: string, re
     if (inAppOnly) continue;
     await attempt('mail', () =>
       sendMeetingCancelledEmail({
-        to: person.email,
+        changeKey: dedupeKey,
+        attendeeEmail: person.email,
         fullName: person.fullName,
         title: row.title,
         scheduledAt: row.scheduledAt,

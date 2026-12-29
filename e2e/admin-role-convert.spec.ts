@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { gotoSettled, signInAsFreshUser } from './helpers/auth';
+import { drainNotificationMail } from './helpers/notificationMail';
 
 // Admin converts an account between MENTOR and MENTEE (#1243). The endpoint
 // revokes the target's sessions (role lives in the JWT until re-login), so the
@@ -68,7 +69,10 @@ test('admin converts a mentee to a mentor; the old session is revoked', async ({
     // assertion, not the delivery.
     await expect
       .poll(
-        () => prisma.emailLog.count({ where: { to: menteeEmail, category: 'account' } }),
+        async () => {
+          await drainNotificationMail([mentee.id]);
+          return prisma.emailLog.count({ where: { to: menteeEmail, category: 'account' } });
+        },
         { timeout: 10_000 }
       )
       .toBeGreaterThan(0);

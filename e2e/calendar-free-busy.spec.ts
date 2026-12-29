@@ -2,6 +2,10 @@ import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { signInAndSettle, signInAsFreshUser } from './helpers/auth';
 import { E2E_GOOGLE_MOCK_PORT, E2E_MICROSOFT_MOCK_PORT } from '../playwright.config';
+import { freshIp } from './helpers/rateLimit';
+
+// Scheduling is limited to 20 a minute per address: this file spends its own.
+test.use({ extraHTTPHeaders: freshIp('calendar-free-busy') });
 
 // Provider free/busy (#1997): a block that exists only in the mentor's real
 // Google calendar refuses a booking, as bare busy time — never its title. A

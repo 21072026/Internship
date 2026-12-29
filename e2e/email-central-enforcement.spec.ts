@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { signInAndSettle } from './helpers/auth';
+import { drainNotificationMail } from './helpers/notificationMail';
 import { sendEmail } from '@/services/emailService';
 import { prisma as appPrisma } from '@/lib/prisma';
 import { EMAIL_GROUP_IDS, emailGroupPrefKey } from '@/lib/emailGroups';
@@ -10,7 +11,7 @@ import { NOTIFICATION_CATEGORIES } from '@/lib/notificationPrefs';
  * The one block in sendEmail() that makes an unsubscribe mean anything (#1456).
  *
  * There are 41 send sites in this app. Nine of them have no per-user preference
- * check of their own, and the three meeting-invite sites, /api/company-inquiry
+ * check of their own, and /api/company-inquiry
  * and the mentor-application approval rely on the CENTRAL check in sendEmail()
  * and on nothing else. Its own comment calls it "the guarantee that cannot be
  * forgotten… the per-call-site checks are an optimisation" — and until this
@@ -112,15 +113,31 @@ test(
         data: {
           relationIds,
           title: 'Central enforcement check',
-          scheduledAt: '2026-09-01T10:00:00.000Z',
+          // Ahead of now: an invitation to a meeting that is over is not mailed.
+          scheduledAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
           meetLink: '',
         },
       });
       expect(res.ok()).toBeTruthy();
       expect((await res.json()).created).toBe(2);
 
-      // /api/meetings has no per-call-site preference check and never had one —
-      // it passes the invitee's id and relies entirely on the block under test.
+      // The router declines first (#1711): no job, and a ledger row that says why.
+      await drainNotificationMail([optedOut.id, subscribed.id]);
+      const declined = await prisma.notificationDelivery.findMany({
+        where: { userId: optedOut.id, channel: 'email', eventKey: 'meeting.scheduled' },
+        select: { status: true, skipReason: true },
+      });
+      expect(declined).toEqual([{ status: 'SKIPPED', skipReason: 'group_off' }]);
+      expect(await latestLogFor(optedOutEmail)).toBeNull();
+
+      // Behind it stands the block under test, for every sender that is not
+      // routed and for a preference that changed after the router said yes.
+      const restore = blankSmtpUser();
+      try {
+        expect(await sendEmail({ to: optedOutEmail, userId: optedOut.id, category: 'meeting-invite', subject: 'Central enforcement check', html: '<p>x</p>' })).toBe('SKIPPED');
+      } finally {
+        restore();
+      }
       const suppressed = await latestLogFor(optedOutEmail);
       expect(suppressed, `no EmailLog row was written for ${optedOutEmail}`).not.toBeNull();
       expect(suppressed!.status).toBe('SKIPPED');
@@ -134,6 +151,7 @@ test(
       // nothing IS mailed, so the assertion above cannot be satisfied by a
       // sendEmail that has simply stopped sending — or by a route that stopped
       // mailing anyone.
+      await expect.poll(() => latestLogFor(subscribedEmail)).not.toBeNull();
       const attempted = await latestLogFor(subscribedEmail);
       expect(attempted, `no EmailLog row was written for ${subscribedEmail}`).not.toBeNull();
       expect(attempted!.status).toBe('SKIPPED');
@@ -163,10 +181,9 @@ test(
  * silently, because the mail still returns normally.
  *
  * Called directly rather than through a route, and that is a deliberate choice
- * with a reason worth writing down: NO send site in this app passes both a
- * `userId` and an essential category today (the reset, verification and
- * invitation senders take no `userId` at all), so there is no HTTP request that
- * can reach the essential branch of the central check. A route-driven version of
+ * with a reason worth writing down: the reset, verification and invitation
+ * senders take no `userId` at all, so no HTTP request of theirs can reach the
+ * essential branch of the central check. A route-driven version of
  * this test would pass just as happily with the exemption deleted, which makes
  * it worse than no test. This is the same module the server runs and the same
  * database; only the transport in front of it is missing, and the meeting-invite

@@ -535,7 +535,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         // @import.local stand-in that only bounces off the relay.
         if (!isUnusableEmail(convertedUser.email)) {
           sendRoleChangeEmail({
-            to: convertedUser.email,
+            userId: id,
             fullName: convertedUser.fullName,
             newRole,
             locale: convertedUser.preferredLanguage,
