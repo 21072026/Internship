@@ -27,7 +27,8 @@ test('a sales rep opens the sales guide from the account menu', async ({ page })
     await signInAndSettle(page, email, PW, '/sales');
     await page.getByTestId('account-menu-button').first().click();
     await page.getByTestId('account-menu-help').first().click();
-    await page.waitForURL('**/help');
+    await page.waitForURL((u) => u.pathname === '/help' && u.searchParams.get('from') === '/sales');
+    await expect(page.getByTestId('help-day')).toContainText('About the page you were on');
 
     await gotoSettled(page, '/help');
     await expect(page.getByRole('heading', { level: 1, name: 'Help' })).toBeVisible();

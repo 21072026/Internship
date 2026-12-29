@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { HELP_COMMON_SECTIONS, HELP_GUIDES, guidesFor } from '../../src/lib/helpGuides.ts';
+import { HELP_COMMON_SECTIONS, HELP_GUIDES, guidesFor, sectionForPage } from '../../src/lib/helpGuides.ts';
 import { AFFILIATE_ADMIN_GUIDE_SECTIONS } from '../../src/lib/affiliateGuide.ts';
 import { AFFILIATE_PARTNER_GUIDE_SECTIONS } from '../../src/lib/affiliatePartnerGuide.ts';
 import { verticalCapabilities } from '../../src/lib/verticals.ts';
@@ -49,9 +49,10 @@ test('every screen a guide links to exists', () => {
     ...AFFILIATE_ADMIN_GUIDE_SECTIONS,
     ...AFFILIATE_PARTNER_GUIDE_SECTIONS,
   ];
-  for (const { id, screen } of all) {
-    if (!screen) continue;
-    assert.ok(existsSync(`src/app${screen.split('?')[0]}/page.tsx`), `${id}: ${screen} has no page any more — update the guide`);
+  for (const { id, screen, also = [] } of all) {
+    for (const page of screen ? [screen, ...also] : also) {
+      assert.ok(existsSync(`src/app${page.split('?')[0]}/page.tsx`), `${id}: ${page} has no page any more — update the guide`);
+    }
   }
 });
 
@@ -79,4 +80,18 @@ test('each role reads the guide of its own product', () => {
     assert.ok(guidesFor(role, MARKETING).every((g) => ['sales', 'salesAdmin'].includes(g)), `${role} in MARKETING`);
     assert.ok(!guidesFor(role, INTERNSHIP).some((g) => ['sales', 'salesAdmin'].includes(g)), `${role} in INTERNSHIP`);
   }
+});
+
+test('help opens at the section for the page the reader came from', () => {
+  const at = (guide, from) => sectionForPage([...HELP_GUIDES[guide].sections, ...HELP_COMMON_SECTIONS], from);
+  assert.equal(at('sales', '/sales/leads/42'), 'lead-list');
+  assert.equal(at('sales', '/sales'), 'day');
+  assert.equal(at('admin', '/admin/nudges'), 'automation');
+  assert.equal(at('salesAdmin', '/admin/outbox?status=DRAFT'), 'outbox');
+  assert.equal(at('mentor', '/account/feedback'), 'problem');
+  assert.equal(at('mentor', '/account'), 'account');
+  // A page without a section says nothing, rather than claiming to be the dashboard.
+  assert.equal(at('admin', '/admin/billing'), null);
+  assert.equal(at('admin', '/admin/boards'), null);
+  for (const from of [null, undefined, '', '//evil.example', 'https://evil.example/admin']) assert.equal(at('admin', from), null);
 });

@@ -14,6 +14,8 @@ export interface GuideSectionDef {
   id: string;
   /** The page this section explains, or null when it is about no single page. */
   screen: string | null;
+  /** Further pages the section is the help for: the other tabs of the same menu row, mostly. */
+  also?: readonly string[];
 }
 
 export interface HelpGuideDef {
@@ -45,12 +47,12 @@ export const HELP_GUIDES = {
   mentor: {
     sections: [
       { id: 'day', screen: '/mentor' },
-      { id: 'new-mentee', screen: '/mentor/applications' },
+      { id: 'new-mentee', screen: '/mentor/applications', also: ['/mentor/invite', '/mentor/offers'] },
       { id: 'capacity', screen: '/mentor/profile' },
       { id: 'mentee-page', screen: '/mentor/mentees' },
       { id: 'log', screen: '/mentor/interactions' },
       { id: 'follow-up', screen: null },
-      { id: 'meetings', screen: '/mentor/meetings' },
+      { id: 'meetings', screen: '/mentor/meetings', also: ['/mentor/calendar', '/mentor/availability'] },
       { id: 'agenda', screen: null },
       { id: 'goals', screen: null },
       { id: 'reports', screen: null },
@@ -107,19 +109,19 @@ export const HELP_GUIDES = {
   admin: {
     sections: [
       { id: 'day', screen: '/admin' },
-      { id: 'invite', screen: '/admin/invite' },
-      { id: 'assign', screen: '/admin/candidates' },
+      { id: 'invite', screen: '/admin/invite', also: ['/admin/invitations', '/admin/sources'] },
+      { id: 'assign', screen: '/admin/candidates', also: ['/admin/mentorship', '/admin/matching', '/admin/mentors'] },
       { id: 'board', screen: '/admin/board' },
-      { id: 'attention', screen: '/admin/health' },
-      { id: 'requests', screen: '/admin/mentor-applications' },
+      { id: 'attention', screen: '/admin/health', also: ['/admin/sla', '/admin/re-engagement'] },
+      { id: 'requests', screen: '/admin/mentor-applications', also: ['/admin/company-inquiries'] },
       { id: 'companies', screen: '/admin/companies' },
-      { id: 'hiring', screen: '/admin/hiring' },
-      { id: 'communication', screen: '/admin/announcements' },
-      { id: 'automation', screen: '/admin/automations' },
-      { id: 'reports', screen: '/admin/analytics' },
+      { id: 'hiring', screen: '/admin/hiring', also: ['/admin/requisitions', '/admin/interview-requests', '/admin/offers', '/admin/placements'] },
+      { id: 'communication', screen: '/admin/announcements', also: ['/admin/newsletters', '/admin/email'] },
+      { id: 'automation', screen: '/admin/automations', also: ['/admin/nudges'] },
+      { id: 'reports', screen: '/admin/analytics', also: ['/admin/reports', '/admin/insights'] },
       { id: 'access', screen: '/admin/users' },
-      { id: 'clean-up', screen: '/admin/duplicates' },
-      { id: 'settings', screen: '/admin/settings' },
+      { id: 'clean-up', screen: '/admin/duplicates', also: ['/admin/retention'] },
+      { id: 'settings', screen: '/admin/settings', also: ['/admin/documents', '/admin/message-templates', '/admin/notification-templates'] },
     ],
     faq: ['mentor-leaves', 'mark-complete', 'admin-sees-nothing', 'no-nudge', 'see-as-user'],
   },
@@ -129,15 +131,15 @@ export const HELP_GUIDES = {
       { id: 'requests', screen: '/admin/company-inquiries' },
       { id: 'assign', screen: '/admin/candidates' },
       { id: 'board', screen: '/admin/board' },
-      { id: 'team', screen: '/admin/users' },
+      { id: 'team', screen: '/admin/users', also: ['/admin/invite', '/admin/invitations'] },
       { id: 'accounts', screen: '/admin/companies' },
-      { id: 'outbox', screen: '/admin/outbox' },
+      { id: 'outbox', screen: '/admin/outbox', also: ['/admin/mail-log'] },
       { id: 'deadlines', screen: '/admin/sla' },
       { id: 'automation', screen: '/admin/automations' },
       { id: 'affiliates', screen: '/admin/affiliates' },
-      { id: 'reports', screen: '/admin/analytics' },
+      { id: 'reports', screen: '/admin/analytics', also: ['/admin/reports'] },
       { id: 'access', screen: '/admin/users' },
-      { id: 'clean-up', screen: '/admin/duplicates' },
+      { id: 'clean-up', screen: '/admin/duplicates', also: ['/admin/retention'] },
     ],
     faq: ['rep-leaves', 'mail-not-sent', 'invitation-missing', 'what-reps-see'],
   },
@@ -179,4 +181,26 @@ export function guidesFor(role: string | null | undefined, capabilities: readonl
     default:
       return [];
   }
+}
+
+const under = (path: string, page: string) => path === page || path.startsWith(`${page}/`);
+
+/**
+ * The section that explains the page a reader came from (`/help?from=…`), or
+ * null. The longest matching page wins, so `/sales/leads/42` finds the lead
+ * list; a shell's home (`/sales`) matches only itself, or every page of the
+ * shell without a section of its own would claim to be the dashboard. Pure.
+ */
+export function sectionForPage(sections: readonly GuideSectionDef[], from: string | null | undefined): string | null {
+  if (!from?.startsWith('/')) return null;
+  const path = from.split(/[?#]/)[0].replace(/\/+$/, '');
+  let best: { id: string; length: number } | null = null;
+  for (const { id, screen, also = [] } of sections) {
+    for (const page of screen ? [screen, ...also] : also) {
+      const isHome = page.lastIndexOf('/') === 0 && page !== '/messages' && page !== '/notifications' && page !== '/account';
+      const hit = isHome ? path === page : under(path, page);
+      if (hit && page.length > (best?.length ?? 0)) best = { id, length: page.length };
+    }
+  }
+  return best?.id ?? null;
 }

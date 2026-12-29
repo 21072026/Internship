@@ -13339,6 +13339,7 @@ const en = {
     faqSearch: 'Search the questions',
     faqNoResults: 'No question matches your search.',
     commonIntro: 'Notifications, your account and how to report a problem.',
+    pinned: 'About the page you were on',
     common: {
       notifications: {
         title: 'Notifications',
@@ -28169,6 +28170,7 @@ const tr: Dict = {
     faqSearch: 'Sorularda ara',
     faqNoResults: 'Aramana uyan soru yok.',
     commonIntro: 'Bildirimler, hesabın ve sorun bildirme.',
+    pinned: 'Bulunduğun sayfa hakkında',
     common: {
       notifications: {
         title: 'Bildirimler',
@@ -42975,6 +42977,7 @@ const de: Dict = {
     faqSearch: 'Fragen durchsuchen',
     faqNoResults: 'Keine Frage passt zu deiner Suche.',
     commonIntro: 'Benachrichtigungen, dein Konto und wie du ein Problem meldest.',
+    pinned: 'Zur Seite, auf der du gerade warst',
     common: {
       notifications: {
         title: 'Benachrichtigungen',
