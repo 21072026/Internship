@@ -6,6 +6,8 @@ import './globals.css';
 import { Providers } from './providers';
 import { getLocale, getServerDictionary } from '@/i18n/server';
 import { requestSiteUrl } from '@/lib/siteUrl';
+import { pageTitleFor } from '@/lib/pageTitles';
+import { LOCALE_PATH_HEADER } from '@/lib/localePath';
 import { pageAlternates, socialMetadata } from '@/lib/pageMetadata';
 import { shellDictionary } from '@/i18n/scope';
 import { requestDictionary, resolveRequestVertical } from '@/i18n/server';
@@ -34,6 +36,8 @@ export async function generateMetadata(): Promise<Metadata> {
   const vertical = await resolveRequestVertical();
   const isMarketing = vertical === 'MARKETING';
   const { t, product: productName } = await getServerDictionary();
+  // A page that names nothing itself is named by its path (WCAG 2.4.2).
+  const ownTitle = pageTitleFor((await headers()).get(LOCALE_PATH_HEADER), t);
   const metadata: Metadata = {
   // Absolute URLs for file-convention images (OG) follow the host that served
   // the page (#2488), never NEXTAUTH_URL.
@@ -42,7 +46,7 @@ export async function generateMetadata(): Promise<Metadata> {
   // the default is the home page's. MARKETING's title starts with the
   // product's name: the marketing content probe (#2579) looks for it there.
   title: {
-    default: isMarketing ? t.seo.homeTitle.replace('{product}', productName) : t.seo.homeTitle,
+    default: ownTitle ? `${ownTitle} · ${productName}` : isMarketing ? t.seo.homeTitle.replace('{product}', productName) : t.seo.homeTitle,
     template: `%s · ${productName}`,
   },
   // MARKETING's description comes from its overlay (verticalOverlays.ts), so a

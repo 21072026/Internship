@@ -17,6 +17,8 @@
   `guidance-autostart=off` in localStorage, or the banner and the tour bubble are counted as open
   dialogs and "partially obscured" targets. After a client-side query change the `<title>` is
   briefly gone while Next streams the metadata, so re-check `document-title` before reporting it.
+- **axe's `document-title` only asks that a title exists.** About 300 signed-in screens all said the
+  product's home title and passed. Compare titles across pages; `src/lib/pageTitles.ts` names them.
 - **Closing a drawer with `visibility:hidden` breaks helpers that wait for a control inside it** to
   be visible on a phone viewport; wait for `state: 'attached'`.
 - **`sr-only` inside a scrolling table widens the page.** It is `position:absolute`, so without a

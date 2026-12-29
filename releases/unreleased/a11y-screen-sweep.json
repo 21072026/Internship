@@ -1,18 +1,21 @@
 {
   "bump": "patch",
-  "changelog": "- **Accessibility sweep of every screen** (#4356). Muted text, placeholders and icon buttons clear AA in both themes; every field has a label or `aria-label` (`e2e/field-names.unit.spec.ts` now covers the admin area and no longer accepts a placeholder); card titles are `h2`; the calendar's event links are no longer nested in the day button; the sign-in pages have a `<main>`; links inside sentences are underlined; small icon buttons are at least 24 px. The green, teal and amber accents are one step darker so white button text clears AA (`e2e/accent-contrast.unit.spec.ts`). Fields for a person's own details declare `autocomplete`; fields about someone else say `off`. Six public pages no longer scroll sideways at 320 px with widened text spacing (`e2e/text-spacing.spec.ts`); the affiliate customer list no longer widens the phone page; template previews, offer letters and message history scroll by keyboard.",
+  "changelog": "- **Accessibility sweep of every screen** (#4356). Muted text, placeholders and icon buttons clear AA in both themes; every field has a label or `aria-label` (`e2e/field-names.unit.spec.ts` now covers the admin area and no longer accepts a placeholder); card titles are `h2`; the calendar's event links are no longer nested in the day button; the sign-in pages have a `<main>`; links inside sentences are underlined; small icon buttons are at least 24 px. The green, teal and amber accents are one step darker so white button text clears AA (`e2e/accent-contrast.unit.spec.ts`). Fields for a person's own details declare `autocomplete`; fields about someone else say `off`. Six public pages no longer scroll sideways at 320 px with widened text spacing (`e2e/text-spacing.spec.ts`); the affiliate customer list no longer widens the phone page; template previews, offer letters and message history scroll by keyboard. Every page names itself in the browser tab: a page without its own metadata takes its menu label or heading from `src/lib/pageTitles.ts` (`e2e/page-titles.unit.spec.ts` fails on a new page without one). Keyboard focus no longer disappears under a pinned table column (`src/lib/revealFocused.ts`).",
   "notes": {
     "en": [
       "Small icons are easier to tap, grey text is easier to read in light and dark mode, and every field and heading is announced correctly by screen readers.",
-      "Your browser can now fill in your own name, e-mail and phone number in the application, contact and profile forms."
+      "Your browser can now fill in your own name, e-mail and phone number in the application, contact and profile forms.",
+      "Every page now shows its own name in the browser tab, so several open tabs can be told apart."
     ],
     "tr": [
       "Küçük simgelere dokunmak kolaylaştı, gri metinler açık ve koyu modda daha okunaklı oldu, ekran okuyucular bütün alanları ve başlıkları doğru okuyor.",
-      "Başvuru, iletişim ve profil formlarında tarayıcınız artık adınızı, e-postanızı ve telefonunuzu kendisi doldurabiliyor."
+      "Başvuru, iletişim ve profil formlarında tarayıcınız artık adınızı, e-postanızı ve telefonunuzu kendisi doldurabiliyor.",
+      "Her sayfa artık tarayıcı sekmesinde kendi adını gösteriyor; açık sekmeleri birbirinden ayırabilirsiniz."
     ],
     "de": [
       "Kleine Symbole lassen sich leichter antippen, grauer Text ist in hellem und dunklem Modus besser lesbar, und Screenreader lesen alle Felder und Überschriften richtig vor.",
-      "In den Bewerbungs-, Kontakt- und Profilformularen kann der Browser jetzt Ihren Namen, Ihre E-Mail-Adresse und Ihre Telefonnummer ausfüllen."
+      "In den Bewerbungs-, Kontakt- und Profilformularen kann der Browser jetzt Ihren Namen, Ihre E-Mail-Adresse und Ihre Telefonnummer ausfüllen.",
+      "Jede Seite zeigt jetzt ihren eigenen Namen im Browser-Tab, sodass sich mehrere offene Tabs unterscheiden lassen."
     ]
   }
 }
