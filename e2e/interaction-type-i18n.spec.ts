@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
+import { gotoSettled } from './helpers/auth';
 
 test.afterAll(async () => {
   await prisma.$disconnect();
@@ -30,10 +31,14 @@ test('interaction type menu is localized and offers all five channels', async ({
     // Switch the UI to Turkish, then open the log form on the mentee detail page.
     await page.goto(`/mentor/mentees/${relation.id}`);
     await page.evaluate(() => { document.cookie = 'locale=tr;path=/'; });
-    await page.reload();
+    await gotoSettled(page, `/mentor/mentees/${relation.id}`);
 
-    await page.getByRole('button', { name: 'Kayıt Ekle' }).click();
     const form = page.getByTestId('interaction-log-form');
+    // The button is in the served HTML: a click before hydration opens nothing.
+    await expect(async () => {
+      if (!(await form.isVisible())) await page.getByRole('button', { name: 'Kayıt Ekle' }).click();
+      await expect(form).toBeVisible({ timeout: 1_000 });
+    }).toPass({ timeout: 15_000 });
     const typeSelect = form.locator('select');
 
     // Every type the API accepts, in Turkish — not the old English three.

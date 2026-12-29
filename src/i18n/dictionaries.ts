@@ -714,6 +714,7 @@ const en = {
     tooMany: 'Too many attempts. Please wait a moment and try again.',
     pastInvite: 'This time has already passed. The invitation would still go out.',
     codes: {
+      note_changed: 'Somebody saved a newer version in the meantime. Your text is kept; check it against theirs and save again.',
       no_connection: 'No connection. This did not go through. Check your connection and try again.',
       date_in_future: 'The date is in the future. Log an interaction after it took place.',
       already_decided: 'This request has already been answered.',
@@ -5576,6 +5577,9 @@ const en = {
     trend: 'Last 6 months',
     listTitle: 'All feedback',
     none: 'You have not received any feedback yet.',
+    meetingRating: 'How helpful your meetings are',
+    meetingRatingHint: 'Average of the last 90 days in half points, updated once a month. Single answers are never shown.',
+    meetingRatingTooFew: 'Shown once at least {n} different mentees have rated a meeting. Updated once a month, so nobody can be singled out.',
   },
   emailTemplates: {
     welcome: { label: 'Welcome', subject: 'Welcome to the program', body: 'Hi {name},\n\nWelcome aboard! I am your mentor and I am looking forward to working with you. Let me know a good time to connect this week.\n\nBest regards' },
@@ -5670,6 +5674,9 @@ const en = {
       invited: 'Invited {n} outside guest(s).',
       addFailed: 'Could not send the invitation.',
       removeConfirm: 'Withdraw the invitation for {email}? Their link stops working.',
+      addLater: 'Invite an outside guest',
+      send: 'Send invitation',
+      withdraw: 'Withdraw',
     },
   },
   // The meeting room chrome every signed-in page carries (the launcher, the
@@ -7419,6 +7426,7 @@ const en = {
   },
   sessionNotes: {
     title: 'Session minutes',
+    savedMeanwhile: '{name} saved this version while you were writing:',
     newNote: 'Write minutes',
     bodyLabel: 'What was said and agreed',
     placeholder: 'Decisions, open questions, who does what by when…',
@@ -15081,6 +15089,7 @@ const tr: Dict = {
     tooMany: 'Çok fazla deneme yapıldı. Biraz bekleyip tekrar dene.',
     pastInvite: 'Bu saat geçti. Davet yine de gönderilir.',
     codes: {
+      note_changed: 'Bu arada daha yeni bir sürüm kaydedildi. Yazdıkların duruyor; yeni sürümle karşılaştırıp tekrar kaydet.',
       no_connection: 'Bağlantı yok, işlem tamamlanmadı. Bağlantını kontrol edip tekrar dene.',
       date_in_future: 'Tarih gelecekte. Etkileşimi gerçekleştikten sonra kaydet.',
       already_decided: 'Bu talep zaten yanıtlandı.',
@@ -19854,6 +19863,9 @@ const tr: Dict = {
     trend: 'Son 6 ay',
     listTitle: 'Tüm değerlendirmeler',
     none: 'Henüz sana gelen bir değerlendirme yok.',
+    meetingRating: 'Toplantıların ne kadar faydalı bulunuyor',
+    meetingRatingHint: 'Son 90 günün yarım puana yuvarlanmış ortalaması, ayda bir güncellenir. Tek tek yanıtlar gösterilmez.',
+    meetingRatingTooFew: 'En az {n} farklı mentee bir toplantıyı değerlendirince görünür. Kimin ne verdiği anlaşılmasın diye ayda bir güncellenir.',
   },
   emailTemplates: {
     welcome: { label: 'Karşılama', subject: 'Programa hoş geldin', body: 'Merhaba {name},\n\nAramıza hoş geldin! Ben mentorunum ve seninle çalışmayı dört gözle bekliyorum. Bu hafta görüşmek için uygun bir zamanını paylaşır mısın?\n\nSevgiler' },
@@ -19948,6 +19960,9 @@ const tr: Dict = {
       invited: '{n} dış katılımcı davet edildi.',
       addFailed: 'Davet gönderilemedi.',
       removeConfirm: '{email} adresinin daveti geri alınsın mı? Bağlantısı çalışmayı bırakır.',
+      addLater: 'Dış katılımcı davet et',
+      send: 'Daveti gönder',
+      withdraw: 'Geri al',
     },
   },
   // The meeting room chrome every signed-in page carries (the launcher, the
@@ -21647,6 +21662,7 @@ const tr: Dict = {
   },
   sessionNotes: {
     title: 'Oturum tutanağı',
+    savedMeanwhile: 'Sen yazarken {name} bu sürümü kaydetti:',
     newNote: 'Tutanak yaz',
     bodyLabel: 'Ne konuşuldu, nelerde anlaşıldı',
     placeholder: 'Kararlar, açık sorular, kim neyi ne zamana kadar yapacak…',
@@ -29193,6 +29209,7 @@ const de: Dict = {
     tooMany: 'Zu viele Versuche. Bitte warte kurz und versuche es erneut.',
     pastInvite: 'Dieser Termin ist bereits vorbei. Die Einladung wird trotzdem verschickt.',
     codes: {
+      note_changed: 'Inzwischen wurde eine neuere Version gespeichert. Dein Text ist noch da; vergleiche ihn damit und speichere erneut.',
       no_connection: 'Keine Verbindung. Der Vorgang wurde nicht abgeschlossen. Prüfe deine Verbindung und versuche es erneut.',
       date_in_future: 'Das Datum liegt in der Zukunft. Trage eine Interaktion ein, nachdem sie stattgefunden hat.',
       already_decided: 'Diese Anfrage wurde bereits beantwortet.',
@@ -33967,6 +33984,9 @@ const de: Dict = {
     trend: 'Letzte 6 Monate',
     listTitle: 'Gesamtes Feedback',
     none: 'Du hast noch kein Feedback erhalten.',
+    meetingRating: 'Wie hilfreich deine Meetings sind',
+    meetingRatingHint: 'Durchschnitt der letzten 90 Tage in halben Punkten, einmal im Monat aktualisiert. Einzelne Antworten werden nie gezeigt.',
+    meetingRatingTooFew: 'Sichtbar, sobald mindestens {n} verschiedene Mentees ein Meeting bewertet haben. Einmal im Monat aktualisiert, damit niemand erkennbar ist.',
   },
   emailTemplates: {
     welcome: { label: 'Willkommen', subject: 'Willkommen im Programm', body: 'Hallo {name},\n\nherzlich willkommen! Ich bin dein Mentor und freue mich auf die Zusammenarbeit. Sag mir, wann es dir diese Woche passt.\n\nViele Grüße' },
@@ -34061,6 +34081,9 @@ const de: Dict = {
       invited: '{n} externe(r) Gast/Gäste eingeladen.',
       addFailed: 'Die Einladung konnte nicht gesendet werden.',
       removeConfirm: 'Einladung für {email} zurückziehen? Der Link funktioniert dann nicht mehr.',
+      addLater: 'Externen Gast einladen',
+      send: 'Einladung senden',
+      withdraw: 'Zurückziehen',
     },
   },
   // The meeting room chrome every signed-in page carries (the launcher, the
@@ -35761,6 +35784,7 @@ const de: Dict = {
   },
   sessionNotes: {
     title: 'Sitzungsprotokoll',
+    savedMeanwhile: '{name} hat diese Version gespeichert, während du geschrieben hast:',
     newNote: 'Protokoll schreiben',
     bodyLabel: 'Was besprochen und vereinbart wurde',
     placeholder: 'Entscheidungen, offene Fragen, wer macht was bis wann…',
