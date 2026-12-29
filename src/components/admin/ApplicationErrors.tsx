@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -39,15 +39,21 @@ export function ApplicationErrors({ reloadKey }: { reloadKey: number }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [resolveFailed, setResolveFailed] = useState(false);
 
+  // Only the newest request may fill the list: one sent before "Mark resolved"
+  // can answer after the reload that follows it, and would bring the error back.
+  const newest = useRef(0);
   const load = useCallback(async () => {
+    const mine = ++newest.current;
     try {
       const res = await fetch('/api/admin/operations/errors');
+      const body = res.ok ? await res.json() : null;
+      if (mine !== newest.current) return;
       if (res.status === 403) return setState('hidden');
       if (!res.ok) return setState('failed');
-      setView(await res.json());
+      setView(body);
       setState('ready');
     } catch {
-      setState('failed');
+      if (mine === newest.current) setState('failed');
     }
   }, []);
 

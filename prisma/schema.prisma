@@ -10195,7 +10195,7 @@ model Subscriber {
 model ErrorGroup {
   /// The first 32 hex characters of sha256(source|type|message pattern|route|job).
   id            String    @id @db.VarChar(32)
-  /// server | browser | job
+  /// server | browser | job | log
   source        String    @db.VarChar(16)
   level         String    @db.VarChar(16)
   type          String    @db.VarChar(128)
@@ -10212,6 +10212,9 @@ model ErrorGroup {
   lastRequestId String?   @db.VarChar(128)
   /// Set by the operator; cleared when the error is seen again.
   resolvedAt    DateTime?
+  /// When the operator was mailed about it (`errorAlert.ts`); cleared together with
+  /// `resolvedAt`, so an error that comes back is announced again.
+  alertedAt     DateTime?
 
   @@index([resolvedAt, lastSeenAt])
   @@index([lastSeenAt])

@@ -50,6 +50,15 @@ export const SCHEDULES: readonly Schedule[] = [
     why: '06:45 UTC, offset from every other daily slot (07:30 digests, 08:15/08:30 weeklies, 09:00 reminders) so it never sits behind the mail-heavy ones.',
   }),
   queue({
+    key: 'errors.alert',
+    cron: '*/10 * * * *',
+    job: 'errors.alert',
+    payload: {},
+    catchUp: 'latest',
+    maxAttempts: 1,
+    why: 'Ten minutes between a new kind of error and the mail about it. Each error is announced once, so a frequent run costs one indexed read; a failed send is due again in the next run, which is why it is not retried.',
+  }),
+  queue({
     key: 'audit.drain',
     cron: '*/5 * * * *',
     job: 'audit.drain',

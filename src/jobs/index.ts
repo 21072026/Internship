@@ -9,6 +9,7 @@
 import { registerJob } from '@/lib/jobs/registry';
 import { pruneJobRuns } from '@/lib/jobs/queue';
 import { runDeadLetterAlert } from '@/lib/jobs/dlqAlert';
+import { runErrorAlert } from '@/lib/jobs/errorAlert';
 import { runAuditDrains } from '@/lib/auditDrain';
 import { runApiImport } from '@/lib/api/v1Imports';
 import { runApiExport } from '@/lib/api/v1Exports';
@@ -47,6 +48,12 @@ export function registerAllJobs(): void {
   registerJob('jobs.deadLetterAlert', async () => {
     const run = await runDeadLetterAlert();
     return { total: run.total, sent: run.sent ? 1 : 0 };
+  });
+
+  // Only errors without `alertedAt` are due, and a sent mail stamps them.
+  registerJob('errors.alert', async () => {
+    const run = await runErrorAlert();
+    return { due: run.due, sent: run.sent ? 1 : 0 };
   });
 
   // The cursor moves only on a 2xx and receivers dedupe on the row id
