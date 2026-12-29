@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "- **Lead list: find what went quiet** — last-contact column, a \"no contact for 14 days\" view (`contactSinceWhere()`, the SQL twin of `lastContactRule.ts`), an owner filter in the team list and search by e-mail or phone, on a colleague's rows only where their contact may be read (#4273).",
+  "notes": {
+    "en": [
+      "The lead list shows the last contact, can list the leads nobody has spoken to for 14 days, filters the team list by owner, and finds a lead by e-mail or phone."
+    ],
+    "tr": [
+      "Lead listesi son teması gösteriyor, 14 gündür kimsenin görüşmediği lead'leri listeliyor, ekip listesini sorumluya göre süzüyor ve lead'i e-posta ya da telefonla buluyor."
+    ],
+    "de": [
+      "Die Lead-Liste zeigt den letzten Kontakt, listet Leads ohne Kontakt seit 14 Tagen, filtert die Teamliste nach Zuständigen und findet einen Lead über E-Mail oder Telefon."
+    ]
+  }
+}

@@ -17,6 +17,7 @@ import { formatDate } from '@/lib/relativeTime';
 import { formatMinorAmount } from '@/lib/money';
 import {
   LEAD_PAGE_SIZE,
+  LEAD_QUIET_DAYS,
   LEAD_VIEWS,
   leadListHasSortValue,
   leadListHref,
@@ -26,8 +27,11 @@ import {
   splitPage,
   type LeadSort,
 } from '@/lib/salesLeadListRule';
+import { contactSinceWhere, getLastContacts } from '@/lib/lastContact';
+import { listSalesTeam } from '@/lib/leadHandoff';
 import { getServerDictionary } from '@/i18n/server';
 import { Card } from '@/components/ui/Card';
+import { RelativeTime } from '@/components/ui/RelativeTime';
 import { StageBadge } from '@/components/ui/StageBadge';
 import { NewSalesLeadButton } from '@/components/sales/NewSalesLeadButton';
 import { SalesLeadSearchField } from '@/components/sales/SalesLeadSearchField';
@@ -40,6 +44,7 @@ import { SalesLeadSearchField } from '@/components/sales/SalesLeadSearchField';
 const SELECT = {
   id: true,
   mentorId: true,
+  menteeId: true,
   status: true,
   pipelineStatus: true,
   startDate: true,
@@ -76,8 +81,14 @@ export default async function SalesLeadsPage({ searchParams }: { searchParams: P
   const now = new Date();
   const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
   const mine: Prisma.MentorshipRelationWhereInput = state.team ? {} : { mentorId: session.user.id };
+  const quietSince = new Date(now.getTime() - LEAD_QUIET_DAYS * 24 * 60 * 60 * 1000);
+  const listWhere = leadListWhere(state, closedStages, today, {
+    quietSince,
+    contactSince: state.view === 'quiet' ? await contactSinceWhere(quietSince) : {},
+    contactReadable: state.team && !teamDetail ? { mentorId: session.user.id } : {},
+  });
   const filter = (extra: Record<string, unknown> = {}) =>
-    ({ AND: [mine, leadListWhere(state, closedStages, today), extra] }) as Prisma.MentorshipRelationWhereInput;
+    ({ AND: [mine, listWhere, extra] }) as Prisma.MentorshipRelationWhereInput;
   const orderBy = leadListOrderBy(state) as Prisma.MentorshipRelationOrderByWithRelationInput[];
   const halves = leadListHasSortValue(state.sort);
   const [total, presentCount] = await Promise.all([
@@ -94,6 +105,10 @@ export default async function SalesLeadsPage({ searchParams }: { searchParams: P
       : [],
   ]);
   const rows = [...first, ...rest];
+  const [lastContacts, sellers] = await Promise.all([
+    getLastContacts(rows),
+    state.team && session.user.orgId ? listSalesTeam(session.user.orgId, session.user.id) : [],
+  ]);
 
   const canSort = (key: LeadSort) => !state.team || teamDetail || (key !== 'next' && key !== 'value');
   const header = (key: LeadSort, label: string, className = '') => {
@@ -153,7 +168,7 @@ export default async function SalesLeadsPage({ searchParams }: { searchParams: P
           </nav>
         )}
         <nav aria-label={s.viewsLabel} className="flex flex-wrap gap-2">
-          {views.map((v) => chip(leadListHref(state, { view: v }), state.view === v, s.views[v], `sales-leads-view-${v}`))}
+          {views.map((v) => chip(leadListHref(state, { view: v }), state.view === v, s.views[v].replace('{days}', String(LEAD_QUIET_DAYS)), `sales-leads-view-${v}`))}
         </nav>
       </div>
 
@@ -163,7 +178,7 @@ export default async function SalesLeadsPage({ searchParams }: { searchParams: P
         {state.view !== 'open' && <input type="hidden" name="view" value={state.view} />}
         {state.sort !== 'newest' && <input type="hidden" name="sort" value={state.sort} />}
         {state.desc && <input type="hidden" name="dir" value="desc" />}
-        <SalesLeadSearchField defaultValue={state.q} label={s.search} total={total} filtered={state.q !== '' || state.stage !== '' || state.view !== 'open'} />
+        <SalesLeadSearchField defaultValue={state.q} label={s.search} total={total} filtered={state.q !== '' || state.stage !== '' || state.owner !== '' || state.view !== 'open'} />
         <select
           name="stage"
           defaultValue={state.stage}
@@ -176,11 +191,25 @@ export default async function SalesLeadsPage({ searchParams }: { searchParams: P
             <option key={st.key} value={st.key}>{stageLabel(stages, st.key, locale)}</option>
           ))}
         </select>
+        {sellers.length > 0 && (
+          <select
+            name="owner"
+            defaultValue={state.owner}
+            aria-label={s.columns.owner}
+            data-testid="sales-leads-owner"
+            className="min-h-11 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100"
+          >
+            <option value="">{s.allOwners}</option>
+            {sellers.map((p) => (
+              <option key={p.id} value={p.id}>{p.fullName}</option>
+            ))}
+          </select>
+        )}
         <button type="submit" data-testid="sales-leads-apply" className="min-h-11 rounded-lg bg-blue-600 px-4 text-sm font-medium text-white hover:bg-blue-700">
           {s.apply}
         </button>
-        {(state.q || state.stage) && (
-          <Link href={leadListHref(state, { q: '', stage: '' })} data-testid="sales-leads-clear" className="text-sm text-blue-600 hover:underline">
+        {(state.q || state.stage || state.owner) && (
+          <Link href={leadListHref(state, { q: '', stage: '', owner: '' })} data-testid="sales-leads-clear" className="text-sm text-blue-600 hover:underline">
             {s.clear}
           </Link>
         )}
@@ -199,6 +228,7 @@ export default async function SalesLeadsPage({ searchParams }: { searchParams: P
                   {header('company', s.columns.account, 'hidden sm:table-cell')}
                   <th scope="col" className="py-2 pr-4 font-medium">{s.columns.stage}</th>
                   {header('next', s.columns.next)}
+                  <th scope="col" className="hidden py-2 pr-4 font-medium lg:table-cell">{s.columns.lastContact}</th>
                   {header('value', s.columns.value, 'hidden md:table-cell')}
                   {state.team && <th scope="col" className="hidden py-2 pr-4 font-medium md:table-cell">{s.columns.owner}</th>}
                   {header('newest', s.columns.created, 'hidden lg:table-cell')}
@@ -235,6 +265,9 @@ export default async function SalesLeadsPage({ searchParams }: { searchParams: P
                           '—'
                         )}
                         {readable && r.nextActionNote && <p className="hidden max-w-xs truncate text-xs text-gray-600 sm:block">{r.nextActionNote}</p>}
+                      </td>
+                      <td className="hidden whitespace-nowrap py-2.5 pr-4 text-gray-700 lg:table-cell" data-testid={`sales-leads-contact-${r.id}`}>
+                        {lastContacts.has(r.id) ? <RelativeTime date={lastContacts.get(r.id)!.at} /> : <span className="text-gray-500">{s.neverContacted}</span>}
                       </td>
                       <td className="hidden whitespace-nowrap py-2.5 pr-4 text-gray-700 md:table-cell">
                         {readable && r.value ? formatMinorAmount(r.value.valueMinor, r.value.currency, locale) : '—'}

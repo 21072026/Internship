@@ -12,11 +12,12 @@ const STAGES = ['NEW', 'OFFER', 'WON'];
 const own = { team: false, teamDetail: false };
 const teamNames = { team: true, teamDetail: false };
 const teamAll = { team: true, teamDetail: true };
+const PARTS = { quietSince: new Date('2026-12-08T00:00:00Z'), contactSince: { spoken: true }, contactReadable: { mentorId: 'me' } };
 const parse = (params, access = own) => parseLeadListState(params, STAGES, access);
 
 test('unknown values fall back to the open list, newest first', () => {
   assert.deepEqual(parse({ view: 'x', stage: 'NOPE', sort: 'email', page: '-3', dir: 'up' }), {
-    view: 'open', stage: '', q: '', sort: 'newest', desc: false, team: false, page: 1,
+    view: 'open', stage: '', q: '', sort: 'newest', desc: false, team: false, owner: '', page: 1,
   });
 });
 
@@ -39,11 +40,31 @@ test("a colleague's follow-up and value cannot be filtered or sorted by", () => 
 
 test('open leaves out final stages, closed is its exact complement', () => {
   const today = new Date('2026-12-22T00:00:00Z');
-  const where = (view) => leadListWhere(parse({ view }), ['WON'], today).AND[0];
+  const where = (view) => leadListWhere(parse({ view }), ['WON'], today, PARTS).AND[0];
   assert.deepEqual(where('open'), { status: 'ACTIVE', pipelineStatus: { notIn: ['WON'] } });
   assert.deepEqual(where('closed'), { OR: [{ status: { not: 'ACTIVE' } }, { pipelineStatus: { in: ['WON'] } }] });
   assert.deepEqual(where('overdue').nextActionAt, { lt: today });
   assert.equal(where('noNextStep').nextActionAt, null);
+});
+
+test('quiet is open, old enough and without a recent contact', () => {
+  const { AND } = leadListWhere(parse({ view: 'quiet' }), ['WON'], new Date(), PARTS);
+  assert.deepEqual(AND, [{ status: 'ACTIVE', pipelineStatus: { notIn: ['WON'] }, startDate: { lt: PARTS.quietSince }, NOT: { spoken: true } }]);
+});
+
+test('e-mail and phone are searched only where the contact may be read', () => {
+  const [, { OR }] = leadListWhere(parse({ q: '030' }), [], new Date(), PARTS).AND;
+  const contact = OR.filter((o) => JSON.stringify(o).match(/email|phone/i));
+  assert.equal(contact.length, 1);
+  assert.deepEqual(contact[0].AND[0], { mentorId: 'me' });
+});
+
+test('an owner is asked for only in the team list', () => {
+  assert.equal(parse({ owner: 'u1' }).owner, '');
+  const s = parse({ scope: 'team', owner: 'u1' }, teamNames);
+  assert.deepEqual(leadListWhere(s, [], new Date(), PARTS).AND[1], { mentorId: 'u1' });
+  assert.equal(leadListHref(s), '/sales/leads?scope=team&owner=u1');
+  assert.equal(leadListHref(s, { team: false }), '/sales/leads');
 });
 
 test('links keep the state, drop defaults and restart the paging', () => {
