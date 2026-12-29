@@ -119,21 +119,27 @@ test('admin pauses and resumes on /admin/mentorship; the mentor ends with a reas
     await signInAndSettle(page, adminEmail, PASSWORD, '/admin');
     await gotoSettled(page, '/admin/mentorship');
     const row = page.getByTestId(`mentorship-row-${seeded.relationId}`);
+    const menu = row.getByTestId(`mentorship-actions-${seeded.relationId}`);
+    await menu.click();
     await row.getByTestId('lifecycle-pause').click();
     const dialog = page.getByTestId('lifecycle-dialog');
     await dialog.getByTestId('lifecycle-submit').click();
     await expect(dialog).toBeHidden();
     await expect(row.getByTestId('relation-lifecycle-badge')).toHaveAttribute('data-state', 'PAUSED');
+    await menu.click();
     await expect(row.getByTestId('lifecycle-resume')).toBeVisible();
+    await page.keyboard.press('Escape');
 
     // A paused pair keeps its portal (free core: pause is never a feature gate).
     const mentee = await signedIn(seeded.menteeEmail);
     expect((await mentee.get('/portal')).status()).toBe(200);
     await mentee.dispose();
 
+    await menu.click();
     await row.getByTestId('lifecycle-resume').click();
-    await expect(row.getByTestId('lifecycle-pause')).toBeVisible();
     await expect(row.getByTestId('relation-lifecycle-badge')).toHaveCount(0);
+    await menu.click();
+    await expect(row.getByTestId('lifecycle-pause')).toBeVisible();
 
     // The mentor ends their own pairing — the dialog cannot submit without a reason.
     await page.context().clearCookies();

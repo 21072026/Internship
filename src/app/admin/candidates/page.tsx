@@ -722,7 +722,7 @@ export default function CandidatesPage() {
                 ADMIN: {
                   body: t.emptyStates.candidates.adminBody,
                   action: { label: t.emptyStates.candidates.adminCta, href: isMarketing ? '/admin/companies?new=lead' : '/admin/invite' },
-                  secondary: isMarketing ? { label: t.emptyStates.importList, href: '/admin/settings?tab=data' } : { label: t.bulkInvite.entryLink, href: '/admin/invite/bulk' },
+                  secondary: isMarketing ? { label: t.emptyStates.importList, href: '/admin/import' } : { label: t.bulkInvite.entryLink, href: '/admin/invite/bulk' },
                 },
               }}
             />

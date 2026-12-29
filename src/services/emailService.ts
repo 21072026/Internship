@@ -4149,7 +4149,7 @@ export async function sendWebhookDisabledEmail({
         <p>${esc(fullName ? M.greeting.replace('{name}', fullName) : M.greetingNoName)}</p>
         <p>${esc(M.body.replace('{url}', url).replace('{reason}', reason))}</p>
         <p>${esc(M.action)}</p>
-        ${ctaBlock(brand, `${base}/admin/integrations`, esc(M.cta))}
+        ${ctaBlock(brand, `${base}/admin/integrations?tab=api`, esc(M.cta))}
       </div>
     `,
   });

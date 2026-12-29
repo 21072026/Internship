@@ -171,8 +171,9 @@ test('configure → deliver → outage → replay without loss or duplication �
     expect((await prisma.auditDrain.findUnique({ where: { id: drain.id } }))?.cursorId).toBe(second[1]);
 
     // 7. The console shows the drain and the health board has a row for it.
-    await page.goto('/admin/integrations');
+    await page.goto('/admin/integrations?tab=api');
     await expect(page.locator(`[data-testid="audit-drain-${drain.id}"]:visible`)).toContainText('/ingest-a');
+    await page.getByTestId('integrations-tab-status').click();
     await expect(page.locator('[data-testid="health-row-audit_drain"]:visible')).toBeVisible();
 
     // 8. Pause, then delete.

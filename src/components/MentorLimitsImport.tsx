@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Eye, Upload } from 'lucide-react';
+import { FileField } from '@/components/ui/FileField';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
@@ -25,6 +26,7 @@ export function MentorLimitsImport({ onApplied }: { onApplied: () => void }) {
   const t = useT();
   const L = t.mentorLimitsImport;
   const [text, setText] = useState('');
+  const [fileName, setFileName] = useState<string | null>(null);
   const [busy, setBusy] = useState<'' | 'preview' | 'apply'>('');
   const [error, setError] = useState('');
   const [report, setReport] = useState<Report | null>(null);
@@ -65,6 +67,7 @@ export function MentorLimitsImport({ onApplied }: { onApplied: () => void }) {
 
   const pickFile = async (file: File | undefined) => {
     if (!file) return;
+    setFileName(file.name);
     setText(await file.text());
     setReport(null);
   };
@@ -79,13 +82,13 @@ export function MentorLimitsImport({ onApplied }: { onApplied: () => void }) {
         <CardDescription>{L.hint}</CardDescription>
       </CardHeader>
       <div className="space-y-3">
-        {/* w-full: a native file input is ~300px wide by default and spilled
-            the card at phone width (the mobile layout audit, 360px). */}
-        <input
-          type="file"
+        <FileField
+          id="mentor-limits-import-file"
           accept=".csv,text/csv,text/plain"
-          onChange={(e) => pickFile(e.target.files?.[0])}
-          className="block w-full max-w-full text-sm text-gray-700 dark:text-gray-200"
+          chooseLabel={t.common.chooseFile}
+          noneLabel={t.common.noFileChosen}
+          fileName={fileName}
+          onChange={(e) => void pickFile(e.target.files?.[0])}
           aria-label={L.file}
           data-testid="mentor-limits-import-file"
         />

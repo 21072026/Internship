@@ -152,7 +152,7 @@ test('no line is over 75 octets, a letter is never split, and the file ends with
   const lines = raw.split('\r\n');
   for (const line of lines) expect(Buffer.byteLength(line, 'utf8')).toBeLessThanOrEqual(75);
   expect(raw).not.toContain('\uFFFD');
-  expect(unfold(raw)).toContain(`SUMMARY:${title.replace(/,/g, '\\,')}`);
+  expect(unfold(raw)).toContain(`SUMMARY:${title.replace(/[\\,]/g, '\\$&')}`);
 });
 
 test('a Windows line break in a title is one escaped break', () => {

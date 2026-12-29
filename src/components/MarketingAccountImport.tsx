@@ -1,6 +1,6 @@
 'use client';
 
-// The "Marketing accounts" mode of the /admin/settings import panel (#2552).
+// The "Marketing accounts" mode of the /admin/import page (#2552).
 //
 // A thin client for POST /api/admin/import/marketing-accounts, which runs the
 // ONE marketing import engine (src/lib/marketingImportStore.ts) — the preview
@@ -67,7 +67,7 @@ export function MarketingAccountImport({
 }) {
   const t = useT();
   const confirm = useConfirm();
-  const m = t.settings.marketingImport;
+  const m = t.peopleImport.marketingImport;
   const [text, setText] = useState('');
   const [fileLabel, setFileLabel] = useState<string | null>(null);
   const [ownerId, setOwnerId] = useState('');

@@ -67,7 +67,7 @@ test('admin CRUD validates keys, roles, stages and organization boundaries', asy
       requestedPages.push(requestedPage);
       return route.fulfill({ json: { rows: [], eligibleUserCount: 51, page: requestedPage, pageSize: 50, hasNextPage: requestedPage === 1 } });
     });
-    await page.goto('/admin/documents');
+    await page.goto('/admin/documents?tab=requirements');
     const pagination = page.getByTestId('missing-documents-pagination');
     await expect(pagination).toContainText('51 eligible users');
     await pagination.getByRole('button', { name: 'Next' }).click();

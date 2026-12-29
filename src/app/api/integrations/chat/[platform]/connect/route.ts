@@ -31,7 +31,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ plat
 
   const redirectUri = chatRedirectUri(platform);
   if (!isChatPlatformEnabled(platform) || !redirectUri) {
-    return NextResponse.redirect(new URL('/admin/integrations?chat=unavailable', base));
+    return NextResponse.redirect(new URL('/admin/integrations?tab=apps&chat=unavailable', base));
   }
   const state = makeChatState({ platform, orgId, userId: gate.actor.id, nonce: randomBytes(12).toString('hex') });
 

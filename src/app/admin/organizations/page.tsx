@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Copy, Check, Share2, UserPlus, X } from 'lucide-react';
 import { TabStrip } from '@/components/ui/UrlTabs';
+import { FileField } from '@/components/ui/FileField';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
@@ -1072,15 +1073,17 @@ export default function AdminOrganizationsPage() {
                           ) : (
                             <span className="text-xs text-gray-500">{t.organizations.brandMarkNone}</span>
                           )}
-                          <input
+                          <FileField
                             key={markInputKey}
-                            type="file"
+                            id="brand-mark-file"
                             accept=".svg,image/svg+xml,image/png,image/webp"
                             disabled={brandLocked}
                             aria-label={t.organizations.brandMark}
+                            chooseLabel={t.common.chooseFile}
+                            noneLabel={t.common.noFileChosen}
+                            fileName={markFile?.name ?? null}
                             data-testid="brand-mark-file"
                             onChange={(e) => setMarkFile(e.target.files?.[0] ?? null)}
-                            className="min-w-0 max-w-full text-sm"
                           />
                           <Button type="button" variant="outline" loading={saving} disabled={brandLocked || !markFile} onClick={uploadMark} data-testid="brand-mark-upload">
                             {t.organizations.brandMarkUpload}

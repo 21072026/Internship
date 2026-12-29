@@ -113,7 +113,7 @@ export function AgendaPanel({ relationId, readOnly = false }: { relationId: stri
     setBusy(key);
     setError('');
     try {
-      const res = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...init });
+      const res = await sendRequest(url, { headers: { 'Content-Type': 'application/json' }, ...init });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
         setError(body.code === 'inactive_relation' ? t.agenda.archivedHint : apiFailure(res, body, t));

@@ -43,7 +43,7 @@ test('the admin sees which company or source a self-served key or hook belongs t
   const sourceHook = await prisma.webhook.create({ data: { orgId, sourceId: source.id, source: 'source', url: 'https://93.184.215.14/olabel', secret: 's', events: ['user.created'] } });
 
   expect((await signInViaApi(page.request, admin, PW)).ok).toBe(true);
-  await gotoSettled(page, '/admin/integrations');
+  await gotoSettled(page, '/admin/integrations?tab=api');
   await expect(page.getByTestId(`api-key-scope-owner-${companyKey.id}`)).toContainText('Acme Hiring');
   await expect(page.getByTestId(`api-key-scope-owner-${sourceKey.id}`)).toContainText('Example Academy');
   await expect(page.getByTestId(`api-key-scope-owner-${orgKey.id}`)).toHaveCount(0);

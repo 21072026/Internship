@@ -27,12 +27,15 @@ const LOOKS_LIKE_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export function GuestInviteField({
   guests,
   onChange,
+  taken = [],
   max,
   disabled,
   testIdPrefix = 'guest',
 }: {
   guests: PendingGuest[];
   onChange: (next: PendingGuest[]) => void;
+  /** Addresses already invited to this meeting. */
+  taken?: string[];
   max: number;
   disabled?: boolean;
   /** Distinguishes the two panels that render this on the same page. */
@@ -49,7 +52,7 @@ export function GuestInviteField({
       setError(t.meetings.guests.invalid);
       return;
     }
-    if (guests.some((g) => g.email === email)) {
+    if (taken.includes(email) || guests.some((g) => g.email === email)) {
       setError(t.meetings.guests.duplicate);
       return;
     }
