@@ -375,6 +375,9 @@ export const NOTIFICATION_EVENTS = [
   // partner and run, sent with the copy src/lib/affiliateWindowNoticeMail.ts builds.
   // E-mail only — the partner portal has no bell.
   { key: 'affiliate.windowEnding', category: 'deadlines', emailGroup: 'task_reminders', defaultChannels: ['email'], delivery: 'batched', link: 'dashboard', params: ['count'] },
+  // A recorded payout, told to the partner it paid (src/lib/affiliatePayoutNoticeMail.ts).
+  // E-mail only for the same reason.
+  { key: 'affiliate.payoutRecorded', category: 'stageUpdates', emailGroup: 'pipeline_updates', defaultChannels: ['email'], delivery: 'immediate', link: 'dashboard', params: ['amount'] },
   { key: 'mentor_application.new', category: 'mentorship', emailGroup: 'inbound_requests', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'dashboard', params: ['name'] },
   { key: 'mentor_application.approved', category: 'mentorship', emailGroup: 'mentorship_lifecycle', defaultChannels: ['inApp', 'email'], delivery: 'immediate', link: 'dashboard', params: [] },
   // Plan-change requests (#1743): to the operators of the org's world, and the

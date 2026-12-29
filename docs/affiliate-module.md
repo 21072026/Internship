@@ -1310,6 +1310,22 @@ over the engine's evaluation of the partner's whole payment history
 - Read-only and scoped like every other portal read: the partner from the
   session, its own customers only.
 
+## Payout notice (#4286)
+
+Recording a payout (`POST /api/admin/affiliate/payouts`) tells the partner by e-mail:
+the amount, how many commissions it covers, the transfer day, the reference and a link to
+`/affiliate/payouts/[id]`. `sendAffiliatePayoutNotice()`
+(`src/lib/affiliatePayoutNoticeMail.ts`) runs after the response (`after()`) and never
+throws: a failed mail does not undo a recorded transfer.
+
+- One mail per payout: the router's dedupe key is the payout id.
+- Category `affiliate-payout`, group `pipeline_updates` — the partner can switch it off,
+  and the organisation's outbound approval holds or blocks it like any other partner mail.
+- No portal account or an erased one: nobody is told. A suspended or terminated partner
+  still is, because the money was sent.
+- Payouts taken over by the migration or the data import send nothing.
+- Never in the mail: bank details, customers, payments.
+
 ## Moving the settings (#3622)
 
 A programme's settings live in the environment they were typed into. A topic

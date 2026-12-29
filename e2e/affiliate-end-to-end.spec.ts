@@ -53,6 +53,7 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   for (const ctx of contexts) await ctx.dispose();
   if (orgId) {
+    await prisma.notificationDelivery.deleteMany({ where: { orgId } }).catch(() => {});
     await prisma.affiliateCommission.deleteMany({ where: { orgId } }).catch(() => {});
     await prisma.affiliatePayout.deleteMany({ where: { orgId } }).catch(() => {});
     await prisma.affiliatePayment.deleteMany({ where: { orgId } }).catch(() => {});
@@ -111,6 +112,12 @@ test('partner → customer → payment → commission → payout, seen by the pa
   const myPayout = (await payout.json()).payoutId;
   const theirPayout = (await (await call('POST', '/api/admin/affiliate/payouts', { partnerId: theirs, commissionIds: [other.id], paidOn: '2026-09-20', reference: 'E2E-TRX-2' })).json()).payoutId;
   expect((await prisma.affiliateCommission.findUniqueOrThrow({ where: { id: commission.id } })).status).toBe('PAID');
+
+  // The partner hears about its payout once (#4286); the partner without an account cannot be told.
+  const notices = () => prisma.notificationDelivery.findMany({ where: { orgId, eventKey: 'affiliate.payoutRecorded' }, select: { channel: true, userId: true } });
+  await expect.poll(async () => (await notices()).length).toBe(1);
+  const { userId } = await prisma.affiliatePartner.findUniqueOrThrow({ where: { id: mine }, select: { userId: true } });
+  expect((await notices())[0]).toEqual({ channel: 'email', userId });
 
   // The partner's portal: its own payout, never the other one.
   const own = await partner.get(`/affiliate/payouts/${myPayout}`, { headers: host });
