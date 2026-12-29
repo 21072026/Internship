@@ -6,6 +6,7 @@ import { customerLabel } from '@/lib/affiliateCustomerNameRule';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { listDateRange, paymentOrderBy, type ListQuery } from '@/lib/affiliateListQueryRule';
+import { searchWhere } from '@/lib/searchText';
 
 export const PAYMENTS_PER_PAGE = 50;
 
@@ -44,16 +45,12 @@ export async function listPayments(
     orgId,
     ...(opts.partnerId ? { customer: { partnerId: opts.partnerId } } : {}),
     ...(receivedAt ? { receivedAt } : {}),
-    ...(opts.q
-      ? {
-          OR: [
-            { externalPaymentRef: { contains: opts.q } },
-            { customer: { externalRef: { contains: opts.q } } },
-            { customer: { partnerLabel: { contains: opts.q } } },
-            { customer: { sourceName: { contains: opts.q } } },
-          ],
-        }
-      : {}),
+    ...searchWhere<Prisma.AffiliatePaymentWhereInput>(opts.q ?? '', (text) => [
+      { externalPaymentRef: text },
+      { customer: { externalRef: text } },
+      { customer: { partnerLabel: text } },
+      { customer: { sourceName: text } },
+    ]),
   };
   const [rows, total] = await Promise.all([
     prisma.affiliatePayment.findMany({

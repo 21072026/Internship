@@ -25,6 +25,7 @@ import { SsoAttributeMappings } from '@/components/admin/SsoAttributeMappings';
 import { SsoCertificateBadge, SsoMetadataImport, SsoTestConnection, type CertificateSummary } from '@/components/admin/SsoOnboarding';
 import { ConferencingPolicyCard } from '@/components/admin/ConferencingPolicyCard';
 import { OrgLifecycleCard } from '@/components/admin/OrgLifecycleCard';
+import { matchesSearch } from '@/lib/searchText';
 
 interface Organization {
   id: string;
@@ -733,8 +734,8 @@ export default function AdminOrganizationsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per org, not on every refetch: that would drop unsaved edits
   }, [onlyOrgId]);
 
-  const q = search.trim().toLowerCase();
-  const filtered = orgs.filter((o) => !q || o.name.toLowerCase().includes(q) || o.slug.toLowerCase().includes(q));
+  const q = search.trim();
+  const filtered = orgs.filter((o) => matchesSearch(q, [o.name, o.slug]));
   // WCAG 4.1.3 (#2864): the list is rewritten in place without moving focus,
   // so the new result count is spoken (debounced) while a filter is active.
   useFilterAnnouncement(!loading && q !== '' ? resultCountMessage(t.a11y, filtered.length) : null);

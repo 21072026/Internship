@@ -14,6 +14,7 @@ import { compensationInputShape, mergeCompensation, pickCompensationInput } from
 import { validateOfferRequisition } from '@/lib/requisitions';
 import { resolveOrgId } from '@/lib/orgScope';
 import { requirePermission, requireRoleOrPermission } from '@/lib/authz';
+import { searchWhere } from '@/lib/searchText';
 
 // Fields every authorized caller may see. The compensation columns (the note
 // and, since #1851, the structured figures — OFFER_COMPENSATION_FIELDS) are
@@ -87,10 +88,7 @@ function adminFilters(sp: URLSearchParams): Prisma.OfferWhereInput {
 
   const q = sp.get('q')?.trim();
   if (q) {
-    where.OR = [
-      { position: { contains: q } },
-      { relation: { mentee: { fullName: { contains: q } } } },
-    ];
+    where.AND = searchWhere<Prisma.OfferWhereInput>(q, (text) => [{ position: text }, { relation: { mentee: { fullName: text } } }]).AND;
   }
 
   return where;

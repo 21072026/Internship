@@ -11,6 +11,7 @@ import { loadStageSlaRows } from '@/lib/stageSla';
 import { slaDaysByStage } from '@/lib/stageSlaRule';
 import { computeSlaCompliance, type ComplianceResult } from '@/lib/slaCompliance';
 import { daysOverdue } from '@/lib/slaLadderRule';
+import { searchWhere } from '@/lib/searchText';
 
 export const SLA_QUEUE_PAGE_SIZE = 25;
 
@@ -48,7 +49,7 @@ export async function listOpenBreaches(
 ): Promise<{ items: SlaQueueItem[]; total: number; page: number; pageSize: number }> {
   const relation: Prisma.MentorshipRelationWhereInput = {};
   if (filters.ownerId) relation.mentorId = filters.ownerId;
-  if (filters.q) relation.mentee = { fullName: { contains: filters.q } };
+  if (filters.q) relation.mentee = searchWhere<Prisma.UserWhereInput>(filters.q, (text) => [{ fullName: text }]);
   const where: Prisma.SlaBreachWhereInput = withinTenant(
     {
       resolvedAt: null,

@@ -27,6 +27,7 @@ import {
 } from '@/lib/companySort';
 import { REAL_STAGE_MOVE } from '@/lib/stageChange';
 import type { Prisma } from '@prisma/client';
+import { searchWhere } from '@/lib/searchText';
 
 // The `name` order, made total. `Company.name` is not unique (the marketing
 // import dedupes on name + country), and MySQL may return tied rows in a
@@ -149,7 +150,7 @@ export async function GET(request: Request) {
     // The same two columns the client-side `filter()` used to match on, so the
     // move to the server is not also a change of what "search" means.
     const searchFilter = search
-      ? { OR: [{ name: { contains: search } }, { industry: { contains: search } }] }
+      ? searchWhere<Prisma.CompanyWhereInput>(search, (text) => [{ name: text }, { industry: text }])
       : undefined;
 
     return await withTenantScope(session, async () => {

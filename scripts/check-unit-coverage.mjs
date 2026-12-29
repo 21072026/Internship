@@ -302,6 +302,14 @@ const FLOORS = new Map([
     { floor: 95, measured: 100.0, why: 'the application funnel\'s transition table and its one authorization rule (#1828)' },
   ],
   [
+    'src/lib/searchText.ts',
+    {
+      floor: 95,
+      measured: 100.0,
+      why: 'one search rule for loaded rows and SQL — yilmaz/Yılmaz, Mueller/Müller, Gross/Groß, word order',
+    },
+  ],
+  [
     'src/lib/menteeFilter.ts',
     {
       floor: 95,
