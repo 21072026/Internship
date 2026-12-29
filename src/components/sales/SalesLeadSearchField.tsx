@@ -5,11 +5,11 @@ import { resultCountMessage, useFilterAnnouncement } from '@/hooks/useFilterAnno
 import { useT } from '@/i18n/client';
 
 /**
- * The lead list's search box. The list itself is rendered on the server, and a
+ * The search box of the lead list and of the account list. The list itself is rendered on the server, and a
  * view, stage or search changes it without moving focus, so the box that filters
- * it also speaks how many leads are left (WCAG 4.1.3).
+ * it also speaks how many rows are left (WCAG 4.1.3).
  */
-export function SalesLeadSearchField({ defaultValue, label, total, filtered }: { defaultValue: string; label: string; total: number; filtered: boolean }) {
+export function SalesLeadSearchField({ defaultValue, label, total, filtered, testId = 'sales-leads-search' }: { defaultValue: string; label: string; total: number; filtered: boolean; testId?: string }) {
   const t = useT();
   useFilterAnnouncement(filtered ? resultCountMessage(t.a11y, total) : null);
   return (
@@ -21,7 +21,7 @@ export function SalesLeadSearchField({ defaultValue, label, total, filtered }: {
         defaultValue={defaultValue}
         aria-label={label}
         placeholder={label}
-        data-testid="sales-leads-search"
+        data-testid={testId}
         className="min-h-11 w-full rounded-lg border border-gray-300 py-1.5 pl-9 pr-3 text-sm focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100"
       />
     </div>
