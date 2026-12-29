@@ -23,6 +23,7 @@
 // its own as GET /api/cron?job=evaluations.
 
 import type { EvaluationType } from '@prisma/client';
+import { sweepFailures } from '@/lib/jobs/sweepFailures';
 import { prisma } from '@/lib/prisma';
 import { resolveSettingRaw } from '@/lib/settingsResolver';
 import { resolvePipelineStages } from '@/lib/pipelineStages';
@@ -117,7 +118,7 @@ async function createDueRows(orgId: string | null, now: Date, result: Evaluation
 }
 
 /** Remind the mentor of every due, unwritten evaluation — at most twice. */
-async function sendDueReminders(orgIds: (string | null)[] | null, now: Date, result: EvaluationSweepResult) {
+async function sendDueReminders(orgIds: (string | null)[] | null, now: Date, result: EvaluationSweepResult, failures: ReturnType<typeof sweepFailures>) {
   const rows = await prisma.evaluationDue.findMany({
     where: {
       completedAt: null,
@@ -141,18 +142,20 @@ async function sendDueReminders(orgIds: (string | null)[] | null, now: Date, res
   });
   for (const row of rows) {
     if (!evaluationReminderDue(row, now)) continue;
-    // Belt and braces: an evaluation written by a path that did not stamp the row.
-    if (await evaluationWritten(row.relationId, row.relation.menteeId, row.type)) {
-      await prisma.evaluationDue.updateMany({ where: { id: row.id, completedAt: null }, data: { completedAt: now } });
-      continue;
-    }
-    const claimed = await prisma.evaluationDue.updateMany({
-      where: { id: row.id, remindersSent: row.remindersSent, completedAt: null },
-      data: { remindersSent: { increment: 1 }, lastRemindedAt: now },
+    await failures.step({ orgId: row.orgId, evaluationDueId: row.id }, async () => {
+      // Belt and braces: an evaluation written by a path that did not stamp the row.
+      if (await evaluationWritten(row.relationId, row.relation.menteeId, row.type)) {
+        await prisma.evaluationDue.updateMany({ where: { id: row.id, completedAt: null }, data: { completedAt: now } });
+        return;
+      }
+      const claimed = await prisma.evaluationDue.updateMany({
+        where: { id: row.id, remindersSent: row.remindersSent, completedAt: null },
+        data: { remindersSent: { increment: 1 }, lastRemindedAt: now },
+      });
+      if (claimed.count !== 1) return;
+      result.reminded++;
+      await remindMentor(row.relation, row.type, row.remindersSent + 1);
     });
-    if (claimed.count !== 1) continue;
-    result.reminded++;
-    await remindMentor(row.relation, row.type, row.remindersSent + 1);
   }
 }
 
@@ -201,13 +204,17 @@ export async function sendEvaluationReminders(now = new Date(), opts: { orgIds?:
   const orgIds: (string | null)[] = opts.orgIds
     ?? (await prisma.mentorshipRelation.groupBy({ by: ['orgId'], where: { status: 'ACTIVE' } })).map((g) => g.orgId);
   const swept: (string | null)[] = [];
+  const failures = sweepFailures('evaluations.reminders');
   for (const orgId of orgIds) {
-    // A vertical without evaluations (MARKETING) has nothing to be reminded of.
-    if (!(await shellCapabilities(orgId)).includes('evaluations')) continue;
-    swept.push(orgId);
-    await createDueRows(orgId, now, result);
+    await failures.step({ orgId }, async () => {
+      // A vertical without evaluations (MARKETING) has nothing to be reminded of.
+      if (!(await shellCapabilities(orgId)).includes('evaluations')) return;
+      swept.push(orgId);
+      await createDueRows(orgId, now, result);
+    });
   }
-  if (swept.length > 0) await sendDueReminders(swept, now, result);
+  if (swept.length > 0) await sendDueReminders(swept, now, result, failures);
+  failures.rethrow();
   return result;
 }
 
