@@ -98,11 +98,11 @@ export default function ApplyPage({ params }: { params: Promise<{ mentorId: stri
               </p>
               {error && <div role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>}
               <form onSubmit={submit} className="space-y-4">
-                <Input label={t.apply.fullName} required value={form.fullName} onChange={(e) => set('fullName', e.target.value)} />
-                <Input label={t.apply.email} type="email" required value={form.email} onChange={(e) => set('email', e.target.value)} />
+                <Input label={t.apply.fullName} autoComplete="name" required value={form.fullName} onChange={(e) => set('fullName', e.target.value)} />
+                <Input label={t.apply.email} type="email" autoComplete="email" required value={form.email} onChange={(e) => set('email', e.target.value)} />
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <Input label={t.apply.phone} value={form.phone} onChange={(e) => set('phone', e.target.value)} />
-                  <Input label={t.apply.city} value={form.city} onChange={(e) => set('city', e.target.value)} />
+                  <Input label={t.apply.phone} type="tel" autoComplete="tel" value={form.phone} onChange={(e) => set('phone', e.target.value)} />
+                  <Input label={t.apply.city} autoComplete="address-level2" value={form.city} onChange={(e) => set('city', e.target.value)} />
                   <Input label={t.apply.university} value={form.university} onChange={(e) => set('university', e.target.value)} />
                   <Input label={t.apply.department} value={form.department} onChange={(e) => set('department', e.target.value)} />
                 </div>

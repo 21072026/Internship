@@ -135,6 +135,7 @@ export default function AdminTestimonialsPage() {
                     {t.testimonials.admin.excerptLabel}
                   </label>
                   <textarea
+                    aria-label={t.testimonials.admin.excerptLabel}
                     rows={2}
                     defaultValue={r.publicExcerpt ?? ''}
                     onChange={(e) => setDrafts((d) => ({ ...d, [r.id]: e.target.value }))}

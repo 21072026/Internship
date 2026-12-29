@@ -6,7 +6,7 @@ import { getServerDictionary } from '@/i18n/server';
 import type { Dictionary } from '@/i18n/dictionaries';
 import { GuideBody, type GuideSectionCopy } from '@/components/guide/GuideBody';
 import { shellCapabilities } from '@/lib/shellCapabilities';
-import { HELP_COMMON_SECTIONS, HELP_GUIDES, guidesFor, type HelpGuideId } from '@/lib/helpGuides';
+import { HELP_COMMON_SECTIONS, HELP_GUIDES, guidesFor, sectionForPage, type HelpGuideId } from '@/lib/helpGuides';
 
 // The in-app help (#4287): the guide for the reader's own role in the reader's own
 // product, then the part every role shares. Static text only — no record is read.
@@ -20,24 +20,46 @@ interface GuideCopy {
   faq: { items: Record<string, { q: string; a: string }> };
 }
 
-/** Where each guide's words live. */
+/**
+ * Where each guide's words live. An internship guide has a block of its own, so
+ * the MARKETING leak check (scripts/check-i18n.ts) can exempt exactly that block.
+ */
 function guideCopy(t: Dictionary, id: HelpGuideId): GuideCopy {
-  return t.helpCenter.guides[id];
+  switch (id) {
+    case 'sales':
+      return t.helpCenter.guides.sales;
+    case 'salesAdmin':
+      return t.helpCenter.guides.salesAdmin;
+    case 'admin':
+      return t.helpAdmin;
+    case 'mentor':
+      return t.helpMentor;
+    case 'mentee':
+      return t.helpMentee;
+    case 'company':
+      return t.helpCompany;
+    case 'source':
+      return t.helpSource;
+  }
 }
 
-export default async function HelpPage({ searchParams }: { searchParams: Promise<{ guide?: string | string[] }> }) {
+export default async function HelpPage({ searchParams }: { searchParams: Promise<{ guide?: string | string[]; from?: string | string[] }> }) {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) redirect('/auth/signin?callbackUrl=/help');
-  const [{ t }, capabilities, { guide: asked }] = await Promise.all([
+  const [{ t }, capabilities, { guide: asked, from }] = await Promise.all([
     getServerDictionary(),
     shellCapabilities(session.user.orgId),
     searchParams,
   ]);
   const H = t.helpCenter;
   const guides = guidesFor(session.user.role, capabilities);
-  // A guide the reader has no part in is not an error: they get their own.
-  const current = guides.find((g) => g === asked) ?? guides[0];
+  const cameFrom = typeof from === 'string' ? from : null;
+  // A guide the reader has no part in is not an error: they get their own — or, for an
+  // admin who was working in the sales or mentor view, the guide that explains that page.
+  const current =
+    guides.find((g) => g === asked) ?? guides.find((g) => sectionForPage(HELP_GUIDES[g].sections, cameFrom)) ?? guides[0];
   const copy = current ? guideCopy(t, current) : null;
+  const sections = [...(current ? HELP_GUIDES[current].sections : []), ...HELP_COMMON_SECTIONS];
 
   return (
     <div className="space-y-6" data-testid="help-page">
@@ -66,7 +88,8 @@ export default async function HelpPage({ searchParams }: { searchParams: Promise
       )}
 
       <GuideBody
-        sections={[...(current ? HELP_GUIDES[current].sections : []), ...HELP_COMMON_SECTIONS]}
+        sections={sections}
+        pinned={sectionForPage(sections, cameFrom)}
         copy={{ ...copy?.sections, ...H.common }}
         faq={current && copy ? HELP_GUIDES[current].faq.map((id) => ({ id, ...copy.faq.items[id] })) : []}
         labels={{
@@ -76,6 +99,7 @@ export default async function HelpPage({ searchParams }: { searchParams: Promise
           faqTitle: H.faqTitle,
           faqSearch: H.faqSearch,
           faqNoResults: H.faqNoResults,
+          pinned: H.pinned,
         }}
         testId="help"
       />

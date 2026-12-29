@@ -48,7 +48,7 @@ import { prisma } from '@/lib/prisma';
 import { logger } from '@/lib/logger';
 import type { NotificationParams } from '@/lib/notify';
 import { notificationCategoryAllowed } from '@/lib/notificationPrefs';
-import { emailGroupAllowed, isEssentialGroup } from '@/lib/emailGroups';
+import { emailGroupAllowed, emailGroupOptedIn, isEssentialGroup } from '@/lib/emailGroups';
 import { notificationLink, type NotificationRole } from '@/lib/notificationLink';
 import { capabilitiesMemo } from '@/lib/shellCapabilities';
 import { chatCapableUsers, deliverChat } from '@/lib/notifications/adapters/chat';
@@ -242,7 +242,11 @@ export function channelAllowed(
   // silences an event on every channel (#886). Then the per-category channel
   // matrix (#1714): a channel the person switched off for this category stays
   // off even when a caller pinned it.
-  if (!notificationCategoryAllowed({ notificationPrefs: user.notificationPrefs }, def.category)) return 'category_off';
+  // The mail's own group switch, set to ON by hand, is newer and more specific
+  // than the category: the settings page shows that mail as on, so the router
+  // may not drop it behind the page's back (rule 3 of emailGroupAllowed()).
+  const mailOptIn = channel === 'email' && emailGroupOptedIn(user, def.emailGroup);
+  if (!mailOptIn && !notificationCategoryAllowed({ notificationPrefs: user.notificationPrefs }, def.category)) return 'category_off';
   if (channelOffInMatrix(readChannelMap(user.notificationPrefs, NOTIFICATION_CATEGORIES), def.category, channel)) return 'channel_off';
 
   // Push (#1715) answers to the same switches as the bell.

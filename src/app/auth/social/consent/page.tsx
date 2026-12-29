@@ -54,9 +54,9 @@ export default function SocialConsentPage() {
           <input type="checkbox" className="mt-0.5" data-testid="social-consent-checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} />
           <span>
             {t.auth.consentNote}{' '}
-            <Link href="/privacy" className="text-blue-600 hover:underline">{t.auth.privacyLink}</Link>
+            <Link href="/privacy" className="text-blue-600 underline">{t.auth.privacyLink}</Link>
             {' '}&{' '}
-            <Link href="/terms" className="text-blue-600 hover:underline">{t.auth.termsLink}</Link>
+            <Link href="/terms" className="text-blue-600 underline">{t.auth.termsLink}</Link>
           </span>
         </label>
         {error && <p className="text-xs text-red-600" role="alert">{error}</p>}

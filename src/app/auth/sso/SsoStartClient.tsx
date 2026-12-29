@@ -26,6 +26,7 @@ export function SsoStartClient() {
         </p>
         <input
           data-testid="sso-slug-input"
+          aria-label={t.auth.ssoCode}
           value={slug}
           onChange={(e) => setSlug(e.target.value)}
           placeholder="organization-code"

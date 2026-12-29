@@ -216,7 +216,7 @@ export function CompanyInquiryForm({ variant = 'internship' }: { variant?: 'inte
         <input type="checkbox" className="mt-0.5" checked={consent} onChange={(e) => setConsent(e.target.checked)} data-testid="inquiry-consent" />
         <span>
           {c.consent}{' '}
-          <Link href="/privacy" className="text-blue-600 hover:underline">{c.consentLink}</Link>
+          <Link href="/privacy" className="text-blue-600 underline">{c.consentLink}</Link>
         </span>
       </label>
 

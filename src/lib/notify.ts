@@ -11,8 +11,9 @@ import { publishRealtime } from '@/lib/realtimeBus';
 export type NotificationParams = Record<string, string | number>;
 
 // Create an in-app notification for a user. Never throws — a failed
-// notification must not break the action that triggered it.
-export async function notify(userId: string, type: string, params?: NotificationParams, link?: string) {
+// notification must not break the action that triggered it. Answers whether the
+// row was written, for the caller that keeps a record of it (the router's ledger).
+export async function notify(userId: string, type: string, params?: NotificationParams, link?: string): Promise<boolean> {
   try {
     await prisma.notification.create({
       data: { userId, type, params: (params ?? {}) as Prisma.InputJsonValue, link: link ?? null },
@@ -21,8 +22,10 @@ export async function notify(userId: string, type: string, params?: Notification
     // the client refetches /api/notifications, so nothing about a notification's
     // content travels on the stream.
     publishRealtime([userId], { type: 'notification' });
+    return true;
   } catch (e) {
     logger.error('Failed to create notification', { userId, type, error: String(e) });
+    return false;
   }
 }
 

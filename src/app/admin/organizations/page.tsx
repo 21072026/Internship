@@ -1,6 +1,7 @@
 'use client';
 
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
+import { scrollBehavior } from '@/lib/motion';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Copy, Check, Share2, UserPlus, X } from 'lucide-react';
@@ -773,6 +774,7 @@ export default function AdminOrganizationsPage() {
             data-testid="org-search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            aria-label={t.organizations.searchPlaceholder}
             placeholder={t.organizations.searchPlaceholder}
             className="w-full sm:w-64 rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
           />
@@ -867,7 +869,7 @@ export default function AdminOrganizationsPage() {
                         data-testid={`org-settings-open-${o.id}`}
                         onClick={() => {
                           selectSettingsOrg(o.id);
-                          document.getElementById('org-settings')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                          document.getElementById('org-settings')?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
                         }}
                         className="mr-3 text-xs text-blue-600 hover:underline"
                       >
@@ -887,7 +889,7 @@ export default function AdminOrganizationsPage() {
                             // The panel renders above the list; on a phone the
                             // row is far below it, so bring it into view.
                             requestAnimationFrame(() =>
-                              document.getElementById('invite-admin-anchor')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                              document.getElementById('invite-admin-anchor')?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' })
                             );
                           }}
                           className="inline-flex items-center gap-1 whitespace-nowrap text-xs text-blue-600 hover:underline"
@@ -1140,8 +1142,8 @@ export default function AdminOrganizationsPage() {
                         })()}
                         <div className="flex flex-wrap gap-3">
                           <div className="min-w-[140px]">
-                            <label className="block text-sm font-medium text-gray-700 mb-1.5">{t.organizations.ssoProvider}</label>
-                            <select value={ssoProvider} disabled={ssoTrustLocked} onChange={(e) => setSsoProvider(e.target.value)} className="block w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm">
+                            <label htmlFor="org-sso-provider" className="block text-sm font-medium text-gray-700 mb-1.5">{t.organizations.ssoProvider}</label>
+                            <select id="org-sso-provider" value={ssoProvider} disabled={ssoTrustLocked} onChange={(e) => setSsoProvider(e.target.value)} className="block w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm">
                               <option value="">—</option>
                               <option value="saml">SAML</option>
                               <option value="oidc">{t.organizations.ssoProviderOidc}</option>
@@ -1191,10 +1193,10 @@ export default function AdminOrganizationsPage() {
                         {ssoProvider !== 'oidc' && (
                         <div>
                           <div className="flex flex-wrap items-center gap-2 mb-1.5">
-                            <label className="block text-sm font-medium text-gray-700">{t.organizations.ssoCertificate}</label>
+                            <label htmlFor="org-sso-certificate" className="block text-sm font-medium text-gray-700">{t.organizations.ssoCertificate}</label>
                             <SsoCertificateBadge certificate={ssoOrg?.sso.certificate ?? null} />
                           </div>
-                          <textarea
+                          <textarea id="org-sso-certificate"
                             value={ssoCertificate}
                             disabled={ssoTrustLocked}
                             onChange={(e) => setSsoCertificate(e.target.value)}

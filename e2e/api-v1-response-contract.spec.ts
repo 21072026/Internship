@@ -85,6 +85,12 @@ test.beforeAll(async ({ request }) => {
   const hook = await prisma.webhook.create({
     data: { url: 'https://receiver.example/hook', secret: 'contract', events: ['mentorship.created'], orgId: t.org.id, apiKeyId: key.id, source: 'api' },
   });
+  const event = await prisma.domainEvent.create({
+    data: { orgId: t.org.id, name: 'mentorship.created', version: 1, payload: { relationId: t.relation.id, mentorId: t.mentor.id, menteeId: t.mentee.id, companyId: null } },
+  });
+  await prisma.webhookDelivery.create({
+    data: { orgId: t.org.id, webhookId: hook.id, eventId: event.id, eventName: event.name, deliveryId: 'whd_contract', attempt: 1, status: 'DEAD', responseCode: 410, durationMs: 12 },
+  });
   const day = 24 * 60 * 60 * 1000;
   const exp = await prisma.apiExport.create({
     data: { orgId: t.org.id, apiKeyId: key.id, resource: 'companies', expiresAt: new Date(Date.now() + day) },
@@ -142,11 +148,11 @@ test('every GET operation answers with exactly its published 200 schema — no m
     expect(schema, `${path} documents no 200 application/json schema`).toBeTruthy();
 
     let url = `/api/v1${path}`;
-    const idParam = path.match(/^\/(.+)\/\{id\}$/);
+    const idParam = path.match(/^\/(.+)\/\{id\}(\/[a-z-]+)?$/);
     if (idParam) {
       const id = seeded[idParam[1]];
       expect(id, `${path}: no seeded row — seed one or list it in NOT_EXERCISED with the reason`).toBeTruthy();
-      url = `/api/v1/${idParam[1]}/${id}`;
+      url = `/api/v1/${idParam[1]}/${id}${idParam[2] ?? ''}`;
     } else if (path.includes('{')) {
       throw new Error(`${path}: a templated GET this spec does not know how to fill — extend it or list it in NOT_EXERCISED`);
     }

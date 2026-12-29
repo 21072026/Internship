@@ -155,7 +155,9 @@ recipient.
 `sendEmail()` returns **`'HELD'`** and writes an `EmailLog` row with status
 `HELD` (once per draft). Callers that compare `!== 'SKIPPED'` — the digests, the
 reminder ladders, the announcement fan-out — treat it as handled and stamp their
-claim, so the next run does not ask again. When the decision cannot be made (the
+claim, so the next run does not ask again. A mail of the notification router is
+the exception in its own ledger: the row says `SKIPPED` / `held_for_approval`
+until the approved mail is delivered, then `SENT`. When the decision cannot be made (the
 database is down) the send **throws**, recorded `FAILED`: a mail to a lead never
 leaves because the check failed.
 

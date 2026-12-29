@@ -7,6 +7,7 @@ import { lastMeetingDay, type SeriesCadence } from '@/lib/seriesRule';
 import { resolveTimeZone } from '@/lib/timezone';
 import { weekdays } from '@/lib/seriesRrule';
 import { productNameForOrg } from '@/lib/orgBrand';
+import { forgetBusy } from '@/lib/calendarFreeBusy';
 import { logger } from '@/lib/logger';
 
 /**
@@ -88,7 +89,10 @@ type StaleLink = { id: string; externalEventId: string; connection: { userId: st
 async function deleteLink(link: StaleLink) {
   const provider = CALENDAR_SYNC_PROVIDERS.find((p) => p.kind === link.connection.provider);
   const auth = await provider?.accessTokenFor(link.connection.userId);
-  if (provider && auth) await provider.deleteEvent(auth, link.connection.calendarId, link.externalEventId).catch(() => {});
+  if (provider && auth) {
+    await provider.deleteEvent(auth, link.connection.calendarId, link.externalEventId).catch(() => {});
+    forgetBusy(auth.connectionId);
+  }
   // Dropped either way, for the reason removeMeeting() gives: a link to an
   // event we can no longer reach is worse than no link.
   await prisma.calendarEventLink.delete({ where: { id: link.id } }).catch(() => {});
@@ -125,6 +129,7 @@ export async function syncSeries(series: SyncableSeries, only?: { userId: string
         where: { seriesId_connectionId: { seriesId: series.id, connectionId: auth.connectionId } },
       });
       const res = await provider.writeSeries(auth, event!, product, link?.externalEventId ?? null).catch(() => null);
+      forgetBusy(auth.connectionId);
       if (!res || !res.ok) {
         await provider.noteError(auth.connectionId, res?.status ? `Calendar write failed (${res.status})` : 'Calendar write failed');
         // A remembered event the provider no longer has: forget it, so the next

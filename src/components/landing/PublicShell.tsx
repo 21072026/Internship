@@ -3,6 +3,7 @@ import { demoFormOpen } from '@/lib/demoForm';
 import { selfServeSignupEnabled } from '@/lib/selfServeSignup';
 import { authOptions } from '@/lib/auth';
 import { hasSessionCookie } from '@/lib/sessionCookie';
+import { requestSession } from '@/lib/requestSession';
 import { roleHome } from '@/lib/roleHome';
 import { PublicHeader } from './PublicHeader';
 import { PublicFooter } from './PublicFooter';
@@ -16,6 +17,22 @@ import { localizeHref } from '@/lib/localePath';
 import { hostBrand, requestProductName } from '@/lib/hostBrand';
 import { brandAssetPath } from '@/lib/brandRule';
 import { GITHUB_URL, FOUNDER_NAME, FOUNDER_URL } from './links';
+
+/**
+ * The header's request-bound props, for the 404 screen (src/app/not-found.tsx),
+ * which wears the same header without this shell. The shell below resolves the
+ * same three from the values it already has.
+ */
+export async function publicHeaderFacts() {
+  const session = (await hasSessionCookie()) ? await requestSession() : null;
+  const isMarketing = (await resolveRequestVertical()) === 'MARKETING';
+  return {
+    showRegister: !isMarketing,
+    showDemo: !session && (await demoFormOpen()),
+    showSignup: !session && !isMarketing && selfServeSignupEnabled(),
+    dashboardHref: session ? roleHome(session.user.role) : undefined,
+  };
+}
 
 /**
  * Frame for every public page (#1197): same header, same background, same

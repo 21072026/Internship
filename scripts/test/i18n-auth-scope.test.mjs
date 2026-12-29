@@ -40,8 +40,18 @@ test('the shell carries no namespace pulled in by a capability, route or event n
   assert.ok(shell, 'SHELL_NAMESPACES is missing');
   const names = [...shell[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
   // Each came from src/lib/verticals.ts, publicRoutes.ts, analyticsEvents.ts or
-  // textLimits.ts, none of which reads the dictionary (#4069).
-  for (const ns of ['projects', 'placements', 'documents', 'mentor', 'company', 'goals', 'guidance']) {
+  // textLimits.ts, none of which reads the dictionary (#4069), or is a key read
+  // through a local name such as `const n = t.publicNav` (#4368).
+  for (const ns of ['projects', 'placements', 'documents', 'mentor', 'company', 'goals', 'guidance', 'dashboard', 'contact', 'forCompanies']) {
     assert.ok(!names.includes(ns), `the shell ships \`${ns}\` again — run \`node scripts/i18n-scopes.mjs --why=${ns} --scope=shell\``);
   }
+});
+
+test('a key read through a local alias of a namespace does not ship the namespace it is named like (#4368)', () => {
+  execFileSync(process.execPath, ['scripts/i18n-scopes.mjs'], { stdio: 'pipe' });
+  const generated = readFileSync('src/i18n/scopes.generated.ts', 'utf8');
+  const feedback = scope(generated, 'meeting-feedback');
+  // `const f = t.meetingFeedback; f.privacy`: the first is a read, the second a key.
+  assert.ok(feedback.includes('meetingFeedback'), feedback.join(', '));
+  assert.ok(!feedback.includes('privacy'), feedback.join(', '));
 });

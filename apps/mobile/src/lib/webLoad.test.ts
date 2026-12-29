@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { afterCrash, CRASH_LOOP_MS, decideLoad, isGatewayError, resumableUrl } from './webLoad.ts';
+import { afterCrash, CRASH_LOOP_MS, decideLoad, downloadPath, isGatewayError, resumableUrl } from './webLoad.ts';
 
 const O = 'https://interncrm.com';
 const kind = (url: string, top?: boolean) => decideLoad(url, top, O).kind;
@@ -43,4 +43,9 @@ test('a page that keeps crashing is not rebuilt forever', () => {
   assert.equal(afterCrash(null, 1000), 'rebuild');
   assert.equal(afterCrash(1000, 1000 + CRASH_LOOP_MS), 'rebuild');
   assert.equal(afterCrash(1000, 1001), 'give-up');
+});
+
+test('only a file of the product itself is fetched with its session', () => {
+  assert.equal(downloadPath(`${O}/api/offers/1/letter?x=1`, O), '/api/offers/1/letter?x=1');
+  for (const url of [`blob:${O}/1`, 'https://evil.example/a.pdf', 'data:text/csv,a', 'file:///etc/passwd']) assert.equal(downloadPath(url, O), null, url);
 });

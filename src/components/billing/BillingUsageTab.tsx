@@ -152,7 +152,7 @@ export function BillingUsageTab({ goTo }: { goTo?: (tab: 'plan') => void }) {
                 {row.key === 'activePairs' && (
                   <p className="mt-2 text-xs text-gray-600 dark:text-gray-300" data-testid="usage-pair-definition">
                     {t.billing.meter.definition}{' '}
-                    <Link href={METERING_DEFINITION_HREF} className="font-medium text-blue-600 hover:underline dark:text-blue-400" data-testid="usage-pair-definition-link">
+                    <Link href={METERING_DEFINITION_HREF} className="font-medium text-blue-600 underline dark:text-blue-400" data-testid="usage-pair-definition-link">
                       {t.billing.meter.pricingLink}
                     </Link>
                   </p>

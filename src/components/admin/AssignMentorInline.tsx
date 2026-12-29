@@ -301,6 +301,7 @@ export function AssignMentorInline({
           <button
             type="button"
             onClick={() => setDismissing((v) => !v)}
+            aria-expanded={dismissing}
             aria-label={f.dismiss}
             title={f.dismiss}
             data-testid="dismiss-suggestion"

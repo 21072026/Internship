@@ -27,8 +27,11 @@ import { sourceReceiverCheck } from '@/lib/sourceWebhookScope';
 import { webhookEventAvailable } from '@/lib/webhookEventCapability';
 import { shellCapabilities } from '@/lib/shellCapabilities';
 import {
+  describeFetchError,
+  parseRetryAfter,
   runDeliveryAttempt,
   webhookJobKey,
+  WEBHOOK_INTERRUPTED_AFTER_MS,
   WEBHOOK_MAX_ATTEMPTS,
   WEBHOOK_RESPONSE_BODY_LIMIT,
   type DeliveryDeps,
@@ -107,6 +110,12 @@ const deps: DeliveryDeps = {
       where: { id: webhookId, ...liveSubscriptionsWhere(orgId) },
       select: { id: true, orgId: true, url: true, secret: true, consecutiveFailures: true, failingSince: true, lastSuccessAt: true },
     }),
+  settleInterrupted: async (eventId, webhookId, now) => {
+    await prisma.webhookDelivery.updateMany({
+      where: { eventId, webhookId, status: 'PENDING', createdAt: { lt: new Date(now.getTime() - WEBHOOK_INTERRUPTED_AFTER_MS) } },
+      data: { status: 'FAILED', error: 'interrupted: the server stopped before the answer was recorded' },
+    });
+  },
   insertAttempt: (row) => prisma.webhookDelivery.create({ data: { ...row, status: 'PENDING' }, select: { id: true } }),
   finishAttempt: async (id, patch) => {
     await prisma.webhookDelivery.update({ where: { id }, data: patch });
@@ -127,18 +136,19 @@ const deps: DeliveryDeps = {
     return count === 1;
   },
   post: async (hook, event, deliveryId) => {
+    const startedAt = Date.now();
     try {
       const res = await deliverToWebhook(hook, event.name as WebhookEvent, event.payload, {
         deliveryId,
         bodyLimit: WEBHOOK_RESPONSE_BODY_LIMIT + 1,
       });
-      return { kind: 'response', status: res.status, body: res.body, ms: res.ms };
+      return { kind: 'response', status: res.status, body: res.body, ms: res.ms, retryAfterMs: parseRetryAfter(res.retryAfter, new Date()) };
     } catch (e) {
       // A private/internal target is refused for good; a host that did not
       // resolve (or a timeout, a reset) may answer next time.
       const refused = e instanceof SsrfBlockedError && !(e instanceof SsrfUnresolvedError);
-      const text = e instanceof SsrfBlockedError ? `refused: ${e.message}` : e instanceof Error ? `${e.name}: ${e.message}` : String(e);
-      return { kind: 'error', error: text, ms: 0, refused };
+      const text = e instanceof SsrfBlockedError ? `refused: ${e.message}` : describeFetchError(e);
+      return { kind: 'error', error: text, ms: Date.now() - startedAt, refused };
     }
   },
   notifyDisabled: async (hook, reason) => {

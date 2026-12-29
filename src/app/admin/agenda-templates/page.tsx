@@ -267,6 +267,7 @@ export default function AdminAgendaTemplatesPage() {
               spec targets this one by its test id. */}
           <Input
             type="search"
+            aria-label={L.searchPlaceholder}
             placeholder={L.searchPlaceholder}
             value={search}
             onChange={(e) => setSearch(e.target.value)}

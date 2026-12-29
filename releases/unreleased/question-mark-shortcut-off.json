@@ -1,0 +1,4 @@
+{
+  "bump": "patch",
+  "changelog": "The `?` shortcut stays off from the first keypress of a page when the person switched it off; it used to open the help sheet until the stored choice was read after hydration (`CommandPalette`)."
+}

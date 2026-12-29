@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "- **The integration health board reads the webhook delivery log** (#4316). The webhooks row is degraded while a subscription fails or was switched off, failing when all of them are, and shows the last success and the last error. It used to count subscriptions only.",
+  "notes": {
+    "en": ["The integrations page now shows when webhooks are failing or were switched off, with the last error."],
+    "tr": ["Entegrasyonlar sayfası artık hata veren ya da kapatılan webhook’ları son hatasıyla birlikte gösteriyor."],
+    "de": ["Die Integrationsseite zeigt jetzt, wenn Webhooks fehlschlagen oder abgeschaltet wurden, samt letztem Fehler."]
+  }
+}

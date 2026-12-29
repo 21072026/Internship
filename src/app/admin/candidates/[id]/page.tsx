@@ -602,6 +602,7 @@ export default function AdminMenteeDetailPage() {
                   <label className="block text-sm font-medium text-gray-700 mb-1.5">{t.candidateDetail.stageDeadline}</label>
                   <input
                     type="date"
+                    aria-label={t.candidateDetail.stageDeadline}
                     value={rel.stageDeadline ? rel.stageDeadline.slice(0, 10) : ''}
                     disabled={saving}
                     onChange={(e) => changeRelField(rel.id, { stageDeadline: e.target.value || null })}
@@ -680,7 +681,7 @@ export default function AdminMenteeDetailPage() {
                         <button
                           onClick={() => deleteHistory(sc.id)}
                           title={t.candidateDetail.deleteEntry}
-                          className="text-gray-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition"
+                          className="-m-1 p-1.5 text-gray-400 hover:text-red-500 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
@@ -698,8 +699,8 @@ export default function AdminMenteeDetailPage() {
                     <Select label={t.candidateDetail.to} options={stages.map((s) => ({ value: s.key, label: s.label }))} value={histTo} onChange={(e) => setHistTo(e.target.value)} />
                   </div>
                   <div>
-                    <label className="block text-xs text-gray-500 mb-1">{t.candidateDetail.date}</label>
-                    <input
+                    <label htmlFor="history-date" className="block text-xs text-gray-500 mb-1">{t.candidateDetail.date}</label>
+                    <input id="history-date"
                       type="date"
                       value={histDate}
                       onChange={(e) => setHistDate(e.target.value)}

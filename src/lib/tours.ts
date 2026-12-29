@@ -29,8 +29,9 @@ export interface TourDef {
    * The shell that offers it automatically on a first visit. 'AFFILIATE' is the
    * partner portal's shell (#4245), whatever the account's own role: an admin
    * linked to a partner record sees the partner tour there, not the admin one.
+   * 'SALES' is the /sales shell, where a MENTOR of a sales vertical works.
    */
-  role: 'ADMIN' | 'MENTOR' | 'AFFILIATE';
+  role: 'ADMIN' | 'MENTOR' | 'SALES' | 'AFFILIATE';
   steps: readonly TourStep[];
 }
 
@@ -43,6 +44,7 @@ export const TOURS = [
       { targetId: 'nav-candidates', key: 'candidates', placement: 'right' },
       { targetId: 'nav-users', key: 'invite', placement: 'right' },
       { targetId: 'nav-settings', key: 'settings', placement: 'right' },
+      { targetId: 'account-menu', key: 'help', placement: 'right' },
     ],
   },
   {
@@ -52,6 +54,18 @@ export const TOURS = [
       { targetId: 'nav-myMentees', key: 'mentees', placement: 'right' },
       { targetId: 'nav-board', key: 'board', placement: 'right' },
       { targetId: 'nav-interactionLogs', key: 'interactions', placement: 'right' },
+      { targetId: 'account-menu', key: 'help', placement: 'right' },
+    ],
+  },
+  {
+    // A sales rep's first sign-in (#4287): /sales has no onboarding wizard.
+    id: 'sales-first-run',
+    role: 'SALES',
+    steps: [
+      { targetId: 'nav-dashboard', key: 'home', placement: 'right' },
+      { targetId: 'nav-board', key: 'board', placement: 'right' },
+      { targetId: 'nav-salesLeads', key: 'leads', placement: 'right' },
+      { targetId: 'account-menu', key: 'help', placement: 'right' },
     ],
   },
   {

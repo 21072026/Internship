@@ -30,7 +30,7 @@ import { logger } from '@/lib/logger';
 import { sendEmail } from '@/services/emailService';
 import { isEmailGroupId } from '@/lib/emailGroups';
 import { classifySmtpError } from '@/lib/mailDeliveryRule';
-import { notificationMailRef } from '@/lib/mailRefHooks';
+import { HELD_FOR_APPROVAL, notificationMailRef } from '@/lib/mailRefHooks';
 import { renderNotificationEmail } from '@/lib/notifications/emailRender';
 import { EVENT_MAIL_CATEGORY } from '@/lib/notifications/eventMailRule';
 import { openEmail } from '@/lib/notifications/sealedEmail';
@@ -41,7 +41,7 @@ import { ledgerKeyOfJob, notificationMailKey } from '@/lib/notifications/keys';
 export const STALE_AFTER_MS = 24 * 60 * 60 * 1000;
 
 type Payload = JobPayloadMap['notification.email'];
-export type NotificationEmailOutcome = 'sent' | 'claimed_elsewhere' | 'batched_deferred' | 'stale' | 'expired' | 'no_user' | 'skipped_by_send' | 'unreadable' | 'failed';
+export type NotificationEmailOutcome = 'sent' | 'claimed_elsewhere' | 'batched_deferred' | 'stale' | 'expired' | 'no_user' | 'skipped_by_send' | 'held' | 'unreadable' | 'failed';
 
 function ledgerKey(job: Pick<JobRecord, 'idempotencyKey'>): string | null {
   return ledgerKeyOfJob(job.idempotencyKey);
@@ -132,6 +132,12 @@ export async function runNotificationEmail(payload: Payload, job: JobRecord, now
       await settle(key, 'SENT', 'SKIPPED', { skipReason: result === 'BLOCKED' ? 'outbound_blocked' : 'send_skipped' });
       return 'skipped_by_send';
     }
+    if (result === 'HELD') {
+      // Waiting for an approval (#2960): nobody was told yet. The draft carries
+      // the ref, so its delivery turns the row into SENT (mailRefHooks.ts).
+      await settle(key, 'SENT', 'SKIPPED', { skipReason: HELD_FOR_APPROVAL });
+      return 'held';
+    }
     return 'sent';
   } catch (e) {
     return settleFailedSend(key, payload.eventKey, job, e);
@@ -178,6 +184,7 @@ async function sendPrerendered(payload: Payload, sealed: string, key: string | n
       ...(mail.fromName !== undefined ? { fromName: mail.fromName } : {}),
       ...(mail.replyTo ? { replyTo: mail.replyTo } : {}),
       ...(mail.locale !== undefined ? { locale: mail.locale } : {}),
+      ...(mail.attachments?.length ? { attachments: mail.attachments.map((f) => ({ ...f, content: Buffer.from(f.content, 'utf-8') })) } : {}),
       ...(notAfter && !Number.isNaN(notAfter.getTime()) ? { notAfter } : {}),
       ...(key ? { dedupeKey: notificationMailKey(key), ref: notificationMailRef(key) } : {}),
     });
@@ -185,6 +192,12 @@ async function sendPrerendered(payload: Payload, sealed: string, key: string | n
       // BLOCKED (#3771): the org blocks automated mail to leads; final, no retry.
       await settle(key, 'SENT', 'SKIPPED', { skipReason: result === 'BLOCKED' ? 'outbound_blocked' : 'send_skipped' });
       return 'skipped_by_send';
+    }
+    if (result === 'HELD') {
+      // Waiting for an approval (#2960): nobody was told yet. The draft carries
+      // the ref, so its delivery turns the row into SENT (mailRefHooks.ts).
+      await settle(key, 'SENT', 'SKIPPED', { skipReason: HELD_FOR_APPROVAL });
+      return 'held';
     }
     return 'sent';
   } catch (e) {

@@ -118,6 +118,7 @@ import type { AccountEvent } from '@/lib/accountEventSchema';
 import { AffiliateWriteError, recordAffiliatePayment } from '@/lib/affiliatePaymentWriter';
 import { shellCapabilities } from '@/lib/shellCapabilities';
 import { relationsEverWon } from '@/lib/wonHistory';
+import { logger } from '@/lib/logger';
 
 /** A `processing` claim older than this belongs to a run that died. */
 export const CLAIM_STALE_MS = 10 * 60 * 1000;
@@ -279,7 +280,8 @@ async function ingestOne(ctx: Ctx): Promise<{ result: IngestResult; released: bo
   try {
     applied = await apply(ctx);
   } catch (e) {
-    await db.integrationEvent.delete({ where: { id: claimId } }).catch(() => {});
+    // A claim that stays answers the sender's retry `duplicate`: a lost event.
+    await db.integrationEvent.delete({ where: { id: claimId } }).catch((err) => logger.error('Integration event claim could not be released', { claimId, error: err }));
     throw e;
   }
   const { release, ...result } = applied;

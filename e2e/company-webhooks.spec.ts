@@ -135,3 +135,23 @@ test('the company integrations page registers a webhook, shows the secret once a
   await expect(page.getByTestId(`company-hook-${row.id}`)).toHaveCount(0);
   expect(await prisma.webhook.count({ where: { id: row.id } })).toBe(0);
 });
+
+test('an owner resumes a hook that was switched off after failures, and only its own', async ({ page }) => {
+  const off = { disabledAt: new Date(), disabledReason: 'failing for 24 h', consecutiveFailures: 25, failingSince: new Date() };
+  const hook = await prisma.webhook.create({ data: { orgId, companyId: companyB, url: TARGET, secret: 'r', source: 'company', events: ['offer.accepted'], ...off } });
+  const a = await signedIn(emails.a);
+  expect((await a.patch(`${URL_PATH}?id=${hook.id}`, { data: { enabled: true } })).status()).toBe(404);
+
+  expect((await signInViaApi(page.request, emails.b, PW)).ok).toBe(true);
+  expect((await page.request.patch(`${URL_PATH}?id=${hook.id}`, { data: { enabled: false } })).status()).toBe(400);
+  await gotoSettled(page, '/company/integrations');
+  await expect(page.getByTestId(`company-hook-${hook.id}`)).toContainText('failing for 24 h');
+  await page.getByTestId(`company-hook-resume-${hook.id}`).click();
+  await expect(page.getByTestId(`company-hook-resume-${hook.id}`)).toHaveCount(0);
+  expect(await prisma.webhook.findUniqueOrThrow({ where: { id: hook.id } })).toMatchObject({ active: true, disabledAt: null, disabledReason: null, consecutiveFailures: 0, failingSince: null });
+
+  // An admin's own pause is not the owner's to lift.
+  await prisma.webhook.update({ where: { id: hook.id }, data: { ...off, active: false } });
+  expect((await page.request.patch(`${URL_PATH}?id=${hook.id}`, { data: { enabled: true } })).status()).toBe(200);
+  expect((await prisma.webhook.findUniqueOrThrow({ where: { id: hook.id } })).active).toBe(false);
+});

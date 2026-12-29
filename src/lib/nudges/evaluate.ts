@@ -378,7 +378,7 @@ export async function runNudgeSend(job: { ruleId: string; userId: string; dedupe
       }
     } catch (e) {
       // Nothing was delivered: release the claim so the retry can send it.
-      await prisma.nudgeSend.deleteMany({ where: { id: sendId } }).catch(() => {});
+      await prisma.nudgeSend.deleteMany({ where: { id: sendId } }).catch((err) => logger.error('Nudge claim could not be released', { sendId, error: err }));
       throw e;
     }
     if (outcome !== 'sent') {

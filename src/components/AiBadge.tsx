@@ -46,7 +46,7 @@ export function AiBadge({ note = false, className = '' }: { note?: boolean; clas
       {chip}
       <span className="text-[11px] text-gray-500 dark:text-gray-400">
         {b.note}{' '}
-        <Link href="/ai" className="text-blue-600 dark:text-blue-400 hover:underline">
+        <Link href="/ai" className="text-blue-600 dark:text-blue-400 underline">
           {b.learnMore}
         </Link>
       </span>

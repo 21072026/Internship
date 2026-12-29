@@ -1,4 +1,4 @@
 {
   "bump": "patch",
-  "changelog": "- **Unused translation keys removed** — 159 dictionary keys (EN/TR/DE each) that no page, route, mail or script reads any more, with their MARKETING overlays. No visible text changes."
+  "changelog": "- **Unused translation keys removed** — 158 dictionary keys (EN/TR/DE each) that no page, route, mail or script reads any more, with their MARKETING overlays. The company guide (`/help`) named a “View” button that no card has; it now says to click the name."
 }

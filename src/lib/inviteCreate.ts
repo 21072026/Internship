@@ -263,5 +263,5 @@ export async function createInvitation(input: CreateInvitationInput): Promise<Cr
  * scatter of tokens nobody was told about.
  */
 export async function discardInvitation(invitationId: string): Promise<void> {
-  await prisma.invitationToken.delete({ where: { id: invitationId } }).catch(() => {});
+  await prisma.invitationToken.delete({ where: { id: invitationId } }).catch((e) => logger.error('Undelivered invitation could not be withdrawn', { invitationId, error: e }));
 }

@@ -7,6 +7,7 @@
 // summer and two in winter. So the wall clock is computed IN the zone, which
 // is also what keeps a meeting right across a DST change.
 
+import type { BusyWindow } from '@/lib/busyWindowsRule';
 import { meetingEnd } from '@/lib/meetingDuration';
 import { escapeHtml } from '@/lib/escapeHtml';
 import type { SeriesEvent } from '@/lib/calendar/provider';
@@ -90,4 +91,30 @@ export function graphSeriesBody(series: SeriesEvent, product: string) {
           : { type: 'endDate', startDate, endDate: new Date(series.lastDay * 86_400_000).toISOString().slice(0, 10) },
     },
   };
+}
+
+/**
+ * The hours a Graph `calendarView` answer (asked for in UTC) says are taken.
+ * `busy` and `oof` hold an hour; `tentative` does not, because Outlook marks
+ * every unanswered invitation that way, nor do `free` and `workingElsewhere`.
+ * An all-day event comes back as midnight to midnight UTC, near enough for a day
+ * off. Field by field: nothing but start and end leaves here.
+ */
+export function graphBusyWindows(events: unknown): BusyWindow[] {
+  const out: BusyWindow[] = [];
+  for (const e of Array.isArray(events) ? events : []) {
+    const { start, end, showAs, isCancelled } = (e ?? {}) as { start?: { dateTime?: unknown }; end?: { dateTime?: unknown }; showAs?: unknown; isCancelled?: unknown };
+    if (isCancelled === true || (showAs !== 'busy' && showAs !== 'oof')) continue;
+    const from = utcInstant(start?.dateTime);
+    const to = utcInstant(end?.dateTime);
+    if (from && to && to > from) out.push({ start: from, end: to, title: '' });
+  }
+  return out;
+}
+
+/** Graph writes `2026-10-06T09:00:00.0000000` with no offset; it is UTC here. */
+function utcInstant(value: unknown): Date | null {
+  if (typeof value !== 'string') return null;
+  const at = new Date(`${value.slice(0, 19)}Z`);
+  return Number.isNaN(at.getTime()) ? null : at;
 }

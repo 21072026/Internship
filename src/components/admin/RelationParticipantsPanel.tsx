@@ -85,7 +85,7 @@ export function RelationParticipantsPanel({ relationId, active }: { relationId: 
 
   return (
     <div className="mt-3">
-      <button type="button" className="text-sm font-medium text-blue-700 hover:underline" aria-expanded={open} data-testid={`group-members-toggle-${relationId}`} onClick={() => setOpen((o) => !o)}>
+      <button type="button" className="text-sm font-medium text-blue-700 hover:underline dark:text-blue-400" aria-expanded={open} data-testid={`group-members-toggle-${relationId}`} onClick={() => setOpen((o) => !o)}>
         {open ? g.hideMembers : g.showMembers}
       </button>
       {open && (
