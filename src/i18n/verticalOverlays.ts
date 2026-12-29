@@ -81,7 +81,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       },
       // The mentor shell's first-run tour (#2067). A MARKETING MENTOR is a sales
       // rep and is sent to /sales, so this is a safety net, not a screen.
-      guidance: { tours: { 'admin-first-run': { steps: {
+      tourCopy: { tours: { 'admin-first-run': { steps: {
         candidates: { title: 'Leads', body: 'Every lead with its owner and stage. Give the ones nobody looks after to a rep here.' },
         settings: { body: 'Your sales team, deadlines, e-mails and branding live here. You can come back to them at any time.' },
       } }, 'mentor-first-run': { steps: {
@@ -325,9 +325,8 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         },
       },
       search: { roles: { MENTOR: 'Rep', MENTEE: 'Lead' } },
+      roleNames: { mentor: 'Rep', mentee: 'Lead' },
       usersAdmin: {
-        mentor: 'Rep',
-        mentee: 'Lead',
         makeMentor: 'Make rep',
         makeMentee: 'Make lead',
         convertToMentorConfirm: '{name} will be signed out of every device and becomes a rep at their next sign-in. Their existing records are kept.',
@@ -1391,7 +1390,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         scores: { placement: { name: 'Kazanılan anlaşmalar' } },
         forecast: { title: 'Ufka kadar kazanımlar' },
       },
-      guidance: { tours: { 'admin-first-run': { steps: {
+      tourCopy: { tours: { 'admin-first-run': { steps: {
         candidates: { title: 'Müşteri adayları', body: 'Bütün müşteri adayları, sahibi ve aşamasıyla. Kimsenin ilgilenmediklerini buradan bir temsilciye ver.' },
         settings: { body: 'Satış ekibin, süreler, e-postalar ve marka ayarların burada. İstediğin zaman geri dönebilirsin.' },
       } }, 'mentor-first-run': { steps: {
@@ -1623,9 +1622,8 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         },
       },
       search: { roles: { MENTOR: 'Temsilci', MENTEE: 'Müşteri adayı' } },
+      roleNames: { mentor: 'Temsilci', mentee: 'Müşteri adayı' },
       usersAdmin: {
-        mentor: 'Temsilci',
-        mentee: 'Müşteri adayı',
         makeMentor: 'Temsilci yap',
         makeMentee: 'Müşteri adayı yap',
         convertToMentorConfirm: '{name} tüm cihazlardan çıkış yaptırılır ve bir sonraki girişinde temsilci olur. Mevcut kayıtları korunur.',
@@ -2573,7 +2571,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         scores: { placement: { name: 'Gewonnene Deals' } },
         forecast: { title: 'Abschlüsse bis zum Horizont' },
       },
-      guidance: { tours: { 'admin-first-run': { steps: {
+      tourCopy: { tours: { 'admin-first-run': { steps: {
         candidates: { title: 'Leads', body: 'Alle Leads mit Zuständigkeit und Phase. Leads ohne Betreuung gibst du hier an jemanden aus dem Vertrieb.' },
         settings: { body: 'Hier liegen Vertriebsteam, Fristen, E-Mails und dein Branding. Du kannst jederzeit zurückkommen.' },
       } }, 'mentor-first-run': { steps: {
@@ -2803,9 +2801,8 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         },
       },
       search: { roles: { MENTOR: 'Vertriebsmitarbeiter', MENTEE: 'Lead' } },
+      roleNames: { mentor: 'Vertriebsmitarbeiter', mentee: 'Lead' },
       usersAdmin: {
-        mentor: 'Vertriebsmitarbeiter',
-        mentee: 'Lead',
         makeMentor: 'Zum Vertriebsmitarbeiter machen',
         makeMentee: 'Zum Lead machen',
         convertToMentorConfirm: '{name} wird auf allen Geräten abgemeldet und ist bei der nächsten Anmeldung Vertriebsmitarbeiter. Bestehende Datensätze bleiben erhalten.',

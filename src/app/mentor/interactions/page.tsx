@@ -87,7 +87,7 @@ export default function MentorInteractionsPage() {
                 typeFilter === ty ? 'bg-blue-600 text-white' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
               }`}
             >
-              {ty === 'ALL' ? t.usersAdmin.all : t.interactionTypes[ty as keyof typeof t.interactionTypes]}
+              {ty === 'ALL' ? t.common.all : t.interactionTypes[ty as keyof typeof t.interactionTypes]}
             </button>
           ))}
           <input

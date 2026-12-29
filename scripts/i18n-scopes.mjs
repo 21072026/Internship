@@ -98,7 +98,7 @@ const TOKEN_RE = [/(?:\?\.|\.)\s*([A-Za-z_$][\w$]*)/g, /['"`]([A-Za-z_$][\w$]*)(
 
 // A file opts out of the token scan with this line in a comment; see scanFile.
 const NO_DICTIONARY = /^\s*\/\/\s*i18n-scopes: no-dictionary\b/m;
-const READS_DICTIONARY = /\buseT\s*\(|\bgetServerDictionary\b|\bClientDictionary\b|\bDictionary\b|from\s+['"]@\/i18n\//;
+const READS_DICTIONARY = /\buseT\s*\(|\bgetServerDictionary\b|\bClientDictionary\b|\bDictionary\b|from\s+['"]@\/i18n\/(?!config['"])/;
 
 // A property read straight off a namespace is a KEY of that namespace, not a
 // namespace of its own (#4069): `t.cookies.analytics` reads `cookies`, and
@@ -108,14 +108,22 @@ const READS_DICTIONARY = /\buseT\s*\(|\bgetServerDictionary\b|\bClientDictionary
 // read off the dictionary ROOT (`t.ns`, `dict.ns`, `useT().ns`), whose name is
 // never itself a namespace, so skipping `<ns>.<name>` loses no real read.
 const PRECEDING_MEMBER = /(?:\?\.|\.)\s*([A-Za-z_$][\w$]*)\s*$/;
+// The same one level deeper (#4445): `t.commandPalette.actions.invite` is a key
+// of `commandPalette` however long the path. Only a path that visibly starts at
+// the dictionary (`t.`, `useT().`) and goes straight into a namespace counts;
+// any other path is scanned name by name, as before.
+const DICTIONARY_CHAIN = /(?:^|[^\w$.?])(?:t|useT\(\))\.([A-Za-z_$][\w$]*)(?:\??\.[A-Za-z_$][\w$]*)+$/;
 let ALL_NAMESPACES = null;
 function readsInsideNamespace(text, index) {
   ALL_NAMESPACES ??= (() => {
     const { client, serverOnly } = readNamespaces();
     return new Set([...client, ...serverOnly]);
   })();
-  const before = PRECEDING_MEMBER.exec(text.slice(Math.max(0, index - 80), index));
-  return !!before && ALL_NAMESPACES.has(before[1]);
+  const lead = text.slice(Math.max(0, index - 160), index);
+  const before = PRECEDING_MEMBER.exec(lead);
+  if (before && ALL_NAMESPACES.has(before[1])) return true;
+  const chain = DICTIONARY_CHAIN.exec(lead);
+  return !!chain && ALL_NAMESPACES.has(chain[1]);
 }
 
 // The same rule through a local name (#4368): after `const n = t.publicNav`,
@@ -252,7 +260,11 @@ const SHELL_FILES = ['layout.tsx', 'providers.tsx', 'not-found.tsx', 'error.tsx'
 // pages sat at the 2500 ms p95 budget, and two of them were the mentor and
 // mentee dashboards — each carrying every section's namespaces (/mentor 265 KB
 // of dictionary JSON, /portal 212 KB). Split, the dashboards ship 119 / 138 KB.
-const NESTED = new Set(['admin', 'auth', 'mentor', 'portal']);
+//
+// `sales` and `affiliate` follow (#4445): the sales shell's one scope was 115 KB
+// on every screen of a rep — the calendar's subscription card alone brought the
+// mentee portal's and the privacy page's namespaces to the lead list.
+const NESTED = new Set(['admin', 'affiliate', 'auth', 'mentor', 'portal', 'sales']);
 
 // A section whose list page is light and whose record pages are heavy. Its own
 // layout then carries what the files directly in it use (the list), and every
@@ -262,6 +274,10 @@ const SPLIT_SECTIONS = new Set(['admin/affiliates', 'admin/candidates', 'mentor/
 
 const hasPage = (files) => files.some((f) => /\/page\.(tsx|ts|jsx|js)$/.test(f));
 const isPage = (f) => /\/page\.(tsx|ts|jsx|js)$/.test(f);
+// What Next itself renders around a nested directory's pages. A component kept
+// beside them (portal/…, affiliate/CopyLink.tsx) belongs to whoever imports it:
+// the import graph finds it from there (#4445).
+const isChrome = (f) => /\/(?:layout|template|error|loading|not-found|default)\.(tsx|ts|jsx|js)$/.test(f);
 
 function scopeRoots() {
   const roots = [];
@@ -275,7 +291,7 @@ function scopeRoots() {
       continue;
     }
     const own = fs.readdirSync(dir, { withFileTypes: true }).filter((x) => x.isFile()).map((x) => path.join(dir, x.name));
-    const chrome = { id: e.name, dir, layout: path.join(dir, 'layout.tsx'), entries: own.filter((f) => isRendered(f) && !isPage(f)) };
+    const chrome = { id: e.name, dir, layout: path.join(dir, 'layout.tsx'), entries: own.filter(isChrome) };
     roots.push(chrome);
     const page = own.find(isPage);
     if (page) roots.push({ id: `${e.name}/index`, dir, layout: page, parent: chrome, entries: [page] });

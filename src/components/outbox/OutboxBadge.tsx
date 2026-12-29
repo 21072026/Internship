@@ -30,7 +30,7 @@ export function useOutboxPending(enabled: boolean, pathname: string): number {
 
 export function OutboxBadge({ count }: { count: number }) {
   const t = useT();
-  const label = t.outbox.pendingBadge.replace('{count}', String(count));
+  const label = t.navBadges.outbox.replace('{count}', String(count));
   return (
     <span
       data-testid="outbox-badge"

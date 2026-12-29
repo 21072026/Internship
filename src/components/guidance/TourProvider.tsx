@@ -1,8 +1,7 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { useT } from '@/i18n/client';
-import { GUIDANCE_AUTOSTART_KEY, firstRunTourFor, tourById, type TourDef, type TourOutcome, type TourStep } from '@/lib/tours';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { GUIDANCE_AUTOSTART_KEY, firstRunTourFor, tourById, type TourCopy, type TourDef, type TourOutcome, type TourStep } from '@/lib/tours';
 import { Coachmark, targetElement } from './Coachmark';
 
 // The tour runtime (#2067). Mounted once per role shell; holds the active tour
@@ -10,8 +9,8 @@ import { Coachmark, targetElement } from './Coachmark';
 // skipped their role's first-run tour (GET /api/guidance — the server's
 // record, so a new laptop does not re-tour anybody) it offers that tour.
 // Finishing or skipping writes the outcome back (POST /api/guidance).
-// Everything a tour SAYS is the `guidance` dictionary block; everything it
-// points at is a `data-tour-id`; which tours exist is src/lib/tours.ts.
+// Everything a tour SAYS is the server-only `tourCopy` dictionary block, fetched
+// when a tour starts (GET /api/guidance/tour); everything it points at is a `data-tour-id`; which tours exist is src/lib/tours.ts.
 
 interface TourContextValue {
   /** Start a tour by id now (e.g. from a "show me around" control). */
@@ -38,18 +37,30 @@ function autostartSuppressed(): boolean {
 }
 
 export function TourProvider({ role, autostart = true, children }: { role: string; autostart?: boolean; children: ReactNode }) {
-  const t = useT();
-  const g = t.guidance;
-  const [active, setActive] = useState<{ tour: TourDef; steps: TourStep[]; index: number } | null>(null);
+  const [active, setActive] = useState<{ tour: TourDef; copy: TourCopy; steps: TourStep[]; index: number } | null>(null);
+  // The start asked for last: the words of an earlier one may still be on their way.
+  const asked = useRef(0);
 
   const start = useCallback((tourId: string) => {
     const tour = tourById(tourId);
     if (!tour) return;
-    const steps = visibleSteps(tour);
     // Nothing to point at here (e.g. the sidebar is folded into a drawer):
-    // not shown and not recorded, so it is offered again where it fits.
-    if (steps.length > 0) setActive({ tour, steps, index: 0 });
+    // not shown and not recorded, so it is offered again where it fits. The same
+    // when the words do not arrive.
+    if (visibleSteps(tour).length === 0) return;
+    const request = ++asked.current;
+    fetch(`/api/guidance/tour?id=${encodeURIComponent(tour.id)}`)
+      .then((r) => (r.ok ? (r.json() as Promise<TourCopy>) : null))
+      .then((copy) => {
+        if (!copy || request !== asked.current) return;
+        const steps = visibleSteps(tour).filter((s) => copy.steps[s.key]);
+        if (steps.length > 0) setActive({ tour, copy, steps, index: 0 });
+      })
+      .catch(() => {});
   }, []);
+
+  // Left the shell while the words were loading: nothing to open any more.
+  useEffect(() => () => void (asked.current += 1), []);
 
   useEffect(() => {
     const tour = firstRunTourFor(role);
@@ -83,21 +94,21 @@ export function TourProvider({ role, autostart = true, children }: { role: strin
   const value = useMemo(() => ({ start, activeTourId: active?.tour.id ?? null }), [start, active]);
 
   const step = active ? active.steps[active.index] : null;
-  const copy = active ? (g.tours as Record<string, { steps: Record<string, { title: string; body: string }> }>)[active.tour.id]?.steps[step!.key] : null;
+  const words = active && step ? active.copy.steps[step.key] : null;
 
   return (
     <TourContext.Provider value={value}>
       {children}
-      {active && step && copy && (
+      {active && step && words && (
         <Coachmark
           key={active.tour.id}
           targetId={step.targetId}
           placement={step.placement}
-          title={copy.title}
-          body={copy.body}
+          title={words.title}
+          body={words.body}
           index={active.index}
           total={active.steps.length}
-          labels={{ next: g.next, back: g.back, skip: g.skip, done: g.done, progress: g.progress }}
+          labels={active.copy.labels}
           onNext={() =>
             active.index === active.steps.length - 1
               ? finish(active.tour, 'completed')

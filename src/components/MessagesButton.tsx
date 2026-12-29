@@ -26,8 +26,8 @@ export function MessagesButton() {
   return (
     <Link
       href="/messages"
-      aria-label={t.messages.title}
-      title={t.messages.title}
+      aria-label={t.nav.messages}
+      title={t.nav.messages}
       className="relative inline-flex min-h-11 min-w-11 items-center justify-center text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white"
     >
       <MessageSquare className="h-5 w-5" />

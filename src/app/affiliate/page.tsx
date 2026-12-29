@@ -17,6 +17,7 @@ import { partnerLeadsByStage } from '@/lib/affiliateLeadSource';
 import { resolvePipelineStages, stageLabel } from '@/lib/pipelineStages';
 import { HelpTip } from '@/components/guidance/HelpTip';
 import { affiliatePartnerGuideHref } from '@/lib/affiliatePartnerGuide';
+import { I18nScope } from '@/i18n/scope';
 
 // The partner portal's home (docs/affiliate-module.md, #3117): the referral link
 // (the click-counting /r/<code> link with the direct one beside it, #3541),
@@ -26,7 +27,7 @@ import { affiliatePartnerGuideHref } from '@/lib/affiliatePartnerGuide';
 // followed by the earnings per click, the campaign tags and the 12-month trend (#3545). A
 // warning names how many customers' commission ends within the programme's
 // notice lead time (#3557), with a link to the list that shows the dates.
-export default async function AffiliateHomePage({ searchParams }: { searchParams: Promise<{ period?: string }> }) {
+async function AffiliateHomePage({ searchParams }: { searchParams: Promise<{ period?: string }> }) {
   const { locale, t } = await getServerDictionary();
   const L = t.affiliatePortal;
   const portal = await requirePortalPartner();
@@ -185,5 +186,15 @@ export default async function AffiliateHomePage({ searchParams }: { searchParams
         </Link>
       )}
     </div>
+  );
+}
+
+// The home screen's own dictionary namespaces (#4445): the affiliate layout ships
+// only its chrome, and this page has no directory of its own to put a layout in.
+export default function ScopedAffiliateHomePage(props: { searchParams: Promise<{ period?: string }> }) {
+  return (
+    <I18nScope scope="affiliate/index">
+      <AffiliateHomePage {...props} />
+    </I18nScope>
   );
 }

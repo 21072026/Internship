@@ -221,7 +221,7 @@ export default function MenteesPage() {
                     : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
                 }`}
               >
-                {sf === 'ALL' ? t.usersAdmin.all : sf === 'ACTIVE' ? t.mentorships.active : t.mentorships.completed}
+                {sf === 'ALL' ? t.common.all : sf === 'ACTIVE' ? t.mentorships.active : t.mentorships.completed}
               </button>
             ))}
             {/* The org's OWN stages (#747) — never the canonical enum. */}

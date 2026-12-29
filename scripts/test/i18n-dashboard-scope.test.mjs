@@ -52,6 +52,31 @@ test('the signed-in chrome carries neither whole-page namespaces nor bare-litera
   }
 });
 
+test('the shared chrome does not carry a whole page block for one string', () => {
+  execFileSync(process.execPath, ['scripts/i18n-scopes.mjs'], { stdio: 'pipe' });
+  const generated = readFileSync('src/i18n/scopes.generated.ts', 'utf8');
+  // #4445: a count badge, a role name, the tour copy and a command palette label
+  // had brought these to every signed-in page (admin chrome 46 -> 12 KB).
+  for (const chrome of ['admin', 'mentor', 'portal', 'sales']) {
+    const ns = scope(generated, chrome);
+    for (const heavy of ['usersAdmin', 'mentorApplicationsAdmin', 'offersAdmin', 'hiringDesk', 'outbox', 'programTemplates', 'documentRequirements', 'invite', 'messages', 'guidance']) {
+      assert.ok(!ns.includes(heavy), `the ${chrome} chrome ships \`${heavy}\` again — run \`node scripts/i18n-scopes.mjs --why=${heavy} --scope=${chrome}\``);
+    }
+  }
+});
+
+test('a sales and a partner screen carry their own section only', () => {
+  execFileSync(process.execPath, ['scripts/i18n-scopes.mjs'], { stdio: 'pipe' });
+  const generated = readFileSync('src/i18n/scopes.generated.ts', 'utf8');
+  // The calendar's subscription card reads `portal`; only the calendar may ship it.
+  for (const id of ['sales', 'sales/index', 'sales/leads', 'sales/board', 'sales/accounts']) {
+    assert.ok(!scope(generated, id).includes('portal'), `${id} ships \`portal\``);
+  }
+  assert.ok(scope(generated, 'sales/calendar').includes('portal'));
+  for (const heavy of ['affiliateGuide', 'affiliatePortal']) assert.ok(!scope(generated, 'affiliate').includes(heavy), `the partner chrome ships \`${heavy}\``);
+  assert.ok(scope(generated, 'affiliate/help').includes('affiliateGuide'));
+});
+
 test('a list page does not carry what only its record page renders', () => {
   execFileSync(process.execPath, ['scripts/i18n-scopes.mjs'], { stdio: 'pipe' });
   const generated = readFileSync('src/i18n/scopes.generated.ts', 'utf8');
