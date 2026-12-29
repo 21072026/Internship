@@ -10,7 +10,8 @@
 //
 // Through the router, like the window notice (src/lib/affiliateWindowNoticeMail.ts):
 // the copy is built here and sent as-is under the category `affiliate-payout`. The
-// dedupe key is the payout, so a repeated call cannot mail twice. The mail never
+// dedupe key is the payout, so a repeated call cannot mail twice. The portal's bell
+// gets one line with the amount (#4375). The mail never
 // carries bank details, a customer or a payment.
 
 import { defaultLocale, isLocale, type Locale } from '@/i18n/config';
@@ -54,7 +55,7 @@ export async function sendAffiliatePayoutNotice(orgId: string, payoutId: string)
     const line = (text: string) => `<p style="margin:4px 0;">${esc(text)}</p>`;
 
     await notifyEvent(user.id, 'affiliate.payoutRecorded', { amount }, {
-      channels: ['email'],
+      channels: ['inApp', 'email'],
       orgId,
       dedupeKey: `affiliate-payout:${payoutId}`,
       email: {

@@ -1297,8 +1297,8 @@ end, so it knows when that customer's commissions stop.
   label, else its reference) and the end day, in the partner's language
   (`emailDictionary`), with a link to `/affiliate/customers` on the org's own host.
   No amount, nothing about the customer as a person. It goes through
-  `notifyEvent(…, 'affiliate.windowEnding', …)` with the prerendered mail, e-mail
-  only (the portal has no bell), category `affiliate-window-ending` in the
+  `notifyEvent(…, 'affiliate.windowEnding', …)` with the prerendered mail, and
+  one line in the portal's bell (#4375), category `affiliate-window-ending` in the
   `task_reminders` group; under outbound approval it is held like the other
   deadline reminders.
 - **The first run** needs no backfill: only ends still ahead and within the lead
@@ -1338,7 +1338,7 @@ the amount, how many commissions it covers, the transfer day, the reference and 
 (`src/lib/affiliatePayoutNoticeMail.ts`) runs after the response (`after()`) and never
 throws: a failed mail does not undo a recorded transfer.
 
-- One mail per payout: the router's dedupe key is the payout id.
+- One mail and one line in the portal's bell (#4375) per payout: the router's dedupe key is the payout id.
 - Category `affiliate-payout`, group `pipeline_updates` — the partner can switch it off,
   and the organisation's outbound approval holds or blocks it like any other partner mail.
 - No portal account or an erased one: nobody is told. A suspended or terminated partner
