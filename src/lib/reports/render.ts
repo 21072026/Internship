@@ -75,8 +75,20 @@ export function reportSheet(name: string, rendered: RenderedReport, loaded: Load
   return { name, columns: rendered.columns.map((c) => c.label), rows };
 }
 
+/**
+ * A text cell a spreadsheet would run as a formula (CSV injection) gets a
+ * leading apostrophe: names and notes in these files come from public forms.
+ * Numbers, and text that is only digits and signs (a phone number, "-5%"),
+ * stay as they are.
+ */
+function plainText(v: unknown): string {
+  const text = String(v ?? '');
+  if (typeof v === 'number' || /^[+-][\d\s().,/%-]*$/.test(text)) return text;
+  return /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
+}
+
 /** RFC 4180 CSV with a BOM, so Excel opens UTF-8 (umlauts, Turkish letters) correctly. */
 export function toCsv(sheet: Sheet): string {
-  const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const esc = (v: unknown) => `"${plainText(v).replace(/"/g, '""')}"`;
   return '﻿' + [sheet.columns, ...sheet.rows].map((row) => row.map(esc).join(',')).join('\n');
 }

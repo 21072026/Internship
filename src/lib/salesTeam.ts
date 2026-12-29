@@ -37,6 +37,7 @@ import { resolvePipelineStages, outcomeStageKeysFrom, type ResolvedStage } from 
 import { callTotals, type CallTotals } from '@/lib/callDetails';
 import { forecastByMonth, type CurrencyForecast } from '@/lib/dealForecast';
 import { currentPeriod, periodRange } from '@/lib/meteringRules';
+import { FIRST_LINK_WHERE } from '@/lib/dealChainWhere';
 import { loadWinCounts } from '@/lib/salesTarget';
 import { canSeeRepOverdue, teamBookCounts, type TeamBookCounts, type TeamBookSlice } from '@/lib/salesTeamRule';
 import { isSalesDispatcher } from '@/lib/salesDispatcher';
@@ -139,13 +140,13 @@ export async function loadSalesTeamView(session: Session, locale: Locale = 'en',
 
   const [counts, newMonth, newWeek, values, wins, lostDeals] = await Promise.all([
     loadTeamBookCounts(book, tenant, now),
-    // A new lead is a new record — a transfer successor is the same deal, so
-    // it carries a `previousRelationId` and is not counted again.
+    // A new lead is a new deal: a transfer successor is not counted again, a
+    // won-back customer is (src/lib/dealChainWhere.ts).
     prisma.mentorshipRelation.count({
-      where: withinTenant({ previousRelationId: null, startDate: { gte: month.gte, lt: month.lt } }, tenant),
+      where: withinTenant({ ...FIRST_LINK_WHERE, startDate: { gte: month.gte, lt: month.lt } }, tenant),
     }),
     prisma.mentorshipRelation.count({
-      where: withinTenant({ previousRelationId: null, startDate: { gte: week.gte, lt: week.lt } }, tenant),
+      where: withinTenant({ ...FIRST_LINK_WHERE, startDate: { gte: week.gte, lt: week.lt } }, tenant),
     }),
     // The open pipeline: active records not yet won or lost, by currency.
     prisma.relationValue.findMany({
