@@ -1,7 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { register } from 'node:module';
 import { ALLOWED_DOC_MIME, MAX_DOC_BYTES } from '../../../../src/lib/documentFileRule.ts';
-import { addFiles, fileType, MAX_FILE_BYTES, MAX_FILES, multipart, safeFileName, SENDABLE_TYPES, type PickedFile } from './attachments.ts';
+import { addFiles, downloadName, fileType, MAX_FILE_BYTES, MAX_FILES, multipart, safeFileName, SENDABLE_TYPES, type PickedFile } from './attachments.ts';
+
+// download.ts imports its neighbour without `.ts`; see the hook's own header.
+register(new URL('../../../../scripts/test/ts-extensionless-resolve.mjs', import.meta.url));
+const { contentDisposition } = await import('../../../../src/lib/download.ts');
 
 const file = (n: number, over: Partial<PickedFile> = {}): PickedFile => ({ uri: `file:///${n}`, name: `${n}.pdf`, type: 'application/pdf', size: 10, ...over });
 
@@ -49,4 +54,12 @@ test('a stored name cannot leave the folder it is written to', () => {
   const long = safeFileName(`${'a'.repeat(300)}.docx`);
   assert.equal(long.length, 100);
   assert.ok(long.endsWith('.docx'));
+});
+
+test('a download keeps the name the server gave it', () => {
+  for (const name of ['Özge Işık CV.pdf', "Müller's (final).docx", 'plain.csv']) assert.equal(downloadName(contentDisposition(name), '/x'), name);
+  assert.equal(downloadName('attachment; filename=report.csv', '/x'), 'report.csv');
+  assert.equal(downloadName("attachment; filename=\"a.pdf\"; filename*=UTF-8''%E0%A4%A", '/x'), 'a.pdf');
+  assert.equal(downloadName(null, '/api/exports/7/file.zip?t=1'), 'file.zip');
+  assert.equal(downloadName(null, '/'), 'file');
 });
