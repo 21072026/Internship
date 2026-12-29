@@ -24,6 +24,8 @@ import {
   type RosterColumnMap,
   type RosterMappableField,
 } from '@/lib/rosterFeed';
+import { adminFailure } from '@/lib/adminFailure';
+import { importReasonText } from '@/lib/importReasonText';
 
 // The roster feeds console (#1967): what each feed is, when it runs, what its
 // last run did, and every row it touched. Schedules are stored and evaluated in
@@ -298,7 +300,7 @@ export default function AdminRosterFeedsPage() {
       errs[err.field] = (L as Record<string, string>)[`err_${err.code}`] ?? err.code;
     }
     setFieldErrors(errs);
-    setError(data.errors ? L.validationFailed : data.error ?? L.validationFailed);
+    setError(data.errors ? L.validationFailed : adminFailure(res, data, t, { fallback: L.validationFailed }));
   };
 
   const remove = async (f: Feed) => {
@@ -319,7 +321,7 @@ export default function AdminRosterFeedsPage() {
     const data = await res.json().catch(() => ({}));
     setBusy('');
     if (res.status === 409) setNotice(L.alreadyRunning);
-    else if (!res.ok) setNotice(data.error ?? statusLabel('FAILED'));
+    else if (!res.ok) setNotice(adminFailure(res, data, t, { fallback: statusLabel('FAILED') }));
     else if (dryRun && data.counts) {
       setNotice(
         fill(L.dryRunDone, {
@@ -340,7 +342,7 @@ export default function AdminRosterFeedsPage() {
     const res = await fetch(`/api/admin/roster-feeds/${f.id}/runs/${r.id}/approve`, { method: 'POST' });
     const data = await res.json().catch(() => ({}));
     setBusy('');
-    setNotice(res.ok ? fill(L.runDone, { status: statusLabel(data.status ?? data.outcome) }) : data.error ?? '');
+    setNotice(res.ok ? fill(L.runDone, { status: statusLabel(data.status ?? data.outcome) }) : adminFailure(res, data, t));
     await load();
     await loadRuns(f);
   };
@@ -649,7 +651,7 @@ export default function AdminRosterFeedsPage() {
                       L.never
                     )}
                   </p>
-                  {f.pausedReason && <p className="text-sm text-amber-700">{fill(L.pausedReason, { reason: f.pausedReason })}</p>}
+                  {f.pausedReason && <p className="text-sm text-amber-700">{fill(L.pausedReason, { reason: importReasonText(f.pausedReason, t.importReasons) })}</p>}
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <Button type="button" size="sm" variant="outline" loading={busy === `dry-${f.id}`} onClick={() => run(f, true)} data-testid={`roster-dry-run-${f.id}`}>

@@ -27,6 +27,8 @@ import { Building2, Plus, Pencil, Trash2, Search, Sparkles, UserPlus, Download }
 import { SavedViews } from '@/components/SavedViews';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import type { OpenPosition } from '@/lib/openPositions';
+import { adminFailure } from '@/lib/adminFailure';
+import { ShownError } from '@/lib/apiFailure';
 
 interface Company {
   id: string;
@@ -172,7 +174,7 @@ export default function CompaniesPage() {
           ? data.emailSent === false
             ? t.companiesPage.loginCreatedNoEmail
             : t.companiesPage.loginCreated
-          : data.error || t.common.error
+          : adminFailure(res, data, t)
       );
       if (res.ok) {
         setClEmail('');
@@ -262,7 +264,7 @@ export default function CompaniesPage() {
       const body = await res.json();
       const wall = parseGateBody(body);
       setGate(wall);
-      throw new Error(wall ? t.companiesPage.createFailed : body.error || t.companiesPage.createFailed);
+      throw new ShownError(wall ? t.companiesPage.createFailed : adminFailure(res, body, t, { fallback: t.companiesPage.createFailed }));
     }
     setGate(null);
     await Promise.all([fetchCompanies(), refreshPickerIfLoaded()]);
@@ -283,7 +285,7 @@ export default function CompaniesPage() {
     });
     if (!res.ok) {
       const body = await res.json();
-      throw new Error(body.error || t.companiesPage.updateFailed);
+      throw new ShownError(adminFailure(res, body, t, { fallback: t.companiesPage.updateFailed }));
     }
     await Promise.all([fetchCompanies(), refreshPickerIfLoaded()]);
     closeCompanyForm();

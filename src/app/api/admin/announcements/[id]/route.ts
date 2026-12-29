@@ -12,6 +12,7 @@ import {
   announcementImageUrl,
   ANNOUNCEMENT_IMAGE_MAX_BYTES,
   CONTENT_MISMATCH_ERROR,
+  imageRefusal,
 } from '@/lib/announcementImage';
 import {
   normalizeAnnouncementTranslations,
@@ -112,7 +113,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     const translations = normalizeAnnouncementTranslations(parsed.data.translations);
     const text = canonicalAnnouncementText(translations, parsed.data.text);
     if (!text) {
-      return NextResponse.json({ error: 'Validation failed', details: { formErrors: ['text required'] } }, { status: 400 });
+      return NextResponse.json({ error: 'Validation failed', code: 'text_required', details: { formErrors: ['text required'] } }, { status: 400 });
     }
 
     // Validated before anything is written, exactly as on POST: a rejected image
@@ -120,7 +121,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     let imageData: Buffer | null = null;
     if (image) {
       const invalid = await validateAnnouncementImage(image);
-      if (invalid) return NextResponse.json({ error: IMAGE_ERROR[invalid] }, { status: 400 });
+      if (invalid) return NextResponse.json({ error: IMAGE_ERROR[invalid], ...imageRefusal(invalid) }, { status: 400 });
       imageData = Buffer.from(await image.arrayBuffer());
     }
 

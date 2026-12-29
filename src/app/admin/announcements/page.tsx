@@ -32,6 +32,8 @@ import {
   useBroadcastQuota,
   useBroadcastQuotaMessage,
 } from '@/components/ui/BroadcastQuota';
+import { adminFailure } from '@/lib/adminFailure';
+import { ShownError, shownMessage } from '@/lib/apiFailure';
 
 type Bodies = Partial<Record<Locale, string>>;
 
@@ -204,7 +206,7 @@ export default function AdminAnnouncementsPage() {
           await refreshQuota();
           return;
         }
-        throw new Error(data.error ?? t.common.error);
+        throw new ShownError(adminFailure(res, data, t));
       }
       setBodies({}); setMachine([]); setLink(''); setEmail(false); clearImage(); setAudience({}); setScheduleAt('');
       if (data.scheduled) {
@@ -216,7 +218,7 @@ export default function AdminAnnouncementsPage() {
       }
       await Promise.all([fetchHistory(), refreshQuota()]);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t.common.error);
+      setError(shownMessage(err, t.common.error));
     } finally {
       setSending(false);
     }
@@ -270,12 +272,12 @@ export default function AdminAnnouncementsPage() {
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? t.common.error);
+      if (!res.ok) throw new ShownError(adminFailure(res, data, t));
       cancelEdit();
       setResult(t.announcements.updated);
       await fetchHistory();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t.common.error);
+      setError(shownMessage(err, t.common.error));
     } finally {
       setRowBusy(false);
     }
@@ -289,14 +291,14 @@ export default function AdminAnnouncementsPage() {
       const res = await fetch(`/api/admin/announcements/${deleteId}`, { method: 'DELETE' });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        throw new Error(data.error ?? t.common.error);
+        throw new ShownError(adminFailure(res, data, t));
       }
       if (editId === deleteId) cancelEdit();
       setDeleteId(null);
       setResult(t.announcements.deleted);
       await fetchHistory();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t.common.error);
+      setError(shownMessage(err, t.common.error));
     } finally {
       setRowBusy(false);
     }

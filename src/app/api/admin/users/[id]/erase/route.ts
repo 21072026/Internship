@@ -33,7 +33,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   // the check above today — assert it anyway, so erasure can never be attributed
   // to an admin who was merely being impersonated.
   if (session.user.impersonatorId) {
-    return NextResponse.json({ error: 'Cannot erase accounts while impersonating' }, { status: 400 });
+    return NextResponse.json({ error: 'Cannot erase accounts while impersonating', code: 'impersonating' }, { status: 400 });
   }
 
   return await withTenantScope(session, async () => {
@@ -43,12 +43,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const { mode, confirmName, adminPassword } = parsed.data;
 
   if (id === session.user.id) {
-    return NextResponse.json({ error: 'Use your own account settings to delete your account' }, { status: 400 });
+    return NextResponse.json({ error: 'Use your own account settings to delete your account', code: 'self_target' }, { status: 400 });
   }
 
   const admin = await prisma.user.findUnique({ where: { id: session.user.id }, select: { password: true } });
   if (!admin || !(await bcrypt.compare(adminPassword, admin.password))) {
-    return NextResponse.json({ error: 'Your password is incorrect' }, { status: 400 });
+    return NextResponse.json({ error: 'Your password is incorrect', code: 'password_incorrect' }, { status: 400 });
   }
 
   // Same tenant only (#2542): another tenant's account is a 404, flag or no flag.
@@ -60,15 +60,15 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   // another is a governance problem, and it would also let the last admin
   // account disappear. Demote the account first, or let its owner delete it.
   if (target.role === 'ADMIN') {
-    return NextResponse.json({ error: 'Admin accounts cannot be erased here — change the role first' }, { status: 400 });
+    return NextResponse.json({ error: 'Admin accounts cannot be erased here — change the role first', code: 'peer_admin' }, { status: 400 });
   }
   // Anonymizing keeps the row and its pipeline history, which only means
   // something for a candidate; other roles get permanent deletion or nothing.
   if (mode === 'anonymize' && target.role !== 'MENTEE') {
-    return NextResponse.json({ error: 'Only candidate accounts can be anonymized' }, { status: 400 });
+    return NextResponse.json({ error: 'Only candidate accounts can be anonymized', code: 'anonymize_mentee_only' }, { status: 400 });
   }
   if (confirmName.trim() !== target.fullName) {
-    return NextResponse.json({ error: 'Name does not match — erasure cancelled' }, { status: 400 });
+    return NextResponse.json({ error: 'Name does not match — erasure cancelled', code: 'name_mismatch' }, { status: 400 });
   }
 
   try {
@@ -82,7 +82,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     // hardDeleteUser. Say so instead of returning a bare 500, and point at the
     // fallback that always works for candidates.
     logger.error('Admin erase failed', { error });
-    return NextResponse.json({ error: 'Could not erase this account — it still has linked records' }, { status: 409 });
+    return NextResponse.json({ error: 'Could not erase this account — it still has linked records', code: 'linked_records' }, { status: 409 });
   }
 
   await logActivity({

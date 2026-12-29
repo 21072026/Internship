@@ -11,6 +11,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useLocale, useT } from '@/i18n/client';
 import { formatUsd, recentPeriods, successRate, type TaskUsage, type UsageTotals } from '@/lib/ai/consoleRules';
 import { useLatestRequest } from '@/lib/useLatestRequest';
+import { useNumberFormat } from '@/lib/useNumberFormat';
 
 // /admin/ai (#2030) — what AI costs this organisation. Reads
 // GET /api/admin/ai/usage (the month and the one before, aggregated in SQL)
@@ -44,6 +45,7 @@ const numIn = (locale: string) => (n: number) => n.toLocaleString(locale);
 
 function UsageTable({ usage, labels, testId }: { usage: MonthUsage; labels: Record<string, string>; testId: string }) {
   const a = useT().adminAi;
+  const nf = useNumberFormat();
   const num = numIn(useLocale());
   const ms = (n: number | null) => (n === null ? '—' : `${num(n)} ms`);
   if (usage.tasks.length === 0) return <p className="text-sm text-gray-500 dark:text-gray-400" data-testid={`${testId}-empty`}>{a.empty}</p>;
@@ -53,7 +55,7 @@ function UsageTable({ usage, labels, testId }: { usage: MonthUsage; labels: Reco
       <tr key={key} className={strong ? 'font-semibold border-t-2 border-gray-200 dark:border-gray-700' : 'border-t border-gray-100 dark:border-gray-800'} data-testid={`${testId}-row-${key}`}>
         <td className="py-2 pr-3">{name}</td>
         <td className="py-2 pr-3 text-right tabular-nums" data-testid={`${testId}-calls-${key}`}>{num(r.calls)}</td>
-        <td className="py-2 pr-3 text-right tabular-nums">{rate === null ? '—' : `${rate}%`}</td>
+        <td className="py-2 pr-3 text-right tabular-nums">{rate === null ? '—' : nf.rate(rate)}</td>
         <td className="py-2 pr-3 text-right tabular-nums" data-testid={`${testId}-parse-${key}`}>{num(r.parseErrors)}</td>
         <td className="py-2 pr-3 text-right tabular-nums" data-testid={`${testId}-provider-${key}`}>{num(r.providerErrors)}</td>
         <td className="py-2 pr-3 text-right tabular-nums">{num(r.inputTokens)} / {num(r.outputTokens)}</td>

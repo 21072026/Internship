@@ -85,7 +85,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ requirement }, { status: 201 });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-      return NextResponse.json({ error: 'A requirement with this key already exists' }, { status: 409 });
+      return NextResponse.json({ error: 'A requirement with this key already exists', code: 'duplicate_keys' }, { status: 409 });
     }
     throw error;
   }

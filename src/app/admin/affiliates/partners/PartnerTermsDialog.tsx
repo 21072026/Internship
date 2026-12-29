@@ -11,6 +11,7 @@ import { formatDate } from '@/lib/relativeTime';
 import { interpolate } from '@/lib/interpolate';
 import { HelpTip } from '@/components/guidance/HelpTip';
 import { affiliateGuideHref } from '@/lib/affiliateGuide';
+import { formatRate } from '@/lib/money';
 
 // A partner's dated commission terms (#4075): the list, and adding / removing a
 // period. The rules (who may start when, what a period changes) are the server's
@@ -238,7 +239,7 @@ export function PartnerTermsDialog({ partnerId, partnerName, canWrite, onClose }
                   label={L.termsPercent}
                   labelAside={<HelpTip helpKey="affiliateTermsPercent" moreHref={affiliateGuideHref('terms')} />}
                   inputMode="decimal"
-                  hint={plan ? interpolate(L.termsInherit, { value: `${percentText(plan.percentBps, locale)} %` }) : undefined}
+                  hint={plan ? interpolate(L.termsInherit, { value: formatRate(plan.percentBps / 100, locale, 2) }) : undefined}
                   value={form.percent}
                   error={err('percentBps')}
                   onChange={(e) => setForm({ ...form, percent: e.target.value })}

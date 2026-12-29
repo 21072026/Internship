@@ -20,6 +20,7 @@ import { loadJson } from '@/lib/loadJson';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { useToast } from '@/components/ui/Toast';
+import { apiFailure } from '@/lib/apiFailure';
 
 interface EmailDraft {
   subject: string;
@@ -290,7 +291,7 @@ export function TargetedEmailComposer() {
         setSelected({});
         setAllFor(null);
       } else {
-        setResult(data.error || 'Failed');
+        setResult(apiFailure(res, data, t));
       }
     } finally {
       setSending(false);

@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/Badge';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useT } from '@/i18n/client';
+import { adminFailure } from '@/lib/adminFailure';
 
 // The operator queue of plan-change requests (#1743). Super admins only — the
 // API answers 403 to everybody else, and this screen says so instead of
@@ -76,7 +77,7 @@ export default function PlanRequestsPage() {
       });
       const d = await res.json().catch(() => ({}));
       if (res.ok) setFlash(action === 'apply' ? p.applied : p.rejected);
-      else setFlash(d.code === 'note_required' ? p.noteRequired : d.code === 'not_open' ? p.notOpen : (d.error ?? t.common.error));
+      else setFlash(d.code === 'note_required' ? p.noteRequired : d.code === 'not_open' ? p.notOpen : adminFailure(res, d, t));
       load();
     } finally {
       setBusy(null);

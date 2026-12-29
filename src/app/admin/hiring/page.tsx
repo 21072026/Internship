@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/Badge';
 import { useT, useLocale } from '@/i18n/client';
 import { formatDate } from '@/lib/relativeTime';
 import { HIRING_QUEUES, type HiringQueue } from '@/lib/hiringQueues';
+import { useNumberFormat } from '@/lib/useNumberFormat';
 
 // The programme owner's hiring desk (#1874): four queues of things waiting on a
 // human, each with its real total, at most 20 rows and a link to the screen
@@ -43,6 +44,7 @@ const SEE_ALL: Record<HiringQueue, string> = {
 
 export default function AdminHiringPage() {
   const t = useT();
+  const nf = useNumberFormat();
   const text = t.hiringDesk;
   const locale = useLocale();
   const [data, setData] = useState<Payload | null>(null);
@@ -105,7 +107,7 @@ export default function AdminHiringPage() {
               ['openRoles', data.header.openRoles],
               ['hiresThisMonth', data.header.hiresThisMonth],
               ['offersOutstanding', data.header.offersOutstanding],
-              ['acceptanceRate', data.header.acceptanceRate === null ? text.header.noData : `${data.header.acceptanceRate} %`],
+              ['acceptanceRate', data.header.acceptanceRate === null ? text.header.noData : nf.rate(data.header.acceptanceRate)],
             ] as const).map(([key, value]) => (
               <div key={key} className="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-800">
                 <dt className="text-xs font-medium text-gray-600 dark:text-gray-400">{text.header[key]}</dt>

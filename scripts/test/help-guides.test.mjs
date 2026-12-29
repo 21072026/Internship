@@ -42,6 +42,24 @@ test('every section and question of every guide is worded in every locale, and n
   }
 });
 
+// A guide that quotes a button or heading must quote it as the screen shows it today.
+// Words quoted without being a label: the idea of a "last contact".
+const NOT_A_LABEL = new Set(['last contact', 'son temas']);
+
+test('every label the help quotes is on a screen in the same language', () => {
+  const plain = (s) => s.trim().replace(/’/g, "'").replace(/[.,…:?]+$/, '');
+  const strings = (value) =>
+    typeof value === 'string' ? [value] : value && typeof value === 'object' ? Object.values(value).flatMap(strings) : [];
+  for (const locale of LOCALES) {
+    const { helpCenter, ...screens } = dictionaries[locale];
+    const labels = new Set(strings(screens).map(plain));
+    const missing = strings(helpCenter)
+      .flatMap((text) => [...text.matchAll(/[“„]([^”“„]+)[”“]/g)].map((m) => m[1]))
+      .filter((quoted) => !NOT_A_LABEL.has(quoted) && !labels.has(plain(quoted)));
+    assert.deepEqual(missing, [], `${locale}: the help quotes labels no screen has`);
+  }
+});
+
 test('every screen a guide links to exists', () => {
   const all = [
     ...HELP_COMMON_SECTIONS,

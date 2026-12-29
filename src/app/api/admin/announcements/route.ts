@@ -20,6 +20,7 @@ import {
   announcementImageUrl,
   ANNOUNCEMENT_IMAGE_MAX_BYTES,
   CONTENT_MISMATCH_ERROR,
+  imageRefusal,
 } from '@/lib/announcementImage';
 import {
   normalizeAnnouncementTranslations,
@@ -209,7 +210,7 @@ async function handlePost(request: Request) {
   const text = canonicalAnnouncementText(translations, parsed.data.text);
   // Neither a `text` nor a single non-blank translation: there is no message.
   if (!text) {
-    return NextResponse.json({ error: 'Validation failed', details: { formErrors: ['text required'] } }, { status: 400 });
+    return NextResponse.json({ error: 'Validation failed', code: 'text_required', details: { formErrors: ['text required'] } }, { status: 400 });
   }
 
   // Validated (type, size, magic bytes) before any fan-out happens — a rejected
@@ -217,7 +218,7 @@ async function handlePost(request: Request) {
   let imageData: Buffer | null = null;
   if (image) {
     const invalid = await validateAnnouncementImage(image);
-    if (invalid) return NextResponse.json({ error: IMAGE_ERROR[invalid] }, { status: 400 });
+    if (invalid) return NextResponse.json({ error: IMAGE_ERROR[invalid], ...imageRefusal(invalid) }, { status: 400 });
     imageData = Buffer.from(await image.arrayBuffer());
   }
 
@@ -230,7 +231,7 @@ async function handlePost(request: Request) {
     const when = new Date(parsed.data.scheduledAt);
     const lead = when.getTime() - Date.now();
     if (Number.isNaN(when.getTime()) || lead > MAX_SCHEDULE_LEAD_MS) {
-      return NextResponse.json({ error: 'Validation failed', details: { formErrors: ['scheduledAt'] } }, { status: 400 });
+      return NextResponse.json({ error: 'Validation failed', code: 'schedule_time_required', details: { formErrors: ['scheduledAt'] } }, { status: 400 });
     }
     if (lead >= MIN_SCHEDULE_LEAD_MS) scheduledAt = when;
   }

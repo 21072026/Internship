@@ -13,6 +13,7 @@ import { useModalFocus } from '@/components/ui/useModalFocus';
 import { useLocale, useT } from '@/i18n/client';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { useLatestRequest } from '@/lib/useLatestRequest';
+import { useNumberFormat } from '@/lib/useNumberFormat';
 
 // /admin/weekly-reports (#1918) — "every intern's submission status this term"
 // on one screen. Every number comes from GET /api/admin/weekly-reports, i.e.
@@ -66,6 +67,7 @@ const PAGE_SIZE = 100;
 
 export default function AdminWeeklyReportsPage() {
   const t = useT();
+  const nf = useNumberFormat();
   const T = t.adminWeeklyReports;
   const locale = useLocale();
   const toast = useToast();
@@ -112,7 +114,7 @@ export default function AdminWeeklyReportsPage() {
 
   const dateFmt = useMemo(() => new Intl.DateTimeFormat(locale, { day: '2-digit', month: '2-digit', timeZone: 'UTC' }), [locale]);
   const longDate = useMemo(() => new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }), [locale]);
-  const pct = (rate: number | null) => (rate === null ? T.notStarted : `${Math.round(rate * 100)}%`);
+  const pct = (rate: number | null) => (rate === null ? T.notStarted : nf.percent(rate));
 
   const visible = useMemo(() => {
     const q = search.trim().toLocaleLowerCase(locale);

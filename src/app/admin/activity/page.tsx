@@ -96,7 +96,7 @@ export default function AdminActivityPage() {
         {loading ? (
           <SkeletonRows rows={8} />
         ) : items.length === 0 ? (
-          <p className="text-center py-12 text-gray-400">{t.activity.none}</p>
+          <p className="text-center py-12 text-gray-400">{level || action || q ? t.common.noMatches : t.activity.none}</p>
         ) : (
           <div className="divide-y divide-gray-50">
             {items.map((e) => (

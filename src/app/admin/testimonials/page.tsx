@@ -7,6 +7,7 @@ import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
 import { RelativeTime } from '@/components/ui/RelativeTime';
+import { adminFailure } from '@/lib/adminFailure';
 
 // Testimonial moderation (#1098). Only consented-on-both-sides evaluations
 // ever reach this screen (the API enforces it — moderation never overrides
@@ -59,7 +60,7 @@ export default function AdminTestimonialsPage() {
         load();
       } else {
         const d = await res.json().catch(() => ({}));
-        setFlash(d.error ?? t.common.error);
+        setFlash(adminFailure(res, d, t));
       }
     } finally {
       setBusy(null);

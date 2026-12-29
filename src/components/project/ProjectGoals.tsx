@@ -12,6 +12,7 @@ import { PersonHoverCard } from '@/components/PersonHoverCard';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 import { loadJson } from '@/lib/loadJson';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { useNumberFormat } from '@/lib/useNumberFormat';
 
 // Project goals, per person (#51).
 //
@@ -61,6 +62,7 @@ export function ProjectGoals({
   isMember: boolean;
 }) {
   const t = useT();
+  const nf = useNumberFormat();
   const locale = useLocale();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [team, setTeam] = useState<TeamMember[]>([]);
@@ -270,7 +272,7 @@ export function ProjectGoals({
       <div>
         <div className="mb-1 flex justify-between text-xs text-gray-500">
           <span>{doneCount}/{tasks.length} {t.projects.tasksDone}</span>
-          <span>{pct}%</span>
+          <span>{nf.rate(pct)}</span>
         </div>
         <div className="mb-3 h-1.5 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800">
           <div className="h-full bg-green-500" style={{ width: `${pct}%` }} />

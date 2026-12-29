@@ -15,6 +15,7 @@ import { locales, type Locale } from '@/i18n/config';
 import { resolveTemplateTitle } from '@/lib/goalTemplates';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { matchesSearch } from '@/lib/searchText';
+import { adminFailure } from '@/lib/adminFailure';
 
 // Management for the shared goal-template pool (#51 follow-up). Every project
 // sees these on top of its own, and a mentor hands them to a new member in one
@@ -67,7 +68,7 @@ export default function AdminGoalTemplatesPage() {
         body: JSON.stringify(body),
       });
       if (!res.ok) {
-        setError((await res.json().catch(() => ({}))).error ?? t.common.error);
+        setError(adminFailure(res, await res.json().catch(() => ({})), t));
         return false;
       }
       await load();
@@ -195,7 +196,7 @@ export default function AdminGoalTemplatesPage() {
         {loading ? (
           <SkeletonRows rows={5} />
         ) : filtered.length === 0 ? (
-          <EmptyState testId="goal-templates" title={t.goalTemplateAdmin.none} />
+          <EmptyState testId="goal-templates" title={q ? t.common.noMatches : t.goalTemplateAdmin.none} />
         ) : (
           <ul className="divide-y divide-gray-100 dark:divide-gray-800">
             {filtered.map((tpl) => (

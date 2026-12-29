@@ -171,3 +171,10 @@ export function validateSsoConfig(
   }
   return null;
 }
+
+/** The `apiErrors.codes` key for what `validateSsoConfig()` refused, so the form can say it in the reader's language. */
+export function ssoConfigErrorCode(message: string): 'sso_incomplete' | 'sso_https_only' | 'sso_certificate_invalid' | 'invalid_input' {
+  if (/ missing: /.test(message)) return 'sso_incomplete';
+  if (/must be an https URL$/.test(message)) return 'sso_https_only';
+  return /certificate/i.test(message) ? 'sso_certificate_invalid' : 'invalid_input';
+}

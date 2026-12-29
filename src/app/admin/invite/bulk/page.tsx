@@ -18,6 +18,8 @@ import { locales } from '@/i18n/config';
 import { copyToClipboard } from '@/lib/clipboard';
 import { BULK_INVITE_MAX_CHARS, type BulkInviteReason, type BulkInviteRole } from '@/lib/bulkInvite';
 import { mailQueueNoticeText, type MailQueueNoticeData } from '@/lib/mailQueueNoticeText';
+import { adminFailure } from '@/lib/adminFailure';
+import { ShownError, shownMessage } from '@/lib/apiFailure';
 
 interface ReportRow {
   row: number;
@@ -89,10 +91,10 @@ export default function BulkInvitePage() {
         body: JSON.stringify({ rows, defaultRole, locale: inviteLocale, ...(dryRun ? { dryRun: true } : {}) }),
       });
       const body = await res.json();
-      if (!res.ok) throw new Error(body.error || t.bulkInvite.failed);
+      if (!res.ok) throw new ShownError(adminFailure(res, body, t, { fallback: t.bulkInvite.failed }));
       return body as Report;
     } catch (err) {
-      setError(err instanceof Error ? err.message : t.bulkInvite.failed);
+      setError(shownMessage(err, t.bulkInvite.failed));
       return null;
     } finally {
       setBusy(false);

@@ -11,6 +11,7 @@ import { exportXlsx } from '@/lib/excel';
 import { useResolvedStages, useStageLabel } from '@/lib/pipelineStagesClient';
 import { useT } from '@/i18n/client';
 import { useLatestRequest } from '@/lib/useLatestRequest';
+import { useNumberFormat } from '@/lib/useNumberFormat';
 
 interface MentorAnalyticsRow {
   menteeId: string;
@@ -78,6 +79,7 @@ function StatCard({ icon: Icon, value, label, color }: { icon: React.ElementType
 // stats for the signed-in mentor (EPIC: mentor analytics, roadmap #370).
 export default function MentorAnalyticsPage() {
   const t = useT();
+  const nf = useNumberFormat();
   const stages = useResolvedStages();
   const stageLabel = useStageLabel();
   const [range, setRange] = useState<RangePreset>('6m');
@@ -201,7 +203,7 @@ export default function MentorAnalyticsPage() {
           {/* Summary stats */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 mb-3">
             <StatCard icon={Users} value={data.totalRelations} label={ma.totalMentees} color="bg-blue-500" />
-            <StatCard icon={TrendingUp} value={`${data.conversionToHired}%`} label={outcomeRateLabel} color="bg-green-500" />
+            <StatCard icon={TrendingUp} value={nf.rate(data.conversionToHired)} label={outcomeRateLabel} color="bg-green-500" />
             <StatCard icon={BookOpen} value={data.interactions} label={ma.totalInteractions} color="bg-purple-500" />
             <StatCard icon={ArrowRightLeft} value={data.statusChanges} label={ma.stageMoves} color="bg-indigo-500" />
           </div>

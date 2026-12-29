@@ -15,6 +15,7 @@ import { useCapabilities } from '@/lib/capabilitiesClient';
 import { pick } from '@/lib/reports/render';
 import { attributeLabel } from '@/lib/orgAttributesRule';
 import { useLatestRequest } from '@/lib/useLatestRequest';
+import { useNumberFormat } from '@/lib/useNumberFormat';
 
 // The report registry, readable and sliceable (#1920, part 3): pick a named
 // report, optionally slice it by one of the org's attributes (all segments
@@ -44,6 +45,7 @@ interface Report {
 
 export default function AdminReportsPage() {
   const t = useT();
+  const nf = useNumberFormat();
   const locale = useLocale();
   const L = t.reportsExplorer;
   const capabilities = useCapabilities();
@@ -247,7 +249,7 @@ export default function AdminReportsPage() {
                               : v === null || v === undefined
                                 ? '—'
                                 : c.type === 'percent'
-                                  ? `${v}%`
+                                  ? nf.rate(Number(v))
                                   : String(v);
                           return <td key={c.key} className="px-2 py-1.5 text-gray-800 dark:text-gray-200">{text}</td>;
                         })}

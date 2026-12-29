@@ -23,7 +23,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
   const { session } = gate;
 
   if (session.user.impersonatorId) {
-    return NextResponse.json({ error: 'Cannot unlock an account while impersonating' }, { status: 400 });
+    return NextResponse.json({ error: 'Cannot unlock an account while impersonating', code: 'impersonating' }, { status: 400 });
   }
 
   return await withTenantScope(session, async () => {
@@ -40,7 +40,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
     // Unlocking a peer admin's account is a way to hand an attacker who owns
     // one admin account unlimited guesses at another. Same refusal as reset.
     if (user.role === 'ADMIN' && user.id !== session.user.id) {
-      return NextResponse.json({ error: 'Cannot unlock another admin' }, { status: 400 });
+      return NextResponse.json({ error: 'Cannot unlock another admin', code: 'peer_admin' }, { status: 400 });
     }
 
     // The lockout counter is keyed by ADDRESS (src/lib/accountLockout.ts), not by

@@ -29,6 +29,7 @@ import { UNSPECIFIED_REASON } from '@/lib/dropoffReasons';
 import { PersonHoverCard } from '@/components/PersonHoverCard';
 import type { VerticalCapability } from '@/lib/verticals';
 import { DEFAULT_MIN_COHORT } from '@/lib/reports/definitions';
+import { useNumberFormat } from '@/lib/useNumberFormat';
 
 interface Analytics {
   funnel: Record<string, number>;
@@ -198,6 +199,7 @@ const menuItem = 'block rounded-md px-3 py-2 text-sm text-gray-700 hover:bg-gray
 
 export default function AdminAnalyticsPage() {
   const t = useT();
+  const nf = useNumberFormat();
   const label = useStageLabel();
   const stages = useResolvedStages();
   const [data, setData] = useState<Analytics | null>(null);
@@ -411,10 +413,10 @@ export default function AdminAnalyticsPage() {
       {sectionHeading('overview')}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <Stat label={t.analytics.totalRelations} value={data.totalRelations} />
-        <Stat label={conversionLabel} value={`${data.conversionToHired}%`} testId="headline-conversion" />
+        <Stat label={conversionLabel} value={nf.rate(data.conversionToHired)} testId="headline-conversion" />
         <Stat label={t.analytics.interactions} value={data.engagement.interactions} />
         {showMentorship && (
-          <Stat label={t.analytics.rsvpRate} value={data.rsvp.acceptanceRate === null ? '—' : `${data.rsvp.acceptanceRate}%`} testId="headline-rsvp" />
+          <Stat label={t.analytics.rsvpRate} value={data.rsvp.acceptanceRate === null ? '—' : nf.rate(data.rsvp.acceptanceRate)} testId="headline-rsvp" />
         )}
       </div>
 
@@ -500,11 +502,11 @@ export default function AdminAnalyticsPage() {
                 <p className="mt-1.5 text-xs text-gray-500" data-testid={`signup-funnel-rates-${w.days}`}>
                   {t.analytics.signupFunnel.verifiedRate}:{' '}
                   <span className={w.warn ? 'font-semibold text-amber-700 dark:text-amber-400' : 'text-gray-700 dark:text-gray-300'}>
-                    {w.verifiedRate === null ? '—' : `${w.verifiedRate}%`}
+                    {w.verifiedRate === null ? '—' : nf.rate(w.verifiedRate)}
                   </span>
                   {' · '}
                   {t.analytics.signupFunnel.activeRate}:{' '}
-                  <span className="text-gray-700 dark:text-gray-300">{w.activeRate === null ? '—' : `${w.activeRate}%`}</span>
+                  <span className="text-gray-700 dark:text-gray-300">{w.activeRate === null ? '—' : nf.rate(w.activeRate)}</span>
                 </p>
                 {w.warn && (
                   <p className="mt-2 flex items-start gap-1.5 text-xs text-amber-800 dark:text-amber-300" data-testid={`signup-funnel-warning-${w.days}`}>
@@ -552,7 +554,7 @@ export default function AdminAnalyticsPage() {
                       {/* No rate to show in two cases: nobody reached the stage
                           (0% would claim they all dropped out of it), and the
                           last stage (where "did not advance" means finished). */}
-                      {c.rate === null ? (c.terminal ? '—' : t.analytics.funnelKpi.noData) : `${c.rate}%`}
+                      {c.rate === null ? (c.terminal ? '—' : t.analytics.funnelKpi.noData) : nf.rate(c.rate)}
                     </span>
                     <div className="min-w-0 bg-gray-100 dark:bg-gray-800 rounded h-4 overflow-hidden sm:order-2 sm:flex-1">
                       <div
@@ -684,7 +686,7 @@ export default function AdminAnalyticsPage() {
                   ariaLabel={t.analytics.cohortKpi.conversion}
                   height={140}
                   yMax={100}
-                  formatValue={(v) => `${v}%`}
+                  formatValue={(v) => nf.rate(v)}
                   categories={kpi.cohortConversion.months.map((m) => m.month.slice(2))}
                   series={[
                     { key: 'rate', label: t.analytics.cohortKpi.rate, color: 'var(--chart-1)', values: kpi.cohortConversion.months.map((m) => m.rate), testIdPrefix: 'conversion-point-' },
@@ -710,7 +712,7 @@ export default function AdminAnalyticsPage() {
                             className="py-1.5 text-right font-medium text-gray-900 dark:text-gray-100"
                             data-testid={`cohort-conversion-${m.month}`}
                           >
-                            {m.rate === null ? '—' : `${m.rate}%`}
+                            {m.rate === null ? '—' : nf.rate(m.rate)}
                           </td>
                         </tr>
                       ))}
@@ -765,7 +767,7 @@ export default function AdminAnalyticsPage() {
                             >
                               {/* An open window is NOT 0% churn — the cohort
                                   has not had the chance to leave yet. */}
-                              {b.rate === null ? '—' : `${b.rate}%`}
+                              {b.rate === null ? '—' : nf.rate(b.rate)}
                             </td>
                           ))}
                         </tr>

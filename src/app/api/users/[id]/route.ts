@@ -198,7 +198,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       if (typeof body.isActive === 'boolean') {
         // Guard against an admin locking themselves out.
         if (id === session.user.id && body.isActive === false) {
-          return NextResponse.json({ error: 'You cannot deactivate your own account' }, { status: 400 });
+          return NextResponse.json({ error: 'You cannot deactivate your own account', code: 'self_target' }, { status: 400 });
         }
         // The org keeps an active ORG_ADMIN (#1579, src/lib/adminTierRule.ts):
         // the same guard a tier change and account deletion ask.
@@ -371,7 +371,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         // this same route), so the field is refused here instead.
         if (IS_DEMO_MODE) {
           return NextResponse.json(
-            { error: 'This is a shared demo, so that action is disabled here — it signs every other visitor out of the account.' },
+            { error: 'This is a shared demo, so that action is disabled here — it signs every other visitor out of the account.', code: 'demo_blocked' },
             { status: 403 }
           );
         }
@@ -388,13 +388,13 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
           return NextResponse.json({ error: 'User not found' }, { status: 404 });
         }
         if (target.role !== 'MENTOR' && target.role !== 'MENTEE') {
-          return NextResponse.json({ error: 'Only MENTOR and MENTEE accounts can be converted' }, { status: 400 });
+          return NextResponse.json({ error: 'Only MENTOR and MENTEE accounts can be converted', code: 'role_not_convertible' }, { status: 400 });
         }
         // An erased account is anonymized history, not a person to repurpose —
         // and erasure rewrites the address to a sentinel that must never be
         // mailed (same refusal as PATCH /api/mentor/mentees/[id]).
         if (isErasedAccount(target)) {
-          return NextResponse.json({ error: 'This account has been erased' }, { status: 400 });
+          return NextResponse.json({ error: 'This account has been erased', code: 'account_erased' }, { status: 400 });
         }
         if (target.role === body.role) {
           // Idempotent no-op: a second tab (or second admin) whose row was

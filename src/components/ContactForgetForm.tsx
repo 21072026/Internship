@@ -5,6 +5,7 @@ import { UserX } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
 import { sendRequest } from '@/lib/sendRequest';
+import { adminFailure } from '@/lib/adminFailure';
 
 /**
  * "Forget this contact" for a person who never had an account (#2559) —
@@ -41,7 +42,7 @@ export function ContactForgetForm({ email, onDone }: { email: string; onDone: ()
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(body.code === 'has_account' ? c.forgetContactHasAccount : body.error || c.failed);
+        setError(body.code === 'has_account' ? c.forgetContactHasAccount : adminFailure(res, body, t, { fallback: c.failed }));
         return;
       }
       setAdminPassword('');

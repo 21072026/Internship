@@ -114,7 +114,7 @@ export async function POST(request: Request) {
     contactEmail: contactEmail || null,
   });
   if (!result.created) {
-    return NextResponse.json({ error: 'A source with that name already exists' }, { status: 409 });
+    return NextResponse.json({ error: 'A source with that name already exists', code: 'name_taken' }, { status: 409 });
   }
   const source = await prisma.source.findUniqueOrThrow({ where: { id: result.id } });
   await logActivity({

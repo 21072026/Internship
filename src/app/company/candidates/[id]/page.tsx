@@ -18,6 +18,7 @@ import { apiFailure } from '@/lib/apiFailure';
 import { sendRequest } from '@/lib/sendRequest';
 import { loadJson, type LoadState } from '@/lib/loadJson';
 import { LoadErrorCard, LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { useNumberFormat } from '@/lib/useNumberFormat';
 
 type InterestStatus = 'INTERESTED' | 'SHORTLISTED' | 'PASS';
 interface Interest { status: InterestStatus; note?: string | null }
@@ -71,6 +72,7 @@ interface Verified {
 // detail). Authorized server-side by a mentorship relation to this company.
 export default function CompanyCandidateDetailPage() {
   const t = useT();
+  const nf = useNumberFormat();
   const label = useStageLabel();
   const { id } = useParams<{ id: string }>();
   const [candidate, setCandidate] = useState<Candidate | null>(null);
@@ -300,7 +302,7 @@ export default function CompanyCandidateDetailPage() {
                         </Badge>
                         {avg !== null && (
                           <span className="inline-flex items-center gap-0.5 text-xs text-amber-600 dark:text-amber-400">
-                            <Star className="h-3.5 w-3.5 fill-current" /> {avg.toFixed(1)}/5
+                            <Star className="h-3.5 w-3.5 fill-current" /> {nf.score(avg)}/5
                           </span>
                         )}
                         <span className="text-xs text-gray-400">{t.company.verifiedBy.replace('{name}', e.authorName)}</span>

@@ -8,6 +8,7 @@ import { useT } from '@/i18n/client';
 import { PIPELINE_PHASES, defaultPipelineStages, stageKeyFromLabel } from '@/lib/pipeline';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { GATE_CAPABILITY_CHOICES } from '@/lib/stageGateRule';
+import { adminFailure } from '@/lib/adminFailure';
 
 // Admin editor for a tenant's pipeline stages (#747, Slice A.2). Relabel /
 // reorder / recolor / mark on-path/terminal over the canonical keys; reset to
@@ -144,7 +145,7 @@ export default function PipelineStagesPage({ params }: { params: Promise<{ id: s
       setErr(t.pipelineStages.inUseRefused.replace('{keys}', Object.keys(data.inUse ?? {}).join(', ')));
       await load();
     }
-    else { setErr(t.pipelineStages.saveFailed); setErrDetail(data.error || null); }
+    else { setErr(t.pipelineStages.saveFailed); setErrDetail(adminFailure(res, data, t)); }
     setSaving(false);
   };
 
@@ -153,7 +154,7 @@ export default function PipelineStagesPage({ params }: { params: Promise<{ id: s
     const res = await fetch(`/api/admin/organizations/${id}/pipeline-stages`, { method: 'DELETE' });
     const data = await res.json().catch(() => ({}));
     if (res.ok) { setStages(withUid(data.stages)); setCustom(false); setMsg(t.pipelineStages.resetDone); }
-    else { setErr(t.pipelineStages.resetFailed); setErrDetail(data.error || null); }
+    else { setErr(t.pipelineStages.resetFailed); setErrDetail(adminFailure(res, data, t)); }
     setSaving(false);
   };
 
@@ -186,7 +187,7 @@ export default function PipelineStagesPage({ params }: { params: Promise<{ id: s
         {err && (
           <div role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
             {err}
-            {errDetail && <span className="block mt-1 text-xs font-mono text-red-600">{errDetail}</span>}
+            {errDetail && <span className="block mt-1 text-xs text-red-600">{errDetail}</span>}
           </div>
         )}
 

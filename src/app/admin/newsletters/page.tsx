@@ -39,6 +39,7 @@ import {
 } from '@/lib/newsletter';
 import { loadJson, type LoadState } from '@/lib/loadJson';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { adminFailure } from '@/lib/adminFailure';
 
 /**
  * The newsletter composer and the issue history (#1469).
@@ -246,7 +247,7 @@ export default function AdminNewslettersPage() {
         // unattended after we said it had not been sent. The refusal sentence
         // says so (`status` in the 403 body), and the history refresh below
         // shows the draft.
-        setError(quotaMessage(data) ?? data?.details?.formErrors?.[0] ?? data?.error ?? n.errorGeneric);
+        setError(quotaMessage(data) ?? adminFailure(res, data, t, { fallback: n.errorGeneric }));
         await Promise.all([fetchHistory(), refreshQuota()]);
         return null;
       }
@@ -294,7 +295,7 @@ export default function AdminNewslettersPage() {
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok) setResult(n.sendTestDone.replace('{email}', data.to ?? ''));
-      else setError(data?.error ?? n.errorGeneric);
+      else setError(adminFailure(res, data, t, { fallback: n.errorGeneric }));
     } finally {
       setBusy(false);
     }
@@ -308,7 +309,7 @@ export default function AdminNewslettersPage() {
         ...(method === 'DELETE' ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) setError(quotaMessage(data) ?? data?.error ?? n.errorGeneric);
+      if (!res.ok) setError(quotaMessage(data) ?? adminFailure(res, data, t, { fallback: n.errorGeneric }));
       else {
         // A send from the history row: say how much waits on the mail queue (#2951).
         const queuedLine = mailQueueNoticeText(data?.mailQueue, t.mailQueue);

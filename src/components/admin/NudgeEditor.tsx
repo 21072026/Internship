@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
 import { ConditionRow, defaultConditionValue, type ConditionFieldDef, type ConditionValue } from '@/components/admin/ConditionRow';
 import { NUDGE_CHANNELS, NUDGE_EVENT_TRIGGERS, NUDGE_LOCALES, SEGMENT_FIELDS, missingLocales, type NudgeEventTrigger } from '@/lib/nudges/rule';
+import { adminFailure } from '@/lib/adminFailure';
 
 export interface NudgeOptions {
   stages: { key: string; label: string; guarded: boolean }[];
@@ -108,7 +109,7 @@ export function NudgeEditor({
     setBusy(false);
     const d = await res.json().catch(() => ({}));
     if (!res.ok) {
-      setError(t.nudges.errorSave.replace('{reason}', (d.issues as string[] | undefined)?.join('; ') || d.error || String(res.status)));
+      setError(t.nudges.errorSave.replace('{reason}', adminFailure(res, d, t)));
       return;
     }
     setSavedNote(true);

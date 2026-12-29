@@ -16,6 +16,7 @@ import type { TrialConversionData } from '@/components/admin/TrialConversionCard
 import type { SurveyOverviewRow } from '@/lib/surveyOverview';
 import { DealValueTable } from '@/components/admin/DealValueTable';
 import type { DealValueMonth } from '@/lib/dealValue';
+import { useNumberFormat } from '@/lib/useNumberFormat';
 
 type DealValuePayload =
   | { enabled: false }
@@ -49,6 +50,7 @@ const td = 'py-1.5 pr-4 text-sm border-b border-gray-100';
 // under a survey's floor. Renders nothing when the programme has no surveys.
 function SurveysBlock() {
   const t = useT();
+  const nf = useNumberFormat();
   const s = t.surveyResults;
   const [rows, setRows] = useState<SurveyOverviewRow[] | null>(null);
   useEffect(() => {
@@ -71,7 +73,7 @@ function SurveysBlock() {
             <td className={td}>{label('status', r.status)}</td>
             <td className={td}>{r.invited}</td>
             <td className={td}>{r.responses}</td>
-            <td className={td}>{r.rate === null ? s.belowFloor : `${r.rate}%`}</td>
+            <td className={td}>{r.rate === null ? s.belowFloor : nf.rate(r.rate)}</td>
             <td className={td}>{r.nps === null ? (r.npsN > 0 ? s.belowFloor : '—') : `${r.nps} (n=${r.npsN})`}</td>
           </tr>
         ))}
@@ -93,6 +95,7 @@ function SurveysBlock() {
 // server-side gate either way.
 export default function AnalyticsReportPage() {
   const t = useT();
+  const nf = useNumberFormat();
   const locale = useLocale();
   const label = useStageLabel();
   const stages = useResolvedStages();
@@ -226,7 +229,7 @@ export default function AnalyticsReportPage() {
               {cohorts.map((r) => (
                 <tr key={r.id}>
                   <td className={td}>{r.name}{r.term ? ` (${r.term})` : ''}</td><td className={td}>{r.total}</td><td className={td}>{r.inProgress}</td>
-                  <td className={td}>{r.hired}</td><td className={td}>{r.conversionToHired}%</td><td className={td}>{r.avgDaysToHired ?? '—'}</td>
+                  <td className={td}>{r.hired}</td><td className={td}>{nf.rate(r.conversionToHired)}</td><td className={td}>{r.avgDaysToHired ?? '—'}</td>
                 </tr>
               ))}
             </tbody></table>
@@ -243,7 +246,7 @@ export default function AnalyticsReportPage() {
             {sources.map((r) => (
               <tr key={r.id}>
                 <td className={td}>{r.name}</td><td className={td}>{r.mentees}</td><td className={td}>{r.inPipeline}</td>
-                <td className={td}>{r.hired}</td><td className={td}>{r.conversionToHired}%</td>
+                <td className={td}>{r.hired}</td><td className={td}>{nf.rate(r.conversionToHired)}</td>
               </tr>
             ))}
           </tbody></table>
@@ -260,7 +263,7 @@ export default function AnalyticsReportPage() {
               {trial.months.map((m) => (
                 <tr key={m.month}>
                   <td className={td}>{m.month}</td><td className={td}>{m.started}</td><td className={td}>{m.paid}</td>
-                  <td className={td}>{m.rate === null ? '—' : `${m.rate}%`}</td>
+                  <td className={td}>{m.rate === null ? '—' : nf.rate(m.rate)}</td>
                 </tr>
               ))}
             </tbody></table>
@@ -272,7 +275,7 @@ export default function AnalyticsReportPage() {
                 {trial.bySource.map((s) => (
                   <tr key={s.sourceId ?? '__none'}>
                     <td className={td}>{s.name ?? c.trialKpi.noSource}</td><td className={td}>{s.trials}</td><td className={td}>{s.paid}</td>
-                    <td className={td}>{s.rate === null ? '—' : `${s.rate}%`}</td>
+                    <td className={td}>{s.rate === null ? '—' : nf.rate(s.rate)}</td>
                   </tr>
                 ))}
               </tbody></table>

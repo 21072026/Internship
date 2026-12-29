@@ -8,6 +8,7 @@ import { OUTCOME_ACTIONS, isCelebratory, outcomeForStage } from '@/lib/outcomeCo
 import { useResolvedStages, useStageLabel } from '@/lib/pipelineStagesClient';
 import { useT, useLocale } from '@/i18n/client';
 import { formatDate } from '@/lib/relativeTime';
+import { useNumberFormat } from '@/lib/useNumberFormat';
 
 // Key achievement stages that warrant a milestone banner
 // (EPIC: achievements / milestone recognition, roadmap #370): the internship
@@ -42,6 +43,7 @@ export function JourneyTracker({
   stageDeadline?: string | null;
 }) {
   const t = useT();
+  const nf = useNumberFormat();
   const locale = useLocale();
   const stages = useResolvedStages();
   const label = useStageLabel();
@@ -117,7 +119,7 @@ export function JourneyTracker({
         <>
           <div className="flex items-center justify-between text-sm mb-1">
             <span className="font-semibold text-gray-900 dark:text-gray-100">{label(status)}</span>
-            <span className="text-gray-500 dark:!text-gray-400">{pct}%</span>
+            <span className="text-gray-500 dark:!text-gray-400">{nf.rate(pct)}</span>
           </div>
           <div className="h-2 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden mb-4">
             <div className="h-full bg-blue-500 transition-all" style={{ width: `${pct}%` }} />
