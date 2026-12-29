@@ -63,6 +63,17 @@ Three categories, all in `DEMO_BLOCKED_WRITES`:
 Everything else — the pipeline, interactions, projects, offers, requisitions,
 reports — is genuinely writable. That is the point of the demo.
 
+## What the demo hands over to the main site
+
+The image also contains the main site's enquiry and sign-up forms. On the demo they would write into
+a database that is wiped twice a day, and no mail would tell anyone, so an enquiry sent there is lost.
+`src/lib/demoHandoff.ts` (called by the middleware, only with `DEMO_MODE=true`) therefore redirects
+`/signup`, `/for-companies`, `/for-companies/signup`, `/apply-as-mentor` and `/auth/register` to
+interncrm.com, with the plan, the campaign and the language kept. `/auth/register` with a `token` or
+`ref` stays: those links are made inside the demo. **A new public form belongs on that list.**
+
+The demo's root opens `/demo`, the choice of role with one-click sign-in.
+
 `npm run check:demo-blocklist` runs in CI and fails the build if a pattern stops
 matching any real route (i.e. a route was renamed and the demo quietly started
 accepting it again), or if one of the must-block routes is left uncovered.

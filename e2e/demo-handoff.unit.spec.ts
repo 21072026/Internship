@@ -1,0 +1,44 @@
+import { test, expect } from '@playwright/test';
+import { demoHandoff, mainSiteUrl } from '../src/lib/demoHandoff';
+
+// What the public demo does not serve itself: its database is wiped twice a day,
+// so an enquiry written there is lost (docs/DEMO.md).
+
+test('the demo root opens the choice of role, in the language of the address', () => {
+  expect(demoHandoff('/', '?utm_source=crm', undefined)).toBe('/demo?utm_source=crm');
+  expect(demoHandoff('/de', '', undefined)).toBe('/de/demo');
+});
+
+test('every page with an enquiry or sign-up form leads to the main site', () => {
+  for (const path of ['/signup', '/for-companies', '/for-companies/signup', '/apply-as-mentor', '/auth/register', '/signup/']) {
+    const target = new URL(demoHandoff(path, '', undefined)!);
+    expect(target.origin).toBe('https://interncrm.com');
+    expect(target.pathname).toBe(path.replace(/\/$/, ''));
+    expect(target.searchParams.get('utm_source')).toBe('demo');
+  }
+});
+
+test('plan, campaign and language survive the way over', () => {
+  const kept = new URL(demoHandoff('/signup', '?plan=program&utm_source=linkedin', 'tr')!);
+  expect(kept.pathname).toBe('/tr/signup');
+  expect(kept.searchParams.get('plan')).toBe('program');
+  expect(kept.searchParams.get('utm_source')).toBe('linkedin');
+  expect(kept.searchParams.get('utm_campaign')).toBeNull();
+  // The address outranks the cookie, and a cookie nobody set correctly is ignored.
+  expect(new URL(demoHandoff('/de/for-companies', '', 'tr')!).pathname).toBe('/de/for-companies');
+  expect(new URL(demoHandoff('/signup', '', 'xx')!).pathname).toBe('/signup');
+});
+
+test('the product itself, and links made inside the demo, stay on the demo', () => {
+  for (const path of ['/demo', '/auth/signin', '/admin', '/portal', '/pricing', '/apply/abc', '/api/health', '/signups']) {
+    expect(demoHandoff(path, '', undefined)).toBeNull();
+  }
+  expect(demoHandoff('/auth/register', '?token=abc', undefined)).toBeNull();
+  expect(demoHandoff('/auth/register', '?ref=abc', undefined)).toBeNull();
+});
+
+test('a link to the main site names the control it came from', () => {
+  const url = new URL(mainSiteUrl('/signup', 'de', 'banner'));
+  expect(url.pathname).toBe('/de/signup');
+  expect(url.searchParams.get('utm_content')).toBe('banner');
+});
