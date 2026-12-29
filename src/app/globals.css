@@ -929,3 +929,39 @@ html[data-embedded-app] [data-app-chrome] {
     font-size: max(1rem, 16px);
   }
 }
+
+/*
+ * A table whose row is read on its own (offers, placements, skills …): on a
+ * phone each row becomes a block with the column's name in front of the value,
+ * instead of a strip that hides its last columns. The markup carries the ARIA
+ * table roles, because a browser drops them with `display: table`.
+ * `data-empty` leaves a cell without a value out of the block. Not for a matrix
+ * that compares columns; that one scrolls sideways.
+ */
+@media (max-width: 767.98px) {
+  .stack-table,
+  .stack-table > tbody,
+  .stack-table > tbody > tr,
+  .stack-table > tbody > tr > td {
+    display: block;
+  }
+  .stack-table > thead {
+    display: none;
+  }
+  .stack-table > tbody > tr {
+    padding-block: 0.75rem;
+  }
+  .stack-table > tbody > tr > td {
+    padding-block: 0.125rem;
+    text-align: start;
+    white-space: normal;
+  }
+  .stack-table > tbody > tr > td[data-empty],
+  .stack-table > tbody > tr > td:empty {
+    display: none;
+  }
+  .stack-table > tbody > tr > td[data-label]::before {
+    content: attr(data-label) ': ';
+    @apply mr-1 text-xs text-gray-500 dark:text-gray-400;
+  }
+}

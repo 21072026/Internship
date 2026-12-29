@@ -1220,6 +1220,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         },
       },
       relationTimeline: {
+        description: 'Stage moves, interactions, call attempts, meetings and notes in one chronological record.',
         actorRole: {
           MENTOR: 'the rep',
           MENTEE: 'the lead',
@@ -2393,6 +2394,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         },
       },
       relationTimeline: {
+        description: 'Aşama geçişleri, görüşmeler, arama denemeleri, toplantılar ve notlar tek bir kronolojik kayıtta.',
         actorRole: {
           MENTOR: 'temsilci',
           MENTEE: 'müşteri adayı',
@@ -3616,6 +3618,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         },
       },
       relationTimeline: {
+        description: 'Phasenwechsel, Interaktionen, Anrufversuche, Meetings und Notizen in einem chronologischen Verlauf.',
         actorRole: {
           MENTOR: 'vom Vertriebsmitarbeiter',
           MENTEE: 'vom Lead',
