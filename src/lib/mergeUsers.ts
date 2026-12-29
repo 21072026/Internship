@@ -22,6 +22,7 @@ import { findActiveMentorship } from '@/lib/activeMentorship';
 import { capSkills } from '@/lib/skills';
 import { hasValue, inheritsLogin, type MergeChoiceField } from '@/lib/mergeFieldRule';
 import { moveUserSkills } from '@/lib/skillLevels';
+import { addCount as add, repointAll, repointLogs, repointUnique, type MergeCounts } from '@/lib/mergeRepoint';
 import { mergeRegistrations, noticePromoted } from '@/lib/groupEvents';
 import {
   RELATION_REPOINT,
@@ -31,11 +32,7 @@ import {
   keepsFirstApplication,
   keepsFirstOutreach,
   relationFieldsToCopy,
-  type RepointColumn,
-  type UniqueRepoint,
 } from '@/lib/mergeUserPlan';
-
-export type MergeCounts = Record<string, number>;
 
 export interface MergeResult {
   primaryId: string;
@@ -65,43 +62,6 @@ export class MergeError extends Error {
 }
 
 type Tx = Prisma.TransactionClient;
-
-function add(counts: MergeCounts, key: string, n: number) {
-  if (n > 0) counts[key] = (counts[key] ?? 0) + n;
-}
-
-async function repointAll(tx: Tx, plan: readonly RepointColumn[], from: string, to: string, counts: MergeCounts, label: string) {
-  for (const [model, column] of plan) {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const r = await (tx as any)[model].updateMany({ where: { [column]: from }, data: { [column]: to } });
-    add(counts, `${label}${model}.${column}`, r.count);
-  }
-}
-
-// Row by row, because a unique key is in the way: a row whose key the survivor
-// already holds is dropped, every other one moves.
-async function repointUnique(tx: Tx, plan: readonly UniqueRepoint[], from: string, to: string, counts: MergeCounts, label: string) {
-  for (const { model, column, keys } of plan) {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const delegate = (tx as any)[model];
-    const columns = [...new Set(keys.flat())];
-    const rows: Record<string, unknown>[] = await delegate.findMany({
-      where: { [column]: from },
-      select: { id: true, ...Object.fromEntries(columns.map((c) => [c, true])) },
-    });
-    for (const row of rows) {
-      let clash = false;
-      for (const key of keys) {
-        if (key.every((c) => row[c] === null)) continue;
-        const where = { [column]: to, ...Object.fromEntries(key.map((c) => [c, row[c]])) };
-        if (await delegate.findFirst({ where, select: { id: true } })) clash = true;
-      }
-      if (clash) await delegate.delete({ where: { id: row.id } });
-      else await delegate.update({ where: { id: row.id }, data: { [column]: to } });
-      add(counts, `${label}${model}.${column}${clash ? '.deduped' : ''}`, 1);
-    }
-  }
-}
 
 // Collapse `loser` relation into `survivor` (same mentor↔mentee pair after the
 // merge re-point): move every child row (src/lib/mergeUserPlan.ts), fill what the
@@ -644,16 +604,7 @@ export async function mergeUsers(input: {
       // The two records pointed at each other: nobody refers or manages themselves.
       await tx.user.updateMany({ where: { id: primaryId, referredById: primaryId }, data: { referredById: null } });
       await tx.user.updateMany({ where: { id: primaryId, managerId: primaryId }, data: { managerId: null } });
-      const activity = await tx.activityLog.updateMany({
-        where: { targetType: 'user', targetId: duplicateId },
-        data: { targetId: primaryId },
-      });
-      add(counts, 'activityLog.targetId', activity.count);
-      const audits = await tx.auditLog.updateMany({
-        where: { targetId: duplicateId },
-        data: { targetId: primaryId },
-      });
-      add(counts, 'auditLog.targetId', audits.count);
+      await repointLogs(tx, duplicateId, primaryId, counts);
 
       // ── 5. Fold profile data into the primary ─────────────────────────────
       const data: Record<string, unknown> = {};

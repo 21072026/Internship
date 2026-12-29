@@ -57,7 +57,7 @@ export async function POST(request: Request) {
 
   const admin = await prisma.user.findUnique({ where: { id: session.user.id }, select: { password: true } });
   if (!admin || !(await bcrypt.compare(adminPassword, admin.password))) {
-    return NextResponse.json({ error: 'Your password is incorrect' }, { status: 400 });
+    return NextResponse.json({ error: 'Your password is incorrect', code: 'wrong_password' }, { status: 400 });
   }
 
   // Both records must be in the caller's tenant (#2542 follow-up). mergeUsers

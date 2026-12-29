@@ -1040,6 +1040,10 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         reportEmpty: 'No rep suggestions recorded yet.',
       },
       duplicates: {
+        company: {
+          counts: { mentorships: 'Leads' },
+          mergeHint: 'Everything on the absorbed account (leads, contacts, notes, inquiries, offers, logins) moves to the kept one, then the absorbed account is deleted. If both have a running lead, both stay. This cannot be undone.',
+        },
         noRelations: 'No deal yet',
         mergeErrors: {
           linked_by_mentorship: 'These two records are linked by a deal, so they are not the same person. Resolve that first.',
@@ -2101,6 +2105,10 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         reportEmpty: 'Henüz kayıtlı temsilci önerisi yok.',
       },
       duplicates: {
+        company: {
+          counts: { mentorships: 'Müşteri adayları' },
+          mergeHint: 'Silinecek hesaptaki her şey (müşteri adayları, kişiler, notlar, talepler, teklifler, kullanıcı girişleri) kalan hesaba taşınır, ardından o kayıt silinir. İkisinde de süren bir müşteri adayı varsa ikisi de kalır. Geri alınamaz.',
+        },
         noRelations: 'Henüz fırsat yok',
         mergeErrors: {
           linked_by_mentorship: 'Bu iki kayıt bir fırsatla bağlı, yani aynı kişi değiller. Önce bunu çözün.',
@@ -3219,6 +3227,10 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         reportEmpty: 'Noch keine Vorschläge für Vertriebsmitarbeiter erfasst.',
       },
       duplicates: {
+        company: {
+          counts: { mentorships: 'Leads' },
+          mergeHint: 'Alles, was am entfallenden Account hängt (Leads, Kontakte, Notizen, Anfragen, Angebote, Zugänge), geht auf den bleibenden über, danach wird er gelöscht. Haben beide einen laufenden Lead, bleiben beide. Das lässt sich nicht rückgängig machen.',
+        },
         noRelations: 'Noch kein Deal',
         mergeErrors: {
           linked_by_mentorship: 'Diese beiden Datensätze sind über einen Deal verbunden, sind also nicht dieselbe Person. Kläre das zuerst.',

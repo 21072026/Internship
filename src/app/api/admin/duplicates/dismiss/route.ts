@@ -8,24 +8,31 @@ import { withTenantScope } from '@/lib/orgContext';
 import { resolveOrgId } from '@/lib/orgScope';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 
-const bodySchema = z.object({ aId: z.string().min(1), bId: z.string().min(1) }).refine((p) => p.aId !== p.bId);
+const bodySchema = z
+  .object({ aId: z.string().min(1), bId: z.string().min(1), kind: z.enum(['USER', 'COMPANY']).default('USER') })
+  .refine((p) => p.aId !== p.bId);
 
-// POST — these two are different people: the scan stops offering the pair (#4331).
+// POST — these two are different people, or two companies: the scan stops offering the pair (#4331).
 // DELETE — take that back. Nothing about either record changes.
 async function handle(request: Request, dismiss: boolean) {
-  const gate = await requirePermission('user.merge', { request });
+  const parsed = bodySchema.safeParse(await request.json().catch(() => null));
+  const kind = parsed.success ? parsed.data.kind : 'USER';
+  // Ruling a pair out asks for what merging it asks for.
+  const gate = await requirePermission(kind === 'COMPANY' ? 'company.write' : 'user.merge', { request });
   if ('error' in gate) return gate.error;
   const { session } = gate;
+  if (!parsed.success) return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
 
   return withTenantScope(session, async () => {
-    const parsed = bodySchema.safeParse(await request.json().catch(() => null));
-    if (!parsed.success) return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
     const [aId, bId] = orderedPair(parsed.data.aId, parsed.data.bId);
     const tenant = await tenantWhere(session);
-    const found = await prisma.user.count({ where: withinTenant({ id: { in: [aId, bId] }, role: 'MENTEE' as const }, tenant) });
+    const found =
+      kind === 'COMPANY'
+        ? await prisma.company.count({ where: withinTenant({ id: { in: [aId, bId] } }, tenant) })
+        : await prisma.user.count({ where: withinTenant({ id: { in: [aId, bId] }, role: 'MENTEE' as const }, tenant) });
     if (found !== 2) return NextResponse.json({ error: 'not_found' }, { status: 404 });
 
-    const pair = { kind: 'USER', aId, bId };
+    const pair = { kind, aId, bId };
     if (dismiss) {
       await prisma.duplicateDismissal.upsert({
         where: { kind_aId_bId: pair },
@@ -39,7 +46,7 @@ async function handle(request: Request, dismiss: boolean) {
       action: dismiss ? 'duplicate.dismissed' : 'duplicate.restored',
       actorId: session.user.id,
       actorEmail: session.user.email ?? null,
-      targetType: 'user',
+      targetType: kind === 'COMPANY' ? 'company' : 'user',
       targetId: aId,
       detail: `pair with ${bId}`,
       request,
