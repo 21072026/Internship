@@ -163,7 +163,10 @@ const OUTBOUND: Route[] = shell(
   '/admin/testimonials',
   '/admin/surveys',
   '/admin/email',
-  '/admin/documents'
+  '/admin/documents',
+  '/admin/documents?tab=requirements',
+  '/admin/newsletters?tab=issues',
+  '/admin/newsletters?tab=schedule'
 );
 
 /** Operations, integrations and the settings tail of the sidebar. */
@@ -180,11 +183,14 @@ const OPERATIONS: Route[] = shell(
   // The safeguarding review queue (#2056).
   '/admin/safeguarding',
   '/admin/integrations',
+  '/admin/integrations?tab=apps',
+  '/admin/integrations?tab=api',
   // In the menu since #4138: the API reference, the e-mail wording, the news list.
   '/admin/notification-templates',
   '/admin/subscribers',
   // The scheduled roster feeds and the audit log — in the sidebar without an
   // entry here, which turned this gate red on main (#3059).
+  '/admin/import',
   '/admin/roster-feeds',
   '/admin/audit',
   // Billing — in the sidebar without an entry here, the same miss as the

@@ -65,6 +65,7 @@ test('a mis-assignment is corrected in place — no closed relation left behind'
 
     // Now the real thing, through the admin UI.
     await page.goto('/admin/mentorship');
+    await page.getByTestId(`mentorship-actions-${relation.id}`).click();
     await page.getByTestId(`change-mentor-${relation.id}`).click();
     await expect(page.getByTestId('change-mentor-dialog')).toBeVisible();
     await page.getByTestId('change-mentor-select').selectOption(rightMentor.id);

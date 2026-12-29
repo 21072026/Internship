@@ -29,7 +29,7 @@ export function FirstRunPanel({
   sales?: boolean;
 }) {
   const steps = sales ? [
-    { icon: Upload, title: t.step1Title, body: t.step1Body, href: '/admin/settings?tab=data' },
+    { icon: Upload, title: t.step1Title, body: t.step1Body, href: '/admin/import' },
     { icon: UserPlus, title: t.step2Title, body: t.step2Body, href: '/admin/companies?new=lead' },
     { icon: Users, title: t.step3Title, body: t.step3Body, href: '/admin/invite?role=MENTOR' },
   ] : [

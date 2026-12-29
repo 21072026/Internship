@@ -310,7 +310,7 @@ test('a tenant over its band holds only its own newsletter issues, visibly (#233
     expect(hold).toMatchObject({ limit: 0, used: 0, requested: 1, remaining: 0 });
     expect(typeof hold?.resetsAt).toBe('string');
 
-    await gotoSettled(page, '/admin/newsletters');
+    await gotoSettled(page, '/admin/newsletters?tab=issues');
     await expect(page.getByTestId(`newsletter-quota-hold-${heldIds[0]}`)).toContainText('On hold');
 
     // ── 4. …and only to its own tenant ──────────────────────────────────────

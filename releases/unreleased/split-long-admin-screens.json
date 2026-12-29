@@ -1,0 +1,24 @@
+{
+  "bump": "minor",
+  "changelog": "Long admin screens split and quieter: `/admin/integrations` (Status · Connected apps · API, `?tab=`), `/admin/documents` (Templates · Requirements, review queue on top) and `/admin/newsletters` (Compose · Issues · Schedule) use `UrlTabs` with panels hidden, not unmounted; `/admin/analytics` groups its cards under five headings with a jump strip (everything stays on the page, so print and Ctrl+F are unchanged); `/admin/ai` has one table (switch, allowance, model) with one save and translated task names; a mentorship row keeps the company picker and moves change mentor / pause / end into a `MoreMenu` (`RelationLifecycleControls` gained `menu`). The remaining bare file inputs on admin screens use `FileField`, and locked report pages and `/admin/plan-requests` have a page heading. The chat connect redirects land on `?tab=apps`.",
+  "notes": {
+    "en": [
+      "Integrations, documents and the newsletter are split into tabs, so you no longer scroll past everything to reach one setting.",
+      "Analytics is grouped under headings, with links at the top that jump to each group.",
+      "AI usage: all features in one table, with one button that saves every allowance you changed.",
+      "Mentorships: changing the mentor, pausing and ending are in the menu at the end of the row."
+    ],
+    "tr": [
+      "Entegrasyonlar, dokümanlar ve bülten sekmelere ayrıldı; bir ayara ulaşmak için bütün sayfayı kaydırmak gerekmiyor.",
+      "Analitik başlıklar altında gruplandı; üstteki bağlantılar ilgili gruba götürüyor.",
+      "AI kullanımı: bütün özellikler tek tabloda, değiştirdiğin kotaların hepsini tek düğme kaydediyor.",
+      "Mentorluklar: mentor değiştirme, duraklatma ve sonlandırma satırın sonundaki menüde."
+    ],
+    "de": [
+      "Integrationen, Dokumente und Newsletter sind in Tabs aufgeteilt; für eine einzelne Einstellung muss niemand mehr die ganze Seite durchscrollen.",
+      "Die Auswertung ist nach Überschriften gegliedert, und Links oben springen zum jeweiligen Abschnitt.",
+      "KI-Nutzung: alle Funktionen in einer Tabelle, und eine Schaltfläche speichert alle geänderten Kontingente.",
+      "Mentorings: Mentorwechsel, Pausieren und Beenden stehen im Menü am Ende der Zeile."
+    ]
+  }
+}
