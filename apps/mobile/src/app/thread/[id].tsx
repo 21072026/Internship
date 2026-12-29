@@ -43,7 +43,7 @@ export default function ThreadScreen() {
   const { c } = useAppTheme();
   const styles = useMemo(() => makeStyles(c), [c]);
   const { id, name } = useLocalSearchParams<{ id: string; name?: string }>();
-  const { origin, user, product, signOut } = useSession();
+  const { origin, user, product, sessionEnded } = useSession();
   const { refresh: refreshBadges } = useUnread();
   const insets = useSafeAreaInsets();
   const t = strings();
@@ -75,10 +75,10 @@ export default function ThreadScreen() {
       }
       setFailed(false);
     } catch (e) {
-      if (e instanceof SessionLostError) void signOut();
+      if (e instanceof SessionLostError) sessionEnded();
       else setFailed(true);
     }
-  }, [origin, id, signOut, refreshBadges]);
+  }, [origin, id, sessionEnded, refreshBadges]);
 
   useEffect(() => {
     void load();
@@ -126,7 +126,7 @@ export default function ThreadScreen() {
       setDraft('');
       await load();
     } catch (e) {
-      if (e instanceof SessionLostError) void signOut();
+      if (e instanceof SessionLostError) sessionEnded();
       else setSendError(true);
     } finally {
       setSending(false);
