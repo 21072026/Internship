@@ -389,10 +389,6 @@
       "count": 2,
       "reason": "The updateMany and findUnique key on `id` after the same panel was found with withinTenant({ id }, await tenantWhere(session)) (another org's panel is 404)."
     },
-    "src/app/api/interview-panels/[id]/outcome/route.ts": {
-      "count": 1,
-      "reason": "The MentorshipRelation.updateMany in advanceRelationStage() keys on relation.id of the active mentorship of panel.subjectId, where the panel was checked with inCallerTenant(panel.orgId, orgId); the update is also guarded on the row's read pipelineStatus/status."
-    },
     "src/app/api/interview-panels/[id]/reopen/route.ts": {
       "count": 1,
       "reason": "InterviewPanel.update keys on `id` after findFirst with withinTenant({ id }, await tenantWhere(session)) returned the panel and the admin/creator check passed."
