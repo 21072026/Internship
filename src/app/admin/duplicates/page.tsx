@@ -1,344 +1,203 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useMemo } from 'react';
 import Link from 'next/link';
 import { useT } from '@/i18n/client';
-import { RelativeTime } from '@/components/ui/RelativeTime';
-import { EmptyState } from '@/components/ui/EmptyState';
-import { Card } from '@/components/ui/Card';
-import { SkeletonRows } from '@/components/ui/Skeleton';
 import { Badge } from '@/components/ui/Badge';
-import { Button } from '@/components/ui/Button';
-import { AlertTriangle, GitMerge, RefreshCw } from 'lucide-react';
+import { RelativeTime } from '@/components/ui/RelativeTime';
+import { TabStrip, useUrlTab } from '@/components/ui/UrlTabs';
+import { DuplicateQueue, type QueueKind } from './DuplicateQueue';
 
-// Admin review queue for suspected duplicate candidates (#841). The server
-// scans every MENTEE pair in the org (src/lib/duplicateDetection.ts) and this
-// page lets an admin compare the two records side by side and merge them
-// (src/lib/mergeUsers.ts) behind the same double gate as erasure: typing the
-// absorbed record's name + the acting admin's own password.
+// Records that look like one: people (#841) and companies (#4352).
 
-interface DuplicateRecord {
+interface PersonRecord {
   id: string;
   fullName: string;
   email: string;
   phone: string | null;
-  whatsapp: string | null;
   university: string | null;
   createdAt: string;
   isActive: boolean;
 }
 
-interface DuplicatePair {
-  a: DuplicateRecord;
-  b: DuplicateRecord;
-  signals: string[];
-  score: number;
+interface PersonPreview {
+  id: string;
+  hasLogin: boolean;
+  /** Kept, this record would take over the other one's login. */
+  takesLogin: boolean;
+  relations: { mentor: string; active: boolean; stage: string }[];
+  counts: Record<string, number>;
 }
 
-const pairKey = (p: DuplicatePair) => `${p.a.id}:${p.b.id}`;
-const PAGE_SIZE = 25;
+interface CompanyRecord {
+  id: string;
+  name: string;
+  country: string | null;
+  vatId: string | null;
+  websiteUrl: string | null;
+  contactName: string | null;
+  contactEmail: string | null;
+  contactPhone: string | null;
+  createdAt: string;
+}
 
-function RecordSummary({ record }: { record: DuplicateRecord }) {
+interface CompanyPreview {
+  id: string;
+  logins: number;
+  /** The company objected to advertising. */
+  objected: boolean;
+  counts: Record<string, number>;
+}
+
+const muted = 'text-xs text-gray-500 dark:text-gray-400';
+const recordBox = 'min-w-0 rounded-lg border border-gray-200 dark:border-gray-700 p-3';
+const recordLink = 'min-w-0 break-words font-semibold text-gray-900 dark:text-gray-100 hover:text-blue-700 dark:hover:text-blue-300 hover:underline';
+
+function CreatedLine({ at }: { at: string }) {
   const t = useT();
-
   return (
-    <div className="min-w-0 rounded-lg border border-gray-200 dark:border-gray-700 p-3">
+    <p className={muted}>
+      {t.duplicates.createdAt}: <RelativeTime date={at} />
+    </p>
+  );
+}
+
+function CountsLine({ counts, labels }: { counts: Record<string, number>; labels: Record<string, string> }) {
+  const shown = Object.entries(counts).filter(([, n]) => n > 0);
+  return <p className={muted}>{shown.map(([key, n]) => `${labels[key] ?? key}: ${n}`).join(' · ')}</p>;
+}
+
+function PersonSummary({ record }: { record: PersonRecord }) {
+  const t = useT();
+  return (
+    <div className={recordBox}>
       <div className="flex items-start justify-between gap-2">
-        <Link
-          href={`/admin/candidates/${record.id}`}
-          className="min-w-0 break-words font-semibold text-gray-900 dark:text-gray-100 hover:text-blue-700 dark:hover:text-blue-300 hover:underline"
-        >
+        <Link href={`/admin/candidates/${record.id}`} className={recordLink}>
           {record.fullName}
         </Link>
-        {record.isActive ? (
-          <Badge variant="success">{t.candidates.activeTab}</Badge>
-        ) : (
-          <Badge variant="danger">{t.candidates.inactive}</Badge>
-        )}
+        <Badge variant={record.isActive ? 'success' : 'danger'}>{record.isActive ? t.candidates.activeTab : t.candidates.inactive}</Badge>
       </div>
       <div className="mt-2 space-y-1 text-sm text-gray-600 dark:text-gray-300">
         <p className="truncate">{record.email}</p>
         {record.university && <p className="break-words">🎓 {record.university}</p>}
         {record.phone && <p>📞 {record.phone}</p>}
-        <p className="text-xs text-gray-500 dark:text-gray-400">
-          {t.duplicates.createdAt}: <RelativeTime date={record.createdAt} />
-        </p>
+        <CreatedLine at={record.createdAt} />
       </div>
     </div>
   );
 }
 
-function DuplicatePairCard({ pair, onMerged }: {
-  pair: DuplicatePair;
-  onMerged: (absorbedId: string, movedCount: number) => void;
-}) {
+function PersonRelated({ preview }: { preview: PersonPreview }) {
   const t = useT();
-  const [open, setOpen] = useState(false);
-  const [keepId, setKeepId] = useState(pair.a.id);
-  const [confirmName, setConfirmName] = useState('');
-  const [adminPassword, setAdminPassword] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-
-  const signalLabels = t.duplicates.signals as Record<string, string>;
-  const absorbed = keepId === pair.a.id ? pair.b : pair.a;
-
-  const merge = async () => {
-    setBusy(true);
-    setError('');
-    try {
-      const res = await fetch('/api/admin/duplicates/merge', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          primaryId: keepId,
-          duplicateId: absorbed.id,
-          confirmName,
-          adminPassword,
-        }),
-      });
-      const body = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        // The endpoint answers with a MergeError CODE, not prose — rendering
-        // `body.error` put the literal token ('linked_by_mentorship') in front
-        // of the admin. Every code has translated text; anything unknown falls
-        // back to the generic failure line.
-        const codes = t.duplicates.mergeErrors as Record<string, string>;
-        const code = String(body.code ?? body.error ?? '');
-        let msg = codes[code] ?? t.duplicates.failed;
-        const detail = body.detail as { primaryMentorName?: string; duplicateMentorName?: string } | undefined;
-        if (detail?.primaryMentorName || detail?.duplicateMentorName) {
-          msg = msg
-            .replace('{a}', detail.primaryMentorName ?? '')
-            .replace('{b}', detail.duplicateMentorName ?? '');
-        }
-        setError(msg);
-        return;
-      }
-      const counts = (body.counts ?? {}) as Record<string, number>;
-      const moved = Object.values(counts).reduce((sum, n) => sum + (typeof n === 'number' ? n : 0), 0);
-      onMerged(absorbed.id, moved);
-    } catch {
-      setError(t.duplicates.failed);
-    } finally {
-      setBusy(false);
-    }
-  };
-
+  const d = t.duplicates;
   return (
-    <Card data-testid="duplicate-pair">
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {pair.signals.map((s) => (
-            <Badge key={s} variant={s === 'email' || s === 'phone' ? 'danger' : 'warning'}>
-              {signalLabels[s] ?? s}
-            </Badge>
-          ))}
-        </div>
-        <span className="text-sm text-gray-500 dark:text-gray-400">
-          {t.duplicates.score}: <span className="font-semibold text-gray-900 dark:text-gray-100">{pair.score}</span>
-        </span>
-      </div>
-
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <RecordSummary record={pair.a} />
-        <RecordSummary record={pair.b} />
-      </div>
-
-      {!open ? (
-        <div className="mt-4">
-          <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
-            <GitMerge className="h-4 w-4" />
-            {t.duplicates.mergeAction}
-          </Button>
-        </div>
-      ) : (
-        <div data-testid="merge-form" className="mt-4 space-y-3 border-t border-gray-100 dark:border-gray-800 pt-4">
-          <h3 className="flex items-center gap-2 font-semibold text-red-700 dark:text-red-400">
-            <AlertTriangle className="h-4 w-4" /> {t.duplicates.mergeTitle}
-          </h3>
-
-          {/* Which record survives — the other one is absorbed and deleted. */}
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {[pair.a, pair.b].map((record) => (
-              <label
-                key={record.id}
-                className={`flex cursor-pointer items-start gap-2 rounded-lg border p-3 text-sm ${
-                  keepId === record.id
-                    ? 'border-blue-400 bg-blue-50 dark:bg-blue-950/40 dark:border-blue-700'
-                    : 'border-gray-200 dark:border-gray-700'
-                }`}
-              >
-                <input
-                  type="radio"
-                  name={`keep-${pairKey(pair)}`}
-                  className="mt-0.5 flex-shrink-0"
-                  checked={keepId === record.id}
-                  onChange={() => {
-                    setKeepId(record.id);
-                    setConfirmName('');
-                  }}
-                />
-                <span className="min-w-0">
-                  <span className="block break-words font-medium text-gray-900 dark:text-gray-100">{record.fullName}</span>
-                  <span className={`block text-xs ${keepId === record.id ? 'text-blue-700 dark:text-blue-300' : 'text-red-600 dark:text-red-400'}`}>
-                    {keepId === record.id ? t.duplicates.keepLabel : t.duplicates.absorbLabel}
-                  </span>
-                </span>
-              </label>
-            ))}
-          </div>
-
-          <div className="rounded-lg border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 p-3 text-sm text-red-700 dark:text-red-300">
-            {t.duplicates.mergeHint}
-          </div>
-
-          <div className="max-w-md space-y-3">
-            <div>
-              <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1">
-                {t.duplicates.confirmNameLabel}
-              </label>
-              <input
-                type="text"
-                data-testid="merge-confirm-name"
-                value={confirmName}
-                onChange={(e) => setConfirmName(e.target.value)}
-                className="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm"
-              />
-            </div>
-            <div>
-              <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1">
-                {t.duplicates.adminPasswordLabel}
-              </label>
-              <input
-                type="password"
-                autoComplete="current-password"
-                data-testid="merge-admin-password"
-                value={adminPassword}
-                onChange={(e) => setAdminPassword(e.target.value)}
-                className="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm"
-              />
-            </div>
-          </div>
-
-          {error && <p role="alert" className="text-xs text-red-600 dark:text-red-400" data-testid="merge-error">{error}</p>}
-
-          <div className="flex items-center gap-2">
-            <Button
-              variant="danger"
-              size="sm"
-              loading={busy}
-              disabled={confirmName.trim() !== absorbed.fullName || !adminPassword}
-              onClick={merge}
-            >
-              {t.duplicates.confirmButton}
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setOpen(false);
-                setConfirmName('');
-                setAdminPassword('');
-                setError('');
-              }}
-            >
-              {t.common.cancel}
-            </Button>
-          </div>
-        </div>
-      )}
-    </Card>
+    <>
+      {preview.relations.length === 0 && <p>{d.noRelations}</p>}
+      {preview.relations.map((rel, i) => (
+        <p key={i} className="break-words">
+          {rel.mentor} · {rel.stage} · {rel.active ? d.activeRelation : d.closedRelation}
+        </p>
+      ))}
+      <CountsLine counts={preview.counts} labels={d.counts} />
+      {!preview.hasLogin && <p className={muted}>{d.noLogin}</p>}
+    </>
   );
 }
 
+function PersonNotes({ kept }: { kept: PersonPreview }) {
+  const t = useT();
+  if (!kept.takesLogin) return null;
+  return <p className="text-sm text-gray-700 dark:text-gray-300" data-testid="merge-takes-login">{t.duplicates.takesLogin}</p>;
+}
+
+function CompanySummary({ record }: { record: CompanyRecord }) {
+  const t = useT();
+  return (
+    <div className={recordBox}>
+      <Link href={`/admin/companies/${record.id}`} className={recordLink}>
+        {record.name}
+      </Link>
+      <div className="mt-2 space-y-1 break-words text-sm text-gray-600 dark:text-gray-300">
+        {(record.contactName || record.contactEmail) && <p>{[record.contactName, record.contactEmail].filter(Boolean).join(' · ')}</p>}
+        {record.contactPhone && <p>📞 {record.contactPhone}</p>}
+        {record.websiteUrl && <p>{record.websiteUrl}</p>}
+        {(record.country || record.vatId) && (
+          <p>{[record.country, record.vatId && `${t.duplicates.company.vatId} ${record.vatId}`].filter(Boolean).join(' · ')}</p>
+        )}
+        <CreatedLine at={record.createdAt} />
+      </div>
+    </div>
+  );
+}
+
+function CompanyRelated({ preview }: { preview: CompanyPreview }) {
+  const t = useT();
+  const c = t.duplicates.company;
+  const nothing = preview.logins === 0 && Object.values(preview.counts).every((n) => n === 0);
+  return nothing ? <p>{c.nothingLinked}</p> : <CountsLine counts={{ ...preview.counts, logins: preview.logins }} labels={c.counts} />;
+}
+
+function CompanyNotes({ kept, absorbed }: { kept: CompanyPreview; absorbed: CompanyPreview }) {
+  const t = useT();
+  const c = t.duplicates.company;
+  return (
+    <div className="space-y-1 text-sm text-gray-700 dark:text-gray-300">
+      {absorbed.logins > 0 && <p data-testid="merge-moves-logins">{c.movesLogins.replace('{count}', String(absorbed.logins))}</p>}
+      {(kept.objected || absorbed.objected) && <p data-testid="merge-objected">{c.objected}</p>}
+    </div>
+  );
+}
+
+const TABS = ['people', 'companies'] as const;
+
 export default function DuplicatesPage() {
   const t = useT();
-  const [pairs, setPairs] = useState<DuplicatePair[]>([]);
-  // The scan returns up to 200 pairs; drawing all of them at once made a page
-  // 54 000 px tall with 200 merge buttons (#1436). Strongest first, a page at
-  // a time.
-  const [shown, setShown] = useState(PAGE_SIZE);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
+  const d = t.duplicates;
+  const [tab, selectTab] = useUrlTab(TABS);
 
-  const fetchPairs = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const res = await fetch('/api/admin/duplicates');
-      if (!res.ok) throw new Error('scan failed');
-      const data = await res.json();
-      setPairs(data.pairs || []);
-      setShown(PAGE_SIZE);
-    } catch {
-      setError(t.duplicates.failed);
-    } finally {
-      setLoading(false);
-    }
-  }, [t]);
-
-  useEffect(() => {
-    fetchPairs();
-  }, [fetchPairs]);
-
-  // Every pair involving the absorbed record is stale once it's gone.
-  const handleMerged = (absorbedId: string, movedCount: number) => {
-    setPairs((prev) => prev.filter((p) => p.a.id !== absorbedId && p.b.id !== absorbedId));
-    setSuccess(t.duplicates.merged.replace('{count}', String(movedCount)));
-  };
+  const people = useMemo<QueueKind<PersonRecord, PersonPreview>>(
+    () => ({
+      kind: 'USER',
+      api: '/api/admin/duplicates',
+      copy: d,
+      strong: ['email', 'phone'],
+      nameOf: (r) => r.fullName,
+      Summary: PersonSummary,
+      Related: PersonRelated,
+      Notes: PersonNotes,
+    }),
+    [d],
+  );
+  const companies = useMemo<QueueKind<CompanyRecord, CompanyPreview>>(
+    () => ({
+      kind: 'COMPANY',
+      api: '/api/admin/duplicates/companies',
+      copy: d.company,
+      strong: ['vatId', 'externalId', 'email', 'phone'],
+      nameOf: (r) => r.name,
+      Summary: CompanySummary,
+      Related: CompanyRelated,
+      Notes: CompanyNotes,
+    }),
+    [d],
+  );
 
   return (
     <div>
-      <div className="mb-8 flex flex-col items-start justify-between gap-4 sm:flex-row">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{t.duplicates.title}</h1>
-          <p className="text-gray-500 mt-1">{t.duplicates.subtitle}</p>
-        </div>
-        <Button variant="outline" onClick={fetchPairs} disabled={loading} data-testid="duplicates-rescan">
-          <RefreshCw className="h-4 w-4" />
-          {t.duplicates.scan}
-        </Button>
-      </div>
-
-      {success && (
-        <div role="status" data-testid="merge-success" className="mb-4 p-3 bg-green-50 dark:bg-green-950/40 border border-green-200 dark:border-green-900 rounded-lg text-green-700 dark:text-green-300 text-sm">
-          {success}
-        </div>
-      )}
-
-      {error && (
-        <div role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
-          {error}
-        </div>
-      )}
-
-      {loading ? (
-        <Card><SkeletonRows rows={6} /></Card>
-      ) : pairs.length === 0 ? (
-        <Card>
-          <EmptyState testId="duplicates" icon={GitMerge} title={t.duplicates.empty} />
-        </Card>
-      ) : (
-        <div className="space-y-4">
-          <p data-testid="duplicates-showing" className="text-sm text-gray-500 dark:text-gray-400">
-            {t.duplicates.showing
-              .replace('{shown}', String(Math.min(shown, pairs.length)))
-              .replace('{total}', String(pairs.length))}
-          </p>
-          {pairs.slice(0, shown).map((pair) => (
-            <DuplicatePairCard key={pairKey(pair)} pair={pair} onMerged={handleMerged} />
-          ))}
-          {pairs.length > shown && (
-            <div className="flex justify-center">
-              <Button data-testid="duplicates-show-more" variant="secondary" onClick={() => setShown((n) => n + PAGE_SIZE)}>
-                {t.duplicates.showMore}
-              </Button>
-            </div>
-          )}
-        </div>
-      )}
+      <h1 className="mb-4 text-2xl font-bold text-gray-900 dark:text-gray-100">{d.title}</h1>
+      <TabStrip
+        label={d.title}
+        tabs={[
+          { key: 'people', label: t.nav.candidates },
+          { key: 'companies', label: t.nav.companies },
+        ]}
+        active={tab}
+        onSelect={selectTab}
+        idPrefix="duplicates-tab"
+        className="mb-6"
+      />
+      {/* Keyed: each tab starts with its own list, filter and messages. */}
+      {tab === 'people' ? <DuplicateQueue key="people" kind={people} /> : <DuplicateQueue key="companies" kind={companies} />}
     </div>
   );
 }

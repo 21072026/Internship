@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { requirePermission } from '@/lib/authz';
+import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import { CURRENT_LINK_WHERE } from '@/lib/dealChainWhere';
 import { withTenantScope } from '@/lib/orgContext';
 import { z } from 'zod';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
@@ -29,11 +31,12 @@ export async function GET(request: Request) {
   const cohorts = await prisma.cohort.findMany({
     where: withinTenant({}, tenant),
     orderBy: { createdAt: 'desc' },
-    include: { _count: { select: { relations: true } } },
+    // A handed-over record is one intern: its newest link counts (#4274).
+    include: { _count: { select: { relations: { where: CURRENT_LINK_WHERE } } } },
   });
   const dist = await prisma.mentorshipRelation.groupBy({
     by: ['cohortId', 'pipelineStatus'],
-    where: withinTenant({ cohortId: { not: null } }, tenant),
+    where: withinTenant<Prisma.MentorshipRelationWhereInput>({ AND: [{ cohortId: { not: null } }, CURRENT_LINK_WHERE] }, tenant),
     _count: { _all: true },
   });
   const byCohort: Record<string, Record<string, number>> = {};

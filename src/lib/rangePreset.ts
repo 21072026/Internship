@@ -3,8 +3,8 @@ export type RangePreset = '30' | '90' | '6m' | '12m' | 'all';
 
 /**
  * A preset as a from/to query string. "All time" has to be asked for: with no
- * bounds the analytics API answers its default, the last six months (#4274).
- * The reads that do not know `from=all` treat it as "no lower bound given".
+ * bounds the analytics API answers its default, the last six months
+ * (#4274, #4387).
  */
 export function rangeQuery(preset: RangePreset): string {
   if (preset === 'all') return '?from=all';

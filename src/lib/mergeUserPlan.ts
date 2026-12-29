@@ -216,6 +216,7 @@ export const USER_LEFT: Readonly<Record<string, string>> = {
   'ProfileDigest.userId': DERIVED,
   'DomainEvent.actorId': 'an immutable event: it says what happened to which id at the time',
   'DomainEvent.subjectId': 'an immutable event: it says what happened to which id at the time',
+  'DuplicateDismissal.dismissedById': ADMIN_ACT,
   'SettingChange.actorId': ADMIN_ACT,
   'Organization.archivedById': ADMIN_ACT,
   'Organization.deletionRequestedById': ADMIN_ACT,
