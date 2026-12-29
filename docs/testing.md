@@ -772,6 +772,16 @@ that cannot answer, e.g. `https://127.0.0.1:9`. That run must open a `ci-alert` 
 keyed `stress`, and the next normal run must close it. The e2e-full path has already been
 exercised by real red runs (e.g. #2972).
 
+## Merge queue: two green PRs that break `main` together
+
+A PR's checks run against `main` as it was at the push. `.github/workflows/merge-queue.yml` runs
+lint, types, every static check, the unit tests and the demo seed once more on the code the merge
+produces, and answers the two required checks (`Playwright smoke`, `Forbidden terms (PR)`) for the
+queue. It does nothing until branch protection on `main` has **Require merge queue**; that switch is the
+maintainer's. With it on, auto-merge puts a green PR into the queue instead of merging it, and a red
+combination takes the PR out of the queue and leaves `main` as it was. A new required check needs a job
+of the same name in that file, or every merge waits for it.
+
 ## Demo-seed fidelity gate (#2063)
 
 The demo seed (`prisma/seed-demo.mjs`) is the only data most people ever see: the
