@@ -13477,6 +13477,18 @@ const en = {
               'How many leads the team works on, in which stages, and what was won and lost this week and this month. These are names and numbers only, never the content of a lead.',
             ],
           },
+          'sales-report': {
+            title: 'Sales report',
+            body: [
+              'The card “Sales report” on your start page shows what was won and lost in a period, how long winning takes, and why deals were lost. Without access to the team’s leads you see your own figures.',
+            ],
+            steps: [
+              'Pick the period at the top, for example “Last month” or “This quarter”.',
+              'Click a won or lost figure, or a reason, to see the records behind it.',
+              '“Win rate” counts won against lost deals. Customers who cancelled later are left out of it.',
+              '“Download CSV” gives you the whole list, not only the newest records.',
+            ],
+          },
         },
         faq: {
           items: {
@@ -13605,7 +13617,7 @@ const en = {
           'clean-up': {
             title: 'Duplicates and old data',
             body: [
-              '“Duplicates” compares records that probably belong to the same person. Merging is permanent and asks for your password. “Retention” lists prospects you have not been in contact with for a long time; nothing is deleted automatically, you decide.',
+              '“Duplicates” lists people and companies that are probably on record twice. “Compare & merge” shows both records side by side; you choose which one stays. Merging is permanent and asks for your password. If the two are different, click “Not a duplicate” and the pair leaves the list. “Retention” lists prospects you have not been in contact with for a long time; nothing is deleted automatically, you decide.',
             ],
           },
         },
@@ -14127,6 +14139,7 @@ const en = {
         title: 'Writing to many people',
         body: [
           '“Announcements” appear in the app and, if you tick it, also by e-mail. The “Newsletter” goes out by e-mail, only to people who have not unsubscribed. A newsletter that has been sent cannot be changed or deleted, so read the preview first.',
+          '“Surveys” ask for feedback at a set moment, for example when a stage is reached. Under “Sending” you see what goes out when, and you can pause it.',
         ],
       },
       automation: {
@@ -14140,6 +14153,7 @@ const en = {
         title: 'Reports',
         body: [
           '“Analytics” gives the overview, “Reports” single figures you can break down further. With “Scheduled reports” somebody receives a report by e-mail every week, month or quarter, as a table, CSV or Excel file.',
+          'What one placement costs is in “Programme ROI”, in the menu of the “Analytics” page. Enter what you spent there under “Cost lines”; without them the page has nothing to calculate with.',
         ],
       },
       access: {
@@ -14156,13 +14170,13 @@ const en = {
       'clean-up': {
         title: 'Duplicates and old data',
         body: [
-          '“Duplicates” compares records that probably belong to the same person. Merging is permanent and asks for your password. “Retention” lists candidates whose consent is too old; nothing is deleted automatically, you decide.',
+          '“Duplicates” lists people and companies that are probably on record twice. “Compare & merge” shows both records side by side; you choose which one stays. Merging is permanent and asks for your password. If the two are different, click “Not a duplicate” and the pair leaves the list. “Retention” lists candidates whose consent is too old; nothing is deleted automatically, you decide.',
         ],
       },
       settings: {
         title: 'Settings',
         body: [
-          'Everything that applies to the whole programme, sorted into tabs: security, notifications, stages and deadlines, evaluation, e-mail and import. Texts for e-mails and quick replies are under “Templates”.',
+          'Everything that applies to the whole programme, sorted into tabs: security, notifications, stages and deadlines, evaluation, e-mail, setup and export. Texts for e-mails and quick replies are under “Templates”. To bring in a list of people, use “Import list”.',
         ],
       },
     },
@@ -28309,6 +28323,18 @@ const tr: Dict = {
               'Ekip kaç lead’i takip ediyor, bunlar hangi aşamada, bu hafta ve bu ay ne kazanıldı, ne kaybedildi. Yalnızca isimler ve sayılar görünür, lead’in içeriği görünmez.',
             ],
           },
+          'sales-report': {
+            title: 'Satış raporu',
+            body: [
+              'Başlangıç sayfandaki “Satış raporu” kartı bir dönemde ne kazanıldığını, ne kaybedildiğini, kazanmanın ne kadar sürdüğünü ve satışların neden kaybedildiğini gösterir. Ekibin lead’lerine erişimin yoksa kendi rakamlarını görürsün.',
+            ],
+            steps: [
+              'Dönemi üstten seç, örneğin “Geçen ay” ya da “Bu çeyrek”.',
+              'Kazanılan ya da kaybedilen sayısına veya bir nedene tıkla; arkasındaki kayıtlar açılır.',
+              '“Kazanma oranı” kazanılanları kaybedilenlerle karşılaştırır. Sonradan iptal eden müşteriler bu orana girmez.',
+              '“CSV indir” yalnızca en yeni kayıtları değil, listenin tamamını verir.',
+            ],
+          },
         },
         faq: {
           items: {
@@ -28437,7 +28463,7 @@ const tr: Dict = {
           'clean-up': {
             title: 'Yinelenenler ve eski veriler',
             body: [
-              '“Yinelenenler” büyük olasılıkla aynı kişiye ait kayıtları karşılaştırır. Birleştirme kalıcıdır ve parolanı ister. “Saklama” uzun süredir temas edilmeyen potansiyel müşterileri listeler; hiçbir şey kendiliğinden silinmez, kararı sen verirsin.',
+              '“Yinelenenler” büyük olasılıkla iki kez kaydedilmiş kişileri ve şirketleri listeler. “Karşılaştır ve birleştir” iki kaydı yan yana gösterir; hangisinin kalacağını sen seçersin. Birleştirme kalıcıdır ve parolanı ister. Kayıtlar farklıysa “Yinelenen değil”e bas, çift listeden çıkar. “Saklama” uzun süredir temas edilmeyen potansiyel müşterileri listeler; hiçbir şey kendiliğinden silinmez, kararı sen verirsin.',
             ],
           },
         },
@@ -28954,6 +28980,7 @@ const tr: Dict = {
         title: 'Birçok kişiye yazmak',
         body: [
           '“Duyurular” uygulamada görünür, işaretlersen e-postayla da gider. “Bülten” e-postayla ve yalnızca abonelikten çıkmamış kişilere gider. Gönderilmiş bülten değiştirilemez ve silinemez; önce önizlemeyi oku.',
+          '“Anketler” belirli bir anda geri bildirim ister, örneğin bir aşamaya gelindiğinde. “Gönderimler” altında neyin ne zaman gittiğini görür, istersen duraklatırsın.',
         ],
       },
       automation: {
@@ -28967,6 +28994,7 @@ const tr: Dict = {
         title: 'Raporlar',
         body: [
           '“Analitik” genel resmi, “Raporlar” kırılımına inebileceğin tek tek sayıları verir. “Zamanlanmış raporlar” ile bir kişiye her hafta, ay ya da üç ayda bir e-postayla rapor gider: tablo, CSV ya da Excel olarak.',
+          'Bir yerleştirmenin maliyeti “Analitik” sayfasının menüsündeki “Program yatırım getirisi” raporunda. Harcamaları orada “Maliyet kalemleri” altına gir; girilmezse sayfanın hesaplayacağı bir şey olmaz.',
         ],
       },
       access: {
@@ -28983,13 +29011,13 @@ const tr: Dict = {
       'clean-up': {
         title: 'Yinelenenler ve eski veriler',
         body: [
-          '“Yinelenenler” büyük olasılıkla aynı kişiye ait kayıtları karşılaştırır. Birleştirme kalıcıdır ve parolanı ister. “Saklama” rızası çok eskimiş adayları listeler; hiçbir şey kendiliğinden silinmez, kararı sen verirsin.',
+          '“Yinelenenler” büyük olasılıkla iki kez kaydedilmiş kişileri ve şirketleri listeler. “Karşılaştır ve birleştir” iki kaydı yan yana gösterir; hangisinin kalacağını sen seçersin. Birleştirme kalıcıdır ve parolanı ister. Kayıtlar farklıysa “Yinelenen değil”e bas, çift listeden çıkar. “Saklama” rızası çok eskimiş adayları listeler; hiçbir şey kendiliğinden silinmez, kararı sen verirsin.',
         ],
       },
       settings: {
         title: 'Ayarlar',
         body: [
-          'Bütün program için geçerli olan her şey, sekmelere ayrılmış: güvenlik, bildirimler, aşamalar ve süreler, değerlendirme, e-posta ve içe aktarma. E-posta metinleri ve hazır yanıtlar “Şablonlar” altında.',
+          'Bütün program için geçerli olan her şey, sekmelere ayrılmış: güvenlik, bildirimler, aşamalar ve süreler, değerlendirme, e-posta, kurulum ve dışa aktarma. E-posta metinleri ve hazır yanıtlar “Şablonlar” altında. Kişi listesi eklemek için “Liste içe aktar”ı kullan.',
         ],
       },
     },
@@ -43117,6 +43145,18 @@ const de: Dict = {
               'Wie viele Leads das Team betreut, in welchen Phasen sie stehen und was diese Woche und diesen Monat gewonnen und verloren wurde. Zu sehen sind nur Namen und Zahlen, nie der Inhalt eines Leads.',
             ],
           },
+          'sales-report': {
+            title: 'Vertriebsbericht',
+            body: [
+              'Die Karte „Vertriebsbericht“ auf deiner Startseite zeigt, was in einem Zeitraum gewonnen und verloren wurde, wie lange ein Abschluss dauert und warum Deals verloren gingen. Ohne Zugriff auf die Leads des Teams siehst du deine eigenen Zahlen.',
+            ],
+            steps: [
+              'Wähl oben den Zeitraum, zum Beispiel „Letzter Monat“ oder „Dieses Quartal“.',
+              'Klick auf eine gewonnene oder verlorene Zahl oder auf einen Grund, um die Datensätze dahinter zu sehen.',
+              '„Gewinnquote“ setzt gewonnene ins Verhältnis zu verlorenen Deals. Kunden, die später gekündigt haben, zählen nicht mit.',
+              '„CSV herunterladen“ liefert die ganze Liste, nicht nur die neuesten Datensätze.',
+            ],
+          },
         },
         faq: {
           items: {
@@ -43245,7 +43285,7 @@ const de: Dict = {
           'clean-up': {
             title: 'Duplikate und alte Daten',
             body: [
-              '„Duplikate“ vergleicht Datensätze, die wahrscheinlich zur selben Person gehören. Das Zusammenführen ist endgültig und verlangt dein Passwort. „Aufbewahrung“ listet Interessenten, zu denen lange kein Kontakt bestand; nichts wird automatisch gelöscht, du entscheidest.',
+              '„Duplikate“ listet Personen und Unternehmen, die wahrscheinlich doppelt erfasst sind. „Vergleichen & zusammenführen“ zeigt beide Datensätze nebeneinander; du wählst, welcher bleibt. Das Zusammenführen ist endgültig und verlangt dein Passwort. Sind es zwei verschiedene, klick auf „Kein Duplikat“, dann verschwindet das Paar von der Liste. „Aufbewahrung“ listet Interessenten, zu denen lange kein Kontakt bestand; nichts wird automatisch gelöscht, du entscheidest.',
             ],
           },
         },
@@ -43762,6 +43802,7 @@ const de: Dict = {
         title: 'Vielen Personen schreiben',
         body: [
           '„Ankündigungen“ erscheinen in der App und auf Wunsch auch per E-Mail. Der „Newsletter“ geht per E-Mail raus, und nur an Personen, die ihn nicht abbestellt haben. Ein versendeter Newsletter lässt sich weder ändern noch löschen; lies deshalb zuerst die Vorschau.',
+          '„Umfragen“ bitten zu einem festen Zeitpunkt um Feedback, zum Beispiel wenn eine Phase erreicht ist. Unter „Versand“ siehst du, was wann rausgeht, und kannst es pausieren.',
         ],
       },
       automation: {
@@ -43775,6 +43816,7 @@ const de: Dict = {
         title: 'Berichte',
         body: [
           '„Analysen“ gibt den Überblick, „Berichte“ einzelne Zahlen, die du weiter aufschlüsseln kannst. Mit „Geplante Berichte“ bekommt jemand jede Woche, jeden Monat oder jedes Quartal einen Bericht per E-Mail, als Tabelle, CSV- oder Excel-Datei.',
+          'Was eine Vermittlung kostet, steht unter „Programm-ROI“ im Menü der Seite „Analysen“. Trag die Ausgaben dort unter „Kostenposten“ ein; ohne sie hat die Seite nichts zu rechnen.',
         ],
       },
       access: {
@@ -43791,13 +43833,13 @@ const de: Dict = {
       'clean-up': {
         title: 'Duplikate und alte Daten',
         body: [
-          '„Duplikate“ vergleicht Datensätze, die wahrscheinlich zur selben Person gehören. Das Zusammenführen ist endgültig und verlangt dein Passwort. „Aufbewahrung“ listet Kandidaten mit zu alter Einwilligung; nichts wird automatisch gelöscht, du entscheidest.',
+          '„Duplikate“ listet Personen und Unternehmen, die wahrscheinlich doppelt erfasst sind. „Vergleichen & zusammenführen“ zeigt beide Datensätze nebeneinander; du wählst, welcher bleibt. Das Zusammenführen ist endgültig und verlangt dein Passwort. Sind es zwei verschiedene, klick auf „Kein Duplikat“, dann verschwindet das Paar von der Liste. „Aufbewahrung“ listet Kandidaten mit zu alter Einwilligung; nichts wird automatisch gelöscht, du entscheidest.',
         ],
       },
       settings: {
         title: 'Einstellungen',
         body: [
-          'Alles, was für das ganze Programm gilt, in Tabs sortiert: Sicherheit, Benachrichtigungen, Phasen und Fristen, Bewertung, E-Mail und Import. Texte für E-Mails und vorgefertigte Antworten findest du unter „Vorlagen“.',
+          'Alles, was für das ganze Programm gilt, in Tabs sortiert: Sicherheit, Benachrichtigungen, Phasen und Fristen, Bewertung, E-Mail, Einrichtung und Export. Texte für E-Mails und vorgefertigte Antworten findest du unter „Vorlagen“. Eine Personenliste holst du über „Liste importieren“ herein.',
         ],
       },
     },
