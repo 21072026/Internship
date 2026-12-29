@@ -29,6 +29,7 @@ const errorResponses = {
   '401': { $ref: '#/components/responses/Unauthorized' },
   '403': { $ref: '#/components/responses/Forbidden' },
   '429': { $ref: '#/components/responses/TooManyRequests' },
+  '500': { $ref: '#/components/responses/InternalError' },
 };
 
 const str = { type: 'string' };
@@ -220,6 +221,7 @@ export async function GET(request: Request) {
               description: 'On `validation_failed`: one entry per offending parameter or field.',
               items: { type: 'object', required: ['field', 'message'], properties: { field: { type: 'string' }, message: { type: 'string' } } },
             },
+            requestId: { type: 'string', description: 'On `internal_error`: the id to quote to support, also the `X-Request-Id` header of every response.' },
             resetAt: { type: 'string', format: 'date-time', description: 'On `quota_exceeded`: when the allowance resets (UTC).' },
           },
         },
@@ -427,6 +429,10 @@ export async function GET(request: Request) {
         Unauthorized: { description: '`invalid_api_key` — missing, unknown, expired or revoked API key.', content: problem },
         Forbidden: {
           description: '`insufficient_scope` — the key lacks the operation’s scope; `org_unbound` — the key is not bound to an organisation; `feature_locked` — the organisation’s plan does not include API access; `capability_unavailable` — the endpoint belongs to a module the organisation’s product does not have (internship hiring in a marketing organisation).',
+          content: problem,
+        },
+        InternalError: {
+          description: '`internal_error` — an unexpected failure on our side; `requestId` names the request. Safe to retry: a GET as it is, a write with its Idempotency-Key.',
           content: problem,
         },
         TooManyRequests: {
@@ -777,7 +783,7 @@ export async function GET(request: Request) {
           },
           'SupportReport',
           '200',
-          'Not used.',
+          '`conflict` — the report changed meanwhile; read it again and retry.',
           [idParam],
         ),
       },
