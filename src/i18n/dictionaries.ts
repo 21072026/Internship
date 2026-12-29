@@ -3032,6 +3032,7 @@ const en = {
       earlierPeriod: "{owner}'s period · {from} – {to} · {n} interactions",
       earlierPeriodEmpty: 'No interactions were logged in this period.',
       takenOverFrom: 'Taken over from {owner} on {date}',
+      trail: { label: 'Leads in the list', list: 'Back to the list', previous: 'Previous', next: 'Next', position: '{n} of {total}' },
       handedOnBanner: 'This lead was handed over on {date}; its owner is now {owner}. This page is the earlier record.',
       handedOnOpen: 'Open the current record',
       // Follow-up history lines in the interaction list (#3819).
@@ -16894,6 +16895,7 @@ const tr: Dict = {
       earlierPeriod: '{owner} dönemi · {from} – {to} · {n} etkileşim',
       earlierPeriodEmpty: 'Bu dönemde etkileşim kaydedilmemiş.',
       takenOverFrom: '{date} tarihinde {owner} tarafından devredildi',
+      trail: { label: 'Listedeki lead\'ler', list: 'Listeye dön', previous: 'Önceki', next: 'Sonraki', position: '{n} / {total}' },
       handedOnBanner: 'Bu lead {date} tarihinde devredildi, sorumlusu artık {owner}. Bu sayfa önceki kayıt.',
       handedOnOpen: 'Güncel kaydı aç',
       note: {
@@ -30529,6 +30531,7 @@ const de: Dict = {
       earlierPeriod: 'Zeitraum von {owner} · {from} – {to} · {n} Interaktionen',
       earlierPeriodEmpty: 'In diesem Zeitraum wurde keine Interaktion erfasst.',
       takenOverFrom: 'Am {date} von {owner} übernommen',
+      trail: { label: 'Leads in der Liste', list: 'Zurück zur Liste', previous: 'Vorheriger', next: 'Nächster', position: '{n} von {total}' },
       handedOnBanner: 'Dieser Lead wurde am {date} übergeben, zuständig ist jetzt {owner}. Diese Seite ist der frühere Datensatz.',
       handedOnOpen: 'Aktuellen Datensatz öffnen',
       note: {
