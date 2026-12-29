@@ -114,7 +114,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   // refuses it. SENDING is excluded too — editing an issue mid-flight would
   // send two different newsletters under one subject line.
   if (existing.status !== 'DRAFT' && existing.status !== 'SCHEDULED') {
-    return NextResponse.json({ error: `A ${existing.status.toLowerCase()} newsletter can no longer be changed`, status: existing.status }, { status: 409 });
+    return NextResponse.json({ error: `A ${existing.status.toLowerCase()} newsletter can no longer be changed`, code: 'newsletter_sent', status: existing.status }, { status: 409 });
   }
 
   const data: Prisma.NewsletterUpdateInput = {};
@@ -124,7 +124,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     const canonical = canonicalNewsletterContent(content);
     if (!canonical) {
       return NextResponse.json(
-        { error: 'Validation failed', details: { formErrors: ['At least one language needs a subject, an intro and one tip'] } },
+        { error: 'Validation failed', code: 'newsletter_empty', details: { formErrors: ['At least one language needs a subject, an intro and one tip'] } },
         { status: 400 }
       );
     }
@@ -140,7 +140,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
   if (parsed.data.action === 'schedule') {
     const at = data.scheduledAt ?? null;
-    if (!at) return NextResponse.json({ error: 'Validation failed', details: { formErrors: ['scheduledAt is required to schedule'] } }, { status: 400 });
+    if (!at) return NextResponse.json({ error: 'Validation failed', code: 'schedule_time_required', details: { formErrors: ['scheduledAt is required to schedule'] } }, { status: 400 });
     data.status = 'SCHEDULED';
   } else if (parsed.data.action === 'draft') {
     data.status = 'DRAFT';
@@ -196,7 +196,7 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
   });
   if (!existing) return NextResponse.json({ error: 'Not found' }, { status: 404 });
   if (existing.status !== 'DRAFT' && existing.status !== 'CANCELED') {
-    return NextResponse.json({ error: 'A sent newsletter is part of the record and cannot be deleted', status: existing.status }, { status: 409 });
+    return NextResponse.json({ error: 'A sent newsletter is part of the record and cannot be deleted', code: 'newsletter_sent', status: existing.status }, { status: 409 });
   }
 
   await prisma.newsletter.delete({ where: { id } });

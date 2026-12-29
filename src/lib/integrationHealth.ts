@@ -4,6 +4,7 @@ import { getEmailHealth } from '@/lib/emailHealth';
 import { isGoogleCalendarConfigured, isGoogleCalendarEnabled } from '@/lib/googleCalendar';
 import { isSsoConfigComplete } from '@/lib/sso';
 import { sanitizeError } from '@/lib/sanitizeError';
+import { webhookFleetHealth } from '@/lib/webhookDeliveryRule';
 
 // Per-connector integration health (#2008). Every row is DERIVED from the
 // ledger that connector already writes — EmailLog, GoogleCalendarConnection's
@@ -79,28 +80,40 @@ async function emailRow(): Promise<ConnectorHealth> {
 // same rule the webhook dispatch and the admin webhook list apply — never
 // "every tenant's".
 async function webhooksRow(orgId: string | null): Promise<ConnectorHealth> {
-  const [total, active, latest] = await Promise.all([
-    prisma.webhook.count({ where: { orgId } }),
-    prisma.webhook.count({ where: { orgId, active: true } }),
-    prisma.webhook.findFirst({ where: { orgId }, orderBy: { createdAt: 'desc' }, select: { createdAt: true } }),
-  ]);
-  // Subscription state only. There is no WebhookDelivery ledger yet (#1681 /
-  // #1695 bring it), and inventing a second delivery record here would be
-  // exactly the drifting marker the module avoids elsewhere — so the row says
-  // so instead of guessing.
+  // A subscription whose owner key is revoked or expired receives nothing on
+  // purpose, so it is not counted here at all.
+  const now = new Date();
+  const hooks = await prisma.webhook.findMany({
+    where: { orgId, OR: [{ apiKeyId: null }, { apiKey: { revokedAt: null, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] } }] },
+    select: { id: true, active: true, disabledAt: true, consecutiveFailures: true, lastSuccessAt: true, createdAt: true },
+  });
+  const health = webhookFleetHealth(hooks);
+  // The delivery log (#1695) says what went wrong last, for the hooks above.
+  const failure = health.troubled.length
+    ? await prisma.webhookDelivery.findFirst({
+        where: { orgId, webhookId: { in: health.troubled }, status: { in: ['FAILED', 'DEAD'] } },
+        orderBy: { createdAt: 'desc' },
+        select: { createdAt: true, responseCode: true, error: true },
+      })
+    : null;
   return {
     connector: 'webhooks',
-    state: total === 0 ? 'not_configured' : active === 0 ? 'degraded' : 'ok',
-    lastOkAt: null,
-    lastErrorAt: null,
-    lastError: null,
+    state: health.state,
+    lastOkAt: latest(hooks.map((h) => h.lastSuccessAt)),
+    lastErrorAt: failure?.createdAt.toISOString() ?? null,
+    lastError: failure ? sanitizeError(failure.error ?? `HTTP ${failure.responseCode}`) : null,
     detail: {
-      total,
-      active,
-      lastCreatedAt: latest?.createdAt.toISOString() ?? null,
-      deliveryHealthPending: true,
+      total: hooks.length,
+      active: hooks.filter((h) => h.active && !h.disabledAt).length,
+      troubled: health.troubled.length,
+      lastCreatedAt: latest(hooks.map((h) => h.createdAt)),
     },
   };
+}
+
+function latest(dates: (Date | null)[]): string | null {
+  const times = dates.filter((d): d is Date => d !== null).map((d) => d.getTime());
+  return times.length ? new Date(Math.max(...times)).toISOString() : null;
 }
 
 async function googleCalendarRow(orgId: string | null): Promise<ConnectorHealth> {

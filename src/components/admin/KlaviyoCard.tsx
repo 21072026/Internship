@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { fillTemplate } from '@/components/ui/fillTemplate';
+import { importReasonText } from '@/lib/importReasonText';
 import { interpolate } from '@/lib/interpolate';
 import { useT } from '@/i18n/client';
 import { KLAVIYO_REQUIRED_SCOPES } from '@/lib/klaviyoRule';
@@ -461,7 +462,7 @@ export function KlaviyoCard() {
               </thead>
               <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
                 {preview.map((r) => (
-                  <tr key={r.row} title={r.reason ?? undefined}>
+                  <tr key={r.row} title={r.reason ? importReasonText(r.reason, t.importReasons) : undefined}>
                     <td className="py-1 pr-3">{k.statuses[r.status]}</td>
                     <td className="py-1 pr-3">{r.accountName}</td>
                     <td className="py-1 pr-3">{r.contactName}</td>

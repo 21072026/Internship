@@ -49,6 +49,7 @@ import {
 } from './rule';
 import { hasRelationConditions, relationMatches, segmentUserWhere, type SegmentRelation } from './segment';
 import { notBenched } from '@/lib/participantState';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 
 /** The mail's opt-out group and the bell's category — a nudge is a reminder about the reader's own work. */
 export const NUDGE_EMAIL_GROUP = 'task_reminders' as const;
@@ -350,7 +351,7 @@ export async function runNudgeSend(job: { ruleId: string; userId: string; dedupe
         })
       ).id;
     } catch (e) {
-      if ((e as { code?: string })?.code === 'P2002') return 'already_sent';
+      if (isUniqueViolation(e)) return 'already_sent';
       throw e;
     }
 
@@ -378,7 +379,7 @@ export async function runNudgeSend(job: { ruleId: string; userId: string; dedupe
       }
     } catch (e) {
       // Nothing was delivered: release the claim so the retry can send it.
-      await prisma.nudgeSend.deleteMany({ where: { id: sendId } }).catch(() => {});
+      await prisma.nudgeSend.deleteMany({ where: { id: sendId } }).catch((err) => logger.error('Nudge claim could not be released', { sendId, error: err }));
       throw e;
     }
     if (outcome !== 'sent') {

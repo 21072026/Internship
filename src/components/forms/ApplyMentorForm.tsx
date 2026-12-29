@@ -1,7 +1,7 @@
 'use client';
 import { track, ANALYTICS_EVENTS } from '@/lib/track';
 
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -14,6 +14,7 @@ import { SkillsField } from '@/components/ui/SkillsField';
 import { useT, useLocale } from '@/i18n/client';
 import { DynamicFields, useDynamicFields } from '@/components/forms/DynamicFields';
 import { TEXT_LIMITS } from '@/lib/textLimits';
+import { useFormTimer } from '@/lib/useFormTimer';
 
 const applyMentorSchema = z.object({
   fullName: z.string().min(1),
@@ -43,7 +44,7 @@ export function ApplyMentorForm() {
   // Areas of expertise are a list, same rule as User.skills (@/lib/skills, #2314).
   const [expertise, setExpertise] = useState<string[]>([]);
   const [expertiseError, setExpertiseError] = useState(false);
-  const renderedAt = useRef(Date.now());
+  const timer = useFormTimer();
   // The org's own registration questions for mentors (#1803); staged with the application.
   const customFields = useDynamicFields('REGISTRATION', { publicQuery: 'for=mentor-application' });
 
@@ -78,7 +79,7 @@ export function ApplyMentorForm() {
           linkedinUrl: data.linkedinUrl || undefined,
           locale,
           website: data.website || undefined,
-          renderedAt: renderedAt.current,
+          elapsedMs: timer.elapsedMs(),
           formAnswers: customFields.payload(),
         }),
       });
@@ -163,16 +164,16 @@ export function ApplyMentorForm() {
                 suggestUrl="/api/skills/suggest?context=mentor-application"
               />
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+                <label htmlFor="apply-mentor-experience" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
                   {t.applyMentor.experience}
                 </label>
-                <Textarea rows={3} maxLength={TEXT_LIMITS.mentorApplicationExperience} showCounter {...register('experience')} />
+                <Textarea id="apply-mentor-experience" rows={3} maxLength={TEXT_LIMITS.mentorApplicationExperience} showCounter {...register('experience')} />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+                <label htmlFor="apply-mentor-motivation" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
                   {t.applyMentor.motivation}
                 </label>
-                <Textarea rows={3} maxLength={TEXT_LIMITS.mentorApplicationMotivation} showCounter {...register('motivation')} />
+                <Textarea id="apply-mentor-motivation" rows={3} maxLength={TEXT_LIMITS.mentorApplicationMotivation} showCounter {...register('motivation')} />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Input label={t.applyMentor.capacity} type="number" min={1} step={1} {...register('capacity')} />
@@ -188,9 +189,9 @@ export function ApplyMentorForm() {
                 <input type="checkbox" className="mt-0.5" {...register('consent')} />
                 <span>
                   {t.applyMentor.consentNote}{' '}
-                  <Link href="/privacy" className="text-blue-600 hover:underline">{t.applyMentor.privacyLink}</Link>
+                  <Link href="/privacy" className="text-blue-600 underline">{t.applyMentor.privacyLink}</Link>
                   {' '}&{' '}
-                  <Link href="/terms" className="text-blue-600 hover:underline">{t.applyMentor.termsLink}</Link>
+                  <Link href="/terms" className="text-blue-600 underline">{t.applyMentor.termsLink}</Link>
                 </span>
               </label>
               {errors.consent && <p role="alert" className="text-xs text-red-600">{t.applyMentor.consentRequired}</p>}

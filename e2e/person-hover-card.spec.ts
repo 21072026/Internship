@@ -80,6 +80,16 @@ test('a person card opens from a name and offers a way to reach them', async ({ 
     // Escape closes it.
     await page.keyboard.press('Escape');
     await expect(card).toHaveCount(0);
+
+    // With the name at the bottom of the screen the card opens above it: focus
+    // moves into the card, so its links must not sit below the fold.
+    const low = (await trigger.boundingBox())!;
+    await page.setViewportSize({ width: 1280, height: Math.round(low.y + low.height + 30) });
+    // Bringing the name into view scrolls the list, and a scroll closes the card.
+    await expect(async () => {
+      await trigger.click();
+      await expect(card.getByTestId('person-card-email')).toBeInViewport({ ratio: 1, timeout: 2_000 });
+    }).toPass();
   } finally {
     await prisma.mentorshipRelation.deleteMany({ where: { mentorId: mentor.id } });
     await cleanupByEmail(mentorEmail);

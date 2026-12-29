@@ -302,12 +302,24 @@ const FLOORS = new Map([
     { floor: 95, measured: 100.0, why: 'the application funnel\'s transition table and its one authorization rule (#1828)' },
   ],
   [
+    'src/lib/listUrlState.ts',
+    {
+      floor: 95,
+      measured: 100.0,
+      why: 'a list keeps its filters and page in the address — Back used to return to an unfiltered page 1',
+    },
+  ],
+  [
     'src/lib/searchText.ts',
     {
       floor: 95,
       measured: 100.0,
       why: 'one search rule for loaded rows and SQL — yilmaz/Yılmaz, Mueller/Müller, Gross/Groß, word order',
     },
+  ],
+  [
+    'src/lib/listSort.ts',
+    { floor: 95, measured: 100.0, why: 'the orders of a people list, each ending in the id so no page repeats a row' },
   ],
   [
     'src/lib/menteeFilter.ts',

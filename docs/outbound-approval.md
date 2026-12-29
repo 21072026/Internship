@@ -155,7 +155,9 @@ recipient.
 `sendEmail()` returns **`'HELD'`** and writes an `EmailLog` row with status
 `HELD` (once per draft). Callers that compare `!== 'SKIPPED'` — the digests, the
 reminder ladders, the announcement fan-out — treat it as handled and stamp their
-claim, so the next run does not ask again. When the decision cannot be made (the
+claim, so the next run does not ask again. A mail of the notification router is
+the exception in its own ledger: the row says `SKIPPED` / `held_for_approval`
+until the approved mail is delivered, then `SENT`. When the decision cannot be made (the
 database is down) the send **throws**, recorded `FAILED`: a mail to a lead never
 leaves because the check failed.
 
@@ -272,8 +274,7 @@ past its `notAfter` to `EXPIRED` and deletes its mail (`expireDrafts()`).
 
 Another org's draft, or another rep's, answers **404** like a missing id —
 reading and every action. The API lives under `/api/admin/outbox` and is the
-second `/api/admin/*` family open to a MENTOR (the first is
-`duplicates/check`); in a vertical with mentorship it answers `403
+one `/api/admin/*` family open to a MENTOR; in a vertical with mentorship it answers `403
 capability_unavailable`. Matrix: [`docs/role-access-matrix.md`](role-access-matrix.md)
 § the MARKETING sales rep; executable in `e2e/outbound-approval.spec.ts` and
 `e2e/fixtures/authz-matrix.ts` → `OUTBOX_FOREIGN`.

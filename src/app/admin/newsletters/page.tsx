@@ -39,6 +39,7 @@ import {
 } from '@/lib/newsletter';
 import { loadJson, type LoadState } from '@/lib/loadJson';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { adminFailure } from '@/lib/adminFailure';
 
 /**
  * The newsletter composer and the issue history (#1469).
@@ -246,7 +247,7 @@ export default function AdminNewslettersPage() {
         // unattended after we said it had not been sent. The refusal sentence
         // says so (`status` in the 403 body), and the history refresh below
         // shows the draft.
-        setError(quotaMessage(data) ?? data?.details?.formErrors?.[0] ?? data?.error ?? n.errorGeneric);
+        setError(quotaMessage(data) ?? adminFailure(res, data, t, { fallback: n.errorGeneric }));
         await Promise.all([fetchHistory(), refreshQuota()]);
         return null;
       }
@@ -294,7 +295,7 @@ export default function AdminNewslettersPage() {
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok) setResult(n.sendTestDone.replace('{email}', data.to ?? ''));
-      else setError(data?.error ?? n.errorGeneric);
+      else setError(adminFailure(res, data, t, { fallback: n.errorGeneric }));
     } finally {
       setBusy(false);
     }
@@ -308,7 +309,7 @@ export default function AdminNewslettersPage() {
         ...(method === 'DELETE' ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) setError(quotaMessage(data) ?? data?.error ?? n.errorGeneric);
+      if (!res.ok) setError(quotaMessage(data) ?? adminFailure(res, data, t, { fallback: n.errorGeneric }));
       else {
         // A send from the history row: say how much waits on the mail queue (#2951).
         const queuedLine = mailQueueNoticeText(data?.mailQueue, t.mailQueue);
@@ -430,6 +431,7 @@ export default function AdminNewslettersPage() {
               <span className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">{n.preview}</span>
               <div className="flex gap-2">
                 <Select
+                  aria-label={n.previewAs}
                   options={[
                     { value: 'MENTEE', label: n.previewAsMentee },
                     { value: 'MENTOR', label: n.previewAsMentor },
@@ -486,6 +488,7 @@ export default function AdminNewslettersPage() {
             <span className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">{n.intro}</span>
             <Textarea
               rows={3}
+              aria-label={n.introPlaceholder}
               placeholder={n.introPlaceholder}
               maxLength={TEXT_LIMITS.newsletterIntro}
               showCounter
@@ -511,6 +514,7 @@ export default function AdminNewslettersPage() {
                       className="w-14 rounded-lg border border-gray-300 px-2 py-2 text-center text-lg dark:border-gray-600 dark:bg-gray-800"
                     />
                     <input
+                      aria-label={n.tipTitlePlaceholder}
                       placeholder={n.tipTitlePlaceholder}
                       maxLength={TEXT_LIMITS.newsletterTipTitle}
                       value={tip.title}
@@ -535,6 +539,7 @@ export default function AdminNewslettersPage() {
                   </div>
                   <Textarea
                     rows={2}
+                    aria-label={n.tipBodyPlaceholder}
                     placeholder={n.tipBodyPlaceholder}
                     maxLength={TEXT_LIMITS.newsletterTipBody}
                     value={tip.body}
@@ -556,6 +561,7 @@ export default function AdminNewslettersPage() {
             <span className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">{n.action}</span>
             <Textarea
               rows={2}
+              aria-label={n.actionPlaceholder}
               placeholder={n.actionPlaceholder}
               maxLength={TEXT_LIMITS.newsletterAction}
               value={current.action ?? ''}
@@ -573,6 +579,7 @@ export default function AdminNewslettersPage() {
               </div>
               <Textarea
                 rows={2}
+                aria-label={n.mentorNotePlaceholder}
                 placeholder={n.mentorNotePlaceholder}
                 maxLength={TEXT_LIMITS.newsletterMentorNote}
                 value={current.mentorNote ?? ''}
@@ -800,6 +807,7 @@ export default function AdminNewslettersPage() {
         {cadenceState === 'failed' && <div className="px-4"><LoadErrorLine onRetry={() => void loadCadence()} testId="cadence-load-error" /></div>}
         <div className="grid gap-4 p-4 pt-0 sm:grid-cols-4">
           <Select
+            label={n.cadenceTitle}
             options={[
               { value: 'off', label: n.cadenceOff },
               { value: 'weekly', label: n.cadenceWeekly },

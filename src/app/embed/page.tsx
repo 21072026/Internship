@@ -13,7 +13,7 @@ export default async function EmbedPage() {
   const session = await getServerSession(authOptions);
   if (session?.user) redirect('/embed/home');
   return (
-    <main className="mx-auto max-w-lg p-6 text-sm text-gray-800 dark:text-gray-100">
+    <main id="main-content" className="mx-auto max-w-lg p-6 text-sm text-gray-800 dark:text-gray-100">
       <TeamsTabSignIn />
     </main>
   );

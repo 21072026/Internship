@@ -1,6 +1,7 @@
 'use client';
 
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
+import { scrollBehavior } from '@/lib/motion';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Copy, Check, Share2, UserPlus, X } from 'lucide-react';
@@ -27,6 +28,7 @@ import { SsoCertificateBadge, SsoMetadataImport, SsoTestConnection, type Certifi
 import { ConferencingPolicyCard } from '@/components/admin/ConferencingPolicyCard';
 import { OrgLifecycleCard } from '@/components/admin/OrgLifecycleCard';
 import { matchesSearch } from '@/lib/searchText';
+import { adminFailure } from '@/lib/adminFailure';
 
 interface Organization {
   id: string;
@@ -205,7 +207,7 @@ function InviteAdminPanel({ org, onClose }: { org: Organization; onClose: () => 
             ? t.organizations.inviteEmailTaken
             : data.code === 'invitation_pending'
               ? t.organizations.invitePending
-              : data.error || t.common.error
+              : adminFailure(res, data, t)
         );
         return;
       }
@@ -396,7 +398,7 @@ export default function AdminOrganizationsPage() {
         body: JSON.stringify({ name, slug, vertical }),
       });
       if (res.ok) { setName(''); setSlug(''); await load(); }
-      else setError((await res.json().catch(() => ({}))).error ?? t.common.error);
+      else setError(adminFailure(res, await res.json().catch(() => ({})), t));
     } finally {
       setSaving(false);
     }
@@ -430,9 +432,8 @@ export default function AdminOrganizationsPage() {
       // A move can now be REFUSED (409 `vertical_move_email_conflict`, #2590: it
       // would give one e-mail two accounts in the same product). Say so — the
       // select just snaps back to the stored value, and a silent snap-back reads
-      // as "the click did not register". The server's sentence carries a count
-      // and no address, so it is safe to show verbatim.
-      else setError((await res.json().catch(() => ({}))).error ?? t.common.error);
+      // as "the click did not register". `adminErrors` words it.
+      else setError(adminFailure(res, await res.json().catch(() => ({})), t));
     } finally {
       setSaving(false);
     }
@@ -486,7 +487,7 @@ export default function AdminOrganizationsPage() {
         }),
       });
       const data = await res.json().catch(() => ({}));
-      const failure = data.code === 'feature_locked' ? t.organizations.featureLocked : data.error || t.common.error;
+      const failure = data.code === 'feature_locked' ? t.organizations.featureLocked : adminFailure(res, data, t);
       setBrandMsg(res.ok ? t.organizations.brandingSaved : failure);
       if (res.ok) await load();
     } finally {
@@ -598,7 +599,7 @@ export default function AdminOrganizationsPage() {
       const data = await res.json().catch(() => ({}));
       const failure = data.code === 'feature_locked'
         ? t.organizations.featureLocked
-        : data.code === 'sso_super_admin_only' ? t.organizations.ssoTrustOperatorOnly : data.error || t.common.error;
+        : data.code === 'sso_super_admin_only' ? t.organizations.ssoTrustOperatorOnly : adminFailure(res, data, t);
       setSsoMsg(res.ok ? t.organizations.ssoSaved : failure);
       if (res.ok) { setSsoCertificate(''); setSsoClientSecret(''); await load(); }
     } finally {
@@ -645,7 +646,7 @@ export default function AdminOrganizationsPage() {
       if (res.ok && brandOrg?.branding.brandMarkVersion) {
         await fetch(`/api/admin/organizations/${brandOrgId}/brand-mark`, { method: 'DELETE' }).catch(() => null);
       }
-      setBrandMsg(res.ok ? t.organizations.brandingSaved : (data.error || t.common.error));
+      setBrandMsg(res.ok ? t.organizations.brandingSaved : adminFailure(res, data, t));
       if (res.ok) {
         setBrandName(''); setBrandLogoUrl(''); setBrandColor(''); setBrandSupport('');
         setBrandTile(''); setBrandAccent(''); setBrandPalette('');
@@ -681,7 +682,7 @@ export default function AdminOrganizationsPage() {
             ? t.organizations.ssoEnforceNeedsActive
             : blockers.includes('NO_EXEMPT_ADMIN')
               ? t.organizations.ssoEnforceNeedsExempt
-              : data.error || t.common.error
+              : adminFailure(res, data, t)
         );
         return;
       }
@@ -705,7 +706,7 @@ export default function AdminOrganizationsPage() {
         body: JSON.stringify({ id: ssoOrgId, ssoEnabled: false }),
       });
       const data = await res.json().catch(() => ({}));
-      setSsoMsg(res.ok ? t.organizations.ssoSaved : (data.error || t.common.error));
+      setSsoMsg(res.ok ? t.organizations.ssoSaved : adminFailure(res, data, t));
       if (res.ok) { setSsoEnabled(false); await load(); }
     } finally {
       setSaving(false);
@@ -773,6 +774,7 @@ export default function AdminOrganizationsPage() {
             data-testid="org-search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            aria-label={t.organizations.searchPlaceholder}
             placeholder={t.organizations.searchPlaceholder}
             className="w-full sm:w-64 rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
           />
@@ -792,7 +794,7 @@ export default function AdminOrganizationsPage() {
         ) : orgs.length === 0 ? (
           <p className="text-center py-10 text-gray-400">{t.organizations.none}</p>
         ) : filtered.length === 0 ? (
-          <p className="text-center py-10 text-gray-400">{t.organizations.none}</p>
+          <p className="text-center py-10 text-gray-400">{t.common.noMatches}</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -867,7 +869,7 @@ export default function AdminOrganizationsPage() {
                         data-testid={`org-settings-open-${o.id}`}
                         onClick={() => {
                           selectSettingsOrg(o.id);
-                          document.getElementById('org-settings')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                          document.getElementById('org-settings')?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
                         }}
                         className="mr-3 text-xs text-blue-600 hover:underline"
                       >
@@ -887,7 +889,7 @@ export default function AdminOrganizationsPage() {
                             // The panel renders above the list; on a phone the
                             // row is far below it, so bring it into view.
                             requestAnimationFrame(() =>
-                              document.getElementById('invite-admin-anchor')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                              document.getElementById('invite-admin-anchor')?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' })
                             );
                           }}
                           className="inline-flex items-center gap-1 whitespace-nowrap text-xs text-blue-600 hover:underline"
@@ -1140,8 +1142,8 @@ export default function AdminOrganizationsPage() {
                         })()}
                         <div className="flex flex-wrap gap-3">
                           <div className="min-w-[140px]">
-                            <label className="block text-sm font-medium text-gray-700 mb-1.5">{t.organizations.ssoProvider}</label>
-                            <select value={ssoProvider} disabled={ssoTrustLocked} onChange={(e) => setSsoProvider(e.target.value)} className="block w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm">
+                            <label htmlFor="org-sso-provider" className="block text-sm font-medium text-gray-700 mb-1.5">{t.organizations.ssoProvider}</label>
+                            <select id="org-sso-provider" value={ssoProvider} disabled={ssoTrustLocked} onChange={(e) => setSsoProvider(e.target.value)} className="block w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm">
                               <option value="">—</option>
                               <option value="saml">SAML</option>
                               <option value="oidc">{t.organizations.ssoProviderOidc}</option>
@@ -1191,10 +1193,10 @@ export default function AdminOrganizationsPage() {
                         {ssoProvider !== 'oidc' && (
                         <div>
                           <div className="flex flex-wrap items-center gap-2 mb-1.5">
-                            <label className="block text-sm font-medium text-gray-700">{t.organizations.ssoCertificate}</label>
+                            <label htmlFor="org-sso-certificate" className="block text-sm font-medium text-gray-700">{t.organizations.ssoCertificate}</label>
                             <SsoCertificateBadge certificate={ssoOrg?.sso.certificate ?? null} />
                           </div>
-                          <textarea
+                          <textarea id="org-sso-certificate"
                             value={ssoCertificate}
                             disabled={ssoTrustLocked}
                             onChange={(e) => setSsoCertificate(e.target.value)}

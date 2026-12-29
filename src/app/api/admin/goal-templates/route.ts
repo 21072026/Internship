@@ -79,7 +79,7 @@ export async function POST(request: Request) {
 
     const translations = normalizeTranslations(parsed.data.translations);
     const title = canonicalTitle(translations);
-    if (!title) return NextResponse.json({ error: 'Write the goal in at least one language' }, { status: 400 });
+    if (!title) return NextResponse.json({ error: 'Write the goal in at least one language', code: 'text_required' }, { status: 400 });
 
     // MySQL does not enforce @@unique([projectId, title]) across NULL
     // projectIds, so the same wording twice has to be caught by hand.
@@ -98,7 +98,7 @@ export async function POST(request: Request) {
       });
       return NextResponse.json({ template: serialize(revived) }, { status: 201 });
     }
-    if (existing) return NextResponse.json({ error: 'That goal is already in the pool' }, { status: 409 });
+    if (existing) return NextResponse.json({ error: 'That goal is already in the pool', code: 'already_in_list' }, { status: 409 });
 
     const template = await prisma.projectTaskTemplate.create({
       data: {
@@ -138,13 +138,13 @@ export async function PATCH(request: Request) {
 
     const translations = normalizeTranslations(parsed.data.translations);
     const title = canonicalTitle(translations);
-    if (!title) return NextResponse.json({ error: 'Write the goal in at least one language' }, { status: 400 });
+    if (!title) return NextResponse.json({ error: 'Write the goal in at least one language', code: 'text_required' }, { status: 400 });
 
     const clash = await prisma.projectTaskTemplate.findFirst({
       where: withinTenant({ projectId: null, title, id: { not: target.id } }, tenant),
       select: { id: true },
     });
-    if (clash) return NextResponse.json({ error: 'That goal is already in the pool' }, { status: 409 });
+    if (clash) return NextResponse.json({ error: 'That goal is already in the pool', code: 'already_in_list' }, { status: 409 });
 
     const template = await prisma.projectTaskTemplate.update({
       where: { id: target.id },

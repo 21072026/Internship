@@ -24,6 +24,7 @@ import { useVertical } from '@/lib/verticalClient';
 import { verticalCapabilities, verticalHasCapability } from '@/lib/verticals';
 import { useProductName } from '@/lib/brandClient';
 import { apiFailure } from '@/lib/apiFailure';
+import { takeSignInEmail } from '@/lib/signInEmailHint';
 import { sendRequest } from '@/lib/sendRequest';
 
 // Whether the "keep me signed in" box was ticked last time, per browser. A UI
@@ -60,6 +61,7 @@ export function SignInClient({ demo, tenantSso = null, social = [], offerDemo = 
   const [show2fa, setShow2fa] = useState(false);
   const [notice, setNotice] = useState('');
   const [needsVerify, setNeedsVerify] = useState(false);
+  const [awaitingVerification, setAwaitingVerification] = useState(false);
   // The tenant enforces SSO (#1950): the error box grows a link to /auth/sso,
   // which is the only door still open for this account.
   const [ssoRequired, setSsoRequired] = useState(false);
@@ -128,10 +130,19 @@ export function SignInClient({ demo, tenantSso = null, social = [], offerDemo = 
     register,
     handleSubmit,
     getValues,
+    setValue,
     formState: { errors },
   } = useForm<SignInData>({
     resolver: zodResolver(signinSchema),
   });
+
+  // Straight from the registration form: the address was typed there a moment
+  // ago (WCAG 3.3.7), unless the visitor is already typing another one.
+  useEffect(() => {
+    const email = takeSignInEmail();
+    if (email && !getValues('email')) setValue('email', email);
+    if (email && new URLSearchParams(window.location.search).get('verify')) setAwaitingVerification(true);
+  }, [getValues, setValue]);
 
   // Resend the email-verification link for a locked-out (unverified) account.
   const resendVerification = async () => {
@@ -148,6 +159,7 @@ export function SignInClient({ demo, tenantSso = null, social = [], offerDemo = 
       }
       setError('');
       setNeedsVerify(false);
+      setAwaitingVerification(false);
       setNotice(t.auth.verificationResent);
     } finally {
       setResending(false);
@@ -319,6 +331,19 @@ export function SignInClient({ demo, tenantSso = null, social = [], offerDemo = 
           {notice && (
             <div role="status" className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg text-blue-700 text-sm">
               {notice}
+              {/* Fresh from the form with the mail not there yet: the address is
+                  in the field below, so asking again is one click. */}
+              {awaitingVerification && (
+                <button
+                  type="button"
+                  onClick={resendVerification}
+                  disabled={resending}
+                  data-testid="resend-after-signup"
+                  className="mt-2 block font-medium text-blue-700 underline disabled:opacity-50"
+                >
+                  {t.auth.resendVerification}
+                </button>
+              )}
             </div>
           )}
           {error && (
@@ -443,14 +468,14 @@ export function SignInClient({ demo, tenantSso = null, social = [], offerDemo = 
 
           <p className="text-center text-sm text-gray-500 mt-6">
             {t.auth.haveInvite}{' '}
-            <Link href="/auth/register" className="text-blue-600 hover:underline font-medium">
+            <Link href="/auth/register" className="text-blue-600 underline font-medium">
               {t.auth.registerHere}
             </Link>
           </p>
           {offerDemo && (
             <p className="text-center text-sm text-gray-500 mt-2">
               {t.auth.noInvitation}{' '}
-              <Link href="/#demo" className="text-blue-600 hover:underline font-medium" data-testid="no-invite-demo">
+              <Link href="/#demo" className="text-blue-600 underline font-medium" data-testid="no-invite-demo">
                 {t.auth.requestDemo}
               </Link>
             </p>
@@ -461,7 +486,7 @@ export function SignInClient({ demo, tenantSso = null, social = [], offerDemo = 
           {offersMentorApplication && (
             <p className="text-center text-sm text-gray-500 mt-2">
               {t.auth.wantMentor}{' '}
-              <Link href="/apply-as-mentor" className="text-blue-600 hover:underline font-medium" data-testid="apply-as-mentor-link">
+              <Link href="/apply-as-mentor" className="text-blue-600 underline font-medium" data-testid="apply-as-mentor-link">
                 {t.auth.applyMentorLink}
               </Link>
             </p>

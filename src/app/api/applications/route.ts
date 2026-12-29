@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
 import { seatScopedActor } from '@/lib/companySeatGate';
 import { getServerSession } from 'next-auth';
-import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
@@ -15,6 +14,7 @@ import { notifyIfAllowed } from '@/lib/notify';
 import { APPLICATION_SELECT, visibleApplicationsWhere } from '@/lib/applicationStage';
 import { visibleJobsWhere } from '@/lib/portalJobs';
 import { SCREENING_LIMITS, parseScreeningQuestions, validateAnswers } from '@/lib/screeningQuestions';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 
 const LIST_MAX = 200;
 
@@ -101,7 +101,7 @@ export async function POST(request: Request) {
           select: APPLICATION_SELECT,
         });
       } catch (error) {
-        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        if (isUniqueViolation(error)) {
           return NextResponse.json({ error: 'You have already applied to this role', code: 'already_applied' }, { status: 409 });
         }
         throw error;

@@ -13,6 +13,7 @@ import { formatDate } from '@/lib/relativeTime';
 import { handoffNoteMissing, type HandoffAction } from '@/lib/leadHandoffRule';
 import { FollowUpFields, localDayFromToday } from '@/components/FollowUpFields';
 import { FollowUpImagePicker, useFollowUpImageDrafts } from '@/components/FollowUpImages';
+import { interpolate } from '@/lib/interpolate';
 
 // The rep strip above the sales and admin boards and its dialog: drop a lead
 // card on a colleague (or use the card's "Hand over" button — the single-pointer
@@ -49,11 +50,6 @@ interface Current {
   nextActionAt: string | null;
   nextActionNote: string | null;
   nextActionTime?: string | null;
-}
-
-/** Plain-text slots: the title and the toast are strings, not elements. */
-function fill(template: string, slots: Record<string, string>): string {
-  return template.replace(/\{(\w+)\}/g, (whole, key: string) => slots[key] ?? whole);
 }
 
 function initials(name: string): string {
@@ -422,8 +418,8 @@ function LeadHandoffDialog({
       ].filter(Boolean).join(' — ')
     : '';
   const title = pending.recipientId && recipient
-    ? fill(h.dialogTitle, { lead: pending.leadName, name: recipient.fullName })
-    : fill(h.dialogTitleNoRecipient, { lead: pending.leadName });
+    ? interpolate(h.dialogTitle, { lead: pending.leadName, name: recipient.fullName })
+    : interpolate(h.dialogTitleNoRecipient, { lead: pending.leadName });
 
   const submit = async () => {
     setBusy(true);
@@ -451,7 +447,7 @@ function LeadHandoffDialog({
         setError(msg);
         return;
       }
-      toast(fill(h.done, { lead: pending.leadName, name: recipient?.fullName ?? '' }), 'success');
+      toast(interpolate(h.done, { lead: pending.leadName, name: recipient?.fullName ?? '' }), 'success');
       onDone();
     } catch {
       setError(h.failed);
@@ -481,8 +477,8 @@ function LeadHandoffDialog({
           {current && (
             <p className="rounded-md bg-gray-50 px-3 py-2 text-sm text-gray-700 dark:bg-gray-900 dark:text-gray-300" data-testid="lead-handoff-current">
               {hasFollowUp
-                ? fill(h.currentLine, { name: current.ownerName, followUp: followUpText })
-                : fill(h.currentNoFollowUp, { name: current.ownerName })}
+                ? interpolate(h.currentLine, { name: current.ownerName, followUp: followUpText })
+                : interpolate(h.currentNoFollowUp, { name: current.ownerName })}
             </p>
           )}
 

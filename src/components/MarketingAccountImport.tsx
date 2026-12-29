@@ -18,9 +18,11 @@ import { Button } from '@/components/ui/Button';
 import { ColumnMapping, useColumnMapping } from '@/components/ColumnMapping';
 import { ImportFileInput } from '@/components/ImportFileInput';
 import { MARKETING_IMPORT_COLUMNS } from '@/lib/marketingImportColumns';
-import { importFieldLabels, importReasonText } from '@/lib/marketingImportReasons';
+import { importFieldLabels } from '@/lib/marketingImportLabels';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { useT } from '@/i18n/client';
+import { adminFailure } from '@/lib/adminFailure';
+import { importReasonText } from '@/lib/importReasonText';
 
 type RowStatus = 'CREATE' | 'UPDATE' | 'UNCHANGED' | 'SKIP' | 'ERROR';
 const STATUSES: RowStatus[] = ['CREATE', 'UPDATE', 'UNCHANGED', 'SKIP', 'ERROR'];
@@ -81,7 +83,8 @@ export function MarketingAccountImport({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [report, setReport] = useState<Report | null>(null);
-  const words = { reasons: m.reasons, fields: t.importFile.accountFields, parts: m.parts, stages: report?.stageLabels };
+  const words = { fields: t.importFile.accountFields, parts: m.parts };
+  const show = { fields: (names: string[]) => importFieldLabels(names, words), stage: (key: string) => report?.stageLabels?.[key] ?? key };
   const [showAll, setShowAll] = useState(false);
   // The input the last successful PREVIEW ran on. Apply is offered only for it.
   const [previewedInput, setPreviewedInput] = useState<string | null>(null);
@@ -108,9 +111,7 @@ export function MarketingAccountImport({
         setError(
           known
             ? known.replace('{n}', String(d.maxRows ?? ''))
-            : typeof d.error === 'string'
-              ? d.error
-              : m.errors.generic,
+            : adminFailure(res, d, t, { fallback: m.errors.generic }),
         );
         return;
       }
@@ -299,7 +300,7 @@ export function MarketingAccountImport({
                       <td className={`px-2 py-1 font-medium whitespace-nowrap ${STATUS_CLASS[r.status]}`}>{m.status[r.status] ?? r.status}</td>
                       <td className="px-2 py-1 text-gray-800 dark:text-gray-200 break-words">{r.name ?? r.key}</td>
                       <td className="px-2 py-1 text-gray-600 dark:text-gray-400 break-words">
-                        {r.reason ? importReasonText(r.reason, words) : r.changed ? importFieldLabels(r.changed, words) : ''}
+                        {r.reason ? importReasonText(r.reason, t.importReasons, show) : r.changed ? importFieldLabels(r.changed, words) : ''}
                       </td>
                     </tr>
                   ))}

@@ -1,5 +1,5 @@
-import { createHmac, timingSafeEqual } from 'crypto';
-import { requireServerSecret } from '@/lib/serverSecret';
+import { signToken, openToken } from '@/lib/signedToken';
+import { mailLinkOrigin } from '@/lib/mailLinkOrigin';
 
 // Signed one-click actions for links inside notification emails (#1204).
 //
@@ -53,10 +53,8 @@ export type EmailAction =
 // it has to be percent-encoded, and the encoded form did not always come back
 // out of the route param intact. Neither character can occur in a cuid.
 const SEP = '~';
-
-function sign(payload: string): string {
-  return createHmac('sha256', requireServerSecret()).update(payload).digest('hex').slice(0, 32);
-}
+// No purpose prefix: these links are older than that rule (see signedToken.ts).
+const PURPOSE = '';
 
 function serialize(action: EmailAction, day: number): string {
   const stamp = day.toString(36);
@@ -68,7 +66,7 @@ function serialize(action: EmailAction, day: number): string {
 
 export function makeEmailActionToken(action: EmailAction, day: number = today()): string {
   const payload = serialize(action, day);
-  return `${payload}.${sign(payload)}`;
+  return signToken(PURPOSE, payload);
 }
 
 /**
@@ -78,17 +76,8 @@ export function makeEmailActionToken(action: EmailAction, day: number = today())
  * misleading "invalid link".
  */
 export function verifyEmailActionToken(token: string): EmailAction | 'expired' | null {
-  const dot = token.lastIndexOf('.');
-  if (dot <= 0) return null;
-  const payload = token.slice(0, dot);
-  const sig = token.slice(dot + 1);
-  const expected = sign(payload);
-  if (sig.length !== expected.length) return null;
-  try {
-    if (!timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
-  } catch {
-    return null;
-  }
+  const payload = openToken(PURPOSE, token);
+  if (payload === null) return null;
 
   const parts = payload.split(SEP);
 
@@ -124,17 +113,6 @@ export function verifyEmailActionToken(token: string): EmailAction | 'expired' |
   return null;
 }
 
-// The DEFAULT origin (the internship product). The builders below take an
-// optional trailing `origin` (#2590): the recipient of a "mark as read" or a
-// reaction link may hold an internship account and a marketing account under one
-// address, and the link must open the product THEIR account lives in. The sender
-// — which knows the recipient's organization — resolves it and hands it over;
-// this module stays free of any database read. Omitted, the URL is
-// byte-for-byte what it always was.
-function appUrl(origin?: string | null): string {
-  return origin || process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
-}
-
 /**
  * The URL an email link points at. It resolves to a *page*, not an API route,
  * on purpose: mail clients and corporate link scanners (Outlook Safe Links,
@@ -143,7 +121,7 @@ function appUrl(origin?: string | null): string {
  * the browser instead, and scanners do not run scripts.
  */
 export function emailActionUrl(action: EmailAction, origin?: string | null): string {
-  return `${appUrl(origin)}/m/${encodeURIComponent(makeEmailActionToken(action))}`;
+  return `${mailLinkOrigin(origin)}/m/${encodeURIComponent(makeEmailActionToken(action))}`;
 }
 
 /** "Mark this conversation as read" link for a notification or digest email. */

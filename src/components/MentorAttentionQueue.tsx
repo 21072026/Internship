@@ -36,6 +36,8 @@ const REASON_VARIANT: Record<AttentionReason, 'warning' | 'danger' | 'info' | 'p
   // Amber: still a conversation to have, with a date on it (#2843).
   decision_window_closing: 'warning',
   behind_cadence: 'info',
+  // Amber: move the date or close the deal (#4273).
+  close_date_passed: 'warning',
 };
 
 // Ranked "needs attention" widget on the mentor dashboard (EPIC: mentor
@@ -81,6 +83,7 @@ export function MentorAttentionQueue({
     cancellation_pending: labels.cancellationPending,
     decision_window_closing: labels.decisionWindowClosing,
     behind_cadence: labels.behindCadence,
+    close_date_passed: labels.closeDatePassed,
   };
 
   return (
@@ -113,6 +116,8 @@ export function MentorAttentionQueue({
                     ? reasonLabel[r].replace('{date}', formatDate(item.contractEndsAt, locale, { timeZone: 'UTC' }))
                     : r === 'decision_window_closing' && item.decisionWindowEndsAt
                       ? reasonLabel[r].replace('{date}', formatDate(item.decisionWindowEndsAt, locale, { timeZone: 'UTC' }))
+                      : r === 'close_date_passed' && item.expectedCloseOn
+                        ? reasonLabel[r].replace('{date}', formatDate(item.expectedCloseOn, locale, { timeZone: 'UTC' }))
                       : r === 'behind_cadence' && item.cadence
                         ? reasonLabel[r].replace('{d}', String(item.cadence.daysSince)).replace('{n}', String(item.cadence.intervalDays))
                         : reasonLabel[r]}

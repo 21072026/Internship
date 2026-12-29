@@ -103,6 +103,25 @@ test('views, sorting and search on the own book', async ({ page }) => {
   expect(await rows(page)).toEqual(['later']);
 });
 
+test('a saved view opens the list as it was saved', async ({ page }) => {
+  await signIn(page);
+  // Two words, one from the account and one from the person.
+  await gotoSettled(page, '/sales/leads?view=all&sort=name&q=beta+orbit');
+  expect(await rows(page)).toEqual(['later']);
+  await page.getByTestId('saved-views-save').click();
+  await page.getByTestId('saved-views-name').fill('Orbit');
+  await expect(page.getByTestId('saved-views-share')).toHaveCount(0);
+  await page.getByTestId('saved-views-confirm').click();
+  await expect(page.getByRole('button', { name: 'Orbit', exact: true })).toBeVisible();
+
+  await gotoSettled(page, '/sales/leads');
+  await page.getByRole('button', { name: 'Orbit', exact: true }).click();
+  await page.waitForURL(/view=all/);
+  await expect(page).toHaveURL(/q=beta/);
+  await expect(page.locator('[data-testid^="sales-leads-row-"]')).toHaveCount(1);
+  expect(await rows(page)).toEqual(['later']);
+});
+
 test("the team list names a colleague's lead, not their follow-up or value", async ({ page }) => {
   await signIn(page);
   await gotoSettled(page, '/sales/leads?scope=team&sort=name');
@@ -168,4 +187,29 @@ test('the list fits a 320 px phone', async ({ page }) => {
   await gotoSettled(page, '/sales/leads');
   await expect(page.getByTestId('sales-leads-table')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});
+
+test('a lead opened from the list steps through it and goes back to the same filters (#4273)', async ({ page }) => {
+  await signIn(page);
+  const list = '/sales/leads?q=a&sort=name';
+  await gotoSettled(page, list);
+  const order = await rows(page);
+  expect(order.length).toBeGreaterThan(2);
+  await page.getByTestId(`sales-leads-row-${ids[order[0]]}`).getByRole('link').first().click();
+  await page.waitForURL(new RegExp(`/sales/leads/${ids[order[0]]}`));
+  const trail = page.getByTestId('sales-lead-trail');
+  await expect(trail).toContainText(`1 of ${order.length}`);
+  await expect(page.getByTestId('sales-lead-previous')).toHaveCount(0);
+  await page.getByTestId('sales-lead-next').click();
+  await page.waitForURL(new RegExp(`/sales/leads/${ids[order[1]]}`));
+  await expect(trail).toContainText(`2 of ${order.length}`);
+  await page.getByTestId('sales-lead-back').click();
+  await page.waitForURL(/\/sales\/leads\?/);
+  expect(await rows(page)).toEqual(order);
+
+  // A tab that never showed the list keeps the plain way back.
+  await page.evaluate(() => sessionStorage.removeItem('sales-lead-trail'));
+  await gotoSettled(page, `/sales/leads/${ids.late}`);
+  await expect(page.getByTestId('sales-lead-back')).toHaveAttribute('href', '/sales');
+  await expect(trail).toHaveCount(0);
 });

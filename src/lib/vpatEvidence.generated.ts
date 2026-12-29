@@ -7,9 +7,9 @@
 import type { VpatEvidence } from './vpatRender';
 
 export const VPAT_EVIDENCE: VpatEvidence = {
-  "baselineCommit": "cfb9802b6be3b9fc6dc2c9731ffb7f4f64e08c35",
-  "baselineDate": "2026-11-06T00:22:56+00:00",
-  "generatedFrom": "cf5c491",
+  "baselineCommit": "595ba4bedb09f47a741535af7ebbef51b843b996",
+  "baselineDate": "2026-12-22T11:21:23+00:00",
+  "generatedFrom": "95b3fa3",
   "tags": [
     "wcag2a",
     "wcag2aa",

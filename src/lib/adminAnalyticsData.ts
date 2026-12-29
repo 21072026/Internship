@@ -174,7 +174,7 @@ export async function loadAdminAnalytics(
   // which a customer that renamed its pipeline does not have, so the headline
   // conversion and every mentor's outcome count read zero. For an org on the
   // built-in catalogue `finished` is exactly those two keys.
-  const orgId = (session.user as { orgId?: string | null }).orgId ?? null;
+  const orgId = session.user.orgId ?? null;
   const [outcome, capabilities] = await Promise.all([
     outcomeStageKeys(orgId, locale),
     // The tenant's module set (#2423), resolved through the SAME path the

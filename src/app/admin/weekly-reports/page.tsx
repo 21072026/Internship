@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Bell, Download, Printer, X } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
+import { revealFocused } from '@/lib/revealFocused';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
 import { SkeletonRows } from '@/components/ui/Skeleton';
@@ -13,6 +14,7 @@ import { useModalFocus } from '@/components/ui/useModalFocus';
 import { useLocale, useT } from '@/i18n/client';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { useLatestRequest } from '@/lib/useLatestRequest';
+import { useNumberFormat } from '@/lib/useNumberFormat';
 
 // /admin/weekly-reports (#1918) — "every intern's submission status this term"
 // on one screen. Every number comes from GET /api/admin/weekly-reports, i.e.
@@ -66,6 +68,7 @@ const PAGE_SIZE = 100;
 
 export default function AdminWeeklyReportsPage() {
   const t = useT();
+  const nf = useNumberFormat();
   const T = t.adminWeeklyReports;
   const locale = useLocale();
   const toast = useToast();
@@ -112,7 +115,7 @@ export default function AdminWeeklyReportsPage() {
 
   const dateFmt = useMemo(() => new Intl.DateTimeFormat(locale, { day: '2-digit', month: '2-digit', timeZone: 'UTC' }), [locale]);
   const longDate = useMemo(() => new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }), [locale]);
-  const pct = (rate: number | null) => (rate === null ? T.notStarted : `${Math.round(rate * 100)}%`);
+  const pct = (rate: number | null) => (rate === null ? T.notStarted : nf.percent(rate));
 
   const visible = useMemo(() => {
     const q = search.trim().toLocaleLowerCase(locale);
@@ -302,11 +305,11 @@ export default function AdminWeeklyReportsPage() {
         // `relative`: the cells' sr-only labels are absolutely positioned, and
         // without a positioned ancestor they escape this scroller and widen
         // the document itself.
-        <div className="relative max-w-full overflow-x-auto rounded-xl border border-gray-200 bg-white print:overflow-visible" data-testid="weekly-reports-matrix">
+        <div className="relative max-w-full overflow-x-auto rounded-xl border border-gray-200 bg-white print:overflow-visible" onFocus={revealFocused} data-testid="weekly-reports-matrix">
           <table className="min-w-full border-collapse text-sm">
             <thead>
               <tr className="border-b border-gray-200 bg-gray-50 text-left text-xs font-semibold text-gray-600">
-                <th className="no-print w-8 px-2 py-2"><span className="sr-only">{T.selectBehind}</span></th>
+                <th className="relative no-print w-8 px-2 py-2"><span className="sr-only">{T.selectBehind}</span></th>
                 <th className="sticky left-0 z-10 min-w-[11rem] bg-gray-50 px-3 py-2">{T.intern}</th>
                 <th className="px-2 py-2 text-right">{T.rateCol}</th>
                 <th className="px-2 py-2 text-right">{T.missing}</th>

@@ -36,6 +36,7 @@ import { applyOrgStarterPack, type StarterSummary } from '@/lib/orgStarterPack';
 import { deliverInvitation, invitationRegisterUrl, logInvitationCreated, persistInvitation, type CreateInvitationInput } from '@/lib/inviteCreate';
 import { emailTakenInWorld } from '@/lib/userWorld';
 import type { VerticalKey } from '@/lib/verticals';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 
 /** A transaction client, as `prisma.$transaction(async (tx) => …)` hands it out. */
 export type ProvisionTx = Prisma.TransactionClient;
@@ -162,7 +163,7 @@ export async function provisionOrganization(input: ProvisionInput): Promise<{ ok
   } catch (e) {
     // Two creates racing for one slug: the unique index decides, and the loser
     // rolled back whole.
-    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
+    if (isUniqueViolation(e)) {
       return { ok: false, refusal: { code: 'slug_taken', status: 409 } };
     }
     throw e;

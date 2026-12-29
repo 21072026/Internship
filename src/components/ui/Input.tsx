@@ -1,10 +1,5 @@
 import { InputHTMLAttributes, ReactNode, forwardRef, useId } from 'react';
-import { clsx } from 'clsx';
-import { twMerge } from 'tailwind-merge';
-
-function cn(...inputs: Parameters<typeof clsx>) {
-  return twMerge(clsx(inputs));
-}
+import { cn } from './cn';
 
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string;
@@ -17,7 +12,10 @@ interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(
   ({ className, label, labelAside, error, hint, id, 'aria-describedby': ariaDescribedBy, ...props }, ref) => {
-    const inputId = id || label?.toLowerCase().replace(/\s+/g, '-');
+    // Never from the label text: two fields with the same label on one page then
+    // shared an id, and the second one's label named (and focused) the first.
+    const autoId = useId();
+    const inputId = id || (label ? autoId : undefined);
     // The error (or hint) is the field's description, so it is read with the
     // field and not only seen under it (WCAG 3.3.1 / 1.3.1).
     const noteId = useId();
@@ -55,7 +53,6 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           aria-describedby={describedBy}
           className={cn(
             'block min-h-11 w-full rounded-lg border px-3.5 py-2.5 text-sm text-gray-900 dark:text-gray-100',
-            'placeholder:text-gray-400',
             'focus:outline-none focus:ring-1 focus:ring-offset-0',
             'transition-colors duration-150',
             error

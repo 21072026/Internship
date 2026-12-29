@@ -64,7 +64,7 @@ role scoping, tenant isolation, session revocation, API-key/upload/mail enforcem
 browserless `*.unit.spec.ts` checks, which cost ~nothing. Feature specs do **not** get the tag:
 the scheduled full suite covers them. It had drifted to 213 tests and was pruned to ~107 in
 #2811 — when you add a spec for a *critical* flow or a security boundary, tag it `@smoke`;
-anything else stays untagged. **On a PR the gate runs only a CORE subset of @smoke** (`E2E_SCOPE` in `e2e.yml`: smoke/auth/health/authz-matrix/role-scoping/invite/pipeline/free-core-regression + every `*.unit.spec.ts`, 2026-11-13) — 25 browser tests instead of ~384; push to `main` and dispatches still run all of @smoke. Repo variable `E2E_SMOKE_SCOPE=full` restores the whole set on PRs without a code change. Locally `test:e2e`
+anything else stays untagged. **On a PR the gate runs only a CORE subset of @smoke** (`E2E_SCOPE` in `e2e.yml`: smoke/auth/health/authz-matrix/role-scoping/invite/pipeline/free-core-regression/web-vitals-budget + every `*.unit.spec.ts`, 2026-11-13) — 25 browser tests instead of ~384; push to `main` and dispatches still run all of @smoke. Repo variable `E2E_SMOKE_SCOPE=full` restores the whole set on PRs without a code change. **Next to it the PR runs the specs its own diff touches** (#4312, `scripts/affected-specs.mjs`, a step of the smoke shards): the ≤ 80 files that name a changed `data-testid`, URL, module or removed copy, tagged `@smoke` or not; the required check waits for them. `node scripts/affected-specs.mjs --base origin/main` prints the list locally — run it before pushing a UI change. Locally `test:e2e`
 boots the dev server; set `BASE_URL=https://preview.interncrm.com` to run against a
 deployed env instead.
 After switching branches, run `npx prisma generate` so the client matches the schema —
@@ -224,8 +224,8 @@ marketing names redirect there, and their apex now serves **mail only**.
   the filter cannot block a PR), and topic images are built for arm64 only.
   **Fork PRs get none** (their `GITHUB_TOKEN` can't push to ghcr, and unreviewed fork code
   shouldn't run on the production host). A run whose PR **became conflicted while it was
-  building** (another PR landed on `main`) skips the server deploy — its `mergeable` job asks
-  GitHub between build and deploy, fails open, and the PR comment says why; the push that
+  building** (another PR landed on `main`) skips the server deploy — the deploy's first step asks
+  GitHub once the image is built, fails open, and the PR comment says why; the push that
   resolves the conflict deploys again.
 - The Plesk-era `deploy.yml` ("Deploy to Plesk Server": hosted build + SSH into the old box)
   was **removed on 2026-09-15** — dead since 2026-07-17, superseded by the three workflows
@@ -250,6 +250,10 @@ marketing names redirect there, and their apex now serves **mail only**.
   `matchesSearch()` for loaded rows, `searchWhere()` for a Prisma `where`. Never a bare
   `{ contains: q }` or `toLowerCase().includes(q)` for a search box: the column collation does not
   read ı as i or ß as ss.
+- **A list keeps its state in the address** ([`docs/lists.md`](docs/lists.md)): filters, order and page
+  of a list page come from `useListState()` (`src/lib/useListState.ts`), not from `useState`, so Back,
+  a reload and a shared link return to the same rows. A value read from it is checked
+  (`knownValue()`); a filter change goes to page 1 by itself.
 - **Schema first**: change `prisma/schema.prisma`, run `prisma format && prisma validate &&
   prisma generate`. This project uses **`db push`**, there is **no `migrations/` folder** — do
   not author SQL migrations. Expand/contract, rollback, a half-applied push and the
@@ -913,6 +917,10 @@ marketing names redirect there, and their apex now serves **mail only**.
   calling a failure "flaky". The two specs this paragraph used to list
   (`account-self-service`, `sign-out-all`) were hardened since, and the scheduled run of
   2026-10-27 shows neither flaky nor the `reading 'user'` warning.
+- **The bundled React carries one patch** (#4460): the App Router renders with `next/dist/compiled/react-dom`,
+  and the build in Next 15.5 can drop a finished `router.refresh()` / navigation. `next.config.js` runs
+  `scripts/react-dom-ping-loader.cjs` (facebook/react#36134) over it in the client bundle; it fails the
+  build when a Next upgrade changes that code. Then check for the upstream fix and delete the loader.
 - **zsh gotcha**: `for f in $(cmd)` does **not** split on newlines in zsh (unlike bash), so
   iterating multi-line command output silently processes it as one word. Use
   `cmd | while IFS= read -r f; do ...; done` instead.

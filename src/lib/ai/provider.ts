@@ -14,7 +14,7 @@
 //     task's legacy env var (`ANTHROPIC_SUMMARY_MODEL`) → `ANTHROPIC_CV_MODEL`
 //     → DEFAULT_MODEL. Changing a model is an env change, never a deploy.
 //   • `isAiConfigured()` lives here because the credential is a provider
-//     concern; `src/lib/cvExtractAi.ts` re-exports it for one release.
+//     concern.
 //
 // runAiGated (src/lib/aiGate.ts) runs each logical AI task through
 // `callProvider`, so ONE task is ONE metered call however many attempts it
@@ -245,12 +245,6 @@ export async function trackAiCall<T>(fn: () => Promise<T>): Promise<{ result: T;
 export function usageOfFailure(error: unknown): AiCallUsage | null {
   const e = error as { aiUsage?: AiCallUsage | null } | null;
   return e && typeof e === 'object' && e.aiUsage ? e.aiUsage : null;
-}
-
-/** @deprecated since #2022 — `trackAiCall` is the same call with the usage too. Kept for one release. */
-export async function trackParseErrors<T>(fn: () => Promise<T>): Promise<{ result: T; parseError: boolean }> {
-  const { result, parseError } = await trackAiCall(fn);
-  return { result, parseError };
 }
 
 export interface ModelCall {

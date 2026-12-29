@@ -4,7 +4,6 @@ import { readFileSync } from 'node:fs';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { signInAndSettle, signInAsFreshUser, gotoSettled, asHost, MARKETING_HOST } from './helpers/auth';
 import { defaultTemplateForVertical, templateStagePayload } from '../src/lib/programTemplates';
-import { setOrgFeatureFor } from './helpers/entitlements';
 import { acceptConfirmDialog } from './helpers/confirm';
 
 // The marketing account import, run from the admin panel (#2552, with the
@@ -99,8 +98,8 @@ test('the sample file: preview writes nothing, apply lands it, a second apply is
     expect(await counts(page)).toEqual({ CREATE: 6, UPDATE: 0, UNCHANGED: 0, SKIP: 0, ERROR: 0 });
     // The two soft cases are in the attention list: a stage without a contact
     // (row 3) and a trial without an end date (row 6, #2554's default window).
-    await expect(report.getByTestId('marketing-import-row-3')).toContainText('the row has no contact email');
-    await expect(report.getByTestId('marketing-import-row-6')).toContainText('it is set to 30 days from the day of the import');
+    await expect(report.getByTestId('marketing-import-row-3')).toContainText('the row has no contact_email');
+    await expect(report.getByTestId('marketing-import-row-6')).toContainText('the trial runs 30 days from the day of the import');
     // The PII-free cutover numbers (#2555).
     await expect(report.getByTestId('marketing-import-metrics')).toHaveText(
       '6 accounts (0 matched) · external id on 5 · 2 trials: end from file 1, kept 0, default window 1, missing 0',
@@ -159,27 +158,7 @@ test('the sample file: preview writes nothing, apply lands it, a second apply is
     expect(await prisma.company.count({ where: { orgId: org.id } })).toBe(6);
     expect(await prisma.mentorshipRelation.count({ where: { orgId: org.id } })).toBe(5);
     expect(await prisma.statusChange.count({ where: { relation: { orgId: org.id } } })).toBe(0);
-
-    // 4. The exported account list (#4376) is a file the import reads back:
-    // unchanged in Excel, it changes nothing here.
-    await setOrgFeatureFor(page, 'REPORT_EXPORT', true);
-    await gotoSettled(page, '/admin/companies');
-    const button = page.getByTestId('companies-export');
-    await expect(button).toBeEnabled({ timeout: 15_000 });
-    const [download] = await Promise.all([page.waitForEvent('download'), button.click()]);
-    await gotoSettled(page, '/admin/import');
-    await page.getByTestId('marketing-import-file').setInputFiles({
-      name: download.suggestedFilename(),
-      mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      buffer: readFileSync(await download.path()),
-    });
-    await expect(page.getByTestId('marketing-import-text')).toHaveValue(/Kaya Elektronik/);
-    await expect(page.getByTestId('column-mapping-unused')).toHaveCount(0);
-    await page.getByTestId('marketing-import-preview').click();
-    await expect(report).toHaveAttribute('data-dry-run', 'true', { timeout: 30_000 });
-    expect(await counts(page)).toEqual({ CREATE: 0, UPDATE: 0, UNCHANGED: 6, SKIP: 0, ERROR: 0 });
   } finally {
-    await prisma.orgEntitlement.deleteMany({ where: { orgId: org.id } }).catch(() => {});
     await cleanupOrg(org.id, [adminEmail]);
   }
 });

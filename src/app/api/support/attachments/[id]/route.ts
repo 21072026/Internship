@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
-import { actorFromSession, can } from '@/lib/authz';
+import { sessionCan } from '@/lib/authz';
 import { prisma } from '@/lib/prisma';
 import { resolveOrgId } from '@/lib/orgScope';
 import { inCallerTenant } from '@/lib/tenantFilter';
@@ -25,8 +25,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   }
   if (attachment.message.ticket.requesterId !== session.user.id) {
     // Someone else's ticket is the support desk's — the permission layer's answer (#1571).
-    const actor = await actorFromSession(session);
-    if (!actor || !(await can(actor, 'support.read', undefined, session))) {
+    if (!(await sessionCan(session, 'support.read'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
   }

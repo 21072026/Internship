@@ -13,6 +13,8 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  # merge-queue.yml runs the same checks on the code a merge would produce.
+  workflow_call:
 
 # A new push to a PR supersedes its old head, so that run is cancelled. A push
 # to main is never superseded: each merge is its own commit, and its run is
@@ -327,7 +329,7 @@ jobs:
           # The base commit GitHub itself resolved for this PR, so the check
           # never has to guess which ref to diff against (empty on a push to
           # main, where it falls back to origin/main and finds no diff).
-          SCHEMA_PUSH_SAFETY_BASE: ${{ github.event.pull_request.base.sha }}
+          SCHEMA_PUSH_SAFETY_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
         run: npm run check:schema-push
       # A zod cap wider than the column behind it is a Prisma P2000 that no
       # route handles, i.e. a 500 for text the form had just accepted (#1433,

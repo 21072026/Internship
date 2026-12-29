@@ -85,9 +85,8 @@ export const CALENDAR_PROVIDERS: readonly CalendarProvider[] = [
         select: { accountEmail: true, lastSyncAt: true, lastError: true },
       });
       if (!conn) return null;
-      // Free/busy from Graph is not read yet (#1991 ships the event mirror).
-      // `true`, not `false`: the card answers `false` with "reconnect to share
-      // busy times", and a Microsoft reconnect would change nothing.
+      // Always `true`: Calendars.ReadWrite, the only calendar scope this app
+      // has ever asked Microsoft for, already covers reading the busy hours.
       return { accountEmail: conn.accountEmail, lastSyncAt: conn.lastSyncAt, lastError: conn.lastError, freeBusy: true };
     },
   },

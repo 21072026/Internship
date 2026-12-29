@@ -142,7 +142,7 @@ function utcDay(iso: string | null): string {
 /** The org as the operator knows it: its name, with the slug to find it by. */
 export function describeHoldingOrg(facts: Pick<NewsletterQuotaHoldFacts, 'orgName' | 'orgSlug'>): string {
   if (facts.orgName && facts.orgSlug) return `${facts.orgName} (${facts.orgSlug})`;
-  return facts.orgName || facts.orgSlug || 'bilinmeyen organizasyon';
+  return facts.orgName || facts.orgSlug || 'bilinmeyen kurum';
 }
 
 function holdBlock(facts: NewsletterQuotaHoldFacts): string {
@@ -169,17 +169,17 @@ function holdBlock(facts: NewsletterQuotaHoldFacts): string {
 export function buildNewsletterQuotaHoldAlert(held: readonly NewsletterQuotaHoldFacts[]): { subject: string; html: string } {
   const orgs = [...new Set(held.map((facts) => describeHoldingOrg(facts)))];
   const count = held.length === 1 ? 'Bülten' : `${held.length} bülten`;
-  const who = orgs.length === 1 ? `${orgs[0]} yayın kotasını doldurdu` : `${orgs.length} organizasyonun yayın kotası dolu`;
+  const who = orgs.length === 1 ? `${orgs[0]} yayın kotasını doldurdu` : `${orgs.length} kurumun yayın kotası dolu`;
   return {
     subject: `[CRM] ${count} beklemede — ${who}`.slice(0, 180),
     html: [
       held.length === 1
-        ? '<p>Bir bülten sayısı, organizasyonunun aylık yayın kotası yüzünden gönderilmiyor.</p>'
-        : `<p>${held.length} bülten sayısı, organizasyonlarının aylık yayın kotası yüzünden gönderilmiyor.</p>`,
+        ? '<p>Bir bülten sayısı, kurumunun aylık yayın kotası yüzünden gönderilmiyor.</p>'
+        : `<p>${held.length} bülten sayısı, kurumlarının aylık yayın kotası yüzünden gönderilmiyor.</p>`,
       ...held.map(holdBlock),
       '<p>Hiçbir şey gönderilmedi ve sayılar planlı kalıyor: her biri, sayacın izin verdiği ilk dispatch turunda ' +
-        'kendiliğinden gider. Diğer organizasyonların bültenleri bundan etkilenmez. Beklemek istemiyorsan ' +
-        'organizasyonun planını ya da — sınırı o koyuyorsa — <code>broadcastMonthlyRecipients</code> ayarını ' +
+        'kendiliğinden gider. Diğer kurumların bültenleri bundan etkilenmez. Beklemek istemiyorsan ' +
+        'kurumun planını ya da — sınırı o koyuyorsa — <code>broadcastMonthlyRecipients</code> ayarını ' +
         'gözden geçir; bir sayıyı iptal etmek <code>/admin/newsletters</code> üzerinden mümkün.</p>',
       '<p>Bu uyarı her sayı için ayda bir kez gelir; aynı dispatch turunda beklemeye düşen sayılar tek bir ' +
         'e-postada toplanır.</p>',

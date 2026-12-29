@@ -9,7 +9,7 @@
 - **A Turkish and a German Windows CSV need one decoder.** windows-1254 and 1252 differ in six
   letters, Turkish in the one and Icelandic in the other. Try UTF-8 with `fatal: true` first.
 - **Tests can read the sentences out of the source.** The import's English notes are translated by
-  pattern (`marketingImportReasons.ts`); the test collects every `warnings.push` / `refuse` literal
+  pattern (`importReasonText.ts`); its test collects every `warnings.push` / `refuse` literal
   from `marketingImport.ts`, and found one that a read-through had missed.
 - **Test an export by importing it.** The round trip showed that `parseMinorUnits('49 CHF')` was
   49 euros to the import.

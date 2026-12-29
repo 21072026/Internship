@@ -296,7 +296,11 @@ export default function IntegrationsPage() {
                   {c.lastErrorAt && <> · {t.integrations.lastError}: <RelativeTime date={c.lastErrorAt} /></>}
                 </p>
                 {c.lastError && <p className="text-xs text-red-600 dark:text-red-400 break-words">{c.lastError}</p>}
-                {c.detail?.deliveryHealthPending ? <p className="text-xs text-gray-400">{t.integrations.deliveryPending}</p> : null}
+                {Number(c.detail?.troubled) > 0 && (
+                  <p className="text-xs text-gray-500 dark:text-gray-400" data-testid="health-webhooks-troubled">
+                    {t.integrations.webhooksTroubled.replace('{n}', String(c.detail?.troubled)).replace('{total}', String(c.detail?.total))}
+                  </p>
+                )}
               </div>
               <Badge variant={STATE_VARIANT[c.state] ?? 'default'} data-testid={`health-state-${c.connector}`}>
                 {labels[STATE_LABEL[c.state]] ?? c.state}
@@ -398,7 +402,7 @@ export default function IntegrationsPage() {
             </div>
           )}
           <form onSubmit={addHook} className="space-y-2 mb-4">
-            <Input placeholder="https://example.com/webhook" value={url} onChange={(e) => setUrl(e.target.value)} />
+            <Input label={t.integrations.webhookUrl} placeholder="https://example.com/webhook" value={url} onChange={(e) => setUrl(e.target.value)} />
             <EventPicker eventTypes={eventTypes} selected={events} onToggle={toggleEvent} />
             <Button type="submit" size="sm" disabled={!url || events.length === 0}>{t.integrations.addWebhook}</Button>
           </form>
@@ -455,7 +459,7 @@ export default function IntegrationsPage() {
                   {showDeliveries === h.id && <WebhookDeliveries hookId={h.id} />}
                   {editing === h.id && (
                     <div className="mt-2 space-y-2">
-                      <Input data-testid="webhook-edit-url" value={editUrl} onChange={(e) => setEditUrl(e.target.value)} />
+                      <Input data-testid="webhook-edit-url" aria-label={t.integrations.webhookUrl} value={editUrl} onChange={(e) => setEditUrl(e.target.value)} />
                       <EventPicker eventTypes={eventTypes} selected={editEvents} onToggle={toggleEditEvent} />
                       <div className="flex gap-2">
                         <Button size="sm" disabled={!editUrl || editEvents.length === 0} onClick={() => saveEdit(h.id)}>{t.integrations.save}</Button>
@@ -477,7 +481,7 @@ export default function IntegrationsPage() {
             </div>
           )}
           <form onSubmit={addKey} className="space-y-2 mb-4" data-testid="api-key-form">
-            <Input placeholder={t.integrations.keyName} value={keyName} onChange={(e) => setKeyName(e.target.value)} data-testid="api-key-name" />
+            <Input aria-label={t.integrations.keyName} placeholder={t.integrations.keyName} value={keyName} onChange={(e) => setKeyName(e.target.value)} data-testid="api-key-name" />
             <div>
               <p className="text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">{t.integrations.keyScopes}</p>
               <div className="flex flex-wrap gap-3">

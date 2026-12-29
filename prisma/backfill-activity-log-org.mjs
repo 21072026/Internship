@@ -10,7 +10,7 @@
 //   src/lib/activityOrgRule.ts, and only the remainder — system rows with no
 //   actor and no user target — falls to the default org there.
 //
-// THE RULE (mirrors pickActivityOrg; scripts/test/activity-log-org.test.mjs
+// THE RULE (mirrors pickActivityOrg; scripts/test/tenant-content-isolation.test.mjs
 // pins the two together): the actor's org first, then the target user's org
 // for an entry ABOUT a user. An explicit org cannot exist on a legacy row.
 //

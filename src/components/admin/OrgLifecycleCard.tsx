@@ -5,6 +5,7 @@ import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { useT, useLocale } from '@/i18n/client';
+import { adminFailure } from '@/lib/adminFailure';
 
 // Tenant lifecycle (#1580, docs/tenant-lifecycle.md): rename / re-slug,
 // archive / unarchive and export one organization. Rename and archive are the
@@ -80,7 +81,7 @@ export function OrgLifecycleCard({
           password_incorrect: L.errDeletePassword,
           hard_delete_disabled: L.errDeleteDisabled,
         };
-        setMsg({ ok: false, text: known[data.code] ?? data.error ?? t.common.error });
+        setMsg({ ok: false, text: adminFailure(res, data, t, { codes: known }) });
       }
     } finally {
       setBusy(false);
@@ -110,7 +111,7 @@ export function OrgLifecycleCard({
           nothing_to_change: L.errNothing,
           archived: L.errArchived,
         };
-        setMsg({ ok: false, text: known[data.code] ?? data.error ?? t.common.error });
+        setMsg({ ok: false, text: adminFailure(res, data, t, { codes: known }) });
       }
     } finally {
       setBusy(false);
@@ -130,7 +131,7 @@ export function OrgLifecycleCard({
         await onChanged();
       } else {
         const known: Record<string, string> = { default_org: L.errDefaultArchive, own_org: L.errOwnArchive };
-        setMsg({ ok: false, text: known[data.code] ?? data.error ?? t.common.error });
+        setMsg({ ok: false, text: adminFailure(res, data, t, { codes: known }) });
       }
     } finally {
       setBusy(false);

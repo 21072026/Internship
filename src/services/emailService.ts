@@ -1,3 +1,4 @@
+import { sweepFailures } from '@/lib/jobs/sweepFailures';
 import { subscriberDeliveryAllowed } from '@/lib/subscriberDelivery';
 import nodemailer from 'nodemailer';
 import type { PrerenderedEmail } from '@/lib/notifications/adapters/types';
@@ -64,6 +65,8 @@ import { buildMeetingIcs } from '@/lib/ics';
 import { loadProjectTeam } from '@/lib/projectTeam';
 import { getDictionary, type Dictionary } from '@/i18n/dictionaries';
 import { emailDictionary, emailDictionaryMemo } from '@/i18n/emailDictionary';
+import { mailHtml } from '@/lib/mailText';
+import { interpolate } from '@/lib/interpolate';
 import { loadSkillEdges, skillLabels } from '@/lib/skillsResolve';
 import { CONSENTING_POOL_WHERE, matchCandidate, type RequisitionMatch } from '@/lib/requisitionMatchRule';
 import { stageProgressOf } from '@/lib/matching/requisitionFit';
@@ -87,6 +90,7 @@ import {
   utcDayKey,
   type MailLane,
 } from '@/lib/mailDeliveryRule';
+import { htmlToText, mailDocument } from '@/lib/mailHtml';
 import { createMeterObserver, type MeterObserver } from '@/lib/mailMeterObserver';
 import { decayPause, readBudgetState, spendToken } from '@/lib/mailBudgetStore';
 import { INLINE_FALLBACK_DELAY_MS, INLINE_PACE_MAX_WAIT_MS, breakerOpen, fallbackRef, firstQueuedRunAt, mailPolicy } from '@/lib/mailWorkerRule';
@@ -128,6 +132,10 @@ import { customerMailLocked } from '@/lib/customerMailLock';
 import { CUSTOMER_MAIL_LOCK_REASON } from '@/lib/customerMailLockRule';
 import { PAUSED, activeRelationWhere } from '@/lib/relationLifecycle';
 import { PORTAL_LINKS } from '@/lib/portalLinks';
+import { escapeHtml as esc } from '@/lib/escapeHtml';
+
+// The security notices (#1717) build their body from the same escape and button.
+export { esc };
 
 // Resolved branding for a transactional email (#546). When no orgId is given
 // (single-tenant, or a caller without tenant context) this returns the product
@@ -443,23 +451,6 @@ function noteAuthFailure(reason: string, err: unknown): void {
 // a time per process, so a broadcast cannot turn it into pool pressure.
 const meterObserver = createMeterObserver();
 
-// Best-effort HTML → plain text for the multipart alternative. A message with
-// only an HTML part scores worse with spam filters (e.g. Gmail); shipping a
-// text/plain alternative alongside improves inbox placement.
-function htmlToText(html: string): string {
-  return html
-    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
-    .replace(/<a\b[^>]*href=["']([^"']+)["'][^>]*>(.*?)<\/a>/gi, '$2 ($1)')
-    .replace(/<\/(p|div|h[1-6]|li|tr)>/gi, '\n')
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<[^>]+>/g, '')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/\n{3,}/g, '\n\n')
-    .replace(/[ \t]{2,}/g, ' ')
-    .trim();
-}
-
 // A From header with a display name ("Internship CRM <noreply@…>") looks less
 // like bulk/spam than a bare address.
 //
@@ -688,10 +679,9 @@ export async function runEmailHealthCheck(): Promise<EmailHealth> {
 const UNSUB_FOOTER_MARKER = 'data-unsub-footer="1"';
 
 // ONE LINE, no internal newlines — and that is load-bearing twice over:
-//   • htmlToText's anchor regex has no `s` flag, so an <a> broken across lines
-//     loses its URL from the text/plain part entirely. Gmail wants the visible
-//     opt-out in BOTH MIME parts, so a silently URL-less plain text half would
-//     defeat the whole point.
+//   • Gmail wants the visible opt-out in BOTH MIME parts, and one line is the
+//     shape every HTML → text conversion keeps whole, ours (mailHtml.ts) and
+//     the one a forwarding client runs.
 //   • src/lib/outcomeComms.server.ts renders its body inside a
 //     `white-space:pre-wrap` div, and this footer is injected *inside* that
 //     wrapper — newlines in the markup would render as blank lines there. The
@@ -1286,7 +1276,7 @@ export async function prepareEmail({
         from: !sender.address ? '' : senderName === false ? sender.address : { name: sender.name, address: sender.address },
         to,
         subject,
-        html: body,
+        html: mailDocument(body, { subject, locale: locale ? resolveLocale(locale) : null }),
         text: htmlToText(body),
         ...(replyTo ? { replyTo } : {}),
         ...(attachments?.length ? { attachments } : {}),
@@ -1984,17 +1974,7 @@ export async function sendMagicLinkEmail({
         ${brandHeader(brand, esc(M.heading.replace('{brand}', brand.name)))}
         ${fullName ? `<p>${esc(M.greeting.replace('{name}', fullName))}</p>` : ''}
         <p>${esc(M.body.replace('{brand}', brand.name))}</p>
-        <a href="${signInUrl}" style="
-          display: inline-block;
-          background-color: ${brand.accent};
-          color: white;
-          padding: 12px 24px;
-          text-decoration: none;
-          border-radius: 6px;
-          margin: 16px 0;
-        ">
-          ${esc(M.cta)}
-        </a>
+        ${ctaBlock(brand, signInUrl, esc(M.cta))}
         <p style="color: #6b7280; font-size: 14px;">
           ${esc(M.expiry)}
         </p>
@@ -2174,8 +2154,7 @@ export async function sendMeetingInviteEmail({
         ${meetLink ? `<p><strong>${esc(M.link)}</strong> <a href="${meetLink}">${meetLink}</a></p>` : ''}
         ${askRsvp ? `
         <p style="margin-top: 20px;">${esc(M.rsvpAsk)}</p>
-        <a href="${yes}" style="display:inline-block;background:#16a34a;color:#fff;padding:10px 20px;text-decoration:none;border-radius:6px;margin-right:8px;">${esc(M.rsvpYes)}</a>
-        <a href="${no}" style="display:inline-block;background:#dc2626;color:#fff;padding:10px 20px;text-decoration:none;border-radius:6px;">${esc(M.rsvpNo)}</a>
+        ${rsvpButtons(yes, no, M)}
         ` : ''}
         ${when ? timeZoneNote(timeZone, resolved, base) : ''}
       </div>
@@ -2231,7 +2210,7 @@ export async function sendDocumentReviewInviteEmail({
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
         ${brandHeader(brand, esc(M.heading))}
         <p>${esc(M.body.replace('{owner}', ownerName).replace('{title}', documentTitle).replace('{requirement}', requirement))}</p>
-        <a href="${link}" style="display:inline-block;background:${esc(brand.accent)};color:#fff;padding:10px 20px;text-decoration:none;border-radius:6px;">${esc(M.cta)}</a>
+        ${ctaBlock(brand, link, esc(M.cta))}
         <p style="color:#9ca3af;font-size:12px;line-height:1.5;margin-top:20px;">${esc(M.footer)}</p>
       </div>`,
   });
@@ -2280,7 +2259,7 @@ export async function sendAutomationEmail({
         ${brandHeader(brand, esc(fill(T.heading)))}
         ${name ? `<p>${esc(T.greeting.replace('{name}', name))}</p>` : ''}
         <p>${esc(fill(T.body))}</p>
-        <a href="${link}" style="display:inline-block;background:${esc(brand.accent)};color:#fff;padding:10px 20px;text-decoration:none;border-radius:6px;">${esc(T.cta)}</a>
+        ${ctaBlock(brand, link, esc(T.cta))}
       </div>`,
   });
 }
@@ -2378,8 +2357,7 @@ export async function sendMeetingGuestInviteEmail({
         ${meetLink ? `<p><strong>${esc(M.link)}</strong> <a href="${meetLink}">${esc(meetLink)}</a></p>` : ''}
         ${when ? `
         <p style="margin-top: 20px;">${esc(M.rsvpAsk)}</p>
-        <a href="${yes}" style="display:inline-block;background:#16a34a;color:#fff;padding:10px 20px;text-decoration:none;border-radius:6px;margin-right:8px;">${esc(M.rsvpYes)}</a>
-        <a href="${no}" style="display:inline-block;background:#dc2626;color:#fff;padding:10px 20px;text-decoration:none;border-radius:6px;">${esc(M.rsvpNo)}</a>
+        ${rsvpButtons(yes, no, M)}
         <p style="margin-top:16px;"><a href="${url}/rsvp/${rsvpToken}" style="color:${esc(brand.accent)};font-size:14px;">${esc(M.guestOpen)}</a></p>
         ` : ''}
         ${when ? `<p style="color:#9ca3af;font-size:12px;line-height:1.5;margin-top:20px;">
@@ -2479,8 +2457,7 @@ export async function sendMeetingRescheduledEmail({
         ${meetLink ? `<p><strong>${esc(M.link)}</strong> <a href="${meetLink}">${meetLink}</a></p>` : ''}
         ${rsvpToken ? `
         <p style="margin-top: 20px;">${esc(C.rsvpAsk)}</p>
-        <a href="${base}/rsvp/${rsvpToken}?r=yes" style="display:inline-block;background:#16a34a;color:#fff;padding:10px 20px;text-decoration:none;border-radius:6px;margin-right:8px;">${esc(M.rsvpYes)}</a>
-        <a href="${base}/rsvp/${rsvpToken}?r=no" style="display:inline-block;background:#dc2626;color:#fff;padding:10px 20px;text-decoration:none;border-radius:6px;">${esc(M.rsvpNo)}</a>
+        ${rsvpButtons(`${base}/rsvp/${rsvpToken}?r=yes`, `${base}/rsvp/${rsvpToken}?r=no`, M)}
         ` : ''}
         ${timeZoneNote(timeZone, resolved, base)}
       </div>
@@ -2727,8 +2704,7 @@ export async function sendMeetingGuestRescheduledEmail({
         <p><strong>${esc(C.now)}</strong> ${esc(fmt(scheduledAt))}</p>
         ${meetLink ? `<p><strong>${esc(M.link)}</strong> <a href="${meetLink}">${esc(meetLink)}</a></p>` : ''}
         <p style="margin-top: 20px;">${esc(C.rsvpAsk)}</p>
-        <a href="${url}/rsvp/${rsvpToken}?r=yes" style="display:inline-block;background:#16a34a;color:#fff;padding:10px 20px;text-decoration:none;border-radius:6px;margin-right:8px;">${esc(M.rsvpYes)}</a>
-        <a href="${url}/rsvp/${rsvpToken}?r=no" style="display:inline-block;background:#dc2626;color:#fff;padding:10px 20px;text-decoration:none;border-radius:6px;">${esc(M.rsvpNo)}</a>
+        ${rsvpButtons(`${url}/rsvp/${rsvpToken}?r=yes`, `${url}/rsvp/${rsvpToken}?r=no`, M)}
         ${guestZoneLine(zone, organizerName, resolved)}
         <p style="color:#9ca3af;font-size:12px;line-height:1.5;">${esc(M.guestFooter)}</p>
       </div>
@@ -2871,17 +2847,24 @@ function meetingIcsAttachment(opts: {
   };
 }
 
-// Minimal HTML escape for user-supplied strings interpolated into templates
-// (names, free-text messages) — keeps a stray "<" from breaking the markup.
-// Exported, with ctaBlock below, for the security notices (#1717): their body
-// is assembled in src/lib/securityNotices.ts from the same escape and button.
-export function esc(s: string): string {
-  return s.replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c] as string);
+// A branded button shared by the notification templates below. The table cell is
+// for Outlook on Windows, which ignores padding on an <a> and would show a tight
+// strip of colour behind the words: it takes the cell's `mso-padding-alt`, every
+// other client keeps the link's own padding, so the whole button stays clickable.
+// One line, because a body may be rendered `white-space:pre-wrap`.
+export function ctaBlock(brand: { accent: string }, url: string, label: string): string {
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:16px 0;"><tr><td bgcolor="${brand.accent}" style="background-color:${brand.accent};border-radius:6px;mso-padding-alt:12px 24px;"><a href="${url}" style="display:inline-block;color:#fff;padding:12px 24px;text-decoration:none;border-radius:6px;">${label}</a></td></tr></table>`;
 }
 
-// A branded button + wrapper shared by the notification templates below.
-export function ctaBlock(brand: { accent: string }, url: string, label: string): string {
-  return `<a href="${url}" style="display:inline-block;background-color:${brand.accent};color:#fff;padding:12px 24px;text-decoration:none;border-radius:6px;margin:16px 0;">${label}</a>`;
+/**
+ * Yes and No side by side, in the same Outlook-safe shape as ctaBlock(). The
+ * words of the answer carry it, not only the two colours; the spacer cell also
+ * keeps the two links apart in the text part.
+ */
+function rsvpButtons(yesUrl: string, noUrl: string, labels: { rsvpYes: string; rsvpNo: string }): string {
+  const cell = (color: string, url: string, label: string) =>
+    `<td bgcolor="${color}" style="background-color:${color};border-radius:6px;mso-padding-alt:10px 20px;"><a href="${url}" style="display:inline-block;color:#fff;padding:10px 20px;text-decoration:none;border-radius:6px;">${esc(label)}</a></td>`;
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:16px 0;"><tr>${cell('#16a34a', yesUrl, labels.rsvpYes)}<td width="8">&nbsp;</td>${cell('#dc2626', noUrl, labels.rsvpNo)}</tr></table>`;
 }
 
 // For the builders that predate per-org branding (#546): a default-world reader
@@ -3122,20 +3105,26 @@ export async function sendMentorshipDecisionEmail({
   mentorName,
   orgId,
   userId,
+  locale,
 }: {
   fullName?: string | null;
   approved: boolean;
   mentorName?: string | null;
   orgId?: string | null;
   userId: string;
+  locale?: string | null;
 }) {
   const brand = await emailBrand(orgId);
   // WORLDS (#2590): the CTA opens the product the RECIPIENT'S account lives in.
   const base = await appUrlForRecipient(orgId, userId);
-  const heading = approved ? 'Your mentorship request was approved' : 'Update on your mentorship request';
-  const body = approved
-    ? `<p>Good news — your mentorship request has been approved${mentorName ? ` and <strong>${esc(mentorName)}</strong> is now your mentor` : ''}. Open your portal to say hi and get started.</p>`
-    : `<p>Your mentorship request has been reviewed, but it could not be approved right now. You are welcome to submit a new request later — keeping your profile and CV up to date helps.</p>`;
+  const loc = await assignedEmailLocale(locale, userId);
+  const copy = (await emailDictionary(loc, orgId)).mentorshipMail;
+  const M = copy.decision;
+  const body = !approved
+    ? mailHtml(M.rejectedBody)
+    : mentorName
+      ? mailHtml(M.approvedWithMentor, { mentor: mentorName }, ['mentor'])
+      : mailHtml(M.approvedBody);
 
   await notifyEvent(userId, approved ? 'mentorship_request.approved' : 'mentorship_request.rejected', {}, {
     channels: ['email'],
@@ -3143,13 +3132,13 @@ export async function sendMentorshipDecisionEmail({
     email: {
       category: 'mentorship-decision',
       fromName: brand.name,
-      subject: approved ? `Your mentorship request was approved` : `Update on your mentorship request`,
+      subject: approved ? M.approvedSubject : M.rejectedSubject,
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-          ${brandHeader(brand, heading)}
-          ${fullName ? `<p>Hi ${esc(fullName)},</p>` : ''}
-          ${body}
-          ${ctaBlock(brand, `${base}/portal`, 'Open your portal')}
+          ${brandHeader(brand, esc(approved ? M.approvedSubject : M.rejectedSubject))}
+          ${fullName ? `<p>${mailHtml(copy.greeting, { name: fullName })}</p>` : ''}
+          <p>${body}</p>
+          ${ctaBlock(brand, `${base}/portal`, esc(M.cta))}
         </div>
       `,
     },
@@ -3561,6 +3550,7 @@ export async function sendMentorshipRequestEmail({
   message,
   orgId,
   userId,
+  locale,
 }: {
   adminName?: string | null;
   menteeName: string;
@@ -3568,24 +3558,29 @@ export async function sendMentorshipRequestEmail({
   message?: string | null;
   orgId?: string | null;
   userId: string;
+  locale?: string | null;
 }) {
   const brand = await emailBrand(orgId);
   // WORLDS (#2590): the CTA opens the product the RECIPIENT'S account lives in.
   const base = await appUrlForRecipient(orgId, userId);
+  const loc = await assignedEmailLocale(locale, userId);
+  const copy = (await emailDictionary(loc, orgId)).mentorshipMail;
+  const M = copy.mentorshipRequest;
   await notifyEvent(userId, 'mentorship_request.new', { from: menteeName }, {
     channels: ['email'],
     orgId: orgId ?? null,
     email: {
       category: 'mentorship-request',
       fromName: brand.name,
-      subject: `New mentorship request: ${menteeName}`,
+      subject: interpolate(M.subject, { name: menteeName }),
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-          ${brandHeader(brand, 'New mentorship request')}
-          ${adminName ? `<p>Hi ${esc(adminName)},</p>` : ''}
-          <p><strong>${esc(menteeName)}</strong> asked to be matched with a mentor${targetPosition ? ` (target position: ${esc(targetPosition)})` : ''}.</p>
+          ${brandHeader(brand, esc(M.heading))}
+          ${adminName ? `<p>${mailHtml(copy.greeting, { name: adminName })}</p>` : ''}
+          <p>${mailHtml(M.body, { name: menteeName }, ['name'])}</p>
+          ${targetPosition ? `<p>${mailHtml(M.position, { position: targetPosition })}</p>` : ''}
           ${message ? `<blockquote style="border-left:3px solid #ccc;padding-left:12px;color:#444;">${esc(message)}</blockquote>` : ''}
-          ${ctaBlock(brand, `${base}/admin/mentorship`, 'Review the request')}
+          ${ctaBlock(brand, `${base}/admin/mentorship`, esc(M.cta))}
         </div>
       `,
     },
@@ -4252,7 +4247,7 @@ export async function sendTwoFactorResetEmail({
 // --- Meeting requests (#668) ------------------------------------------------
 
 export async function sendMeetingRequestEmail({
-  to,
+  requestId,
   fullName,
   requesterName,
   topic,
@@ -4262,8 +4257,9 @@ export async function sendMeetingRequestEmail({
   timeZone,
   requesterTimeZone,
   userId,
+  locale,
 }: {
-  to: string;
+  requestId: string;
   fullName?: string | null;
   requesterName: string;
   topic: string;
@@ -4274,34 +4270,45 @@ export async function sendMeetingRequestEmail({
   // The clock the requester proposed on. Worth naming here above all: the
   // mentor is being asked to agree to a time somebody else picked (#1210).
   requesterTimeZone?: string | null;
-  userId?: string | null;
+  userId: string;
+  locale?: string | null;
 }) {
   const brand = await emailBrand(orgId);
   // WORLDS (#2590): the CTA opens the product the RECIPIENT'S account lives in.
   const base = await appUrlForRecipient(orgId, userId);
-  const when = proposedAt ? formatInTimeZone(proposedAt, timeZone, { dateStyle: 'full', timeStyle: 'short' }) : null;
-  await sendEmail({
-    to,
-    userId,
-    category: 'meeting-request',
-    fromName: brand.name,
-    subject: `Meeting request: ${topic}`,
-    html: `
-      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-        ${brandHeader(brand, 'New meeting request')}
-        ${fullName ? `<p>Hi ${esc(fullName)},</p>` : ''}
-        <p><strong>${esc(requesterName)}</strong> requested a meeting: <strong>${esc(topic)}</strong>.</p>
-        ${when ? `<p><strong>Proposed time:</strong> ${when}</p>` : ''}
-        ${when && proposedAt ? organizerTimeLine(proposedAt, requesterTimeZone, timeZone, requesterName) : ''}
-        ${ctaBlock(brand, `${base}${link}`, 'Accept or decline')}
-        ${when ? timeZoneNote(timeZone, undefined, base) : ''}
-      </div>
-    `,
+  const loc = await assignedEmailLocale(locale, userId);
+  const copy = (await emailDictionary(loc, orgId)).personMail;
+  const M = copy.meetingRequest;
+  const when = proposedAt ? formatInTimeZone(proposedAt, timeZone, { dateStyle: 'full', timeStyle: 'short' }, dateLocale(loc)) : null;
+  await notifyEvent(userId, 'meeting_request.new', { from: requesterName }, {
+    channels: ['email'],
+    orgId: orgId ?? null,
+    dedupeKey: `meeting-request:${requestId}`,
+    email: {
+      category: 'meeting-request',
+      locale: loc,
+      // Held by quiet hours past the proposed time, the question is moot.
+      notAfter: proposedAt?.toISOString() ?? null,
+      fromName: brand.name,
+      subject: interpolate(M.subject, { topic }),
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+          ${brandHeader(brand, esc(M.heading))}
+          ${fullName ? `<p>${mailHtml(copy.greeting, { name: fullName })}</p>` : ''}
+          <p>${mailHtml(M.body, { name: requesterName, topic }, ['name', 'topic'])}</p>
+          ${when ? `<p><strong>${esc(M.proposed)}</strong> ${when}</p>` : ''}
+          ${when && proposedAt ? organizerTimeLine(proposedAt, requesterTimeZone, timeZone, requesterName, loc) : ''}
+          ${ctaBlock(brand, `${base}${link}`, esc(M.cta))}
+          ${when ? timeZoneNote(timeZone, loc, base) : ''}
+        </div>
+      `,
+    },
   });
 }
 
 export async function sendMeetingRequestDecisionEmail({
-  to,
+  requestId,
+  attendeeEmail,
   fullName,
   topic,
   accepted,
@@ -4313,8 +4320,11 @@ export async function sendMeetingRequestDecisionEmail({
   userId,
   calendar,
   organizerName,
+  locale,
 }: {
-  to: string;
+  requestId: string;
+  /** The recipient's own address, for the calendar file; the router resolves where the mail goes. */
+  attendeeEmail: string;
   fullName?: string | null;
   topic: string;
   accepted: boolean;
@@ -4323,15 +4333,19 @@ export async function sendMeetingRequestDecisionEmail({
   link: string;
   orgId?: string | null;
   timeZone?: string | null;
-  userId?: string | null;
+  userId: string;
   // The booked meeting, as its invitation would carry it (#4281).
   calendar?: CalendarChange | null;
   organizerName?: string | null;
+  locale?: string | null;
 }) {
   const brand = await emailBrand(orgId);
   // WORLDS (#2590): the CTA opens the product the RECIPIENT'S account lives in.
   const base = await appUrlForRecipient(orgId, userId);
-  const when = scheduledAt ? formatInTimeZone(scheduledAt, timeZone, { dateStyle: 'full', timeStyle: 'short' }) : null;
+  const loc = await assignedEmailLocale(locale, userId);
+  const copy = (await emailDictionary(loc, orgId)).personMail;
+  const M = copy.meetingDecision;
+  const when = scheduledAt ? formatInTimeZone(scheduledAt, timeZone, { dateStyle: 'full', timeStyle: 'short' }, dateLocale(loc)) : null;
   const ics = accepted && scheduledAt && calendar
     ? meetingIcsAttachment({
         ...calendar,
@@ -4339,32 +4353,35 @@ export async function sendMeetingRequestDecisionEmail({
         title: topic,
         start: scheduledAt,
         meetLink,
-        attendeeEmail: to,
+        attendeeEmail,
         attendeeName: fullName,
         organizerName,
       })
     : null;
-  await sendEmail({
-    to,
-    userId,
+  const mail = {
     category: 'meeting-request-decision',
+    locale: loc,
+    notAfter: accepted ? (scheduledAt?.toISOString() ?? null) : null,
     fromName: brand.name,
-    ...(ics ? { attachments: [ics] } : {}),
-    subject: accepted ? `Meeting confirmed: ${topic}` : `Meeting request declined: ${topic}`,
+    ...(ics ? { attachments: [{ ...ics, content: ics.content.toString('utf-8') }] } : {}),
+    subject: interpolate(accepted ? M.acceptedSubject : M.declinedSubject, { topic }),
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-        ${brandHeader(brand, accepted ? 'Your meeting is confirmed' : 'Your meeting request was declined')}
-        ${fullName ? `<p>Hi ${esc(fullName)},</p>` : ''}
+        ${brandHeader(brand, esc(accepted ? M.acceptedHeading : M.declinedHeading))}
+        ${fullName ? `<p>${mailHtml(copy.greeting, { name: fullName })}</p>` : ''}
         ${accepted
-          ? `<p>Your meeting request <strong>${esc(topic)}</strong> was accepted.</p>
-             ${when ? `<p><strong>When:</strong> ${when}</p>` : ''}
-             ${meetLink ? `<p><strong>Meeting link:</strong> <a href="${meetLink}">${meetLink}</a></p>` : ''}`
-          : `<p>Your meeting request <strong>${esc(topic)}</strong> could not be accepted. You can propose another time.</p>`}
-        ${ctaBlock(brand, `${base}${link}`, 'Open the conversation')}
-        ${when ? timeZoneNote(timeZone, undefined, base) : ''}
+          ? `<p>${mailHtml(M.acceptedBody, { topic }, ['topic'])}</p>
+             ${when ? `<p><strong>${esc(M.when)}</strong> ${when}</p>` : ''}
+             ${meetLink ? `<p><strong>${esc(M.link)}</strong> <a href="${meetLink}">${meetLink}</a></p>` : ''}`
+          : `<p>${mailHtml(M.declinedBody, { topic }, ['topic'])}</p>`}
+        ${ctaBlock(brand, `${base}${link}`, esc(M.cta))}
+        ${when ? timeZoneNote(timeZone, loc, base) : ''}
       </div>
     `,
-  });
+  };
+  const opts = { channels: ['email'] as const, orgId: orgId ?? null, dedupeKey: `meeting-request-answer:${requestId}`, email: mail };
+  if (accepted) await notifyEvent(userId, 'meeting_request.accepted', { topic }, opts);
+  else await notifyEvent(userId, 'meeting_request.declined', {}, opts);
 }
 
 // --- Public profile contact form (#668) -------------------------------------
@@ -4380,6 +4397,7 @@ export async function sendPublicContactEmail({
   message,
   orgId,
   userId,
+  locale,
 }: {
   to: string;
   ownerName?: string | null;
@@ -4388,22 +4406,27 @@ export async function sendPublicContactEmail({
   message: string;
   orgId?: string | null;
   userId?: string | null;
+  locale?: string | null;
 }) {
   const brand = await emailBrand(orgId);
+  const loc = await assignedEmailLocale(locale, userId);
+  const copy = (await emailDictionary(loc, orgId)).personMail;
+  const M = copy.publicContact;
   await sendEmail({
     to,
     userId,
     category: 'public-contact',
+    locale: loc,
     fromName: brand.name,
     replyTo: fromEmail,
-    subject: `New message from your public profile: ${fromName}`,
+    subject: interpolate(M.subject, { name: fromName }),
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-        ${brandHeader(brand, 'Someone contacted you')}
-        ${ownerName ? `<p>Hi ${esc(ownerName)},</p>` : ''}
-        <p><strong>${esc(fromName)}</strong> (${esc(fromEmail)}) sent you a message through your public profile:</p>
+        ${brandHeader(brand, esc(M.heading))}
+        ${ownerName ? `<p>${mailHtml(copy.greeting, { name: ownerName })}</p>` : ''}
+        <p>${mailHtml(M.body, { name: fromName, email: fromEmail }, ['name'])}</p>
         <blockquote style="border-left:3px solid #ccc;padding-left:12px;color:#444;">${esc(message).replace(/\n/g, '<br>')}</blockquote>
-        <p style="color:#6b7280;font-size:14px;">Reply to this email to answer them directly.</p>
+        <p style="color:#6b7280;font-size:14px;">${esc(M.reply)}</p>
       </div>
     `,
   });
@@ -4462,7 +4485,7 @@ export async function sendSupportReportEmail({
         <p>${esc(M.page)}: <code>${esc(path || '/')}</code>${rating ? ` · ${esc(M.rating)}: ${rating}/5` : ''}</p>
         <blockquote style="border-left:3px solid #ccc;padding-left:12px;color:#444;">${esc(description.slice(0, 2000)).replace(/\n/g, '<br>')}</blockquote>
         <p style="color:#6b7280;font-size:14px;">${esc(contactAllowed ? M.contactYes : M.contactNo)}</p>
-        <a href="${link}" style="display:inline-block;background-color:${brand.accent};color:white;padding:12px 24px;text-decoration:none;border-radius:6px;margin:16px 0;">${esc(M.open)}</a>
+        ${ctaBlock(brand, link, esc(M.open))}
       </div>
     `,
   });
@@ -4611,9 +4634,7 @@ export async function sendContactPermissionConfirmationEmail({
         ${brandHeader(brand, M.heading)}
         <p>${esc(M.greeting.replace('{name}', contactName))}</p>
         <p>${esc(M.body.replace('{brand}', brand.name).replace('{company}', companyName))}</p>
-        <p style="margin: 24px 0;">
-          <a href="${esc(confirmUrl)}" style="background:${esc(brand.accent)};color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;display:inline-block;">${esc(M.confirm)}</a>
-        </p>
+        ${ctaBlock(brand, esc(confirmUrl), esc(M.confirm))}
         <p style="color:#6b7280;font-size:14px;">${esc(M.ignore)}</p>
         <p style="color:#6b7280;font-size:14px;"><a href="${esc(optOutUrl)}" style="color:#6b7280;">${esc(M.optOut)}</a></p>
       </div>
@@ -4633,6 +4654,7 @@ export async function sendProjectJoinRequestEmail({
   recipient,
   orgId,
   userId,
+  locale,
 }: {
   to: string;
   fullName?: string | null;
@@ -4646,6 +4668,7 @@ export async function sendProjectJoinRequestEmail({
   recipient: { emailNotifications?: boolean | null; notificationPrefs?: unknown };
   orgId?: string | null;
   userId?: string | null;
+  locale?: string | null;
 }) {
   // One conjunct, on this mail's own group: 'project-join-request' is
   // inbound_requests. The legacy 'mentorship' check that used to stand alongside
@@ -4658,19 +4681,23 @@ export async function sendProjectJoinRequestEmail({
   const brand = await emailBrand(orgId);
   // WORLDS (#2590): the CTA opens the product the RECIPIENT'S account lives in.
   const base = await appUrlForRecipient(orgId, userId);
+  const loc = await assignedEmailLocale(locale, userId);
+  const copy = (await emailDictionary(loc, orgId)).personMail;
+  const M = copy.joinRequest;
   await sendEmail({
     to,
     userId,
     category: 'project-join-request',
+    locale: loc,
     fromName: brand.name,
-    subject: `Join request: ${requesterName} → ${projectName}`,
+    subject: interpolate(M.subject, { name: requesterName, project: projectName }),
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-        ${brandHeader(brand, 'Someone wants to join your project')}
-        ${fullName ? `<p>Hi ${esc(fullName)},</p>` : ''}
-        <p><strong>${esc(requesterName)}</strong> asked to join <strong>${esc(projectName)}</strong>.</p>
+        ${brandHeader(brand, esc(M.heading))}
+        ${fullName ? `<p>${mailHtml(copy.greeting, { name: fullName })}</p>` : ''}
+        <p>${mailHtml(M.body, { name: requesterName, project: projectName }, ['name', 'project'])}</p>
         ${message ? `<blockquote style="border-left:3px solid #ccc;padding-left:12px;color:#444;">${esc(message).replace(/\n/g, '<br>')}</blockquote>` : ''}
-        ${ctaBlock(brand, `${base}/projects/${projectId}`, 'Review the request')}
+        ${ctaBlock(brand, `${base}/projects/${projectId}`, esc(M.cta))}
       </div>
     `,
   });
@@ -4789,11 +4816,15 @@ async function checkMentorInteractionRemindersInner() {
   const origins = createOriginBook();
   await origins.prefetch([...byMentor.values()].map((relations) => relations[0].mentor.orgId));
 
+  const dictionaryOf = emailDictionaryMemo();
   let emailed = 0;
   for (const relations of byMentor.values()) {
     const mentor = relations[0].mentor;
     if (!mentor.email || !emailAllowed(mentor, 'deadlines') || !emailGroupAllowedForCategory(mentor, 'interaction-reminder')) continue;
     const base = await origins.urlFor(mentor.orgId);
+    const loc = resolveLocale(mentor.preferredLanguage);
+    const copy = (await dictionaryOf(loc, mentor.orgId)).mentorshipMail;
+    const M = copy.interactionReminder;
 
     const rows = relations
       .map((relation) => {
@@ -4802,38 +4833,29 @@ async function checkMentorInteractionRemindersInner() {
           ? Math.floor((Date.now() - lastDate.getTime()) / (1000 * 60 * 60 * 24))
           : null;
         const since = daysSince !== null
-          ? `${daysSince} day${daysSince === 1 ? '' : 's'} since the last contact`
-          : 'no contact yet';
-        return `<li style="margin-bottom:6px;"><strong>${relation.mentee.fullName}</strong> — ${since}</li>`;
+          ? daysSince === 1 ? M.sinceOne : interpolate(M.sinceMany, { n: String(daysSince) })
+          : M.never;
+        return `<li style="margin-bottom:6px;"><strong>${esc(relation.mentee.fullName)}</strong> — ${esc(since)}</li>`;
       })
       .join('');
 
     try {
       await sendEmail({
         category: 'interaction-reminder',
+        locale: loc,
         userId: mentor.id,
         to: mentor.email,
         subject: relations.length === 1
-          ? `Reminder: Log interaction with ${relations[0].mentee.fullName}`
-          : `Reminder: ${relations.length} mentees need an interaction log`,
+          ? interpolate(M.subjectOne, { name: relations[0].mentee.fullName })
+          : interpolate(M.subjectMany, { n: String(relations.length) }),
         html: `
           <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-            <h2 style="color: #2563eb;">Interaction Reminder</h2>
-            <p>Hi ${mentor.fullName},</p>
-            <p>These mentees have had no logged interaction for a while:</p>
+            <h2 style="color: #2563eb;">${esc(M.heading)}</h2>
+            <p>${mailHtml(copy.greeting, { name: mentor.fullName })}</p>
+            <p>${esc(M.intro)}</p>
             <ul style="padding-left:18px;">${rows}</ul>
-            <p>Please log your recent interactions to keep the mentorship record up to date.</p>
-            <a href="${base}/mentor" style="
-              display: inline-block;
-              background-color: #2563eb;
-              color: white;
-              padding: 12px 24px;
-              text-decoration: none;
-              border-radius: 6px;
-              margin: 16px 0;
-            ">
-              Go to Mentor Dashboard
-            </a>
+            <p>${esc(M.outro)}</p>
+            ${ctaBlock({ accent: '#2563eb' }, `${base}/mentor`, esc(M.cta))}
           </div>
         `,
       });
@@ -6156,7 +6178,7 @@ export async function sendWeeklyMentorDigests() {
               ${countLine(D.upcoming, upcoming)}
               ${countLine(D.newApplications, newApplications)}
             </ul>
-            <a href="${base}/mentor" style="display:inline-block;background:${worldAccent(brand)};color:#fff;padding:10px 20px;text-decoration:none;border-radius:6px;">${esc(D.cta)}</a>
+            ${ctaBlock({ accent: worldAccent(brand) }, `${base}/mentor`, esc(D.cta))}
           </div>`,
         },
       });
@@ -6324,7 +6346,7 @@ async function sendOverdueTodoMail(
         ${worldHeading(brand, esc(A.todoSubject), `<h2 style="color:#2563eb;">${esc(A.todoSubject)}</h2>`)}
         <p>${esc(A.todoGreeting.replace('{name}', u.fullName))}</p>
         ${block}
-        <p style="margin-top:16px;"><a href="${base}/todos" style="display:inline-block;background:${worldAccent(brand)};color:#fff;padding:10px 20px;text-decoration:none;border-radius:6px;">${esc(A.todoCta)}</a></p>
+        ${ctaBlock({ accent: worldAccent(brand) }, `${base}/todos`, esc(A.todoCta))}
       </div>`,
     },
   });
@@ -6364,6 +6386,7 @@ async function sendSalesDailyMail(
     trial_expired: L.trialExpired,
     trial_no_end_date: L.trialNoEndDate,
     next_action_due: L.nextActionDue,
+    close_date_passed: L.closeDatePassed,
     usage_drop: L.usageDrop,
     trial_inactive: L.trialInactive,
     free_quota_exceeded: L.freeQuotaExceeded,
@@ -6374,6 +6397,7 @@ async function sendSalesDailyMail(
     const raw = (label as Partial<Record<string, string>>)[r] ?? '';
     if (r === 'cancellation_pending' && item.contractEndsAt) return raw.replace('{date}', formatDate(item.contractEndsAt, locale, { timeZone: 'UTC' }));
     if (r === 'decision_window_closing' && item.decisionWindowEndsAt) return raw.replace('{date}', formatDate(item.decisionWindowEndsAt, locale, { timeZone: 'UTC' }));
+    if (r === 'close_date_passed' && item.expectedCloseOn) return raw.replace('{date}', formatDate(item.expectedCloseOn, locale, { timeZone: 'UTC' }));
     return raw;
   };
   const lines = queue.items
@@ -6402,7 +6426,7 @@ async function sendSalesDailyMail(
         <p>${esc(A.salesGreeting.replace('{name}', u.fullName))}</p>
         ${attention}
         ${todos}
-        <p style="margin-top:16px;"><a href="${base}/sales" style="display:inline-block;background:${worldAccent(brand)};color:#fff;padding:10px 20px;text-decoration:none;border-radius:6px;">${esc(A.salesCta)}</a></p>
+        ${ctaBlock({ accent: worldAccent(brand) }, `${base}/sales`, esc(A.salesCta))}
       </div>`,
     },
   });
@@ -6481,7 +6505,7 @@ export async function sendDailyActivityDigests() {
             <p>${esc(A.greetingMentor.replace('{name}', m.fullName))}</p>
             ${activityDigestTable(items, mLocale, A)}
             ${overdue}
-            <p style="margin-top:16px;"><a href="${base}/mentor/mentee-activity" style="display:inline-block;background:${worldAccent(brand)};color:#fff;padding:10px 20px;text-decoration:none;border-radius:6px;">${esc(A.cta)}</a></p>
+            ${ctaBlock({ accent: worldAccent(brand) }, `${base}/mentor/mentee-activity`, esc(A.cta))}
             <p style="color:#9ca3af;font-size:12px;">${esc(A.trackingNote)}</p>
           </div>`,
         },
@@ -6560,7 +6584,7 @@ export async function sendDailyActivityDigests() {
               <p>${esc(A.greetingAdmin.replace('{name}', a.fullName))}</p>
               ${activityDigestTable(items, aLocale, A)}
               ${overdue}
-              <p style="margin-top:16px;"><a href="${base}/admin/mentee-activity" style="display:inline-block;background:${worldAccent(brand)};color:#fff;padding:10px 20px;text-decoration:none;border-radius:6px;">${esc(A.cta)}</a></p>
+              ${ctaBlock({ accent: worldAccent(brand) }, `${base}/admin/mentee-activity`, esc(A.cta))}
             </div>`,
           },
         });
@@ -6624,7 +6648,7 @@ export async function checkRetentionReminders() {
       consentAt: { not: null, lt: dueCutoff },
       retentionReminderSentAt: null,
     },
-    select: { id: true, orgId: true, fullName: true, email: true, consentAt: true },
+    select: { id: true, orgId: true, fullName: true, email: true, consentAt: true, preferredLanguage: true },
   });
   const users: (typeof candidates[number] & { months: number })[] = [];
   for (const u of candidates) {
@@ -6640,6 +6664,7 @@ export async function checkRetentionReminders() {
   const origins = createOriginBook();
   await origins.prefetch(users.map((u) => u.orgId));
   const brandOf = createBrandBook();
+  const dictionaryOf = emailDictionaryMemo();
 
   // Counted per org (#2542): each org's admins hear how many of THEIR
   // candidates are up for review — the summary used to be one platform-wide
@@ -6652,22 +6677,24 @@ export async function checkRetentionReminders() {
     // Legal/retention notice — always sent (not gated by marketing opt-out).
     try {
       const brand = await brandOf(u.orgId);
-      const heading = 'Do you want to keep your data with us?';
+      const loc = resolveLocale(u.preferredLanguage);
+      const copy = (await dictionaryOf(loc, u.orgId)).personMail;
+      const M = copy.retention;
+      const heading = esc(M.heading);
       await sendEmail({
         category: 'retention-reminder',
+        locale: loc,
         to: u.email,
         // No userId (essential mail, no footer), so the org names the sender.
         orgId: u.orgId,
-        subject: 'Please confirm you still want us to keep your data',
+        subject: M.subject,
         html: `
           <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
             ${worldHeading(brand, heading, `<h2 style="color:#2563eb;">${heading}</h2>`)}
-            <p>Hi ${u.fullName},</p>
-            <p>It has been more than ${u.months} months since you agreed to us storing your
-            data (${brand.vertical === DEFAULT_VERTICAL ? 'profile, CV and interaction history' : 'profile and activity history'}). To keep it, please confirm below.
-            If you don't, an administrator will review your record for deletion.</p>
-            <a href="${renewUrl}" style="display:inline-block;background:${worldAccent(brand)};color:#fff;padding:12px 24px;text-decoration:none;border-radius:6px;margin:16px 0;">Keep my data</a>
-            <p style="color:#6b7280;font-size:12px;">You can also download or delete your data anytime from Account settings.</p>
+            <p>${mailHtml(copy.greeting, { name: u.fullName })}</p>
+            <p>${mailHtml(M.body, { months: String(u.months) })}</p>
+            ${ctaBlock({ accent: worldAccent(brand) }, renewUrl, esc(M.cta))}
+            <p style="color:#6b7280;font-size:12px;">${esc(M.footer)}</p>
           </div>`,
       });
     } catch (e) {
@@ -6707,24 +6734,27 @@ export async function checkReEngagementReminders(opts: { userIds?: readonly stri
   // is read here for the whole batch in one query (not one per person), and the
   // origin is resolved per person from it — before the first `reEngageNotifiedAt`
   // stamp, so a failed read stamps nobody.
-  const orgOf = new Map<string, string | null>(
+  const accountOf = new Map(
     people.length
       ? (
           await prisma.user.findMany({
             where: { id: { in: people.map((p) => p.id) } },
-            select: { id: true, orgId: true },
+            select: { id: true, orgId: true, preferredLanguage: true },
           })
-        ).map((u) => [u.id, u.orgId])
+        ).map((u) => [u.id, u] as const)
       : [],
   );
   const origins = createOriginBook();
-  await origins.prefetch(orgOf.values());
+  await origins.prefetch([...accountOf.values()].map((u) => u.orgId));
 
 
   let reminded = 0;
   for (const p of people) {
-    const leaveUrl = `${await origins.urlFor(orgOf.get(p.id))}/re-engage?token=${makeLeaveToken(p.id)}`;
+    const orgId = accountOf.get(p.id)?.orgId ?? null;
+    const locale = resolveLocale(accountOf.get(p.id)?.preferredLanguage);
+    const leaveUrl = `${await origins.urlFor(orgId)}/re-engage?token=${makeLeaveToken(p.id)}`;
     try {
+      const M = (await emailDictionary(locale, orgId)).reEngagementEmail;
       await sendEmail({
         to: p.email,
         // The bespoke leave link in the body stays: it revokes the
@@ -6734,12 +6764,15 @@ export async function checkReEngagementReminders(opts: { userIds?: readonly stri
         userId: p.id,
         // One host per mail (#2495): the footer follows the org the leave link
         // above was resolved from.
-        orgId: orgOf.get(p.id) ?? null,
-        subject: 'Tekrar görüşelim mi? / Shall we talk again?',
-        html: `<p>Merhaba ${p.fullName},</p>
-<p>Daha önce seninle yeni bir dönem açıldığında tekrar iletişime geçmemizi kabul etmiştin. O zaman geldi.</p>
-${p.reEngageNote ? `<p><em>${p.reEngageNote}</em></p>` : ''}
-<p>İlgilenmiyorsan tek tıkla çıkabilirsin: <a href="${leaveUrl}">bana bir daha yazmayın</a>.</p>`,
+        orgId,
+        locale,
+        subject: M.subject,
+        html: `<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+          ${p.fullName ? `<p>${esc(interpolate(M.greeting, { name: p.fullName }))}</p>` : ''}
+          <p>${esc(M.body)}</p>
+          ${p.reEngageNote ? `<p><em>${esc(p.reEngageNote)}</em></p>` : ''}
+          <p>${esc(M.leave)} <a href="${leaveUrl}">${esc(M.leaveLink)}</a>.</p>
+        </div>`,
       });
     } catch (e) {
       logger.error('checkReEngagementReminders email failed', { userId: p.id, error: e });
@@ -6753,7 +6786,7 @@ ${p.reEngageNote ? `<p><em>${p.reEngageNote}</em></p>` : ''}
   // platform's.
   const remindedByOrg = new Map<string | null, number>();
   for (const p of people) {
-    const org = orgOf.get(p.id) ?? null;
+    const org = accountOf.get(p.id)?.orgId ?? null;
     remindedByOrg.set(org, (remindedByOrg.get(org) ?? 0) + 1);
   }
   await notifyAdminsPerOrg(remindedByOrg, 're_engagement.adminSummary', '/admin/candidates?view=pool');
@@ -7044,7 +7077,7 @@ export async function sendWeeklyMissingDocumentReminders(now = new Date()) {
   let notified = 0;
   let emailed = 0;
 
-  for (const org of orgs) {
+  const remindTenant = async (org: { id: string }) => {
     let page = 1;
     let eligibleUserCount = 0;
     do {
@@ -7143,7 +7176,11 @@ export async function sendWeeklyMissingDocumentReminders(now = new Date()) {
       }
       page++;
     } while ((page - 1) * 100 < eligibleUserCount);
-  }
+  };
+
+  const failures = sweepFailures('documents.missingReminders');
+  for (const org of orgs) await failures.step({ orgId: org.id }, () => remindTenant(org));
+  failures.rethrow();
   return { organizations: orgs.length, claims, notified, emailed, weekStart };
 }
 

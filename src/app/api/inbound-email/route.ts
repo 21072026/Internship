@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { timingSafeEqual } from 'crypto';
+import { safeEqual } from '@/lib/secretBox';
 import { z } from 'zod';
 import { routeInboundMail } from '@/lib/crmBcc';
 import { enforceRateLimit } from '@/lib/rateLimit';
@@ -32,11 +32,7 @@ function secretOk(request: Request): boolean {
   // this shared secret is required outright; dev and CI keep the lenient path.
   if (!expected) return process.env.NODE_ENV !== 'production';
   const got = request.headers.get('x-inbound-secret') || '';
-  try {
-    return got.length === expected.length && timingSafeEqual(Buffer.from(got), Buffer.from(expected));
-  } catch {
-    return false;
-  }
+  return safeEqual(got, expected);
 }
 
 // POST — receive a parsed inbound email from a provider webhook or the backfill

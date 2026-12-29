@@ -74,13 +74,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (parsed.data.mode === 'test') {
     const variants = normalizeNewsletterContent(issue.content);
     const canonical = canonicalNewsletterContent(variants);
-    if (!canonical) return NextResponse.json({ error: 'This newsletter has no sendable content yet' }, { status: 400 });
+    if (!canonical) return NextResponse.json({ error: 'This newsletter has no sendable content yet', code: 'newsletter_empty' }, { status: 400 });
 
     const me = await prisma.user.findUnique({
       where: { id: session.user.id },
       select: { email: true, role: true, orgId: true, preferredLanguage: true },
     });
-    if (!me?.email) return NextResponse.json({ error: 'Your account has no e-mail address' }, { status: 400 });
+    if (!me?.email) return NextResponse.json({ error: 'Your account has no e-mail address', code: 'no_own_email' }, { status: 400 });
 
     const { subject, html } = await renderNewsletterFor({
       variants,
@@ -125,7 +125,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
           : undefined,
       });
     } catch (e) {
-      return NextResponse.json({ error: e instanceof Error ? e.message : 'Test send failed' }, { status: 502 });
+      return NextResponse.json({ error: e instanceof Error ? e.message : 'Test send failed', code: 'mail_failed' }, { status: 502 });
     }
 
     await logActivity({
@@ -147,7 +147,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     await prisma.newsletter.update({ where: { id }, data: { status: 'SCHEDULED', scheduledAt: new Date() } });
     armedHere = true;
   } else if (issue.status !== 'SCHEDULED') {
-    return NextResponse.json({ error: `A ${issue.status.toLowerCase()} newsletter cannot be sent again`, status: issue.status }, { status: 409 });
+    return NextResponse.json({ error: `A ${issue.status.toLowerCase()} newsletter cannot be sent again`, code: 'newsletter_sent', status: issue.status }, { status: 409 });
   }
 
   await logActivity({

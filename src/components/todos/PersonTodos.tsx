@@ -155,6 +155,7 @@ export function PersonTodos({
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); assign(); } }}
+            aria-label={t.todos.assignPlaceholder.replace('{name}', name)}
             placeholder={t.todos.assignPlaceholder.replace('{name}', name)}
             maxLength={TEXT_LIMITS.todoTitle}
             data-testid="assign-todo-input"
@@ -178,6 +179,7 @@ export function PersonTodos({
         <button
           type="button"
           onClick={() => setShowPool((v) => !v)}
+          aria-expanded={showPool}
           className="text-sm font-medium text-gray-700 hover:text-blue-600 dark:text-gray-200"
           data-testid="toggle-todo-pool"
         >

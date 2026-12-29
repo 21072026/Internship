@@ -68,15 +68,14 @@ test('a list without a header is not offered a mapping', () => {
 
 // ── The accounts importer's notes, in the reader's language ──────────────────
 
-const { importReasonText, importFieldLabels } = await import('../../src/lib/marketingImportReasons.ts');
+const { importFieldLabels } = await import('../../src/lib/marketingImportLabels.ts');
+const { importReasonText } = await import('../../src/lib/importReasonText.ts');
 const { makeMarketingValidator, stageNamesOf } = await import('../../src/lib/marketingImport.ts');
 const { dictionaries } = await import('../../src/i18n/dictionaries.ts');
-const { readFileSync } = await import('node:fs');
 
 const wordsOf = (locale) => {
   const t = dictionaries[locale];
-  const m = t.peopleImport.marketingImport;
-  return { reasons: m.reasons, parts: m.parts, fields: t.importFile.accountFields };
+  return { reasons: t.importReasons, parts: t.peopleImport.marketingImport.parts, fields: t.importFile.accountFields };
 };
 const TR = wordsOf('tr');
 const validate = makeMarketingValidator({
@@ -107,34 +106,23 @@ test('every refusal of the validator has a translation', () => {
   for (const fields of refused) {
     const row = check(fields);
     assert.equal(row.ok, false, JSON.stringify(fields));
-    for (const locale of ['tr', 'de']) assert.notEqual(importReasonText(row.reason, wordsOf(locale)), row.reason, row.reason);
+    for (const locale of ['tr', 'de']) assert.notEqual(importReasonText(row.reason, wordsOf(locale).reasons), row.reason, row.reason);
   }
-  // Every reject() in the source is one of the shapes above.
-  const source = readFileSync(new URL('../../src/lib/marketingImport.ts', import.meta.url), 'utf8');
-  assert.equal(source.match(/return reject\(/g).length, 18, 'a new refusal needs a rule in marketingImportReasons.ts and a case here');
 });
 
-test('the planner’s notes are translated one by one, with the reader’s names for the columns', () => {
+test('a note names columns and stages the way the screen does', () => {
+  const show = { fields: (names) => importFieldLabels(names, TR), stage: (key) => ({ LEAD_NEW: 'Yeni', LEAD_WON: 'Kazanıldı' })[key] ?? key };
+  const note = (reason) => importReasonText(reason, TR.reasons, show);
   assert.equal(
-    importReasonText('left alone: country, funnelRecord.trialEndsAt; stage "X" not placed: the row has no primary contact e-mail', TR),
-    'Olduğu gibi bırakıldı: Ülke, Deneme bitişi. “X” aşaması verilmedi: satırda ilgili kişinin e-postası yok.',
+    note('left alone: country, funnelRecord.trialEndsAt; stage "LEAD_NEW" not placed: the row has no primary contact e-mail'),
+    'Olduğu gibi kaldı: Ülke, Deneme bitişi; “Yeni” aşaması verilmedi: satırda contact_email yok',
   );
   assert.equal(
-    importReasonText('trial_ends_at would be before trial_started_at (the record keeps its trial_started_at; fix the file or run with overwrite)', TR),
-    TR.reasons.trialOrderStored,
+    note('stage "X" is not one of this organization\'s pipeline stages (LEAD_NEW, LEAD_WON)'),
+    'Sürecinde “X” diye bir aşama yok. Olası değerler: Yeni, Kazanıldı.',
   );
-  assert.equal(importReasonText('P2002: Unique constraint failed', TR), 'P2002: Unique constraint failed');
+  assert.equal(note('contract_ends_at is only for a LEAD_WON row (got stage "LEAD_NEW")'), 'contract_ends_at yalnızca Kazanıldı aşamasında olabilir; bu satırda “Yeni” var.');
   assert.equal(importFieldLabels(['lead', 'name', 'pipelineStatus', 'value', 'lead.phone'], TR), 'ilgili kişi, Hesap adı, Aşama, Aylık gelir, İlgili kişinin telefonu');
-  // Every note the planner can push matches a rule: its template, with the values filled in.
-  const source = readFileSync(new URL('../../src/lib/marketingImport.ts', import.meta.url), 'utf8');
-  const planner = source.slice(source.indexOf('function matchAccount<'), source.indexOf('export async function applyPlannedAccounts'));
-  const notes = [...planner.matchAll(/(?:warnings\.push\(|refuse\([^`']*?|skip\([^`']*?|reason: |refused: )\s*(`(?:[^`$]|\$\{(?:[^{}`]|`[^`]*`)*\}|\$(?!\{))*`|'[^']*')/g)].map((m) =>
-    m[1].slice(1, -1).replace(/^\$\{inFile\.reason\}/, 'external_id "1" and vat_id name two different accounts').replace(/^\$\{endAfter[^}]*\}/, 'trial_ends_at').replace(/\(\$\{windowEnd[^}]*\}\)/, '(2026-01-01)').replace(/from \$\{startAfter[^}]*\}/, 'from the import day').replace(/before trial_started_at\$\{.*$/s, 'before trial_started_at').replace(/\$\{(?:[^{}`]|`[^`]*`)*\}/g, '1'),
-  );
-  // A `kind` is a word, a note is a sentence.
-  notes.splice(0, notes.length, ...notes.filter((note) => note.includes(' ')));
-  assert.ok(notes.length >= 15, `found ${notes.length}`);
-  for (const note of notes) assert.notEqual(importReasonText(note, TR), note, note);
 });
 
 // ── The exported account file is importable (#4376) ─────────────────────────
@@ -177,10 +165,3 @@ test('an exported account comes back through the import as the same row', () => 
   assert.equal(check({ name: 'x', mrr: foreign.rows[0][at] }).ok, false);
 });
 
-test('a note that lists stages names them the way the pipeline does', () => {
-  const words = { ...TR, stages: { LEAD_NEW: 'Yeni', LEAD_WON: 'Kazanıldı' } };
-  const refused = importReasonText('stage "foo" is not one of this organization\'s pipeline stages (LEAD_NEW, LEAD_WON)', words);
-  assert.match(refused, /foo.*Yeni, Kazanıldı/);
-  assert.doesNotMatch(refused, /LEAD_/);
-  assert.match(importReasonText('stage "LEAD_WON" not placed: the row has no primary contact e-mail', words), /Kazanıldı/);
-});

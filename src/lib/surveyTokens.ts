@@ -11,7 +11,9 @@
 
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 import { hashSurveyToken, mintSurveyToken } from '@/lib/surveys';
+import { mailLinkOrigin } from '@/lib/mailLinkOrigin';
 
 export const SURVEY_INVITE_TTL_DAYS = 30;
 const DAY = 24 * 60 * 60 * 1000;
@@ -20,8 +22,7 @@ const DAY = 24 * 60 * 60 * 1000;
 const TOKEN_RE = /^[A-Za-z0-9_-]{20,100}$/;
 
 export function surveyInviteUrl(token: string, origin?: string | null): string {
-  const base = origin || process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
-  return `${base}/s/${token}`;
+  return `${mailLinkOrigin(origin)}/s/${token}`;
 }
 
 /**
@@ -59,7 +60,7 @@ export async function createSurveyInvitation(input: {
     });
     return { invitationId: invitation.id, token };
   } catch (error) {
-    if (error && typeof error === 'object' && (error as { code?: string }).code === 'P2002') return null;
+    if (isUniqueViolation(error)) return null;
     throw error;
   }
 }

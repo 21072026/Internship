@@ -314,7 +314,7 @@ export function SkillsField({
         onKeyDown={onKeyDown}
         onPaste={onPaste}
         onBlur={commitDraft}
-        className={`block min-h-11 w-full rounded-lg border px-3.5 py-2.5 text-sm text-gray-900 dark:text-gray-100 placeholder:text-gray-400 transition-colors duration-150 focus:outline-none focus:ring-1 ${
+        className={`block min-h-11 w-full rounded-lg border px-3.5 py-2.5 text-sm text-gray-900 dark:text-gray-100 transition-colors duration-150 focus:outline-none focus:ring-1 ${
           error
             ? 'border-red-300 bg-red-50 focus:border-red-500 focus:ring-red-500'
             : 'border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 focus:border-blue-500 focus:ring-blue-500'
@@ -336,12 +336,11 @@ export function SkillsField({
               role="option"
               aria-selected={i === active}
               data-testid={`${testId}-option`}
-              // mousedown, not click: a click would blur the input first, and the
-              // blur commits the half-typed draft instead of the option.
-              onMouseDown={(e) => {
-                e.preventDefault();
-                pick(option.label);
-              }}
+              // Keep the focus in the input: its blur would commit the half-typed
+              // draft instead of the option. The pick itself waits for the click,
+              // so a press can still be cancelled by moving away (WCAG 2.5.2).
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => pick(option.label)}
               onMouseEnter={() => setActive(i)}
               className={`cursor-pointer px-3.5 py-2 text-sm ${
                 i === active

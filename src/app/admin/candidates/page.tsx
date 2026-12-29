@@ -1,8 +1,9 @@
 'use client';
 
 import { tabKeys } from '@/components/ui/rovingKeys';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useSession } from 'next-auth/react';
+import { ListSortSelect } from '@/components/ListSortSelect';
 import { SavedViews } from '@/components/SavedViews';
 import { AssignMentorInline } from '@/components/admin/AssignMentorInline';
 import type { MentorAvailability } from '@/lib/mentorAvailability';
@@ -26,8 +27,9 @@ import { clipSkillLabel } from '@/lib/skills';
 import { useAnalyticsEntitlements } from '@/lib/analyticsEntitlementsClient';
 import { shownEmail } from '@/lib/leadEmail';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
-import { UNASSIGNED_FILTER, isUnassignedFilter } from '@/lib/unassignedCandidates';
+import { UNASSIGNED_FILTER, candidateSort, isUnassignedFilter } from '@/lib/unassignedCandidates';
 import { useLatestRequest } from '@/lib/useLatestRequest';
+import { useListState, useListScroll } from '@/lib/useListState';
 
 interface Candidate {
   id: string;
@@ -82,22 +84,21 @@ export default function CandidatesPage() {
   >([]);
   const [candidates, setCandidates] = useState<Candidate[]>([]);
   const [total, setTotal] = useState(0);
-  const [page, setPage] = useState(1);
+  // Every filter and the page live in the address (docs/lists.md): `status` and
+  // `mine` are linked to from the dashboard, the rest is what Back restores.
+  const { values: f, set: setFilter, page, setPage } = useListState({
+    search: '', skills: '', graduationYear: '', status: '', city: '', project: '', source: '',
+    tags: '', tagMode: 'or', archived: '', orphan: '', mine: '', sort: '', page: '1',
+  });
   const PAGE_SIZE = 24;
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
-  const [skillFilter, setSkillFilter] = useState('');
-  const [yearFilter, setYearFilter] = useState('');
-  const [statusFilter, setStatusFilter] = useState('');
-  const [cityFilter, setCityFilter] = useState('');
-  const [projectFilter, setProjectFilter] = useState('');
-  const [sourceFilter, setSourceFilter] = useState('');
+  const { search, skills: skillFilter, graduationYear: yearFilter, status: statusFilter, city: cityFilter, project: projectFilter, source: sourceFilter } = f;
   const [sources, setSources] = useState<{ id: string; name: string }[]>([]);
   // The org's tag vocabulary and the current selection (#887). `tagMode`
   // decides whether the selection means "any of these" or "all of these".
   const [tags, setTags] = useState<TagOption[]>([]);
-  const [tagFilter, setTagFilter] = useState<string[]>([]);
-  const [tagMode, setTagMode] = useState<'and' | 'or'>('or');
+  const tagFilter = useMemo(() => f.tags.split(',').filter(Boolean), [f.tags]);
+  const tagMode = f.tagMode === 'and' ? 'and' : 'or';
   const [bulkTagId, setBulkTagId] = useState('');
   const [bulkNote, setBulkNote] = useState('');
   const [error, setError] = useState('');
@@ -105,16 +106,17 @@ export default function CandidatesPage() {
   const [bulkBusy, setBulkBusy] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   // Deactivated candidates are hidden by default and live in the archive view.
-  const [archived, setArchived] = useState(false);
+  const archived = f.archived === '1';
   // Narrow the list to orphan applicants (#1780). Off by default: they are
   // marked wherever they appear, and this only isolates them.
-  const [orphanOnly, setOrphanOnly] = useState(false);
+  const orphanOnly = f.orphan === '1';
   // "My candidates" (#2438). Owner = the mentor on the candidate's live
   // relation (this repo has no Company owner column), so this resolves
-  // server-side to `MentorshipRelation.mentorId = session.user.id`. Read from
-  // and written back to the URL, so the filtered view can be pasted to
-  // somebody else.
-  const [mine, setMine] = useState(false);
+  // server-side to `MentorshipRelation.mentorId = session.user.id`.
+  const mine = f.mine === '1';
+  // Until one is picked, the order follows the filter: the unassigned queue
+  // starts with the longest wait.
+  const sort = candidateSort(f.sort, statusFilter);
   const [bulkOwnerId, setBulkOwnerId] = useState('');
 
   // Exports cover ALL matching candidates (every page), not just the page in
@@ -156,25 +158,6 @@ export default function CandidatesPage() {
     await exportXlsxSheets(`candidates-${new Date().toISOString().slice(0, 10)}`, sheets);
   };
 
-  // Read an optional ?status= filter from the URL (e.g. from dashboard pipeline bars)
-  // and the shareable ?mine=1 toggle (#2438).
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    setStatusFilter(params.get('status') || '');
-    setMine(params.get('mine') === '1');
-  }, []);
-
-  // The toggle's other half: put it back in the address bar. replaceState, not
-  // a router push — this is a filter, not a navigation, and the page reads the
-  // value once on mount, so pushing would fill the back button with filter
-  // states that only apply on a reload.
-  const syncMineToUrl = (on: boolean) => {
-    const url = new URL(window.location.href);
-    if (on) url.searchParams.set('mine', '1');
-    else url.searchParams.delete('mine');
-    window.history.replaceState(null, '', `${url.pathname}${url.search}`);
-  };
-
   // Build the shared filter query string (without pagination params).
   const buildFilterParams = useCallback(() => {
     const params = new URLSearchParams();
@@ -201,20 +184,24 @@ export default function CandidatesPage() {
     setLoading(true);
     try {
       const params = buildFilterParams();
+      params.set('sort', sort);
       params.set('page', String(page));
       params.set('pageSize', String(PAGE_SIZE));
       const res = await fetch(`/api/candidates?${params}`);
+      // Refused is not the same as empty: "no candidates" would be a wrong answer.
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       if (!isLatest()) return;
+      setError('');
       setCandidates(data.candidates || []);
       setTotal(typeof data.total === 'number' ? data.total : (data.candidates?.length ?? 0));
     } catch {
       if (!isLatest()) return;
-      setError('Failed to load candidates');
+      setError(t.common.error);
     } finally {
       if (isLatest()) setLoading(false);
     }
-  }, [buildFilterParams, page, beginRequest]);
+  }, [buildFilterParams, sort, page, beginRequest, t.common.error]);
 
   useEffect(() => {
     fetch('/api/tags')
@@ -260,11 +247,6 @@ export default function CandidatesPage() {
     const timeout = setTimeout(fetchCandidates, 300);
     return () => clearTimeout(timeout);
   }, [fetchCandidates]);
-
-  // Any filter change (including switching to/from the archive) returns to page 1.
-  useEffect(() => {
-    setPage(1);
-  }, [search, skillFilter, yearFilter, statusFilter, cityFilter, projectFilter, sourceFilter, archived, orphanOnly, mine, tagFilter, tagMode]);
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
@@ -337,6 +319,8 @@ export default function CandidatesPage() {
     }
   };
 
+  useListScroll(!loading);
+
   // WCAG 4.1.3 (#2864): the list is rewritten in place without moving focus,
   // so the new result count is spoken (debounced) while a filter is active.
   useFilterAnnouncement(!loading && buildFilterParams().toString() !== '' ? resultCountMessage(t.a11y, total) : null);
@@ -352,17 +336,7 @@ export default function CandidatesPage() {
             {isUnassignedFilter(statusFilter) ? t.candidates.unassigned : label(statusFilter)}
             <button
               type="button"
-              onClick={() => {
-                setStatusFilter('');
-                // Drop the stage param, keep everything else. This used to
-                // replace the whole query string with a bare path, which since
-                // #2438 silently wiped `mine=1` out of the address bar while
-                // the filter stayed ON — the shared URL then showed a colleague
-                // a different list than the one it was copied from.
-                const url = new URL(window.location.href);
-                url.searchParams.delete('status');
-                window.history.replaceState(null, '', `${url.pathname}${url.search}`);
-              }}
+              onClick={() => setFilter({ status: '' })}
               className="text-blue-500 hover:text-blue-800"
               aria-label={t.common.clearFilter}
             >
@@ -418,44 +392,48 @@ export default function CandidatesPage() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
             <input
               type="text"
+              aria-label={t.candidates.searchPlaceholder}
               placeholder={t.candidates.searchPlaceholder}
               data-testid="candidates-search-input"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => setFilter({ search: e.target.value })}
               className="min-h-11 pl-10 w-full rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
             />
           </div>
           <Input
             data-testid="candidates-skill-filter"
+            aria-label={t.candidates.skillsPlaceholder}
             placeholder={t.candidates.skillsPlaceholder}
             value={skillFilter}
-            onChange={(e) => setSkillFilter(e.target.value)}
+            onChange={(e) => setFilter({ skills: e.target.value })}
           />
           <Select
             data-testid="candidates-year-filter"
             aria-label={t.candidates.graduationYearFilterLabel}
             options={[{ value: '', label: t.candidates.allYears }, ...gradYears]}
             value={yearFilter}
-            onChange={(e) => setYearFilter(e.target.value)}
+            onChange={(e) => setFilter({ graduationYear: e.target.value })}
           />
           <Input
             data-testid="candidates-city-filter"
+            aria-label={t.candidates.cityPlaceholder}
             placeholder={t.candidates.cityPlaceholder}
             value={cityFilter}
-            onChange={(e) => setCityFilter(e.target.value)}
+            onChange={(e) => setFilter({ city: e.target.value })}
           />
           <Input
             data-testid="candidates-project-filter"
+            aria-label={t.candidates.projectPlaceholder}
             placeholder={t.candidates.projectPlaceholder}
             value={projectFilter}
-            onChange={(e) => setProjectFilter(e.target.value)}
+            onChange={(e) => setFilter({ project: e.target.value })}
           />
           <Select
             data-testid="candidates-source-filter"
             aria-label={t.candidates.sourceFilterLabel}
             options={[{ value: '', label: t.candidates.allSources }, ...sources.map((s) => ({ value: s.id, label: s.name }))]}
             value={sourceFilter}
-            onChange={(e) => setSourceFilter(e.target.value)}
+            onChange={(e) => setFilter({ source: e.target.value })}
           />
           <Select
             data-testid="candidates-stage-filter"
@@ -468,7 +446,7 @@ export default function CandidatesPage() {
               ...stages.map((s) => ({ value: s.key, label: s.label })),
             ]}
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
+            onChange={(e) => setFilter({ status: e.target.value })}
           />
         </div>
         {(search || skillFilter || yearFilter || cityFilter || projectFilter || sourceFilter || statusFilter || tagFilter.length > 0) && (
@@ -476,16 +454,7 @@ export default function CandidatesPage() {
             variant="ghost"
             size="sm"
             className="mt-3"
-            onClick={() => {
-              setSearch('');
-              setSkillFilter('');
-              setYearFilter('');
-              setCityFilter('');
-              setProjectFilter('');
-              setSourceFilter('');
-              setStatusFilter('');
-              setTagFilter([]);
-            }}
+            onClick={() => setFilter({ search: '', skills: '', graduationYear: '', city: '', project: '', source: '', status: '', tags: '' })}
           >
             {t.candidates.clearFilters}
           </Button>
@@ -495,27 +464,31 @@ export default function CandidatesPage() {
           selected={tagFilter}
           mode={tagMode}
           onToggle={(id) =>
-            setTagFilter((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
+            setFilter({ tags: (tagFilter.includes(id) ? tagFilter.filter((x) => x !== id) : [...tagFilter, id]).join(',') })
           }
-          onModeChange={setTagMode}
+          onModeChange={(mode) => setFilter({ tagMode: mode })}
         />
         <div className="mt-3 border-t border-gray-100 pt-3">
           <SavedViews
             storageKey="candidate-views"
             surface="candidates"
-            current={{ search, skillFilter, yearFilter, statusFilter, cityFilter, projectFilter, tagFilter: tagFilter.join(','), tagMode }}
-            onApply={(f) => {
-              setSearch(f.search || '');
-              setSkillFilter(f.skillFilter || '');
-              setYearFilter(f.yearFilter || '');
-              setStatusFilter(f.statusFilter || '');
-              setCityFilter(f.cityFilter || '');
-              setProjectFilter(f.projectFilter || '');
-              // Saved before tags existed → no key, and the view applies with
-              // no tag filter rather than throwing.
-              setTagFilter(f.tagFilter ? f.tagFilter.split(',').filter(Boolean) : []);
-              setTagMode(f.tagMode === 'and' ? 'and' : 'or');
-            }}
+            current={{ search, skillFilter, yearFilter, statusFilter, cityFilter, projectFilter, sourceFilter, tagFilter: tagFilter.join(','), tagMode, mine: f.mine, sort: f.sort }}
+            // A key the view was saved without applies as "no filter".
+            onApply={(v) =>
+              setFilter({
+                search: v.search || '',
+                skills: v.skillFilter || '',
+                graduationYear: v.yearFilter || '',
+                status: v.statusFilter || '',
+                city: v.cityFilter || '',
+                project: v.projectFilter || '',
+                source: v.sourceFilter || '',
+                tags: v.tagFilter || '',
+                tagMode: v.tagMode === 'and' ? 'and' : 'or',
+                mine: v.mine === '1' ? '1' : '',
+                sort: v.sort || '',
+              })
+            }
           />
         </div>
         </div>
@@ -533,7 +506,7 @@ export default function CandidatesPage() {
             data-testid={isArchive ? 'candidates-tab-archived' : 'candidates-tab-active'}
             onClick={() => {
               if (archived === isArchive) return;
-              setArchived(isArchive);
+              setFilter({ archived: isArchive ? '1' : '' });
               setSelected(new Set());
             }}
             className={`min-h-11 px-4 py-1.5 ${
@@ -555,7 +528,7 @@ export default function CandidatesPage() {
         data-testid="candidates-orphan-filter"
         aria-pressed={orphanOnly}
         onClick={() => {
-          setOrphanOnly((on) => !on);
+          setFilter({ orphan: orphanOnly ? '' : '1' });
           setSelected(new Set());
         }}
         className={`mb-4 ml-0 inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-4 py-1.5 text-sm sm:ml-3 ${
@@ -577,9 +550,7 @@ export default function CandidatesPage() {
         data-testid="candidates-mine-filter"
         aria-pressed={mine}
         onClick={() => {
-          const next = !mine;
-          setMine(next);
-          syncMineToUrl(next);
+          setFilter({ mine: mine ? '' : '1' });
           setSelected(new Set());
         }}
         className={`mb-4 ml-0 inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-4 py-1.5 text-sm sm:ml-3 ${
@@ -591,6 +562,9 @@ export default function CandidatesPage() {
         <Users className="h-4 w-4" aria-hidden />
         {t.candidates.mineFilter}
       </button>
+      <span className="mb-4 ml-0 inline-block sm:ml-3">
+        <ListSortSelect value={sort} onChange={(v) => setFilter({ sort: v })} testId="candidates-sort" />
+      </span>
 
       {/* Results count + bulk selection */}
       <div className="flex flex-wrap items-center justify-between gap-2 mb-4">

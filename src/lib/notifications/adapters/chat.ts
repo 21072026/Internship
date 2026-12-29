@@ -28,7 +28,7 @@ import { ChatClientError } from '@/lib/chat/client/errors';
 //
 // FREE CORE. Nothing here asks a plan or an entitlement: chat delivery is a
 // way to be TOLD, and being told is never paid for (docs/pricing). The guard
-// test (e2e/chat-adapter.unit.spec.ts) fails if this file imports a gate.
+// test (e2e/chat-adapter.spec.ts) fails if this file imports a gate.
 //
 // NEVER THROWS, never logs a token, never stores the card body.
 

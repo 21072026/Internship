@@ -38,9 +38,6 @@ export function isFreeMailDomain(domain: string): boolean {
   return FREE_MAIL_DOMAINS.has(domain.toLowerCase());
 }
 
-/** Minimum render-to-submit time for the public form: a person cannot fill it faster. */
-export const SIGNUP_MIN_FILL_MS = 3000;
-
 export type SignupRefusal = 'free_mail_domain' | 'invalid_email';
 
 /** The address check the route runs before anything touches the database. */
@@ -49,13 +46,6 @@ export function checkSignupEmail(email: string): { ok: true; domain: string } | 
   if (!domain) return { ok: false, code: 'invalid_email' };
   if (isFreeMailDomain(domain)) return { ok: false, code: 'free_mail_domain' };
   return { ok: true, domain };
-}
-
-/** A submit faster than a person could type, or a filled honeypot: dropped silently. */
-export function looksAutomated(input: { honeypot?: string | null; renderedAt?: number | null; now: number }): boolean {
-  if (input.honeypot && input.honeypot.trim()) return true;
-  if (typeof input.renderedAt === 'number' && input.now - input.renderedAt < SIGNUP_MIN_FILL_MS) return true;
-  return false;
 }
 
 // ── Domain proof (the fast path past admin review) ──────────────────────────

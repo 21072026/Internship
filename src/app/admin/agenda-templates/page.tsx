@@ -14,6 +14,7 @@ import { resolveTemplateText } from '@/lib/agendasRule';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { matchesSearch } from '@/lib/searchText';
+import { adminFailure } from '@/lib/adminFailure';
 
 // Management for the guided-conversation library (#1843): the session guides
 // a pair picks from (AgendaPanel, #1841). A guide is a title, a "when to use
@@ -86,11 +87,11 @@ export default function AdminAgendaTemplatesPage() {
   }, []);
   useEffect(() => { load(); }, [load]);
 
-  const messageFor = (body: { code?: string; error?: string }) => {
+  const messageFor = (status: number, body: { code?: string }) => {
     if (body.code === 'title_required') return L.needTitle;
     if (body.code === 'items_required') return L.needPrompt;
     if (body.code === 'duplicate') return L.duplicate;
-    return body.error ?? t.common.error;
+    return adminFailure({ status }, body, t);
   };
 
   const call = async (method: string, body: unknown, key: string) => {
@@ -103,7 +104,7 @@ export default function AdminAgendaTemplatesPage() {
         body: JSON.stringify(body),
       });
       if (!res.ok) {
-        setError(messageFor(await res.json().catch(() => ({}))));
+        setError(messageFor(res.status, await res.json().catch(() => ({}))));
         return false;
       }
       await load();
@@ -267,6 +268,7 @@ export default function AdminAgendaTemplatesPage() {
               spec targets this one by its test id. */}
           <Input
             type="search"
+            aria-label={L.searchPlaceholder}
             placeholder={L.searchPlaceholder}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -277,7 +279,7 @@ export default function AdminAgendaTemplatesPage() {
         {loading ? (
           <SkeletonRows rows={5} />
         ) : filtered.length === 0 ? (
-          <EmptyState testId="agenda-templates" title={L.none} />
+          <EmptyState testId="agenda-templates" title={q ? t.common.noMatches : L.none} />
         ) : (
           <ul className="divide-y divide-gray-100 dark:divide-gray-800">
             {filtered.map((tpl) => (

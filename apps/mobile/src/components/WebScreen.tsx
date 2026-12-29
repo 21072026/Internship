@@ -1,15 +1,18 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, BackHandler, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, BackHandler, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { WebView, type WebViewMessageEvent, type WebViewNavigation } from 'react-native-webview';
+import { SessionLostError } from '../lib/api';
+import { openBytes, openDownload } from '../lib/attachmentDevice';
 import { restoreSession } from '../lib/authClient';
 import { useSession } from '../lib/session';
 import { strings } from '../lib/i18n';
 import { NAV_HOOK_JS, parseOpenMessage, type NativeRoute } from '../lib/nativeRoutes';
 import { openNative } from '../lib/openNative';
+import { FILE_HOOK_JS, isPrintMessage, parsePageFile } from '../lib/pageFiles';
 import { isSameOrigin } from '../lib/products';
 import { useAppTheme } from '../lib/theme';
-import { afterCrash, decideLoad, isGatewayError, resumableUrl } from '../lib/webLoad';
+import { afterCrash, decideLoad, downloadPath, isGatewayError, resumableUrl } from '../lib/webLoad';
 import { AFTER_LOAD_JS, parsePageMeta, pageTitle, type PageMeta } from '../lib/webMeta';
 
 /**
@@ -74,6 +77,28 @@ export function WebScreen({
     },
     [origin, path],
   );
+
+  // One file at a time: a second tap while the first is on its way does nothing.
+  const opening = useRef(false);
+  const openFile = useCallback(
+    async (open: () => Promise<boolean>) => {
+      if (opening.current) return;
+      opening.current = true;
+      try {
+        if (!(await open())) Alert.alert(t.noViewer);
+      } catch (e) {
+        if (e instanceof SessionLostError) sessionEnded();
+        else Alert.alert(t.openFailed);
+      } finally {
+        opening.current = false;
+      }
+    },
+    [t, sessionEnded],
+  );
+  const onDownload = (url: string) => {
+    const file = origin ? downloadPath(url, origin) : null;
+    if (origin && file) void openFile(() => openDownload(origin, file));
+  };
 
   // The phone kills a background web view to free memory. Left alone it is a
   // white page (iOS) or a dead one (Android) until the app is restarted.
@@ -157,10 +182,29 @@ export function WebScreen({
         handOver(open.route, open.load);
         return;
       }
+      if (isPrintMessage(e.nativeEvent.data)) {
+        const url = e.nativeEvent.url;
+        if (!origin || !isSameOrigin(url, origin)) return;
+        Alert.alert(t.printInBrowser, undefined, [
+          { text: t.cancel, style: 'cancel' },
+          { text: t.openBrowser, onPress: () => void Linking.openURL(url).catch(() => {}) },
+        ]);
+        return;
+      }
+      const file = parsePageFile(e.nativeEvent.data);
+      if (file) {
+        // Only from a page of the product: a file is shown under the app's name.
+        if (!origin || !isSameOrigin(e.nativeEvent.url, origin)) return;
+        void openFile(async () => {
+          if (file === 'failed') throw new Error('page file');
+          return openBytes(file.bytes, file.name, file.type);
+        });
+        return;
+      }
       const meta = parsePageMeta(e.nativeEvent.data);
       if (meta && onMeta) onMeta({ ...meta, title: pageTitle(meta.title, product?.name ?? '') });
     },
-    [onMeta, product, handOver],
+    [onMeta, product, handOver, origin, openFile, t],
   );
 
   if (!origin) return null;
@@ -191,7 +235,7 @@ export function WebScreen({
       // How the site knows it is inside the app (src/lib/embeddedApp.ts on the
       // server): it renders <html data-embedded-app> and drops its own chrome.
       applicationNameForUserAgent="InternCRMApp/1"
-      injectedJavaScriptBeforeContentLoaded={NAV_HOOK_JS}
+      injectedJavaScriptBeforeContentLoaded={NAV_HOOK_JS + FILE_HOOK_JS}
       injectedJavaScript={AFTER_LOAD_JS}
       onMessage={onMessage}
       pullToRefreshEnabled
@@ -229,6 +273,9 @@ export function WebScreen({
       allowsInlineMediaPlayback
       mediaPlaybackRequiresUserAction={false}
       mediaCapturePermissionGrantType="grantIfSameHostElsePrompt"
+      // iOS only: there a file would replace the page, with no way to keep it.
+      // Android's download manager already takes it out of the web view.
+      onFileDownload={(e) => onDownload(e.nativeEvent.downloadUrl)}
       setSupportMultipleWindows={false}
       allowsBackForwardNavigationGestures
     />

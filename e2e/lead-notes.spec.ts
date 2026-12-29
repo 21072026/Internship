@@ -316,9 +316,16 @@ test('an interaction never replaces the follow-up silently: keep, complete-and-s
     await form.getByRole('button', { name: /log interaction/i }).click();
   };
 
+  // The first "n" on a fresh page may come before its key listener is attached.
+  const openForm = () =>
+    expect(async () => {
+      if ((await form.count()) === 0) await page.keyboard.press('n');
+      await expect(form).toBeVisible({ timeout: 1_000 });
+    }).toPass({ timeout: 15_000 });
+
   // 1. The current follow-up is shown and kept by default.
   let before = await logs();
-  await page.keyboard.press('n');
+  await openForm();
   await expect(form.getByTestId('interaction-next-current')).toBeVisible();
   await expect(form.getByTestId('interaction-next-toggle')).toHaveCount(0);
   await expect(form.getByTestId('interaction-next-mode-keep')).toBeChecked();
@@ -359,7 +366,7 @@ test('an interaction never replaces the follow-up silently: keep, complete-and-s
   // 3. "Change the current follow-up": prefilled, corrected in place, not counted as completed.
   await gotoSettled(page, `/sales/leads/${ids.rel}`);
   before = await logs();
-  await page.keyboard.press('n');
+  await openForm();
   await form.getByTestId('interaction-next-mode-edit').check();
   await expect(form.getByTestId('interaction-next-date')).toHaveValue(afterComplete.nextActionAt!.toISOString().slice(0, 10));
   await form.getByTestId('interaction-next-action-other').check({ force: true });

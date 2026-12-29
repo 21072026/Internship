@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { NextAuthOptions } from 'next-auth';
 import CredentialsProvider from 'next-auth/providers/credentials';
 import bcrypt from 'bcryptjs';
@@ -374,6 +375,21 @@ export async function redeemChatLoginGrant(
     adminLevel: user.adminLevel,
   };
 }
+
+// What decides whether a presented session is still good, read live from the
+// account's row by the `jwt` callback below. next-auth does not memoize
+// getServerSession(), and one page render calls it from the layout, the shell,
+// every gate and the page itself, so the same row (and its organization) was read
+// seven or eight times to build one response. React's cache() makes that one read
+// per RENDER: it is scoped to the request, never shared between two, and a
+// pass-through in a route handler. A revocation therefore still ends the session
+// on the next request, exactly as before.
+const sessionAccount = cache((userId: string) =>
+  prisma.user.findUnique({
+    where: { id: userId },
+    select: { sessionsValidFrom: true, org: { select: { vertical: true, archivedAt: true } } },
+  }),
+);
 
 export const authOptions: NextAuthOptions = {
   session: {
@@ -934,10 +950,7 @@ export const authOptions: NextAuthOptions = {
       // fresh login is never mistaken for a pre-revocation token. Tokens minted
       // before this field existed (no authTime) are left alone.
       if (token.id && typeof token.authTime === 'number') {
-        const acct = await prisma.user.findUnique({
-          where: { id: token.id as string },
-          select: { sessionsValidFrom: true, org: { select: { vertical: true, archivedAt: true } } },
-        });
+        const acct = await sessionAccount(token.id as string);
         // A deleted account cannot be stamped — there is no row left to hold a
         // cutoff — so the lookup coming back empty is itself the revocation.
         // Without this, hard erasure (POST /api/admin/users/[id]/erase, and the

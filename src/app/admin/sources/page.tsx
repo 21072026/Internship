@@ -9,6 +9,8 @@ import { SkeletonRows } from '@/components/ui/Skeleton';
 import { useT } from '@/i18n/client';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { matchesSearch } from '@/lib/searchText';
+import { adminFailure } from '@/lib/adminFailure';
+import { useNumberFormat } from '@/lib/useNumberFormat';
 
 interface Source {
   id: string;
@@ -22,6 +24,7 @@ interface Source {
 
 export default function AdminSourcesPage() {
   const t = useT();
+  const nf = useNumberFormat();
   const [sources, setSources] = useState<Source[]>([]);
   const [name, setName] = useState('');
   const [contactName, setContactName] = useState('');
@@ -60,7 +63,7 @@ export default function AdminSourcesPage() {
           ? data.emailSent === false
             ? t.sources.loginCreatedNoEmail
             : t.sources.loginCreated
-          : data.error || t.common.error
+          : adminFailure(res, data, t)
       );
       if (res.ok) { setLoginEmail(''); setLoginName(''); }
     } finally {
@@ -79,7 +82,7 @@ export default function AdminSourcesPage() {
         body: JSON.stringify({ name, contactName, contactEmail }),
       });
       if (res.ok) { setName(''); setContactName(''); setContactEmail(''); await load(); }
-      else setError((await res.json().catch(() => ({}))).error ?? t.common.error);
+      else setError(adminFailure(res, await res.json().catch(() => ({})), t));
     } finally {
       setSaving(false);
     }
@@ -109,35 +112,6 @@ export default function AdminSourcesPage() {
         <p className="text-gray-500 mt-1">{t.sources.subtitle}</p>
       </div>
 
-      <Card className="mb-6 max-w-2xl">
-        <CardHeader><CardTitle>{t.sources.newSource}</CardTitle></CardHeader>
-        <form onSubmit={create} className="flex flex-wrap items-end gap-3">
-          <div className="flex-1 min-w-[160px]"><Input label={t.sources.name} value={name} onChange={(e) => setName(e.target.value)} required /></div>
-          <div className="flex-1 min-w-[140px]"><Input label={t.sources.contactName} value={contactName} onChange={(e) => setContactName(e.target.value)} /></div>
-          <div className="flex-1 min-w-[160px]"><Input label={t.sources.contactEmail} type="email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} /></div>
-          <Button type="submit" loading={saving}>{t.sources.create}</Button>
-        </form>
-        {error && <p role="alert" className="text-sm text-red-600 mt-2">{error}</p>}
-      </Card>
-
-      <Card className="mb-6 max-w-2xl">
-        <CardHeader><CardTitle>{t.sources.addLogin}</CardTitle></CardHeader>
-        <p className="text-sm text-gray-500 mb-3">{t.sources.addLoginHint}</p>
-        <form onSubmit={createLogin} className="flex flex-wrap items-end gap-3">
-          <div className="flex-1 min-w-[160px]">
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">{t.sources.name}</label>
-            <select value={loginSourceId} onChange={(e) => setLoginSourceId(e.target.value)} required className="block w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm">
-              <option value="">—</option>
-              {sources.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </select>
-          </div>
-          <div className="flex-1 min-w-[140px]"><Input id="source-login-name" label={t.sources.contactName} value={loginName} onChange={(e) => setLoginName(e.target.value)} /></div>
-          <div className="flex-1 min-w-[160px]"><Input id="source-login-email" label={t.sources.contactEmail} type="email" value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} required /></div>
-          <Button type="submit" loading={saving}>{t.sources.createLogin}</Button>
-        </form>
-        {loginMsg && <p className="text-sm text-gray-600 mt-2">{loginMsg}</p>}
-      </Card>
-
       {!loading && sources.length > 0 && (
         <div className="flex items-center mb-4">
           <input
@@ -145,6 +119,7 @@ export default function AdminSourcesPage() {
             data-testid="source-search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            aria-label={t.sources.searchPlaceholder}
             placeholder={t.sources.searchPlaceholder}
             className="w-full sm:w-64 rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
           />
@@ -158,7 +133,7 @@ export default function AdminSourcesPage() {
         ) : sources.length === 0 ? (
           <p className="text-center py-10 text-gray-400">{t.sources.none}</p>
         ) : filtered.length === 0 ? (
-          <p className="text-center py-10 text-gray-400">{t.sources.none}</p>
+          <p className="text-center py-10 text-gray-400">{t.common.noMatches}</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -169,7 +144,7 @@ export default function AdminSourcesPage() {
                   <th className="py-2 pr-4">{t.sources.mentees}</th>
                   <th className="py-2 pr-4">{t.sources.hired}</th>
                   <th className="py-2 pr-4">{t.sources.conversion}</th>
-                  <th className="py-2"></th>
+                  <td className="py-2" />
                 </tr>
               </thead>
               <tbody>
@@ -183,7 +158,7 @@ export default function AdminSourcesPage() {
                     </td>
                     <td className="py-2 pr-4">{s.mentees}</td>
                     <td className="py-2 pr-4">{s.hired}</td>
-                    <td className="py-2 pr-4">{s.conversion}%</td>
+                    <td className="py-2 pr-4">{nf.rate(s.conversion)}</td>
                     <td className="py-2 text-right">
                       <button
                         onClick={() => remove(s.id)}
@@ -200,6 +175,35 @@ export default function AdminSourcesPage() {
             </table>
           </div>
         )}
+      </Card>
+
+      <Card className="mt-6 max-w-2xl">
+        <CardHeader><CardTitle>{t.sources.newSource}</CardTitle></CardHeader>
+        <form onSubmit={create} className="flex flex-wrap items-end gap-3">
+          <div className="flex-1 min-w-[160px]"><Input id="name" label={t.sources.name} value={name} onChange={(e) => setName(e.target.value)} required /></div>
+          <div className="flex-1 min-w-[140px]"><Input id="contact-name" label={t.sources.contactName} value={contactName} onChange={(e) => setContactName(e.target.value)} /></div>
+          <div className="flex-1 min-w-[160px]"><Input label={t.sources.contactEmail} type="email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} /></div>
+          <Button type="submit" loading={saving}>{t.sources.create}</Button>
+        </form>
+        {error && <p role="alert" className="text-sm text-red-600 mt-2">{error}</p>}
+      </Card>
+
+      <Card className="mt-6 max-w-2xl">
+        <CardHeader><CardTitle>{t.sources.addLogin}</CardTitle></CardHeader>
+        <p className="text-sm text-gray-500 mb-3">{t.sources.addLoginHint}</p>
+        <form onSubmit={createLogin} className="flex flex-wrap items-end gap-3">
+          <div className="flex-1 min-w-[160px]">
+            <label htmlFor="source-login-source" className="block text-sm font-medium text-gray-700 mb-1.5">{t.sources.name}</label>
+            <select id="source-login-source" value={loginSourceId} onChange={(e) => setLoginSourceId(e.target.value)} required className="block w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm">
+              <option value="">—</option>
+              {sources.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+            </select>
+          </div>
+          <div className="flex-1 min-w-[140px]"><Input id="source-login-name" label={t.sources.contactName} value={loginName} onChange={(e) => setLoginName(e.target.value)} /></div>
+          <div className="flex-1 min-w-[160px]"><Input id="source-login-email" label={t.sources.contactEmail} type="email" value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} required /></div>
+          <Button type="submit" loading={saving}>{t.sources.createLogin}</Button>
+        </form>
+        {loginMsg && <p className="text-sm text-gray-600 mt-2">{loginMsg}</p>}
       </Card>
     </div>
   );

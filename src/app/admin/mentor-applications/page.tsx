@@ -88,6 +88,7 @@ export default function MentorApplicationsPage() {
         data-testid="mentor-applications-search"
         value={search}
         onChange={(e) => setSearch(e.target.value)}
+        aria-label={a.searchPlaceholder}
         placeholder={a.searchPlaceholder}
         className="mb-4 w-full sm:w-80 rounded-lg border border-gray-300 dark:border-gray-700 dark:bg-gray-900 px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
       />
@@ -120,7 +121,7 @@ export default function MentorApplicationsPage() {
         {loading ? (
           <SkeletonRows rows={6} />
         ) : shown.length === 0 ? (
-          <p className="text-center py-12 text-gray-400">{a.none}</p>
+          <p className="text-center py-12 text-gray-400">{q ? t.common.noMatches : a.none}</p>
         ) : (
           <div className="divide-y divide-gray-50 dark:divide-gray-800">
             {shown.map((r) => (

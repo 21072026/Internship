@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { requireCapability } from '@/lib/capabilityGate';
 import { authOptions } from '@/lib/auth';
-import { actorFromSession, can } from '@/lib/authz';
+import { sessionCan } from '@/lib/authz';
 import { prisma } from '@/lib/prisma';
 import { withTenantScope } from '@/lib/orgContext';
 import { requireOrg, resolveOrgId } from '@/lib/orgScope';
@@ -46,8 +46,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
 
     if (evaluation.authorId !== session.user.id) {
       // Someone else's record is an admin's write — the permission layer's answer (#1571).
-      const actor = await actorFromSession(session);
-      if (!actor || !(await can(actor, 'relation.write', undefined, session))) {
+      if (!(await sessionCan(session, 'relation.write'))) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
       }
     } else if (evaluation.panelId && evaluation.submittedAt) {
@@ -136,8 +135,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
     if (evaluation.authorId !== session.user.id) {
       // Someone else's record is an admin's write — the permission layer's answer (#1571).
-      const actor = await actorFromSession(session);
-      if (!actor || !(await can(actor, 'relation.write', undefined, session))) {
+      if (!(await sessionCan(session, 'relation.write'))) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
       }
     }

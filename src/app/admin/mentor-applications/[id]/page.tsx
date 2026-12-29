@@ -16,6 +16,7 @@ import { formatDate } from '@/lib/relativeTime';
 import { isRejectReasonAmbiguous } from '@/lib/mentorApplicationRejectReason';
 import { MentorScreeningPanel, type ScreeningFields } from '@/components/admin/MentorScreeningPanel';
 import type { ScreeningItem } from '@/lib/mentorScreeningRule';
+import { adminFailure } from '@/lib/adminFailure';
 
 type Status = 'PENDING' | 'UNDER_REVIEW' | 'APPROVED' | 'REJECTED';
 
@@ -106,7 +107,7 @@ export default function MentorApplicationDetailPage() {
         else if (d.code === 'promotion_choice_required') toast(t.promotionRelations.title, 'error');
         else if (d.code === 'screening_incomplete')
           toast(a.screening.incomplete.replace('{items}', (d.missing as ScreeningItem[]).map((i) => a.screening.items[i]).join(', ')), 'error');
-        else toast(d.error || a.actionError, 'error');
+        else toast(adminFailure(res, d, t, { fallback: a.actionError }), 'error');
         await load();
         return;
       }
@@ -276,6 +277,7 @@ export default function MentorApplicationDetailPage() {
                   value={rejectReasonText}
                   onChange={(e) => setRejectReasonText(e.target.value)}
                   disabled={!decidable}
+                  aria-label={a.rejectReasonHint}
                   placeholder={a.rejectReasonHint}
                   data-testid="mentor-application-reject-reason"
                 />
@@ -308,7 +310,7 @@ export default function MentorApplicationDetailPage() {
               </CardTitle>
             </CardHeader>
             <p className="text-xs text-gray-500 mb-2">{a.noteHint}</p>
-            <Textarea rows={4} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} data-testid="mentor-application-note" />
+            <Textarea aria-label={a.noteLabel} rows={4} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} data-testid="mentor-application-note" />
             <Button variant="outline" size="sm" className="mt-2" loading={savingNote} onClick={saveNote}>
               {a.saveNote}
             </Button>

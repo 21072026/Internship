@@ -208,5 +208,9 @@ covers more than the meetings this app created.
   returns carries a fake `summary`, which `e2e/calendar-free-busy.spec.ts`
   proves never leaves the server.
 
-Microsoft's `POST /me/calendar/getSchedule` will join here once its connection
-exists (#1991). The provider-neutral interface belongs to #1989.
+- **A meeting does not collide with itself.** It is an event in the same calendar,
+  and a free/busy answer cannot say which block is which. `busyWindows()` therefore
+  cuts the current slots of the excluded meetings out of the provider windows, and
+  `forgetBusy()` drops a calendar's cache entry whenever this app writes to it.
+
+Outlook joins the same function (`docs/microsoft-calendar.md` § Free/busy).

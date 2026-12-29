@@ -150,7 +150,7 @@ export default function MatchRoundBoardPage() {
 
   return (
     <div className="space-y-6">
-      <Link href="/admin/matching/rounds" className="inline-flex items-center gap-1 text-sm font-medium text-blue-700 hover:underline">
+      <Link href="/admin/matching/rounds" className="inline-flex items-center gap-1 text-sm font-medium text-blue-700 hover:underline dark:text-blue-400">
         <ArrowLeft className="h-4 w-4" aria-hidden />
         {L.back}
       </Link>

@@ -23,6 +23,7 @@ import { PersonHoverCard } from '@/components/PersonHoverCard';
 import { SupportTabs } from '@/components/SupportTabs';
 import { RecordChip } from '@/components/affiliate/RecordChip';
 import type { RecordSummary } from '@/lib/affiliateRecordRefRule';
+import { adminFailure } from '@/lib/adminFailure';
 
 type Status = 'OPEN' | 'IN_PROGRESS' | 'CLOSED';
 
@@ -95,7 +96,7 @@ export default function AdminSupportPage() {
         if (fileRef.current) fileRef.current.value = '';
         await load();
       } else {
-        setErr((await res.json().catch(() => null))?.error || t.common.error);
+        setErr(adminFailure(res, await res.json().catch(() => null), t));
       }
     } catch {
       setErr(t.common.error);
@@ -252,7 +253,7 @@ export default function AdminSupportPage() {
                       )}
                     </div>
 
-                    <div className="space-y-2 max-h-[40vh] overflow-y-auto pr-1 mb-3">
+                    <div tabIndex={0} role="region" aria-label={tk.subject ?? tk.requester.fullName} className="space-y-2 max-h-[40vh] overflow-y-auto pr-1 mb-3">
                       {tk.messages.map((m) => (
                         <div key={m.id} className={`flex ${m.senderId === tk.requester.id ? 'justify-start' : 'justify-end'}`}>
                           <div className={`max-w-[80%] rounded-xl px-3 py-2 text-sm whitespace-pre-line ${

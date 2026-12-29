@@ -102,6 +102,46 @@ test('an interaction opens from its first line, reads whole, can be selected, an
   await expect(withSubject).not.toHaveAttribute('data-open', 'true');
 });
 
+test('a logged interaction can be corrected and deleted from the lead page (#4273)', async ({ page }) => {
+  const day = new Date(Date.UTC(2026, 0, 14));
+  const wrong = await prisma.interactionLog.create({
+    data: { relationId: relId, date: day, type: 'Call', subject: `Wrong ${STAMP}`, notes: 'Typo note', callDirection: 'IN', callMinutes: 5 },
+  });
+  await page.context().setExtraHTTPHeaders(asHost(MARKETING_HOST));
+  await signInAndSettle(page, repEmail, PW, '/sales');
+  await gotoSettled(page, `/sales/leads/${relId}`);
+  const row = page.getByTestId('sales-lead-interaction-row').filter({ hasText: STAMP }).filter({ hasText: 'Typo note' });
+  await expect(row.getByTestId('sales-lead-interaction-edit')).toHaveCount(0);
+  await row.getByTestId('sales-lead-interaction-headline').click();
+  await row.getByTestId('sales-lead-interaction-edit').click();
+  // A log that never had a time offers a day, not an invented hour.
+  await expect(page.getByTestId('interaction-edit-date')).toHaveValue('2026-01-14');
+  await page.getByTestId('interaction-edit-notes').fill('Corrected note');
+  await page.getByTestId('interaction-edit-minutes').fill('12');
+  await page.getByTestId('interaction-edit-save').click();
+  await expect(page.getByTestId('interaction-edit')).toHaveCount(0);
+  await expect(page.getByText('Corrected note')).toBeVisible();
+  const stored = await prisma.interactionLog.findUniqueOrThrow({ where: { id: wrong.id } });
+  expect(stored).toMatchObject({ notes: 'Corrected note', callMinutes: 12, callDirection: 'IN', type: 'Call', subject: `Wrong ${STAMP}` });
+  expect(stored.date.getTime()).toBe(day.getTime());
+
+  // A meeting has no direction or length: the server drops them with the type.
+  await page.getByTestId('sales-lead-interaction-edit').click();
+  await page.getByTestId('interaction-edit-type').selectOption('Meeting');
+  await page.getByTestId('interaction-edit-save').click();
+  await expect(page.getByTestId('interaction-edit')).toHaveCount(0);
+  expect(await prisma.interactionLog.findUnique({ where: { id: wrong.id } })).toMatchObject({ type: 'Meeting', callMinutes: null, callDirection: null });
+
+  await page.getByTestId('sales-lead-interaction-edit').click();
+  await page.getByTestId('interaction-edit-delete').click();
+  await page.getByTestId('confirm-dialog-cancel').click();
+  expect(await prisma.interactionLog.count({ where: { id: wrong.id } })).toBe(1);
+  await page.getByTestId('interaction-edit-delete').click();
+  await page.getByTestId('confirm-dialog-confirm').click();
+  await expect(page.getByText('Corrected note')).toHaveCount(0);
+  expect(await prisma.interactionLog.count({ where: { id: wrong.id } })).toBe(0);
+});
+
 test('the wordmark leads back to the panel home (#4035)', async ({ page }) => {
   await page.context().setExtraHTTPHeaders(asHost(MARKETING_HOST));
   await signInAndSettle(page, repEmail, PW, '/sales');

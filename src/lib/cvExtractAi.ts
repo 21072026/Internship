@@ -13,7 +13,7 @@
 
 import { capSkills } from '@/lib/skills';
 import { z } from 'zod';
-import { callModel, isAiConfigured as providerConfigured, safeParseModelJson } from '@/lib/ai/provider';
+import { callModel, safeParseModelJson } from '@/lib/ai/provider';
 import { wrapUntrusted } from '@/lib/ai/untrusted';
 
 // The reply's shape, loosely: every field optional, so a partial answer still
@@ -37,12 +37,6 @@ export interface AiCvSuggestions {
   portfolioUrl: string;
   skills: string[];
 }
-
-/**
- * @deprecated since #2022 — import it from '@/lib/ai/provider', where the
- * credential lives. Re-exported here for one release so no caller breaks.
- */
-export const isAiConfigured = providerConfigured;
 
 const SCHEMA = {
   type: 'object',

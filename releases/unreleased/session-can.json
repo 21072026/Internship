@@ -1,0 +1,4 @@
+{
+  "bump": "patch",
+  "changelog": "**`sessionCan()` for the \"may this session do X?\" question:** 34 handlers loaded the live actor and called `can()` by hand in the same two lines; they now call `sessionCan(session, permission, subject?)` in `src/lib/authz.ts`. Same live read, same rule, same answers."
+}

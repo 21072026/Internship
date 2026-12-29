@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { useT } from '@/i18n/client';
+import { adminFailure } from '@/lib/adminFailure';
 
 // Self-service SSO onboarding inside the Enterprise SSO card (#1933): the
 // stored certificate's expiry badge, the IdP-metadata import and "Test
@@ -91,7 +92,7 @@ export function SsoMetadataImport({ orgId, onApply }: { orgId: string; onApply: 
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok) setPreview(data.preview);
-      else setError((o.ssoImportErrors as Record<string, string>)[data.code] ?? data.error ?? t.common.error);
+      else setError(adminFailure(res, data, t, { codes: o.ssoImportErrors as Record<string, string> }));
     } finally {
       setBusy(false);
     }

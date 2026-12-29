@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { originForWorld } from '@/lib/hostWorld';
 import { worldOfOrg, worldUserWhere } from '@/lib/userWorld';
 import { DEFAULT_VERTICAL, type VerticalKey } from '@/lib/verticals';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 
 // Personal referral links (#51).
 //
@@ -47,7 +48,7 @@ export async function ensureReferralCode(userId: string): Promise<string | null>
       return updated.referralCode!;
     } catch (e) {
       if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2025') return null;
-      if (!(e instanceof Prisma.PrismaClientKnownRequestError) || e.code !== 'P2002') throw e;
+      if (!isUniqueViolation(e)) throw e;
       // Someone else won the race on this row: take their code if it landed.
       const again = await prisma.user.findUnique({ where: { id: userId }, select: { referralCode: true } });
       if (again?.referralCode) return again.referralCode;

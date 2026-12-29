@@ -1,6 +1,6 @@
 import { createHmac } from 'crypto';
 import { requireServerSecret } from '@/lib/serverSecret';
-import { safeEqual } from '@/lib/secretBox';
+import { signToken, openToken } from '@/lib/signedToken';
 import { capDay, normalizeAddress } from '@/lib/contactPermissionRule';
 
 /**
@@ -23,23 +23,14 @@ import { capDay, normalizeAddress } from '@/lib/contactPermissionRule';
 
 type Purpose = 'confirm' | 'optout';
 
-function sign(purpose: Purpose, inquiryId: string): string {
-  return createHmac('sha256', requireServerSecret())
-    .update(`contact-permission-${purpose}:${inquiryId}`)
-    .digest('hex')
-    .slice(0, 32);
-}
+const purposePrefix = (purpose: Purpose) => `contact-permission-${purpose}:`;
 
 export function makeContactPermissionToken(purpose: Purpose, inquiryId: string): string {
-  return `${inquiryId}.${sign(purpose, inquiryId)}`;
+  return signToken(purposePrefix(purpose), inquiryId);
 }
 
 export function verifyContactPermissionToken(purpose: Purpose, token: string): string | null {
-  const dot = token.lastIndexOf('.');
-  if (dot <= 0) return null;
-  const inquiryId = token.slice(0, dot);
-  if (!safeEqual(token.slice(dot + 1), sign(purpose, inquiryId))) return null;
-  return inquiryId;
+  return openToken(purposePrefix(purpose), token);
 }
 
 /**

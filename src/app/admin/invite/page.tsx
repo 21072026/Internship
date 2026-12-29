@@ -23,6 +23,8 @@ import { locales } from '@/i18n/config';
 import { useVertical } from '@/lib/verticalClient';
 import { verticalHasCapability } from '@/lib/verticals';
 import { PersonPicker, type PickedPerson } from '@/components/ui/PersonPicker';
+import { adminFailure } from '@/lib/adminFailure';
+import { ShownError, shownMessage } from '@/lib/apiFailure';
 
 const inviteSchema = z.object({
   // Optional since #670: an empty address mints a shareable link instead of
@@ -221,7 +223,7 @@ export default function InvitePage() {
           setGate(wall);
           return;
         }
-        throw new Error(body.error || 'Failed to send invitation');
+        throw new ShownError(adminFailure(res, body, t));
       }
 
       setSuccess(
@@ -236,7 +238,7 @@ export default function InvitePage() {
       reset({ role: 'MENTEE', locale });
       setPickedMentee(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong');
+      setError(shownMessage(err, t.common.error));
     } finally {
       setLoading(false);
     }
@@ -391,7 +393,7 @@ export default function InvitePage() {
 
           <p className="mt-4 text-xs text-gray-500">
             {t.invite.companyHint}{' '}
-            <Link href="/admin/companies" className="text-blue-600 hover:underline font-medium">
+            <Link href="/admin/companies" className="text-blue-600 underline font-medium">
               {t.invite.companyHintLink}
             </Link>
           </p>
@@ -418,7 +420,7 @@ export default function InvitePage() {
               tokens, so a link not copied here cannot be recovered. */}
           <p className="mb-4 text-xs text-gray-500">
             {t.invite.boardHint}{' '}
-            <Link href="/admin/invitations" className="text-blue-600 hover:underline font-medium" data-testid="invite-open-board">
+            <Link href="/admin/invitations" className="text-blue-600 underline font-medium" data-testid="invite-open-board">
               {t.invite.openBoard}
             </Link>
           </p>
@@ -466,7 +468,7 @@ export default function InvitePage() {
                         {s.at ? (
                           <CheckCircle2 className="h-3.5 w-3.5 text-green-600 flex-shrink-0" />
                         ) : (
-                          <Circle className="h-3.5 w-3.5 text-gray-300 flex-shrink-0" />
+                          <Circle className="h-3.5 w-3.5 text-gray-400 flex-shrink-0" />
                         )}
                         <span className={s.at ? 'text-gray-700 font-medium' : 'text-gray-400'}>{s.label}</span>
                         {s.at && <span className="text-gray-400">· <RelativeTime date={s.at} /></span>}
@@ -485,7 +487,7 @@ export default function InvitePage() {
                   )}
                   {link && (
                     <div className="mt-2 flex items-center gap-2">
-                      <input readOnly value={link} className="flex-1 min-w-0 text-xs bg-gray-50 border border-gray-200 rounded px-2 py-1.5 text-gray-600" />
+                      <input readOnly aria-label={t.invite.linkField} value={link} className="flex-1 min-w-0 text-xs bg-gray-50 border border-gray-200 rounded px-2 py-1.5 text-gray-600" />
                       <button type="button" onClick={() => copyLink(link)} className="flex items-center gap-1 text-xs text-blue-600 hover:text-blue-800 flex-shrink-0">
                         {copied === link ? (<><Check className="h-3.5 w-3.5" /> {t.invite.copied}</>) : (<><Copy className="h-3.5 w-3.5" /> {t.invite.copy}</>)}
                       </button>

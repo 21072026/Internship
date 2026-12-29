@@ -138,7 +138,7 @@ export function PracticeInterview() {
             <div>
               <AiBadge />
               <AiText text={current.q} className="mt-1 font-medium text-gray-900 dark:text-gray-100" testId="practice-current-question" />
-              <Textarea value={answer} onChange={(e) => setAnswer(e.target.value)} rows={4} maxLength={PRACTICE_ANSWER_MAX} showCounter placeholder={p.answerPlaceholder} data-testid="practice-answer" className="mt-2" />
+              <Textarea value={answer} onChange={(e) => setAnswer(e.target.value)} rows={4} maxLength={PRACTICE_ANSWER_MAX} showCounter aria-label={p.answerPlaceholder} placeholder={p.answerPlaceholder} data-testid="practice-answer" className="mt-2" />
               <div className="mt-2 flex justify-end">
                 <Button type="button" onClick={() => void send()} loading={busy} disabled={!answer.trim()} data-testid="practice-send">
                   <Send className="mr-1 h-4 w-4" aria-hidden /> {p.send}

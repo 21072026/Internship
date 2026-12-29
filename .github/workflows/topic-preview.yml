@@ -107,61 +107,10 @@ jobs:
       # ci.yml lints and type-checks the same commit.
       skip_build_checks: true
 
-  # ── Still mergeable? (GitHub-hosted, seconds) ───────────────────────────────
-  # GitHub starts no pull_request run for a PR that is already in conflict, but
-  # a run that started clean keeps going when another PR lands on main mid-build
-  # and makes this one conflict. Its deploy (image pull, db push, seed, swap on
-  # the shared box) is then pure waste: the conflict can only be resolved by a
-  # new push, and that push builds and deploys again. So the box is skipped when
-  # GitHub says the head conflicts with its base right now.
-  #
-  # FAILS OPEN: `conflicted` is 'true' only for an explicit `mergeable: false`
-  # with `mergeable_state: dirty`. Mergeability still being computed (null), an
-  # API error or anything else deploys exactly as before.
-  mergeable:
-    name: Check the PR is still mergeable
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      pull-requests: read
-    outputs:
-      conflicted: ${{ steps.check.outputs.conflicted }}
-    steps:
-      - name: Ask GitHub for the PR's merge state
-        id: check
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR: ${{ github.event.pull_request.number }}
-          REPO: ${{ github.repository }}
-        run: |
-          conflicted=false
-          # Mergeability is computed lazily after a push to the base; give it a
-          # short while instead of reading the first `null` as an answer.
-          for i in 1 2 3 4 5 6; do
-            state=$(gh api "repos/${REPO}/pulls/${PR}" --jq '"\(.mergeable) \(.mergeable_state)"' 2>/dev/null || echo "error error")
-            echo "attempt ${i}: mergeable mergeable_state = ${state}"
-            case "$state" in
-              "false dirty") conflicted=true; break ;;
-              null*|*unknown) sleep 5 ;;
-              *) break ;;
-            esac
-          done
-          echo "conflicted=${conflicted}" >> "$GITHUB_OUTPUT"
-          if [ "$conflicted" = true ]; then
-            echo "::notice::PR #${PR} conflicts with its base — skipping the topic deploy; the push that resolves it deploys again."
-          fi
-
   # ── Deploy / update (PR opened, pushed to, or reopened) ──────────────────────
   deploy:
     name: Deploy topic environment
-    needs: [build, mergeable]
-    # Skipped while the head conflicts with main (see `mergeable` above). The
-    # always() keeps that check fail-open: a `mergeable` job that died for any
-    # reason leaves `conflicted` empty and the deploy runs as before.
-    if: >-
-      always() &&
-      needs.build.result == 'success' &&
-      needs.mergeable.outputs.conflicted != 'true'
+    needs: build
     # Both hosts run a self-hosted runner during the #2166 migration, and a bare
     # `self-hosted` label would send this job to whichever one happens to be
     # online — at random, mid-cutover. vars.DEPLOY_RUNNER names the intended box.
@@ -175,8 +124,49 @@ jobs:
     outputs:
       deployed: ${{ steps.deploy.outputs.deployed }}
       reason: ${{ steps.deploy.outputs.reason }}
+      conflicted: ${{ steps.mergeable.outputs.conflicted }}
     steps:
+      # GitHub starts no pull_request run for a PR that is already in conflict,
+      # but a run that started clean keeps going when another PR lands on main
+      # mid-build and makes this one conflict. Its deploy (image pull, db push,
+      # seed, swap on the shared box) is then pure waste: the conflict can only be
+      # resolved by a new push, and that push builds and deploys again. So every
+      # step below is skipped when GitHub says the head conflicts right now.
+      #
+      # A step here, not a hosted job of its own: with a busy queue that job made
+      # a finished image wait for a runner a second time.
+      #
+      # FAILS OPEN: `conflicted` is 'true' only for an explicit `mergeable: false`
+      # with `mergeable_state: dirty`. Mergeability still being computed (null), an
+      # API error or anything else deploys as usual.
+      - name: Check the PR is still mergeable
+        id: mergeable
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          conflicted=false
+          # Mergeability is computed lazily after a push to the base; give it a
+          # short while instead of reading the first `null` as an answer. The
+          # token goes through a config on stdin, never argv (`ps` on a shared box).
+          for i in 1 2 3 4 5 6; do
+            state=$(printf 'header = "Authorization: Bearer %s"\n' "$GH_TOKEN" \
+              | curl -fsS --max-time 10 -K - "${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/pulls/${PR}" 2>/dev/null \
+              | jq -r '"\(.mergeable) \(.mergeable_state)"' 2>/dev/null) || state=error
+            echo "attempt ${i}: mergeable mergeable_state = ${state}"
+            case "$state" in
+              "false dirty") conflicted=true; break ;;
+              null*|*unknown) sleep 5 ;;
+              *) break ;;
+            esac
+          done
+          echo "conflicted=${conflicted}" >> "$GITHUB_OUTPUT"
+          if [ "$conflicted" = true ]; then
+            echo "::notice::PR #${PR} conflicts with its base — skipping the topic deploy; the push that resolves it deploys again."
+          fi
+
       - name: Derive topic + port from PR number
+        if: ${{ steps.mergeable.outputs.conflicted != 'true' }}
         id: t
         env:
           PR: ${{ github.event.pull_request.number }}
@@ -200,6 +190,7 @@ jobs:
       # at the same point. Plain git over HTTPS is not throttled that way, and
       # these jobs only ever needed the infra/ scripts.
       - name: Fetch the repo (no action download)
+        if: ${{ steps.mergeable.outputs.conflicted != 'true' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           FETCH_REF: ${{ github.event.pull_request.head.sha }}
@@ -231,6 +222,7 @@ jobs:
           git clean -qfdx
 
       - name: Deploy topic environment
+        if: ${{ steps.mergeable.outputs.conflicted != 'true' }}
         id: deploy
         env:
           TOPIC: ${{ steps.t.outputs.topic }}
@@ -258,14 +250,14 @@ jobs:
   # box has to download from codeload — which is exactly what 429s.
   comment:
     name: Comment topic URL on the PR
-    needs: [mergeable, deploy]
+    needs: deploy
     # Also after a deploy skipped for a conflict, so the comment stops pointing
     # at an environment built from an older commit.
     if: >-
       always() &&
       github.event.action != 'closed' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
-      (needs.deploy.result == 'success' || needs.mergeable.outputs.conflicted == 'true')
+      needs.deploy.result == 'success'
     runs-on: ubuntu-latest
     permissions:
       pull-requests: write
@@ -273,7 +265,7 @@ jobs:
       - uses: actions/github-script@v9
         env:
           DEPLOYED: ${{ needs.deploy.outputs.deployed }}
-          CONFLICTED: ${{ needs.mergeable.outputs.conflicted }}
+          CONFLICTED: ${{ needs.deploy.outputs.conflicted }}
           REASON: ${{ needs.deploy.outputs.reason }}
         with:
           script: |
@@ -297,7 +289,7 @@ jobs:
                 `> Nothing is wrong with this PR, and CI is not affected. The environment is deployed on the next ` +
                 `push, or re-run the **Topic Preview** workflow once other PRs have been merged or closed.`
               : `${marker}\n### 🧪 Topic preview ready\n\n` +
-              `Branch **\`${{ github.head_ref }}\`** → **${url}**\n` +
+              `Branch **\`${context.payload.pull_request.head.ref}\`** → **${url}**\n` +
               `Marketing world → **${marketingUrl}** (#2612)\n\n` +
               `> Isolated environment for this PR (container \`internship-crm-${topic}\`, ` +
               `database \`internship_${topic}\`). Rebuilt on every push; container and database are ` +

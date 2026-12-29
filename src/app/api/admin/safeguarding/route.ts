@@ -73,7 +73,7 @@ export async function GET(request: Request) {
       prisma.safeguardingFlag.count({ where: { ...base, reviewedAt: { not: null } } }),
       prisma.safeguardingFlag.findMany({
         where,
-        orderBy: { createdAt: 'desc' },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         skip: (page - 1) * pageSize,
         take: pageSize,
         select: {

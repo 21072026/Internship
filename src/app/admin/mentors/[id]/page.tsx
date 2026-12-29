@@ -11,6 +11,7 @@ import { RoleConvertButton } from '@/components/RoleConvertButton';
 import { UserQuickActions } from '@/components/UserQuickActions';
 import { useT } from '@/i18n/client';
 import { FormAnswersPanel } from '@/components/forms/FormAnswersPanel';
+import { useNumberFormat } from '@/lib/useNumberFormat';
 
 interface MentorRelation {
   id: string;
@@ -34,6 +35,7 @@ interface MentorDetail {
 export default function AdminMentorDetailPage() {
   const id = useParams().id as string;
   const t = useT();
+  const nf = useNumberFormat();
   const label = useStageLabel();
   const [user, setUser] = useState<MentorDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -109,7 +111,7 @@ export default function AdminMentorDetailPage() {
             </div>
             <div>
               <p className="text-xs text-gray-500 flex items-center gap-1"><Star className="h-3 w-3" /> {t.mentorDetail.avgRating}</p>
-              <p className="text-sm text-gray-900 dark:text-gray-100">{avg != null ? `${avg.toFixed(1)} / 5` : t.mentorDetail.noRatings}</p>
+              <p className="text-sm text-gray-900 dark:text-gray-100">{avg != null ? `${nf.score(avg)} / 5` : t.mentorDetail.noRatings}</p>
             </div>
           </div>
         </Card>

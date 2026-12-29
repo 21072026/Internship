@@ -56,7 +56,7 @@ export async function GET(request: Request) {
     !rangeOk || (leftAt >= fromDate!.getTime() && leftAt <= toDate!.getTime());
 
   const now = Date.now();
-  const orgId = (session.user as { orgId?: string | null }).orgId ?? null;
+  const orgId = session.user.orgId ?? null;
   // The caller's tenant, by hand (leak audit WP3): with MT_ENFORCE_ISOLATION
   // off this query had no `where` at all, so every org's candidates, stages
   // and dwell times — names included — were in every admin's report.

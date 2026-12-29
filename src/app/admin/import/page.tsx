@@ -12,6 +12,7 @@ import { ImportFileInput } from '@/components/ImportFileInput';
 import { CANDIDATE_IMPORT_COLUMNS, candidateTable } from '@/lib/csvImport';
 import { toCsv } from '@/lib/importFile';
 import { useT } from '@/i18n/client';
+import { adminFailure } from '@/lib/adminFailure';
 import { useVertical } from '@/lib/verticalClient';
 
 // The one entry for bringing lists in. It used to be a card at the end of the
@@ -113,7 +114,7 @@ function PeopleCsvImport() {
       body: JSON.stringify({ csv: text, dryRun }),
     });
     const d = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(d.code === 'too_many_rows' ? t.importFile.tooManyRows.replace('{n}', String(d.maxRows)) : t.common.error);
+    if (!res.ok) throw new Error(d.code === 'too_many_rows' ? t.importFile.tooManyRows.replace('{n}', String(d.maxRows)) : adminFailure(res, d, t));
     return d.report as PeopleReport;
   }
 

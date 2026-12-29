@@ -38,3 +38,21 @@ export async function setAccountOwner(orgId: string, companyId: string, ownerId:
   await prisma.company.updateMany({ where: { id: companyId, orgId }, data: { accountOwnerId: owner?.id ?? null } });
   return { ok: true, changed: true, owner };
 }
+
+/** One screen of accounts; the list page's largest page size. */
+export const MAX_OWNER_BATCH = 100;
+
+/** The same for several accounts at once; `changed` names the ones that had another owner. */
+export async function setAccountOwners(
+  orgId: string,
+  companyIds: string[],
+  ownerId: string | null,
+): Promise<{ ok: true; ownerId: string | null; changed: string[] } | { ok: false; code: 'invalid_owner' }> {
+  const target = ownerId ? await findLeadOwner(orgId, ownerId) : null;
+  if (ownerId && !target) return { ok: false, code: 'invalid_owner' };
+  const next = target?.id ?? null;
+  const rows = await prisma.company.findMany({ where: { id: { in: companyIds }, orgId }, select: { id: true, accountOwnerId: true } });
+  const changed = rows.filter((r) => r.accountOwnerId !== next).map((r) => r.id);
+  if (changed.length > 0) await prisma.company.updateMany({ where: { id: { in: changed }, orgId }, data: { accountOwnerId: next } });
+  return { ok: true, ownerId: next, changed };
+}

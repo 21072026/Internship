@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'fs';
 import { join, relative } from 'path';
 import { test, expect } from '@playwright/test';
+import { adminFailure } from '@/lib/adminFailure';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 import { isPastTime } from '@/lib/pastTime';
 import { dictionaries } from '@/i18n/dictionaries';
@@ -21,6 +22,12 @@ test('the code decides, then the status, and a caller may add its own', { tag: '
   expect(apiFailure({ status: 409 }, { code: 'x' }, tr, { codes: { x: 'Kendi metni' } })).toBe('Kendi metni');
 });
 
+test('an admin screen adds its own refusals to the shared ones', { tag: '@smoke' }, () => {
+  expect(adminFailure({ status: 400 }, { error: 'Your password is incorrect', code: 'password_incorrect' }, tr)).toBe(tr.adminErrors.password_incorrect);
+  expect(adminFailure({ status: 409 }, { code: 'email_taken' }, tr)).toBe(tr.apiErrors.codes.email_taken);
+  expect(adminFailure({ status: 409 }, { code: 'name_taken' }, tr, { codes: { name_taken: 'Kendi metni' } })).toBe('Kendi metni');
+});
+
 test('only an error written for the reader is shown', { tag: '@smoke' }, () => {
   expect(shownMessage(new ShownError('Dosya çok büyük'), 'Olmadı')).toBe('Dosya çok büyük');
   expect(shownMessage(new TypeError('Failed to fetch'), 'Olmadı')).toBe('Olmadı');
@@ -34,35 +41,30 @@ test('a time is past only after the grace, and nothing typed is not past', { tag
   expect(isPastTime('not a date', now)).toBe(false);
 });
 
-// The admin's own tools are not covered yet; a daily screen must not join them.
-const NOT_YET = new Set([
+// Diagnostics an operator reads on purpose: the API explorer shows the API's own
+// answer, and the SMTP and audit-drain tests show what the other server said. The
+// merge endpoint answers with a code in `error`, which its screen looks up.
+const RAW_ON_PURPOSE = new Set([
+  'src/app/admin/duplicates/DuplicateQueue.tsx',
+  'src/app/admin/settings/page.tsx',
   'src/components/ApiExplorer.tsx',
-  'src/components/ContactForgetForm.tsx',
-  'src/components/DocumentRequirementsAdmin.tsx',
-  'src/components/EvaluationFrameworkEditor.tsx',
-  'src/components/RoleConvertButton.tsx',
-  'src/components/StageSlaEditor.tsx',
-  'src/components/TargetedEmailComposer.tsx',
-  'src/components/UserEraseForm.tsx',
-  'src/components/UserQuickActions.tsx',
-  'src/components/billing/BillingFeaturesTab.tsx',
-  'src/components/forms/CompanyForm.tsx',
+  'src/components/admin/AuditDrainsCard.tsx',
 ]);
 
 function screens(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
     const path = join(dir, e.name);
-    if (e.isDirectory()) return e.name === 'api' || e.name === 'admin' ? [] : screens(path);
+    if (e.isDirectory()) return e.name === 'api' ? [] : screens(path);
     return e.name.endsWith('.tsx') ? [path] : [];
   });
 }
 
-test('no daily screen prints the raw error of a response', { tag: '@smoke' }, () => {
+test('no screen prints the raw error of a response', { tag: '@smoke' }, () => {
   const root = process.cwd();
   const raw = /\b(?:data|body|d|json)\??\.error\s*(?:\|\||\?\?)|\(await res\.json\(\)[^;\n]*\)\??\.error\s*(?:\|\||\?\?)|instanceof Error \? \w+\.message : '/;
   const hits = [join(root, 'src/app'), join(root, 'src/components')]
     .flatMap(screens)
     .map((file) => relative(root, file))
-    .filter((file) => !NOT_YET.has(file) && raw.test(readFileSync(join(root, file), 'utf8')));
+    .filter((file) => !RAW_ON_PURPOSE.has(file) && raw.test(readFileSync(join(root, file), 'utf8')));
   expect(hits).toEqual([]);
 });

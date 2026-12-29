@@ -324,6 +324,7 @@ export function RelationRecurringMeeting({ relationId, canManage }: { relationId
               type="url"
               value={form.meetLink}
               onChange={(e) => setForm({ ...form, meetLink: e.target.value })}
+              aria-label={t.projects.meetingLinkPlaceholder}
               placeholder={t.projects.meetingLinkPlaceholder}
               className={`w-full min-w-0 ${inputCls}`}
             />

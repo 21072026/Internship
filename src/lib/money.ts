@@ -139,16 +139,26 @@ export function parseMinorUnits(raw: string): number | null {
 }
 
 /**
- * A whole-percent rate from its decimal share: `formatPercent(0.5, 'de')` →
- * `"50 %"`. German and Turkish typography differ here and both are wrong in
+ * A rate that is already in percent points: `formatRate(12.5, 'de')` →
+ * `"12,5 %"`. German and Turkish typography differ here and both are wrong in
  * the other's form — de writes a space before the sign, tr writes the sign
  * first ("%50"), en writes neither.
  */
-export function formatPercent(share: number, locale: Locale): string {
-  const n = Math.round(share * 100);
-  if (locale === 'tr') return `%${n}`;
+export function formatRate(points: number, locale: Locale, maxDecimals = 1): string {
+  const n = formatDecimal(points, locale, maxDecimals);
+  if (locale === 'tr') return n.startsWith('-') ? `-%${n.slice(1)}` : `%${n}`;
   if (locale === 'de') return `${n}${NBSP}%`;
   return `${n}%`;
+}
+
+/** A whole-percent rate from its decimal share: `formatPercent(0.5, 'de')` → `"50 %"`. */
+export function formatPercent(share: number, locale: Locale): string {
+  return formatRate(Math.round(share * 100), locale, 0);
+}
+
+/** A score with exactly one decimal, so a column of them lines up: `formatScore(4, 'tr')` → `"4,0"`. */
+export function formatScore(value: number, locale: Locale): string {
+  return value.toFixed(1).replace('.', rules(locale).decimal);
 }
 
 /**

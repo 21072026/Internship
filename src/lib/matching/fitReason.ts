@@ -21,6 +21,7 @@
  */
 
 import type { FitScore } from './requisitionFit';
+import { interpolate } from '@/lib/interpolate';
 
 export interface FitReasonText {
   /** '{n} of {total} required skills: {skills}' */
@@ -48,9 +49,6 @@ export interface FitReasonRole {
 
 const entry = (fit: FitScore, dimension: string) => fit.breakdown.find((b) => b.dimension === dimension);
 
-const fill = (template: string, values: Record<string, string>) =>
-  template.replace(/\{(\w+)\}/g, (m, k: string) => (k in values ? values[k] : m));
-
 /** The deterministic sentence — always available, with or without AI. */
 export function ruleFitReason(
   fit: FitScore,
@@ -65,12 +63,12 @@ export function ruleFitReason(
     const covered = required.detail;
     parts.push(
       covered.length > 0
-        ? fill(text.required, { n: String(covered.length), total: String(totalRequired), skills: covered.map(label).join(', ') })
-        : fill(text.requiredNone, { n: '0', total: String(totalRequired) })
+        ? interpolate(text.required, { n: String(covered.length), total: String(totalRequired), skills: covered.map(label).join(', ') })
+        : interpolate(text.requiredNone, { n: '0', total: String(totalRequired) })
     );
   }
   const nice = entry(fit, 'niceSkills');
-  if (nice && nice.detail.length > 0) parts.push(fill(text.nice, { skills: nice.detail.map(label).join(', ') }));
+  if (nice && nice.detail.length > 0) parts.push(interpolate(text.nice, { skills: nice.detail.map(label).join(', ') }));
   if (entry(fit, 'title')?.passed) parts.push(text.title);
   if (entry(fit, 'location')?.passed) parts.push(role.remote ? text.remote : text.location);
   if (parts.length === 0) return text.fallback;

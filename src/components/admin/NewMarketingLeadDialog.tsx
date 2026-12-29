@@ -9,6 +9,7 @@ import { useModalFocus } from '@/components/ui/useModalFocus';
 import { useResolvedStages } from '@/lib/pipelineStagesClient';
 import { onPathKeys, startStageKey } from '@/lib/pipeline';
 import { resolveNewLeadNames } from '@/lib/newLeadNameRule';
+import { adminFailure } from '@/lib/adminFailure';
 
 // "New lead / account" for a MARKETING org (#2562). The dialog only collects
 // the fields; everything that decides what they MEAN — the match key, the
@@ -145,7 +146,7 @@ export function NewMarketingLeadDialog({
       } else if (data.code === 'account_ambiguous') {
         setOutcome({ kind: 'message', text: nl.ambiguous });
       } else {
-        setOutcome({ kind: 'message', text: data.error ? `${nl.failed} ${data.error}` : nl.failed });
+        setOutcome({ kind: 'message', text: adminFailure(res, data, t, { fallback: nl.failed }) });
       }
     } catch {
       setOutcome({ kind: 'message', text: nl.failed });

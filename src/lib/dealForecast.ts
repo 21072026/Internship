@@ -32,6 +32,12 @@ export function closeDayText(value: Date | null | undefined): string | null {
   return value ? value.toISOString().slice(0, 10) : null;
 }
 
+/** Is the expected close day behind us? The forecast's own `overdue`, by UTC day. */
+export function isCloseDatePassed(value: Date | null | undefined, now: Date): boolean {
+  const day = closeDayText(value);
+  return day !== null && day < now.toISOString().slice(0, 10);
+}
+
 /** A chance of winning in whole percent. */
 export function isProbability(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 100;

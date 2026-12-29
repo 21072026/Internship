@@ -14,6 +14,7 @@ import { EnrichPanel } from '@/components/ai/EnrichPanel';
 import type { ClientDictionary } from '@/i18n/dictionaries';
 import { useVertical } from '@/lib/verticalClient';
 import { verticalHasCapability } from '@/lib/verticals';
+import { shownMessage } from '@/lib/apiFailure';
 
 // Optional free-text field. Prisma returns `null` for empty nullable columns,
 // so when editing an existing company those nulls reach the form. Plain
@@ -101,7 +102,7 @@ export function CompanyForm({ defaultValues, onSubmit, onCancel, isEditing, comp
     try {
       await onSubmit(data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong');
+      setError(shownMessage(err, t.common.error));
     } finally {
       setLoading(false);
     }
@@ -133,7 +134,7 @@ export function CompanyForm({ defaultValues, onSubmit, onCancel, isEditing, comp
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Input
           label={t.companyForm.contactEmail}
-          type="email"
+          type="email" autoComplete="off"
           {...register('contactEmail')}
           error={errors.contactEmail?.message}
         />
@@ -201,7 +202,7 @@ export function CompanyForm({ defaultValues, onSubmit, onCancel, isEditing, comp
           {t.companyForm.positionsMoved}{' '}
           <Link
             href={companyId ? `/admin/requisitions?companyId=${encodeURIComponent(companyId)}` : '/admin/requisitions'}
-            className="text-blue-600 hover:underline"
+            className="text-blue-600 underline"
           >
             {t.companyForm.managePositions}
           </Link>

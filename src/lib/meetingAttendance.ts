@@ -24,6 +24,7 @@ import { notifyIfAllowed } from '@/lib/notify';
 import { notificationLink } from '@/lib/notificationLink';
 import { loadAccessibleMeeting, meetingInCallerTenant, type MeetingUser } from '@/lib/meetingAccess';
 import { ruleOccurrences, SERIES_RULE_SELECT } from '@/lib/meetingSeriesOccurrences';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 
 /** What a person may record by hand. LATE_CANCEL is only ever derived. */
 export const RECORDABLE_ATTENDANCE = ['ATTENDED', 'NO_SHOW', 'EXCUSED'] as const;
@@ -220,7 +221,7 @@ export async function recordLateCancel(
         { orgId: row.relation.orgId, actor: { id: cancellerId, type: 'user' } },
       );
     } catch (error) {
-      if ((error as { code?: string })?.code !== 'P2002') throw error;
+      if (!isUniqueViolation(error)) throw error;
     }
   }
   return written;

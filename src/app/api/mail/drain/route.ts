@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server';
-import { timingSafeEqual } from 'crypto';
 import { drainOnce } from '@/lib/mailOutbox';
 import { mailDrainDeps } from '@/services/emailService';
 import { evaluateMailOps } from '@/lib/mailOpsAlert';
 import { mailPolicy } from '@/lib/mailWorkerRule';
 import { logger } from '@/lib/logger';
 import { withRequestScope } from '@/lib/requestContext';
+import { safeEqual } from '@/lib/secretBox';
 
 // SMTP needs real sockets, and Prisma — keep this handler off the edge.
 export const runtime = 'nodejs';
@@ -34,19 +34,10 @@ export async function POST(request: Request) {
   return withRequestScope(request, () => handlePost(request));
 }
 
-function secretOk(got: string, expected: string): boolean {
-  if (got.length !== expected.length) return false;
-  try {
-    return timingSafeEqual(Buffer.from(got), Buffer.from(expected));
-  } catch {
-    return false;
-  }
-}
-
 async function handlePost(request: Request) {
   const expected = process.env.CRON_SECRET || process.env.MAIL_DRAIN_SECRET;
   if (!expected) return NextResponse.json({ error: 'Not configured' }, { status: 503 });
-  if (!secretOk(request.headers.get('x-cron-secret') || '', expected)) {
+  if (!safeEqual(request.headers.get('x-cron-secret') || '', expected)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 

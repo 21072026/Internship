@@ -107,8 +107,11 @@ jobs:
           if [ "$FETCH_DEPTH" = "0" ]; then
             # Full history: the forward-only guard in deploy-prod.sh asks
             # `git merge-base --is-ancestor` whether this commit predates the live
-            # one, and a shallow clone cannot answer that.
-            git -c credential.helper="$HELPER" fetch --no-tags --prune origin \
+            # one, and a shallow clone cannot answer that. The gate's --depth=1
+            # leaves this shared clone shallow, and only --unshallow undoes it (#4444).
+            UNSHALLOW=''
+            [ "$(git rev-parse --is-shallow-repository)" = "true" ] && UNSHALLOW='--unshallow'
+            git -c credential.helper="$HELPER" fetch --no-tags --prune $UNSHALLOW origin \
               "+refs/heads/*:refs/remotes/origin/*"
             git -c credential.helper="$HELPER" fetch --no-tags origin "$FETCH_REF"
           else
@@ -235,8 +238,11 @@ jobs:
           if [ "$FETCH_DEPTH" = "0" ]; then
             # Full history: the forward-only guard in deploy-prod.sh asks
             # `git merge-base --is-ancestor` whether this commit predates the live
-            # one, and a shallow clone cannot answer that.
-            git -c credential.helper="$HELPER" fetch --no-tags --prune origin \
+            # one, and a shallow clone cannot answer that. The gate's --depth=1
+            # leaves this shared clone shallow, and only --unshallow undoes it (#4444).
+            UNSHALLOW=''
+            [ "$(git rev-parse --is-shallow-repository)" = "true" ] && UNSHALLOW='--unshallow'
+            git -c credential.helper="$HELPER" fetch --no-tags --prune $UNSHALLOW origin \
               "+refs/heads/*:refs/remotes/origin/*"
             git -c credential.helper="$HELPER" fetch --no-tags origin "$FETCH_REF"
           else
@@ -252,6 +258,10 @@ jobs:
           GHCR_USER: ${{ github.actor }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           MARKETING_PROBE_HOST: ${{ secrets.MARKETING_PROBE_HOST_PROD }}
+          # The app's operator alerts, production only (#4401). The same recipient
+          # as this workflow's own alert below; a value in the env file wins.
+          ALERT_EMAIL_TO: ${{ secrets.ALERT_EMAIL_TO || 'mehmetersahin@gmail.com' }}
+          ERROR_ALERT_ENABLED: '1'
         run: |
           chmod +x infra/deploy-prod.sh
           # --pull-image: the image was built on the hosted runner, so this box

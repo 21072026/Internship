@@ -17,12 +17,18 @@ import { AdminRolesPanel } from '@/components/admin/AdminRolesPanel';
 import { useT } from '@/i18n/client';
 import type { AccountState } from '@/lib/accountState';
 import { PersonHoverCard } from '@/components/PersonHoverCard';
+import { ListSortSelect } from '@/components/ListSortSelect';
+import { parseListSort } from '@/lib/listSort';
 import { SavedViews } from '@/components/SavedViews';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { useVertical } from '@/lib/verticalClient';
 import { verticalCapabilities } from '@/lib/verticals';
 import { hasSalesSurface } from '@/lib/salesSurface';
 import { useLatestRequest } from '@/lib/useLatestRequest';
+import { adminFailure } from '@/lib/adminFailure';
+import { ShownError, shownMessage } from '@/lib/apiFailure';
+import { useListState, useListScroll } from '@/lib/useListState';
+import { knownValue } from '@/lib/listUrlState';
 
 interface AdminUser {
   id: string;
@@ -60,6 +66,9 @@ const STATE_BADGE: Record<AccountState, 'success' | 'warning' | 'danger'> = {
 
 type RoleLabel = 'admin' | 'mentor' | 'mentee' | 'company' | 'source';
 
+const ROLE_FILTERS = ['ALL', 'ADMIN', 'MENTOR', 'MENTEE', 'COMPANY', 'SOURCE'] as const;
+const STATUS_VIEWS = ['ACTIVE', 'BENCHED', 'ARCHIVED'] as const;
+
 export default function AdminUsersPage() {
   const t = useT();
   const vertical = useVertical();
@@ -68,16 +77,18 @@ export default function AdminUsersPage() {
   const { data: session } = useSession();
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState<'ALL' | 'ADMIN' | 'MENTOR' | 'MENTEE' | 'COMPANY' | 'SOURCE'>('ALL');
+  // In the address (docs/lists.md), so Back returns to the same rows.
+  const { values, set, page, setPage } = useListState({ role: 'ALL', view: 'ACTIVE', search: '', sort: 'newest', page: '1' });
+  const { search } = values;
+  const sort = parseListSort(values.sort);
+  const filter = knownValue(values.role, ROLE_FILTERS, 'ALL');
   // Archived = deactivated (isActive=false). Default view hides them so the list
   // stays uncluttered; the "Archived" tab reveals them for reactivation (#570).
-  const [statusView, setStatusView] = useState<'ACTIVE' | 'ARCHIVED' | 'BENCHED'>('ACTIVE');
+  const statusView = knownValue(values.view, STATUS_VIEWS, 'ACTIVE');
   // The bulk bench (#1778): the rows ticked on this page.
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [benchNote, setBenchNote] = useState('');
-  const [search, setSearch] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [page, setPage] = useState(1);
+  const [debouncedSearch, setDebouncedSearch] = useState(search.trim());
   const [total, setTotal] = useState(0);
   const [archivedCount, setArchivedCount] = useState(0);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -109,7 +120,7 @@ export default function AdminUsersPage() {
         body: JSON.stringify({ targetUserId: u.id, reason }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || t.usersAdmin.impersonateFailed);
+      if (!res.ok) throw new ShownError(adminFailure(res, data, t, { fallback: t.usersAdmin.impersonateFailed }));
       const signed = await signIn('impersonate', { grant: data.grant, redirect: false });
       if (signed?.ok) {
         router.push(roleHome(u.role));
@@ -118,7 +129,7 @@ export default function AdminUsersPage() {
       }
       throw new Error(t.usersAdmin.impersonateFailed);
     } catch (err) {
-      setImpersonateError({ userId: u.id, message: err instanceof Error ? err.message : t.usersAdmin.impersonateFailed });
+      setImpersonateError({ userId: u.id, message: shownMessage(err, t.usersAdmin.impersonateFailed) });
     }
     setBusyId(null);
   };
@@ -134,6 +145,7 @@ export default function AdminUsersPage() {
       view: 'directory',
       page: String(page),
       perPage: String(PAGE_SIZE),
+      sort,
       status: statusView === 'ACTIVE' ? 'active' : statusView === 'BENCHED' ? 'benched' : 'archived',
     });
     if (filter !== 'ALL') params.set('role', filter);
@@ -163,7 +175,7 @@ export default function AdminUsersPage() {
       // ignored on purpose — see above
     }
     setLoading(false);
-  }, [page, statusView, filter, debouncedSearch, beginRequest]);
+  }, [page, statusView, filter, debouncedSearch, sort, beginRequest]);
 
   useEffect(() => {
     load();
@@ -171,10 +183,7 @@ export default function AdminUsersPage() {
 
   // Debounce the search box so typing doesn't fire a query per keystroke.
   useEffect(() => {
-    const id = setTimeout(() => {
-      setDebouncedSearch(search.trim());
-      setPage(1);
-    }, 300);
+    const id = setTimeout(() => setDebouncedSearch(search.trim()), 300);
     return () => clearTimeout(id);
   }, [search]);
 
@@ -236,10 +245,10 @@ export default function AdminUsersPage() {
       setResendResult(
         res.ok
           ? { userId: u.id, ok: true }
-          : { userId: u.id, ok: false, message: data.error ?? 'Unknown error' },
+          : { userId: u.id, ok: false, message: adminFailure(res, data, t) },
       );
     } catch (e) {
-      setResendResult({ userId: u.id, ok: false, message: e instanceof Error ? e.message : String(e) });
+      setResendResult({ userId: u.id, ok: false, message: shownMessage(e, t.common.error) });
     } finally {
       setBusyId(null);
     }
@@ -257,9 +266,9 @@ export default function AdminUsersPage() {
     try {
       const res = await fetch(`/api/admin/users/${u.id}/sign-out-all`, { method: 'POST' });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error ?? t.usersAdmin.forceSignOutFailed);
+      if (!res.ok) throw new ShownError(adminFailure(res, data, t, { fallback: t.usersAdmin.forceSignOutFailed }));
     } catch (e) {
-      setActionError({ userId: u.id, message: e instanceof Error ? e.message : String(e) });
+      setActionError({ userId: u.id, message: shownMessage(e, t.common.error) });
     } finally {
       setBusyId(null);
     }
@@ -286,10 +295,10 @@ export default function AdminUsersPage() {
         body: JSON.stringify({ enabled: next }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error ?? t.common.error);
+      if (!res.ok) throw new ShownError(adminFailure(res, data, t));
       await load();
     } catch (e) {
-      setActionError({ userId: u.id, message: e instanceof Error ? e.message : String(e) });
+      setActionError({ userId: u.id, message: shownMessage(e, t.common.error) });
     } finally {
       setBusyId(null);
     }
@@ -310,10 +319,10 @@ export default function AdminUsersPage() {
         body: JSON.stringify({ enabled: next }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error ?? t.common.error);
+      if (!res.ok) throw new ShownError(adminFailure(res, data, t));
       await load();
     } catch (e) {
-      setActionError({ userId: u.id, message: e instanceof Error ? e.message : String(e) });
+      setActionError({ userId: u.id, message: shownMessage(e, t.common.error) });
     } finally {
       setBusyId(null);
     }
@@ -335,10 +344,10 @@ export default function AdminUsersPage() {
         body: JSON.stringify({ exempt: next }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error ?? t.common.error);
+      if (!res.ok) throw new ShownError(adminFailure(res, data, t));
       await load();
     } catch (e) {
-      setActionError({ userId: u.id, message: e instanceof Error ? e.message : String(e) });
+      setActionError({ userId: u.id, message: shownMessage(e, t.common.error) });
     } finally {
       setBusyId(null);
     }
@@ -359,10 +368,10 @@ export default function AdminUsersPage() {
     try {
       const res = await fetch(`/api/admin/users/${u.id}/reset-2fa`, { method: 'POST' });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error ?? t.usersAdmin.reset2faFailed);
+      if (!res.ok) throw new ShownError(adminFailure(res, data, t, { fallback: t.usersAdmin.reset2faFailed }));
       await load();
     } catch (e) {
-      setActionError({ userId: u.id, message: e instanceof Error ? e.message : String(e) });
+      setActionError({ userId: u.id, message: shownMessage(e, t.common.error) });
     } finally {
       setBusyId(null);
     }
@@ -376,10 +385,10 @@ export default function AdminUsersPage() {
     try {
       const res = await fetch(`/api/admin/users/${u.id}/lockout`, { method: 'DELETE' });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error ?? t.usersAdmin.unlockFailed);
+      if (!res.ok) throw new ShownError(adminFailure(res, data, t, { fallback: t.usersAdmin.unlockFailed }));
       await load();
     } catch (e) {
-      setActionError({ userId: u.id, message: e instanceof Error ? e.message : String(e) });
+      setActionError({ userId: u.id, message: shownMessage(e, t.common.error) });
     } finally {
       setBusyId(null);
     }
@@ -410,6 +419,8 @@ export default function AdminUsersPage() {
   const currentPage = Math.min(page, totalPages);
   const shown = users;
 
+  useListScroll(!loading);
+
   // WCAG 4.1.3 (#2864): the list is rewritten in place without moving focus,
   // so the new result count is spoken (debounced) while a filter is active.
   useFilterAnnouncement(!loading && (debouncedSearch !== '' || filter !== 'ALL' || statusView !== 'ACTIVE') ? resultCountMessage(t.a11y, total) : null);
@@ -422,13 +433,13 @@ export default function AdminUsersPage() {
       </div>
 
       <div className="inline-flex items-center gap-1 mb-4 p-1 rounded-lg bg-gray-100 dark:bg-gray-800">
-        {(['ACTIVE', 'BENCHED', 'ARCHIVED'] as const).map((s) => (
+        {STATUS_VIEWS.map((s) => (
           <button
             key={s}
             data-testid={`status-view-${s.toLowerCase()}`}
-            onClick={() => { setStatusView(s); setPage(1); }}
+            onClick={() => set({ view: s })}
             className={`min-h-11 px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
-              statusView === s ? 'bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 shadow-sm' : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'
+              statusView === s ? 'bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 shadow-sm' : 'text-gray-600 hover:text-gray-700 dark:hover:text-gray-300'
             }`}
           >
             {s === 'ACTIVE' ? t.usersAdmin.viewActive : s === 'BENCHED' ? t.bench.view : `${t.usersAdmin.viewArchived}${archivedCount ? ` (${archivedCount})` : ''}`}
@@ -437,10 +448,10 @@ export default function AdminUsersPage() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2 mb-4">
-        {(['ALL', 'ADMIN', 'MENTOR', 'MENTEE', 'COMPANY', 'SOURCE'] as const).map((r) => (
+        {ROLE_FILTERS.map((r) => (
           <button
             key={r}
-            onClick={() => { setFilter(r); setPage(1); }}
+            onClick={() => set({ role: r })}
             className={`min-h-11 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
               filter === r ? 'bg-blue-600 text-white' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
             }`}
@@ -452,22 +463,26 @@ export default function AdminUsersPage() {
           type="search"
           data-testid="users-search"
           value={search}
-          onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+          onChange={(e) => set({ search: e.target.value })}
+          aria-label={t.usersAdmin.searchPlaceholder}
           placeholder={t.usersAdmin.searchPlaceholder}
           className="ml-auto min-h-11 w-full sm:w-64 rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
         />
+        <ListSortSelect value={sort} onChange={(v) => set({ sort: v })} testId="users-sort" />
       </div>
       <div className="mb-4">
         <SavedViews
           storageKey="users-views"
           surface="users"
-          current={{ filter, statusView, search }}
-          onApply={(f) => {
-            setFilter((['ALL', 'ADMIN', 'MENTOR', 'MENTEE', 'COMPANY', 'SOURCE'] as const).find((r) => r === f.filter) ?? 'ALL');
-            setStatusView(f.statusView === 'ARCHIVED' ? 'ARCHIVED' : f.statusView === 'BENCHED' ? 'BENCHED' : 'ACTIVE');
-            setSearch(f.search || '');
-            setPage(1);
-          }}
+          current={{ filter, statusView, search, sort }}
+          onApply={(f) =>
+            set({
+              role: knownValue(f.filter, ROLE_FILTERS, 'ALL'),
+              view: knownValue(f.statusView, STATUS_VIEWS, 'ACTIVE'),
+              search: f.search || '',
+              sort: parseListSort(f.sort),
+            })
+          }
         />
       </div>
 
@@ -497,14 +512,14 @@ export default function AdminUsersPage() {
         {loading ? (
           <SkeletonRows rows={6} />
         ) : shown.length === 0 ? (
-          <p className="text-center py-12 text-gray-400">{t.usersAdmin.none}</p>
+          <p className="text-center py-12 text-gray-400">{t.common.noMatches}</p>
         ) : (
           <div className="divide-y divide-gray-50">
             {shown.map((u) => (
               <div key={u.id} className="relative py-3">
               <div data-testid={`user-row-${u.id}`} className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
                 <div className="min-w-0 w-full sm:w-auto max-sm:pr-12 flex items-start gap-2">
-                  {u.isActive && ['ADMIN', 'MENTOR', 'MENTEE'].includes(u.role) && (
+                  {u.isActive && ['ADMIN', 'MENTOR', 'MENTEE'].includes(u.role) ? (
                     <input
                       type="checkbox"
                       className="mt-1"
@@ -518,10 +533,13 @@ export default function AdminUsersPage() {
                       }}
                       data-testid={`bench-select-${u.id}`}
                     />
+                  ) : statusView === 'ACTIVE' && (
+                    // Same width as the box, so every name starts on one line.
+                    <span aria-hidden="true" className="w-[13px] shrink-0 max-sm:hidden" />
                   )}
                 <div className="min-w-0">
                   {u.role === 'MENTEE' ? (
-                    <Link href={`/admin/candidates/${u.id}`} className="text-sm font-medium text-gray-900 hover:text-blue-600 truncate block">
+                    <Link href={`/admin/candidates/${u.id}`} className="text-sm font-medium text-gray-900 hover:text-blue-600 truncate block underline decoration-dotted underline-offset-2 hover:decoration-solid">
                       {u.fullName}
                     </Link>
                   ) : (

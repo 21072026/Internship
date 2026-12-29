@@ -110,7 +110,7 @@ export function SsoRoleMappings({ orgId, locked }: { orgId: string; locked: bool
               <th className="py-1">{t.organizations.ssoRoleValue}</th>
               <th className="py-1">{t.organizations.ssoRoleRole}</th>
               <th className="py-1">{t.organizations.ssoRolePriority}</th>
-              <th />
+              <td />
             </tr>
           </thead>
           <tbody>

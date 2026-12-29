@@ -10,6 +10,9 @@ import { withTenantScope } from '@/lib/orgContext';
 import { enforceRateLimit } from '@/lib/rateLimit';
 import { emailGroupAllowedForCategory } from '@/lib/emailGroups';
 import { notify } from '@/lib/notify';
+import { dictionaryFor, emailDictionary } from '@/i18n/emailDictionary';
+import { defaultLocale, isLocale, type Locale } from '@/i18n/config';
+import { interpolate } from '@/lib/interpolate';
 import { resolveMeetingContext, resolveMeetingLink, type Invitee } from '@/lib/meetingContext';
 import { meetingLinkRefusal } from '@/lib/meetingRoom';
 import { requireCapability } from '@/lib/capabilityGate';
@@ -125,12 +128,17 @@ export async function POST(request: Request) {
       // notification. Posted as the organizer, not as a faceless system row —
       // Message has no system flag, and "who called us in" is worth knowing.
       if (ctx.conversationId) {
-        const who = session.user.name ?? 'Someone';
+        // Written as the organizer, so in the organizer's language: one row is
+        // read by everybody in the thread.
+        const me = await prisma.user.findUnique({ where: { id: session.user.id }, select: { preferredLanguage: true } });
+        const loc: Locale = isLocale(me?.preferredLanguage ?? undefined) ? (me!.preferredLanguage as Locale) : defaultLocale;
+        const copy = (await emailDictionary(loc, session.user.orgId).catch(() => dictionaryFor(loc, null))).personMail;
+        const line = interpolate(copy.instantMeeting.chat, { name: session.user.name ?? copy.message.someone, title });
         await prisma.message.create({
           data: {
             conversationId: ctx.conversationId,
             senderId: session.user.id,
-            body: `📹 ${who} started a meeting: ${title}\n${meetLink}`,
+            body: `${line}\n${meetLink}`,
             channel: 'IN_APP',
           },
         });

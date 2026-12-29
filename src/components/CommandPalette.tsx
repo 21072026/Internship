@@ -1,8 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { Building2, Keyboard, Mail, MessageSquare, Search, Sun, User as UserIcon, type LucideIcon } from 'lucide-react';
+import { usePathname, useRouter } from 'next/navigation';
+import { Building2, HelpCircle, Keyboard, Mail, MessageSquare, Search, Sun, User as UserIcon, type LucideIcon } from 'lucide-react';
 import { useT } from '@/i18n/client';
 import { useModalFocus } from '@/components/ui/useModalFocus';
 import { ShortcutsSheet } from '@/components/ShortcutsSheet';
@@ -12,6 +12,7 @@ import { isMacPlatform, isTypingTarget, readSingleKeyShortcutsEnabled, writeSing
 import { THEME_CYCLE, applyTheme, readStoredTheme } from '@/lib/theme';
 import { loadJson } from '@/lib/loadJson';
 import { matchesSearch } from '@/lib/searchText';
+import { helpHrefFrom } from '@/lib/helpHref';
 
 interface UserHit { id: string; fullName: string; email: string; role: string; href: string }
 interface CompanyHit { id: string; name: string; href: string }
@@ -67,6 +68,7 @@ export function CommandPalette({
 }) {
   const t = useT();
   const router = useRouter();
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [isMac, setIsMac] = useState(false);
@@ -116,8 +118,13 @@ export function CommandPalette({
         openPalette();
         return;
       }
-      if (singleKey && e.key === '?' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      // Storage is read at the key press too: this listener is attached a render
+      // before the stored choice reaches the state, and "off" must hold from the start.
+      if (singleKey && e.key === '?' && !e.metaKey && !e.ctrlKey && !e.altKey && readSingleKeyShortcutsEnabled()) {
         if (isTypingTarget(e.target)) return;
+        // The state above starts at the default and catches up after hydration;
+        // the stored choice is the one that counts from the first keypress.
+        if (!readSingleKeyShortcutsEnabled()) return;
         e.preventDefault();
         setOpen(false);
         setSheetOpen(true);
@@ -186,6 +193,7 @@ export function CommandPalette({
       list.push({ key: 'action-invite', group: 'actions', label: t.commandPalette.actions.invite, icon: Mail, href: '/mentor/invite' });
     }
     list.push({ key: 'action-messages', group: 'actions', label: t.commandPalette.actions.messages, icon: MessageSquare, href: '/messages' });
+    list.push({ key: 'action-help', group: 'actions', label: t.accountChrome.help, icon: HelpCircle, href: helpHrefFrom(pathname) });
     list.push({ key: 'action-theme', group: 'actions', label: t.commandPalette.actions.toggleTheme, icon: Sun, run: cycleTheme });
     list.push({
       key: 'action-shortcuts',
@@ -195,7 +203,7 @@ export function CommandPalette({
       run: () => { setOpen(false); setSheetOpen(true); },
     });
     return list;
-  }, [role, t, cycleTheme]);
+  }, [role, t, cycleTheme, pathname]);
 
   const options = useMemo<PaletteOption[]>(() => {
     const needle = q.trim();

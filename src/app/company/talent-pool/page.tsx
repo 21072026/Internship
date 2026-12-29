@@ -12,6 +12,7 @@ import { UpgradePrompt } from '@/components/UpgradePrompt';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { sendRequest } from '@/lib/sendRequest';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { useListState, useListScroll } from '@/lib/useListState';
 
 type IntroStatus = 'PENDING' | 'APPROVED' | 'DECLINED' | 'CLOSED';
 
@@ -34,8 +35,9 @@ const PAGE_SIZE = 24;
 export default function TalentPoolPage() {
   const t = useT();
   const tp = t.talentPool;
-  const [q, setQ] = useState('');
-  const [skill, setSkill] = useState('');
+  // In the address (docs/lists.md): Back from a profile returns to the same results.
+  const { values, set, page, setPage } = useListState({ q: '', skill: '', page: '1' });
+  const { q, skill } = values;
   const [candidates, setCandidates] = useState<Candidate[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -43,7 +45,6 @@ export default function TalentPoolPage() {
   // The endpoint used to return an unpaginated, silently truncated list (#1392).
   // `total` is now the count of the whole matching set, so the page can say how
   // many results there are rather than implying the screen is all of them.
-  const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   // Introduction requests already made (#1394): menteeId → status, from the
   // company's own request list — the server's answer, never a guess.
@@ -58,6 +59,7 @@ export default function TalentPoolPage() {
   }, []);
   useEffect(() => { void loadIntros(); }, [loadIntros]);
   const hasFilters = Boolean(q.trim() || skill.trim());
+  useListScroll(!loading);
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   const beginRequest = useLatestRequest();
@@ -88,11 +90,6 @@ export default function TalentPoolPage() {
     }
   }, [q, skill, page, beginRequest]);
 
-  // Any filter change goes back to page 1. Without this, retyping a filter while
-  // on page 3 asks for page 3 of a smaller result set and renders an empty grid
-  // — which looks exactly like the bug this change fixes.
-  useEffect(() => { setPage(1); }, [q, skill]);
-
   // Debounce searches; initial load on mount.
   useEffect(() => {
     const timer = setTimeout(load, 300);
@@ -122,8 +119,9 @@ export default function TalentPoolPage() {
           <input
             type="text"
             value={q}
-            onChange={(e) => setQ(e.target.value)}
+            onChange={(e) => set({ q: e.target.value })}
             data-testid="talent-pool-search"
+            aria-label={tp.searchPlaceholder}
             placeholder={tp.searchPlaceholder}
             className="pl-10 w-full rounded-lg border border-gray-300 dark:border-gray-700 dark:bg-gray-800 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
           />
@@ -131,8 +129,9 @@ export default function TalentPoolPage() {
         <input
           type="text"
           value={skill}
-          onChange={(e) => setSkill(e.target.value)}
+          onChange={(e) => set({ skill: e.target.value })}
           data-testid="talent-pool-skill"
+          aria-label={tp.skillPlaceholder}
           placeholder={tp.skillPlaceholder}
           className="sm:w-56 rounded-lg border border-gray-300 dark:border-gray-700 dark:bg-gray-800 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
         />
@@ -152,7 +151,7 @@ export default function TalentPoolPage() {
             icon={hasFilters ? Search : Users}
             title={hasFilters ? tp.noResultsTitle : tp.emptyTitle}
             body={hasFilters ? tp.noResultsDescription : tp.emptyDescription}
-            action={hasFilters ? { label: tp.clearFilters, onClick: () => { setQ(''); setSkill(''); } } : undefined}
+            action={hasFilters ? { label: tp.clearFilters, onClick: () => set({ q: '', skill: '' }) } : undefined}
           />
         </Card>
       ) : (
