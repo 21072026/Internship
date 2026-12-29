@@ -101,14 +101,13 @@ test(
     await page.context().clearCookies({ name: /next-auth\.session-token/ });
     await page.context().setExtraHTTPHeaders({ ...asHost(MARKETING_HOST), ...freshIp('sa-invite-register') });
     await page.goto(`/auth/register?token=${token}`);
-    await page.fill('input[name="token"]', token);
     await page.fill('input[name="fullName"]', 'First Marketing Admin');
     await page.fill('input[name="email"]', invitee);
     await page.fill('input[name="password"]', PASSWORD);
     await page.fill('input[name="confirmPassword"]', PASSWORD);
     await page.check('input[name="consent"]');
     await page.click('button[type="submit"]');
-    await page.waitForURL((u) => u.pathname.includes('/auth/signin'), { timeout: 20_000 });
+    await page.waitForURL((u) => u.pathname.startsWith('/admin'), { timeout: 20_000 });
 
     const created = await prisma.user.findFirst({ where: { email: invitee }, select: { role: true, orgId: true } });
     expect(created).toEqual({ role: 'ADMIN', orgId: org.id });

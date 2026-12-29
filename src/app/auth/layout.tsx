@@ -6,7 +6,9 @@ import { I18nScope } from '@/i18n/scope';
 export const metadata = NO_INDEX;
 
 function Layout({ children }: { children: React.ReactNode }) {
-  return children;
+  // The sign-in family draws its own full-page frame, without a site header; this
+  // is the landmark the skip link and a screen reader jump to.
+  return <main id="main-content">{children}</main>;
 }
 
 // The segment's dictionary namespaces wrap the WHOLE layout, its own chrome

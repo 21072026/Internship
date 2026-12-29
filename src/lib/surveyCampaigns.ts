@@ -34,7 +34,7 @@ import { createSurveyInvitation, surveyInviteUrl, SURVEY_INVITE_TTL_DAYS } from 
 import { emailDictionary } from '@/i18n/emailDictionary';
 import { defaultLocale, isLocale, type Locale } from '@/i18n/config';
 import { formatDate } from '@/lib/relativeTime';
-import { emailBrand, sendEmail } from '@/services/emailService';
+import { ctaBlock, emailBrand, sendEmail } from '@/services/emailService';
 import { dedupeKeyFor } from '@/lib/mailDeliveryRule';
 
 export const SWEEP_BATCH = 50;
@@ -254,7 +254,7 @@ async function sendInvite(user: Person, campaign: SurveyCampaign, token: string,
     subject: t.programSurvey.invite.subject,
     html: `<div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto;">
         ${body.split('\n').map((line) => `<p>${esc(line)}</p>`).join('')}
-        <p><a href="${esc(url)}" style="display:inline-block;padding:10px 18px;border-radius:8px;background:${esc(brand.accent)};color:#fff;text-decoration:none;">${esc(t.surveyCampaign.cta)}</a></p>
+        ${ctaBlock(brand, esc(url), esc(t.surveyCampaign.cta))}
         <p style="font-size:12px;color:#6b7280;">${esc(expires)}</p>
       </div>`,
   }).catch((error) => logger.error('Survey invite failed', { campaignId: campaign.id, userId: user.id, error: String(error) }));

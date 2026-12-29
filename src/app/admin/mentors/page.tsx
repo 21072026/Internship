@@ -127,6 +127,7 @@ export default function MentorsPage() {
         data-testid="mentors-search"
         value={search}
         onChange={(e) => set({ search: e.target.value })}
+        aria-label={t.mentors.searchPlaceholder}
         placeholder={t.mentors.searchPlaceholder}
         className="mb-4 w-full sm:w-80 rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
       />

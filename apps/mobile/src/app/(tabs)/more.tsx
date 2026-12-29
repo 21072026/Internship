@@ -25,6 +25,7 @@ export default function MoreTab() {
 
   const account: { label: string; icon: string; onPress: () => void; danger?: boolean }[] = [
     { label: t.account, icon: 'settings', onPress: () => open('/account', t.account) },
+    { label: t.help, icon: 'help-circle', onPress: () => open('/help', t.help) },
     { label: t.deleteAccount, icon: 'trash', onPress: () => open('/delete-account', t.deleteAccount) },
     // Keeps this product signed in; only "Sign out" ends a session.
     ...(canSwitchProduct ? [{ label: t.switchProduct, icon: 'swap-horizontal', onPress: () => void clearProduct() }] : []),

@@ -13,7 +13,6 @@ import { chatCapableUsers } from '@/lib/notifications/adapters/chat';
 import { withTenantScope } from '@/lib/orgContext';
 import { resolveOrgId } from '@/lib/orgScope';
 import { inCallerTenant } from '@/lib/tenantFilter';
-import { emailGroupAllowedForCategory } from '@/lib/emailGroups';
 import { sendMeetingRequestEmail } from '@/services/emailService';
 import { parseUserDateTime } from '@/lib/timezone';
 import { isPastTime } from '@/lib/pastTime';
@@ -130,19 +129,14 @@ export async function createMeetingRequest(session: Session, input: unknown): Pr
     // never gets answered. Opt-out respected, failures logged.
     const rcpt = await prisma.user.findUnique({
       where: { id: recipient },
-      select: { fullName: true, email: true, orgId: true, emailNotifications: true, notificationPrefs: true, timezone: true },
+      select: { fullName: true, orgId: true, timezone: true },
     });
-    // Gated on this mail's OWN group: 'meeting-request' is meeting_invites.
-    // The check used to read `emailAllowed(rcpt, 'meetingReminders')`, a key that
-    // maps to meeting_reminders — a different group — so an old opt-out from
-    // automated nagging silently swallowed a named person asking you to attend
-    // something, while both preference surfaces showed "Meeting invites: ON".
-    // 'meetingReminders' is now in meeting_invites.legacy, so that opt-out still
-    // holds, is visible, and can be overridden by an explicit opt-in.
-    if (rcpt?.email && emailGroupAllowedForCategory(rcpt, 'meeting-request')) {
+    // The router decides (its own group, the channel matrix, quiet hours) and
+    // keeps the ledger row; this only renders the mail in the recipient's zone.
+    if (rcpt) {
       try {
         await sendMeetingRequestEmail({
-          to: rcpt.email,
+          requestId: req.id,
           fullName: rcpt.fullName,
           requesterName: session.user.name ?? 'Your mentee',
           topic: req.topic,

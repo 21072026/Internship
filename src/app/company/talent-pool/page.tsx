@@ -121,6 +121,7 @@ export default function TalentPoolPage() {
             value={q}
             onChange={(e) => set({ q: e.target.value })}
             data-testid="talent-pool-search"
+            aria-label={tp.searchPlaceholder}
             placeholder={tp.searchPlaceholder}
             className="pl-10 w-full rounded-lg border border-gray-300 dark:border-gray-700 dark:bg-gray-800 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
           />
@@ -130,6 +131,7 @@ export default function TalentPoolPage() {
           value={skill}
           onChange={(e) => set({ skill: e.target.value })}
           data-testid="talent-pool-skill"
+          aria-label={tp.skillPlaceholder}
           placeholder={tp.skillPlaceholder}
           className="sm:w-56 rounded-lg border border-gray-300 dark:border-gray-700 dark:bg-gray-800 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
         />

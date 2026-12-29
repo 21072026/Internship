@@ -92,7 +92,7 @@ export function WebhookDeliveries({ hookId }: { hookId: string }) {
                 <th className="py-1 pr-2 font-medium">{t.integrations.deliveryAttempt}</th>
                 <th className="py-1 pr-2 font-medium">{t.integrations.deliveryDuration}</th>
                 <th className="py-1 pr-2 font-medium">{t.integrations.deliveryError}</th>
-                <th className="py-1" />
+                <td className="py-1" />
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-800">

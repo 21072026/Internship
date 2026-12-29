@@ -22,7 +22,7 @@ interface FileFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'ty
 
 export const FileField = forwardRef<HTMLInputElement, FileFieldProps>(
   ({ id, chooseLabel, noneLabel, fileName, className, ...props }, ref) => (
-    <div className={['flex min-w-0 items-center gap-3', className].filter(Boolean).join(' ')}>
+    <div className={['flex min-w-0 max-w-full flex-wrap items-center gap-x-3 gap-y-1', className].filter(Boolean).join(' ')}>
       <input ref={ref} id={id} type="file" className="peer sr-only" aria-describedby={`${id}-name`} {...props} />
       <label
         htmlFor={id}
@@ -30,7 +30,7 @@ export const FileField = forwardRef<HTMLInputElement, FileFieldProps>(
       >
         {chooseLabel}
       </label>
-      <span id={`${id}-name`} className="min-w-0 truncate text-sm text-gray-600 dark:text-gray-400" title={fileName ?? undefined}>
+      <span id={`${id}-name`} className="min-w-0 max-w-full truncate text-sm text-gray-600 dark:text-gray-400" title={fileName ?? undefined}>
         {fileName ?? noneLabel}
       </span>
     </div>

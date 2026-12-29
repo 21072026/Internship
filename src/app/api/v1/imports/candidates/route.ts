@@ -4,6 +4,7 @@ import { apiError, apiOk } from '@/lib/api/v1';
 import { apiWrite, writeOk } from '@/lib/api/v1Write';
 import { IMPORT_BODY_MAX, IMPORT_TTL_MS, MAX_OPEN_IMPORTS_PER_KEY, importRequestSchema, serializeImport } from '@/lib/api/v1Imports';
 import { enqueue } from '@/lib/jobs/queue';
+import { logger } from '@/lib/logger';
 
 // POST /api/v1/imports/candidates (#3015) — queue up to 500 candidates.
 //
@@ -40,7 +41,7 @@ export async function POST(request: Request) {
         try {
           await enqueue('api.import.candidates', { importId: row.id }, { orgId: key.orgId, idempotencyKey: `api.import:${row.id}`, maxAttempts: 3, trigger: 'manual' });
         } catch (error) {
-          await prisma.apiImport.deleteMany({ where: { id: row.id, orgId: key.orgId } }).catch(() => {});
+          await prisma.apiImport.deleteMany({ where: { id: row.id, orgId: key.orgId } }).catch((e) => logger.error('Import row without a job could not be removed', { importId: row.id, error: e }));
           throw error;
         }
         return writeOk(apiOk(serializeImport(row), undefined, undefined, { status: 202, headers: { Location: `/api/v1/imports/${row.id}` } }), {

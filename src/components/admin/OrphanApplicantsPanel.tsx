@@ -160,7 +160,7 @@ export function OrphanApplicantsPanel() {
                 <th className="px-4 py-3 font-medium">{o.colApplied}</th>
                 <th className="px-4 py-3 font-medium">{o.colDeclinedBy}</th>
                 <th className="px-4 py-3 font-medium">{o.colDeleteIn}</th>
-                <th className="px-4 py-3 font-medium"></th>
+                <td className="px-4 py-3 font-medium" />
               </tr>
             </thead>
             <tbody>

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { FileText, Download, Trash2, Upload } from 'lucide-react';
+import { FileField } from '@/components/ui/FileField';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -60,6 +61,7 @@ export function DocumentsManager({
   const [error, setError] = useState('');
   const [state, setState] = useState<LoadState>('loading');
   const fileRef = useRef<HTMLInputElement>(null);
+  const [fileName, setFileName] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<{ id: string; title: string } | null>(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -88,7 +90,7 @@ export function DocumentsManager({
       if (!templates && requirementId) fd.append('requirementId', requirementId);
       const res = await fetch('/api/documents', { method: 'POST', body: fd });
       if (!res.ok) throw new ShownError(apiFailure(res, await res.json().catch(() => ({})), t));
-      setTitle(''); setRequirementId(''); if (fileRef.current) fileRef.current.value = '';
+      setTitle(''); setRequirementId(''); setFileName(null); if (fileRef.current) fileRef.current.value = '';
       await load();
     } catch (err) {
       setError(shownMessage(err, t.common.error));
@@ -173,7 +175,7 @@ export function DocumentsManager({
               {!templates && <Badge variant="info">{typeLabel(d.type)}</Badge>}
               <a href={`/api/documents/${d.id}`} target="_blank" rel="noopener noreferrer" aria-label={t.documents.download} className="text-gray-400 hover:text-blue-600"><Download className="h-4 w-4" /></a>
               {canDelete && (
-                <button onClick={() => remove(d)} aria-label={t.common.delete} className="text-gray-300 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>
+                <button onClick={() => remove(d)} aria-label={t.common.delete} className="-m-1 p-1.5 text-gray-400 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>
               )}
             </div>
           ))}
@@ -187,7 +189,17 @@ export function DocumentsManager({
               with no accessible name is a `label` CRITICAL, and a screen reader
               reaching it hears only "button". Found by the a11y gate the moment
               it started running on PRs (#826). */}
-          <input ref={fileRef} type="file" required aria-label={t.documents.fileField} className="text-sm max-w-[200px]" />
+          <FileField
+            ref={fileRef}
+            id={templates ? 'template-file' : 'document-file'}
+            required
+            aria-label={t.documents.fileField}
+            chooseLabel={t.common.chooseFile}
+            noneLabel={t.common.noFileChosen}
+            fileName={fileName}
+            onChange={(e) => setFileName(e.target.files?.[0]?.name ?? null)}
+            className="max-w-full sm:max-w-xs"
+          />
           {!templates && (
             <select aria-label={t.documents.typeField} value={type} onChange={(e) => setType(e.target.value)} className="rounded-lg border border-gray-300 px-2 py-2 text-sm">
               {DOCUMENT_TYPES.map((ty) => <option key={ty} value={ty}>{typeLabel(ty)}</option>)}
@@ -199,7 +211,7 @@ export function DocumentsManager({
               {requirements.map((requirement) => <option key={requirement.id} value={requirement.id}>{requirement.labels[locale] || requirement.labels.en || requirement.key}</option>)}
             </select>
           )}
-          <div className="w-40"><Input placeholder={t.documents.titlePlaceholder} value={title} onChange={(e) => setTitle(e.target.value)} /></div>
+          <div className="w-40"><Input aria-label={t.documents.titlePlaceholder} placeholder={t.documents.titlePlaceholder} value={title} onChange={(e) => setTitle(e.target.value)} /></div>
           <Button type="submit" size="sm" loading={uploading}><Upload className="h-4 w-4 mr-1" />{t.documents.upload}</Button>
         </form>
       )}

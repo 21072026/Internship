@@ -116,15 +116,15 @@ export function MentorScreeningPanel({ applicationId, initial, required }: { app
       <div className="mt-4 space-y-3 border-t border-gray-100 dark:border-gray-800 pt-3">
         <Input label={S.interviewAt} type="datetime-local" value={interviewAt} onChange={(e) => setInterviewAt(e.target.value)} />
         <div>
-          <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1.5">{S.interviewNotes}</label>
-          <Textarea rows={3} maxLength={4000} value={interviewNotes} onChange={(e) => setInterviewNotes(e.target.value)} />
+          <label htmlFor="screening-interview-notes" className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1.5">{S.interviewNotes}</label>
+          <Textarea id="screening-interview-notes" rows={3} maxLength={4000} value={interviewNotes} onChange={(e) => setInterviewNotes(e.target.value)} />
         </div>
         <p className="text-[11px] text-gray-500">{S.referenceHint}</p>
         <Input label={S.referenceName} maxLength={191} value={referenceName} onChange={(e) => setReferenceName(e.target.value)} />
         <Input label={S.referenceContact} maxLength={191} value={referenceContact} onChange={(e) => setReferenceContact(e.target.value)} />
         <div>
-          <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1.5">{S.referenceOutcome}</label>
-          <Textarea rows={2} maxLength={2000} value={referenceOutcome} onChange={(e) => setReferenceOutcome(e.target.value)} />
+          <label htmlFor="screening-reference-outcome" className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1.5">{S.referenceOutcome}</label>
+          <Textarea id="screening-reference-outcome" rows={2} maxLength={2000} value={referenceOutcome} onChange={(e) => setReferenceOutcome(e.target.value)} />
         </div>
         <Button variant="outline" size="sm" loading={busy === 'record'} onClick={saveRecord} data-testid="screening-save">
           {S.save}

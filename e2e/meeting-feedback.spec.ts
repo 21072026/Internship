@@ -124,10 +124,25 @@ test.describe('meeting feedback', () => {
         data: { orgId, meetingId: meetingIds[i], raterId: menteeIds[i], relationId: (await prisma.meeting.findUniqueOrThrow({ where: { id: meetingIds[i] } })).relationId, happened: true, helpfulness: i === 5 ? 2 : 5, note: NOTE },
       });
     }
+    // Answers of this month wait for the next one: a figure that moves right
+    // after a meeting names the person who was in it (#4370).
+    expect((await read()).body.quality).toBeNull();
+    const lastMonth = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 0, 12));
+    const answers = { meetingId: { in: meetingIds } };
+    await prisma.meetingFeedback.updateMany({ where: answers, data: { createdAt: lastMonth } });
     const above = await read();
-    // Ratings 4, 5, 5, 5, 2 over the five that happened; one of six did not.
-    expect(above.body.quality).toEqual({ n: 6, avgHelpfulness: 4.2, happenedRate: 0.83 });
+    // Ratings 4, 5, 5, 5, 2 over the five that happened: 4.2, told in half points
+    // and without the count or the share that would allow a subtraction.
+    expect(above.body.quality).toEqual({ avgHelpfulness: 4 });
     for (const forbidden of [NOTE, ...menteeIds, 'raterId', 'note']) expect(above.raw).not.toContain(forbidden);
+    await page.goto('/mentor/feedback');
+    await expect(page.getByTestId('meeting-rating-value')).toHaveText('4.0/5');
+
+    // The floor counts people: the same six answers from four of them stay hidden.
+    const rows = await prisma.meetingFeedback.findMany({ where: answers, orderBy: { meetingId: 'asc' }, select: { id: true, raterId: true } });
+    for (const row of rows.slice(0, 2)) await prisma.meetingFeedback.update({ where: { id: row.id }, data: { raterId: rows[5].raterId } });
+    expect((await read()).body.quality).toBeNull();
+    for (const row of rows.slice(0, 2)) await prisma.meetingFeedback.update({ where: { id: row.id }, data: { raterId: row.raterId } });
   });
 
   test('ending a meeting offers the rating inline', async ({ page }) => {

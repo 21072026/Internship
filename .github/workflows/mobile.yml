@@ -27,6 +27,7 @@ on:
       - 'src/lib/messagePage.ts'
       - 'src/lib/textLimits.ts'
       - 'src/lib/documentFileRule.ts'
+      - 'src/lib/download.ts'
       - 'src/app/api/messages/*/reactions/route.ts'
   push:
     branches: [main]
@@ -39,6 +40,7 @@ on:
       - 'src/lib/messagePage.ts'
       - 'src/lib/textLimits.ts'
       - 'src/lib/documentFileRule.ts'
+      - 'src/lib/download.ts'
       - 'src/app/api/messages/*/reactions/route.ts'
   workflow_dispatch:
     inputs:

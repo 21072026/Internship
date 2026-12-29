@@ -263,6 +263,7 @@ export function ProjectWeeklyMeeting({
           <input
             value={form.title}
             onChange={(e) => setForm({ ...form, title: e.target.value })}
+            aria-label={t.projects.meetingTitle}
             placeholder={t.projects.meetingTitle}
             className="w-full rounded-lg border border-gray-300 px-2.5 py-1.5 text-sm dark:border-gray-700 dark:bg-gray-900"
           />
@@ -304,6 +305,7 @@ export function ProjectWeeklyMeeting({
               type="url"
               value={form.meetLink}
               onChange={(e) => setForm({ ...form, meetLink: e.target.value })}
+              aria-label={t.projects.meetingLinkPlaceholder}
               placeholder={t.projects.meetingLinkPlaceholder}
               className="w-full min-w-0 rounded-lg border border-gray-300 px-2.5 py-1.5 text-sm dark:border-gray-700 dark:bg-gray-900 sm:flex-1"
             />

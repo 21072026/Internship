@@ -398,6 +398,7 @@ export default function CompanyCandidateDetailPage() {
           value={note}
           disabled={interestState !== 'ready'}
           onChange={(e) => setNote(e.target.value)}
+          aria-label={t.company.notePlaceholder}
           placeholder={t.company.notePlaceholder}
           rows={3}
           maxLength={TEXT_LIMITS.companyInterestNote}

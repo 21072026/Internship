@@ -70,7 +70,10 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       },
       // The mentor shell's first-run tour (#2067). A MARKETING MENTOR is a sales
       // rep and is sent to /sales, so this is a safety net, not a screen.
-      guidance: { tours: { 'mentor-first-run': { steps: {
+      guidance: { tours: { 'admin-first-run': { steps: {
+        candidates: { title: 'Leads', body: 'Every lead with its owner and stage. Give the ones nobody looks after to a rep here.' },
+        settings: { body: 'Your sales team, deadlines, e-mails and branding live here. You can come back to them at any time.' },
+      } }, 'mentor-first-run': { steps: {
         mentees: { title: 'Your leads', body: 'The leads you look after, with their stage and when you last spoke.' },
         board: { body: 'Your leads by stage. Move a card on when something changes.' },
       } } } },
@@ -376,6 +379,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       auth: {
         signinSubtitle: 'Sign in to your {product} account',
         registerSubtitle: 'Register with your invitation',
+        invitedRoles: { MENTOR: 'a sales rep', MENTEE: 'a lead' },
         tokenHint: 'Paste the invitation token from your e-mail. Accounts on this product are created by invitation.',
         dataSharingTitle: 'How your data is shared',
         dataSharingBody: 'Depending on your role, the details you add may be visible to others: a lead’s details and activity history are seen by the assigned rep and by admins. Reps see only their own leads and accounts. See the privacy notice for details.',
@@ -467,6 +471,8 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         outcomeAutoSendHint: 'Off by default. When off, reaching an outcome stage notifies the rep and prefills a draft they read, edit and send. When on, the templated message goes to the lead without review — a rejection cannot be recalled.',
         require2faAdminsMentors: 'Required for admins and reps',
         aiMonthlyQuotaHint: 'How many calls to the AI provider may be made per calendar month. Every AI feature draws on the same pool; only a call that actually succeeded is counted, and the counter resets on the 1st. Usage is metered across the whole installation rather than per organisation, so on a shared installation every organisation spends from the same month’s pool. Once it is spent the AI gate refuses further calls until next month — nothing else in the app is affected. 0 switches AI off entirely.',
+      },
+      peopleImport: {
         // The import card (#2552 review): the second mode is the legacy people
         // importer, shown next to the account import; it creates MENTEE rows — a
         // MARKETING org's leads — so the card says people.
@@ -487,6 +493,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         col: { mentor: 'Rep', intern: 'Person' },
         role: { MENTOR: 'Sales rep', MENTEE: 'Lead' },
       },
+      adminAi: { taskNames: { mentor_match: 'Sales rep match ranking', profile_enrich: 'Sales rep profile suggestions' } },
       analytics: {
         subtitle: 'Funnel, rep workload and activity insights',
         cohortTotal: 'Leads',
@@ -1284,7 +1291,10 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         scores: { placement: { name: 'Kazanılan anlaşmalar' } },
         forecast: { title: 'Ufka kadar kazanımlar' },
       },
-      guidance: { tours: { 'mentor-first-run': { steps: {
+      guidance: { tours: { 'admin-first-run': { steps: {
+        candidates: { title: 'Müşteri adayları', body: 'Bütün lead’ler, sahibi ve aşamasıyla. Kimsenin ilgilenmediklerini buradan bir temsilciye ver.' },
+        settings: { body: 'Satış ekibin, süreler, e-postalar ve marka ayarların burada. İstediğin zaman geri dönebilirsin.' },
+      } }, 'mentor-first-run': { steps: {
         mentees: { title: 'Potansiyel müşterilerin', body: 'İlgilendiğin potansiyel müşteriler; hangi aşamada olduklarını ve en son ne zaman konuştuğunuzu burada görürsün.' },
         board: { body: 'Potansiyel müşterilerin aşamalarına göre dizili. Bir şey değiştiğinde kartı ilerlet.' },
       } } } },
@@ -1560,6 +1570,8 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       auth: {
         signinSubtitle: '{product} hesabınıza giriş yapın',
         registerSubtitle: 'Davetinizle kaydolun',
+        invitedSubtitle: '{inviter} sizi {role} olarak davet etti.',
+        invitedRoles: { MENTOR: 'satış temsilcisi', MENTEE: 'müşteri adayı' },
         tokenHint: 'E-postanızdaki davet kodunu yapıştırın. Bu üründe hesaplar davetle açılır.',
         dataSharingTitle: 'Verileriniz nasıl paylaşılır',
         dataSharingBody: 'Rolünüze göre eklediğiniz bilgiler başkalarınca görülebilir: bir müşteri adayının bilgileri ve etkinlik geçmişi atanan temsilci ve yöneticiler tarafından görülür. Temsilciler yalnızca kendi müşteri adaylarını ve hesaplarını görür. Ayrıntılar için gizlilik bildirimine bakın.',
@@ -1640,6 +1652,8 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         outcomeAutoSendHint: 'Varsayılan olarak kapalı. Kapalıyken sonuç aşamasına ulaşılınca temsilci bilgilendirilir ve okuyup düzenleyip göndereceği bir taslak hazırlanır. Açıkken şablon mesaj incelenmeden müşteri adayına gider — bir ret geri alınamaz.',
         require2faAdminsMentors: 'Yöneticiler ve temsilciler için zorunlu',
         aiMonthlyQuotaHint: 'Bir takvim ayında yapay zekâ sağlayıcısına kaç çağrı yapılabileceği. Tüm yapay zekâ özellikleri aynı havuzdan harcar; yalnızca başarılı olan çağrı sayılır ve sayaç ayın 1\'inde sıfırlanır. Kullanım kurum başına değil tüm kurulum genelinde ölçülür; paylaşılan bir kurulumda her kurum aynı ayın havuzundan harcar. Havuz bitince yapay zekâ kapısı bir sonraki aya kadar yeni çağrıları reddeder — uygulamanın geri kalanı etkilenmez. 0 yapay zekâyı tamamen kapatır.',
+      },
+      peopleImport: {
         // The import card (#2552 review): the second mode is the legacy people
         // importer, shown next to the account import; it creates MENTEE rows — a
         // MARKETING org's leads — so the card says people.
@@ -1660,6 +1674,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         col: { mentor: 'Temsilci', intern: 'Kişi' },
         role: { MENTOR: 'Satış temsilcisi', MENTEE: 'Müşteri adayı' },
       },
+      adminAi: { taskNames: { mentor_match: 'Satış temsilcisi eşleşme sıralaması', profile_enrich: 'Satış temsilcisi profili önerileri' } },
       analytics: {
         subtitle: 'Satış hunisi, temsilci iş yükü ve etkinlik içgörüleri',
         cohortTotal: 'Müşteri adayı',
@@ -2353,7 +2368,10 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         scores: { placement: { name: 'Gewonnene Deals' } },
         forecast: { title: 'Abschlüsse bis zum Horizont' },
       },
-      guidance: { tours: { 'mentor-first-run': { steps: {
+      guidance: { tours: { 'admin-first-run': { steps: {
+        candidates: { title: 'Leads', body: 'Alle Leads mit Zuständigkeit und Phase. Leads ohne Betreuung gibst du hier an jemanden aus dem Vertrieb.' },
+        settings: { body: 'Hier liegen Vertriebsteam, Fristen, E-Mails und dein Branding. Du kannst jederzeit zurückkommen.' },
+      } }, 'mentor-first-run': { steps: {
         mentees: { title: 'Deine Leads', body: 'Die Leads, die du betreust, mit ihrer Phase und dem letzten Kontakt.' },
         board: { body: 'Deine Leads nach Phase. Schieb eine Karte weiter, wenn sich etwas ändert.' },
       } } } },
@@ -2659,7 +2677,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         resetInvalid: 'Dieser Link ist ungültig oder abgelaufen. Bitte fordern Sie einen neuen an.',
         resetDone: 'Ihr Passwort wurde aktualisiert. Sie können sich jetzt anmelden.',
         verifiedBody: 'Ihre E-Mail ist bestätigt. Sie haben jetzt vollen Zugriff auf Ihr Konto.',
-        verifyFailBody: 'Dieser Link ist ungültig oder abgelaufen. Melden Sie sich an und fordern Sie einen neuen an.',
+        verifyFailBody: 'Dieser Link ist ungültig oder abgelaufen. Geben Sie Ihre E-Mail-Adresse ein, dann schicken wir Ihnen einen neuen.',
         consentNote: 'Mit der Registrierung akzeptieren Sie unsere',
         consentRequired: 'Sie müssen Datenschutz und Bedingungen akzeptieren, um fortzufahren.',
         haveInvite: 'Haben Sie eine Einladung?',
@@ -2680,6 +2698,8 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         },
         signinSubtitle: 'Melden Sie sich bei Ihrem {product}-Konto an',
         registerSubtitle: 'Mit Ihrer Einladung registrieren',
+        invitedSubtitle: '{inviter} hat Sie als {role} eingeladen.',
+        invitedRoles: { MENTOR: 'Vertriebsmitarbeiter', MENTEE: 'Lead' },
         tokenHint: 'Fügen Sie den Einladungscode aus Ihrer E-Mail ein. Konten in diesem Produkt werden per Einladung angelegt.',
         dataSharingTitle: 'Wie Ihre Daten geteilt werden',
         dataSharingBody: 'Je nach Rolle können die von Ihnen hinzugefügten Angaben für andere sichtbar sein: Angaben und Aktivitätsverlauf eines Leads sehen der zuständige Vertriebsmitarbeiter und Administratoren. Vertriebsmitarbeiter sehen nur ihre eigenen Leads und Accounts. Einzelheiten im Datenschutzhinweis.',
@@ -2760,6 +2780,8 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         outcomeAutoSendHint: 'Standardmäßig aus. Aus: Beim Erreichen einer Ergebnisphase wird der Vertriebsmitarbeiter benachrichtigt und erhält einen Entwurf zum Lesen, Bearbeiten und Senden. An: Die Vorlage geht ohne Prüfung an den Lead — eine Absage lässt sich nicht zurückholen.',
         require2faAdminsMentors: 'Pflicht für Admins und Vertriebsmitarbeiter',
         aiMonthlyQuotaHint: 'Wie viele Aufrufe an den KI-Anbieter pro Kalendermonat erlaubt sind. Alle KI-Funktionen nutzen dasselbe Kontingent; gezählt wird nur ein erfolgreicher Aufruf, und der Zähler wird am 1. zurückgesetzt. Die Nutzung wird für die gesamte Installation gemessen, nicht pro Organisation — auf einer geteilten Installation verbraucht jede Organisation aus demselben Monatskontingent. Ist es aufgebraucht, lehnt die KI-Schranke weitere Aufrufe bis zum nächsten Monat ab; der Rest der App ist nicht betroffen. 0 schaltet KI komplett ab.',
+      },
+      peopleImport: {
         // The import card (#2552 review): the second mode is the legacy people
         // importer, shown next to the account import; it creates MENTEE rows — a
         // MARKETING org's leads — so the card says people.
@@ -2780,6 +2802,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         col: { mentor: 'Vertriebler', intern: 'Person' },
         role: { MENTOR: 'Vertriebler', MENTEE: 'Lead' },
       },
+      adminAi: { taskNames: { mentor_match: 'Rangfolge der Vorschläge für Vertriebsmitarbeiter', profile_enrich: 'Vorschläge fürs Profil von Vertriebsmitarbeitern' } },
       analytics: {
         subtitle: 'Funnel, Auslastung der Vertriebsmitarbeiter und Aktivitäts-Insights',
         cohortTotal: 'Leads',

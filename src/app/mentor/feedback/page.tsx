@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { BarChart3, MessageSquareText, Star } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
+import { MeetingRatingCard } from '@/components/meeting/MeetingRatingCard';
 import { BarChart } from '@/components/charts';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { SkeletonRows } from '@/components/ui/Skeleton';
@@ -76,6 +77,8 @@ export default function MentorFeedbackPage() {
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{feedback.title}</h1>
         <p className="mt-1 text-gray-500 dark:text-gray-400">{feedback.subtitle}</p>
       </div>
+
+      <MeetingRatingCard />
 
       {error && (
         <div role="alert" className="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 text-red-700 dark:border-red-800 dark:bg-red-950/30 dark:text-red-300">

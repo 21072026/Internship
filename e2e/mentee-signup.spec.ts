@@ -112,7 +112,8 @@ test('the register form hides the invitation field unless you arrived with one',
   await toggle.click();
   await expect(page.locator('input[name="token"]')).toBeVisible();
 
-  // Arriving through an invitation link unfolds it without a click.
+  // A link whose token opens nothing keeps the field, so it can be corrected.
+  // (A live invitation shows who invites instead: e2e/invited-first-day.spec.ts.)
   await page.goto('/auth/register?token=e2e-not-a-real-token');
   await expect(page.locator('input[name="token"]')).toBeVisible();
 });

@@ -9,6 +9,7 @@ import { emit } from '@/lib/events/emit';
 import { redactedDiff, WEBHOOK_DIFF_SPEC } from '@/lib/events/diff';
 import { z } from 'zod';
 import { WEBHOOK_EVENTS } from '@/lib/webhooks';
+import { WEBHOOK_REENABLED } from '@/lib/webhookDeliveryRule';
 import { ignoredWebhookEvents, webhookEventAvailable, webhookEventsForCapabilities } from '@/lib/webhookEventCapability';
 import { shellCapabilities } from '@/lib/shellCapabilities';
 import { assertPublicHttpsUrl, SsrfBlockedError } from '@/lib/ssrfGuard';
@@ -68,7 +69,7 @@ export async function POST(request: Request) {
   // A new subscription is the paid feature (#1744).
   const locked = await integrationsLocked(session);
   if (locked) return locked;
-  const parsed = schema.safeParse(await request.json());
+  const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: 'Validation failed' }, { status: 400 });
   const offProduct = await unavailableEvents(resolveOrgId(session), parsed.data.events);
   if (offProduct) return offProduct;
@@ -122,7 +123,7 @@ export async function PATCH(request: Request) {
   if ('error' in gate) return gate.error;
   const { session } = gate;
   const id = new URL(request.url).searchParams.get('id') || '';
-  const parsed = patchSchema.safeParse(await request.json());
+  const parsed = patchSchema.safeParse(await request.json().catch(() => null));
   // Every field is optional, so an empty body parses — reject it rather than
   // writing nothing and logging a change that did not happen.
   if (!parsed.success || Object.keys(parsed.data).length === 0) {
@@ -155,7 +156,7 @@ export async function PATCH(request: Request) {
   // Switching a hook on is also the explicit re-enable of one the relay
   // auto-disabled (#1695): the failure streak starts over.
   if (parsed.data.active === true) {
-    Object.assign(data, { disabledAt: null, disabledReason: null, consecutiveFailures: 0, failingSince: null });
+    Object.assign(data, WEBHOOK_REENABLED);
   }
   // Read before the write: a diff computed from the response has no "before" (#1699).
   const before = await prisma.webhook.findFirst({

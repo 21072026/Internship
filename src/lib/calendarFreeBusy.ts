@@ -1,6 +1,6 @@
 // Provider free/busy (#1997), server-only: the hours a person's REAL calendar
 // says are taken, folded into busyWindows() so a caller asks one question and
-// cannot tell whether the answer came from our database or from Google.
+// cannot tell whether the answer came from our database, Google or Outlook.
 //
 // THE RULES THIS FILE KEEPS
 //   • Degrade, never block. No connection, a connection granted before the
@@ -23,6 +23,9 @@
 import { prisma } from '@/lib/prisma';
 import { isGoogleCalendarEnabled } from '@/lib/googleCalendar';
 import { accessTokenFor, calendarFetch, noteError } from '@/lib/googleCalendarClient';
+import { isMicrosoftCalendarEnabled } from '@/lib/microsoftCalendar';
+import { graphFetch, microsoftAccessTokenFor, noteMicrosoftError } from '@/lib/microsoftCalendarClient';
+import { graphBusyWindows } from '@/lib/calendar/microsoftEvent';
 import type { BusyWindow } from '@/lib/busyWindowsRule';
 
 export const FREEBUSY_TIMEOUT_MS = 5_000;
@@ -45,6 +48,11 @@ export function scopeAllowsFreeBusy(scope: string | null | undefined): boolean {
   return FREEBUSY_SCOPES.some((s) => granted.has(s));
 }
 
+/** The same for Microsoft, which may answer the scope bare or as a Graph URL. */
+export function scopeAllowsGraphBusy(scope: string | null | undefined): boolean {
+  return (scope ?? '').split(/\s+/).some((s) => /^(https:\/\/graph\.microsoft\.com\/)?Calendars\.(ReadBasic|Read|ReadWrite)$/i.test(s));
+}
+
 const cache = new Map<string, { at: number; windows: BusyWindow[] }>();
 
 function cached(key: string): BusyWindow[] | null {
@@ -60,6 +68,11 @@ function cached(key: string): BusyWindow[] | null {
 function remember(key: string, windows: BusyWindow[]) {
   if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value as string);
   cache.set(key, { at: Date.now(), windows });
+}
+
+/** This app just changed what is in that calendar: ask again next time. */
+export function forgetBusy(connectionId: string): void {
+  for (const key of cache.keys()) if (key.startsWith(`${connectionId}|`)) cache.delete(key);
 }
 
 async function googleBusy(userId: string, from: Date, to: Date): Promise<BusyWindow[]> {
@@ -100,25 +113,62 @@ async function googleBusy(userId: string, from: Date, to: Date): Promise<BusyWin
   }
 }
 
+/** One page is the ceiling: Graph's maximum, far above any booking horizon's worth. */
+const GRAPH_PAGE = 1000;
+
+async function microsoftBusy(userId: string, from: Date, to: Date): Promise<BusyWindow[]> {
+  const auth = await microsoftAccessTokenFor(userId);
+  if (!auth) return [];
+  const key = `${auth.connectionId}|${from.getTime()}|${to.getTime()}`;
+  const hit = cached(key);
+  if (hit) return hit;
+  try {
+    const calendar = auth.calendarId === 'primary' ? '/me/calendar' : `/me/calendars/${encodeURIComponent(auth.calendarId)}`;
+    // $select keeps subject, attendees and location at Microsoft.
+    const query = new URLSearchParams({ startDateTime: from.toISOString(), endDateTime: to.toISOString(), $select: 'start,end,showAs,isCancelled', $top: String(GRAPH_PAGE) });
+    const res = await graphFetch(auth.token, `${calendar}/calendarView?${query}`, {
+      method: 'GET',
+      headers: { Prefer: 'outlook.timezone="UTC"' },
+      signal: AbortSignal.timeout(FREEBUSY_TIMEOUT_MS),
+    });
+    if (!res.ok) {
+      await noteMicrosoftError(auth.connectionId, `Free/busy unavailable (HTTP ${res.status})`);
+      return [];
+    }
+    const windows = graphBusyWindows(res.body.value);
+    remember(key, windows);
+    return windows;
+  } catch (e) {
+    const timedOut = e instanceof Error && (e.name === 'TimeoutError' || e.name === 'AbortError');
+    await noteMicrosoftError(auth.connectionId, timedOut ? 'Free/busy timed out' : 'Free/busy request failed');
+    return [];
+  }
+}
+
 /**
  * The provider busy windows of each person in [from, to), by user id. People
  * without a usable, free/busy-scoped connection are simply absent.
  */
 export async function providerBusy(userIds: string[], from: Date, to: Date): Promise<Map<string, BusyWindow[]>> {
   const out = new Map<string, BusyWindow[]>();
-  if (!isGoogleCalendarEnabled() || userIds.length === 0 || to <= from) return out;
+  const google = isGoogleCalendarEnabled();
+  const microsoft = isMicrosoftCalendarEnabled();
+  if ((!google && !microsoft) || userIds.length === 0 || to <= from) return out;
   const qFrom = new Date(Math.floor(from.getTime() / QUANTUM_MS) * QUANTUM_MS);
   const qTo = new Date(Math.ceil(to.getTime() / QUANTUM_MS) * QUANTUM_MS);
   const connections = await prisma.calendarConnection.findMany({
-    where: { provider: 'GOOGLE', userId: { in: [...new Set(userIds)] } },
-    select: { userId: true, scope: true },
+    where: { userId: { in: [...new Set(userIds)] } },
+    select: { userId: true, provider: true, scope: true },
   });
-  const eligible = connections.filter((c) => scopeAllowsFreeBusy(c.scope)).map((c) => c.userId);
+  const eligible = connections.filter((c) =>
+    c.provider === 'GOOGLE' ? google && scopeAllowsFreeBusy(c.scope) : c.provider === 'MICROSOFT' && microsoft && scopeAllowsGraphBusy(c.scope),
+  );
   for (let i = 0; i < eligible.length; i += CONCURRENCY) {
     const batch = eligible.slice(i, i + CONCURRENCY);
-    const results = await Promise.all(batch.map((id) => googleBusy(id, qFrom, qTo)));
-    batch.forEach((id, j) => {
-      if (results[j].length) out.set(id, results[j]);
+    const results = await Promise.all(batch.map((c) => (c.provider === 'GOOGLE' ? googleBusy : microsoftBusy)(c.userId, qFrom, qTo)));
+    batch.forEach((c, j) => {
+      // Somebody may have both connected; both count.
+      if (results[j].length) out.set(c.userId, [...(out.get(c.userId) ?? []), ...results[j]]);
     });
   }
   return out;

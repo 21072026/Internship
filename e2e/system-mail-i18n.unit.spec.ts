@@ -283,6 +283,7 @@ test.describe('no localisable string is left hardcoded in these mails', () => {
     'Mark this conversation as read',
     'Times in this email are shown in',
     'For the others:',
+    'Shall we talk again?',
   ];
 
   test('none of the retired English sentences is back in emailService.ts', { tag: '@smoke' }, () => {
@@ -309,6 +310,7 @@ test.describe('no localisable string is left hardcoded in these mails', () => {
       'mentor-digest',
       'activity-digest',
       'unread-digest',
+      're-engagement',
     ];
     for (const category of CATEGORIES) {
       // Each send is an object literal; `locale:` sits within a few lines of the
@@ -316,7 +318,7 @@ test.describe('no localisable string is left hardcoded in these mails', () => {
       const at = source.indexOf(`category: '${category}'`);
       expect(at, `no send with category '${category}'`).toBeGreaterThan(-1);
       const window = source.slice(at, at + 900);
-      expect(window, `the '${category}' send does not pass a locale to sendEmail`).toContain('locale:');
+      expect(window, `the '${category}' send does not pass a locale to sendEmail`).toMatch(/\blocale[:,]/);
     }
   });
 

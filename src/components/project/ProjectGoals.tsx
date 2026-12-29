@@ -215,13 +215,13 @@ export function ProjectGoals({
   const row = (task: Task, opts: { canTick: boolean; canClaim?: boolean; canRelease?: boolean }) => (
     <li key={task.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm" data-testid={`goal-${task.id}`}>
       {opts.canTick ? (
-        <button type="button" onClick={() => toggle(task)} disabled={busy === task.id} aria-label={task.done ? t.goals.markOpen : t.goals.markDone}>
-          {task.done ? <CheckCircle2 className="h-4 w-4 text-green-500" /> : <Circle className="h-4 w-4 text-gray-300" />}
+        <button type="button" className="-m-1 p-1.5" onClick={() => toggle(task)} disabled={busy === task.id} aria-label={task.done ? t.goals.markOpen : t.goals.markDone}>
+          {task.done ? <CheckCircle2 className="h-4 w-4 text-green-500" /> : <Circle className="h-4 w-4 text-gray-400" />}
         </button>
       ) : task.done ? (
         <CheckCircle2 className="h-4 w-4 shrink-0 text-green-500" />
       ) : (
-        <Circle className="h-4 w-4 shrink-0 text-gray-300" />
+        <Circle className="h-4 w-4 shrink-0 text-gray-400" />
       )}
       <span className={`min-w-0 break-words ${task.done ? 'line-through text-gray-400' : 'text-gray-700 dark:text-gray-200'}`}>
         {taskTitle(task)}
@@ -250,7 +250,7 @@ export function ProjectGoals({
         </button>
       )}
       {canLead && (
-        <button type="button" onClick={() => remove(task)} aria-label={t.common.delete} className="text-gray-300 hover:text-red-600">
+        <button type="button" onClick={() => remove(task)} aria-label={t.common.delete} className="-m-1 p-1.5 text-gray-400 hover:text-red-600">
           <Trash2 className="h-3.5 w-3.5" />
         </button>
       )}
@@ -308,6 +308,7 @@ export function ProjectGoals({
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addGoal(); } }}
+              aria-label={t.projects.addTask}
               placeholder={t.projects.addTask}
               data-testid="goal-input"
               className="w-full min-w-0 rounded-lg border border-gray-300 px-2.5 py-1.5 text-sm dark:border-gray-700 dark:bg-gray-900 sm:flex-1"
@@ -333,6 +334,7 @@ export function ProjectGoals({
             <button
               type="button"
               onClick={() => setShowTemplates((v) => !v)}
+              aria-expanded={showTemplates}
               className="text-sm font-medium text-gray-700 hover:text-blue-600 dark:text-gray-200"
               data-testid="toggle-templates"
             >
@@ -348,6 +350,7 @@ export function ProjectGoals({
                     value={templateNew}
                     onChange={(e) => setTemplateNew(e.target.value)}
                     onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addTemplate(); } }}
+                    aria-label={t.projects.addTemplate}
                     placeholder={t.projects.addTemplate}
                     data-testid="new-project-template"
                     className="w-full min-w-0 rounded-lg border border-gray-300 px-2.5 py-1.5 text-sm dark:border-gray-700 dark:bg-gray-900 sm:flex-1"
@@ -394,6 +397,7 @@ export function ProjectGoals({
                               lang={l}
                               value={templateDraft[l] ?? ''}
                               onChange={(e) => setTemplateDraft((prev) => ({ ...prev, [l]: e.target.value }))}
+                              aria-label={t.goalTemplateAdmin.langLabel.replace('{lang}', l.toUpperCase())}
                               placeholder={t.goalTemplateAdmin.langLabel.replace('{lang}', l.toUpperCase())}
                               data-testid={`edit-template-${tpl.id}-${l}`}
                               className="w-full min-w-0 rounded-lg border border-gray-300 px-2.5 py-1.5 text-sm dark:border-gray-700 dark:bg-gray-900"
@@ -450,7 +454,7 @@ export function ProjectGoals({
                                 type="button"
                                 onClick={() => startEditTemplate(tpl)}
                                 aria-label={t.common.edit}
-                                className="text-gray-300 hover:text-blue-600"
+                                className="-m-1 p-1.5 text-gray-400 hover:text-blue-600"
                                 data-testid={`edit-template-${tpl.id}`}
                               >
                                 <Pencil className="h-3.5 w-3.5" />
@@ -460,7 +464,7 @@ export function ProjectGoals({
                                 onClick={() => removeTemplate(tpl)}
                                 disabled={busy === tpl.id}
                                 aria-label={t.common.delete}
-                                className="text-gray-300 hover:text-red-600"
+                                className="-m-1 p-1.5 text-gray-400 hover:text-red-600"
                                 data-testid={`delete-template-${tpl.id}`}
                               >
                                 <Trash2 className="h-3.5 w-3.5" />

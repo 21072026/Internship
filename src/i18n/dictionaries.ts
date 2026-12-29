@@ -36,6 +36,7 @@ const en = {
     analytics: 'Analytics',
     feedback: 'Feedback',
     integrations: 'Integrations',
+    importPeople: 'Import list',
     rosterFeeds: 'Roster feeds',
     apiExplorer: 'API explorer',
     operations: 'Operations',
@@ -127,6 +128,7 @@ const en = {
     fields: "Fields & tags",
     compliance: "Compliance",
     usage: "Plan & usage",
+    imports: "Import",
     tabsLabel: "Pages in this section",
   },
   panel: {
@@ -509,6 +511,8 @@ const en = {
     hookSecretBody: 'Use it to verify the X-Signature header. It is shown only this once.',
     hooksEmpty: 'No webhooks yet.',
     hookDisabled: 'Paused after repeated failures',
+    hookLastSuccess: 'Last delivered',
+    hookResume: 'Resume',
     hookDelete: 'Delete',
     hookDeleteConfirm: 'Delete this webhook? Your receiver stops getting events at once.',
     hookInvalidUrl: 'This URL cannot be used. It must be a public https address.',
@@ -712,6 +716,7 @@ const en = {
     tooMany: 'Too many attempts. Please wait a moment and try again.',
     pastInvite: 'This time has already passed. The invitation would still go out.',
     codes: {
+      note_changed: 'Somebody saved a newer version in the meantime. Your text is kept; check it against theirs and save again.',
       no_connection: 'No connection. This did not go through. Check your connection and try again.',
       date_in_future: 'The date is in the future. Log an interaction after it took place.',
       already_decided: 'This request has already been answered.',
@@ -745,6 +750,8 @@ const en = {
   },
   common: {
     listSort: { label: 'Sort by', newest: 'Newest first', oldest: 'Oldest first', name: 'Name (A–Z)' },
+    chooseFile: 'Choose file',
+    noFileChosen: 'No file chosen',
     onThisPage: 'On this page',
     exportLocked: 'Exports (CSV / Excel) are part of the Program plan.',
     // A stage move made by an unattended job, not a person (#2527).
@@ -3446,6 +3453,7 @@ const en = {
     },
   },
   invite: {
+    linkField: 'Registration link',
     title: 'Send Invitations',
     subtitle: 'Invite mentors and mentees to join the platform',
     newInvitation: 'New Invitation',
@@ -4202,6 +4210,31 @@ const en = {
     },
   },
   adminAi: {
+    taskQuotasSave: 'Save allowances',
+    taskNames: {
+      cv_extract: 'CV field extraction',
+      cv_feedback: 'CV feedback',
+      interaction_summary: 'Interaction summary',
+      interview_prep: 'Interview preparation',
+      mentor_match: 'Mentor match ranking',
+      survey_summary: 'Survey answer themes',
+      evaluation_insights: 'Evaluation comment themes',
+      weekly_report_digest: 'Weekly report blockers digest',
+      analytics_narrative: 'Analytics narrative',
+      thread_summary: 'Conversation catch-up',
+      suggested_reply: 'Suggested reply',
+      outreach_draft: 'Outreach draft',
+      bulk_draft: 'Bulk e-mail draft',
+      content_translate: 'Content translation',
+      content_draft: 'Content draft from a brief',
+      profile_enrich: 'Mentor profile suggestions',
+      requisition_fit: 'Requisition fit reasons',
+      company_enrich: 'Company profile suggestions',
+      next_step_suggest: 'Next-step suggestions',
+      practice_interview: 'Practice interview',
+      agenda_personalize: 'Personalised session agenda',
+      profile_digest: 'Profile themes for matching',
+    },
     switchesTitle: 'Switches',
     switchesIntro: 'Turn AI off for the whole organisation, or one feature at a time; give a feature its own monthly allowance. Enforced on the server — a switched-off feature answers "turned off", never "quota used up".',
     switchesHint: "A feature's own allowance counts that feature's calls only; leave it empty to share the organisation quota above. Changes apply from the next AI call.",
@@ -4250,7 +4283,6 @@ const en = {
     breakerHalfOpen: 'half-open — the next call is the probe',
     flagged: '{n} call(s) flagged by the prompt-injection tripwire in the last {days} days. Flagged calls ran normally; the flag says someone tried.',
     flaggedNone: 'No call flagged by the prompt-injection tripwire in the last {days} days.',
-    modelsTitle: 'Model per task',
     colModel: 'Model',
     colAudience: 'For',
     audienceParticipant: 'participants',
@@ -4602,6 +4634,7 @@ const en = {
     dormantShow: 'Show dormant ({n})',
     dormantNudges: '{n} check-in sent',
     welcomeBack: 'Welcome back',
+    welcome: 'Welcome',
     dashSubtitle: "Here's an overview of your mentees and interactions",
     activeMentees: 'Active Mentees',
     totalInteractions: 'Total Interactions',
@@ -4773,6 +4806,7 @@ const en = {
           candidates: { title: 'Candidates', body: 'Everyone who applied or was invited, with their profile and documents. Start matching from here.' },
           invite: { title: 'Invite people', body: 'Add people and give each one a role here. Everyone receives an invitation e-mail in the language you choose.' },
           settings: { title: 'Settings', body: 'Your programme rules, reminders and branding live here. You can come back to them at any time.' },
+          help: { title: 'Help', body: 'The guide for your role is in this menu under “Help”: every page explained, and answers to common questions.' },
         },
       },
       'mentor-first-run': {
@@ -4780,6 +4814,15 @@ const en = {
           mentees: { title: 'Your mentees', body: 'The people you mentor, with their stage and when you last spoke.' },
           board: { title: 'Your board', body: 'Your mentees by stage. Move a card on when something changes.' },
           interactions: { title: 'Interaction log', body: 'Note each meeting or piece of feedback here. It keeps the programme in the loop without extra reporting.' },
+          help: { title: 'Help', body: 'The guide for your role is in this menu under “Help”: every page explained, and answers to common questions.' },
+        },
+      },
+      'sales-first-run': {
+        steps: {
+          home: { title: 'Your day', body: 'What is waiting today: leads somebody gave you, follow-ups that are due and today’s meetings.' },
+          board: { title: 'Your board', body: 'Your leads by stage. Drag a card to move it on.' },
+          leads: { title: 'Your leads as a list', body: 'For searching and tidying up, for example every lead whose follow-up is overdue.' },
+          help: { title: 'Help', body: 'The guide for your role is in this menu under “Help”: every page explained, and answers to common questions.' },
         },
       },
       'affiliate-first-run': {
@@ -5126,6 +5169,7 @@ const en = {
     backHome: 'Back to the home page',
   },
   auth: {
+    ssoCode: 'Organisation code',
     passwordMismatch: 'New passwords do not match',
     adminSeatUnavailable: 'This organisation has no free administrator seat right now. Ask the person who invited you to free one up, then use the invitation again.',
     ssoTitle: 'Sign in with SSO',
@@ -5171,6 +5215,8 @@ const en = {
     registeredNotice: 'Registration complete — you can now sign in.',
     createAccount: 'Create Account',
     registerSubtitle: 'Sign up as a mentee — no invitation needed',
+    invitedSubtitle: '{inviter} invited you to join as {role}.',
+    invitedRoles: { ADMIN: 'an administrator', MENTOR: 'a mentor', MENTEE: 'a mentee', COMPANY: 'a company contact', SOURCE: 'a referral source', AFFILIATE: 'a partner' },
     invitationToken: 'Invitation Token',
     partnerCode: 'Your referral code',
     partnerName: 'Partner name',
@@ -5237,7 +5283,7 @@ const en = {
     verifiedTitle: 'Email verified',
     verifiedBody: 'Your email is confirmed. You now have full access to your account.',
     verifyFailTitle: 'Verification failed',
-    verifyFailBody: 'This link is invalid or has expired. Sign in and request a new one.',
+    verifyFailBody: 'This link is invalid or has expired. Enter your email address and we will send you a new one.',
     consentNote: 'By registering you accept our',
     privacyLink: 'privacy terms',
     termsLink: 'terms of service',
@@ -5554,6 +5600,9 @@ const en = {
     trend: 'Last 6 months',
     listTitle: 'All feedback',
     none: 'You have not received any feedback yet.',
+    meetingRating: 'How helpful your meetings are',
+    meetingRatingHint: 'Average of the last 90 days in half points, updated once a month. Single answers are never shown.',
+    meetingRatingTooFew: 'Shown once at least {n} different mentees have rated a meeting. Updated once a month, so nobody can be singled out.',
   },
   emailTemplates: {
     welcome: { label: 'Welcome', subject: 'Welcome to the program', body: 'Hi {name},\n\nWelcome aboard! I am your mentor and I am looking forward to working with you. Let me know a good time to connect this week.\n\nBest regards' },
@@ -5648,6 +5697,9 @@ const en = {
       invited: 'Invited {n} outside guest(s).',
       addFailed: 'Could not send the invitation.',
       removeConfirm: 'Withdraw the invitation for {email}? Their link stops working.',
+      addLater: 'Invite an outside guest',
+      send: 'Send invitation',
+      withdraw: 'Withdraw',
     },
   },
   // The meeting room chrome every signed-in page carries (the launcher, the
@@ -7397,6 +7449,7 @@ const en = {
   },
   sessionNotes: {
     title: 'Session minutes',
+    savedMeanwhile: '{name} saved this version while you were writing:',
     newNote: 'Write minutes',
     bodyLabel: 'What was said and agreed',
     placeholder: 'Decisions, open questions, who does what by when…',
@@ -9621,6 +9674,8 @@ const en = {
     },
   },
   integrations: {
+    webhookUrl: 'Webhook URL',
+    tabs: { status: 'Status', apps: 'Apps', api: 'API & webhooks' },
     // The chat apps' install console (#1958).
     chat: {
       title: 'Slack and Microsoft Teams',
@@ -9896,7 +9951,7 @@ const en = {
     lastOk: 'Last success',
     lastError: 'Last error',
     never: 'never',
-    deliveryPending: 'Delivery health arrives with the webhook delivery log.',
+    webhooksTroubled: '{n} of {total} webhooks are failing or switched off. See Deliveries below.',
     connectorEmail: 'E-mail delivery',
     connectorWebhooks: 'Outgoing webhooks',
     connectorGoogle: 'Google Calendar',
@@ -10086,6 +10141,7 @@ const en = {
     emailUnsubscribeLink: 'Unsubscribe',
     title: 'Newsletter',
     subtitle: 'Short, useful career issues — sent on a schedule, kept on the record',
+    tabs: { compose: 'New issue', issues: 'Issues', schedule: 'Automatic schedule' },
     composeTitle: 'New issue',
     libraryTitle: 'Start from the library',
     libraryHint: 'Ready-made issues in all three languages. Pick one, change what you like.',
@@ -10154,7 +10210,7 @@ const en = {
     cadenceSave: 'Save schedule',
     cadenceSaved: 'Schedule saved.',
     historyTitle: 'Issues',
-    historyEmpty: 'No issues yet. Pick one from the library above.',
+    historyEmpty: 'No issues yet. Pick one from the library under “New issue”.',
     statusDraft: 'Draft',
     statusScheduled: 'Scheduled',
     statusSending: 'Sending',
@@ -10635,6 +10691,7 @@ const en = {
     colStatus: 'HTTP status',
     webhooksTitle: 'Webhooks',
     webhooksBody: 'A webhook is a POST of { event, data, sentAt } with an X-Signature header — the hex HMAC-SHA256 of the exact request body under the hook’s secret — plus X-Event and X-Delivery-Id. Verify the signature against the raw body before parsing it, and deduplicate on X-Delivery-Id: delivery is at least once.',
+    webhooksRetryBody: 'Answer with a 2xx within {timeout} seconds. A 5xx, 408, 429 or no answer is tried again with growing pauses, {attempts} attempts at most, and a Retry-After is honoured; any other answer, a redirect included, is final. After {failures} failures in a row or {hours} hours without a success the subscription is switched off and your administrators are told. A key sees its own attempts at GET /api/v1/hooks/{id}/deliveries.',
     recipeTitle: 'Verifying a delivery (Node.js)',
     eventsTitle: 'Events',
     colEvent: 'Event',
@@ -10801,6 +10858,7 @@ const en = {
   },
   templatesLib: { preview: 'Preview', close: 'Close', pdf: 'Save as PDF', txt: '.txt', md: '.md' },
   documents: {
+    adminTabs: { templates: 'Templates', requirements: 'Required documents' },
     title: 'Documents',
     templates: 'Document templates',
     templatesSubtitle: 'Shared templates every user can download (contracts, forms…)',
@@ -10880,7 +10938,68 @@ const en = {
     breached: 'This password has appeared in a known data breach. Choose a different one.',
     failed: 'The password does not meet the policy: {rules}.',
   },
+  // /admin/import: one entry for bringing lists in (moved out of the settings page).
+  peopleImport: {
+    title: 'Import',
+    subtitle: 'Paste a list or load a file, check the preview, then import it.',
+    inviteHint: 'People who should sign in themselves get an invitation instead:',
+    inviteLink: 'Bulk invitations',
+    bulkImport: 'Bulk import mentees',
+    bulkImportHint: 'Paste CSV: fullName,email,phone,university,department (header optional).',
+    import: 'Import',
+    preview: 'Preview (dry run)',
+    dryRunResult: 'Preview: {c} to create, {s} skipped, {e} errors',
+    importResult: 'Created {c}, skipped {s}, errors {e}',
+    importMode: 'What to import',
+    importModeMentees: 'Mentee accounts',
+    importModeMarketing: 'Marketing accounts',
+    marketingImport: {
+      hint: 'Your customer table as a CSV UTF-8 file with one header row. Columns: name (required), country, vat_id, external_id, stage, contact_name, contact_email, contact_phone, owner_email, trial_started_at, trial_ends_at, customer_since and more — see the import guide. Nothing is written until you apply.',
+      file: 'File',
+      fileLoaded: '{name} · {size} KB',
+      paste: 'Or paste the file content',
+      owner: 'Default owner',
+      ownerHint: 'Owns every row that names no owner_email. Use the same owner on every re-run.',
+      ownerSelf: 'Organization default (else me)',
+      ownerUsed: 'Default owner of this run: {name}',
+      authoritative: 'Overwrite values the file disagrees with',
+      authoritativeHint: 'Off: the file only fills empty fields, so a value corrected in the app survives a re-run.',
+      preview: 'Preview (dry run)',
+      apply: 'Apply',
+      applyNeedsPreview: 'Preview this exact file first. Apply runs the same import with writing switched on.',
+      confirmApply: 'Write this file into your organization now? There is no un-import — make sure a backup was taken.',
+      summaryPreview: 'Preview — nothing was written',
+      summaryApplied: 'Applied',
+      total: '{n} rows',
+      metrics: '{a} accounts ({m} matched) · external id on {x} · {t} trials: end from file {tf}, kept {tk}, default window {td}, missing {tm}',
+      recheck: 'Now preview the same file again: every row that landed must read "Unchanged".',
+      attention: 'Rows needing attention',
+      allRows: 'All rows',
+      colRow: 'Row',
+      colStatus: 'Result',
+      colAccount: 'Account',
+      colNote: 'Note',
+      status: {
+        CREATE: 'New',
+        UPDATE: 'Update',
+        UNCHANGED: 'Unchanged',
+        SKIP: 'Skipped',
+        ERROR: 'Error',
+      },
+      errors: {
+        file_too_large: 'The file is too large for one run. Split it into smaller files.',
+        import_running: 'Another import is being applied in your organization. Wait for it to finish, then preview again.',
+        too_many_rows: 'The file has more than {n} rows. Split it into smaller files.',
+        vertical_mismatch: 'This import is part of the marketing product only.',
+        invalid_owner: 'That owner is not an active admin or rep of your organization.',
+        rate_limited: 'Too many import runs. Wait a few minutes and try again.',
+        read_failed: 'The file could not be read.',
+        generic: 'The import could not be run.',
+      },
+    },
+  },
   settings: {
+    testEmailTo: 'Recipient of the test e-mail',
     firstContactAdvance: {
       title: 'First contact moves the lead on',
       subtitle: 'When someone logs a call, meeting, e-mail or WhatsApp message on a lead that is still in the first stage, the lead moves to the stage you choose here. It only ever moves forward, and only from the first stage.',
@@ -10920,7 +11039,7 @@ const en = {
       saved: 'Saved.',
     },
     title: 'System settings',
-    subtitle: 'Configure reminders, support contact and bulk import users',
+    subtitle: 'Reminders, security, pipeline rules and the support contact',
     reminderDays: 'Interaction reminder (days)',
     tabs: {
       general: 'General',
@@ -10930,7 +11049,7 @@ const en = {
       sales: 'Sales team',
       evaluation: 'Evaluation & offers',
       email: 'E-mail',
-      data: 'Import & setup',
+      data: 'Setup & export',
     },
     reminderDaysHint: 'Remind a mentor after this many days without a logged interaction',
     meetingReminderLeads: 'Meeting reminders (minutes before)',
@@ -11037,59 +11156,8 @@ const en = {
     backup: 'Backup',
     backupHint: 'Export a copy of your data. Database backups are handled on the server.',
     exportData: 'Export data',
-    bulkImport: 'Bulk import mentees',
-    bulkImportHint: 'Paste CSV: fullName,email,phone,university,department (header optional).',
-    import: 'Import',
-    preview: 'Preview (dry run)',
-    dryRunResult: 'Preview: {c} to create, {s} skipped, {e} errors',
-    importResult: 'Created {c}, skipped {s}, errors {e}',
-    importMode: 'What to import',
-    importModeMentees: 'Mentee accounts',
-    importModeMarketing: 'Marketing accounts',
-    marketingImport: {
-      hint: 'Your customer table as a CSV UTF-8 file with one header row. Columns: name (required), country, vat_id, external_id, stage, contact_name, contact_email, contact_phone, owner_email, trial_started_at, trial_ends_at, customer_since and more — see the import guide. Nothing is written until you apply.',
-      file: 'File',
-      fileLoaded: '{name} · {size} KB',
-      paste: 'Or paste the file content',
-      owner: 'Default owner',
-      ownerHint: 'Owns every row that names no owner_email. Use the same owner on every re-run.',
-      ownerSelf: 'Organization default (else me)',
-      ownerUsed: 'Default owner of this run: {name}',
-      authoritative: 'Overwrite values the file disagrees with',
-      authoritativeHint: 'Off: the file only fills empty fields, so a value corrected in the app survives a re-run.',
-      preview: 'Preview (dry run)',
-      apply: 'Apply',
-      applyNeedsPreview: 'Preview this exact file first. Apply runs the same import with writing switched on.',
-      confirmApply: 'Write this file into your organization now? There is no un-import — make sure a backup was taken.',
-      summaryPreview: 'Preview — nothing was written',
-      summaryApplied: 'Applied',
-      total: '{n} rows',
-      metrics: '{a} accounts ({m} matched) · external id on {x} · {t} trials: end from file {tf}, kept {tk}, default window {td}, missing {tm}',
-      recheck: 'Now preview the same file again: every row that landed must read "Unchanged".',
-      attention: 'Rows needing attention',
-      allRows: 'All rows',
-      colRow: 'Row',
-      colStatus: 'Result',
-      colAccount: 'Account',
-      colNote: 'Note',
-      status: {
-        CREATE: 'New',
-        UPDATE: 'Update',
-        UNCHANGED: 'Unchanged',
-        SKIP: 'Skipped',
-        ERROR: 'Error',
-      },
-      errors: {
-        file_too_large: 'The file is too large for one run. Split it into smaller files.',
-        import_running: 'Another import is being applied in your organization. Wait for it to finish, then preview again.',
-        too_many_rows: 'The file has more than {n} rows. Split it into smaller files.',
-        vertical_mismatch: 'This import is part of the marketing product only.',
-        invalid_owner: 'That owner is not an active admin or rep of your organization.',
-        rate_limited: 'Too many import runs. Wait a few minutes and try again.',
-        read_failed: 'The file could not be read.',
-        generic: 'The import could not be run.',
-      },
-    },
+    importMovedHint: 'The import of people and accounts has its own page now.',
+    importMovedLink: 'Open import',
     crmBccTitle: 'Log sent e-mails by BCC',
     crmBccHint: 'Put this address in BCC when you write to a customer from your own mailbox. The CRM logs the date, the subject and the recipients on the matching account — never the content or the attachments. Only mail sent by this organisation’s active staff is accepted.',
     crmBccOff: 'Switched off for this organisation.',
@@ -11451,6 +11519,7 @@ const en = {
     exportHint: 'Every row matching the filters, not only this page (up to {n}).',
   },
   analytics: {
+    sections: { label: 'Jump to a section', overview: 'Overview', conversion: 'Conversion and funnel', speed: 'Speed and bottlenecks', people: 'People and meetings', compare: 'Comparisons' },
     aging: {
       stageAging: 'Time in stage',
       oldestStuck: 'Oldest stuck candidates',
@@ -12546,6 +12615,13 @@ const en = {
     sessionsRevoked: { subject: 'Your account was signed out of all devices', heading: 'Signed out everywhere', body: 'Every session and every remembered browser of your account was signed out just now.' },
     adminSignedOutAll: { subject: 'An administrator signed your account out of all devices', heading: 'Signed out everywhere by an administrator', body: 'An administrator signed your account out of every session and every remembered browser. You will be asked for your password at your next visit.' },
   },
+  reEngagementEmail: {
+    greeting: 'Hi {name},',
+    subject: 'Shall we talk again?',
+    body: 'You agreed that we may contact you again when a new round opens. That time has come.',
+    leave: 'Not interested? One click is enough:',
+    leaveLink: 'do not write to me again',
+  },
   twoFactorResetEmail: {
     subject: 'Two-factor authentication was removed from your account',
     heading: 'Your second factor was reset',
@@ -13286,6 +13362,7 @@ const en = {
     faqSearch: 'Search the questions',
     faqNoResults: 'No question matches your search.',
     commonIntro: 'Notifications, your account and how to report a problem.',
+    pinned: 'About the page you were on',
     common: {
       notifications: {
         title: 'Notifications',
@@ -13353,7 +13430,8 @@ const en = {
           'lead-list': {
             title: 'Leads as a list',
             body: [
-              'The same leads as a table, better for searching and tidying up. Two views are worth opening once a week: “Follow-up overdue” and “No next step”. A lead without a next step is the one that gets forgotten.',
+              'The same leads as a table, better for searching and tidying up. Three views are worth opening once a week: “Follow-up overdue”, “No next step” and “No contact for 14 days”. A lead without a next step is the one that gets forgotten.',
+              'The search also finds an e-mail address or a phone number, for example when somebody calls. Tick several leads to give them all a follow-up day (“Set follow-up”) or to hand them to a colleague together (“Hand over”).',
             ],
           },
           'follow-up': {
@@ -13422,6 +13500,18 @@ const en = {
               'How many leads the team works on, in which stages, and what was won and lost this week and this month. These are names and numbers only, never the content of a lead.',
             ],
           },
+          'sales-report': {
+            title: 'Sales report',
+            body: [
+              'The card “Sales report” on your start page shows what was won and lost in a period, how long winning takes, and why deals were lost. Without access to the team’s leads you see your own figures.',
+            ],
+            steps: [
+              'Pick the period at the top, for example “Last month” or “This quarter”.',
+              'Click a won or lost figure, or a reason, to see the records behind it.',
+              '“Win rate” counts won against lost deals. Customers who cancelled later are left out of it.',
+              '“Download CSV” gives you the whole list, not only the newest records.',
+            ],
+          },
         },
         faq: {
           items: {
@@ -13454,6 +13544,686 @@ const en = {
               a: 'Move it back on the board or on the lead page. Both moves stay in the history.',
             },
           },
+        },
+      },
+      salesAdmin: {
+        tab: 'Administrator',
+        intro: 'Running sales: where leads come from, who looks after them and what needs a decision from you.',
+        sections: {
+          day: {
+            title: 'Your day',
+            body: [
+              'The dashboard shows demo requests that are still waiting for an answer, leads nobody looks after and how many leads are in each stage. The menu on the left groups related pages in one row; you switch between them with the tabs at the top of the page.',
+            ],
+          },
+          requests: {
+            title: 'Demo requests',
+            body: [
+              'Everyone who fills in a form on the public pages appears under “Demo requests”.',
+            ],
+            steps: [
+              'If a default lead owner is set, the request goes on that rep’s board by itself. Otherwise it stays “Unowned” until you choose “Add to pipeline”.',
+              'You set the owner under “Settings”, tab “Sales team”, “Default lead owner”.',
+              '“Mark as contacted” and “Close” keep the list short, so that new requests stand out.',
+            ],
+          },
+          assign: {
+            title: 'Assigning leads',
+            body: [
+              '“Leads” with the filter “Unassigned” lists what nobody looks after. Select one or more and choose “Assign rep”. The rep is notified and sees the whole history.',
+            ],
+          },
+          board: {
+            title: 'Board',
+            body: [
+              'All leads of all reps by stage. Drag a card to move it, and use “Undo” in the message if it was the wrong one. The “Owner” filter shows one rep’s leads.',
+            ],
+          },
+          team: {
+            title: 'Your sales team',
+            body: [
+              'Invite reps under “Users”, tab “Send Invitation”. In the menu of a user row you find what is special about sales:',
+            ],
+            steps: [
+              '“Make lead dispatcher”: this person sees all sales records and may hand any lead to any rep, without being an administrator.',
+              '“Close lead hand-offs”: colleagues can no longer hand leads to this person, for example during a holiday. Their own leads stay with them.',
+              'Whether reps may read each other’s leads is decided under “Settings”, tab “Sales team”.',
+            ],
+          },
+          accounts: {
+            title: 'Accounts',
+            body: [
+              '“Companies” is the list of all firms with their contacts and leads. “New lead / account” enters a lead from a call or a trade fair. A firm that already exists is not created twice.',
+            ],
+          },
+          outbox: {
+            title: 'Approving e-mails',
+            body: [
+              'With approval switched on, automated e-mails to leads and customers wait in the “Outbox” until somebody sends, schedules or discards them. You switch it on or off in the settings. E-mails to your own team always go out.',
+            ],
+          },
+          deadlines: {
+            title: 'Overdue stages',
+            body: [
+              '“SLA queue” lists leads that have been in a stage longer than allowed. “Acknowledge” stops the escalation; the entry disappears when the stage moves. You set the limits under “Settings”, tab “Pipeline & deadlines”.',
+            ],
+          },
+          automation: {
+            title: 'Automation',
+            body: [
+              '“Stage automation” runs fixed steps when a lead enters or leaves a stage, for example a notification, a template e-mail or a tag. A rule can only be switched on after a “Dry run”, which shows what it would have done and sends nothing.',
+            ],
+          },
+          affiliates: {
+            title: 'Affiliates',
+            body: [
+              'Partners, their customers, commissions and payouts are in their own area under “Affiliates”. Its “Help” tab explains the monthly steps.',
+            ],
+          },
+          reports: {
+            title: 'Reports',
+            body: [
+              '“Analytics” gives the overview, “Reports” single figures you can break down further. With “Scheduled reports” somebody receives a report by e-mail every week, month or quarter, as a table, CSV or Excel file.',
+            ],
+          },
+          access: {
+            title: 'Accounts and rights',
+            body: [
+              'On the “Users” page:',
+            ],
+            steps: [
+              '“Deactivate” closes access and keeps the records. That is the right choice when somebody leaves.',
+              '“Reset two-factor” helps when somebody has lost their phone and their recovery codes. Check first that it is really that person.',
+              'Under “Admin tiers” you decide how far a colleague’s rights reach. An observer reads everything and changes nothing.',
+            ],
+          },
+          'clean-up': {
+            title: 'Duplicates and old data',
+            body: [
+              '“Duplicates” lists people and companies that are probably on record twice. “Compare & merge” shows both records side by side; you choose which one stays. Merging is permanent and asks for your password. If the two are different, click “Not a duplicate” and the pair leaves the list. “Retention” lists prospects you have not been in contact with for a long time; nothing is deleted automatically, you decide.',
+            ],
+          },
+        },
+        faq: {
+          items: {
+            'rep-leaves': {
+              q: 'A rep is leaving. What do I do?',
+              a: 'First give their leads to colleagues with “Assign rep”, then deactivate the account. The history stays with each lead.',
+            },
+            'mail-not-sent': {
+              q: 'Why did a customer not get an e-mail?',
+              a: 'Look in the “Outbox” first: it may be waiting for approval. Otherwise the “Mail log” says whether it was sent, skipped or failed, and why.',
+            },
+            'invitation-missing': {
+              q: 'An invitation did not arrive. What now?',
+              a: 'Copy the link from the invitation and send it yourself. It is valid for 7 days, and you can extend it on the “Invitations” tab.',
+            },
+            'what-reps-see': {
+              q: 'How do I find out what a rep sees?',
+              a: 'The sales guide is here too: switch at the top of this page.',
+            },
+          },
+        },
+      },
+    },
+  },
+  // The mentor guide of /help (#4287) — read on the server only, for an org with `mentorship`.
+  helpMentor: {
+    tab: 'Mentor',
+    intro: 'How a mentee comes to you, how you keep the pair moving, and what your mentee can see.',
+    sections: {
+      day: {
+        title: 'Start of the day',
+        body: [
+          'The dashboard opens with what is waiting for you.',
+        ],
+        steps: [
+          '“Needs attention” lists the mentees to look at first: a question without an answer, a meeting request, a stage past its deadline, a follow-up that is due, or no recent contact. Each row opens the mentee.',
+          'A mentee who just joined gets a short checklist for the first week. Most steps tick themselves once they happened.',
+          'People you wrote to at first contact who never replied are hidden from the list. “Show dormant” on the “My Mentees” page brings them back.',
+        ],
+      },
+      'new-mentee': {
+        title: 'Getting a new mentee',
+        body: [
+          'There are four ways, and the programme team can also assign somebody to you.',
+        ],
+        steps: [
+          'Application link: copy it on the “Applications” page and share it. Applications wait there until you accept or decline; the applicant hears about both.',
+          'Invitation: “Invite a mentee” sends an e-mail or creates a link you pass on yourself. Whoever registers through it becomes your mentee. It works once and for 7 days.',
+          'Offer: “Offer mentorship” lists people who are open to an offer. They have 14 days to answer. You can have 3 offers waiting and send 5 in 7 days.',
+          'By hand: “Add Mentee” on the “My Mentees” page, for somebody you already work with. They get a link to set their password.',
+        ],
+      },
+      capacity: {
+        title: 'How many mentees you take',
+        body: [
+          'Set “Mentee capacity” in “My Profile”. To take a break without changing the number, switch off “I can take a new mentee” on the account page. Neither affects the mentees you already have.',
+        ],
+      },
+      'mentee-page': {
+        title: 'The page of a mentee',
+        body: [
+          'Everything about one pair is on one page. The links under the name jump to the parts of it: log, goals, agenda, documents, questions and more.',
+          'At the top you set the stage and, if you want, a deadline for it. Your mentee is told when the stage changes and sees it under “My journey”. The stage history keeps every move.',
+        ],
+      },
+      log: {
+        title: 'Writing down a conversation',
+        body: [
+          'Open the mentee and choose “Add Log”: date, type and what you talked about. In the same form you can set the next follow-up.',
+          'Your mentee can read these entries. What only you should see goes into “Private notes”.',
+          'Messages between the two of you count as contact too, so you do not have to log every chat.',
+        ],
+      },
+      'follow-up': {
+        title: 'Follow-up: what comes next',
+        body: [
+          'A follow-up is your own reminder for one mentee: a date and the next step. When the date has passed, the mentee appears under “Needs attention”. “Complete follow-up” closes it.',
+        ],
+      },
+      meetings: {
+        title: 'Meetings',
+        steps: [
+          'Enter your weekly hours under “Availability”. Your mentees choose from them when they ask for a meeting. Booking rules set the notice you need and the most meetings per week.',
+          'Plan a meeting yourself on the “Meetings” page. Leave the link empty and a video room is created.',
+          'For a regular slot, use “Make this recurring” on the page of the mentee. You both get a reminder the day before and an hour before.',
+          'Enter a holiday under “Away”. None of your hours are offered on those days.',
+        ],
+      },
+      agenda: {
+        title: 'Agenda and minutes',
+        body: [
+          '“Session agenda” is the list for the next conversation. Start from a guide or from an empty list; both of you can add lines, and what stays open can be carried over.',
+          '“Session minutes” hold what you agreed. You both read and edit the same text. A line that starts with “- [ ]” is an action item, and you can turn it into a to-do for one of you.',
+        ],
+      },
+      goals: {
+        title: 'Goals and to-dos',
+        body: [
+          'A goal is where your mentee wants to get to; it can have steps, a target date and success criteria. A to-do is one task with a due date.',
+          '“Who can see it” decides whether a goal is for the two of you, for the programme as well, or only for you.',
+        ],
+      },
+      reports: {
+        title: 'Weekly reports',
+        body: [
+          'Open the mentee and choose the “Weekly reports” tab. Read the report, then “Approve” it or “Request changes”. When you ask for changes, write a comment: it tells your mentee what to change.',
+        ],
+      },
+      evaluation: {
+        title: 'Evaluations and feedback',
+        body: [
+          'Under “Evaluation” you rate your mentee, in between or at the end. Your mentee can read it. You can correct it for 7 days.',
+          'Your mentees rate you as well. You find that on the “Feedback” page.',
+        ],
+      },
+      questions: {
+        title: 'Questions and messages',
+        body: [
+          'Questions your mentee asked wait on the page of the mentee until you answer. For everything quick there is “Messages”. To write to several mentees at once, use the “Email” page.',
+        ],
+      },
+      events: {
+        title: 'Group sessions',
+        body: [
+          'For a talk or office hours with several people. You set the time and the number of seats, people register themselves, and a waitlist fills free places. You record who came from 15 minutes before the start.',
+        ],
+      },
+      interviews: {
+        title: 'Interview requests',
+        body: [
+          'A company wants to meet one of your mentees. On the “Interview requests” page you approve or decline; the company sees the reason. After approval you pick one of the proposed times.',
+        ],
+      },
+      ending: {
+        title: 'Pausing and ending',
+        body: [
+          'Under “Pairing state” you pause a pair, for example during exams, or end it. Ending asks for a reason. Everything you wrote stays readable.',
+          'Once the internship is completed, “Generate certificate” creates a certificate or a reference letter and stores it in the documents of your mentee.',
+        ],
+      },
+    },
+    faq: {
+      items: {
+        'who-sees-log': {
+          q: 'Can my mentee read what I log?',
+          a: 'Yes. Interactions, evaluations and session minutes are visible to both of you. “Private notes” are visible to you and the admins only.',
+        },
+        'never-replied': {
+          q: 'A mentee disappeared from my list. Where are they?',
+          a: 'If you wrote to somebody at first contact and they never replied, they are hidden after a while. Choose “Show dormant” on the “My Mentees” page. As soon as they write, they come back by themselves.',
+        },
+        'no-recent-contact': {
+          q: 'Why does it say “No recent contact”? We talked yesterday.',
+          a: 'The app only counts messages between you and logged interactions. Log yesterday’s call and the note disappears.',
+        },
+        'cannot-offer': {
+          q: 'Why can I not send another offer?',
+          a: 'Either 3 offers are still waiting, or you sent 5 in the last 7 days, or your capacity is full. The page tells you which. You can withdraw a waiting offer.',
+        },
+        'change-mentor': {
+          q: 'My mentee needs a different mentor. What do I do?',
+          a: 'Tell the programme team. An admin hands the pair over, so nothing is lost. Do not end the pair for this.',
+        },
+        'link-not-arrived': {
+          q: 'My mentee did not get the link to set a password.',
+          a: 'Open the mentee. While there is no password yet, you can correct the e-mail address there and send the link again, or copy it and pass it on.',
+        },
+      },
+    },
+  },
+  // The mentee guide of /help (#4287) — read on the server only, for an org with `mentorship`.
+  helpMentee: {
+    tab: 'Mentee',
+    intro: 'From your profile to your mentor, your goals and your first job: what you do where, and who can see it.',
+    sections: {
+      start: {
+        title: 'Getting started',
+        body: [
+          'The dashboard shows “Get started” until the first steps are done.',
+        ],
+        steps: [
+          'Fill in “My Profile”: university, skills and the position you are aiming for. The meter on the dashboard tells you what is still missing.',
+          'Upload your CV. You need it, together with your university and at least one skill, before you can ask for a mentor.',
+          'If a card asks for missing documents, upload them on the same page.',
+        ],
+      },
+      'find-mentor': {
+        title: 'Getting a mentor',
+        body: [
+          'The programme team can assign you one. You can also act yourself.',
+        ],
+        steps: [
+          'Look at “Mentors” in the menu and open a profile. “Request this mentor” starts a request with that person in it.',
+          'Or send “Request a mentor” from the dashboard. Say what you are looking for; a preferred mentor is a wish, not a promise. After 14 days without an answer the request expires and you can send a new one.',
+          'With “Mentors may offer to mentor me” switched on, mentors can also come to you. You then accept or decline on the dashboard.',
+        ],
+      },
+      journey: {
+        title: 'My journey',
+        body: [
+          'This tab on the dashboard shows the stage you are in, what comes next and what you can do now. Your mentor or the programme team moves the stage, and you get a notification.',
+        ],
+      },
+      messages: {
+        title: 'Questions, messages, meetings',
+        steps: [
+          'Something quick: “Messages”.',
+          'A question that needs a proper answer: “Questions & requests”, then “Ask your mentor”. It stays open until your mentor has answered.',
+          'A conversation: “Request a meeting” in the same place. Choose one of your mentor’s available hours or suggest another time. Your mentor has to accept.',
+          'Upcoming meetings are on the dashboard. Say there whether you will attend. In the calendar you can add everything to your own calendar app.',
+        ],
+      },
+      goals: {
+        title: 'Goals and to-dos',
+        body: [
+          '“Goals & feedback” holds your goals. You and your mentor can both add them, and “Who can see it” lets you keep one to yourself. Mark a goal done and it moves to the archive.',
+          '“To-dos” in the menu are single tasks with a due date: your own and those your mentor gave you.',
+        ],
+      },
+      'weekly-report': {
+        title: 'Weekly report',
+        body: [
+          'Under “Goals & feedback” you write once a week what you worked on, how many hours it took and what blocked you.',
+        ],
+        steps: [
+          '“Save draft” keeps it for later; your mentor starts reviewing after “Submit report”.',
+          'If your mentor asks for changes, read the comment, correct the report and submit it again. An approved report can no longer be changed.',
+          'No report by Friday afternoon? You get a reminder.',
+          '“Print internship diary” puts the reports on paper, for example for your university.',
+        ],
+      },
+      feedback: {
+        title: 'Feedback in both directions',
+        body: [
+          'Under “Goals & feedback” you read the evaluations your mentor wrote, and you can evaluate your mentor yourself. Your mentor sees it with your name, and you can correct it for 7 days.',
+        ],
+      },
+      notes: {
+        title: 'My notes',
+        body: [
+          'Your own notebook. Only you can see it, not your mentor and not the programme team. A line in a note can become a goal or a task with one click.',
+        ],
+      },
+      jobs: {
+        title: 'Jobs and applications',
+        body: [
+          '“Jobs” lists the open roles at the companies in your programme. Open one and choose “Apply”; a cover note is optional. “My applications” shows where each application stands, and you can withdraw it there.',
+        ],
+      },
+      offer: {
+        title: 'When you get an offer',
+        body: [
+          'An offer appears on the dashboard with the date by which you decide. Read it in peace: accepting asks once more, declining asks for a reason.',
+        ],
+      },
+      projects: {
+        title: 'Projects and group sessions',
+        body: [
+          '“Projects” shows the ones you work on. In the project showcase you find others that are looking for people. “Group sessions” lists talks and office hours; when one is full, join the waitlist and you are told if a place opens.',
+        ],
+      },
+      visibility: {
+        title: 'What others see of you',
+        body: [
+          'Your mentor and the programme team see your profile and your CV. Companies find you in their search only if you allow it under “Account”, and then without your e-mail address and phone number. A public profile is your choice as well, in “My Profile”.',
+          '“My Activity” shows you the same summary your mentor sees about you.',
+        ],
+      },
+      end: {
+        title: 'When the mentorship is complete',
+        body: [
+          'Everything stays readable: your mentor, your stages, your feedback. New questions, meeting requests and weekly reports are closed. If your mentor created a certificate, you download it under “My journey”.',
+        ],
+      },
+    },
+    faq: {
+      items: {
+        'no-answer': {
+          q: 'My mentor does not answer. What can I do?',
+          a: 'Ask under “Questions & requests”: an open question appears in your mentor’s list until it is answered. If nothing happens, contact the programme team or ask for a different mentor.',
+        },
+        'other-mentor': {
+          q: 'It does not work with my mentor. Can I change?',
+          a: 'Yes. On the dashboard, choose “Ask for a different mentor” and pick a reason. Your mentor does not see the reason or your note, and nothing changes until the programme team has found somebody.',
+        },
+        'who-reads-reports': {
+          q: 'Who reads my weekly reports?',
+          a: 'Your mentor and the programme team. A draft is not reviewed.',
+        },
+        'cannot-request': {
+          q: 'Why can I not request a mentor?',
+          a: 'Your profile is missing something: the university, at least one skill or the CV. The card lists what. If you already have a request waiting, wait for the answer first.',
+        },
+        'found-elsewhere': {
+          q: 'I found an internship somewhere else. What now?',
+          a: 'Tell your mentor. They set the matching stage, so that nobody keeps looking for you. Your record stays.',
+        },
+        'delete-account': {
+          q: 'Can I take my data with me or delete it?',
+          a: 'Yes, both on the account page: download your data or delete the account. Deleting cannot be undone.',
+        },
+      },
+    },
+  },
+  // The company guide of /help (#4287) — read on the server only, for an org with `placements`.
+  helpCompany: {
+    tab: 'Company',
+    intro: 'From your company profile to a hire: roles, applicants, interviews and what your team may do.',
+    sections: {
+      start: {
+        title: 'Getting started',
+        body: [
+          '“Getting started” on the overview lists what is left to do. The two things that matter most:',
+        ],
+        steps: [
+          'Complete the company profile: logo, description, industry and size. Candidates and the programme team see it.',
+          'Get the company verified. Until then you can only save roles as drafts, and your public page stays offline. If the card shows a DNS record, adding it speeds things up.',
+        ],
+      },
+      roles: {
+        title: 'Posting a role',
+        body: [
+          'On the “Requisitions” page, choose “Create requisition”: title, openings, required skills, city, work mode and start date. The more exact the skills, the better the candidates that are suggested.',
+          'With the status “Open”, candidates see the role under “Jobs”. “On hold” pauses it. You can add up to 8 screening questions that candidates answer when they apply.',
+        ],
+      },
+      applicants: {
+        title: 'Applicants',
+        body: [
+          'Open a role. Every column is a stage and shows how many people are in it.',
+        ],
+        steps: [
+          '“View” on a card shows skills, education and city. “Open full profile” shows more, including what a mentor has verified.',
+          'Move people to screening, to the shortlist, or decline them with a reason. To move several at once, select them first.',
+          'Interview, offer and hired are set by the mentor or the programme team, so that both sides have the same status.',
+          'You know somebody from the overview who fits? Add them with “Add a candidate to this role”.',
+        ],
+      },
+      interest: {
+        title: 'Showing interest',
+        body: [
+          'The overview lists the candidates linked to your company. On a candidate’s page, choose “Interested”, “Shortlisted” or “Pass” and add a note if you like. The mentor is told right away.',
+        ],
+      },
+      interviews: {
+        title: 'Requesting an interview',
+        steps: [
+          'Choose “Request interview” on the card of a shortlisted candidate and suggest a few times.',
+          'The mentor or the programme team approves or declines. If they decline, you see the reason.',
+          'Once a time is set, the interview is in your calendar. Interviewers get an invitation by e-mail and need no account.',
+        ],
+      },
+      'talent-pool': {
+        title: 'Talent pool',
+        body: [
+          'If your administrator has enabled it, you can search all candidates who agreed to be found by companies. You do not see their e-mail address or phone number. “Request an introduction” sends your first message once the programme team has agreed; after that you continue in “Messages”.',
+        ],
+      },
+      team: {
+        title: 'Your team',
+        body: [
+          'On the “Team” page an owner invites colleagues and decides what each may do.',
+        ],
+        steps: [
+          'Owner: everything, including the team and the company profile.',
+          'Recruiter: roles, applicants, interviews and the talent pool.',
+          'Hiring manager: roles, applicants and interviews.',
+          'Interviewer: only the candidates they interview.',
+        ],
+      },
+      analytics: {
+        title: 'Analytics',
+        body: [
+          'How many candidates reach which stage, how long a hire takes and where applications come from. You can limit it to one role or a period and export it to Excel.',
+        ],
+      },
+      api: {
+        title: 'Connecting your own system',
+        body: [
+          'With an API key, your applicant system reads roles, offers and interview requests. Webhooks report changes. The key is shown only once, so store it safely.',
+        ],
+      },
+    },
+    faq: {
+      items: {
+        'cannot-open': {
+          q: 'Why can I only save my role as a draft?',
+          a: 'Your company is not verified yet. As soon as it is, you can set the role to “Open”.',
+        },
+        'no-contact-data': {
+          q: 'Why do I not see an e-mail address or phone number?',
+          a: 'They stay with the programme. You reach candidates through an interview request, an introduction or their mentor.',
+        },
+        offer: {
+          q: 'We want to make an offer. Where?',
+          a: 'Tell the programme team. They create the offer, and the candidate accepts or declines it in the app.',
+        },
+        'not-allowed': {
+          q: 'It says my seat does not allow this. What does that mean?',
+          a: 'Your role in the company does not include this step. An owner can change your role on the “Team” page.',
+        },
+      },
+    },
+  },
+  // The referral-source guide of /help (#4287) — read on the server only, for an org with `sourcing`.
+  helpSource: {
+    tab: 'Referral source',
+    intro: 'How you refer somebody and how you see what became of them.',
+    sections: {
+      refer: {
+        title: 'Referring somebody',
+        body: [
+          'On the dashboard, fill in “Add a mentee”: name, e-mail address, university, department and skills. Tell the person beforehand that you are passing on their details.',
+          '“Submit mentee” sends the referral to the programme team. A mentor picks the person up.',
+        ],
+      },
+      status: {
+        title: 'Where they stand',
+        body: [
+          '“Submitted mentees” lists everybody you referred. “Awaiting a mentor” means that nobody has picked them up yet; otherwise you see the mentor’s name.',
+        ],
+      },
+      outcomes: {
+        title: 'Outcomes',
+        body: [
+          'How many of your referrals are in progress, how many were placed and how long it took, month by month. Rates and the programme average appear only above a certain number of referrals, so that nobody can be identified. You can export the list as an Excel file.',
+        ],
+      },
+      api: {
+        title: 'Connecting your own system',
+        body: [
+          'With an API key, your system reads the candidates you referred. The key is shown only once, so store it safely.',
+        ],
+      },
+    },
+    faq: {
+      items: {
+        'which-company': {
+          q: 'Why do I not see which company somebody joined?',
+          a: 'Company names are not shown here. “Placed” means that the person reached the final stage of the programme.',
+        },
+        'nobody-picked': {
+          q: 'A referral has been waiting for a long time. What can I do?',
+          a: 'Write to the programme team. They can assign a mentor directly.',
+        },
+        correct: {
+          q: 'I made a mistake in a referral. How do I correct it?',
+          a: 'Tell the programme team. Do not submit the person a second time.',
+        },
+      },
+    },
+  },
+  // The programme administrator’s guide on /help (#4287).
+  helpAdmin: {
+    tab: 'Administrator',
+    intro: 'Running the programme: people, pairings, companies and what needs a decision from you.',
+    sections: {
+      day: {
+        title: 'Your day',
+        body: [
+          'The dashboard shows what is waiting: enquiries without an answer, candidates nobody looks after, and deadlines that have passed. The menu on the left groups related pages in one row; you switch between them with the tabs at the top of the page.',
+        ],
+      },
+      invite: {
+        title: 'Inviting people',
+        body: [
+          'Under “Users”, open the “Send Invitation” tab.',
+        ],
+        steps: [
+          'Enter the e-mail address, choose the role and the language of the invitation.',
+          'The link in the e-mail is valid for 7 days. If the e-mail does not arrive, copy the link and send it yourself.',
+          'The “Invitations” tab shows who opened the link and who registered. There you invite again, extend or revoke.',
+        ],
+      },
+      assign: {
+        title: 'Assigning a mentor',
+        body: [
+          '“Candidates” with the filter “Unassigned” lists everyone without a mentor. Open a person and choose a mentor under “Assign a mentor”; the app can suggest one based on skills and free capacity.',
+          'A mentee has one active mentor at a time. To change it, use “Change mentor” on the “Mentorships” page: the stage stays the same and the history is kept.',
+        ],
+      },
+      board: {
+        title: 'Board',
+        body: [
+          'Every column is a stage, every card a pairing. Drag a card to move it, and use “Undo” in the message if it was the wrong one. The owner filter shows the cards of one mentor.',
+        ],
+      },
+      attention: {
+        title: 'Pairings that need attention',
+        steps: [
+          '“Relationship health” sorts pairings by risk and says why, with a suggested next step.',
+          '“SLA queue” lists stage deadlines that have passed. “Acknowledge” stops the escalation; the entry disappears when the stage moves.',
+          'You set the deadlines per stage under “Settings”, tab “Pipeline & deadlines”.',
+        ],
+      },
+      requests: {
+        title: 'Applications and enquiries',
+        body: [
+          'Two lists need a decision from you: “Mentor Applications” (people who want to become a mentor) and “Company enquiries” (from the public pages). A reason for rejecting a mentor application stays internal; the person receives a general decline message.',
+        ],
+      },
+      companies: {
+        title: 'Companies',
+        steps: [
+          'Create a company, then use “Add a company login”. The contact receives a link to set a password.',
+          'Verify it with “Approve”. Until then the company can only save its roles as drafts. A reason for rejecting is shown to the company.',
+          'Link candidates by choosing the company when you assign the mentorship. The company sees only the candidates linked to it.',
+        ],
+      },
+      hiring: {
+        title: 'Hiring',
+        body: [
+          'The “Hiring desk” collects what is stuck: interview requests without a decision, applications without movement, offers about to expire and open roles without applicants. “See all” leads to the matching list.',
+        ],
+      },
+      communication: {
+        title: 'Writing to many people',
+        body: [
+          '“Announcements” appear in the app and, if you tick it, also by e-mail. The “Newsletter” goes out by e-mail, only to people who have not unsubscribed. A newsletter that has been sent cannot be changed or deleted, so read the preview first.',
+          '“Surveys” ask for feedback at a set moment, for example when a stage is reached. Under “Sending” you see what goes out when, and you can pause it.',
+        ],
+      },
+      automation: {
+        title: 'Automation and nudges',
+        body: [
+          '“Stage automation” runs fixed steps when somebody enters or leaves a stage, for example a message, a deadline or a goal. “Nudges” remind people you describe, for example mentees without a recent interaction.',
+          'Try first: a stage rule can only be switched on after a “Dry run”, and “Preview audience” shows who a nudge would reach. Neither sends anything.',
+        ],
+      },
+      reports: {
+        title: 'Reports',
+        body: [
+          '“Analytics” gives the overview, “Reports” single figures you can break down further. With “Scheduled reports” somebody receives a report by e-mail every week, month or quarter, as a table, CSV or Excel file.',
+          'What one placement costs is in “Programme ROI”, in the menu of the “Analytics” page. Enter what you spent there under “Cost lines”; without them the page has nothing to calculate with.',
+        ],
+      },
+      access: {
+        title: 'Accounts and rights',
+        body: [
+          'On the “Users” page:',
+        ],
+        steps: [
+          '“Deactivate” closes access and keeps the records. That is the right choice when somebody leaves.',
+          '“Reset two-factor” helps when somebody has lost their phone and their recovery codes. Check first that it is really that person.',
+          'Under “Admin tiers” you decide how far a colleague’s rights reach: an org admin manages everything, a programme admin only the cohorts and companies granted to them, an observer only reads.',
+        ],
+      },
+      'clean-up': {
+        title: 'Duplicates and old data',
+        body: [
+          '“Duplicates” lists people and companies that are probably on record twice. “Compare & merge” shows both records side by side; you choose which one stays. Merging is permanent and asks for your password. If the two are different, click “Not a duplicate” and the pair leaves the list. “Retention” lists candidates whose consent is too old; nothing is deleted automatically, you decide.',
+        ],
+      },
+      settings: {
+        title: 'Settings',
+        body: [
+          'Everything that applies to the whole programme, sorted into tabs: security, notifications, stages and deadlines, evaluation, e-mail, setup and export. Texts for e-mails and quick replies are under “Templates”. To bring in a list of people, use “Import list”.',
+        ],
+      },
+    },
+    faq: {
+      items: {
+        'mentor-leaves': {
+          q: 'A mentor is leaving. What do I do?',
+          a: 'First hand over each mentee on the “Mentorships” page with “Change mentor”, then deactivate the account. The history stays with the old pairing.',
+        },
+        'mark-complete': {
+          q: 'Should I mark a pairing complete to change the mentor?',
+          a: 'No. That records a success that did not happen. “Change mentor” does it in one step.',
+        },
+        'admin-sees-nothing': {
+          q: 'A new admin sees no data. Why?',
+          a: 'They are probably a programme admin without a scope. Grant a cohort or company under “Admin tiers” on the “Users” page.',
+        },
+        'no-nudge': {
+          q: 'Why did somebody not get a nudge?',
+          a: 'People who switched reminders off, who never replied to the first contact or whose pairing has ended are always left out, and so is anyone who has reached the limit you set.',
+        },
+        'see-as-user': {
+          q: 'How do I find out what a mentor or mentee sees?',
+          a: 'Their guides are here too: switch at the top of this page.',
         },
       },
     },
@@ -14254,6 +15024,8 @@ const en = {
     usingDefaults: 'This tenant uses the built-in defaults.',
     freePlanNotice: 'Renaming, reordering, recolouring, adding or removing stages needs a paid plan. Entry conditions are free: you can set them below and save on any plan.',
     labelFor: 'Label for {key}',
+    moveUp: 'Move {key} up',
+    moveDown: 'Move {key} down',
     colorFor: 'Colour for {key}',
     descriptionFor: 'Description for {key}',
     descriptionPlaceholder: 'What this stage means (optional, shown on the board)',
@@ -14404,6 +15176,7 @@ const tr: Dict = {
     analytics: 'Analitik',
     feedback: 'Geri bildirim',
     integrations: 'Entegrasyonlar',
+    importPeople: 'Liste içe aktar',
     rosterFeeds: 'Kişi listesi beslemeleri',
     apiExplorer: 'API gezgini',
     operations: 'Operasyon',
@@ -14495,6 +15268,7 @@ const tr: Dict = {
     fields: "Alanlar & etiketler",
     compliance: "Uyum",
     usage: "Plan & kullanım",
+    imports: "İçe aktarma",
     tabsLabel: "Bu bölümün sayfaları",
   },
   panel: {
@@ -14861,6 +15635,8 @@ const tr: Dict = {
     hookSecretBody: 'X-Signature başlığını doğrulamak için kullanın. Yalnızca bu kez gösterilir.',
     hooksEmpty: 'Henüz webhook yok.',
     hookDisabled: 'Tekrarlanan hatalardan sonra duraklatıldı',
+    hookLastSuccess: 'Son başarılı teslimat',
+    hookResume: 'Devam ettir',
     hookDelete: 'Sil',
     hookDeleteConfirm: 'Bu webhook silinsin mi? Alıcınız olayları hemen almayı bırakır.',
     hookInvalidUrl: 'Bu URL kullanılamaz. Herkese açık bir https adresi olmalı.',
@@ -15044,6 +15820,7 @@ const tr: Dict = {
     tooMany: 'Çok fazla deneme yapıldı. Biraz bekleyip tekrar dene.',
     pastInvite: 'Bu saat geçti. Davet yine de gönderilir.',
     codes: {
+      note_changed: 'Bu arada daha yeni bir sürüm kaydedildi. Yazdıkların duruyor; yeni sürümle karşılaştırıp tekrar kaydet.',
       no_connection: 'Bağlantı yok, işlem tamamlanmadı. Bağlantını kontrol edip tekrar dene.',
       date_in_future: 'Tarih gelecekte. Etkileşimi gerçekleştikten sonra kaydet.',
       already_decided: 'Bu talep zaten yanıtlandı.',
@@ -15077,6 +15854,8 @@ const tr: Dict = {
   },
   common: {
     listSort: { label: 'Sırala', newest: 'En yeni önce', oldest: 'En eski önce', name: 'Ad (A–Z)' },
+    chooseFile: 'Dosya seç',
+    noFileChosen: 'Dosya seçilmedi',
     onThisPage: 'Bu sayfada',
     exportLocked: 'Dışa aktarma (CSV / Excel) Program planına dahildir.',
     // A stage move made by an unattended job, not a person (#2527).
@@ -17743,6 +18522,7 @@ const tr: Dict = {
     },
   },
   invite: {
+    linkField: 'Kayıt bağlantısı',
     title: 'Davet Gönder',
     subtitle: 'Platforma katılmaları için mentor ve mentee davet et',
     newInvitation: 'Yeni Davet',
@@ -18491,6 +19271,31 @@ const tr: Dict = {
     },
   },
   adminAi: {
+    taskQuotasSave: 'Kotaları kaydet',
+    taskNames: {
+      cv_extract: 'CV’den alan çıkarma',
+      cv_feedback: 'CV geri bildirimi',
+      interaction_summary: 'Görüşme özeti',
+      interview_prep: 'Mülakat hazırlığı',
+      mentor_match: 'Mentor eşleşme sıralaması',
+      survey_summary: 'Anket cevaplarının temaları',
+      evaluation_insights: 'Değerlendirme yorumlarının temaları',
+      weekly_report_digest: 'Haftalık raporlardaki engellerin özeti',
+      analytics_narrative: 'Analitik yorumu',
+      thread_summary: 'Yazışma özeti',
+      suggested_reply: 'Cevap önerisi',
+      outreach_draft: 'İlk mesaj taslağı',
+      bulk_draft: 'Toplu e-posta taslağı',
+      content_translate: 'İçerik çevirisi',
+      content_draft: 'Kısa tariften içerik taslağı',
+      profile_enrich: 'Mentor profili önerileri',
+      requisition_fit: 'İlana uygunluk gerekçeleri',
+      company_enrich: 'Şirket profili önerileri',
+      next_step_suggest: 'Sonraki adım önerileri',
+      practice_interview: 'Deneme mülakatı',
+      agenda_personalize: 'Kişiye özel görüşme gündemi',
+      profile_digest: 'Eşleştirme için profil temaları',
+    },
     switchesTitle: 'Anahtarlar',
     switchesIntro: 'Yapay zekâyı tüm kurum için ya da özellik özellik kapat; bir özelliğe kendi aylık hakkını ver. Sunucuda uygulanır — kapatılan bir özellik "kota doldu" değil "kapalı" yanıtı verir.',
     switchesHint: 'Bir özelliğin kendi hakkı yalnız o özelliğin çağrılarını sayar; yukarıdaki kurum kotasını paylaşması için boş bırak. Değişiklik bir sonraki yapay zekâ çağrısından itibaren geçerlidir.',
@@ -18539,7 +19344,6 @@ const tr: Dict = {
     breakerHalfOpen: 'yarı açık — bir sonraki çağrı deneme çağrısı',
     flagged: 'Son {days} günde {n} çağrı prompt-injection tuzağına takıldı. İşaretlenen çağrılar normal çalıştı; işaret, birinin denediğini söyler.',
     flaggedNone: 'Son {days} günde prompt-injection tuzağına takılan çağrı yok.',
-    modelsTitle: 'Göreve göre model',
     colModel: 'Model',
     colAudience: 'Kimin için',
     audienceParticipant: 'katılımcılar',
@@ -18867,6 +19671,7 @@ const tr: Dict = {
     dormantShow: 'Pasifleri göster ({n})',
     dormantNudges: '{n} hatırlatma gönderildi',
     welcomeBack: 'Tekrar hoş geldin',
+    welcome: 'Hoş geldin',
     dashSubtitle: 'Mentee’lerine ve etkileşimlerine genel bakış',
     activeMentees: 'Aktif Mentee',
     totalInteractions: 'Toplam Etkileşim',
@@ -19021,6 +19826,7 @@ const tr: Dict = {
           candidates: { title: 'Adaylar', body: 'Başvuran ya da davet edilen herkes, profili ve belgeleriyle burada. Eşleştirmeye buradan başla.' },
           invite: { title: 'Kişi davet et', body: 'Kişileri buradan ekler ve her birine bir rol verirsin. Herkes seçtiğin dilde bir davet e-postası alır.' },
           settings: { title: 'Ayarlar', body: 'Program kuralların, hatırlatmalar ve marka ayarların burada. İstediğin zaman geri dönebilirsin.' },
+          help: { title: 'Yardım', body: 'Rolüne göre hazırlanmış rehber bu menüde, “Yardım” altında: sayfaların açıklaması ve sık sorulan soruların cevapları.' },
         },
       },
       'mentor-first-run': {
@@ -19028,6 +19834,15 @@ const tr: Dict = {
           mentees: { title: 'Mentee’lerin', body: 'Mentorluk ettiğin kişiler; hangi aşamada olduklarını ve en son ne zaman konuştuğunuzu burada görürsün.' },
           board: { title: 'Panon', body: 'Mentee’lerin aşamalarına göre dizili. Bir şey değiştiğinde kartı ilerlet.' },
           interactions: { title: 'Etkileşim kaydı', body: 'Her görüşmeyi ya da geri bildirimi buraya not et; ayrıca rapor yazmana gerek kalmadan program haberdar olur.' },
+          help: { title: 'Yardım', body: 'Rolüne göre hazırlanmış rehber bu menüde, “Yardım” altında: sayfaların açıklaması ve sık sorulan soruların cevapları.' },
+        },
+      },
+      'sales-first-run': {
+        steps: {
+          home: { title: 'Bugünün işleri', body: 'Bugün seni bekleyenler: sana verilen lead’ler, günü gelen takipler ve bugünkü toplantılar.' },
+          board: { title: 'Panon', body: 'Lead’lerin aşamalarına göre dizili. İlerletmek için kartı sürükle.' },
+          leads: { title: 'Liste halinde lead’lerin', body: 'Aramak ve toparlamak için; örneğin takibi geciken bütün lead’ler.' },
+          help: { title: 'Yardım', body: 'Rolüne göre hazırlanmış rehber bu menüde, “Yardım” altında: sayfaların açıklaması ve sık sorulan soruların cevapları.' },
         },
       },
       'affiliate-first-run': {
@@ -19374,6 +20189,7 @@ const tr: Dict = {
     backHome: 'Ana sayfaya dön',
   },
   auth: {
+    ssoCode: 'Kurum kodu',
     passwordMismatch: 'Yeni parolalar eşleşmiyor',
     adminSeatUnavailable: 'Bu kuruluşta şu anda boş yönetici koltuğu yok. Sizi davet eden kişiden bir koltuk açmasını isteyin, sonra daveti yeniden kullanın.',
     ssoTitle: 'SSO ile giriş yap',
@@ -19419,6 +20235,8 @@ const tr: Dict = {
     registeredNotice: 'Kayıt tamamlandı — artık giriş yapabilirsin.',
     createAccount: 'Hesap Oluştur',
     registerSubtitle: 'Mentee olarak kaydol — davetiye gerekmiyor',
+    invitedSubtitle: '{inviter} seni {role} olarak davet etti.',
+    invitedRoles: { ADMIN: 'yönetici', MENTOR: 'mentor', MENTEE: 'mentee', COMPANY: 'firma yetkilisi', SOURCE: 'kaynak', AFFILIATE: 'iş ortağı' },
     invitationToken: 'Davet Token’ı',
     partnerCode: 'Referans kodun',
     partnerName: 'Partner adı',
@@ -19485,7 +20303,7 @@ const tr: Dict = {
     verifiedTitle: 'E-posta doğrulandı',
     verifiedBody: 'E-postan onaylandı. Artık hesabına tam erişimin var.',
     verifyFailTitle: 'Doğrulama başarısız',
-    verifyFailBody: 'Bu bağlantı geçersiz veya süresi dolmuş. Giriş yapıp yenisini iste.',
+    verifyFailBody: 'Bu bağlantı geçersiz veya süresi dolmuş. E-posta adresini yaz, sana yenisini gönderelim.',
     consentNote: 'Kaydolarak şunu kabul edersin:',
     privacyLink: 'gizlilik koşulları',
     termsLink: 'kullanım şartları',
@@ -19797,6 +20615,9 @@ const tr: Dict = {
     trend: 'Son 6 ay',
     listTitle: 'Tüm değerlendirmeler',
     none: 'Henüz sana gelen bir değerlendirme yok.',
+    meetingRating: 'Toplantıların ne kadar faydalı bulunuyor',
+    meetingRatingHint: 'Son 90 günün yarım puana yuvarlanmış ortalaması, ayda bir güncellenir. Tek tek yanıtlar gösterilmez.',
+    meetingRatingTooFew: 'En az {n} farklı mentee bir toplantıyı değerlendirince görünür. Kimin ne verdiği anlaşılmasın diye ayda bir güncellenir.',
   },
   emailTemplates: {
     welcome: { label: 'Karşılama', subject: 'Programa hoş geldin', body: 'Merhaba {name},\n\nAramıza hoş geldin! Ben mentorunum ve seninle çalışmayı dört gözle bekliyorum. Bu hafta görüşmek için uygun bir zamanını paylaşır mısın?\n\nSevgiler' },
@@ -19891,6 +20712,9 @@ const tr: Dict = {
       invited: '{n} dış katılımcı davet edildi.',
       addFailed: 'Davet gönderilemedi.',
       removeConfirm: '{email} adresinin daveti geri alınsın mı? Bağlantısı çalışmayı bırakır.',
+      addLater: 'Dış katılımcı davet et',
+      send: 'Daveti gönder',
+      withdraw: 'Geri al',
     },
   },
   // The meeting room chrome every signed-in page carries (the launcher, the
@@ -21590,6 +22414,7 @@ const tr: Dict = {
   },
   sessionNotes: {
     title: 'Oturum tutanağı',
+    savedMeanwhile: 'Sen yazarken {name} bu sürümü kaydetti:',
     newNote: 'Tutanak yaz',
     bodyLabel: 'Ne konuşuldu, nelerde anlaşıldı',
     placeholder: 'Kararlar, açık sorular, kim neyi ne zamana kadar yapacak…',
@@ -23769,6 +24594,8 @@ const tr: Dict = {
     },
   },
   integrations: {
+    webhookUrl: 'Webhook adresi',
+    tabs: { status: 'Durum', apps: 'Uygulamalar', api: 'API ve webhook' },
     chat: {
       title: 'Slack ve Microsoft Teams',
       intro: 'Kişiler hesaplarını Slack veya Teams\'te bağladığında bildirimler oraya da ulaşabilir. Bir çalışma alanını kapatmak sohbet teslimatını hemen durdurur — e-posta ve zil bildirimi gelmeye devam eder.',
@@ -24041,7 +24868,7 @@ const tr: Dict = {
     lastOk: 'Son başarı',
     lastError: 'Son hata',
     never: 'hiç',
-    deliveryPending: 'Teslim sağlığı, webhook teslim kaydıyla birlikte gelecek.',
+    webhooksTroubled: '{total} webhook’tan {n} tanesi hata veriyor ya da kapatıldı. Ayrıntı aşağıda, teslimatlarda.',
     connectorEmail: 'E-posta gönderimi',
     connectorWebhooks: 'Giden webhook’lar',
     connectorGoogle: 'Google Takvim',
@@ -24227,6 +25054,7 @@ const tr: Dict = {
     emailUnsubscribeLink: 'Aboneliği bırak',
     title: 'Bülten',
     subtitle: 'Kısa ve işe yarar kariyer sayıları — planlı gönderilir, kaydı tutulur',
+    tabs: { compose: 'Yeni sayı', issues: 'Sayılar', schedule: 'Otomatik program' },
     composeTitle: 'Yeni sayı',
     libraryTitle: 'Kütüphaneden başla',
     libraryHint: 'Üç dilde hazır sayılar. Birini seç, istediğin yeri değiştir.',
@@ -24295,7 +25123,7 @@ const tr: Dict = {
     cadenceSave: 'Programı kaydet',
     cadenceSaved: 'Program kaydedildi.',
     historyTitle: 'Sayılar',
-    historyEmpty: 'Henüz sayı yok. Yukarıdaki kütüphaneden bir tane seç.',
+    historyEmpty: 'Henüz sayı yok. “Yeni sayı” sekmesindeki kütüphaneden bir tane seç.',
     statusDraft: 'Taslak',
     statusScheduled: 'Zamanlandı',
     statusSending: 'Gönderiliyor',
@@ -24769,6 +25597,7 @@ const tr: Dict = {
     colStatus: 'HTTP durumu',
     webhooksTitle: 'Webhook’lar',
     webhooksBody: 'Bir webhook, { event, data, sentAt } gövdesiyle yapılan bir POST’tur; X-Signature başlığı gövdenin tam haliyle webhook gizli anahtarı altında alınmış onaltılık HMAC-SHA256 değeridir; yanında X-Event ve X-Delivery-Id gelir. İmzayı gövdeyi ayrıştırmadan önce ham gövde üzerinde doğrulayın ve X-Delivery-Id ile tekilleştirin: teslimat en az bir kezdir.',
+    webhooksRetryBody: '{timeout} saniye içinde 2xx ile yanıt verin. 5xx, 408, 429 ya da yanıtsız kalma durumunda teslim, artan aralıklarla en fazla {attempts} kez denenir ve Retry-After dikkate alınır; yönlendirme dahil diğer yanıtlar kesindir. Art arda {failures} hatadan ya da {hours} saat boyunca başarılı teslim olmazsa abonelik kapatılır ve yöneticilerinize haber verilir. Bir anahtar kendi teslim denemelerini GET /api/v1/hooks/{id}/deliveries ile görür.',
     recipeTitle: 'Bir teslimatı doğrulamak (Node.js)',
     eventsTitle: 'Olaylar',
     colEvent: 'Olay',
@@ -24933,6 +25762,7 @@ const tr: Dict = {
   },
   templatesLib: { preview: 'Önizle', close: 'Kapat', pdf: 'PDF kaydet', txt: '.txt', md: '.md' },
   documents: {
+    adminTabs: { templates: 'Şablonlar', requirements: 'Gerekli belgeler' },
     title: 'Dokümanlar',
     templates: 'Doküman şablonları',
     templatesSubtitle: 'Tüm kullanıcıların indirebileceği ortak şablonlar (sözleşme, form…)',
@@ -25010,7 +25840,68 @@ const tr: Dict = {
     breached: 'Bu parola bilinen bir veri sızıntısında yer almış. Farklı bir parola seç.',
     failed: 'Parola politikaya uymuyor: {rules}.',
   },
+  // /admin/import: one entry for bringing lists in (moved out of the settings page).
+  peopleImport: {
+    title: 'İçe aktarma',
+    subtitle: 'Listeyi yapıştır ya da dosyadan yükle, önizlemeyi kontrol et, sonra içe aktar.',
+    inviteHint: 'Kendisi giriş yapacak kişilere davet gönder:',
+    inviteLink: 'Toplu davet',
+    bulkImport: 'Toplu mentee içe aktar',
+    bulkImportHint: 'CSV yapıştır: fullName,email,phone,university,department (başlık opsiyonel).',
+    import: 'İçe aktar',
+    preview: 'Önizle (deneme)',
+    dryRunResult: 'Önizleme: {c} oluşturulacak, {s} atlanacak, {e} hata',
+    importResult: '{c} oluşturuldu, {s} atlandı, {e} hata',
+    importMode: 'Ne içe aktarılacak',
+    importModeMentees: 'Mentee hesapları',
+    importModeMarketing: 'Pazarlama hesapları',
+    marketingImport: {
+      hint: 'Müşteri tablonuz, tek başlık satırlı CSV UTF-8 dosyası olarak. Sütunlar: name (zorunlu), country, vat_id, external_id, stage, contact_name, contact_email, contact_phone, owner_email, trial_started_at, trial_ends_at, customer_since ve diğerleri — içe aktarma rehberine bakın. Uygula demeden hiçbir şey yazılmaz.',
+      file: 'Dosya',
+      fileLoaded: '{name} · {size} KB',
+      paste: 'Ya da dosya içeriğini yapıştırın',
+      owner: 'Varsayılan sahip',
+      ownerHint: 'owner_email vermeyen her satırın sahibi. Her yeniden çalıştırmada aynı sahibi seçin.',
+      ownerSelf: 'Organizasyon varsayılanı (yoksa ben)',
+      ownerUsed: 'Bu çalıştırmanın varsayılan sahibi: {name}',
+      authoritative: 'Dosyanın uyuşmadığı değerlerin üzerine yaz',
+      authoritativeHint: 'Kapalıyken dosya yalnızca boş alanları doldurur; uygulamada düzeltilmiş bir değer yeniden çalıştırmada korunur.',
+      preview: 'Önizle (deneme)',
+      apply: 'Uygula',
+      applyNeedsPreview: 'Önce bu dosyanın aynısını önizleyin. Uygula, aynı içe aktarımı yazma açık olarak çalıştırır.',
+      confirmApply: 'Bu dosya şimdi organizasyonunuza yazılsın mı? Geri alma yok — yedek alındığından emin olun.',
+      summaryPreview: 'Önizleme — hiçbir şey yazılmadı',
+      summaryApplied: 'Uygulandı',
+      total: '{n} satır',
+      metrics: '{a} hesap ({m} eşleşen) · harici kimlik {x} hesapta · {t} deneme: bitiş dosyadan {tf}, korunan {tk}, varsayılan pencere {td}, eksik {tm}',
+      recheck: 'Şimdi aynı dosyayı yeniden önizleyin: yazılan her satır "Değişmedi" görünmeli.',
+      attention: 'Dikkat gereken satırlar',
+      allRows: 'Tüm satırlar',
+      colRow: 'Satır',
+      colStatus: 'Sonuç',
+      colAccount: 'Hesap',
+      colNote: 'Not',
+      status: {
+        CREATE: 'Yeni',
+        UPDATE: 'Güncelleme',
+        UNCHANGED: 'Değişmedi',
+        SKIP: 'Atlandı',
+        ERROR: 'Hata',
+      },
+      errors: {
+        file_too_large: 'Dosya tek seferde işlenemeyecek kadar büyük. Daha küçük dosyalara bölün.',
+        import_running: 'Organizasyonunuzda başka bir içe aktarma uygulanıyor. Bitmesini bekleyin, sonra yeniden önizleyin.',
+        too_many_rows: 'Dosyada {n} satırdan fazla var. Daha küçük dosyalara bölün.',
+        vertical_mismatch: 'Bu içe aktarma yalnızca pazarlama ürününde var.',
+        invalid_owner: 'Bu sahip organizasyonunuzun aktif bir yöneticisi ya da satış temsilcisi değil.',
+        rate_limited: 'Çok fazla içe aktarma denemesi. Birkaç dakika bekleyip yeniden deneyin.',
+        read_failed: 'Dosya okunamadı.',
+        generic: 'İçe aktarma çalıştırılamadı.',
+      },
+    },
+  },
   settings: {
+    testEmailTo: 'Test e-postasının alıcısı',
     firstContactAdvance: {
       title: 'İlk temas lead\'i ilerletir',
       subtitle: 'Hâlâ ilk aşamadaki bir lead\'e telefon, toplantı, e-posta ya da WhatsApp kaydı girildiğinde lead burada seçtiğiniz aşamaya taşınır. Yalnızca ileri ve yalnızca ilk aşamadan taşır.',
@@ -25050,7 +25941,7 @@ const tr: Dict = {
       saved: 'Kaydedildi.',
     },
     title: 'Sistem ayarları',
-    subtitle: 'Hatırlatmaları, destek iletişimini yapılandır ve toplu kullanıcı içe aktar',
+    subtitle: 'Hatırlatmalar, güvenlik, süreç kuralları ve destek iletişimi',
     reminderDays: 'Etkileşim hatırlatması (gün)',
     tabs: {
       general: 'Genel',
@@ -25060,7 +25951,7 @@ const tr: Dict = {
       sales: 'Satış ekibi',
       evaluation: 'Değerlendirme ve teklif',
       email: 'E-posta',
-      data: 'İçe aktarma ve kurulum',
+      data: 'Kurulum ve dışa aktarma',
     },
     reminderDaysHint: 'Bir mentora, etkileşim kaydı olmadan bu kadar gün sonra hatırlat',
     meetingReminderLeads: 'Toplantı hatırlatmaları (kaç dakika önce)',
@@ -25166,59 +26057,8 @@ const tr: Dict = {
     backup: 'Yedek',
     backupHint: 'Verinin bir kopyasını dışa aktar. Veritabanı yedekleri sunucuda yönetilir.',
     exportData: 'Veriyi dışa aktar',
-    bulkImport: 'Toplu mentee içe aktar',
-    bulkImportHint: 'CSV yapıştır: fullName,email,phone,university,department (başlık opsiyonel).',
-    import: 'İçe aktar',
-    preview: 'Önizle (deneme)',
-    dryRunResult: 'Önizleme: {c} oluşturulacak, {s} atlanacak, {e} hata',
-    importResult: '{c} oluşturuldu, {s} atlandı, {e} hata',
-    importMode: 'Ne içe aktarılacak',
-    importModeMentees: 'Mentee hesapları',
-    importModeMarketing: 'Pazarlama hesapları',
-    marketingImport: {
-      hint: 'Müşteri tablonuz, tek başlık satırlı CSV UTF-8 dosyası olarak. Sütunlar: name (zorunlu), country, vat_id, external_id, stage, contact_name, contact_email, contact_phone, owner_email, trial_started_at, trial_ends_at, customer_since ve diğerleri — içe aktarma rehberine bakın. Uygula demeden hiçbir şey yazılmaz.',
-      file: 'Dosya',
-      fileLoaded: '{name} · {size} KB',
-      paste: 'Ya da dosya içeriğini yapıştırın',
-      owner: 'Varsayılan sahip',
-      ownerHint: 'owner_email vermeyen her satırın sahibi. Her yeniden çalıştırmada aynı sahibi seçin.',
-      ownerSelf: 'Organizasyon varsayılanı (yoksa ben)',
-      ownerUsed: 'Bu çalıştırmanın varsayılan sahibi: {name}',
-      authoritative: 'Dosyanın uyuşmadığı değerlerin üzerine yaz',
-      authoritativeHint: 'Kapalıyken dosya yalnızca boş alanları doldurur; uygulamada düzeltilmiş bir değer yeniden çalıştırmada korunur.',
-      preview: 'Önizle (deneme)',
-      apply: 'Uygula',
-      applyNeedsPreview: 'Önce bu dosyanın aynısını önizleyin. Uygula, aynı içe aktarımı yazma açık olarak çalıştırır.',
-      confirmApply: 'Bu dosya şimdi organizasyonunuza yazılsın mı? Geri alma yok — yedek alındığından emin olun.',
-      summaryPreview: 'Önizleme — hiçbir şey yazılmadı',
-      summaryApplied: 'Uygulandı',
-      total: '{n} satır',
-      metrics: '{a} hesap ({m} eşleşen) · harici kimlik {x} hesapta · {t} deneme: bitiş dosyadan {tf}, korunan {tk}, varsayılan pencere {td}, eksik {tm}',
-      recheck: 'Şimdi aynı dosyayı yeniden önizleyin: yazılan her satır "Değişmedi" görünmeli.',
-      attention: 'Dikkat gereken satırlar',
-      allRows: 'Tüm satırlar',
-      colRow: 'Satır',
-      colStatus: 'Sonuç',
-      colAccount: 'Hesap',
-      colNote: 'Not',
-      status: {
-        CREATE: 'Yeni',
-        UPDATE: 'Güncelleme',
-        UNCHANGED: 'Değişmedi',
-        SKIP: 'Atlandı',
-        ERROR: 'Hata',
-      },
-      errors: {
-        file_too_large: 'Dosya tek seferde işlenemeyecek kadar büyük. Daha küçük dosyalara bölün.',
-        import_running: 'Organizasyonunuzda başka bir içe aktarma uygulanıyor. Bitmesini bekleyin, sonra yeniden önizleyin.',
-        too_many_rows: 'Dosyada {n} satırdan fazla var. Daha küçük dosyalara bölün.',
-        vertical_mismatch: 'Bu içe aktarma yalnızca pazarlama ürününde var.',
-        invalid_owner: 'Bu sahip organizasyonunuzun aktif bir yöneticisi ya da satış temsilcisi değil.',
-        rate_limited: 'Çok fazla içe aktarma denemesi. Birkaç dakika bekleyip yeniden deneyin.',
-        read_failed: 'Dosya okunamadı.',
-        generic: 'İçe aktarma çalıştırılamadı.',
-      },
-    },
+    importMovedHint: 'Kişi ve hesap içe aktarma artık kendi sayfasında.',
+    importMovedLink: 'İçe aktarmayı aç',
     crmBccTitle: 'Gönderilen e-postaları BCC ile kaydet',
     crmBccHint: 'Kendi posta kutunuzdan bir müşteriye yazarken bu adresi gizli kopyaya (BCC) ekleyin. CRM, eşleşen hesapta tarihi, konuyu ve alıcıları kaydeder — içeriği ve ekleri asla. Yalnızca bu kurumun aktif çalışanlarının gönderdiği postalar kabul edilir.',
     crmBccOff: 'Bu kurum için kapalı.',
@@ -25580,6 +26420,7 @@ const tr: Dict = {
     exportHint: 'Yalnızca bu sayfa değil, filtreye uyan tüm satırlar (en fazla {n}).',
   },
   analytics: {
+    sections: { label: 'Bölüme git', overview: 'Genel bakış', conversion: 'Dönüşüm ve huni', speed: 'Hız ve tıkanıklıklar', people: 'Kişiler ve görüşmeler', compare: 'Karşılaştırmalar' },
     aging: {
       stageAging: 'Aşamada geçen süre',
       oldestStuck: 'En uzun bekleyen adaylar',
@@ -26660,6 +27501,13 @@ const tr: Dict = {
     sessionsRevoked: { subject: 'Hesabın tüm cihazlardan çıkış yaptı', heading: 'Her yerden çıkış yapıldı', body: 'Hesabının tüm oturumlarından ve hatırlanan tüm tarayıcılarından az önce çıkış yapıldı.' },
     adminSignedOutAll: { subject: 'Bir yönetici hesabını tüm cihazlardan çıkardı', heading: 'Bir yönetici her yerden çıkış yaptırdı', body: 'Bir yönetici hesabını tüm oturumlardan ve hatırlanan tüm tarayıcılardan çıkardı. Bir sonraki ziyaretinde parolan sorulacak.' },
   },
+  reEngagementEmail: {
+    greeting: 'Merhaba {name},',
+    subject: 'Tekrar görüşelim mi?',
+    body: 'Yeni bir dönem açıldığında seninle tekrar iletişime geçmemizi kabul etmiştin. O zaman geldi.',
+    leave: 'İlgilenmiyor musun? Tek tık yeterli:',
+    leaveLink: 'bana bir daha yazmayın',
+  },
   twoFactorResetEmail: {
     subject: 'Hesabındaki iki adımlı doğrulama kaldırıldı',
     heading: 'İkinci faktörün sıfırlandı',
@@ -27385,6 +28233,7 @@ const tr: Dict = {
     faqSearch: 'Sorularda ara',
     faqNoResults: 'Aramana uyan soru yok.',
     commonIntro: 'Bildirimler, hesabın ve sorun bildirme.',
+    pinned: 'Bulunduğun sayfa hakkında',
     common: {
       notifications: {
         title: 'Bildirimler',
@@ -27452,7 +28301,8 @@ const tr: Dict = {
           'lead-list': {
             title: 'Liste halinde lead’ler',
             body: [
-              'Aynı lead’ler tablo halinde; aramak ve toparlamak için daha uygun. İki görünümü haftada bir açmaya değer: “Takibi geciken” ve “Sonraki adımı yok”. Unutulan lead, sonraki adımı olmayan lead’dir.',
+              'Aynı lead’ler tablo halinde; aramak ve toparlamak için daha uygun. Üç görünümü haftada bir açmaya değer: “Takibi geciken”, “Sonraki adımı yok” ve “14 gündür temas yok”. Unutulan lead, sonraki adımı olmayan lead’dir.',
+              'Arama e-posta adresini ve telefon numarasını da bulur; biri aradığında işe yarar. Birkaç lead’i işaretleyip hepsine tek seferde takip günü verebilir (“Takip tarihi ver”) ya da onları birlikte bir ekip arkadaşına geçirebilirsin (“Devret”).',
             ],
           },
           'follow-up': {
@@ -27521,6 +28371,18 @@ const tr: Dict = {
               'Ekip kaç lead’i takip ediyor, bunlar hangi aşamada, bu hafta ve bu ay ne kazanıldı, ne kaybedildi. Yalnızca isimler ve sayılar görünür, lead’in içeriği görünmez.',
             ],
           },
+          'sales-report': {
+            title: 'Satış raporu',
+            body: [
+              'Başlangıç sayfandaki “Satış raporu” kartı bir dönemde ne kazanıldığını, ne kaybedildiğini, kazanmanın ne kadar sürdüğünü ve satışların neden kaybedildiğini gösterir. Ekibin lead’lerine erişimin yoksa kendi rakamlarını görürsün.',
+            ],
+            steps: [
+              'Dönemi üstten seç, örneğin “Geçen ay” ya da “Bu çeyrek”.',
+              'Kazanılan ya da kaybedilen sayısına veya bir nedene tıkla; arkasındaki kayıtlar açılır.',
+              '“Kazanma oranı” kazanılanları kaybedilenlerle karşılaştırır. Sonradan iptal eden müşteriler bu orana girmez.',
+              '“CSV indir” yalnızca en yeni kayıtları değil, listenin tamamını verir.',
+            ],
+          },
         },
         faq: {
           items: {
@@ -27553,6 +28415,681 @@ const tr: Dict = {
               a: 'Panoda ya da lead sayfasında geri taşı. İki taşıma da geçmişte kalır.',
             },
           },
+        },
+      },
+      salesAdmin: {
+        tab: 'Yönetici',
+        intro: 'Satışı yürütmek: lead’ler nereden gelir, onlarla kim ilgilenir ve senden ne karar bekler.',
+        sections: {
+          day: {
+            title: 'Güne başlarken',
+            body: [
+              'Panel hâlâ cevap bekleyen demo taleplerini, kimsenin ilgilenmediği lead’leri ve her aşamada kaç lead olduğunu gösterir. Soldaki menüde birbirine yakın sayfalar tek satırda toplanır; aralarında sayfanın üstündeki sekmelerle geçersin.',
+            ],
+          },
+          requests: {
+            title: 'Demo talepleri',
+            body: [
+              'Herkese açık sayfalarda form dolduran herkes “Demo talepleri” altında görünür.',
+            ],
+            steps: [
+              'Varsayılan aday sahibi seçiliyse talep kendiliğinden o temsilcinin panosuna düşer. Değilse sen “Hatta ekle”yi seçene kadar “Sahipsiz” kalır.',
+              'Sahibi “Ayarlar” altında, “Satış ekibi” sekmesindeki “Varsayılan aday sahibi” alanında seçersin.',
+              '“İletişime geçildi işaretle” ve “Kapat” listeyi kısa tutar; yeni talepler böylece göze çarpar.',
+            ],
+          },
+          assign: {
+            title: 'Lead atamak',
+            body: [
+              '“Müşteri Adayları” sayfasında “Atanmadı” filtresi kimsenin ilgilenmediği lead’leri listeler. Bir ya da birkaçını seç ve “Temsilci ata”ya bas. Temsilciye bildirim gider ve bütün geçmişi görür.',
+            ],
+          },
+          board: {
+            title: 'Pano',
+            body: [
+              'Bütün temsilcilerin bütün lead’leri, aşamalarına göre. Kartı sürükleyerek taşı; yanlış kartsa çıkan mesajdaki “Geri al”a bas. “Sorumlu” filtresi tek bir temsilcinin lead’lerini gösterir.',
+            ],
+          },
+          team: {
+            title: 'Satış ekibin',
+            body: [
+              'Temsilcileri “Kullanıcılar” altındaki “Davet Gönder” sekmesinden davet et. Satışa özel işlemler kullanıcı satırının menüsünde:',
+            ],
+            steps: [
+              '“Lead dağıtıcısı yap”: kişi bütün satış kayıtlarını görür ve herhangi bir lead’i herhangi bir temsilciye verebilir; yönetici olması gerekmez.',
+              '“Lead devrini kapat”: ekip arkadaşları bu kişiye artık lead devredemez, örneğin izindeyken. Kendi lead’leri onda kalır.',
+              'Temsilcilerin birbirinin lead’lerini okuyup okuyamayacağını “Ayarlar” altında, “Satış ekibi” sekmesinde belirlersin.',
+            ],
+          },
+          accounts: {
+            title: 'Hesaplar',
+            body: [
+              '“Şirketler” bütün firmaları, iletişim kişileri ve lead’leriyle listeler. “Yeni lead / hesap” telefondan ya da fuardan gelen bir lead’i girer. Zaten var olan firma ikinci kez açılmaz.',
+            ],
+          },
+          outbox: {
+            title: 'E-postaları onaylamak',
+            body: [
+              'Onay açıksa lead’lere ve müşterilere gidecek otomatik e-postalar, biri gönderene, zamanlayana ya da silene kadar “Giden kutusu”nda bekler. Onayı ayarlardan açıp kapatırsın. Kendi ekibine giden e-postalar her zaman gider.',
+            ],
+          },
+          deadlines: {
+            title: 'Süresi geçen aşamalar',
+            body: [
+              '“SLA kuyruğu” bir aşamada izin verilenden uzun kalan lead’leri listeler. “Onayla” üst kademeye iletilmesini durdurur; aşama ilerleyince kayıt listeden çıkar. Süreleri “Ayarlar” altında, “Pipeline ve süreler” sekmesinde belirlersin.',
+            ],
+          },
+          automation: {
+            title: 'Otomasyon',
+            body: [
+              '“Aşama otomasyonu” bir lead bir aşamaya girdiğinde ya da çıktığında belirli adımları çalıştırır: bildirim, şablon e-posta ya da etiket gibi. Kural ancak “Kuru çalıştır”dan sonra açılabilir; bu, kuralın ne yapmış olacağını gösterir ve hiçbir şey göndermez.',
+            ],
+          },
+          affiliates: {
+            title: 'Affiliate',
+            body: [
+              'Partnerler, müşterileri, komisyonlar ve ödemeler “Affiliate” altında kendi bölümündedir. Oradaki “Yardım” sekmesi her ay yapılacak adımları anlatır.',
+            ],
+          },
+          reports: {
+            title: 'Raporlar',
+            body: [
+              '“Analitik” genel resmi, “Raporlar” kırılımına inebileceğin tek tek sayıları verir. “Zamanlanmış raporlar” ile bir kişiye her hafta, ay ya da üç ayda bir e-postayla rapor gider: tablo, CSV ya da Excel olarak.',
+            ],
+          },
+          access: {
+            title: 'Hesaplar ve yetkiler',
+            body: [
+              '“Kullanıcılar” sayfasında:',
+            ],
+            steps: [
+              '“Pasifleştir” erişimi kapatır, kayıtları korur. Biri ayrıldığında doğru seçim budur.',
+              '“İki adımlı doğrulamayı sıfırla” telefonunu ve kurtarma kodlarını kaybeden kişi içindir. Önce gerçekten o kişi olduğundan emin ol.',
+              '“Yönetici kademeleri” altında bir yöneticinin yetkisinin nereye kadar uzandığını belirlersin. Gözlemci her şeyi okur, hiçbir şeyi değiştirmez.',
+            ],
+          },
+          'clean-up': {
+            title: 'Yinelenenler ve eski veriler',
+            body: [
+              '“Yinelenenler” büyük olasılıkla iki kez kaydedilmiş kişileri ve şirketleri listeler. “Karşılaştır ve birleştir” iki kaydı yan yana gösterir; hangisinin kalacağını sen seçersin. Birleştirme kalıcıdır ve parolanı ister. Kayıtlar farklıysa “Yinelenen değil”e bas, çift listeden çıkar. “Saklama” uzun süredir temas edilmeyen potansiyel müşterileri listeler; hiçbir şey kendiliğinden silinmez, kararı sen verirsin.',
+            ],
+          },
+        },
+        faq: {
+          items: {
+            'rep-leaves': {
+              q: 'Bir temsilci ayrılıyor. Ne yapayım?',
+              a: 'Önce lead’lerini “Temsilci ata” ile ekip arkadaşlarına ver, sonra hesabı pasifleştir. Geçmiş her lead’de kalır.',
+            },
+            'mail-not-sent': {
+              q: 'Bir müşteriye neden e-posta gitmedi?',
+              a: 'Önce “Giden kutusu”na bak: onay bekliyor olabilir. Değilse “E-posta kaydı” gönderildi mi, atlandı mı, başarısız mı oldu ve neden, yazar.',
+            },
+            'invitation-missing': {
+              q: 'Davet ulaşmadı. Şimdi ne olacak?',
+              a: 'Davetteki bağlantıyı kopyalayıp kendin gönder. 7 gün geçerlidir; süresini “Davetler” sekmesinden uzatabilirsin.',
+            },
+            'what-reps-see': {
+              q: 'Bir temsilcinin ne gördüğünü nasıl öğrenirim?',
+              a: 'Satış rehberi de burada: bu sayfanın üstünden geç.',
+            },
+          },
+        },
+      },
+    },
+  },
+  helpMentor: {
+    tab: 'Mentor',
+    intro: 'Mentee sana nasıl gelir, süreci nasıl ilerletirsin ve mentee’n neleri görür.',
+    sections: {
+      day: {
+        title: 'Güne başlarken',
+        body: [
+          'Panel, seni bekleyen işlerle açılır.',
+        ],
+        steps: [
+          '“Dikkat gerektiriyor” önce bakman gereken mentee’leri listeler: yanıtsız bir soru, bir toplantı talebi, süresi geçen bir aşama, günü gelen bir takip ya da uzun süredir temas olmaması. Her satır mentee’yi açar.',
+          'Yeni katılan bir mentee için ilk haftanın kısa bir listesi çıkar. Adımların çoğu, gerçekleştiğinde kendiliğinden işaretlenir.',
+          'İlk temasta yazdığın ama hiç yanıt vermeyen kişiler listede gizlenir. “Mentee’lerim” sayfasındaki “Pasifleri göster” onları geri getirir.',
+        ],
+      },
+      'new-mentee': {
+        title: 'Yeni mentee almak',
+        body: [
+          'Dört yolu var; program ekibi de sana birini atayabilir.',
+        ],
+        steps: [
+          'Başvuru bağlantısı: “Başvurular” sayfasından kopyalayıp paylaş. Başvurular sen kabul ya da reddedene kadar orada bekler; başvurana her iki durumda da haber gider.',
+          'Davet: “Mentee davet et” e-posta gönderir ya da senin ileteceğin bir bağlantı oluşturur. O bağlantıyla kaydolan kişi senin mentee’n olur. Bağlantı bir kez ve 7 gün geçerlidir.',
+          'Teklif: “Mentorluk teklif et” teklife açık kişileri listeler. Yanıt için 14 günleri var. Aynı anda 3 teklifin bekleyebilir, 7 günde 5 teklif gönderebilirsin.',
+          'Elle: zaten birlikte çalıştığın biri için “Mentee’lerim” sayfasındaki “Mentee Ekle”. Kişiye parolasını belirleyeceği bir bağlantı gider.',
+        ],
+      },
+      capacity: {
+        title: 'Kaç mentee alırsın',
+        body: [
+          '“Profilim” sayfasında “Mentee kapasitesi”ni gir. Sayıyı değiştirmeden ara vermek için hesap sayfasındaki “Yeni mentee alabilirim”i kapat. İkisi de mevcut mentee’lerini etkilemez.',
+        ],
+      },
+      'mentee-page': {
+        title: 'Mentee sayfası',
+        body: [
+          'Bir eşleşmeyle ilgili her şey tek sayfada. Adın altındaki bağlantılar bölümlere götürür: etkileşim kaydı, hedefler, gündem, belgeler, sorular ve diğerleri.',
+          'En üstte aşamayı, istersen aşamanın son tarihini belirlersin. Aşama değişince mentee’ne haber gider; o bunu “Sürecim” altında görür. Aşama geçmişi her değişikliği saklar.',
+        ],
+      },
+      log: {
+        title: 'Görüşmeyi kaydetmek',
+        body: [
+          'Mentee’yi aç ve “Kayıt Ekle”yi seç: tarih, tür ve ne konuştuğunuz. Aynı formda sonraki takibi de ayarlayabilirsin.',
+          'Mentee’n bu kayıtları okuyabilir. Yalnızca senin görmen gerekenleri “Özel notlar”a yaz.',
+          'İkinizin arasındaki mesajlar da temas sayılır; her yazışmayı ayrıca kaydetmen gerekmez.',
+        ],
+      },
+      'follow-up': {
+        title: 'Takip: sırada ne var',
+        body: [
+          'Takip, bir mentee için kendine koyduğun hatırlatmadır: bir tarih ve sonraki adım. Tarih geçince mentee “Dikkat gerektiriyor” altında görünür. “Takibi tamamla” onu kapatır.',
+        ],
+      },
+      meetings: {
+        title: 'Toplantılar',
+        steps: [
+          'Haftalık saatlerini “Müsaitlik” altında gir. Mentee’lerin toplantı isterken bu saatlerden seçer. Randevu kuralları, ne kadar önceden haber istediğini ve haftada en fazla kaç toplantı yapacağını belirler.',
+          'Kendin toplantı kurmak için “Toplantılar” sayfasını kullan. Bağlantıyı boş bırakırsan görüntülü görüşme odası oluşturulur.',
+          'Düzenli bir saat için mentee sayfasındaki “Tekrarlayan yap”ı kullan. İkinize de bir gün ve bir saat önce hatırlatma gider.',
+          'Tatilini “Uzaktayım” altında gir. O günlerde hiçbir saatin önerilmez.',
+        ],
+      },
+      agenda: {
+        title: 'Gündem ve tutanak',
+        body: [
+          '“Oturum gündemi” bir sonraki görüşmenin listesidir. Bir rehberle ya da boş listeyle başla; ikiniz de madde ekleyebilirsiniz, açık kalanlar sonraki oturuma devredilir.',
+          '“Oturum tutanağı” anlaştıklarınızı tutar. Aynı metni ikiniz de okur ve düzenlersiniz. “- [ ]” ile başlayan satır bir aksiyon maddesidir; birinizin yapılacağına çevirebilirsin.',
+        ],
+      },
+      goals: {
+        title: 'Hedefler ve yapılacaklar',
+        body: [
+          'Hedef, mentee’nin varmak istediği yerdir; adımları, hedef tarihi ve başarı ölçütü olabilir. Yapılacak ise bitiş tarihi olan tek bir iştir.',
+          '“Kim görebilir” ile hedefin ikinize mi, programa da mı, yoksa yalnızca sana mı açık olduğunu seçersin.',
+        ],
+      },
+      reports: {
+        title: 'Haftalık raporlar',
+        body: [
+          'Mentee’yi aç ve “Haftalık raporlar” sekmesine geç. Raporu oku, sonra “Onayla” ya da “Değişiklik iste”. Değişiklik isterken bir yorum yaz: mentee’n neyi değiştireceğini oradan anlar.',
+        ],
+      },
+      evaluation: {
+        title: 'Değerlendirme ve geri bildirim',
+        body: [
+          '“Değerlendirme” altında mentee’ni ara dönemde ya da sonda puanlarsın. Mentee’n bunu okuyabilir. 7 gün boyunca düzeltebilirsin.',
+          'Mentee’lerin de seni değerlendirir. Bunları “Geri bildirim” sayfasında bulursun.',
+        ],
+      },
+      questions: {
+        title: 'Sorular ve mesajlar',
+        body: [
+          'Mentee’nin sorduğu sorular, sen yanıtlayana kadar mentee sayfasında bekler. Kısa konular için “Mesajlar” var. Birkaç mentee’ye birden yazmak için “E-posta” sayfasını kullan.',
+        ],
+      },
+      events: {
+        title: 'Grup oturumları',
+        body: [
+          'Birden çok kişiyle bir sunum ya da ofis saati için. Zamanı ve kontenjanı sen belirlersin, kişiler kendileri kaydolur, boşalan yer yedek listeden dolar. Kimin geldiğini başlangıçtan 15 dakika öncesinden itibaren işaretlersin.',
+        ],
+      },
+      interviews: {
+        title: 'Mülakat talepleri',
+        body: [
+          'Bir şirket mentee’lerinden biriyle görüşmek istiyor. “Mülakat talepleri” sayfasında onaylar ya da reddedersin; şirket gerekçeyi görür. Onaydan sonra önerilen saatlerden birini seçersin.',
+        ],
+      },
+      ending: {
+        title: 'Ara vermek ve sonlandırmak',
+        body: [
+          '“Eşleşme durumu” altında eşleşmeyi, örneğin sınav döneminde, duraklatır ya da sonlandırırsın. Sonlandırırken bir sebep seçersin. Yazdığın her şey okunabilir kalır.',
+          'Staj tamamlandığında “Sertifika oluştur” bir sertifika ya da referans mektubu hazırlar ve mentee’nin belgelerine kaydeder.',
+        ],
+      },
+    },
+    faq: {
+      items: {
+        'who-sees-log': {
+          q: 'Kaydettiklerimi mentee’m okuyabilir mi?',
+          a: 'Evet. Etkileşimleri, değerlendirmeleri ve oturum tutanaklarını ikiniz de görürsünüz. “Özel notlar”ı yalnızca sen ve yöneticiler görür.',
+        },
+        'never-replied': {
+          q: 'Bir mentee listemden kayboldu. Nerede?',
+          a: 'İlk temasta yazdığın ama hiç yanıt vermeyen biri bir süre sonra gizlenir. “Mentee’lerim” sayfasında “Pasifleri göster”i seç. Kişi yazdığı anda kendiliğinden geri gelir.',
+        },
+        'no-recent-contact': {
+          q: 'Neden “Yakın zamanda temas yok” yazıyor? Dün konuştuk.',
+          a: 'Uygulama yalnızca aranızdaki mesajları ve kaydedilen etkileşimleri sayar. Dünkü aramayı kaydet, uyarı kalkar.',
+        },
+        'cannot-offer': {
+          q: 'Neden yeni bir teklif gönderemiyorum?',
+          a: 'Ya 3 teklifin hâlâ bekliyor, ya son 7 günde 5 teklif gönderdin ya da kapasiten dolu. Sayfa hangisi olduğunu yazar. Bekleyen bir teklifi geri çekebilirsin.',
+        },
+        'change-mentor': {
+          q: 'Mentee’min başka bir mentora geçmesi gerekiyor. Ne yapayım?',
+          a: 'Program ekibine söyle. Bir yönetici eşleşmeyi devreder, hiçbir şey kaybolmaz. Bunun için eşleşmeyi sonlandırma.',
+        },
+        'link-not-arrived': {
+          q: 'Mentee’me parola bağlantısı ulaşmadı.',
+          a: 'Mentee’yi aç. Parola belirlenmediği sürece e-posta adresini orada düzeltip bağlantıyı yeniden gönderebilir ya da kopyalayıp kendin iletebilirsin.',
+        },
+      },
+    },
+  },
+  helpMentee: {
+    tab: 'Mentee',
+    intro: 'Profilinden mentoruna, hedeflerinden ilk işine: neyi nerede yaparsın ve kim neyi görür.',
+    sections: {
+      start: {
+        title: 'Başlarken',
+        body: [
+          'Panel, ilk adımlar bitene kadar “Başlayalım” kutusunu gösterir.',
+        ],
+        steps: [
+          '“Profilim”i doldur: üniversite, yetenekler ve hedeflediğin pozisyon. Paneldeki gösterge neyin eksik olduğunu yazar.',
+          'CV’ni yükle. Mentor talep edebilmek için CV’n, üniversiten ve en az bir yeteneğin gerekir.',
+          'Bir kart eksik belge istiyorsa onu da aynı sayfadan yükle.',
+        ],
+      },
+      'find-mentor': {
+        title: 'Mentor bulmak',
+        body: [
+          'Program ekibi sana bir mentor atayabilir. Kendin de harekete geçebilirsin.',
+        ],
+        steps: [
+          'Menüden “Mentorlar”a bak ve bir profil aç. “Bu mentoru iste” o kişiyle bir talep başlatır.',
+          'Ya da panelden “Mentör talep et”i kullan. Ne aradığını yaz; tercih ettiğin mentor bir istektir, garanti değildir. 14 gün yanıt gelmezse talep kapanır, yenisini gönderebilirsin.',
+          '“Mentorlar bana mentorluk teklif edebilir” açıksa mentorlar da sana gelebilir. O zaman panelde kabul ya da reddedersin.',
+        ],
+      },
+      journey: {
+        title: 'Sürecim',
+        body: [
+          'Paneldeki bu sekme hangi aşamada olduğunu, sırada ne olduğunu ve şimdi ne yapabileceğini gösterir. Aşamayı mentorun ya da program ekibi değiştirir, sana bildirim gelir.',
+        ],
+      },
+      messages: {
+        title: 'Soru, mesaj, toplantı',
+        steps: [
+          'Kısa bir şey: “Mesajlar”.',
+          'Düzgün bir yanıt gereken soru: “Sorular ve talepler” altında “Mentoruna sor”. Mentorun yanıtlayana kadar açık kalır.',
+          'Görüşme: aynı yerde “Toplantı iste”. Mentorunun müsait saatlerinden birini seç ya da başka bir saat öner. Mentorunun kabul etmesi gerekir.',
+          'Yaklaşan toplantılar panelde durur. Katılıp katılmayacağını orada belirt. Takvim sekmesinden hepsini kendi takvim uygulamana ekleyebilirsin.',
+        ],
+      },
+      goals: {
+        title: 'Hedefler ve yapılacaklar',
+        body: [
+          '“Hedefler ve geri bildirim” hedeflerini tutar. Sen de mentorun da ekleyebilirsiniz; “Kim görebilir” ile birini yalnızca kendine saklayabilirsin. Tamamlandı işaretlediğin hedef arşive geçer.',
+          'Menüdeki “Yapılacaklar” bitiş tarihi olan tek tek işlerdir: kendi yazdıkların ve mentorunun verdikleri.',
+        ],
+      },
+      'weekly-report': {
+        title: 'Haftalık rapor',
+        body: [
+          '“Hedefler ve geri bildirim” altında haftada bir ne üzerinde çalıştığını, kaç saat harcadığını ve seni neyin engellediğini yazarsın.',
+        ],
+        steps: [
+          '“Taslak kaydet” sonraya saklar; mentorun raporu “Raporu gönder”den sonra inceler.',
+          'Mentorun değişiklik isterse yorumu oku, raporu düzelt ve yeniden gönder. Onaylanan rapor artık değiştirilemez.',
+          'Cuma öğleden sonraya kadar rapor yoksa sana hatırlatma gelir.',
+          '“Staj günlüğünü yazdır” raporları kâğıda döker, örneğin üniversiten için.',
+        ],
+      },
+      feedback: {
+        title: 'İki yönlü geri bildirim',
+        body: [
+          '“Hedefler ve geri bildirim” altında mentorunun yazdığı değerlendirmeleri okursun, sen de mentorunu değerlendirebilirsin. Mentorun bunu adınla görür; 7 gün boyunca düzeltebilirsin.',
+        ],
+      },
+      notes: {
+        title: 'Notlarım',
+        body: [
+          'Kendi defterin. Yalnızca sen görürsün; mentorun da program ekibi de göremez. Nottaki bir satırı tek tıkla hedefe ya da göreve çevirebilirsin.',
+        ],
+      },
+      jobs: {
+        title: 'İlanlar ve başvurular',
+        body: [
+          '“İlanlar” programındaki şirketlerin açık pozisyonlarını listeler. Birini açıp “Başvur”u seç; ön yazı isteğe bağlıdır. “Başvurularım” her başvurunun durumunu gösterir; oradan geri de çekebilirsin.',
+        ],
+      },
+      offer: {
+        title: 'Teklif geldiğinde',
+        body: [
+          'Teklif, karar vermen gereken tarihle birlikte panelde görünür. Sakince oku: kabul ederken bir kez daha sorulur, reddederken bir neden istenir.',
+        ],
+      },
+      projects: {
+        title: 'Projeler ve grup oturumları',
+        body: [
+          '“Projeler” üzerinde çalıştıklarını gösterir. Proje vitrininde ekip arayan başka projeleri bulursun. “Grup oturumları” sunumları ve ofis saatlerini listeler; doluysa yedek listeye gir, yer açılırsa haber verilir.',
+        ],
+      },
+      visibility: {
+        title: 'Başkaları senin neyini görür',
+        body: [
+          'Mentorun ve program ekibi profilini ve CV’ni görür. Şirketler seni aramalarında ancak “Hesap” sayfasında izin verirsen bulur, o zaman da e-postan ve telefonun görünmez. Herkese açık profil de senin seçimin; “Profilim” sayfasından açarsın.',
+          '“Etkinliğim” mentorunun senin hakkında gördüğü özetin aynısını gösterir.',
+        ],
+      },
+      end: {
+        title: 'Mentorluk tamamlandığında',
+        body: [
+          'Her şey okunabilir kalır: mentorun, aşamaların, geri bildirimlerin. Yeni soru, toplantı talebi ve haftalık rapor kapanır. Mentorun sertifika oluşturduysa onu “Sürecim” altından indirirsin.',
+        ],
+      },
+    },
+    faq: {
+      items: {
+        'no-answer': {
+          q: 'Mentorum yanıt vermiyor. Ne yapabilirim?',
+          a: '“Sorular ve talepler” altında sor: açık soru, yanıtlanana kadar mentorunun listesinde görünür. Yine bir şey olmazsa program ekibine yaz ya da farklı bir mentor iste.',
+        },
+        'other-mentor': {
+          q: 'Mentorumla olmuyor. Değiştirebilir miyim?',
+          a: 'Evet. Panelde “Farklı bir mentor iste”yi seç ve bir sebep belirt. Mentorun sebebi de notunu da görmez; program ekibi birini bulana kadar hiçbir şey değişmez.',
+        },
+        'who-reads-reports': {
+          q: 'Haftalık raporlarımı kim okur?',
+          a: 'Mentorun ve program ekibi. Taslak incelenmez.',
+        },
+        'cannot-request': {
+          q: 'Neden mentor talep edemiyorum?',
+          a: 'Profilinde bir eksik var: üniversite, en az bir yetenek ya da CV. Kart hangisi olduğunu yazar. Bekleyen bir talebin varsa önce onun yanıtını bekle.',
+        },
+        'found-elsewhere': {
+          q: 'Başka yerde staj buldum. Şimdi ne olacak?',
+          a: 'Mentoruna söyle. Uygun aşamayı o seçer, böylece kimse senin için aramaya devam etmez. Kaydın kalır.',
+        },
+        'delete-account': {
+          q: 'Verilerimi alabilir ya da silebilir miyim?',
+          a: 'Evet, ikisi de hesap sayfasında: verilerini indir ya da hesabı sil. Silme geri alınamaz.',
+        },
+      },
+    },
+  },
+  helpCompany: {
+    tab: 'Şirket',
+    intro: 'Şirket profilinden işe alıma: pozisyonlar, adaylar, mülakatlar ve ekibinizin yetkileri.',
+    sections: {
+      start: {
+        title: 'Başlarken',
+        body: [
+          'Genel görünümdeki “Başlarken” kartı kalan adımları listeler. En önemli ikisi:',
+        ],
+        steps: [
+          'Şirket profilini tamamlayın: logo, açıklama, sektör ve büyüklük. Bunları adaylar ve program ekibi görür.',
+          'Şirketinizi doğrulatın. O zamana kadar pozisyonları yalnızca taslak olarak kaydedebilirsiniz ve herkese açık sayfanız yayına girmez. Kartta bir DNS kaydı görünüyorsa eklemeniz süreci hızlandırır.',
+        ],
+      },
+      roles: {
+        title: 'Pozisyon açmak',
+        body: [
+          '“İş talepleri” sayfasında “İş talebi oluştur”u seçin: başlık, kontenjan, gerekli yetkinlikler, şehir, çalışma şekli ve başlangıç tarihi. Yetkinlikler ne kadar netse önerilen adaylar o kadar uygun olur.',
+          'Durum “Açık” olunca adaylar pozisyonu “İlanlar” altında görür. “Beklemede” ara verir. Adayların başvururken yanıtlayacağı en fazla 8 ön eleme sorusu ekleyebilirsiniz.',
+        ],
+      },
+      applicants: {
+        title: 'Adaylar',
+        body: [
+          'Pozisyonu açın. Her sütun bir aşamadır ve içinde kaç kişi olduğunu gösterir.',
+        ],
+        steps: [
+          'Karttaki “Görüntüle” yetkinlikleri, eğitimi ve şehri gösterir. “Tam profili aç” bir mentorun doğruladıklarıyla birlikte daha fazlasını gösterir.',
+          'Kişileri ön elemeye ya da kısa listeye taşıyın veya bir gerekçeyle reddedin. Birkaçını birden taşımak için önce onları seçin.',
+          'Mülakat, teklif ve işe alındı aşamalarını mentor ya da program ekibi girer; böylece iki taraf da aynı durumu görür.',
+          'Genel görünümde uygun birini mi gördünüz? “Bu pozisyona aday ekle” ile ekleyin.',
+        ],
+      },
+      interest: {
+        title: 'İlgi bildirmek',
+        body: [
+          'Genel görünüm şirketinize bağlı adayları listeler. Aday sayfasında “İlgileniyorum”, “Kısa listeye aldım” ya da “Geç”i seçin, isterseniz not ekleyin. Mentora hemen haber gider.',
+        ],
+      },
+      interviews: {
+        title: 'Mülakat talep etmek',
+        steps: [
+          'Kısa listedeki bir adayın kartında “Mülakat talep et”i seçin ve birkaç saat önerin.',
+          'Mentor ya da program ekibi onaylar veya reddeder. Reddederlerse gerekçeyi görürsünüz.',
+          'Saat belirlenince mülakat takviminize düşer. Mülakatçılara e-postayla davet gider, hesap açmaları gerekmez.',
+        ],
+      },
+      'talent-pool': {
+        title: 'Yetenek havuzu',
+        body: [
+          'Yöneticiniz açtıysa, şirketlerin kendisini bulmasına izin veren bütün adaylarda arama yapabilirsiniz. E-posta adresini ve telefonu görmezsiniz. “Tanıştırma iste” ilk mesajınızı program ekibi onayladıktan sonra iletir; devamı “Mesajlar”da.',
+        ],
+      },
+      team: {
+        title: 'Ekibiniz',
+        body: [
+          '“Ekip” sayfasında bir sahip, çalışma arkadaşlarını davet eder ve kimin ne yapabileceğini belirler.',
+        ],
+        steps: [
+          'Sahip: ekip ve şirket profili dahil her şey.',
+          'İşe alım uzmanı: pozisyonlar, adaylar, mülakatlar ve yetenek havuzu.',
+          'İşe alım yöneticisi: pozisyonlar, adaylar ve mülakatlar.',
+          'Mülakatçı: yalnızca mülakatına girdiği adaylar.',
+        ],
+      },
+      analytics: {
+        title: 'Analitik',
+        body: [
+          'Kaç aday hangi aşamaya geldi, bir işe alım ne kadar sürüyor, başvurular nereden geliyor. Tek bir pozisyonla ya da dönemle sınırlayıp Excel olarak indirebilirsiniz.',
+        ],
+      },
+      api: {
+        title: 'Kendi sisteminizi bağlamak',
+        body: [
+          'Bir API anahtarıyla aday takip sisteminiz pozisyonları, teklifleri ve mülakat taleplerini okur. Webhook’lar değişiklikleri bildirir. Anahtar yalnızca bir kez gösterilir, güvenli bir yerde saklayın.',
+        ],
+      },
+    },
+    faq: {
+      items: {
+        'cannot-open': {
+          q: 'Pozisyonu neden yalnızca taslak olarak kaydedebiliyorum?',
+          a: 'Şirketiniz henüz doğrulanmadı. Doğrulanınca pozisyonu “Açık” yapabilirsiniz.',
+        },
+        'no-contact-data': {
+          q: 'Neden e-posta adresi ya da telefon görmüyorum?',
+          a: 'Bu bilgiler programda kalır. Adaylara mülakat talebi, tanıştırma ya da mentorları üzerinden ulaşırsınız.',
+        },
+        offer: {
+          q: 'Teklif yapmak istiyoruz. Nereden?',
+          a: 'Program ekibine söyleyin. Teklifi onlar oluşturur, aday uygulamada kabul eder ya da reddeder.',
+        },
+        'not-allowed': {
+          q: '“Koltuğunuz buna izin vermiyor” ne demek?',
+          a: 'Şirketteki rolünüz bu adımı kapsamıyor. Bir sahip, rolünüzü “Ekip” sayfasında değiştirebilir.',
+        },
+      },
+    },
+  },
+  helpSource: {
+    tab: 'Yönlendiren kurum',
+    intro: 'Birini nasıl yönlendirirsiniz ve süreçlerini nasıl izlersiniz.',
+    sections: {
+      refer: {
+        title: 'Birini yönlendirmek',
+        body: [
+          'Panelde “Mentee ekle” bölümünü doldurun: ad, e-posta adresi, üniversite, bölüm ve yetenekler. Bilgilerini ilettiğinizi kişiye önceden söyleyin.',
+          '“Mentee gönder” yönlendirmeyi program ekibine iletir. Kişiyi bir mentor üstlenir.',
+        ],
+      },
+      status: {
+        title: 'Şu an neredeler',
+        body: [
+          '“Gönderilen menteeler” yönlendirdiğiniz herkesi listeler. “Mentor bekliyor” henüz kimsenin üstlenmediği anlamına gelir; aksi halde mentorun adını görürsünüz.',
+        ],
+      },
+      outcomes: {
+        title: 'Sonuçlar',
+        body: [
+          'Yönlendirdiklerinizden kaçı süreçte, kaçı yerleşti ve ne kadar sürdü; aylara göre. Oranlar ve program ortalaması yalnızca belirli bir sayının üstünde görünür; böylece tek tek kişiler anlaşılmaz. Listeyi Excel olarak indirebilirsiniz.',
+        ],
+      },
+      api: {
+        title: 'Kendi sisteminizi bağlamak',
+        body: [
+          'Bir API anahtarıyla sisteminiz yönlendirdiğiniz adayları okur. Anahtar yalnızca bir kez gösterilir, güvenli bir yerde saklayın.',
+        ],
+      },
+    },
+    faq: {
+      items: {
+        'which-company': {
+          q: 'Birinin hangi şirkete girdiğini neden görmüyorum?',
+          a: 'Şirket adları burada gösterilmez. “Yerleşen”, kişinin programın son aşamasına ulaştığı anlamına gelir.',
+        },
+        'nobody-picked': {
+          q: 'Bir yönlendirme uzun süredir bekliyor. Ne yapabilirim?',
+          a: 'Program ekibine yazın. Doğrudan bir mentor atayabilirler.',
+        },
+        correct: {
+          q: 'Yönlendirmede hata yaptım. Nasıl düzeltirim?',
+          a: 'Program ekibine bildirin. Kişiyi ikinci kez göndermeyin.',
+        },
+      },
+    },
+  },
+  helpAdmin: {
+    tab: 'Yönetici',
+    intro: 'Programı yürütmek: kişiler, eşleştirmeler, şirketler ve senden karar bekleyenler.',
+    sections: {
+      day: {
+        title: 'Güne başlarken',
+        body: [
+          'Panel bekleyenleri gösterir: cevapsız talepler, kimsenin ilgilenmediği adaylar ve süresi geçmiş son tarihler. Soldaki menüde birbirine yakın sayfalar tek satırda toplanır; aralarında sayfanın üstündeki sekmelerle geçersin.',
+        ],
+      },
+      invite: {
+        title: 'Kişi davet etmek',
+        body: [
+          '“Kullanıcılar” altında “Davet Gönder” sekmesini aç.',
+        ],
+        steps: [
+          'E-posta adresini gir, rolü ve davetin dilini seç.',
+          'E-postadaki bağlantı 7 gün geçerli. E-posta ulaşmazsa bağlantıyı kopyalayıp kendin gönder.',
+          '“Davetler” sekmesi bağlantıyı kimin açtığını, kimin kayıt olduğunu gösterir. Yeniden davet etmek, süreyi uzatmak ve iptal etmek de orada.',
+        ],
+      },
+      assign: {
+        title: 'Mentor atamak',
+        body: [
+          '“Adaylar” sayfasında “Atanmadı” filtresi mentoru olmayan herkesi listeler. Kişiyi aç ve “Mentör ata” altından bir mentor seç; uygulama becerilere ve boş kapasiteye göre öneri de verebilir.',
+          'Bir mentee’nin aynı anda tek aktif mentoru olur. Değiştirmek için “Mentorluklar” sayfasındaki “Mentörü değiştir”i kullan: aşama aynı kalır, geçmiş korunur.',
+        ],
+      },
+      board: {
+        title: 'Pano',
+        body: [
+          'Her sütun bir aşama, her kart bir eşleştirme. Kartı sürükleyerek taşı; yanlış kartsa çıkan mesajdaki “Geri al”a bas. “Sorumlu” filtresi tek bir mentorun kartlarını gösterir.',
+        ],
+      },
+      attention: {
+        title: 'İlgi bekleyen eşleştirmeler',
+        steps: [
+          '“İlişki sağlığı” eşleştirmeleri riske göre sıralar, nedenini ve önerilen sonraki adımı yazar.',
+          '“SLA kuyruğu” süresi geçmiş aşama tarihlerini listeler. “Onayla” üst kademeye iletilmesini durdurur; aşama ilerleyince kayıt listeden çıkar.',
+          'Aşama sürelerini “Ayarlar” altında, “Pipeline ve süreler” sekmesinde belirlersin.',
+        ],
+      },
+      requests: {
+        title: 'Başvurular ve talepler',
+        body: [
+          'İki liste senden karar bekler: “Mentor Başvuruları” (mentor olmak isteyenler) ve “Firma talepleri” (herkese açık sayfalardan gelenler). Mentor başvurusunda yazdığın ret nedeni içeride kalır; kişiye genel bir ret mesajı gider.',
+        ],
+      },
+      companies: {
+        title: 'Şirketler',
+        steps: [
+          'Şirketi oluştur, sonra “Şirket girişi ekle”yi kullan. İlgili kişiye parola belirleme bağlantısı gider.',
+          'Şirketi “Onayla” ile doğrula. O zamana kadar pozisyonlarını yalnızca taslak olarak kaydedebilir. Reddedersen yazdığın gerekçe şirkete gösterilir.',
+          'Mentorluk atarken şirketi seçerek adayı bağlarsın. Şirket yalnızca kendisine bağlı adayları görür.',
+        ],
+      },
+      hiring: {
+        title: 'İşe alım',
+        body: [
+          '“İşe alım masası” takılanları toplar: karar bekleyen mülakat talepleri, ilerlemeyen başvurular, süresi dolmak üzere olan teklifler ve adayı olmayan açık pozisyonlar. “Tümünü gör” ilgili listeyi açar.',
+        ],
+      },
+      communication: {
+        title: 'Birçok kişiye yazmak',
+        body: [
+          '“Duyurular” uygulamada görünür, işaretlersen e-postayla da gider. “Bülten” e-postayla ve yalnızca abonelikten çıkmamış kişilere gider. Gönderilmiş bülten değiştirilemez ve silinemez; önce önizlemeyi oku.',
+          '“Anketler” belirli bir anda geri bildirim ister, örneğin bir aşamaya gelindiğinde. “Gönderimler” altında neyin ne zaman gittiğini görür, istersen duraklatırsın.',
+        ],
+      },
+      automation: {
+        title: 'Otomasyon ve hatırlatmalar',
+        body: [
+          '“Aşama otomasyonu” biri bir aşamaya girdiğinde ya da çıktığında belirli adımları çalıştırır: mesaj, son tarih ya da hedef gibi. “Hatırlatmalar” tarif ettiğin kişilere gider; örneğin son dönemde etkileşimi olmayan mentee’lere.',
+          'Önce dene: aşama kuralı ancak “Kuru çalıştır”dan sonra açılabilir; “Kitleyi önizle” bir hatırlatmanın kimlere gideceğini gösterir. İkisi de hiçbir şey göndermez.',
+        ],
+      },
+      reports: {
+        title: 'Raporlar',
+        body: [
+          '“Analitik” genel resmi, “Raporlar” kırılımına inebileceğin tek tek sayıları verir. “Zamanlanmış raporlar” ile bir kişiye her hafta, ay ya da üç ayda bir e-postayla rapor gider: tablo, CSV ya da Excel olarak.',
+          'Bir yerleştirmenin maliyeti “Analitik” sayfasının menüsündeki “Program yatırım getirisi” raporunda. Harcamaları orada “Maliyet kalemleri” altına gir; girilmezse sayfanın hesaplayacağı bir şey olmaz.',
+        ],
+      },
+      access: {
+        title: 'Hesaplar ve yetkiler',
+        body: [
+          '“Kullanıcılar” sayfasında:',
+        ],
+        steps: [
+          '“Pasifleştir” erişimi kapatır, kayıtları korur. Biri ayrıldığında doğru seçim budur.',
+          '“İki adımlı doğrulamayı sıfırla” telefonunu ve kurtarma kodlarını kaybeden kişi içindir. Önce gerçekten o kişi olduğundan emin ol.',
+          '“Yönetici kademeleri” altında bir yöneticinin yetkisinin nereye kadar uzandığını belirlersin: kurum yöneticisi her şeyi, program yöneticisi yalnızca kendisine verilen kohort ve şirketleri yönetir, gözlemci yalnızca okur.',
+        ],
+      },
+      'clean-up': {
+        title: 'Yinelenenler ve eski veriler',
+        body: [
+          '“Yinelenenler” büyük olasılıkla iki kez kaydedilmiş kişileri ve şirketleri listeler. “Karşılaştır ve birleştir” iki kaydı yan yana gösterir; hangisinin kalacağını sen seçersin. Birleştirme kalıcıdır ve parolanı ister. Kayıtlar farklıysa “Yinelenen değil”e bas, çift listeden çıkar. “Saklama” rızası çok eskimiş adayları listeler; hiçbir şey kendiliğinden silinmez, kararı sen verirsin.',
+        ],
+      },
+      settings: {
+        title: 'Ayarlar',
+        body: [
+          'Bütün program için geçerli olan her şey, sekmelere ayrılmış: güvenlik, bildirimler, aşamalar ve süreler, değerlendirme, e-posta, kurulum ve dışa aktarma. E-posta metinleri ve hazır yanıtlar “Şablonlar” altında. Kişi listesi eklemek için “Liste içe aktar”ı kullan.',
+        ],
+      },
+    },
+    faq: {
+      items: {
+        'mentor-leaves': {
+          q: 'Bir mentor ayrılıyor. Ne yapayım?',
+          a: 'Önce “Mentorluklar” sayfasında her mentee’yi “Mentörü değiştir” ile devret, sonra hesabı pasifleştir. Geçmiş eski eşleştirmede kalır.',
+        },
+        'mark-complete': {
+          q: 'Mentoru değiştirmek için eşleştirmeyi tamamlandı mı işaretleyeyim?',
+          a: 'Hayır. Bu, olmamış bir başarıyı kayda geçirir. “Mentörü değiştir” işi tek adımda yapar.',
+        },
+        'admin-sees-nothing': {
+          q: 'Yeni bir yönetici hiç veri görmüyor. Neden?',
+          a: 'Büyük olasılıkla kapsamı olmayan bir program yöneticisi. “Kullanıcılar” sayfasında “Yönetici kademeleri” altından ona bir kohort ya da şirket ver.',
+        },
+        'no-nudge': {
+          q: 'Birine neden hatırlatma gitmedi?',
+          a: 'Hatırlatmaları kapatanlar, ilk temasa hiç yanıt vermeyenler ve eşleşmesi bitenler her zaman dışarıda kalır; koyduğun sınıra ulaşanlar da.',
+        },
+        'see-as-user': {
+          q: 'Bir mentorun ya da mentee’nin ne gördüğünü nasıl öğrenirim?',
+          a: 'Onların rehberleri de burada: bu sayfanın üstünden geç.',
         },
       },
     },
@@ -28334,6 +29871,8 @@ const tr: Dict = {
     usingDefaults: 'Bu kurum yerleşik varsayılan aşamaları kullanıyor.',
     freePlanNotice: 'Aşamaları yeniden adlandırmak, sıralamak, renklendirmek, eklemek veya kaldırmak ücretli bir plan gerektirir. Giriş koşulları ücretsizdir: aşağıda her planda ayarlayıp kaydedebilirsin.',
     labelFor: '{key} için etiket',
+    moveUp: '{key} aşamasını yukarı taşı',
+    moveDown: '{key} aşamasını aşağı taşı',
     colorFor: '{key} için renk',
     descriptionFor: '{key} için açıklama',
     descriptionPlaceholder: 'Bu aşama ne demek (isteğe bağlı, panoda gösterilir)',
@@ -28481,6 +30020,7 @@ const de: Dict = {
     analytics: 'Analysen',
     feedback: 'Feedback',
     integrations: 'Integrationen',
+    importPeople: 'Liste importieren',
     rosterFeeds: 'Personen-Feeds',
     apiExplorer: 'API-Explorer',
     operations: 'Betrieb',
@@ -28572,6 +30112,7 @@ const de: Dict = {
     fields: "Felder & Tags",
     compliance: "Compliance",
     usage: "Tarif & Nutzung",
+    imports: "Import",
     tabsLabel: "Seiten in diesem Bereich",
   },
   panel: {
@@ -28938,6 +30479,8 @@ const de: Dict = {
     hookSecretBody: 'Damit prüfen Sie den X-Signature-Header. Es wird nur dieses eine Mal angezeigt.',
     hooksEmpty: 'Noch keine Webhooks.',
     hookDisabled: 'Nach wiederholten Fehlern pausiert',
+    hookLastSuccess: 'Zuletzt zugestellt',
+    hookResume: 'Fortsetzen',
     hookDelete: 'Löschen',
     hookDeleteConfirm: 'Diesen Webhook löschen? Ihr Empfänger erhält sofort keine Ereignisse mehr.',
     hookInvalidUrl: 'Diese URL kann nicht verwendet werden. Sie muss eine öffentliche https-Adresse sein.',
@@ -29121,6 +30664,7 @@ const de: Dict = {
     tooMany: 'Zu viele Versuche. Bitte warte kurz und versuche es erneut.',
     pastInvite: 'Dieser Termin ist bereits vorbei. Die Einladung wird trotzdem verschickt.',
     codes: {
+      note_changed: 'Inzwischen wurde eine neuere Version gespeichert. Dein Text ist noch da; vergleiche ihn damit und speichere erneut.',
       no_connection: 'Keine Verbindung. Der Vorgang wurde nicht abgeschlossen. Prüfe deine Verbindung und versuche es erneut.',
       date_in_future: 'Das Datum liegt in der Zukunft. Trage eine Interaktion ein, nachdem sie stattgefunden hat.',
       already_decided: 'Diese Anfrage wurde bereits beantwortet.',
@@ -29154,6 +30698,8 @@ const de: Dict = {
   },
   common: {
     listSort: { label: 'Sortieren', newest: 'Neueste zuerst', oldest: 'Älteste zuerst', name: 'Name (A–Z)' },
+    chooseFile: 'Datei auswählen',
+    noFileChosen: 'Keine Datei ausgewählt',
     onThisPage: 'Auf dieser Seite',
     exportLocked: 'Exporte (CSV / Excel) sind im Program-Tarif enthalten.',
     // A stage move made by an unattended job, not a person (#2527).
@@ -31821,6 +33367,7 @@ const de: Dict = {
     },
   },
   invite: {
+    linkField: 'Registrierungslink',
     title: 'Einladungen senden',
     subtitle: 'Lade Mentoren und Mentees ein, der Plattform beizutreten',
     newInvitation: 'Neue Einladung',
@@ -32569,6 +34116,31 @@ const de: Dict = {
     },
   },
   adminAi: {
+    taskQuotasSave: 'Kontingente speichern',
+    taskNames: {
+      cv_extract: 'Felder aus dem Lebenslauf lesen',
+      cv_feedback: 'Feedback zum Lebenslauf',
+      interaction_summary: 'Gesprächszusammenfassung',
+      interview_prep: 'Vorbereitung auf Vorstellungsgespräche',
+      mentor_match: 'Rangfolge der Mentorvorschläge',
+      survey_summary: 'Themen der Umfrageantworten',
+      evaluation_insights: 'Themen der Bewertungskommentare',
+      weekly_report_digest: 'Hindernisse aus den Wochenberichten',
+      analytics_narrative: 'Erläuterung zur Auswertung',
+      thread_summary: 'Zusammenfassung eines Nachrichtenverlaufs',
+      suggested_reply: 'Antwortvorschlag',
+      outreach_draft: 'Entwurf für die Kontaktaufnahme',
+      bulk_draft: 'Entwurf für Sammel-E-Mails',
+      content_translate: 'Übersetzung von Inhalten',
+      content_draft: 'Inhaltsentwurf aus Stichworten',
+      profile_enrich: 'Vorschläge fürs Mentorenprofil',
+      requisition_fit: 'Begründung der Eignung für eine Stelle',
+      company_enrich: 'Vorschläge fürs Firmenprofil',
+      next_step_suggest: 'Vorschläge für nächste Schritte',
+      practice_interview: 'Probe-Vorstellungsgespräch',
+      agenda_personalize: 'Persönliche Gesprächsagenda',
+      profile_digest: 'Profilthemen für das Matching',
+    },
     switchesTitle: 'Schalter',
     switchesIntro: 'KI für die ganze Organisation abschalten oder Funktion für Funktion; einer Funktion ein eigenes Monatskontingent geben. Serverseitig durchgesetzt — eine abgeschaltete Funktion antwortet „abgeschaltet“, nie „Kontingent aufgebraucht“.',
     switchesHint: 'Das eigene Kontingent einer Funktion zählt nur deren Aufrufe; leer lassen, damit sie das Organisationskontingent oben teilt. Änderungen gelten ab dem nächsten KI-Aufruf.',
@@ -32617,7 +34189,6 @@ const de: Dict = {
     breakerHalfOpen: 'halb offen — der nächste Aufruf ist der Test',
     flagged: '{n} Aufruf(e) in den letzten {days} Tagen vom Prompt-Injection-Stolperdraht markiert. Markierte Aufrufe liefen normal; die Markierung zeigt, dass es jemand versucht hat.',
     flaggedNone: 'In den letzten {days} Tagen wurde kein Aufruf vom Prompt-Injection-Stolperdraht markiert.',
-    modelsTitle: 'Modell je Aufgabe',
     colModel: 'Modell',
     colAudience: 'Für',
     audienceParticipant: 'Teilnehmende',
@@ -32945,6 +34516,7 @@ const de: Dict = {
     dormantShow: 'Inaktive anzeigen ({n})',
     dormantNudges: '{n} Erinnerung gesendet',
     welcomeBack: 'Willkommen zurück',
+    welcome: 'Willkommen',
     dashSubtitle: 'Hier ist ein Überblick über deine Mentees und Interaktionen',
     activeMentees: 'Aktive Mentees',
     totalInteractions: 'Interaktionen gesamt',
@@ -33099,6 +34671,7 @@ const de: Dict = {
           candidates: { title: 'Kandidat:innen', body: 'Alle, die sich beworben haben oder eingeladen wurden, mit Profil und Dokumenten. Von hier aus startest du das Matching.' },
           invite: { title: 'Personen einladen', body: 'Hier fügst du Personen hinzu und gibst jeder eine Rolle. Alle erhalten eine Einladung in der Sprache, die du wählst.' },
           settings: { title: 'Einstellungen', body: 'Hier liegen deine Programmregeln, Erinnerungen und dein Branding. Du kannst jederzeit zurückkommen.' },
+          help: { title: 'Hilfe', body: 'Die Anleitung für deine Rolle findest du in diesem Menü unter „Hilfe“: alle Seiten erklärt und Antworten auf häufige Fragen.' },
         },
       },
       'mentor-first-run': {
@@ -33106,6 +34679,15 @@ const de: Dict = {
           mentees: { title: 'Deine Mentees', body: 'Die Personen, die du begleitest, mit ihrer Phase und dem letzten Kontakt.' },
           board: { title: 'Dein Board', body: 'Deine Mentees nach Phase. Schieb eine Karte weiter, wenn sich etwas ändert.' },
           interactions: { title: 'Interaktionsprotokoll', body: 'Halte hier jedes Treffen und jedes Feedback fest. So bleibt das Programm informiert, ohne dass du zusätzlich berichten musst.' },
+          help: { title: 'Hilfe', body: 'Die Anleitung für deine Rolle findest du in diesem Menü unter „Hilfe“: alle Seiten erklärt und Antworten auf häufige Fragen.' },
+        },
+      },
+      'sales-first-run': {
+        steps: {
+          home: { title: 'Dein Tag', body: 'Was heute wartet: Leads, die dir jemand gegeben hat, fällige Wiedervorlagen und die Termine von heute.' },
+          board: { title: 'Dein Board', body: 'Deine Leads nach Phase. Zieh eine Karte weiter, um sie voranzubringen.' },
+          leads: { title: 'Deine Leads als Liste', body: 'Zum Suchen und Aufräumen, zum Beispiel alle Leads mit überfälliger Wiedervorlage.' },
+          help: { title: 'Hilfe', body: 'Die Anleitung für deine Rolle findest du in diesem Menü unter „Hilfe“: alle Seiten erklärt und Antworten auf häufige Fragen.' },
         },
       },
       'affiliate-first-run': {
@@ -33452,6 +35034,7 @@ const de: Dict = {
     backHome: 'Zurück zur Startseite',
   },
   auth: {
+    ssoCode: 'Organisationscode',
     passwordMismatch: 'Die neuen Passwörter stimmen nicht überein',
     adminSeatUnavailable: 'Diese Organisation hat derzeit keinen freien Admin-Platz. Bitten Sie die einladende Person, einen freizugeben, und nutzen Sie die Einladung dann erneut.',
     ssoTitle: 'Mit SSO anmelden',
@@ -33497,6 +35080,8 @@ const de: Dict = {
     registeredNotice: 'Registrierung abgeschlossen — du kannst dich jetzt anmelden.',
     createAccount: 'Konto erstellen',
     registerSubtitle: 'Registriere dich als Mentee — ohne Einladung',
+    invitedSubtitle: '{inviter} hat dich als {role} eingeladen.',
+    invitedRoles: { ADMIN: 'Administrator', MENTOR: 'Mentor', MENTEE: 'Mentee', COMPANY: 'Ansprechperson einer Firma', SOURCE: 'Vermittlungsquelle', AFFILIATE: 'Partner' },
     invitationToken: 'Einladungs-Token',
     partnerCode: 'Ihr Empfehlungscode',
     partnerName: 'Partnername',
@@ -33563,7 +35148,7 @@ const de: Dict = {
     verifiedTitle: 'E-Mail verifiziert',
     verifiedBody: 'Deine E-Mail ist bestätigt. Du hast jetzt vollen Zugriff auf dein Konto.',
     verifyFailTitle: 'Verifizierung fehlgeschlagen',
-    verifyFailBody: 'Dieser Link ist ungültig oder abgelaufen. Melde dich an und fordere einen neuen an.',
+    verifyFailBody: 'Dieser Link ist ungültig oder abgelaufen. Gib deine E-Mail-Adresse ein, dann schicken wir dir einen neuen.',
     consentNote: 'Mit der Registrierung akzeptierst du unsere',
     privacyLink: 'Datenschutzbestimmungen',
     termsLink: 'Nutzungsbedingungen',
@@ -33875,6 +35460,9 @@ const de: Dict = {
     trend: 'Letzte 6 Monate',
     listTitle: 'Gesamtes Feedback',
     none: 'Du hast noch kein Feedback erhalten.',
+    meetingRating: 'Wie hilfreich deine Meetings sind',
+    meetingRatingHint: 'Durchschnitt der letzten 90 Tage in halben Punkten, einmal im Monat aktualisiert. Einzelne Antworten werden nie gezeigt.',
+    meetingRatingTooFew: 'Sichtbar, sobald mindestens {n} verschiedene Mentees ein Meeting bewertet haben. Einmal im Monat aktualisiert, damit niemand erkennbar ist.',
   },
   emailTemplates: {
     welcome: { label: 'Willkommen', subject: 'Willkommen im Programm', body: 'Hallo {name},\n\nherzlich willkommen! Ich bin dein Mentor und freue mich auf die Zusammenarbeit. Sag mir, wann es dir diese Woche passt.\n\nViele Grüße' },
@@ -33969,6 +35557,9 @@ const de: Dict = {
       invited: '{n} externe(r) Gast/Gäste eingeladen.',
       addFailed: 'Die Einladung konnte nicht gesendet werden.',
       removeConfirm: 'Einladung für {email} zurückziehen? Der Link funktioniert dann nicht mehr.',
+      addLater: 'Externen Gast einladen',
+      send: 'Einladung senden',
+      withdraw: 'Zurückziehen',
     },
   },
   // The meeting room chrome every signed-in page carries (the launcher, the
@@ -35669,6 +37260,7 @@ const de: Dict = {
   },
   sessionNotes: {
     title: 'Sitzungsprotokoll',
+    savedMeanwhile: '{name} hat diese Version gespeichert, während du geschrieben hast:',
     newNote: 'Protokoll schreiben',
     bodyLabel: 'Was besprochen und vereinbart wurde',
     placeholder: 'Entscheidungen, offene Fragen, wer macht was bis wann…',
@@ -37848,6 +39440,8 @@ const de: Dict = {
     },
   },
   integrations: {
+    webhookUrl: 'Webhook-URL',
+    tabs: { status: 'Status', apps: 'Apps', api: 'API & Webhooks' },
     chat: {
       title: 'Slack und Microsoft Teams',
       intro: 'Benachrichtigungen erreichen Personen in Slack oder Teams, sobald sie ihr Konto dort verknüpfen. Wer einen Workspace abschaltet, stoppt die Chat-Zustellung sofort — E-Mail und Glocke kommen weiter an.',
@@ -38120,7 +39714,7 @@ const de: Dict = {
     lastOk: 'Letzter Erfolg',
     lastError: 'Letzter Fehler',
     never: 'nie',
-    deliveryPending: 'Der Auslieferungszustand kommt mit dem Webhook-Auslieferungsprotokoll.',
+    webhooksTroubled: '{n} von {total} Webhooks schlagen fehl oder sind abgeschaltet. Details unten bei den Zustellungen.',
     connectorEmail: 'E-Mail-Versand',
     connectorWebhooks: 'Ausgehende Webhooks',
     connectorGoogle: 'Google Kalender',
@@ -38306,6 +39900,7 @@ const de: Dict = {
     emailUnsubscribeLink: 'Abmelden',
     title: 'Newsletter',
     subtitle: 'Kurze, nützliche Karriere-Ausgaben — planmäßig verschickt, nachvollziehbar archiviert',
+    tabs: { compose: 'Neue Ausgabe', issues: 'Ausgaben', schedule: 'Automatischer Zeitplan' },
     composeTitle: 'Neue Ausgabe',
     libraryTitle: 'Aus der Bibliothek starten',
     libraryHint: 'Fertige Ausgaben in allen drei Sprachen. Wähle eine aus und ändere, was du willst.',
@@ -38374,7 +39969,7 @@ const de: Dict = {
     cadenceSave: 'Zeitplan speichern',
     cadenceSaved: 'Zeitplan gespeichert.',
     historyTitle: 'Ausgaben',
-    historyEmpty: 'Noch keine Ausgaben. Wähle oben eine aus der Bibliothek.',
+    historyEmpty: 'Noch keine Ausgaben. Wähle eine aus der Bibliothek unter „Neue Ausgabe“.',
     statusDraft: 'Entwurf',
     statusScheduled: 'Eingeplant',
     statusSending: 'Wird gesendet',
@@ -38848,6 +40443,7 @@ const de: Dict = {
     colStatus: 'HTTP-Status',
     webhooksTitle: 'Webhooks',
     webhooksBody: 'Ein Webhook ist ein POST von { event, data, sentAt } mit einem X-Signature-Header — dem hexadezimalen HMAC-SHA256 des exakten Request-Bodys unter dem Secret des Hooks — sowie X-Event und X-Delivery-Id. Prüfen Sie die Signatur am rohen Body, bevor Sie ihn parsen, und deduplizieren Sie über X-Delivery-Id: zugestellt wird mindestens einmal.',
+    webhooksRetryBody: 'Antworten Sie innerhalb von {timeout} Sekunden mit 2xx. Bei 5xx, 408, 429 oder ohne Antwort wird die Zustellung mit wachsenden Pausen wiederholt, insgesamt höchstens {attempts} Versuche, und Retry-After wird beachtet; jede andere Antwort, auch eine Weiterleitung, ist endgültig. Nach {failures} Fehlern in Folge oder {hours} Stunden ohne Erfolg wird das Abonnement abgeschaltet und Ihre Administratoren werden informiert. Ein Schlüssel sieht seine eigenen Versuche unter GET /api/v1/hooks/{id}/deliveries.',
     recipeTitle: 'Eine Zustellung prüfen (Node.js)',
     eventsTitle: 'Ereignisse',
     colEvent: 'Ereignis',
@@ -39012,6 +40608,7 @@ const de: Dict = {
   },
   templatesLib: { preview: 'Vorschau', close: 'Schließen', pdf: 'Als PDF speichern', txt: '.txt', md: '.md' },
   documents: {
+    adminTabs: { templates: 'Vorlagen', requirements: 'Erforderliche Unterlagen' },
     title: 'Dokumente',
     templates: 'Dokumentvorlagen',
     templatesSubtitle: 'Geteilte Vorlagen, die jeder Benutzer herunterladen kann (Verträge, Formulare…)',
@@ -39089,7 +40686,68 @@ const de: Dict = {
     breached: 'Dieses Passwort ist in einem bekannten Datenleck aufgetaucht. Wähle ein anderes.',
     failed: 'Das Passwort erfüllt die Richtlinie nicht: {rules}.',
   },
+  // /admin/import: one entry for bringing lists in (moved out of the settings page).
+  peopleImport: {
+    title: 'Import',
+    subtitle: 'Liste einfügen oder aus einer Datei laden, Vorschau prüfen, dann importieren.',
+    inviteHint: 'Wer sich selbst anmelden soll, bekommt stattdessen eine Einladung:',
+    inviteLink: 'Sammel-Einladungen',
+    bulkImport: 'Mentees im Stapel importieren',
+    bulkImportHint: 'CSV einfügen: fullName,email,phone,university,department (Kopfzeile optional).',
+    import: 'Importieren',
+    preview: 'Vorschau (Probelauf)',
+    dryRunResult: 'Vorschau: {c} zu erstellen, {s} übersprungen, {e} Fehler',
+    importResult: 'Erstellt {c}, übersprungen {s}, Fehler {e}',
+    importMode: 'Was importiert wird',
+    importModeMentees: 'Mentee-Konten',
+    importModeMarketing: 'Marketing-Konten',
+    marketingImport: {
+      hint: 'Ihre Kundentabelle als CSV-UTF-8-Datei mit einer Kopfzeile. Spalten: name (Pflicht), country, vat_id, external_id, stage, contact_name, contact_email, contact_phone, owner_email, trial_started_at, trial_ends_at, customer_since und weitere — siehe Importleitfaden. Geschrieben wird erst, wenn Sie übernehmen.',
+      file: 'Datei',
+      fileLoaded: '{name} · {size} KB',
+      paste: 'Oder den Dateiinhalt einfügen',
+      owner: 'Standard-Verantwortliche/r',
+      ownerHint: 'Verantwortlich für jede Zeile ohne owner_email. Bei jedem erneuten Lauf dieselbe Person wählen.',
+      ownerSelf: 'Standard der Organisation (sonst ich)',
+      ownerUsed: 'Standardverantwortlich in diesem Lauf: {name}',
+      authoritative: 'Werte überschreiben, denen die Datei widerspricht',
+      authoritativeHint: 'Aus: Die Datei füllt nur leere Felder, ein in der App korrigierter Wert bleibt bei einem erneuten Lauf erhalten.',
+      preview: 'Vorschau (Probelauf)',
+      apply: 'Übernehmen',
+      applyNeedsPreview: 'Zuerst genau diese Datei in der Vorschau prüfen. Übernehmen führt denselben Import mit Schreiben aus.',
+      confirmApply: 'Diese Datei jetzt in Ihre Organisation schreiben? Ein Rückgängig gibt es nicht — stellen Sie sicher, dass eine Sicherung existiert.',
+      summaryPreview: 'Vorschau — nichts wurde geschrieben',
+      summaryApplied: 'Übernommen',
+      total: '{n} Zeilen',
+      metrics: '{a} Konten ({m} zugeordnet) · externe ID bei {x} · {t} Testphasen: Ende aus Datei {tf}, beibehalten {tk}, Standardfenster {td}, fehlt {tm}',
+      recheck: 'Jetzt dieselbe Datei erneut in der Vorschau prüfen: Jede geschriebene Zeile muss „Unverändert“ lauten.',
+      attention: 'Zeilen mit Handlungsbedarf',
+      allRows: 'Alle Zeilen',
+      colRow: 'Zeile',
+      colStatus: 'Ergebnis',
+      colAccount: 'Konto',
+      colNote: 'Hinweis',
+      status: {
+        CREATE: 'Neu',
+        UPDATE: 'Aktualisierung',
+        UNCHANGED: 'Unverändert',
+        SKIP: 'Übersprungen',
+        ERROR: 'Fehler',
+      },
+      errors: {
+        file_too_large: 'Die Datei ist für einen Lauf zu groß. Teilen Sie sie in kleinere Dateien.',
+        import_running: 'In Ihrer Organisation wird gerade ein anderer Import angewendet. Warten Sie, bis er fertig ist, und prüfen Sie dann erneut.',
+        too_many_rows: 'Die Datei hat mehr als {n} Zeilen. Teilen Sie sie in kleinere Dateien.',
+        vertical_mismatch: 'Dieser Import gehört nur zum Marketing-Produkt.',
+        invalid_owner: 'Diese Person ist keine aktive Admin- oder Vertriebsperson Ihrer Organisation.',
+        rate_limited: 'Zu viele Importläufe. Warten Sie einige Minuten und versuchen Sie es erneut.',
+        read_failed: 'Die Datei konnte nicht gelesen werden.',
+        generic: 'Der Import konnte nicht ausgeführt werden.',
+      },
+    },
+  },
   settings: {
+    testEmailTo: 'Empfänger der Test-E-Mail',
     firstContactAdvance: {
       title: 'Erstkontakt bringt den Lead weiter',
       subtitle: 'Wird bei einem Lead, der noch in der ersten Phase steht, ein Anruf, ein Termin, eine E-Mail oder eine WhatsApp-Nachricht erfasst, wechselt er in die hier gewählte Phase. Nur vorwärts und nur aus der ersten Phase.',
@@ -39129,7 +40787,7 @@ const de: Dict = {
       saved: 'Gespeichert.',
     },
     title: 'Systemeinstellungen',
-    subtitle: 'Erinnerungen, Support-Kontakt konfigurieren und Benutzer im Stapel importieren',
+    subtitle: 'Erinnerungen, Sicherheit, Pipeline-Regeln und Support-Kontakt',
     reminderDays: 'Interaktionserinnerung (Tage)',
     tabs: {
       general: 'Allgemein',
@@ -39139,7 +40797,7 @@ const de: Dict = {
       sales: 'Vertriebsteam',
       evaluation: 'Bewertung & Angebote',
       email: 'E-Mail',
-      data: 'Import & Einrichtung',
+      data: 'Einrichtung & Export',
     },
     reminderDaysHint: 'Erinnere einen Mentor nach so vielen Tagen ohne protokollierte Interaktion',
     meetingReminderLeads: 'Besprechungserinnerungen (Minuten vorher)',
@@ -39245,59 +40903,8 @@ const de: Dict = {
     backup: 'Backup',
     backupHint: 'Exportiere eine Kopie deiner Daten. Datenbank-Backups werden auf dem Server erledigt.',
     exportData: 'Daten exportieren',
-    bulkImport: 'Mentees im Stapel importieren',
-    bulkImportHint: 'CSV einfügen: fullName,email,phone,university,department (Kopfzeile optional).',
-    import: 'Importieren',
-    preview: 'Vorschau (Probelauf)',
-    dryRunResult: 'Vorschau: {c} zu erstellen, {s} übersprungen, {e} Fehler',
-    importResult: 'Erstellt {c}, übersprungen {s}, Fehler {e}',
-    importMode: 'Was importiert wird',
-    importModeMentees: 'Mentee-Konten',
-    importModeMarketing: 'Marketing-Konten',
-    marketingImport: {
-      hint: 'Ihre Kundentabelle als CSV-UTF-8-Datei mit einer Kopfzeile. Spalten: name (Pflicht), country, vat_id, external_id, stage, contact_name, contact_email, contact_phone, owner_email, trial_started_at, trial_ends_at, customer_since und weitere — siehe Importleitfaden. Geschrieben wird erst, wenn Sie übernehmen.',
-      file: 'Datei',
-      fileLoaded: '{name} · {size} KB',
-      paste: 'Oder den Dateiinhalt einfügen',
-      owner: 'Standard-Verantwortliche/r',
-      ownerHint: 'Verantwortlich für jede Zeile ohne owner_email. Bei jedem erneuten Lauf dieselbe Person wählen.',
-      ownerSelf: 'Standard der Organisation (sonst ich)',
-      ownerUsed: 'Standardverantwortlich in diesem Lauf: {name}',
-      authoritative: 'Werte überschreiben, denen die Datei widerspricht',
-      authoritativeHint: 'Aus: Die Datei füllt nur leere Felder, ein in der App korrigierter Wert bleibt bei einem erneuten Lauf erhalten.',
-      preview: 'Vorschau (Probelauf)',
-      apply: 'Übernehmen',
-      applyNeedsPreview: 'Zuerst genau diese Datei in der Vorschau prüfen. Übernehmen führt denselben Import mit Schreiben aus.',
-      confirmApply: 'Diese Datei jetzt in Ihre Organisation schreiben? Ein Rückgängig gibt es nicht — stellen Sie sicher, dass eine Sicherung existiert.',
-      summaryPreview: 'Vorschau — nichts wurde geschrieben',
-      summaryApplied: 'Übernommen',
-      total: '{n} Zeilen',
-      metrics: '{a} Konten ({m} zugeordnet) · externe ID bei {x} · {t} Testphasen: Ende aus Datei {tf}, beibehalten {tk}, Standardfenster {td}, fehlt {tm}',
-      recheck: 'Jetzt dieselbe Datei erneut in der Vorschau prüfen: Jede geschriebene Zeile muss „Unverändert“ lauten.',
-      attention: 'Zeilen mit Handlungsbedarf',
-      allRows: 'Alle Zeilen',
-      colRow: 'Zeile',
-      colStatus: 'Ergebnis',
-      colAccount: 'Konto',
-      colNote: 'Hinweis',
-      status: {
-        CREATE: 'Neu',
-        UPDATE: 'Aktualisierung',
-        UNCHANGED: 'Unverändert',
-        SKIP: 'Übersprungen',
-        ERROR: 'Fehler',
-      },
-      errors: {
-        file_too_large: 'Die Datei ist für einen Lauf zu groß. Teilen Sie sie in kleinere Dateien.',
-        import_running: 'In Ihrer Organisation wird gerade ein anderer Import angewendet. Warten Sie, bis er fertig ist, und prüfen Sie dann erneut.',
-        too_many_rows: 'Die Datei hat mehr als {n} Zeilen. Teilen Sie sie in kleinere Dateien.',
-        vertical_mismatch: 'Dieser Import gehört nur zum Marketing-Produkt.',
-        invalid_owner: 'Diese Person ist keine aktive Admin- oder Vertriebsperson Ihrer Organisation.',
-        rate_limited: 'Zu viele Importläufe. Warten Sie einige Minuten und versuchen Sie es erneut.',
-        read_failed: 'Die Datei konnte nicht gelesen werden.',
-        generic: 'Der Import konnte nicht ausgeführt werden.',
-      },
-    },
+    importMovedHint: 'Der Import von Personen und Konten hat jetzt eine eigene Seite.',
+    importMovedLink: 'Import öffnen',
     crmBccTitle: 'Gesendete E-Mails per BCC erfassen',
     crmBccHint: 'Setzen Sie diese Adresse in BCC, wenn Sie einem Kunden aus Ihrem eigenen Postfach schreiben. Das CRM hält Datum, Betreff und Empfänger am passenden Account fest — nie den Inhalt oder die Anhänge. Angenommen werden nur Mails aktiver Mitarbeitender dieser Organisation.',
     crmBccOff: 'Für diese Organisation ausgeschaltet.',
@@ -39660,6 +41267,7 @@ const de: Dict = {
     exportHint: 'Alle Zeilen, die zu den Filtern passen, nicht nur diese Seite (bis zu {n}).',
   },
   analytics: {
+    sections: { label: 'Zum Abschnitt springen', overview: 'Überblick', conversion: 'Conversion und Funnel', speed: 'Tempo und Engpässe', people: 'Personen und Termine', compare: 'Vergleiche' },
     aging: {
       stageAging: 'Zeit in Phase',
       oldestStuck: 'Am längsten wartende Kandidaten',
@@ -40740,6 +42348,13 @@ const de: Dict = {
     sessionsRevoked: { subject: 'Dein Konto wurde auf allen Geräten abgemeldet', heading: 'Überall abgemeldet', body: 'Alle Sitzungen und alle gemerkten Browser deines Kontos wurden soeben abgemeldet.' },
     adminSignedOutAll: { subject: 'Ein Administrator hat dein Konto auf allen Geräten abgemeldet', heading: 'Von einem Administrator überall abgemeldet', body: 'Ein Administrator hat dein Konto aus allen Sitzungen und allen gemerkten Browsern abgemeldet. Bei deinem nächsten Besuch wirst du nach deinem Passwort gefragt.' },
   },
+  reEngagementEmail: {
+    greeting: 'Hallo {name},',
+    subject: 'Wollen wir wieder sprechen?',
+    body: 'Du hast zugestimmt, dass wir uns wieder melden dürfen, wenn eine neue Runde beginnt. Jetzt ist es so weit.',
+    leave: 'Kein Interesse? Ein Klick genügt:',
+    leaveLink: 'bitte nicht mehr anschreiben',
+  },
   twoFactorResetEmail: {
     subject: 'Die Zwei-Faktor-Authentifizierung deines Kontos wurde entfernt',
     heading: 'Dein zweiter Faktor wurde zurückgesetzt',
@@ -41465,6 +43080,7 @@ const de: Dict = {
     faqSearch: 'Fragen durchsuchen',
     faqNoResults: 'Keine Frage passt zu deiner Suche.',
     commonIntro: 'Benachrichtigungen, dein Konto und wie du ein Problem meldest.',
+    pinned: 'Zur Seite, auf der du gerade warst',
     common: {
       notifications: {
         title: 'Benachrichtigungen',
@@ -41532,7 +43148,8 @@ const de: Dict = {
           'lead-list': {
             title: 'Leads als Liste',
             body: [
-              'Dieselben Leads als Tabelle, besser zum Suchen und Aufräumen. Zwei Ansichten lohnen sich einmal pro Woche: „Follow-up überfällig“ und „Ohne nächsten Schritt“. Vergessen wird der Lead ohne nächsten Schritt.',
+              'Dieselben Leads als Tabelle, besser zum Suchen und Aufräumen. Drei Ansichten lohnen sich einmal pro Woche: „Follow-up überfällig“, „Ohne nächsten Schritt“ und „Seit 14 Tagen kein Kontakt“. Vergessen wird der Lead ohne nächsten Schritt.',
+              'Die Suche findet auch E-Mail-Adressen und Telefonnummern, etwa wenn jemand anruft. Markiere mehrere Leads, um allen einen Termin zu geben („Wiedervorlage setzen“) oder sie zusammen zu übergeben („Übergeben“).',
             ],
           },
           'follow-up': {
@@ -41601,6 +43218,18 @@ const de: Dict = {
               'Wie viele Leads das Team betreut, in welchen Phasen sie stehen und was diese Woche und diesen Monat gewonnen und verloren wurde. Zu sehen sind nur Namen und Zahlen, nie der Inhalt eines Leads.',
             ],
           },
+          'sales-report': {
+            title: 'Vertriebsbericht',
+            body: [
+              'Die Karte „Vertriebsbericht“ auf deiner Startseite zeigt, was in einem Zeitraum gewonnen und verloren wurde, wie lange ein Abschluss dauert und warum Deals verloren gingen. Ohne Zugriff auf die Leads des Teams siehst du deine eigenen Zahlen.',
+            ],
+            steps: [
+              'Wähl oben den Zeitraum, zum Beispiel „Letzter Monat“ oder „Dieses Quartal“.',
+              'Klick auf eine gewonnene oder verlorene Zahl oder auf einen Grund, um die Datensätze dahinter zu sehen.',
+              '„Gewinnquote“ setzt gewonnene ins Verhältnis zu verlorenen Deals. Kunden, die später gekündigt haben, zählen nicht mit.',
+              '„CSV herunterladen“ liefert die ganze Liste, nicht nur die neuesten Datensätze.',
+            ],
+          },
         },
         faq: {
           items: {
@@ -41633,6 +43262,681 @@ const de: Dict = {
               a: 'Verschieb ihn auf dem Board oder auf der Lead-Seite zurück. Beide Schritte bleiben im Verlauf.',
             },
           },
+        },
+      },
+      salesAdmin: {
+        tab: 'Administration',
+        intro: 'Den Vertrieb leiten: woher Leads kommen, wer sich um sie kümmert und was auf deine Entscheidung wartet.',
+        sections: {
+          day: {
+            title: 'Dein Tag',
+            body: [
+              'Das Dashboard zeigt Demo-Anfragen, die noch auf Antwort warten, Leads ohne Betreuung und wie viele Leads in jeder Phase sind. Im Menü links stehen verwandte Seiten in einer Zeile; zwischen ihnen wechselst du mit den Tabs oben auf der Seite.',
+            ],
+          },
+          requests: {
+            title: 'Demo-Anfragen',
+            body: [
+              'Wer auf den öffentlichen Seiten ein Formular ausfüllt, erscheint unter „Demo-Anfragen“.',
+            ],
+            steps: [
+              'Ist eine Standard-Zuständigkeit gesetzt, landet die Anfrage von selbst auf dem Board dieser Person. Sonst bleibt sie „Ohne Zuständige“, bis du „In die Pipeline“ wählst.',
+              'Die Zuständigkeit legst du unter „Einstellungen“ im Tab „Vertriebsteam“ bei „Standard-Zuständigkeit für Leads“ fest.',
+              '„Als kontaktiert markieren“ und „Schließen“ halten die Liste kurz, damit neue Anfragen auffallen.',
+            ],
+          },
+          assign: {
+            title: 'Leads zuweisen',
+            body: [
+              '„Leads“ mit dem Filter „Nicht zugewiesen“ zeigt, worum sich niemand kümmert. Wähle einen oder mehrere aus und klicke auf „Vertriebsmitarbeiter zuweisen“. Die Person wird benachrichtigt und sieht den ganzen Verlauf.',
+            ],
+          },
+          board: {
+            title: 'Board',
+            body: [
+              'Alle Leads des ganzen Teams nach Phase. Zieh eine Karte, um sie zu verschieben; war es die falsche, hilft „Rückgängig“ in der Meldung. Der Filter „Zuständig“ zeigt die Leads einer Person.',
+            ],
+          },
+          team: {
+            title: 'Dein Vertriebsteam',
+            body: [
+              'Lade neue Personen unter „Benutzer“ im Tab „Einladung senden“ ein. Im Menü einer Benutzerzeile findest du, was nur den Vertrieb betrifft:',
+            ],
+            steps: [
+              '„Zum Lead-Verteiler machen“: Die Person sieht alle Vertriebsdatensätze und darf jeden Lead an jeden übergeben, ohne Admin zu sein.',
+              '„Lead-Übergaben schließen“: Andere können dieser Person keine Leads mehr übergeben, zum Beispiel im Urlaub. Die eigenen Leads bleiben bei ihr.',
+              'Ob das Team die Leads der anderen lesen darf, legst du unter „Einstellungen“ im Tab „Vertriebsteam“ fest.',
+            ],
+          },
+          accounts: {
+            title: 'Accounts',
+            body: [
+              '„Unternehmen“ listet alle Firmen mit Ansprechpersonen und Leads. Mit „Neuer Lead / Account“ erfasst du einen Lead aus einem Anruf oder von einer Messe. Eine vorhandene Firma wird nicht doppelt angelegt.',
+            ],
+          },
+          outbox: {
+            title: 'E-Mails freigeben',
+            body: [
+              'Ist die Freigabe eingeschaltet, warten automatische E-Mails an Leads und Kunden im „Postausgang“, bis jemand sie sendet, plant oder verwirft. Ein- und ausschalten kannst du das in den Einstellungen. E-Mails an das eigene Team gehen immer raus.',
+            ],
+          },
+          deadlines: {
+            title: 'Überfällige Phasen',
+            body: [
+              '„SLA-Warteschlange“ listet Leads, die länger als erlaubt in einer Phase sind. „Bestätigen“ stoppt die Eskalation; der Eintrag verschwindet, sobald sich die Phase bewegt. Die Grenzen legst du unter „Einstellungen“ im Tab „Pipeline & Fristen“ fest.',
+            ],
+          },
+          automation: {
+            title: 'Automatisierung',
+            body: [
+              'Die „Phasen-Automatisierung“ führt feste Schritte aus, wenn ein Lead eine Phase betritt oder verlässt, etwa eine Benachrichtigung, eine Vorlagen-E-Mail oder ein Tag. Eine Regel lässt sich nur nach einem „Probelauf“ einschalten; er zeigt, was sie getan hätte, und versendet nichts.',
+            ],
+          },
+          affiliates: {
+            title: 'Affiliates',
+            body: [
+              'Partner, ihre Kunden, Provisionen und Auszahlungen haben unter „Affiliates“ einen eigenen Bereich. Der Tab „Hilfe“ dort erklärt die monatlichen Schritte.',
+            ],
+          },
+          reports: {
+            title: 'Berichte',
+            body: [
+              '„Analysen“ gibt den Überblick, „Berichte“ einzelne Zahlen, die du weiter aufschlüsseln kannst. Mit „Geplante Berichte“ bekommt jemand jede Woche, jeden Monat oder jedes Quartal einen Bericht per E-Mail, als Tabelle, CSV- oder Excel-Datei.',
+            ],
+          },
+          access: {
+            title: 'Konten und Rechte',
+            body: [
+              'Auf der Seite „Benutzer“:',
+            ],
+            steps: [
+              '„Deaktivieren“ sperrt den Zugang und behält die Daten. Das ist richtig, wenn jemand ausscheidet.',
+              '„Zwei-Faktor zurücksetzen“ hilft, wenn jemand Handy und Wiederherstellungscodes verloren hat. Prüfe vorher, ob es wirklich diese Person ist.',
+              'Unter „Admin-Stufen“ legst du fest, wie weit die Rechte reichen. Ein Beobachter liest alles und ändert nichts.',
+            ],
+          },
+          'clean-up': {
+            title: 'Duplikate und alte Daten',
+            body: [
+              '„Duplikate“ listet Personen und Unternehmen, die wahrscheinlich doppelt erfasst sind. „Vergleichen & zusammenführen“ zeigt beide Datensätze nebeneinander; du wählst, welcher bleibt. Das Zusammenführen ist endgültig und verlangt dein Passwort. Sind es zwei verschiedene, klick auf „Kein Duplikat“, dann verschwindet das Paar von der Liste. „Aufbewahrung“ listet Interessenten, zu denen lange kein Kontakt bestand; nichts wird automatisch gelöscht, du entscheidest.',
+            ],
+          },
+        },
+        faq: {
+          items: {
+            'rep-leaves': {
+              q: 'Jemand verlässt das Vertriebsteam. Was mache ich?',
+              a: 'Gib die Leads zuerst mit „Vertriebsmitarbeiter zuweisen“ an andere weiter und deaktiviere dann das Konto. Der Verlauf bleibt bei jedem Lead.',
+            },
+            'mail-not-sent': {
+              q: 'Warum hat ein Kunde keine E-Mail bekommen?',
+              a: 'Schau zuerst in den „Postausgang“: Vielleicht wartet sie auf Freigabe. Sonst steht im „E-Mail-Protokoll“, ob sie gesendet, übersprungen oder fehlgeschlagen ist, und warum.',
+            },
+            'invitation-missing': {
+              q: 'Eine Einladung ist nicht angekommen. Was jetzt?',
+              a: 'Kopiere den Link aus der Einladung und schicke ihn selbst. Er gilt 7 Tage; verlängern kannst du ihn im Tab „Einladungen“.',
+            },
+            'what-reps-see': {
+              q: 'Wie erfahre ich, was der Vertrieb sieht?',
+              a: 'Die Vertriebsanleitung steht auch hier: Wechsle oben auf dieser Seite.',
+            },
+          },
+        },
+      },
+    },
+  },
+  helpMentor: {
+    tab: 'Mentor',
+    intro: 'Wie ein Mentee zu dir kommt, wie du das Mentoring voranbringst und was dein Mentee sieht.',
+    sections: {
+      day: {
+        title: 'Der Tag beginnt',
+        body: [
+          'Das Dashboard zeigt zuerst, was auf dich wartet.',
+        ],
+        steps: [
+          '„Braucht Aufmerksamkeit“ listet die Mentees, die zuerst dran sind: eine unbeantwortete Frage, eine Terminanfrage, eine überfällige Phase, eine fällige Wiedervorlage oder länger kein Kontakt. Jede Zeile öffnet den Mentee.',
+          'Für neue Mentees erscheint eine kurze Checkliste für die erste Woche. Die meisten Schritte haken sich selbst ab, sobald sie passiert sind.',
+          'Wen du beim Erstkontakt angeschrieben hast und wer nie geantwortet hat, wird ausgeblendet. „Inaktive anzeigen“ auf der Seite „Meine Mentees“ holt diese Personen zurück.',
+        ],
+      },
+      'new-mentee': {
+        title: 'Neue Mentees gewinnen',
+        body: [
+          'Es gibt vier Wege; außerdem kann dir das Programmteam jemanden zuweisen.',
+        ],
+        steps: [
+          'Bewerbungslink: Kopiere ihn auf der Seite „Bewerbungen“ und teile ihn. Bewerbungen warten dort, bis du sie annimmst oder ablehnst; die Person erfährt beides.',
+          'Einladung: „Mentee einladen“ schickt eine E-Mail oder erzeugt einen Link, den du selbst weitergibst. Wer sich darüber registriert, wird dein Mentee. Der Link gilt einmal und 7 Tage lang.',
+          'Angebot: „Mentoring anbieten“ zeigt Personen, die offen dafür sind. Sie haben 14 Tage Zeit. Du kannst 3 offene Angebote haben und 5 in 7 Tagen senden.',
+          'Von Hand: „Mentee hinzufügen“ auf der Seite „Meine Mentees“, wenn ihr schon zusammenarbeitet. Die Person bekommt einen Link, um ihr Passwort zu setzen.',
+        ],
+      },
+      capacity: {
+        title: 'Wie viele Mentees du aufnimmst',
+        body: [
+          'Trage in „Mein Profil“ deine „Mentee-Kapazität“ ein. Für eine Pause, ohne die Zahl zu ändern, schalte auf der Kontoseite „Ich kann eine neue Mentee-Person aufnehmen“ aus. Deine bisherigen Mentees betrifft beides nicht.',
+        ],
+      },
+      'mentee-page': {
+        title: 'Die Seite eines Mentees',
+        body: [
+          'Alles zu einem Mentoring steht auf einer Seite. Die Links unter dem Namen springen zu den Bereichen: Protokoll, Ziele, Agenda, Dokumente, Fragen und mehr.',
+          'Oben setzt du die Phase und, wenn du willst, eine Frist dafür. Bei einem Phasenwechsel wird dein Mentee informiert und sieht ihn unter „Mein Weg“. Der Phasenverlauf hält jeden Wechsel fest.',
+        ],
+      },
+      log: {
+        title: 'Ein Gespräch festhalten',
+        body: [
+          'Öffne den Mentee und wähle „Protokoll hinzufügen“: Datum, Typ und worüber ihr gesprochen habt. Im selben Formular setzt du die nächste Wiedervorlage.',
+          'Dein Mentee kann diese Einträge lesen. Was nur du sehen sollst, gehört in „Private Notizen“.',
+          'Auch Nachrichten zwischen euch zählen als Kontakt. Du musst nicht jeden Chat protokollieren.',
+        ],
+      },
+      'follow-up': {
+        title: 'Wiedervorlage: was als Nächstes kommt',
+        body: [
+          'Eine Wiedervorlage ist deine eigene Erinnerung zu einem Mentee: ein Datum und der nächste Schritt. Ist das Datum vorbei, erscheint der Mentee unter „Braucht Aufmerksamkeit“. „Wiedervorlage erledigt“ schließt sie ab.',
+        ],
+      },
+      meetings: {
+        title: 'Meetings',
+        steps: [
+          'Trage deine wöchentlichen Zeiten unter „Verfügbarkeit“ ein. Deine Mentees wählen daraus, wenn sie um ein Meeting bitten. Die Buchungsregeln legen fest, wie viel Vorlauf du brauchst und wie viele Meetings pro Woche möglich sind.',
+          'Selbst planst du ein Meeting auf der Seite „Meetings“. Bleibt der Link leer, wird ein Videoraum erstellt.',
+          'Für einen festen Termin nutze „Wiederkehrend machen“ auf der Seite des Mentees. Ihr bekommt beide einen Tag und eine Stunde vorher eine Erinnerung.',
+          'Urlaub trägst du unter „Abwesend“ ein. An diesen Tagen werden keine deiner Zeiten angeboten.',
+        ],
+      },
+      agenda: {
+        title: 'Agenda und Protokoll',
+        body: [
+          'Die „Sitzungsagenda“ ist die Liste für das nächste Gespräch. Beginne mit einem Leitfaden oder einer leeren Liste; ihr könnt beide Punkte ergänzen, und Offenes lässt sich in die nächste Sitzung übernehmen.',
+          'Das „Sitzungsprotokoll“ hält fest, was ihr vereinbart habt. Ihr lest und bearbeitet denselben Text. Eine Zeile, die mit „- [ ]“ beginnt, ist ein Aktionspunkt; daraus machst du eine Aufgabe für einen von euch.',
+        ],
+      },
+      goals: {
+        title: 'Ziele und Aufgaben',
+        body: [
+          'Ein Ziel ist, wo dein Mentee hinwill; es kann Schritte, ein Zieldatum und Erfolgskriterien haben. Eine Aufgabe ist ein einzelner Schritt mit Fälligkeitsdatum.',
+          '„Wer sieht es“ legt fest, ob ein Ziel nur für euch beide, auch für das Programm oder nur für dich sichtbar ist.',
+        ],
+      },
+      reports: {
+        title: 'Wochenberichte',
+        body: [
+          'Öffne den Mentee und wähle den Reiter „Wochenberichte“. Lies den Bericht, dann „Genehmigen“ oder „Änderungen anfordern“. Schreibe bei Änderungen einen Kommentar: Er sagt deinem Mentee, was anders werden soll.',
+        ],
+      },
+      evaluation: {
+        title: 'Bewertungen und Feedback',
+        body: [
+          'Unter „Bewertung“ bewertest du deinen Mentee, zwischendurch oder zum Abschluss. Dein Mentee kann das lesen. Korrigieren kannst du es 7 Tage lang.',
+          'Deine Mentees bewerten auch dich. Das findest du auf der Seite „Feedback“.',
+        ],
+      },
+      questions: {
+        title: 'Fragen und Nachrichten',
+        body: [
+          'Fragen deines Mentees warten auf seiner Seite, bis du antwortest. Für alles Schnelle gibt es „Nachrichten“. Mehrere Mentees auf einmal erreichst du über die Seite „E-Mail“.',
+        ],
+      },
+      events: {
+        title: 'Gruppensitzungen',
+        body: [
+          'Für einen Vortrag oder eine Sprechstunde mit mehreren Personen. Du legst Zeit und Plätze fest, die Leute melden sich selbst an, und eine Warteliste füllt frei werdende Plätze. Wer da war, erfasst du ab 15 Minuten vor Beginn.',
+        ],
+      },
+      interviews: {
+        title: 'Interviewanfragen',
+        body: [
+          'Ein Unternehmen möchte einen deiner Mentees kennenlernen. Auf der Seite „Interviewanfragen“ genehmigst du oder lehnst ab; das Unternehmen sieht den Grund. Nach der Genehmigung wählst du einen der vorgeschlagenen Termine.',
+        ],
+      },
+      ending: {
+        title: 'Pausieren und beenden',
+        body: [
+          'Unter „Status der Zusammenarbeit“ pausierst du ein Mentoring, etwa in der Prüfungszeit, oder beendest es. Beim Beenden wählst du einen Grund. Alles, was du geschrieben hast, bleibt lesbar.',
+          'Ist das Praktikum abgeschlossen, erstellt „Zertifikat erstellen“ ein Zertifikat oder ein Referenzschreiben und legt es in den Dokumenten deines Mentees ab.',
+        ],
+      },
+    },
+    faq: {
+      items: {
+        'who-sees-log': {
+          q: 'Kann mein Mentee lesen, was ich protokolliere?',
+          a: 'Ja. Interaktionen, Bewertungen und Sitzungsprotokolle seht ihr beide. „Private Notizen“ sehen nur du und die Admins.',
+        },
+        'never-replied': {
+          q: 'Ein Mentee ist aus meiner Liste verschwunden. Wo ist er?',
+          a: 'Wer beim Erstkontakt angeschrieben wurde und nie geantwortet hat, wird nach einer Weile ausgeblendet. Wähle „Inaktive anzeigen“ auf der Seite „Meine Mentees“. Sobald die Person schreibt, erscheint sie von selbst wieder.',
+        },
+        'no-recent-contact': {
+          q: 'Warum steht da „Kein aktueller Kontakt“? Wir haben gestern gesprochen.',
+          a: 'Die App zählt nur eure Nachrichten und protokollierte Interaktionen. Protokolliere das Gespräch von gestern, dann verschwindet der Hinweis.',
+        },
+        'cannot-offer': {
+          q: 'Warum kann ich kein weiteres Angebot senden?',
+          a: 'Entweder sind noch 3 Angebote offen, du hast in den letzten 7 Tagen 5 gesendet oder deine Kapazität ist voll. Die Seite sagt dir, was zutrifft. Ein offenes Angebot kannst du zurückziehen.',
+        },
+        'change-mentor': {
+          q: 'Mein Mentee braucht einen anderen Mentor. Was tue ich?',
+          a: 'Sag dem Programmteam Bescheid. Ein Admin übergibt das Mentoring, dabei geht nichts verloren. Beende es dafür nicht.',
+        },
+        'link-not-arrived': {
+          q: 'Mein Mentee hat den Link für das Passwort nicht bekommen.',
+          a: 'Öffne den Mentee. Solange kein Passwort gesetzt ist, kannst du dort die E-Mail-Adresse korrigieren und den Link erneut senden oder ihn kopieren und selbst weitergeben.',
+        },
+      },
+    },
+  },
+  helpMentee: {
+    tab: 'Mentee',
+    intro: 'Vom Profil zum Mentor, zu deinen Zielen und zum ersten Job: was du wo machst und wer es sieht.',
+    sections: {
+      start: {
+        title: 'Der Einstieg',
+        body: [
+          'Das Dashboard zeigt „Loslegen“, bis die ersten Schritte erledigt sind.',
+        ],
+        steps: [
+          'Fülle „Mein Profil“ aus: Universität, Skills und die Position, die du anstrebst. Die Anzeige auf dem Dashboard sagt dir, was noch fehlt.',
+          'Lade deinen Lebenslauf hoch. Zusammen mit der Universität und mindestens einem Skill brauchst du ihn, um einen Mentor anfragen zu können.',
+          'Fragt eine Karte nach fehlenden Dokumenten, lädst du sie auf derselben Seite hoch.',
+        ],
+      },
+      'find-mentor': {
+        title: 'Einen Mentor finden',
+        body: [
+          'Das Programmteam kann dir jemanden zuweisen. Du kannst auch selbst aktiv werden.',
+        ],
+        steps: [
+          'Sieh unter „Mentoren“ im Menü nach und öffne ein Profil. „Diesen Mentor anfragen“ startet eine Anfrage mit dieser Person.',
+          'Oder nutze „Mentor anfragen“ auf dem Dashboard. Schreib, was du suchst; ein Wunsch-Mentor ist ein Wunsch, keine Zusage. Nach 14 Tagen ohne Antwort läuft die Anfrage ab und du kannst eine neue senden.',
+          'Ist „Mentoren dürfen mir ein Mentoring anbieten“ eingeschaltet, können Mentoren auch auf dich zukommen. Du nimmst dann auf dem Dashboard an oder lehnst ab.',
+        ],
+      },
+      journey: {
+        title: 'Mein Weg',
+        body: [
+          'Dieser Reiter auf dem Dashboard zeigt, in welcher Phase du bist, was als Nächstes kommt und was du jetzt tun kannst. Die Phase ändert dein Mentor oder das Programmteam; du wirst benachrichtigt.',
+        ],
+      },
+      messages: {
+        title: 'Fragen, Nachrichten, Meetings',
+        steps: [
+          'Etwas Schnelles: „Nachrichten“.',
+          'Eine Frage, die eine richtige Antwort braucht: „Fragen & Anfragen“, dann „Frag deinen Mentor“. Sie bleibt offen, bis dein Mentor geantwortet hat.',
+          'Ein Gespräch: „Meeting anfragen“ an derselben Stelle. Wähle eine der freien Zeiten deines Mentors oder schlage eine andere vor. Dein Mentor muss zusagen.',
+          'Anstehende Meetings stehen auf dem Dashboard. Sag dort, ob du teilnimmst. Über den Kalender kannst du alles in deine eigene Kalender-App übernehmen.',
+        ],
+      },
+      goals: {
+        title: 'Ziele und Aufgaben',
+        body: [
+          'Unter „Ziele & Feedback“ stehen deine Ziele. Du und dein Mentor könnt welche anlegen, und mit „Wer sieht es“ behältst du eines für dich. Ein erledigtes Ziel wandert ins Archiv.',
+          '„Aufgaben“ im Menü sind einzelne Schritte mit Fälligkeitsdatum: deine eigenen und die von deinem Mentor.',
+        ],
+      },
+      'weekly-report': {
+        title: 'Wochenbericht',
+        body: [
+          'Unter „Ziele & Feedback“ schreibst du einmal pro Woche, woran du gearbeitet hast, wie viele Stunden es waren und was dich aufgehalten hat.',
+        ],
+        steps: [
+          '„Entwurf speichern“ hebt ihn für später auf; dein Mentor prüft ihn nach „Bericht einreichen“.',
+          'Bittet dein Mentor um Änderungen, lies den Kommentar, korrigiere den Bericht und reiche ihn erneut ein. Ein genehmigter Bericht lässt sich nicht mehr ändern.',
+          'Fehlt der Bericht am Freitagnachmittag noch, bekommst du eine Erinnerung.',
+          '„Praktikumstagebuch drucken“ bringt die Berichte aufs Papier, zum Beispiel für deine Hochschule.',
+        ],
+      },
+      feedback: {
+        title: 'Feedback in beide Richtungen',
+        body: [
+          'Unter „Ziele & Feedback“ liest du die Bewertungen deines Mentors und kannst ihn auch selbst bewerten. Dein Mentor sieht das mit deinem Namen; korrigieren kannst du es 7 Tage lang.',
+        ],
+      },
+      notes: {
+        title: 'Meine Notizen',
+        body: [
+          'Dein eigenes Notizbuch. Nur du siehst es, weder dein Mentor noch das Programmteam. Aus einer Zeile machst du mit einem Klick ein Ziel oder eine Aufgabe.',
+        ],
+      },
+      jobs: {
+        title: 'Stellen und Bewerbungen',
+        body: [
+          '„Stellen“ zeigt die offenen Stellen der Unternehmen in deinem Programm. Öffne eine und wähle „Bewerben“; ein Anschreiben ist optional. „Meine Bewerbungen“ zeigt, wo jede Bewerbung steht. Dort kannst du sie auch zurückziehen.',
+        ],
+      },
+      offer: {
+        title: 'Wenn du ein Angebot bekommst',
+        body: [
+          'Ein Angebot erscheint auf dem Dashboard, mit dem Datum, bis zu dem du dich entscheidest. Lies es in Ruhe: Beim Annehmen wird noch einmal gefragt, beim Ablehnen brauchst du einen Grund.',
+        ],
+      },
+      projects: {
+        title: 'Projekte und Gruppensitzungen',
+        body: [
+          '„Projekte“ zeigt die, an denen du arbeitest. Im Projekt-Schaufenster findest du weitere, die Leute suchen. „Gruppensitzungen“ listet Vorträge und Sprechstunden; ist eine voll, geh auf die Warteliste und du erfährst, wenn ein Platz frei wird.',
+        ],
+      },
+      visibility: {
+        title: 'Was andere von dir sehen',
+        body: [
+          'Dein Mentor und das Programmteam sehen dein Profil und deinen Lebenslauf. Unternehmen finden dich in ihrer Suche nur, wenn du es unter „Konto“ erlaubst, und dann ohne E-Mail-Adresse und Telefonnummer. Auch ein öffentliches Profil ist deine Entscheidung, in „Mein Profil“.',
+          '„Meine Aktivität“ zeigt dir dieselbe Übersicht, die dein Mentor über dich sieht.',
+        ],
+      },
+      end: {
+        title: 'Wenn das Mentoring abgeschlossen ist',
+        body: [
+          'Alles bleibt lesbar: dein Mentor, deine Phasen, dein Feedback. Neue Fragen, Terminanfragen und Wochenberichte sind geschlossen. Hat dein Mentor ein Zertifikat erstellt, lädst du es unter „Mein Weg“ herunter.',
+        ],
+      },
+    },
+    faq: {
+      items: {
+        'no-answer': {
+          q: 'Mein Mentor antwortet nicht. Was kann ich tun?',
+          a: 'Frag unter „Fragen & Anfragen“: Eine offene Frage steht in der Liste deines Mentors, bis sie beantwortet ist. Passiert nichts, wende dich an das Programmteam oder frage einen anderen Mentor an.',
+        },
+        'other-mentor': {
+          q: 'Es passt nicht mit meinem Mentor. Kann ich wechseln?',
+          a: 'Ja. Wähle auf dem Dashboard „Anderen Mentor anfragen“ und einen Grund. Dein Mentor sieht weder den Grund noch deine Notiz, und bis das Programmteam jemanden gefunden hat, ändert sich nichts.',
+        },
+        'who-reads-reports': {
+          q: 'Wer liest meine Wochenberichte?',
+          a: 'Dein Mentor und das Programmteam. Ein Entwurf wird nicht geprüft.',
+        },
+        'cannot-request': {
+          q: 'Warum kann ich keinen Mentor anfragen?',
+          a: 'In deinem Profil fehlt etwas: die Universität, mindestens ein Skill oder der Lebenslauf. Die Karte sagt, was. Hast du schon eine offene Anfrage, warte zuerst die Antwort ab.',
+        },
+        'found-elsewhere': {
+          q: 'Ich habe anderswo ein Praktikum gefunden. Was jetzt?',
+          a: 'Sag es deinem Mentor. Er setzt die passende Phase, damit niemand weiter für dich sucht. Deine Einträge bleiben.',
+        },
+        'delete-account': {
+          q: 'Kann ich meine Daten mitnehmen oder löschen?',
+          a: 'Ja, beides auf der Kontoseite: Daten herunterladen oder Konto löschen. Das Löschen lässt sich nicht rückgängig machen.',
+        },
+      },
+    },
+  },
+  helpCompany: {
+    tab: 'Unternehmen',
+    intro: 'Vom Unternehmensprofil bis zur Einstellung: Stellen, Bewerbungen, Interviews und was Ihr Team darf.',
+    sections: {
+      start: {
+        title: 'Der Einstieg',
+        body: [
+          '„Erste Schritte“ auf der Übersicht zeigt, was noch offen ist. Am wichtigsten sind diese beiden:',
+        ],
+        steps: [
+          'Vervollständigen Sie das Unternehmensprofil: Logo, Beschreibung, Branche und Größe. Kandidaten und das Programmteam sehen es.',
+          'Lassen Sie das Unternehmen verifizieren. Bis dahin können Sie Stellen nur als Entwurf speichern, und Ihre öffentliche Seite bleibt offline. Zeigt die Karte einen DNS-Eintrag, geht es damit schneller.',
+        ],
+      },
+      roles: {
+        title: 'Eine Stelle ausschreiben',
+        body: [
+          'Wählen Sie auf der Seite „Stellenanforderungen“ die Schaltfläche „Anforderung erstellen“: Titel, Zahl der Stellen, erforderliche Kenntnisse, Stadt, Arbeitsmodell und Startdatum. Je genauer die Kenntnisse, desto besser passen die Vorschläge.',
+          'Mit dem Status „Offen“ sehen Kandidaten die Stelle unter „Stellen“. „Pausiert“ hält sie an. Sie können bis zu 8 Vorauswahlfragen hinzufügen, die beim Bewerben beantwortet werden.',
+        ],
+      },
+      applicants: {
+        title: 'Bewerbungen',
+        body: [
+          'Öffnen Sie eine Stelle. Jede Spalte ist eine Phase und zeigt, wie viele Personen darin sind.',
+        ],
+        steps: [
+          '„Ansehen“ auf einer Karte zeigt Kompetenzen, Ausbildung und Stadt. „Vollständiges Profil öffnen“ zeigt mehr, auch was ein Mentor bestätigt hat.',
+          'Verschieben Sie Personen in die Vorauswahl oder die engere Wahl, oder lehnen Sie mit einem Grund ab. Für mehrere auf einmal wählen Sie sie zuerst aus.',
+          'Gespräch, Angebot und Eingestellt setzt der Mentor oder das Programmteam, damit beide Seiten denselben Stand haben.',
+          'Passt jemand aus der Übersicht? Nehmen Sie die Person mit „Eine Person für diese Stelle hinzufügen“ auf.',
+        ],
+      },
+      interest: {
+        title: 'Interesse zeigen',
+        body: [
+          'Die Übersicht zeigt die Kandidaten, die mit Ihrem Unternehmen verknüpft sind. Wählen Sie auf der Seite einer Person „Interessiert“, „Auf die Shortlist“ oder „Absagen“, bei Bedarf mit Notiz. Der Mentor erfährt es sofort.',
+        ],
+      },
+      interviews: {
+        title: 'Ein Interview anfragen',
+        steps: [
+          'Wählen Sie auf der Karte einer Person in der engeren Wahl „Interview anfragen“ und schlagen Sie einige Termine vor.',
+          'Der Mentor oder das Programmteam genehmigt oder lehnt ab. Bei einer Ablehnung sehen Sie den Grund.',
+          'Steht der Termin, finden Sie das Interview in Ihrem Kalender. Interviewer bekommen eine Einladung per E-Mail und brauchen kein Konto.',
+        ],
+      },
+      'talent-pool': {
+        title: 'Talentpool',
+        body: [
+          'Hat Ihre Administration ihn freigeschaltet, durchsuchen Sie alle Kandidaten, die von Unternehmen gefunden werden möchten. E-Mail-Adresse und Telefonnummer sehen Sie nicht. „Vorstellung anfragen“ übermittelt Ihre erste Nachricht, sobald das Programmteam zugestimmt hat; danach geht es unter „Nachrichten“ weiter.',
+        ],
+      },
+      team: {
+        title: 'Ihr Team',
+        body: [
+          'Auf der Seite „Team“ lädt eine Inhaberin oder ein Inhaber Kolleginnen und Kollegen ein und legt fest, was sie dürfen.',
+        ],
+        steps: [
+          'Inhaber:in: alles, auch Team und Unternehmensprofil.',
+          'Recruiter:in: Stellen, Bewerbungen, Interviews und den Talentpool.',
+          'Hiring Manager:in: Stellen, Bewerbungen und Interviews.',
+          'Interviewer:in: nur die Personen, mit denen das Interview stattfindet.',
+        ],
+      },
+      analytics: {
+        title: 'Analysen',
+        body: [
+          'Wie viele Kandidaten welche Phase erreichen, wie lange eine Einstellung dauert und woher Bewerbungen kommen. Sie können auf eine Stelle oder einen Zeitraum eingrenzen und nach Excel exportieren.',
+        ],
+      },
+      api: {
+        title: 'Ihr eigenes System anbinden',
+        body: [
+          'Mit einem API-Schlüssel liest Ihr Bewerbersystem Stellen, Angebote und Interviewanfragen. Webhooks melden Änderungen. Der Schlüssel wird nur einmal angezeigt, bewahren Sie ihn sicher auf.',
+        ],
+      },
+    },
+    faq: {
+      items: {
+        'cannot-open': {
+          q: 'Warum kann ich meine Stelle nur als Entwurf speichern?',
+          a: 'Ihr Unternehmen ist noch nicht verifiziert. Sobald es das ist, können Sie die Stelle auf „Offen“ setzen.',
+        },
+        'no-contact-data': {
+          q: 'Warum sehe ich keine E-Mail-Adresse und keine Telefonnummer?',
+          a: 'Sie bleiben beim Programm. Sie erreichen Kandidaten über eine Interviewanfrage, eine Vorstellung oder ihren Mentor.',
+        },
+        offer: {
+          q: 'Wir möchten ein Angebot machen. Wo?',
+          a: 'Sagen Sie dem Programmteam Bescheid. Es erstellt das Angebot, und die Person nimmt es in der App an oder lehnt es ab.',
+        },
+        'not-allowed': {
+          q: 'Was heißt „Ihr Platz erlaubt das nicht“?',
+          a: 'Ihre Rolle im Unternehmen umfasst diesen Schritt nicht. Eine Inhaberin oder ein Inhaber kann Ihre Rolle auf der Seite „Team“ ändern.',
+        },
+      },
+    },
+  },
+  helpSource: {
+    tab: 'Vermittelnde Stelle',
+    intro: 'Wie Sie jemanden vermitteln und wie Sie sehen, was daraus wurde.',
+    sections: {
+      refer: {
+        title: 'Jemanden vermitteln',
+        body: [
+          'Füllen Sie auf dem Dashboard „Mentee hinzufügen“ aus: Name, E-Mail-Adresse, Universität, Abteilung und Skills. Sagen Sie der Person vorher, dass Sie ihre Daten weitergeben.',
+          '„Mentee einreichen“ schickt die Vermittlung an das Programmteam. Ein Mentor übernimmt die Person.',
+        ],
+      },
+      status: {
+        title: 'Wo sie stehen',
+        body: [
+          '„Eingereichte Mentees“ zeigt alle, die Sie vermittelt haben. „Wartet auf einen Mentor“ heißt, dass noch niemand übernommen hat; sonst sehen Sie den Namen des Mentors.',
+        ],
+      },
+      outcomes: {
+        title: 'Ergebnisse',
+        body: [
+          'Wie viele Ihrer Vermittlungen laufen, wie viele platziert wurden und wie lange es gedauert hat, Monat für Monat. Quoten und der Programmdurchschnitt erscheinen erst ab einer bestimmten Zahl, damit niemand erkennbar ist. Die Liste lässt sich als Excel-Datei exportieren.',
+        ],
+      },
+      api: {
+        title: 'Ihr eigenes System anbinden',
+        body: [
+          'Mit einem API-Schlüssel liest Ihr System die von Ihnen vermittelten Kandidaten. Der Schlüssel wird nur einmal angezeigt, bewahren Sie ihn sicher auf.',
+        ],
+      },
+    },
+    faq: {
+      items: {
+        'which-company': {
+          q: 'Warum sehe ich nicht, zu welchem Unternehmen jemand gegangen ist?',
+          a: 'Unternehmensnamen werden hier nicht gezeigt. „Platziert“ heißt, dass die Person die letzte Phase des Programms erreicht hat.',
+        },
+        'nobody-picked': {
+          q: 'Eine Vermittlung wartet schon lange. Was kann ich tun?',
+          a: 'Schreiben Sie dem Programmteam. Es kann direkt einen Mentor zuweisen.',
+        },
+        correct: {
+          q: 'Bei einer Vermittlung ist mir ein Fehler passiert. Wie korrigiere ich ihn?',
+          a: 'Sagen Sie dem Programmteam Bescheid. Reichen Sie die Person nicht ein zweites Mal ein.',
+        },
+      },
+    },
+  },
+  helpAdmin: {
+    tab: 'Administration',
+    intro: 'Das Programm leiten: Personen, Tandems, Unternehmen und was auf deine Entscheidung wartet.',
+    sections: {
+      day: {
+        title: 'Dein Tag',
+        body: [
+          'Das Dashboard zeigt, was wartet: Anfragen ohne Antwort, Kandidaten ohne Betreuung und abgelaufene Fristen. Im Menü links stehen verwandte Seiten in einer Zeile; zwischen ihnen wechselst du mit den Tabs oben auf der Seite.',
+        ],
+      },
+      invite: {
+        title: 'Personen einladen',
+        body: [
+          'Öffne unter „Benutzer“ den Tab „Einladung senden“.',
+        ],
+        steps: [
+          'Gib die E-Mail-Adresse ein und wähle die Rolle und die Sprache der Einladung.',
+          'Der Link in der E-Mail gilt 7 Tage. Kommt die E-Mail nicht an, kopiere den Link und schicke ihn selbst.',
+          'Der Tab „Einladungen“ zeigt, wer den Link geöffnet und wer sich registriert hat. Dort lädst du erneut ein, verlängerst oder widerrufst.',
+        ],
+      },
+      assign: {
+        title: 'Einen Mentor zuweisen',
+        body: [
+          '„Kandidaten“ mit dem Filter „Nicht zugewiesen“ zeigt alle ohne Mentor. Öffne die Person und wähle unter „Mentor zuweisen“ einen Mentor; die App kann anhand von Fähigkeiten und freier Kapazität einen vorschlagen.',
+          'Ein Mentee hat immer nur einen aktiven Mentor. Zum Wechseln nutzt du auf der Seite „Mentorings“ „Mentor wechseln“: Die Phase bleibt gleich und der Verlauf erhalten.',
+        ],
+      },
+      board: {
+        title: 'Board',
+        body: [
+          'Jede Spalte ist eine Phase, jede Karte ein Tandem. Zieh eine Karte, um sie zu verschieben; war es die falsche, hilft „Rückgängig“ in der Meldung. Der Filter „Zuständig“ zeigt die Karten eines Mentors.',
+        ],
+      },
+      attention: {
+        title: 'Tandems, die Aufmerksamkeit brauchen',
+        steps: [
+          '„Beziehungs-Health“ sortiert Tandems nach Risiko und nennt den Grund und einen nächsten Schritt.',
+          '„SLA-Warteschlange“ listet abgelaufene Phasenfristen. „Bestätigen“ stoppt die Eskalation; der Eintrag verschwindet, sobald sich die Phase bewegt.',
+          'Die Fristen je Phase legst du unter „Einstellungen“ im Tab „Pipeline & Fristen“ fest.',
+        ],
+      },
+      requests: {
+        title: 'Bewerbungen und Anfragen',
+        body: [
+          'Zwei Listen warten auf deine Entscheidung: „Mentor-Bewerbungen“ (Personen, die Mentor werden möchten) und „Unternehmensanfragen“ (von den öffentlichen Seiten). Der Ablehnungsgrund einer Mentor-Bewerbung bleibt intern; die Person erhält eine allgemeine Absage.',
+        ],
+      },
+      companies: {
+        title: 'Unternehmen',
+        steps: [
+          'Lege das Unternehmen an und nutze dann „Unternehmenszugang hinzufügen“. Die Ansprechperson bekommt einen Link, um ein Passwort zu setzen.',
+          'Bestätige das Unternehmen mit „Freigeben“. Bis dahin kann es Stellen nur als Entwurf speichern. Bei einer Ablehnung sieht das Unternehmen deine Begründung.',
+          'Kandidaten verknüpfst du, indem du beim Zuweisen des Mentorings das Unternehmen auswählst. Das Unternehmen sieht nur die mit ihm verknüpften Kandidaten.',
+        ],
+      },
+      hiring: {
+        title: 'Recruiting',
+        body: [
+          'Der „Recruiting-Schreibtisch“ sammelt, was festhängt: Gesprächsanfragen ohne Entscheidung, Bewerbungen ohne Bewegung, bald ablaufende Angebote und offene Stellen ohne Bewerbungen. „Alle anzeigen“ führt zur passenden Liste.',
+        ],
+      },
+      communication: {
+        title: 'Vielen Personen schreiben',
+        body: [
+          '„Ankündigungen“ erscheinen in der App und auf Wunsch auch per E-Mail. Der „Newsletter“ geht per E-Mail raus, und nur an Personen, die ihn nicht abbestellt haben. Ein versendeter Newsletter lässt sich weder ändern noch löschen; lies deshalb zuerst die Vorschau.',
+          '„Umfragen“ bitten zu einem festen Zeitpunkt um Feedback, zum Beispiel wenn eine Phase erreicht ist. Unter „Versand“ siehst du, was wann rausgeht, und kannst es pausieren.',
+        ],
+      },
+      automation: {
+        title: 'Automatisierung und Erinnerungen',
+        body: [
+          'Die „Phasen-Automatisierung“ führt feste Schritte aus, wenn jemand eine Phase betritt oder verlässt, etwa eine Nachricht, eine Frist oder ein Ziel. „Erinnerungen“ gehen an Personen, die du beschreibst, zum Beispiel Mentees ohne aktuelle Interaktion.',
+          'Erst ausprobieren: Eine Phasenregel lässt sich nur nach einem „Probelauf“ einschalten, und „Empfänger anzeigen“ zeigt, wen eine Erinnerung erreichen würde. Beides versendet nichts.',
+        ],
+      },
+      reports: {
+        title: 'Berichte',
+        body: [
+          '„Analysen“ gibt den Überblick, „Berichte“ einzelne Zahlen, die du weiter aufschlüsseln kannst. Mit „Geplante Berichte“ bekommt jemand jede Woche, jeden Monat oder jedes Quartal einen Bericht per E-Mail, als Tabelle, CSV- oder Excel-Datei.',
+          'Was eine Vermittlung kostet, steht unter „Programm-ROI“ im Menü der Seite „Analysen“. Trag die Ausgaben dort unter „Kostenposten“ ein; ohne sie hat die Seite nichts zu rechnen.',
+        ],
+      },
+      access: {
+        title: 'Konten und Rechte',
+        body: [
+          'Auf der Seite „Benutzer“:',
+        ],
+        steps: [
+          '„Deaktivieren“ sperrt den Zugang und behält die Daten. Das ist richtig, wenn jemand ausscheidet.',
+          '„Zwei-Faktor zurücksetzen“ hilft, wenn jemand Handy und Wiederherstellungscodes verloren hat. Prüfe vorher, ob es wirklich diese Person ist.',
+          'Unter „Admin-Stufen“ legst du fest, wie weit die Rechte reichen: Ein Org-Admin verwaltet alles, ein Programm-Admin nur die ihm zugewiesenen Kohorten und Unternehmen, ein Beobachter liest nur.',
+        ],
+      },
+      'clean-up': {
+        title: 'Duplikate und alte Daten',
+        body: [
+          '„Duplikate“ listet Personen und Unternehmen, die wahrscheinlich doppelt erfasst sind. „Vergleichen & zusammenführen“ zeigt beide Datensätze nebeneinander; du wählst, welcher bleibt. Das Zusammenführen ist endgültig und verlangt dein Passwort. Sind es zwei verschiedene, klick auf „Kein Duplikat“, dann verschwindet das Paar von der Liste. „Aufbewahrung“ listet Kandidaten mit zu alter Einwilligung; nichts wird automatisch gelöscht, du entscheidest.',
+        ],
+      },
+      settings: {
+        title: 'Einstellungen',
+        body: [
+          'Alles, was für das ganze Programm gilt, in Tabs sortiert: Sicherheit, Benachrichtigungen, Phasen und Fristen, Bewertung, E-Mail, Einrichtung und Export. Texte für E-Mails und vorgefertigte Antworten findest du unter „Vorlagen“. Eine Personenliste holst du über „Liste importieren“ herein.',
+        ],
+      },
+    },
+    faq: {
+      items: {
+        'mentor-leaves': {
+          q: 'Ein Mentor hört auf. Was mache ich?',
+          a: 'Übergib zuerst jeden Mentee auf der Seite „Mentorings“ mit „Mentor wechseln“ und deaktiviere dann das Konto. Der Verlauf bleibt beim alten Tandem.',
+        },
+        'mark-complete': {
+          q: 'Soll ich ein Tandem als abgeschlossen markieren, um den Mentor zu wechseln?',
+          a: 'Nein. Damit würdest du einen Erfolg festhalten, den es nicht gab. „Mentor wechseln“ erledigt es in einem Schritt.',
+        },
+        'admin-sees-nothing': {
+          q: 'Ein neuer Admin sieht keine Daten. Warum?',
+          a: 'Wahrscheinlich ist er Programm-Admin ohne Geltungsbereich. Weise ihm auf der Seite „Benutzer“ unter „Admin-Stufen“ eine Kohorte oder ein Unternehmen zu.',
+        },
+        'no-nudge': {
+          q: 'Warum hat jemand keine Erinnerung bekommen?',
+          a: 'Wer Erinnerungen abgeschaltet, nie auf den Erstkontakt geantwortet oder ein beendetes Tandem hat, wird immer ausgelassen. Das gilt auch, wenn die von dir gesetzte Grenze erreicht ist.',
+        },
+        'see-as-user': {
+          q: 'Wie erfahre ich, was ein Mentor oder Mentee sieht?',
+          a: 'Ihre Anleitungen stehen auch hier: Wechsle oben auf dieser Seite.',
         },
       },
     },
@@ -42414,6 +44718,8 @@ const de: Dict = {
     usingDefaults: 'Dieser Mandant verwendet die eingebauten Standardphasen.',
     freePlanNotice: 'Phasen umbenennen, umsortieren, umfärben, hinzufügen oder entfernen erfordert einen kostenpflichtigen Plan. Eingangsbedingungen sind kostenlos: Du kannst sie unten in jedem Plan festlegen und speichern.',
     labelFor: 'Bezeichnung für {key}',
+    moveUp: '{key} nach oben verschieben',
+    moveDown: '{key} nach unten verschieben',
     colorFor: 'Farbe für {key}',
     descriptionFor: 'Beschreibung für {key}',
     descriptionPlaceholder: 'Was diese Phase bedeutet (optional, im Board sichtbar)',

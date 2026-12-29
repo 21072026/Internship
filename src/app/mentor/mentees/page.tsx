@@ -334,9 +334,9 @@ export default function MenteesPage() {
                     badge (#1305). The name is a hover-card trigger (#1302); the
                     truncation stays on the heading so the link inherits it. */}
                 <div className="min-w-0">
-                  <h3 className="font-semibold text-gray-900 text-lg truncate">
+                  <h2 className="font-semibold text-gray-900 text-lg truncate">
                     <PersonHoverCard personId={rel.mentee.id} name={rel.mentee.fullName} role="MENTEE" />
-                  </h3>
+                  </h2>
                   <p className="text-sm text-gray-500 truncate">{rel.mentee.email}</p>
                 </div>
                 <div className="flex flex-shrink-0 flex-col items-end gap-1">

@@ -694,7 +694,7 @@ export default function AdminRosterFeedsPage() {
                     <th className="py-2 pr-3 font-medium">{L.started}</th>
                     <th className="py-2 pr-3 font-medium">{L.status}</th>
                     <th className="py-2 pr-3 font-medium">{L.result}</th>
-                    <th className="py-2" />
+                    <td className="py-2" />
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100 dark:divide-gray-800">

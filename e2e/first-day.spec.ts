@@ -79,7 +79,7 @@ test('an empty marketing screen offers the lead form and the list import', async
     await gotoSettled(page, '/admin');
     const panel = page.getByTestId('first-run-panel');
     await expect(panel).toContainText('three steps to your first deal');
-    await expect(page.getByTestId('first-run-step-1')).toHaveAttribute('href', '/admin/settings?tab=data');
+    await expect(page.getByTestId('first-run-step-1')).toHaveAttribute('href', '/admin/import');
     await expect(page.getByTestId('first-run-step-2')).toHaveAttribute('href', '/admin/companies?new=lead');
     await expect(page.getByTestId('first-run-list')).toHaveCount(0);
     await expect(page.getByTestId('first-run-load-sample')).toHaveCount(0);
@@ -87,7 +87,7 @@ test('an empty marketing screen offers the lead form and the list import', async
       await gotoSettled(page, path);
       const links = page.getByTestId(`empty-${id}`).getByRole('link');
       await expect(links.nth(0)).toHaveAttribute('href', '/admin/companies?new=lead');
-      await expect(links.nth(1)).toHaveAttribute('href', '/admin/settings?tab=data');
+      await expect(links.nth(1)).toHaveAttribute('href', '/admin/import');
     }
     await expect(page.getByTestId('empty-admin-candidates')).toContainText('No leads yet');
     await gotoSettled(page, '/admin/companies');

@@ -1,5 +1,6 @@
 'use client';
 
+import { TabStrip, useUrlTab } from '@/components/ui/UrlTabs';
 import { tabKeys } from '@/components/ui/rovingKeys';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ImagePlus, Plus, Send, Trash2, X } from 'lucide-react';
@@ -91,7 +92,10 @@ const emptyIssue = (): NewsletterIssueContent => ({ subject: '', intro: '', tips
 const isFilled = (c: NewsletterIssueContent | undefined): boolean =>
   !!c && !!c.subject.trim() && !!c.intro.trim() && c.tips.some((t) => t.title.trim());
 
+const SECTIONS = ['compose', 'issues', 'schedule'] as const;
+
 export default function AdminNewslettersPage() {
+  const [section, setSection] = useUrlTab(SECTIONS);
   const t = useT();
   const locale = useLocale();
   const n = t.newsletter;
@@ -360,6 +364,15 @@ export default function AdminNewslettersPage() {
         <p className="text-gray-500 mt-1">{n.subtitle}</p>
       </div>
 
+      <TabStrip
+        label={n.title}
+        tabs={SECTIONS.map((key) => ({ key, label: n.tabs[key] }))}
+        active={section}
+        onSelect={setSection}
+        idPrefix="newsletter-page-tab"
+      />
+      {/* Hidden, not unmounted: the issue being written survives a look at the record. */}
+      <div role="tabpanel" aria-labelledby="newsletter-page-tab-compose" hidden={section !== 'compose'} className="space-y-6">
       {/* ── The curated library ─────────────────────────────────────────── */}
       <Card>
         <CardHeader>
@@ -417,6 +430,7 @@ export default function AdminNewslettersPage() {
               <span className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">{n.preview}</span>
               <div className="flex gap-2">
                 <Select
+                  aria-label={n.previewAs}
                   options={[
                     { value: 'MENTEE', label: n.previewAsMentee },
                     { value: 'MENTOR', label: n.previewAsMentor },
@@ -473,6 +487,7 @@ export default function AdminNewslettersPage() {
             <span className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">{n.intro}</span>
             <Textarea
               rows={3}
+              aria-label={n.introPlaceholder}
               placeholder={n.introPlaceholder}
               maxLength={TEXT_LIMITS.newsletterIntro}
               showCounter
@@ -498,6 +513,7 @@ export default function AdminNewslettersPage() {
                       className="w-14 rounded-lg border border-gray-300 px-2 py-2 text-center text-lg dark:border-gray-600 dark:bg-gray-800"
                     />
                     <input
+                      aria-label={n.tipTitlePlaceholder}
                       placeholder={n.tipTitlePlaceholder}
                       maxLength={TEXT_LIMITS.newsletterTipTitle}
                       value={tip.title}
@@ -522,6 +538,7 @@ export default function AdminNewslettersPage() {
                   </div>
                   <Textarea
                     rows={2}
+                    aria-label={n.tipBodyPlaceholder}
                     placeholder={n.tipBodyPlaceholder}
                     maxLength={TEXT_LIMITS.newsletterTipBody}
                     value={tip.body}
@@ -543,6 +560,7 @@ export default function AdminNewslettersPage() {
             <span className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">{n.action}</span>
             <Textarea
               rows={2}
+              aria-label={n.actionPlaceholder}
               placeholder={n.actionPlaceholder}
               maxLength={TEXT_LIMITS.newsletterAction}
               value={current.action ?? ''}
@@ -560,6 +578,7 @@ export default function AdminNewslettersPage() {
               </div>
               <Textarea
                 rows={2}
+                aria-label={n.mentorNotePlaceholder}
                 placeholder={n.mentorNotePlaceholder}
                 maxLength={TEXT_LIMITS.newsletterMentorNote}
                 value={current.mentorNote ?? ''}
@@ -700,49 +719,9 @@ export default function AdminNewslettersPage() {
           )}
         </div>
       </Card>
+      </div>
 
-      {/* ── The automatic cadence ───────────────────────────────────────── */}
-      <Card>
-        <CardHeader>
-          <CardTitle>{n.cadenceTitle}</CardTitle>
-          <p className="text-sm text-gray-500 mt-1">{n.cadenceHint}</p>
-        </CardHeader>
-        {cadenceState === 'failed' && <div className="px-4"><LoadErrorLine onRetry={() => void loadCadence()} testId="cadence-load-error" /></div>}
-        <div className="grid gap-4 p-4 pt-0 sm:grid-cols-4">
-          <Select
-            options={[
-              { value: 'off', label: n.cadenceOff },
-              { value: 'weekly', label: n.cadenceWeekly },
-              { value: 'biweekly', label: n.cadenceBiweekly },
-              { value: 'monthly', label: n.cadenceMonthly },
-            ]}
-            value={cadence}
-            onChange={(e) => setCadence(e.target.value)}
-            data-testid="newsletter-cadence"
-          />
-          <Select
-            label={n.cadenceAudience}
-            options={audienceOptions}
-            value={cadenceAudience}
-            onChange={(e) => setCadenceAudience(e.target.value as NewsletterAudience)}
-          />
-          <Input
-            label={n.cadenceHour}
-            type="number"
-            min={0}
-            max={23}
-            value={cadenceHour}
-            onChange={(e) => setCadenceHour(e.target.value)}
-          />
-          <div className="flex items-end gap-2">
-            <Button type="button" variant="secondary" disabled={cadenceState !== 'ready'} onClick={saveCadence} data-testid="newsletter-cadence-save">
-              {n.cadenceSave}
-            </Button>
-            {cadenceSaved && <span className="pb-2 text-sm text-green-700 dark:text-green-300">{n.cadenceSaved}</span>}
-          </div>
-        </div>
-      </Card>
-
+      <div role="tabpanel" aria-labelledby="newsletter-page-tab-issues" hidden={section !== 'issues'} className="space-y-6">
       {/* ── The record ──────────────────────────────────────────────────── */}
       <Card>
         <CardHeader>
@@ -815,6 +794,52 @@ export default function AdminNewslettersPage() {
           )}
         </div>
       </Card>
+      </div>
+
+      <div role="tabpanel" aria-labelledby="newsletter-page-tab-schedule" hidden={section !== 'schedule'} className="space-y-6">
+      {/* ── The automatic cadence ───────────────────────────────────────── */}
+      <Card>
+        <CardHeader>
+          <CardTitle>{n.cadenceTitle}</CardTitle>
+          <p className="text-sm text-gray-500 mt-1">{n.cadenceHint}</p>
+        </CardHeader>
+        {cadenceState === 'failed' && <div className="px-4"><LoadErrorLine onRetry={() => void loadCadence()} testId="cadence-load-error" /></div>}
+        <div className="grid gap-4 p-4 pt-0 sm:grid-cols-4">
+          <Select
+            aria-label={n.cadenceTitle}
+            options={[
+              { value: 'off', label: n.cadenceOff },
+              { value: 'weekly', label: n.cadenceWeekly },
+              { value: 'biweekly', label: n.cadenceBiweekly },
+              { value: 'monthly', label: n.cadenceMonthly },
+            ]}
+            value={cadence}
+            onChange={(e) => setCadence(e.target.value)}
+            data-testid="newsletter-cadence"
+          />
+          <Select
+            label={n.cadenceAudience}
+            options={audienceOptions}
+            value={cadenceAudience}
+            onChange={(e) => setCadenceAudience(e.target.value as NewsletterAudience)}
+          />
+          <Input
+            label={n.cadenceHour}
+            type="number"
+            min={0}
+            max={23}
+            value={cadenceHour}
+            onChange={(e) => setCadenceHour(e.target.value)}
+          />
+          <div className="flex items-end gap-2">
+            <Button type="button" variant="secondary" disabled={cadenceState !== 'ready'} onClick={saveCadence} data-testid="newsletter-cadence-save">
+              {n.cadenceSave}
+            </Button>
+            {cadenceSaved && <span className="pb-2 text-sm text-green-700 dark:text-green-300">{n.cadenceSaved}</span>}
+          </div>
+        </div>
+      </Card>
+      </div>
 
       <ConfirmDialog
         open={!!deleteId}

@@ -16,7 +16,10 @@
 import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { signInAndSettle } from './helpers/auth';
-import { sendUnreadMessageDigests } from '@/services/emailService';
+import {
+  checkReEngagementReminders,
+  sendUnreadMessageDigests,
+} from '@/services/emailService';
 import { getDictionary } from '@/i18n/dictionaries';
 
 // The digest builds "mark as read" links with an HMAC, and requireServerSecret()
@@ -115,5 +118,27 @@ test("an unread-message digest is written in the recipient's own language", asyn
     await prisma.emailLog.deleteMany({ where: { to: { in: [mentorEmail, menteeEmail] } } });
     await cleanupByEmail(menteeEmail);
     await cleanupByEmail(mentorEmail);
+  }
+});
+
+test('the re-engagement mail follows the recipient\'s account', async () => {
+  for (const lang of ['tr', 'de'] as const) {
+    const email = uniqueEmail(`mail-lang-${lang}`);
+    try {
+      const { id: userId } = await seedUser(email, 'MailLang123!', 'MENTEE', 'Ada <b>Test</b>');
+      await prisma.user.update({
+        where: { id: userId },
+        data: {
+          preferredLanguage: lang,
+          reEngageAt: new Date(Date.now() - 86_400_000),
+          consents: { create: { type: 'RE_ENGAGEMENT_POOL', version: '1', grantedAt: new Date() } },
+        },
+      });
+      await checkReEngagementReminders({ userIds: [userId] });
+      const log = await prisma.emailLog.findMany({ where: { to: email }, select: { subject: true } });
+      expect(log.map((r) => r.subject)).toEqual([getDictionary(lang).reEngagementEmail.subject]);
+    } finally {
+      await cleanupByEmail(email);
+    }
   }
 });

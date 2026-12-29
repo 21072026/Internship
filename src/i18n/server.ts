@@ -38,7 +38,12 @@ import { settingsOrgOfRow } from '@/lib/settingsOrg';
 // value and a next.config `headers()` value (verified against `next start`).
 // e2e/accept-language.spec.ts pins the no-store; if pages ever become publicly
 // cacheable, add the Vary at the proxy (Caddy `header +Vary Accept-Language`).
-export async function getLocale(): Promise<Locale> {
+//
+// One answer per render: the layout, its metadata, every <I18nScope> and every
+// server component ask, and each used to read the signed-in user's row again
+// (nine times on /mentor). React's cache() is request-scoped and a pass-through
+// outside a render, so a route handler reads what it always read.
+export const getLocale = cache(async (): Promise<Locale> => {
   const fromUrl = await urlLocale();
   if (fromUrl) return fromUrl;
 
@@ -67,7 +72,7 @@ export async function getLocale(): Promise<Locale> {
     // ignore — fall through to the browser's languages
   }
   return browserLocale();
-}
+});
 
 // Step 0: the URL's language prefix, as the middleware handed it over. Null
 // outside a request (a script, a cron render) and on every unprefixed URL.

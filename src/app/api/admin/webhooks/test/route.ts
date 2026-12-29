@@ -3,6 +3,7 @@ import { requirePermission } from '@/lib/authz';
 import { prisma } from '@/lib/prisma';
 import { rateLimit } from '@/lib/rateLimit';
 import { deliverToWebhook } from '@/lib/webhooks';
+import { describeFetchError } from '@/lib/webhookDeliveryRule';
 import { resolveOrgId } from '@/lib/orgScope';
 
 // Send a signed `ping` to one webhook and report the receiver's answer.
@@ -36,6 +37,6 @@ export async function POST(request: Request) {
     // 200 with ok:false — the API call succeeded, the receiver did not, and the
     // UI renders that difference inline. No activity row either way: a ping is
     // a read-shaped diagnostic that would flood the log at 3/min/hook.
-    return NextResponse.json({ ok: false, error: String(e) });
+    return NextResponse.json({ ok: false, error: describeFetchError(e) });
   }
 }

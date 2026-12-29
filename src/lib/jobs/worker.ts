@@ -48,6 +48,7 @@ import {
   DEFAULT_JOB_TIMEOUT_MS,
   errorText,
   failureOutcome,
+  requestedDelay,
   JobTimeoutError,
 } from './workerRule';
 
@@ -228,7 +229,7 @@ export function createWorker(opts: WorkerOptions): JobWorker {
       // Shut down mid-attempt: the abort came from shutdown(), not from the
       // handler. Not this job's fault — its lease is released by shutdown().
       if (stopping && abort.signal.aborted && !(e instanceof JobTimeoutError)) return 'released';
-      const outcome = failureOutcome(attempt, job.maxAttempts, now(), handler?.backoff ?? DEFAULT_BACKOFF, random);
+      const outcome = failureOutcome(attempt, job.maxAttempts, now(), handler?.backoff ?? DEFAULT_BACKOFF, random, requestedDelay(e));
       if (opts.onError) {
         try {
           opts.onError({ ...job, attempts: attempt }, e, outcome.status === 'DEAD_LETTER' ? 'deadLettered' : 'retried');

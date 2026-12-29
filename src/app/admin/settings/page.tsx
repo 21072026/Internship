@@ -7,7 +7,6 @@ import { TabStrip, useUrlTab } from '@/components/ui/UrlTabs';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
-import { ImportPreview, type PreviewReport } from '@/components/ImportPreview';
 import { StarterPackCard } from '@/components/admin/StarterPackCard';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { SettingProvenance } from '@/components/admin/SettingProvenance';
@@ -30,7 +29,6 @@ import Link from 'next/link';
 import { DEFAULT_BOARD_WIP_LIMIT } from '@/lib/boardWip';
 import { useVertical } from '@/lib/verticalClient';
 import { useSession } from 'next-auth/react';
-import { MarketingAccountImport } from '@/components/MarketingAccountImport';
 import { DEFAULT_DECISION_WINDOW_DAYS, DEFAULT_TRIAL_LENGTH_DAYS, MAX_DECISION_WINDOW_DAYS, MAX_TRIAL_LENGTH_DAYS } from '@/lib/trialReminderRule';
 import { verticalHasCapability } from '@/lib/verticals';
 import { isValidWonTargetInput, SALES_TARGET_MAX } from '@/lib/salesTargetRule';
@@ -213,18 +211,6 @@ export default function AdminSettingsPage() {
   const [saveError, setSaveError] = useState<string | null>(null);
 
   const { data: session } = useSession();
-  // Which importer the panel shows (#2552). Only a MARKETING org has a choice;
-  // it opens on its own product's import. `hasTrialStage` settles after the
-  // first render, so the effective mode is derived rather than stored.
-  const [chosenImportMode, setImportMode] = useState<'marketing' | 'mentees' | null>(null);
-  const importMode: 'marketing' | 'mentees' = hasTrialStage ? (chosenImportMode ?? 'marketing') : 'mentees';
-  const [csv, setCsv] = useState('');
-  const [importing, setImporting] = useState(false);
-  const [importResult, setImportResult] = useState<string | null>(null);
-  // The engine's shared report (#2072), drawn by <ImportPreview>; look-alike
-  // existing candidates (#841) ride on its rows.
-  const [importReport, setImportReport] = useState<PreviewReport | null>(null);
-
   const [smtpInfo, setSmtpInfo] = useState<{
     smtp?: { ok: boolean; error?: string };
     bulkSmtp?: { configured: boolean; ok: boolean; error?: string };
@@ -494,31 +480,6 @@ export default function AdminSettingsPage() {
       setSaveError(t.settings.saveFailed);
     } finally {
       setSavingSettings(false);
-    }
-  };
-
-  const runImport = async (dryRun: boolean) => {
-    if (!csv.trim()) return;
-    setImporting(true); setImportResult(null); setImportReport(null);
-    try {
-      const res = await fetch('/api/admin/import', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ csv, dryRun }),
-      });
-      const d = await res.json();
-      if (res.ok) {
-        setImportReport(d.report ?? null);
-        if (dryRun) {
-          setImportResult(t.settings.dryRunResult.replace('{c}', String(d.willCreate)).replace('{s}', String(d.skipped)).replace('{e}', String(d.errors)));
-        } else {
-          setImportResult(t.settings.importResult.replace('{c}', String(d.created)).replace('{s}', String(d.skipped)).replace('{e}', String(d.errors)));
-          setCsv('');
-        }
-      } else {
-        setImportResult(d.error ?? t.common.error);
-      }
-    } finally {
-      setImporting(false);
     }
   };
 
@@ -1040,6 +1001,7 @@ export default function AdminSettingsPage() {
                 <div className="flex flex-col sm:flex-row gap-2">
                   <input
                     type="email"
+                    aria-label={t.settings.testEmailTo}
                     value={testTo}
                     onChange={(e) => setTestTo(e.target.value)}
                     placeholder="check-auth@verifier.port25.com"
@@ -1174,49 +1136,12 @@ export default function AdminSettingsPage() {
         {opened.has('data') && (
           <div {...group('data')} className="mt-6 space-y-6">
             <Card>
-              <CardHeader><CardTitle>{importMode === 'marketing' ? t.settings.importModeMarketing : t.settings.bulkImport}</CardTitle></CardHeader>
-              {/* The marketing account import (#2552) is a second MODE of this
-                  panel, offered to MARKETING orgs only (the route answers everyone
-                  else 403 vertical_mismatch). It runs the marketing import engine;
-                  nothing of the mentee importer below is shared with it. */}
-              {hasTrialStage && (
-                <div className="mb-3 flex flex-wrap items-center gap-2 text-sm" role="group" aria-label={t.settings.importMode}>
-                  <span className="text-gray-500 dark:text-gray-400">{t.settings.importMode}:</span>
-                  {(['marketing', 'mentees'] as const).map((mode) => (
-                    <button
-                      key={mode}
-                      type="button"
-                      aria-pressed={importMode === mode}
-                      data-testid={`import-mode-${mode}`}
-                      onClick={() => setImportMode(mode)}
-                      className={`rounded-lg border px-3 py-1 ${importMode === mode ? 'border-blue-600 bg-blue-50 text-blue-700 font-medium' : 'border-gray-300 text-gray-700'}`}
-                    >
-                      {mode === 'marketing' ? t.settings.importModeMarketing : t.settings.importModeMentees}
-                    </button>
-                  ))}
-                </div>
-              )}
-              {importMode === 'marketing' ? (
-                <MarketingAccountImport owners={leadOwners} selfId={session?.user?.id ?? null} />
-              ) : (
-              <div className="space-y-3">
-                <p className="text-xs text-gray-500">{t.settings.bulkImportHint}</p>
-                <textarea
-                  value={csv}
-                  onChange={(e) => setCsv(e.target.value)}
-                  rows={8}
-                  data-testid="import-csv"
-                  placeholder={'fullName,email,phone,university,department\nAyşe Yılmaz,ayse@example.com,,Boğaziçi,CS'}
-                  className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-mono"
-                />
-                <div className="flex gap-2">
-                  <Button type="button" variant="outline" loading={importing} disabled={!csv.trim()} onClick={() => runImport(true)} data-testid="import-dry-run">{t.settings.preview}</Button>
-                  <Button type="button" loading={importing} disabled={!csv.trim()} onClick={() => runImport(false)} data-testid="import-run">{t.settings.import}</Button>
-                </div>
-                {importResult && <p className="text-sm text-gray-700">{importResult}</p>}
-                {importReport && <ImportPreview report={importReport} maxHeight="max-h-56" />}
-              </div>
-              )}
+              <p className="text-sm text-gray-600 dark:text-gray-400">
+                {t.settings.importMovedHint}{' '}
+                <Link href="/admin/import" className="text-blue-600 underline dark:text-blue-400" data-testid="settings-import-link">
+                  {t.settings.importMovedLink}
+                </Link>
+              </p>
             </Card>
             {/* The tenant starter pack (#2066): safe to apply again at any time. */}
             {session?.user?.orgId && <StarterPackCard orgId={session.user.orgId} />}

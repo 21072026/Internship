@@ -187,7 +187,7 @@ export default function MatchingRulesPage() {
           <p className="text-gray-500 mt-1 max-w-3xl">{L.intro}</p>
         </div>
         {/* The bulk rounds (#1796) are scored by these rules. */}
-        <Link href="/admin/matching/rounds" className="text-sm font-medium text-blue-700 hover:underline" data-testid="matching-rounds-link">
+        <Link href="/admin/matching/rounds" className="text-sm font-medium text-blue-700 hover:underline dark:text-blue-400" data-testid="matching-rounds-link">
           {t.matchRounds.roundsLink}
         </Link>
       </div>

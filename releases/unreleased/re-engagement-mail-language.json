@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "- **The re-engagement mail follows the recipient's language** — it was Turkish with a bilingual subject for everybody; the copy now comes from the dictionaries (`reEngagementEmail`), and the name and the note are escaped.",
+  "notes": {
+    "en": ["The \"shall we talk again?\" e-mail now arrives in the language of your account."],
+    "tr": ["\"Tekrar görüşelim mi?\" e-postası artık hesabının dilinde geliyor."],
+    "de": ["Die E-Mail „Wollen wir wieder sprechen?“ kommt jetzt in der Sprache deines Kontos."]
+  }
+}

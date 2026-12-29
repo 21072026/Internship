@@ -437,7 +437,7 @@ export default function AdminUsersPage() {
             data-testid={`status-view-${s.toLowerCase()}`}
             onClick={() => set({ view: s })}
             className={`min-h-11 px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
-              statusView === s ? 'bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 shadow-sm' : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'
+              statusView === s ? 'bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 shadow-sm' : 'text-gray-600 hover:text-gray-700 dark:hover:text-gray-300'
             }`}
           >
             {s === 'ACTIVE' ? t.usersAdmin.viewActive : s === 'BENCHED' ? t.bench.view : `${t.usersAdmin.viewArchived}${archivedCount ? ` (${archivedCount})` : ''}`}
@@ -462,6 +462,7 @@ export default function AdminUsersPage() {
           data-testid="users-search"
           value={search}
           onChange={(e) => set({ search: e.target.value })}
+          aria-label={t.usersAdmin.searchPlaceholder}
           placeholder={t.usersAdmin.searchPlaceholder}
           className="ml-auto min-h-11 w-full sm:w-64 rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
         />
