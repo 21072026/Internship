@@ -11,6 +11,7 @@ import { AnalyticsScripts } from '@/components/AnalyticsScripts';
 import { JsonLd } from '@/components/JsonLd';
 import { getServerDictionary, urlLocale } from '@/i18n/server';
 import { requestSiteUrl } from '@/lib/siteUrl';
+import { UrlLocaleProvider } from '@/components/landing/PublicClientLink';
 import { localizeHref } from '@/lib/localePath';
 import { hostBrand, requestProductName } from '@/lib/hostBrand';
 import { brandAssetPath } from '@/lib/brandRule';
@@ -93,6 +94,7 @@ export async function PublicShell({
   };
 
   return (
+    <UrlLocaleProvider value={lang}>
     <div className="min-h-screen flex flex-col bg-gradient-to-br from-blue-50 via-white to-indigo-50 dark:from-gray-950 dark:via-gray-900 dark:to-gray-950">
       {/* A marketing host is invitation-only (#2501): no self-serve Register
           button — token-less sign-up would mint a MENTEE in the internship org. */}
@@ -107,5 +109,6 @@ export async function PublicShell({
           would carry a mentee's name in the URL to a third party. */}
       <AnalyticsScripts />
     </div>
+    </UrlLocaleProvider>
   );
 }

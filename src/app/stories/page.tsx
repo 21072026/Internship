@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { pageMetadata } from '@/lib/pageMetadata';
 import { notFound } from 'next/navigation';
 import { Quote } from 'lucide-react';
-import Link from 'next/link';
+import { PublicLink as Link } from '@/components/landing/PublicLink';
 import { getServerDictionary } from '@/i18n/server';
 import { listPublishedStories } from '@/lib/testimonials';
 import { PublicShell } from '@/components/landing/PublicShell';

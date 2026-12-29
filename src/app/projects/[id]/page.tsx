@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { pageMetadata } from '@/lib/pageMetadata';
-import Link from 'next/link';
+import { PublicLink as Link } from '@/components/landing/PublicLink';
 import { notFound } from 'next/navigation';
 import { getServerSession } from 'next-auth';
 import { GraduationCap, Github, ExternalLink, Trello, ArrowLeft } from 'lucide-react';
