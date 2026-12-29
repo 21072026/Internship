@@ -110,6 +110,7 @@ function openZip(bytes: Uint8Array<ArrayBuffer>): (name: string) => Promise<Docu
     const start = part.offset + 30 + view.getUint16(part.offset + 26, true) + view.getUint16(part.offset + 28, true);
     const packed = bytes.subarray(start, start + part.size);
     const xml = new TextDecoder().decode(part.method === 0 ? packed : await inflate(packed));
+    // Read only: the XML document is never attached to the page, so nothing in it runs or loads.
     const doc = new DOMParser().parseFromString(xml, 'application/xml');
     if (doc.getElementsByTagName('parsererror').length) throw new ImportFileError('unreadable');
     return doc;
@@ -127,6 +128,9 @@ const richText = (el: Element) =>
     .filter((t) => t.parentElement?.localName !== 'rPh')
     .map((t) => t.textContent ?? '')
     .join('');
+
+/** Excel's last column is XFD; a reference past it is not a workbook's, and would fill memory with blanks. */
+const MAX_COLUMNS = 16_384;
 
 /** "BC12" → 54 (0-based column). */
 function columnOf(ref: string): number {
@@ -203,6 +207,7 @@ async function readWorkbook(bytes: Uint8Array<ArrayBuffer>): Promise<ImportFile>
         else if (type !== 'str' && raw) value = numberText(raw, formats[Number(c.getAttribute('s') ?? 0)] ?? { id: 0, code: '' }, date1904);
         const ref = c.getAttribute('r');
         const at = ref ? columnOf(ref) : cells.length;
+        if (at >= MAX_COLUMNS) throw new ImportFileError('unreadable');
         while (cells.length < at) cells.push('');
         cells[at] = value.trim();
       }
@@ -210,7 +215,7 @@ async function readWorkbook(bytes: Uint8Array<ArrayBuffer>): Promise<ImportFile>
     }
     if (rows.length === 0) continue;
     // Excel leaves out empty cells at the end; the parser wants a full table.
-    const width = Math.max(...rows.map((r) => r.length));
+    const width = rows.reduce((max, r) => Math.max(max, r.length), 0);
     const text = toCsv(rows.map((r) => [...r, ...Array<string>(width - r.length).fill('')]));
     return { text, ...(sheets.length > 1 ? { sheet: sheet.getAttribute('name') ?? undefined } : {}) };
   }

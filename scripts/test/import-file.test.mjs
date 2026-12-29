@@ -128,7 +128,7 @@ test('the planner’s notes are translated one by one, with the reader’s names
   // Every note the planner can push matches a rule: its template, with the values filled in.
   const source = readFileSync(new URL('../../src/lib/marketingImport.ts', import.meta.url), 'utf8');
   const planner = source.slice(source.indexOf('function matchAccount<'), source.indexOf('export async function applyPlannedAccounts'));
-  const notes = [...planner.matchAll(/(?:warnings\.push\(|refuse\([^`']*?|skip\([^`']*?|reason: |refused: )\s*(`(?:[^`$]|\$\{(?:[^{}`]|`[^`]*`)*\}|\$)*`|'[^']*')/g)].map((m) =>
+  const notes = [...planner.matchAll(/(?:warnings\.push\(|refuse\([^`']*?|skip\([^`']*?|reason: |refused: )\s*(`(?:[^`$]|\$\{(?:[^{}`]|`[^`]*`)*\}|\$(?!\{))*`|'[^']*')/g)].map((m) =>
     m[1].slice(1, -1).replace(/^\$\{inFile\.reason\}/, 'external_id "1" and vat_id name two different accounts').replace(/^\$\{endAfter[^}]*\}/, 'trial_ends_at').replace(/\(\$\{windowEnd[^}]*\}\)/, '(2026-01-01)').replace(/from \$\{startAfter[^}]*\}/, 'from the import day').replace(/before trial_started_at\$\{.*$/s, 'before trial_started_at').replace(/\$\{(?:[^{}`]|`[^`]*`)*\}/g, '1'),
   );
   // A `kind` is a word, a note is a sentence.
