@@ -712,12 +712,17 @@ cron entry gives push-to-deploy with no inbound port and no listener:
 | `deploy-prod.yml` | https://interncrm.com | `internship-crm` | 3200 | `…:prod-<sha>` | push to `main`, every 6h (`:53`), manual |
 
 Each runs three jobs — **gate** (self-hosted, one curl + one `ls-remote`) → **build**
-(`ubuntu-latest`, via `build-image.yml`) → **deploy** (self-hosted,
+(one hosted arm64 job, `build-image.yml`) → **deploy** (self-hosted,
 `deploy-prod.sh --no-pull --pull-image`). Both wrap the same `deploy-prod.sh`;
 preview just overrides `CONTAINER`/`PORT`/`ENV_FILE` and sets `NETWORK=bridge` (its
 DB user is granted from the docker gateway, not localhost). Prod builds with
 `NEXT_PUBLIC_APP_ENV=production`, preview and topics with `preview` (green accent +
 "preview" badge, `src/lib/appEnv.ts`).
+
+A successful deploy starts `post-deploy.yml`: it adds the amd64 half to the image tag, for
+outside installations, and closes an open deploy alert. It is separate so that it never holds
+the next deploy (#4403); a failed amd64 build opens its own `ci-alert` issue. Until it has run,
+the tag resolves on arm64 only.
 
 Everything downstream of the gate is pinned to the **one sha the gate resolved**, so
 the image, its baked `GIT_SHA`, the deployed checkout and the forward-only state file

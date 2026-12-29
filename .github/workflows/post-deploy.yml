@@ -1,0 +1,89 @@
+name: Post-deploy (amd64 image, close the deploy alert)
+
+# What a deploy leaves behind for later (#4403). deploy-prod.yml and
+# deploy-preview.yml start this after their swap succeeded. None of it is needed
+# by the server, so none of it may keep the next deploy waiting.
+#
+#   image  the amd64 half of the public image. The deploy published
+#          <environment>-<sha> for arm64, which is all our server can run; an
+#          outside installation may pull the same tag on an amd64 host.
+#   alert  a deploy that went green closes its open `ci-alert` issue (#2322).
+#          The red side stays in the deploy workflow itself.
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'The environment that was deployed'
+        required: true
+        type: choice
+        options: [prod, preview]
+      sha:
+        description: 'Full commit SHA that was deployed'
+        required: true
+
+# A second deploy of the same commit must not add the architecture twice.
+concurrency:
+  group: post-deploy-${{ inputs.environment }}-${{ inputs.sha }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    name: Add amd64
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/build-image.yml
+    with:
+      ref: ${{ inputs.sha }}
+      tag: ${{ inputs.environment }}-${{ inputs.sha }}
+      app_env: ${{ inputs.environment == 'prod' && 'production' || 'preview' }}
+      arch: amd64
+      join: true
+
+  alert:
+    name: Close the deploy alert
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Close the deploy alert
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ALERT_KEY: deploy-${{ inputs.environment }}
+          ALERT_SIGNATURE: ${{ inputs.sha }}
+        run: node scripts/ci-alert-issue.mjs green
+
+  # Nothing waits for the amd64 image, so nobody would notice it missing.
+  image-alert:
+    name: Record the amd64 result as an issue
+    needs: image
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Open, refresh or close the image alert
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ALERT_KEY: amd64-image
+          ALERT_SIGNATURE: ${{ inputs.sha }}
+          ALERT_TITLE: '⚠️ The amd64 image is not being published'
+          ALERT_SUMMARY: |
+            Building the amd64 half of `${{ inputs.environment }}-${{ inputs.sha }}` failed. The deploy itself succeeded: the server runs arm64.
+            An outside installation that pulls this tag on an amd64 host gets no image. The next green run closes this issue.
+        run: node scripts/ci-alert-issue.mjs ${{ needs.image.result == 'success' && 'green' || 'red' }}
