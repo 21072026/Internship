@@ -18,7 +18,6 @@ import { productNameFor } from '@/lib/verticals';
 // default locale; a signed-in preview reads the viewer's.
 
 export const OG_SIZE = { width: 1200, height: 630 };
-export const OG_CONTENT_TYPE = 'image/png';
 
 export type CardCopy = { title: string; subtitle?: string; chips?: string[] };
 

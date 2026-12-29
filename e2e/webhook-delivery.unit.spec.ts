@@ -55,7 +55,7 @@ function harness(answers: (AttemptResult | (() => AttemptResult))[], hookOverrid
   const store: QueueStore = createMemoryQueueStore();
   const rows: Row[] = [];
   const hook: DeliveryHook & { disabledAt: Date | null; active: boolean } = {
-    id: 'hook-1', orgId: 'org-a', url: 'https://receiver.example/hook', secret: 's',
+    id: 'hook-1', orgId: 'org-a', url: 'https://receiver.example/hook', secret: 's', previousSecret: null, previousSecretUntil: null,
     consecutiveFailures: 0, failingSince: null, lastSuccessAt: null, disabledAt: null, active: true,
     ...hookOverrides,
   };

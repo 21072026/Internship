@@ -6,7 +6,6 @@ import { parseSkills, REQUISITION_SKILL_LIMITS } from '@/lib/skills';
 import { screeningQuestionsSchema } from '@/lib/screeningQuestions';
 
 export const REQUISITION_STATUSES = ['DRAFT', 'OPEN', 'ON_HOLD', 'FILLED', 'CANCELLED'] as const;
-export type RequisitionStatus = (typeof REQUISITION_STATUSES)[number];
 
 export const REQUISITION_LIMITS = {
   title: 191,

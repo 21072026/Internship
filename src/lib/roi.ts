@@ -45,11 +45,9 @@
 // stores the tenant's numbers; this file stores the model.
 
 export const PROGRAM_COST_CATEGORIES = ['PLATFORM', 'STAFF', 'MENTOR_TIME', 'EVENT', 'OTHER'] as const;
-export type ProgramCostCategory = (typeof PROGRAM_COST_CATEGORIES)[number];
 
 /** Where a placement's recorded value came from. See Placement.valueSource. */
 export const PLACEMENT_VALUE_SOURCES = ['OFFER_COMP', 'MANUAL', 'ORG_DEFAULT'] as const;
-export type PlacementValueSource = (typeof PLACEMENT_VALUE_SOURCES)[number];
 
 /**
  * What the model assumes when the data does not say.

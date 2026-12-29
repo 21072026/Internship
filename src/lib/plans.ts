@@ -503,7 +503,6 @@ export const NEVER_METERED = [
   'portal',
   'pipeline',
 ] as const;
-export type NeverMeteredCapability = (typeof NEVER_METERED)[number];
 
 // Going over the band is not a penalty, and the page makes that checkable by
 // publishing the RULE instead of a number: one extra pair costs this share of

@@ -53,7 +53,6 @@ export const ACTIVE_MATCHED_PAIR_DEFINITION =
  * it meets the columns.
  */
 export const BILLABLE_RELATION_STATES = ['ACTIVE'] as const;
-export type BillableRelationState = (typeof BILLABLE_RELATION_STATES)[number];
 
 export function isBillableRelationState(state: string | null | undefined): boolean {
   return !!state && (BILLABLE_RELATION_STATES as readonly string[]).includes(state);

@@ -9965,7 +9965,8 @@ const en = {
     resume: 'Resume',
     paused: 'Paused',
     rotateSecret: 'Rotate secret',
-    rotateSecretConfirm: 'Rotate the signing secret? The receiver stops verifying until you redeploy it with the new secret.',
+    rotateSecretConfirm: 'Rotate the signing secret? For 24 hours the old secret still signs the X-Signature-Previous header. A receiver that checks only X-Signature refuses deliveries until you give it the new secret.',
+    rotateSecretOverlap: 'The old secret keeps signing X-Signature-Previous until {when}.',
     apiLocked: 'Your plan does not include the public API and webhooks. Existing webhooks keep firing and you can still pause or delete them and revoke keys; to add or change an integration, upgrade to Program Plus or ask us for the add-on.',
     sendTest: 'Send test event',
     testOk: 'Receiver answered {status} in {ms} ms',
@@ -13575,7 +13576,7 @@ const en = {
             steps: [
               '“Assigned to you” lists leads a colleague or an admin gave you. A lead leaves the card once you open it.',
               '“Today” lists the follow-ups, meetings and to-dos due today, with everything overdue. Each line opens its lead.',
-              'The attention list adds what is easy to miss: a stage that has taken too long, a trial about to run out, a customer who gave notice.',
+              'The attention list adds what is easy to miss: a stage that has taken too long, a trial about to run out, a closing date that has passed, a customer who gave notice.',
             ],
           },
           'new-lead': {
@@ -13602,6 +13603,7 @@ const en = {
             body: [
               'The same leads as a table, better for searching and tidying up. Three views are worth opening once a week: “Follow-up overdue”, “No next step” and “No contact for 14 days”. A lead without a next step is the one that gets forgotten.',
               'The search also finds an e-mail address or a phone number, for example when somebody calls. Tick several leads to give them all a follow-up day (“Set follow-up”) or to hand them to a colleague together (“Hand over”).',
+              'Open a lead from the list and go through the rest with “Previous” and “Next”. “Back to the list” brings you back to the same filters.',
             ],
           },
           'follow-up': {
@@ -13620,6 +13622,7 @@ const en = {
             body: [
               'Log every call, e-mail and meeting on the lead page (or press N there). The first contact you log moves a new lead on from the first stage; the message offers “Undo”.',
               'For a call you can note the direction and the minutes. Nobody picked up? Tick “Not reached — an attempt”: it stays in the history but does not count as contact.',
+              'Typed something wrong? Open the entry on the lead page and choose “Edit” or “Delete”. A deleted interaction cannot be brought back.',
               'Calls and visits with the company itself, not about one lead, belong in the notes on its account page.',
             ],
           },
@@ -13655,6 +13658,7 @@ const en = {
             title: 'Accounts',
             body: [
               'An account is the company behind your leads: its contact, its leads and your notes about the company. The list shows the accounts behind your own leads.',
+              'Search by company name or by the e-mail address of the contact. Each line shows the open value per month and the last contact.',
             ],
           },
           outbox: {
@@ -13764,6 +13768,7 @@ const en = {
             title: 'Accounts',
             body: [
               '“Companies” is the list of all firms with their contacts and leads. “New lead / account” enters a lead from a call or a trade fair. A firm that already exists is not created twice.',
+              'To change who looks after several accounts at once, tick them, choose the owner and click “Set owner”. The filter “Nobody” shows accounts without an owner.',
             ],
           },
           outbox: {
@@ -13899,6 +13904,8 @@ const en = {
           'Plan a meeting yourself on the “Meetings” page. Leave the link empty and a video room is created.',
           'For a regular slot, use “Make this recurring” on the page of the mentee. You both get a reminder the day before and an hour before.',
           'Enter a holiday under “Away”. None of your hours are offered on those days.',
+          'Somebody from outside should join? “Invite an outside guest” under the planned meeting sends them the invitation. “Withdraw” makes their link stop working.',
+          'To see your meetings in Google or Outlook as well, open “Account” and connect your calendar under “Connected calendars”. Meetings that are already planned are added too.',
         ],
       },
       agenda: {
@@ -13926,6 +13933,7 @@ const en = {
         body: [
           'Under “Evaluation” you rate your mentee, in between or at the end. Your mentee can read it. You can correct it for 7 days.',
           'Your mentees rate you as well. You find that on the “Feedback” page.',
+          '“How helpful your meetings are” on the same page is an average, updated once a month. It appears once enough different mentees have answered, so nobody can be singled out.',
         ],
       },
       questions: {
@@ -25037,7 +25045,8 @@ const tr: Dict = {
     resume: 'Devam et',
     paused: 'Duraklatıldı',
     rotateSecret: 'Gizli anahtarı yenile',
-    rotateSecretConfirm: 'İmza gizli anahtarı yenilensin mi? Yeni anahtarla yeniden yayına alana kadar alıcı imzayı doğrulayamaz.',
+    rotateSecretConfirm: 'İmza gizli anahtarı yenilensin mi? Eski anahtar 24 saat boyunca X-Signature-Previous başlığını imzalamaya devam eder. Yalnızca X-Signature başlığına bakan bir alıcı, yeni anahtarı alana kadar teslimatları reddeder.',
+    rotateSecretOverlap: 'Eski anahtarın X-Signature-Previous başlığını imzalayacağı son an: {when}.',
     apiLocked: 'Planın public API ve webhook\'ları içermiyor. Mevcut webhook\'lar çalışmaya devam eder; onları duraklatabilir, silebilir ve anahtarları iptal edebilirsin. Entegrasyon eklemek ya da değiştirmek için Program Plus\'a geç ya da eklentiyi bizden iste.',
     sendTest: 'Test olayı gönder',
     testOk: 'Alıcı {status} ile {ms} ms’de yanıt verdi',
@@ -28600,7 +28609,7 @@ const tr: Dict = {
             steps: [
               '“Sana atananlar”, bir ekip arkadaşının ya da yöneticinin sana verdiği lead’leri gösterir. Lead’i açtığında karttan düşer.',
               '“Bugün”, bugünkü takipleri, toplantıları ve yapılacakları, gecikenlerle birlikte listeler. Her satır kendi lead’ini açar.',
-              'İlgi bekleyenler listesi kolay gözden kaçanları ekler: fazla uzun süren bir aşama, bitmek üzere olan bir deneme, fesih bildiren bir müşteri.',
+              'İlgi bekleyenler listesi kolay gözden kaçanları ekler: fazla uzun süren bir aşama, bitmek üzere olan bir deneme, geçmiş bir kapanış tarihi, fesih bildiren bir müşteri.',
             ],
           },
           'new-lead': {
@@ -28627,6 +28636,7 @@ const tr: Dict = {
             body: [
               'Aynı lead’ler tablo halinde; aramak ve toparlamak için daha uygun. Üç görünümü haftada bir açmaya değer: “Takibi geciken”, “Sonraki adımı yok” ve “14 gündür temas yok”. Unutulan lead, sonraki adımı olmayan lead’dir.',
               'Arama e-posta adresini ve telefon numarasını da bulur; biri aradığında işe yarar. Birkaç lead’i işaretleyip hepsine tek seferde takip günü verebilir (“Takip tarihi ver”) ya da onları birlikte bir ekip arkadaşına geçirebilirsin (“Devret”).',
+              'Listeden bir lead açınca “Önceki” ve “Sonraki” ile diğerlerini sırayla gezebilirsin. “Listeye dön” aynı filtrelere geri götürür.',
             ],
           },
           'follow-up': {
@@ -28645,6 +28655,7 @@ const tr: Dict = {
             body: [
               'Her aramayı, e-postayı ve toplantıyı lead sayfasında kaydet (orada N tuşu da olur). Kaydettiğin ilk temas yeni lead’i ilk aşamadan ilerletir; çıkan mesajda “Geri al” vardır.',
               'Aramada yönü ve dakikayı da yazabilirsin. Açan olmadı mı? “Ulaşılamadı — deneme”yi işaretle: geçmişte durur ama temas sayılmaz.',
+              'Yanlış mı yazdın? Lead sayfasında kaydı aç, “Düzenle” ya da “Sil”i seç. Silinen etkileşim geri getirilemez.',
               'Tek bir lead’le değil firmanın kendisiyle ilgili görüşmeler, hesap sayfasındaki notlara yazılır.',
             ],
           },
@@ -28680,6 +28691,7 @@ const tr: Dict = {
             title: 'Hesaplar',
             body: [
               'Hesap, lead’lerinin arkasındaki firmadır: iletişim kişisi, lead’leri ve firma hakkındaki notların. Liste, kendi lead’lerinin bağlı olduğu hesapları gösterir.',
+              'Firma adıyla ya da iletişim kişisinin e-posta adresiyle ara. Her satırda aylık açık değer ve son temas görünür.',
             ],
           },
           outbox: {
@@ -28789,6 +28801,7 @@ const tr: Dict = {
             title: 'Hesaplar',
             body: [
               '“Şirketler” bütün firmaları, iletişim kişileri ve lead’leriyle listeler. “Yeni lead / hesap” telefondan ya da fuardan gelen bir lead’i girer. Zaten var olan firma ikinci kez açılmaz.',
+              'Birkaç hesabın sahibini birden değiştirmek için onları işaretle, sahibi seç ve “Sahibi ata”ya bas. “Sahibi yok” filtresi sahipsiz hesapları gösterir.',
             ],
           },
           outbox: {
@@ -28923,6 +28936,8 @@ const tr: Dict = {
           'Kendin toplantı kurmak için “Toplantılar” sayfasını kullan. Bağlantıyı boş bırakırsan görüntülü görüşme odası oluşturulur.',
           'Düzenli bir saat için mentee sayfasındaki “Tekrarlayan yap”ı kullan. İkinize de bir gün ve bir saat önce hatırlatma gider.',
           'Tatilini “Uzaktayım” altında gir. O günlerde hiçbir saatin önerilmez.',
+          'Dışarıdan biri de mi katılacak? Planlanmış toplantının altındaki “Dış katılımcı davet et” ona daveti gönderir. “Geri al” dersen bağlantısı çalışmaz.',
+          'Toplantılarını Google ya da Outlook’ta da görmek için “Hesap” sayfasını aç ve “Bağlı takvimler” altında takvimini bağla. Önceden planlanmış toplantılar da eklenir.',
         ],
       },
       agenda: {
@@ -28950,6 +28965,7 @@ const tr: Dict = {
         body: [
           '“Değerlendirme” altında mentee’ni ara dönemde ya da sonda puanlarsın. Mentee’n bunu okuyabilir. 7 gün boyunca düzeltebilirsin.',
           'Mentee’lerin de seni değerlendirir. Bunları “Geri bildirim” sayfasında bulursun.',
+          'Aynı sayfadaki “Toplantıların ne kadar faydalı bulunuyor” ayda bir güncellenen bir ortalamadır. Kimin ne verdiği anlaşılmasın diye yeterince farklı mentee yanıtlayınca görünür.',
         ],
       },
       questions: {
@@ -40037,7 +40053,8 @@ const de: Dict = {
     resume: 'Fortsetzen',
     paused: 'Pausiert',
     rotateSecret: 'Secret erneuern',
-    rotateSecretConfirm: 'Signatur-Secret erneuern? Der Empfänger kann Signaturen erst wieder prüfen, wenn du ihn mit dem neuen Secret neu ausrollst.',
+    rotateSecretConfirm: 'Signatur-Secret erneuern? Das alte Secret signiert noch 24 Stunden lang den Header X-Signature-Previous. Ein Empfänger, der nur X-Signature prüft, lehnt Zustellungen ab, bis er das neue Secret hat.',
+    rotateSecretOverlap: 'Das alte Secret signiert X-Signature-Previous noch bis {when}.',
     apiLocked: 'Dein Plan enthält die öffentliche API und Webhooks nicht. Bestehende Webhooks feuern weiter, und du kannst sie pausieren, löschen und Schlüssel widerrufen; um eine Integration hinzuzufügen oder zu ändern, wechsle zu Program Plus oder frag uns nach dem Add-on.',
     sendTest: 'Testereignis senden',
     testOk: 'Empfänger antwortete mit {status} in {ms} ms',
@@ -43601,7 +43618,7 @@ const de: Dict = {
             steps: [
               '„Dir zugewiesen“ zeigt Leads, die dir jemand aus dem Team oder ein Admin gegeben hat. Ein Lead verschwindet dort, sobald du ihn öffnest.',
               '„Heute“ listet die Wiedervorlagen, Termine und Aufgaben von heute und alles Überfällige. Jede Zeile öffnet ihren Lead.',
-              'Die Aufmerksamkeitsliste ergänzt, was leicht untergeht: eine Phase, die zu lange dauert, eine Testphase kurz vor dem Ende, eine Kündigung.',
+              'Die Aufmerksamkeitsliste ergänzt, was leicht untergeht: eine Phase, die zu lange dauert, eine Testphase kurz vor dem Ende, ein verstrichener Abschlusstermin, eine Kündigung.',
             ],
           },
           'new-lead': {
@@ -43628,6 +43645,7 @@ const de: Dict = {
             body: [
               'Dieselben Leads als Tabelle, besser zum Suchen und Aufräumen. Drei Ansichten lohnen sich einmal pro Woche: „Wiedervorlage überfällig“, „Ohne nächsten Schritt“ und „Seit 14 Tagen kein Kontakt“. Vergessen wird der Lead ohne nächsten Schritt.',
               'Die Suche findet auch E-Mail-Adressen und Telefonnummern, etwa wenn jemand anruft. Markiere mehrere Leads, um allen einen Termin zu geben („Wiedervorlage setzen“) oder sie zusammen zu übergeben („Übergeben“).',
+              'Öffnest du einen Lead aus der Liste, kommst du mit „Vorheriger“ und „Nächster“ durch die übrigen. „Zurück zur Liste“ bringt dich zu denselben Filtern zurück.',
             ],
           },
           'follow-up': {
@@ -43646,6 +43664,7 @@ const de: Dict = {
             body: [
               'Erfasse jeden Anruf, jede E-Mail und jeden Termin auf der Lead-Seite (oder drück dort N). Der erste erfasste Kontakt bringt einen neuen Lead aus der ersten Phase weiter; die Meldung bietet „Rückgängig“ an.',
               'Bei einem Anruf kannst du Richtung und Minuten angeben. Niemand ging ran? Setz den Haken bei „Nicht erreicht — ein Versuch“: Er steht im Verlauf, zählt aber nicht als Kontakt.',
+              'Vertippt? Öffne den Eintrag auf der Lead-Seite und wähle „Bearbeiten“ oder „Löschen“. Eine gelöschte Interaktion lässt sich nicht wiederherstellen.',
               'Gespräche mit der Firma selbst, die nicht zu einem einzelnen Lead gehören, kommen in die Notizen auf der Account-Seite.',
             ],
           },
@@ -43681,6 +43700,7 @@ const de: Dict = {
             title: 'Accounts',
             body: [
               'Ein Account ist die Firma hinter deinen Leads: ihr Kontakt, ihre Leads und deine Notizen zur Firma. Die Liste zeigt die Accounts hinter deinen eigenen Leads.',
+              'Such nach dem Firmennamen oder der E-Mail-Adresse der Kontaktperson. Jede Zeile zeigt den offenen Wert pro Monat und den letzten Kontakt.',
             ],
           },
           outbox: {
@@ -43790,6 +43810,7 @@ const de: Dict = {
             title: 'Accounts',
             body: [
               '„Unternehmen“ listet alle Firmen mit Ansprechpersonen und Leads. Mit „Neuer Lead / Account“ erfasst du einen Lead aus einem Anruf oder von einer Messe. Eine vorhandene Firma wird nicht doppelt angelegt.',
+              'Um die Zuständigkeit für mehrere Accounts auf einmal zu ändern, markiere sie, wähle die Person und klicke auf „Zuweisen“. Der Filter „Niemand“ zeigt Accounts ohne zuständige Person.',
             ],
           },
           outbox: {
@@ -43924,6 +43945,8 @@ const de: Dict = {
           'Selbst planst du ein Meeting auf der Seite „Meetings“. Bleibt der Link leer, wird ein Videoraum erstellt.',
           'Für einen festen Termin nutze „Wiederkehrend machen“ auf der Seite des Mentees. Ihr bekommt beide einen Tag und eine Stunde vorher eine Erinnerung.',
           'Urlaub trägst du unter „Abwesend“ ein. An diesen Tagen werden keine deiner Zeiten angeboten.',
+          'Soll jemand von außen teilnehmen? „Externen Gast einladen“ unter dem geplanten Meeting verschickt die Einladung. Nach „Zurückziehen“ funktioniert der Link nicht mehr.',
+          'Damit deine Meetings auch in Google oder Outlook stehen, öffne „Konto“ und verbinde deinen Kalender unter „Verbundene Kalender“. Bereits geplante Meetings kommen mit.',
         ],
       },
       agenda: {
@@ -43951,6 +43974,7 @@ const de: Dict = {
         body: [
           'Unter „Bewertung“ bewertest du deinen Mentee, zwischendurch oder zum Abschluss. Dein Mentee kann das lesen. Korrigieren kannst du es 7 Tage lang.',
           'Deine Mentees bewerten auch dich. Das findest du auf der Seite „Feedback“.',
+          '„Wie hilfreich deine Meetings sind“ auf derselben Seite ist ein Durchschnitt, der einmal im Monat aktualisiert wird. Er erscheint erst, wenn genug verschiedene Mentees geantwortet haben, damit niemand erkennbar ist.',
         ],
       },
       questions: {

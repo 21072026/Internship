@@ -158,6 +158,34 @@ function routeOf(request?: Request | null): string {
   }
 }
 
+/** The rule's answer for one actor and permission; a refusal is audited and comes back as the 403 to send. */
+async function judge(
+  actor: Actor,
+  session: Session,
+  action: Permission,
+  opts: { subject?: Subject; request?: Request | null; listing?: boolean },
+): Promise<{ grants?: ScopeGrant[] } | { error: NextResponse }> {
+  // A misspelt name in a caller is a deny, not a crash — and the row says so.
+  const { decision, grants } = isPermission(action)
+    ? await decideFor(actor, action, opts.subject, session, opts.listing === true)
+    : { decision: { allow: false, reason: 'unknown_permission' } as Decision, grants: undefined };
+  if (!decision.allow) {
+    await logPermissionDenial(
+      { ...actor, email: session.user?.email ?? null },
+      String(action),
+      routeOf(opts.request),
+      decision.reason,
+    );
+    return {
+      error: NextResponse.json(
+        { code: 'permission_denied' as const, permission: action, error: 'Forbidden' },
+        { status: 403 },
+      ),
+    };
+  }
+  return { grants };
+}
+
 /**
  * The route guard. 401 without a session (or for a deleted/inactive account),
  * 403 `permission_denied` on a refusal — after writing the denial row — and the
@@ -181,25 +209,9 @@ export async function requirePermission(
   if (!session || !actor) {
     return { error: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }) };
   }
-  // A misspelt name in a caller is a deny, not a crash — and the row says so.
-  const { decision, grants } = isPermission(action)
-    ? await decideFor(actor, action, opts.subject, session, opts.listing === true)
-    : { decision: { allow: false, reason: 'unknown_permission' } as Decision, grants: undefined };
-  if (!decision.allow) {
-    await logPermissionDenial(
-      { ...actor, email: session.user?.email ?? null },
-      String(action),
-      routeOf(opts.request),
-      decision.reason,
-    );
-    return {
-      error: NextResponse.json(
-        { code: 'permission_denied' as const, permission: action, error: 'Forbidden' },
-        { status: 403 },
-      ),
-    };
-  }
-  return { actor, session, grants };
+  const judged = await judge(actor, session, action, opts);
+  if ('error' in judged) return judged;
+  return { actor, session, grants: judged.grants };
 }
 
 /** A non-admin role a mixed route also admits (`Role` minus ADMIN). */
@@ -242,24 +254,9 @@ export async function requireRoleOrPermission(
   if (actor.role !== 'ADMIN' && (roles as readonly string[]).includes(actor.role)) {
     return { actor, session, admin: false };
   }
-  const { decision, grants } = isPermission(action)
-    ? await decideFor(actor, action, opts.subject, session, opts.listing === true)
-    : { decision: { allow: false, reason: 'unknown_permission' } as Decision, grants: undefined };
-  if (!decision.allow) {
-    await logPermissionDenial(
-      { ...actor, email: session.user?.email ?? null },
-      String(action),
-      routeOf(opts.request),
-      decision.reason,
-    );
-    return {
-      error: NextResponse.json(
-        { code: 'permission_denied' as const, permission: action, error: 'Forbidden' },
-        { status: 403 },
-      ),
-    };
-  }
-  return { actor, session, admin: true, grants };
+  const judged = await judge(actor, session, action, opts);
+  if ('error' in judged) return judged;
+  return { actor, session, admin: true, grants: judged.grants };
 }
 
 /**
