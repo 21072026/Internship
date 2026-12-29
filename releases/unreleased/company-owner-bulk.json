@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "- **Name one owner for several accounts** (#4355, MARKETING) — `/admin/companies` shows each account's owner, filters for accounts nobody is named for (`?owner=none`), and sets one owner for the ticked accounts (`PUT /api/companies/owner`, at most 100, one activity entry each).",
+  "notes": {
+    "en": [
+      "The company list shows who looks after each account, finds the ones nobody looks after, and lets you name one owner for several at once."
+    ],
+    "tr": [
+      "Şirket listesi her hesabın sahibini gösteriyor, sahipsiz hesapları buluyor ve birden çok hesaba tek seferde sahip atamanızı sağlıyor."
+    ],
+    "de": [
+      "Die Firmenliste zeigt, wer für einen Account zuständig ist, findet Accounts ohne Zuständige und weist mehreren Accounts auf einmal eine Person zu."
+    ]
+  }
+}

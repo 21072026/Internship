@@ -250,6 +250,10 @@ marketing names redirect there, and their apex now serves **mail only**.
   `matchesSearch()` for loaded rows, `searchWhere()` for a Prisma `where`. Never a bare
   `{ contains: q }` or `toLowerCase().includes(q)` for a search box: the column collation does not
   read ı as i or ß as ss.
+- **A list keeps its state in the address** ([`docs/lists.md`](docs/lists.md)): filters, order and page
+  of a list page come from `useListState()` (`src/lib/useListState.ts`), not from `useState`, so Back,
+  a reload and a shared link return to the same rows. A value read from it is checked
+  (`knownValue()`); a filter change goes to page 1 by itself.
 - **Schema first**: change `prisma/schema.prisma`, run `prisma format && prisma validate &&
   prisma generate`. This project uses **`db push`**, there is **no `migrations/` folder** — do
   not author SQL migrations. Expand/contract, rollback, a half-applied push and the
