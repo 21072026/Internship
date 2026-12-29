@@ -8,11 +8,17 @@ import { BrandTile } from '@/components/BrandMark';
 import { ResendVerification } from '@/components/auth/ResendVerification';
 import { track, ANALYTICS_EVENTS } from '@/lib/track';
 import { useT } from '@/i18n/client';
+import { peekSignInTarget, withTarget } from '@/lib/signInTarget';
 
 function VerifyInner() {
   const t = useT();
   const token = useSearchParams().get('token') || '';
   const [state, setState] = useState<'loading' | 'ok' | 'pending' | 'fail'>('loading');
+
+  // The mail usually opens in the browser that registered: the page asked for
+  // before that is still kept there. Read after mount, storage is not on the server.
+  const [signIn, setSignIn] = useState('/auth/signin');
+  useEffect(() => setSignIn(withTarget('/auth/signin', peekSignInTarget())), []);
 
   const attempted = useRef<string | null>(null);
   useEffect(() => {
@@ -66,13 +72,13 @@ function VerifyInner() {
           <p className="mt-6">
             {state === 'ok' ? (
               <Link
-                href="/auth/signin"
+                href={signIn}
                 className="block w-full rounded-lg bg-blue-600 px-4 py-3 text-base font-medium text-white hover:bg-blue-700"
               >
                 {t.auth.signIn}
               </Link>
             ) : (
-              <Link href="/auth/signin" className="text-blue-600 hover:underline font-medium text-sm">
+              <Link href={signIn} className="text-blue-600 hover:underline font-medium text-sm">
                 {t.auth.backToSignin}
               </Link>
             )}

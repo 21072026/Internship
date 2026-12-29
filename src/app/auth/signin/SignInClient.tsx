@@ -24,7 +24,7 @@ import { useVertical } from '@/lib/verticalClient';
 import { verticalCapabilities, verticalHasCapability } from '@/lib/verticals';
 import { useProductName } from '@/lib/brandClient';
 import { apiFailure } from '@/lib/apiFailure';
-import { rememberSignInTarget } from '@/lib/signInTarget';
+import { rememberSignInTarget, withTarget } from '@/lib/signInTarget';
 import { takeSignInEmail } from '@/lib/signInEmailHint';
 import { sendRequest } from '@/lib/sendRequest';
 
@@ -91,6 +91,10 @@ export function SignInClient({ demo, tenantSso = null, social = [], offerDemo = 
       router.replace(sameOriginPath(new URLSearchParams(window.location.search).get('callbackUrl'), home));
     }
   }, [status, session, router, vertical]);
+
+  // Whoever has no account yet keeps the page they were on their way to.
+  const [registerHref, setRegisterHref] = useState('/auth/register');
+  useEffect(() => setRegisterHref(withTarget('/auth/register', new URLSearchParams(window.location.search).get('callbackUrl'))), []);
 
   // For the ways in that leave this page (SSO, a social account, a mailed link).
   useEffect(() => {
@@ -475,7 +479,7 @@ export function SignInClient({ demo, tenantSso = null, social = [], offerDemo = 
 
           <p className="text-center text-sm text-gray-500 mt-6">
             {t.auth.haveInvite}{' '}
-            <Link href="/auth/register" className="text-blue-600 underline font-medium">
+            <Link href={registerHref} className="text-blue-600 underline font-medium">
               {t.auth.registerHere}
             </Link>
           </p>

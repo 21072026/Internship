@@ -247,6 +247,7 @@ const messages: typeof en = {
     copied: 'Kopiert!',
   },
   publicProfile: {
+    requestHint: 'Möchtest du von {name} begleitet werden? Melde dich an oder erstelle ein kostenloses Konto und schicke eine Anfrage.',
     mentor: 'Mentor',
     expertise: 'Fachgebiete',
     languages: 'Gesprochene Sprachen',
