@@ -16,6 +16,7 @@
 // table missing here is deleted with the absorbed record without a word.
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import { withWriteConflictRetry } from '@/lib/writeConflictRetry';
 import { companyInterestScopeKey } from '@/lib/companyInterests';
 import { interviewActiveKey } from '@/lib/interviewRequests';
 import { findActiveMentorship } from '@/lib/activeMentorship';
@@ -214,11 +215,14 @@ export async function mergeUsers(input: {
   });
   if (linked) throw new MergeError('linked_by_mentorship', 'The two records are linked by a mentorship relation; resolve that first');
 
-  const counts: MergeCounts = {};
+  let counts: MergeCounts = {};
   let promoted: { eventId: string; userIds: string[] }[] = [];
 
-  await prisma.$transaction(
+  await withWriteConflictRetry(() => prisma.$transaction(
     async (tx) => {
+      // A retried attempt counts from zero: the one before was rolled back.
+      counts = {};
+      promoted = [];
       // ── 1. Unique-constrained per-user rows: dedupe, then re-point ────────
       // UserConsent @@unique([userId, type]) — privacy-conservative merge: a
       // revocation on either account stays revoked on the survivor.
@@ -668,7 +672,7 @@ export async function mergeUsers(input: {
       }
     },
     { timeout: 120_000, maxWait: 10_000 },
-  );
+  ));
 
   // Two seats of one person became one, and somebody on the waitlist got the
   // other. Told after the commit, and never at the price of a merge that stands.

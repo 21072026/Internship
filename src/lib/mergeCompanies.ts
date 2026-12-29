@@ -4,6 +4,7 @@
 // the route in front asks for the typed name and the admin's password.
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import { withWriteConflictRetry } from '@/lib/writeConflictRetry';
 import { areDifferentCompanies, vatKey } from '@/lib/companyDuplicateRule';
 import { companyInterestScopeKey } from '@/lib/companyInterests';
 import { mergeContactPermissions } from '@/lib/contactPermission';
@@ -37,10 +38,10 @@ export interface CompanyMergeResult {
 export async function mergeCompanies(input: { primaryId: string; duplicateId: string; take?: readonly CompanyChoiceField[] }): Promise<CompanyMergeResult> {
   const { primaryId, duplicateId, take = [] } = input;
   if (primaryId === duplicateId) throw new CompanyMergeError('same_company');
-  const counts: MergeCounts = {};
 
-  return prisma.$transaction(
+  return withWriteConflictRetry(() => prisma.$transaction(
     async (tx) => {
+      const counts: MergeCounts = {};
       const [primary, duplicate] = await Promise.all([
         tx.company.findUnique({ where: { id: primaryId } }),
         tx.company.findUnique({ where: { id: duplicateId } }),
@@ -123,5 +124,5 @@ export async function mergeCompanies(input: { primaryId: string; duplicateId: st
       };
     },
     { timeout: 120_000, maxWait: 10_000 },
-  );
+  ));
 }
