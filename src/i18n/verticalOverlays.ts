@@ -70,7 +70,10 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       },
       // The mentor shell's first-run tour (#2067). A MARKETING MENTOR is a sales
       // rep and is sent to /sales, so this is a safety net, not a screen.
-      guidance: { tours: { 'mentor-first-run': { steps: {
+      guidance: { tours: { 'admin-first-run': { steps: {
+        candidates: { title: 'Leads', body: 'Every lead with its owner and stage. Give the ones nobody looks after to a rep here.' },
+        settings: { body: 'Your sales team, deadlines, e-mails and branding live here. You can come back to them at any time.' },
+      } }, 'mentor-first-run': { steps: {
         mentees: { title: 'Your leads', body: 'The leads you look after, with their stage and when you last spoke.' },
         board: { body: 'Your leads by stage. Move a card on when something changes.' },
       } } } },
@@ -1288,7 +1291,10 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         scores: { placement: { name: 'Kazanılan anlaşmalar' } },
         forecast: { title: 'Ufka kadar kazanımlar' },
       },
-      guidance: { tours: { 'mentor-first-run': { steps: {
+      guidance: { tours: { 'admin-first-run': { steps: {
+        candidates: { title: 'Müşteri adayları', body: 'Bütün lead’ler, sahibi ve aşamasıyla. Kimsenin ilgilenmediklerini buradan bir temsilciye ver.' },
+        settings: { body: 'Satış ekibin, süreler, e-postalar ve marka ayarların burada. İstediğin zaman geri dönebilirsin.' },
+      } }, 'mentor-first-run': { steps: {
         mentees: { title: 'Potansiyel müşterilerin', body: 'İlgilendiğin potansiyel müşteriler; hangi aşamada olduklarını ve en son ne zaman konuştuğunuzu burada görürsün.' },
         board: { body: 'Potansiyel müşterilerin aşamalarına göre dizili. Bir şey değiştiğinde kartı ilerlet.' },
       } } } },
@@ -2362,7 +2368,10 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         scores: { placement: { name: 'Gewonnene Deals' } },
         forecast: { title: 'Abschlüsse bis zum Horizont' },
       },
-      guidance: { tours: { 'mentor-first-run': { steps: {
+      guidance: { tours: { 'admin-first-run': { steps: {
+        candidates: { title: 'Leads', body: 'Alle Leads mit Zuständigkeit und Phase. Leads ohne Betreuung gibst du hier an jemanden aus dem Vertrieb.' },
+        settings: { body: 'Hier liegen Vertriebsteam, Fristen, E-Mails und dein Branding. Du kannst jederzeit zurückkommen.' },
+      } }, 'mentor-first-run': { steps: {
         mentees: { title: 'Deine Leads', body: 'Die Leads, die du betreust, mit ihrer Phase und dem letzten Kontakt.' },
         board: { body: 'Deine Leads nach Phase. Schieb eine Karte weiter, wenn sich etwas ändert.' },
       } } } },
