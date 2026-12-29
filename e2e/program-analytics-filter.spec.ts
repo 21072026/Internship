@@ -117,9 +117,6 @@ test('two programmes report different funnels; buckets add up; a foreign program
     expect(rows.find((r) => r.id === spring.id)?.total).toBe(2);
     expect(rows.find((r) => r.id === autumn.id)?.total).toBe(1);
     expect(cmp.unassigned.total).toBe(1);
-    // The old path still answers for one release, with its old key.
-    const legacy = await (await page.request.get('/api/admin/analytics/cohorts')).json();
-    expect(legacy.cohorts.map((r: { id: string }) => r.id)).toEqual(rows.map((r) => r.id));
 
     // The screen: choosing a programme puts it in the URL, and the link reopens it.
     await gotoSettled(page, '/admin/analytics');

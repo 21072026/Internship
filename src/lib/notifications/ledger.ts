@@ -6,6 +6,7 @@ import { prisma } from '@/lib/prisma';
 import { logger } from '@/lib/logger';
 import type { NotificationChannel } from './catalog';
 import type { SkipReason } from './adapters/types';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 
 export interface LedgerRow {
   orgId: string | null;
@@ -13,10 +14,6 @@ export interface LedgerRow {
   eventKey: string;
   channel: NotificationChannel;
   dedupeKey: string;
-}
-
-export function isUniqueViolation(e: unknown): boolean {
-  return !!e && typeof e === 'object' && (e as { code?: string }).code === 'P2002';
 }
 
 /**

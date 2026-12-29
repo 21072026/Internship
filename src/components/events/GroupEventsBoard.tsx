@@ -29,6 +29,7 @@ import { parseWallClockInZone, timeZoneOptions, viewerTimeZone, wallClockAt } fr
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { EVENT_ATTENDANCE_STATES, EVENT_AUDIENCES, attendanceOpen, eventPhase } from '@/lib/groupEventRule';
 import { sendRequest } from '@/lib/sendRequest';
+import { interpolate } from '@/lib/interpolate';
 
 interface MyRegistration {
   state: 'REGISTERED' | 'WAITLISTED' | 'CANCELLED';
@@ -62,9 +63,6 @@ interface Participant {
   attendance: string | null;
   user: { fullName: string; role: string };
 }
-
-const fill = (template: string, values: Record<string, string | number>) =>
-  template.replace(/\{(\w+)\}/g, (m, k: string) => (k in values ? String(values[k]) : m));
 
 /** The public Jitsi instance cuts embedded calls at five minutes; say so wherever its link shows. */
 const isPublicJitsi = (url: string | null) => {
@@ -154,7 +152,7 @@ export function GroupEventsBoard({ canCreate = false, isAdmin = false }: { canCr
   const unregister = async (e: EventItem) => {
     // A seat of a capped session goes to the waitlist in the same request.
     const holdsSeat = e.capacity != null && e.myRegistration?.state === 'REGISTERED';
-    if (holdsSeat && !(await confirm({ message: fill(g.leaveConfirm, { title: e.title }), confirmLabel: g.cancelRegistration, danger: true }))) return;
+    if (holdsSeat && !(await confirm({ message: interpolate(g.leaveConfirm, { title: e.title }), confirmLabel: g.cancelRegistration, danger: true }))) return;
     await act(e.id, `/api/events/${e.id}/register`, { method: 'DELETE' }, () => g.left);
   };
   const publish = (e: EventItem) =>
@@ -208,7 +206,7 @@ export function GroupEventsBoard({ canCreate = false, isAdmin = false }: { canCr
                 <div>
                   <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">{e.title}</h2>
                   <p className="text-sm text-gray-600 dark:text-gray-300">
-                    {when_(e.startsAt)} · {fill(g.minutes, { n: e.durationMinutes })} · {fill(g.hostedBy, { name: e.host.fullName })}
+                    {when_(e.startsAt)} · {interpolate(g.minutes, { n: e.durationMinutes })} · {interpolate(g.hostedBy, { name: e.host.fullName })}
                   </p>
                   <p className="text-sm text-gray-500">
                     {g.audience[e.audience as keyof typeof g.audience] ?? e.audience}
@@ -232,13 +230,13 @@ export function GroupEventsBoard({ canCreate = false, isAdmin = false }: { canCr
               <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-600 dark:text-gray-300">
                 <span className="inline-flex items-center gap-1" data-testid={`event-seats-${e.id}`}>
                   <Users className="h-4 w-4" aria-hidden />
-                  {e.capacity != null ? fill(g.seats, { taken: e.seatsTaken, capacity: e.capacity }) : fill(g.seatsOpen, { taken: e.seatsTaken })}
-                  {e.waitlisted > 0 && ` · ${fill(g.waiting, { count: e.waitlisted })}`}
+                  {e.capacity != null ? interpolate(g.seats, { taken: e.seatsTaken, capacity: e.capacity }) : interpolate(g.seatsOpen, { taken: e.seatsTaken })}
+                  {e.waitlisted > 0 && ` · ${interpolate(g.waiting, { count: e.waitlisted })}`}
                 </span>
                 {e.location && (
                   <span className="inline-flex items-center gap-1">
                     <MapPin className="h-4 w-4" aria-hidden />
-                    {fill(g.inPerson, { location: e.location })}
+                    {interpolate(g.inPerson, { location: e.location })}
                   </span>
                 )}
               </div>
@@ -260,7 +258,7 @@ export function GroupEventsBoard({ canCreate = false, isAdmin = false }: { canCr
 
               {mine?.attendance && (
                 <p className="mt-2 text-sm text-gray-700 dark:text-gray-300" data-testid={`event-my-attendance-${e.id}`}>
-                  {fill(g.yourAttendance, { state: g.attendance[mine.attendance as keyof typeof g.attendance] ?? mine.attendance })}
+                  {interpolate(g.yourAttendance, { state: g.attendance[mine.attendance as keyof typeof g.attendance] ?? mine.attendance })}
                 </p>
               )}
 

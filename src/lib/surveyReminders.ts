@@ -33,6 +33,7 @@ import { emailDictionary } from '@/i18n/emailDictionary';
 import { defaultLocale, isLocale, type Locale } from '@/i18n/config';
 import { emailBrand, sendEmail } from '@/services/emailService';
 import { dedupeKeyFor } from '@/lib/mailDeliveryRule';
+import { escapeHtml as esc } from '@/lib/escapeHtml';
 
 /** The ceiling. Not configurable — see the header. */
 export const SURVEY_MAX_REMINDERS = 2;
@@ -111,7 +112,6 @@ async function sendReminder(inv: ReminderInvitation, n: number, token: string) {
   const org = await settingsOrgOfRow(inv.orgId ?? inv.user?.orgId ?? null);
   const t = await emailDictionary(locale, org);
   const brand = await emailBrand(org);
-  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const url = surveyInviteUrl(token, brand.appUrl);
   const body = t.surveyCampaign.reminderBody.replace('{name}', inv.user?.fullName ?? '');
   const expires = t.surveyCampaign.expires.replace('{date}', formatDate(inv.expiresAt, locale));

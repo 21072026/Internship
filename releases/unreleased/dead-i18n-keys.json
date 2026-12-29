@@ -1,0 +1,4 @@
+{
+  "bump": "patch",
+  "changelog": "- **Unused translation keys removed** — 159 dictionary keys (EN/TR/DE each) that no page, route, mail or script reads any more, with their MARKETING overlays. No visible text changes."
+}

@@ -1,5 +1,12 @@
 import type { NewsletterIssueContent } from '@/lib/newsletter';
 
+// Every interpolation below is escaped. The content is admin-authored rather
+// than public, but "our own admins would never" is not a security boundary:
+// one pasted `"` in a tip title breaks every following attribute, and the brand
+// fields are tenant-supplied (the same reasoning as `brandHeader` in
+// emailService).
+import { escapeHtmlStrict as esc } from '@/lib/escapeHtml';
+
 /**
  * The newsletter's HTML body (#1469).
  *
@@ -64,22 +71,6 @@ export interface NewsletterEmailOptions {
   preferencesUrl: string;
   /** Omitted only for the admin preview, which has no recipient to unsubscribe. */
   unsubscribeUrl?: string | null;
-}
-
-/**
- * Every interpolation below is escaped. The content is admin-authored rather
- * than public, but "our own admins would never" is not a security boundary:
- * one pasted `"` in a tip title breaks every following attribute, and the brand
- * fields are tenant-supplied (the same reasoning as `brandHeader` in
- * emailService).
- */
-function esc(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
 }
 
 /** Author-typed newlines become paragraph breaks; nothing else is markup. */

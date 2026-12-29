@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
-import { actorFromSession, can } from '@/lib/authz';
+import { sessionCan } from '@/lib/authz';
 import { prisma } from '@/lib/prisma';
 import { withTenantScope } from '@/lib/orgContext';
 import { withRequestScope } from '@/lib/requestContext';
@@ -86,8 +86,7 @@ export async function POST(request: Request) {
         input.hostId &&
         input.hostId !== session.user.id &&
         (await (async () => {
-          const actor = await actorFromSession(session);
-          return !!actor && (await can(actor, 'program.write', undefined, session));
+          return await sessionCan(session, 'program.write');
         })())
       ) {
         const host = await prisma.user.findFirst({ where: { id: input.hostId, orgId, role: { in: ['ADMIN', 'MENTOR'] }, isActive: true }, select: { id: true } });

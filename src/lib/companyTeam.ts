@@ -10,8 +10,7 @@ import { IMPLICIT_SEAT_ROLE, isSeatRole, leavesNoOwner, seatLimitReached, type S
 import { deliverInvitation, invitationOrgWhere, logInvitationCreated, persistInvitation, type CreateInvitationInput } from '@/lib/inviteCreate';
 import { findUserInWorld, worldOfOrg } from '@/lib/userWorld';
 import { revokeAllTrustedDevices } from '@/lib/trustedDevice';
-
-const isUniqueViolation = (e: unknown) => e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 
 /** The seat of a COMPANY login, written once. A second call (a retry) changes nothing. */
 export async function ensureCompanyMembership(input: {

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { actorFromSession, can } from '@/lib/authz';
+import { sessionCan } from '@/lib/authz';
 import { relationSubject } from '@/lib/authzRule';
 import { withTenantScope } from '@/lib/orgContext';
 import { resolveOrgId } from '@/lib/orgScope';
@@ -26,7 +26,6 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     const { id } = await params;
     const session = await getServerSession(authOptions);
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    const actor = await actorFromSession(session);
 
     return await withTenantScope(session, async () => {
       const relation = await prisma.mentorshipRelation.findUnique({
@@ -42,7 +41,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       // Admin reach from the permission rule, asked WITH the relation (#1700):
       // an org admin of its tenant, or a PROGRAM_ADMIN whose grant covers its
       // programme or company — the subject-less question refused every one.
-      const isAdmin = !!actor && (await can(actor, 'program.read', relationSubject(relation), session));
+      const isAdmin = await sessionCan(session, 'program.read', relationSubject(relation));
 
       // The viewer's role *for this relation*, not their global role: an admin
       // sees everything, a mentor or mentee only their own pairing. Admin wins

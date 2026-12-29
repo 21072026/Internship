@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { timingSafeEqual } from 'crypto';
+import { safeEqual } from '@/lib/secretBox';
 import { startScheduler } from '@/lib/jobs/schedulerRuntime';
 
 // The scheduler tick lives in this process and needs Prisma — never the edge.
@@ -29,9 +29,7 @@ export async function POST(request: Request) {
   if (!expected) return NextResponse.json({ error: 'Not configured' }, { status: 503 });
 
   const got = request.headers.get('x-cron-secret') || '';
-  const ok = got.length === expected.length
-    && (() => { try { return timingSafeEqual(Buffer.from(got), Buffer.from(expected)); } catch { return false; } })();
-  if (!ok) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!safeEqual(got, expected)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   startScheduler();
   return NextResponse.json({ ok: true, started: true });

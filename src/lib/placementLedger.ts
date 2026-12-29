@@ -14,15 +14,13 @@
 // Observes only: no stage write, no relation status change, no notification.
 // Server-only.
 
-import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { runWithOrg } from '@/lib/orgContext';
 import { outcomeStageKeys } from '@/lib/pipelineStages';
 import { verticalFor } from '@/lib/verticalContext';
 import { verticalHasCapability } from '@/lib/verticals';
 import { effectiveAttribution, initialLedgerState, reconcilePlacement, type PlacementAction } from '@/lib/placementRule';
-
-const isUniqueViolation = (e: unknown) => e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 
 /** Reconcile one relation's placement with its current stage. Returns what it did. */
 export async function syncPlacementForRelation(relationId: string, now: Date = new Date()): Promise<PlacementAction['kind']> {

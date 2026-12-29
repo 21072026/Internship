@@ -1,4 +1,5 @@
 import { sanitizeError } from '@/lib/sanitizeError';
+import { escapeHtml as esc } from '@/lib/escapeHtml';
 
 // The mail outbox's job name (src/lib/mailWorkerRule.ts § MAIL_JOB_NAME). A
 // literal rather than an import: this file is kept free of the send path's
@@ -53,13 +54,6 @@ export interface DeadLetterSummary {
 export function normalizeReason(raw: string | null | undefined): string {
   const clean = sanitizeError(raw)?.split('\n')[0]?.trim();
   return clean && clean.length > 0 ? clean.slice(0, 120) : 'bilinmeyen hata';
-}
-
-function esc(value: string): string {
-  return value.replace(
-    /[<>&"]/g,
-    (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c] as string)
-  );
 }
 
 export function trDate(iso: string | null): string {

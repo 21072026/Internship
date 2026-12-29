@@ -155,7 +155,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ data
         const ctx = {
           orgId,
           locale,
-          stageOrgId: (session.user as { orgId?: string | null }).orgId ?? null,
+          stageOrgId: session.user.orgId ?? null,
           ...(Object.keys(relation).length > 0 ? { relation } : {}),
         };
         const sheets = dataset === 'analytics'

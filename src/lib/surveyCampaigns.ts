@@ -36,6 +36,7 @@ import { defaultLocale, isLocale, type Locale } from '@/i18n/config';
 import { formatDate } from '@/lib/relativeTime';
 import { emailBrand, sendEmail } from '@/services/emailService';
 import { dedupeKeyFor } from '@/lib/mailDeliveryRule';
+import { escapeHtml as esc } from '@/lib/escapeHtml';
 
 export const SWEEP_BATCH = 50;
 export const LOOKBACK_DAYS = 7;
@@ -237,7 +238,6 @@ async function sendInvite(user: Person, campaign: SurveyCampaign, token: string,
   const org = await settingsOrgOfRow(campaign.orgId ?? user.orgId);
   const t = await emailDictionary(locale, org);
   const brand = await emailBrand(org);
-  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const url = surveyInviteUrl(token, brand.appUrl);
   const body = t.programSurvey.invite.body.replace('{name}', user.fullName);
   const expires = t.surveyCampaign.expires.replace('{date}', formatDate(new Date(now.getTime() + SURVEY_INVITE_TTL_DAYS * DAY), locale));

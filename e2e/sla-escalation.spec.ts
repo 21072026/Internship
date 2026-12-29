@@ -129,12 +129,12 @@ test('acknowledging stops the climb, is audited, and is scoped to the caller’s
     });
 
     // Another tenant's breach is not found, whatever the id.
-    const cross = await page.request.post(`/api/admin/sla/${foreign.id}/acknowledge`);
-    expect(cross.status()).toBe(404);
+    const cross = await page.request.post('/api/admin/sla/acknowledge', { data: { ids: [foreign.id] } });
+    expect(await cross.json()).toEqual({ acknowledged: [], missing: [foreign.id] });
     expect((await prisma.slaBreach.findUniqueOrThrow({ where: { id: foreign.id } })).acknowledgedAt).toBeNull();
     await prisma.slaBreach.delete({ where: { id: foreign.id } });
 
-    const ack = await page.request.post(`/api/admin/sla/${breach.id}/acknowledge`);
+    const ack = await page.request.post('/api/admin/sla/acknowledge', { data: { ids: [breach.id] } });
     expect(ack.ok()).toBeTruthy();
     expect(await prisma.activityLog.count({ where: { action: 'sla.breach_acknowledged', targetId: breach.id } })).toBe(1);
 

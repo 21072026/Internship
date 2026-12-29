@@ -16,10 +16,7 @@ import { notifyEvent } from '@/lib/notifications/router';
 import { SLA_LEVEL_ADMIN, SLA_LEVEL_MENTOR } from '@/lib/slaLadderRule';
 import type { HeaderSource } from '@/lib/clientIp';
 import { withinTenant, type TenantWhere } from '@/lib/tenantFilter';
-
-function isUniqueViolation(e: unknown): boolean {
-  return !!e && typeof e === 'object' && (e as { code?: string }).code === 'P2002';
-}
+import { isUniqueViolation } from '@/lib/prismaErrors';
 
 /**
  * Open the breach of `dueAt` for a relation at level 1. Returns the row when

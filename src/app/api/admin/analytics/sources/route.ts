@@ -53,7 +53,7 @@ export async function GET(request: Request) {
   const locale = await getLocale();
 
   return await withTenantScope(session, async () => {
-    const orgId = (session.user as { orgId?: string | null }).orgId ?? null;
+    const orgId = session.user.orgId ?? null;
     // The caller's tenant, by hand (#2570) — the middleware is dormant, and
     // both halves of this report are tenant data. The computation, including
     // who counts as "unsourced", is src/lib/analyticsReports.ts's (#1905).

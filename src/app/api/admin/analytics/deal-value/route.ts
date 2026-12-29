@@ -36,7 +36,7 @@ export async function GET(request: Request) {
 
     try {
       return await withTenantScope(session, async () => {
-        const orgId = (session.user as { orgId?: string | null }).orgId ?? null;
+        const orgId = session.user.orgId ?? null;
         const capabilities = await shellCapabilities(orgId);
         if (!isDealValueEnabled(capabilities)) return NextResponse.json({ enabled: false });
 

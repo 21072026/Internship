@@ -272,8 +272,7 @@ past its `notAfter` to `EXPIRED` and deletes its mail (`expireDrafts()`).
 
 Another org's draft, or another rep's, answers **404** like a missing id —
 reading and every action. The API lives under `/api/admin/outbox` and is the
-second `/api/admin/*` family open to a MENTOR (the first is
-`duplicates/check`); in a vertical with mentorship it answers `403
+one `/api/admin/*` family open to a MENTOR; in a vertical with mentorship it answers `403
 capability_unavailable`. Matrix: [`docs/role-access-matrix.md`](role-access-matrix.md)
 § the MARKETING sales rep; executable in `e2e/outbound-approval.spec.ts` and
 `e2e/fixtures/authz-matrix.ts` → `OUTBOX_FOREIGN`.

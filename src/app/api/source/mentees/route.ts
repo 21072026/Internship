@@ -16,12 +16,7 @@ import { capSkills } from '@/lib/skills';
 import { syncUserSkills } from '@/lib/skillsResolve';
 import { emailTakenInOrgWorld } from '@/lib/userWorld';
 import { requireCapability } from '@/lib/capabilityGate';
-
-// The source a SOURCE user represents (their own sourceId).
-async function ownSourceId(userId: string): Promise<string | null> {
-  const u = await prisma.user.findUnique({ where: { id: userId }, select: { sourceId: true, role: true } });
-  return u?.role === 'SOURCE' ? u.sourceId : null;
-}
+import { ownSourceId } from '@/lib/ownSource';
 
 // GET — mentees this source has submitted, with their current assignment (if any).
 export async function GET() {

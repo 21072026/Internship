@@ -1,6 +1,5 @@
-import { createHmac } from 'crypto';
-import { requireServerSecret } from '@/lib/serverSecret';
-import { safeEqual } from '@/lib/secretBox';
+import { signToken, openToken } from '@/lib/signedToken';
+import { mailLinkOrigin } from '@/lib/mailLinkOrigin';
 
 /**
  * Server-only half of the newsletter module (#1469): the one-click unsubscribe
@@ -25,30 +24,14 @@ import { safeEqual } from '@/lib/secretBox';
 // do exactly one thing — stop newsletters. No expiry, deliberately: an issue
 // read eight months later must still have a working unsubscribe.
 
-function signUnsubscribe(userId: string): string {
-  return createHmac('sha256', requireServerSecret()).update(`newsletter-unsub:${userId}`).digest('hex').slice(0, 32);
-}
+const PURPOSE = 'newsletter-unsub:';
 
 export function makeUnsubscribeToken(userId: string): string {
-  return `${userId}.${signUnsubscribe(userId)}`;
+  return signToken(PURPOSE, userId);
 }
 
 export function verifyUnsubscribeToken(token: string): string | null {
-  const dot = token.lastIndexOf('.');
-  if (dot <= 0) return null;
-  const userId = token.slice(0, dot);
-  if (!safeEqual(token.slice(dot + 1), signUnsubscribe(userId))) return null;
-  return userId;
-}
-
-// The DEFAULT origin (the internship product). The three builders below take an
-// optional trailing `origin` (#2590): a newsletter reader can hold an internship
-// account and a marketing account under one address, and the footer's links must
-// open the product THIS reader's account lives in. The dispatcher, which knows
-// the recipient's organization, resolves it and hands it over; this module stays
-// free of any database read. Omitted, the URLs are byte-for-byte what they were.
-function appUrl(origin?: string | null): string {
-  return origin || process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+  return openToken(PURPOSE, token);
 }
 
 /**
@@ -58,15 +41,15 @@ function appUrl(origin?: string | null): string {
  * GET would unsubscribe people who never clicked. The page POSTs.
  */
 export function newsletterUnsubscribeUrl(userId: string, origin?: string | null): string {
-  return `${appUrl(origin)}/newsletter/unsubscribe?token=${encodeURIComponent(makeUnsubscribeToken(userId))}`;
+  return `${mailLinkOrigin(origin)}/newsletter/unsubscribe?token=${encodeURIComponent(makeUnsubscribeToken(userId))}`;
 }
 
 /** The signed-in archive of past issues, linked from every footer. */
 export function newsletterArchiveUrl(origin?: string | null): string {
-  return `${appUrl(origin)}/newsletters`;
+  return `${mailLinkOrigin(origin)}/newsletters`;
 }
 
 /** Where the footer's "which e-mails do I get" link goes. */
 export function newsletterPreferencesUrl(origin?: string | null): string {
-  return `${appUrl(origin)}/account`;
+  return `${mailLinkOrigin(origin)}/account`;
 }

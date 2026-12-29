@@ -110,7 +110,7 @@ export async function GET(request: Request) {
     // conversion no matter how many mentees they had placed. For an org on the
     // built-in catalogue `finished` is exactly those two keys.
     const outcome = await outcomeStageKeys(
-      (session.user as { orgId?: string | null }).orgId ?? null,
+      session.user.orgId ?? null,
       locale,
     );
     const finished = new Set(outcome.finished);

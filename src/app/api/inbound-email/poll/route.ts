@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { timingSafeEqual } from 'crypto';
+import { safeEqual } from '@/lib/secretBox';
 import { pollInboundMailbox, bridgeConfig } from '@/services/inboundMailBridge';
 import { logger } from '@/lib/logger';
 import { withRequestScope } from '@/lib/requestContext';
@@ -46,9 +46,7 @@ async function handlePost(request: Request) {
   if (!expected) return NextResponse.json({ error: 'Not configured' }, { status: 503 });
 
   const got = request.headers.get('x-inbound-secret') || '';
-  const ok = got.length === expected.length
-    && (() => { try { return timingSafeEqual(Buffer.from(got), Buffer.from(expected)); } catch { return false; } })();
-  if (!ok) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!safeEqual(got, expected)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   if (!bridgeConfig()) return NextResponse.json({ error: 'Mail bridge not configured' }, { status: 503 });
 

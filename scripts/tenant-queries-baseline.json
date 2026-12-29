@@ -606,12 +606,8 @@
       "reason": "The MentorshipRelation.findUnique (seat names) keys on relationId only after relationForNotes(session, relationId) returned a relation that passed inCallerTenant (otherwise 'missing' → 404)."
     },
     "src/app/api/source/mentees/route.ts": {
-      "count": 2,
+      "count": 1,
       "reason": "ownSourceId() reads the caller's own row (session.user.id), and the mentee list filters by that sourceId; every write path that sets a sourceId (admin/source-users, users/[id], this POST) checks the Source is in the caller's tenant, so a source's mentees are its org's."
-    },
-    "src/app/api/source/outcomes/route.ts": {
-      "count": 2,
-      "reason": "ownSourceId() reads the caller's own row by session.user.id, and referrals() is always called with a where that includes orgId (inWindow carries orgId = resolveOrgId(session))."
     },
     "src/app/api/status-changes/route.ts": {
       "count": 1,

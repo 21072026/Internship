@@ -13,6 +13,7 @@ import { DEFAULT_MIN_COHORT } from '@/lib/reports/definitions';
 import { flooredRate, referralRow, summarizeOutcomes, type ReferralInput } from '@/lib/sourceOutcomesRule';
 import { getLocale } from '@/i18n/server';
 import { isOurHire, isPlacementRelation } from '@/lib/placement';
+import { ownSourceId } from '@/lib/ownSource';
 
 // GET /api/source/outcomes?from=&to= — the SOURCE outcome panel (#1914): of the
 // candidates THIS referral partner sent, how many were placed, where they stand,
@@ -29,11 +30,6 @@ import { isOurHire, isPlacementRelation } from '@/lib/placement';
 // for comparison — is a single rate over every referral partner of the tenant,
 // floored like the source's own (DEFAULT_MIN_COHORT, #1903) and withheld
 // entirely while the source's own rate is suppressed.
-
-async function ownSourceId(userId: string): Promise<string | null> {
-  const u = await prisma.user.findUnique({ where: { id: userId }, select: { sourceId: true, role: true } });
-  return u?.role === 'SOURCE' ? u.sourceId : null;
-}
 
 /** The default window: the last twelve calendar months, this one included (UTC). */
 function resolveWindow(params: URLSearchParams, now: Date): { from: Date; to: Date } {

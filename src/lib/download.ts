@@ -15,7 +15,6 @@ import { transliterate } from './transliterate';
 /** Strip anything that could break out of the header, and bound the length. */
 function sanitizeFilename(name: string): string {
   const cleaned = (name || 'file')
-    // eslint-disable-next-line no-control-regex
     .replace(/[\u0000-\u001f\u007f]/g, '') // control chars, incl. CR/LF
     .replace(/["\\;]/g, '')
     .trim();

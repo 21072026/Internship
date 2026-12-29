@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getServerSession, type Session } from 'next-auth';
 import { authOptions } from '@/lib/auth';
-import { actorFromSession, can } from '@/lib/authz';
+import { sessionCan } from '@/lib/authz';
 import { prisma } from '@/lib/prisma';
 import { sendInvitationEmail } from '@/services/emailService';
 import { withTenantScope } from '@/lib/orgContext';
@@ -24,8 +24,7 @@ import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 // invitation the caller did not send.
 const mayManage = async (session: Session, invite: { invitedById: string | null }) => {
   if (invite.invitedById === session.user.id) return true;
-  const actor = await actorFromSession(session);
-  return !!actor && (await can(actor, 'org.invite', undefined, session));
+  return await sessionCan(session, 'org.invite');
 };
 
 // POST — resend an invitation. Re-emails the link; if the token has expired it

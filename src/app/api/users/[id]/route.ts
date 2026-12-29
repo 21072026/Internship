@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { actorFromSession, can, requirePermission } from '@/lib/authz';
+import { requirePermission, sessionCan } from '@/lib/authz';
 import { prisma } from '@/lib/prisma';
 import { logActivity } from '@/lib/activity';
 import { withTenantScope } from '@/lib/orgContext';
@@ -143,8 +143,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
           // The admin half of POST /api/interactions' own rule, so the
           // click-to-call buttons are drawn only for whom that route accepts.
           canLogInteraction: await (async () => {
-            const actor = await actorFromSession(session);
-            return !!actor && (await can(actor, 'relation.write', undefined, session));
+            return await sessionCan(session, 'relation.write');
           })(),
         },
       });

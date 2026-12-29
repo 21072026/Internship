@@ -227,3 +227,6 @@ playwright.repro.config.ts
 
 # Translator hand-off files from `npm run i18n:export` (#2082, docs/i18n.md).
 /i18n/exports/
+
+# k6 run output (k6/authenticated-load.js, k6/sse-load.js)
+/k6-*-summary.json

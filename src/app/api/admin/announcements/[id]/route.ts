@@ -19,6 +19,7 @@ import {
   resolveAnnouncementText,
 } from '@/lib/announcementText';
 import { requirePermission } from '@/lib/authz';
+import { safeJson } from '@/lib/multipartJson';
 
 // Editing and deleting a published announcement (#1162). Until this existed a
 // typo in a broadcast was permanent and a superseded one stayed on everyone's
@@ -50,16 +51,6 @@ const schema = z.object({
   // The image's description (#3388). Absent = leave it alone; '' = decorative.
   imageAlt: z.string().max(TEXT_LIMITS.imageAltText).optional(),
 });
-
-/** A multipart field carrying JSON; an unparseable one is dropped, not thrown. */
-function safeJson(value: FormDataEntryValue | null): unknown {
-  if (typeof value !== 'string') return undefined;
-  try {
-    return JSON.parse(value);
-  } catch {
-    return undefined;
-  }
-}
 
 // Same two body shapes POST accepts: JSON when there is no file, multipart when
 // the admin swaps the image.

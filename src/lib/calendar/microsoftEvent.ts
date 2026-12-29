@@ -8,6 +8,7 @@
 // is also what keeps a meeting right across a DST change.
 
 import { meetingEnd } from '@/lib/meetingDuration';
+import { escapeHtml } from '@/lib/escapeHtml';
 
 export interface GraphEventInput {
   title: string;
@@ -41,10 +42,6 @@ export function graphDateTime(date: Date, timeZone: string): string {
   }).formatToParts(date);
   const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '00';
   return `${get('year')}-${get('month')}-${get('day')}T${get('hour')}:${get('minute')}:${get('second')}`;
-}
-
-function escapeHtml(s: string): string {
-  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
 export function graphEventBody(meeting: GraphEventInput, product: string) {

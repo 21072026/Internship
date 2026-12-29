@@ -37,6 +37,7 @@ import { isCadence, isDue, periodKey, type Cadence } from '@/lib/reportSubscript
 import { reportUnsubscribeUrl } from '@/lib/reportSubscriptionTokens';
 import { suppressionHash } from '@/lib/postCampaign';
 import { emailBrand, recordOptOut, sendEmail } from '@/services/emailService';
+import { escapeHtml as esc } from '@/lib/escapeHtml';
 
 export type SendOutcome = 'SENT' | 'SKIPPED' | 'FAILED' | 'DUPLICATE';
 
@@ -45,8 +46,6 @@ export interface SendResult {
   /** A reason code — never recipient data. */
   reason?: string;
 }
-
-const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /** A recipient other than the subscription's own: the admin asking for a test. */
 export interface RecipientOverride {

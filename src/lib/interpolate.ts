@@ -15,6 +15,6 @@
  * "Refund {reason} duplicate", and "Ticket $' 12" loses the "Ticket" entirely.
  * A function replacer, as used here, returns its string verbatim.
  */
-export function interpolate(template: string, values: Record<string, string>): string {
-  return template.replace(/\{(\w+)\}/g, (m, key) => (key in values ? values[key] : m));
+export function interpolate(template: string, values: Record<string, string | number>): string {
+  return template.replace(/\{(\w+)\}/g, (m, key) => (key in values ? String(values[key]) : m));
 }

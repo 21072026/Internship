@@ -243,8 +243,8 @@ let cachedZones: string[] | null = null;
 export function supportedTimeZones(): string[] {
   if (cachedZones) return cachedZones;
   try {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const zones = (Intl as any).supportedValuesOf?.('timeZone') as string[] | undefined;
+    // Optional call: an older runtime has no such function.
+    const zones: string[] | undefined = Intl.supportedValuesOf?.('timeZone');
     cachedZones = zones && zones.length > 0 ? zones : FALLBACK_ZONE_LIST;
   } catch {
     cachedZones = FALLBACK_ZONE_LIST;
