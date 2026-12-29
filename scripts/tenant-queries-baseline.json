@@ -593,6 +593,10 @@
       "count": 1,
       "reason": "ownSourceId() reads the caller's own row (session.user.id), and the mentee list filters by that sourceId; every write path that sets a sourceId (admin/source-users, users/[id], this POST) checks the Source is in the caller's tenant, so a source's mentees are its org's."
     },
+    "src/app/api/source/outcomes/route.ts": {
+      "count": 1,
+      "reason": "referrals() takes the where from its two callers in this route, and both name the caller's org."
+    },
     "src/app/api/status-changes/route.ts": {
       "count": 1,
       "reason": "The MentorshipRelation.update keys on relationId only after the relation was loaded and checked with inCallerTenant(relation.orgId, resolveOrgId(session)) (another org → 404), more than 40 lines above."
@@ -660,6 +664,10 @@
     "src/app/brand/[version]/[file]/route.ts": {
       "count": 1,
       "reason": "Public-by-design: generated brand icons are served to anyone by (version, kind), restricted to allowlisted PNG kinds and image/png rows; the stored source upload is never served and no tenant data beyond the public icon bytes is returned."
+    },
+    "src/app/mentor/page.tsx": {
+      "count": 1,
+      "reason": "getMentorData() is keyed on mentorId, which the page passes as the signed-in mentor's own id."
     },
     "src/app/p/[userId]/opengraph-image.tsx": {
       "count": 1,
@@ -873,8 +881,16 @@
       "count": 2,
       "reason": "Account lookup by address inside one world (worldUserWhere); findUsersByEmail() crosses worlds by design for sign-in and erasure only."
     },
-    "src/services/emailService.ts": {
-      "count": 7,
+    "src/services/email/adminSweeps.ts": {
+      "count": 2,
+      "reason": "Scheduled sweeps over every org: each row carries its orgId, the mail goes to the row's own mentor, mentee or owner, and org-wide figures are grouped by org first."
+    },
+    "src/services/email/digestSweeps.ts": {
+      "count": 1,
+      "reason": "Scheduled sweeps over every org: each row carries its orgId, the mail goes to the row's own mentor, mentee or owner, and org-wide figures are grouped by org first."
+    },
+    "src/services/email/relationSweeps.ts": {
+      "count": 4,
       "reason": "Scheduled sweeps over every org: each row carries its orgId, the mail goes to the row's own mentor, mentee or owner, and org-wide figures are grouped by org first."
     }
   }

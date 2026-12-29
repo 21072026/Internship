@@ -533,7 +533,7 @@ product is never affected.
 ## One door
 
 `npm run check:direct-sendmail` (in CI) fails when a transporter's own send call
-appears anywhere outside `src/services/emailService.ts` and the GitHub Actions
+appears anywhere outside `src/services/email/send.ts` and the GitHub Actions
 report scripts, which run outside the app. Every mail goes through
 `sendEmail()`; that is what applies the budget, the queue, the opt-out gate and
 the EmailLog row.

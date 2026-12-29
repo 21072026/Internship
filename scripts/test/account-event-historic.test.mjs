@@ -174,6 +174,7 @@ test('the writer reaches stage effects through the shared path, and only for a l
   ]) {
     assert.ok(!imports.includes(banned), `accountEventIngest.ts must not import ${banned}`);
   }
+  assert.ok(!imports.some((i) => i.startsWith('@/services/')), 'accountEventIngest.ts must not import a mailer');
   const code = source.replace(/\/\/.*$/gm, '');
   // A historic move CLEARS the deadline of the stage it leaves (where the org
   // manages deadlines by SLA) and never sets one: every stageDeadline the

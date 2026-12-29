@@ -146,7 +146,7 @@ src/
   components/ui/    # Button, Card, Input, Select, Badge, ...
   components/forms/ # OnboardingForm, ...
   lib/              # auth.ts (NextAuth config), prisma.ts (client singleton)
-  services/         # emailService.ts (SMTP + cron reminders)
+  services/         # emailService.ts (the mail door) re-exporting email/*.ts (send, mails, sweeps by subject)
 prisma/
   schema.prisma     # source of truth for the DB
   seed.mjs          # first-admin seeder

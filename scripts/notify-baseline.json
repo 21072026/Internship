@@ -60,6 +60,15 @@
     "src/lib/messagePush.ts": 1,
     "src/lib/surveyCampaigns.ts": 1,
     "src/lib/surveyReminders.ts": 1,
-    "src/services/emailService.ts": 28
+    "src/services/email/accountMails.ts": 7,
+    "src/services/email/adminSweeps.ts": 3,
+    "src/services/email/applicationMails.ts": 4,
+    "src/services/email/contactMails.ts": 4,
+    "src/services/email/digestSweeps.ts": 1,
+    "src/services/email/meetingMails.ts": 3,
+    "src/services/email/meetingSweeps.ts": 1,
+    "src/services/email/relationMails.ts": 3,
+    "src/services/email/relationSweeps.ts": 1,
+    "src/services/email/send.ts": 1
   }
 }

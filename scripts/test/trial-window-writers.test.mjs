@@ -56,7 +56,7 @@ const EXEMPT = {
     'A won customer\'s notice period (#2841): writes only contractEndsAt and its bell claim, never the stage — `pipelineStatus` is the conditional where of the updateMany.',
   'src/lib/contractEnd.ts':
     'The end-day bell (#2841): writes only the contractEndRemindedAt claim; `pipelineStatus` is a where filter on DEAL_WON records.',
-  'src/services/emailService.ts':
+  'src/services/email/relationSweeps.ts':
     'Reminder sweeps write only their own *SentAt claim stamps; `pipelineStatus` appears as a where filter and in a mail payload, never in a relation data block.',
   'src/lib/jobs/trialReminders.ts':
     'expireTrials() moves elapsed records OUT of TRIAL_ACTIVE into TRIAL_EXPIRED; the window it reads is the one that must stay. Its `pipelineStatus` key in the where is a filter.',
