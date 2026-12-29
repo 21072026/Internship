@@ -214,6 +214,8 @@ export interface JobPayloadMap {
     sealedEmail?: string;
     /** The chat card (#1942), carried so a held reminder keeps its join button. */
     card?: { subjectKey: string; actionUrl: string | null; supersede: boolean } | null;
+    /** The meeting a held reminder is about (#4510): asked again when the window opens. */
+    reminderOf?: { kind: 'meeting' | 'event'; id: string; startsAt: string };
   };
 }
 

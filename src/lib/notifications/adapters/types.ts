@@ -22,6 +22,10 @@ export type SkipReason =
   | 'no_adapter'
   | 'unknown_event'
   | 'invalid_payload'
+  // A reminder held by quiet hours (#4510): the meeting has begun, or was
+  // cancelled or moved meanwhile.
+  | 'expired'
+  | 'superseded'
   // The recipient's role is not in the event's catalogue `audience` (#1944).
   | 'audience'
   // The chat adapter's (#1939): the deployment switch is off, the person has no

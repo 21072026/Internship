@@ -78,6 +78,11 @@ dropped**: the ledger row is claimed and left `QUEUED`, and a
 open minute. The job reads the preferences **again** — a channel switched off
 overnight is skipped then. The in-app bell is never held.
 
+A **reminder** of a meeting or group session passes `reminderOf` (#4510): when the
+window opens, one whose meeting has begun is settled `SKIPPED expired`, one whose
+meeting was cancelled or moved `SKIPPED superseded` (`heldReminder.ts`). A new
+reminder that is raised through the router passes it too.
+
 - Quiet hours are read in `quietHours.tz`, else the account's `User.timezone`,
   else UTC. A window across midnight (21:00 → 08:00) works as expected.
 - Blackout days are org settings: `notificationBlackoutDates` (`YYYY-MM-DD`,
