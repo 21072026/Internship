@@ -62,6 +62,13 @@ test('the sweep flags dormant first contacts and drives exactly two check-ins', 
     expect(after.dormantSince).toBeNull();
     expect(after.dormantNudgeCount).toBe(0);
     expect(after.dormantNudgeSentAt).toBeNull();
+
+    // …with its own first check-in: the ledger must not take it for the old one (#4484).
+    const firstCheckIns = () => prisma.notificationDelivery.count({ where: { userId: mentee.id, eventKey: 'dormant.checkIn.first', channel: 'email', status: { in: ['QUEUED', 'SENT'] } } });
+    expect(await firstCheckIns()).toBe(1);
+    await prisma.mentorshipRelation.update({ where: { id: relation.id }, data: { dormantSince: new Date() } });
+    await sendDormantCheckIns();
+    expect(await firstCheckIns()).toBe(2);
   } finally {
     await cleanupByEmail(mentorEmail);
     await cleanupByEmail(dormantEmail);
