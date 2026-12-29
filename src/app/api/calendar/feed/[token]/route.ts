@@ -127,7 +127,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ toke
             },
           },
           // A standing 1:1 (#2013), scoped like the relation's own meetings.
-          { relationId: { not: null }, relation: { is: relWhere } },
+          // …and only while the mentorship runs, like the banner and the reminders (#4279).
+          { relationId: { not: null }, relation: { is: { ...relWhere, status: 'ACTIVE' } } },
         ],
       },
       select: { id: true, title: true, ...SERIES_RULE_SELECT, durationMinutes: true },

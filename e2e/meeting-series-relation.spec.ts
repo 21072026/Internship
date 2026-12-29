@@ -104,6 +104,15 @@ test('a standing biweekly 1:1 with an end: both participants see exactly its mee
     expect(edited.ok()).toBeTruthy();
     expect((await seriesEvents(mentorCtx, title)).length).toBeGreaterThanOrEqual(16);
 
+    // A mentorship that ended takes its standing 1:1 off both calendars; the
+    // rule itself stays stored (#4279).
+    await prisma.mentorshipRelation.update({ where: { id: relation.id }, data: { status: 'COMPLETED' } });
+    expect(await seriesEvents(mentorCtx, title)).toHaveLength(0);
+    expect(await seriesEvents(menteeCtx, title)).toHaveLength(0);
+    expect(await prisma.meetingSeries.count({ where: { id: seriesId, active: true } })).toBe(1);
+    await prisma.mentorshipRelation.update({ where: { id: relation.id }, data: { status: 'ACTIVE' } });
+    expect((await seriesEvents(mentorCtx, title)).length).toBeGreaterThanOrEqual(16);
+
     // Cancel: gone for both, with no residue.
     expect((await mentorCtx.delete('/api/meeting-series', { data: { id: seriesId } })).ok()).toBeTruthy();
     expect(await seriesEvents(mentorCtx, title)).toHaveLength(0);
