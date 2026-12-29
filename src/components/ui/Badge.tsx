@@ -46,7 +46,7 @@ const ROLE_VARIANT: Record<string, BadgeProps['variant']> = {
 
 export function RoleBadge({ role }: { role: string }) {
   const t = useT();
-  const label = (t.usersAdmin as Record<string, string>)[role.toLowerCase()] ?? role;
+  const label = (t.roleNames as Record<string, string>)[role.toLowerCase()] ?? role;
 
   return <Badge variant={ROLE_VARIANT[role] ?? 'default'}>{label}</Badge>;
 }
