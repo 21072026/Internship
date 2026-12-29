@@ -3,12 +3,16 @@ import { getServerSession } from 'next-auth';
 import { z } from 'zod';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { publishRealtime } from '@/lib/realtimeBus';
 import { getServerDictionary } from '@/i18n/server';
 import { renderNotification } from '@/lib/notificationText';
 import { notificationTypeLabel } from '@/lib/notificationTypeLabel';
 
 const markReadSchema = z.object({
   id: z.string().min(1).optional(),
+  // Mark everything up to this instant: the newest row the reader was shown. A
+  // row that arrived after it has not been seen by anybody.
+  before: z.iso.datetime().optional(),
 });
 
 const READ_FILTERS = new Set(['all', 'read', 'unread']);
@@ -119,7 +123,7 @@ export async function GET(request: Request) {
   });
 }
 
-// POST — mark notifications read (all, or a single id via { id }).
+// POST — mark notifications read: all, all up to { before }, or one via { id }.
 export async function POST(request: Request) {
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -130,9 +134,18 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Validation failed', details: z.flattenError(parsed.error) }, { status: 400 });
   }
 
-  await prisma.notification.updateMany({
-    where: { userId: session.user.id, ...(parsed.data.id ? { id: parsed.data.id } : {}) },
+  const { id, before } = parsed.data;
+  const { count } = await prisma.notification.updateMany({
+    where: {
+      userId: session.user.id,
+      read: false,
+      ...(id ? { id } : {}),
+      ...(before ? { createdAt: { lte: new Date(before) } } : {}),
+    },
     data: { read: true },
   });
+  // The reader's other tabs drop their badge now instead of on the next poll,
+  // and so does the bell above the /notifications list.
+  if (count > 0) publishRealtime([session.user.id], { type: 'notification' });
   return NextResponse.json({ ok: true });
 }
