@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
 import { pageMetadata } from '@/lib/pageMetadata';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { redirect } from 'next/navigation';
 import { FlaskConical, RotateCcw, ShieldOff } from 'lucide-react';
-import { getServerDictionary } from '@/i18n/server';
+import { getServerDictionary, resolveRequestVertical, urlLocale } from '@/i18n/server';
 import { PublicShell } from '@/components/landing/PublicShell';
-import { IS_DEMO_MODE, DEMO_ACCOUNTS, DEMO_PASSWORD } from '@/lib/demoMode';
+import { IS_DEMO_MODE, DEMO_ACCOUNTS, DEMO_PASSWORD, demoUrl } from '@/lib/demoMode';
+import { localizeHref } from '@/lib/localePath';
 
 export async function generateMetadata(): Promise<Metadata> {
   return pageMetadata((t) => ({ title: t.demo.title, description: t.demo.subtitle }), '/demo/opengraph-image');
@@ -17,11 +18,14 @@ export const dynamic = 'force-dynamic';
 // Landing page for the public demo (#966): the three sign-in identities, and an
 // honest list of what the demo will not let you do.
 //
-// 404s off the demo deployment. The credentials are synthetic and public, so
-// this is not a secret worth protecting — but a /demo page on interncrm.com that
-// advertises accounts which do not exist there would just be a broken page.
+// Off the demo deployment those accounts do not exist, so the address leads to
+// where a demo is instead of a 404: "/demo" is what people type and what a
+// slide or a business card says. The marketing product has no public demo; its
+// demo is the request form on the landing.
 export default async function DemoPage() {
-  if (!IS_DEMO_MODE) notFound();
+  if (!IS_DEMO_MODE) {
+    redirect((await resolveRequestVertical()) === 'MARKETING' ? localizeHref('/#demo', await urlLocale()) : demoUrl('cta'));
+  }
   const { t } = await getServerDictionary();
 
   const roleLabel = (role: 'admin' | 'mentor' | 'mentee') => t.demo.roles[role];

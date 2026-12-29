@@ -9,6 +9,7 @@ import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { groupResolvedStages } from '@/lib/pipeline';
 import { useResolvedStages, useStageLabel } from '@/lib/pipelineStagesClient';
+import { useVertical } from '@/lib/verticalClient';
 import { useT } from '@/i18n/client';
 import { useToast } from '@/components/ui/Toast';
 import { stageGateFrom, useStageGateDialog } from '@/components/StageGateDialog';
@@ -57,6 +58,9 @@ interface Relation {
 // Stages are grouped into three collapsible phases so 13 columns don't sprawl.
 export default function AdminBoardPage() {
   const t = useT();
+  // A marketing lead never signs in: an empty screen offers the lead form and
+  // the list import there, not an invitation (#4350).
+  const isMarketing = useVertical() === 'MARKETING';
   const stages = useResolvedStages();
   const stageKeys = useMemo(() => [...stages].sort((a, b) => a.order - b.order).map((s) => s.key), [stages]);
   // What each stage means (#3660), for the column header's info icon.
@@ -471,7 +475,8 @@ export default function AdminBoardPage() {
             byRole={{
               ADMIN: {
                 body: t.emptyStates.board.adminBody,
-                action: { label: t.emptyStates.board.adminCta, href: '/admin/invite' },
+                action: { label: t.emptyStates.board.adminCta, href: isMarketing ? '/admin/companies?new=lead' : '/admin/invite' },
+                  secondary: isMarketing ? { label: t.emptyStates.importList, href: '/admin/settings?tab=data' } : { label: t.bulkInvite.entryLink, href: '/admin/invite/bulk' },
               },
             }}
           />

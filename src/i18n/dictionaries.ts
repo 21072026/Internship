@@ -4822,6 +4822,7 @@ const en = {
     pickCompanyT: 'I am looking for talent',
     pickCompanyD: 'Meet the candidate through the mentor who worked with them for months.',
     // The page title in search results and shares: under 60 characters.
+    audCompanyMetaDescription: 'Follow your interns from day one and decide on a job offer from months of written record instead of two interviews. Free during the pilot, no contract.',
     audCompanyMetaTitle: 'For companies: hire juniors you have seen at work',
     audCompanyTitle: 'Meet the candidate through the mentor who worked with them for months, not through a CV.',
     audCompanySubtitle: 'Follow your interns from day one and make the hiring decision from a written record spanning months instead of two interviews. We are in a pilot: we open the account, we charge nothing, there is no contract.',
@@ -11117,6 +11118,10 @@ const en = {
   // one screen: a title, one sentence of orientation plus one of what happens
   // next, and — where the viewer's role actually allows it — a next step.
   emptyStates: {
+    importList: 'Import a list',
+    mentorship: {
+      adminBody: 'A mentorship pairs one mentor with one mentee. From then on the board, the reminders and the reports follow the two of them.',
+    },
     board: {
       title: 'Your board is empty',
       adminBody: 'Every mentorship in the programme shows up here as a card, in the stage it has reached. Invite the first people and their cards appear as soon as a mentor is assigned.',
@@ -11545,6 +11550,16 @@ const en = {
     communityAdmins: '{admins} administrator seats',
     communityFree: 'Mentors and mentees are free forever',
     pricingLink: 'See all plans',
+    listTitle: 'Do you already have a list?',
+    listBody: 'Invite everyone from a file in one go, or bring a whole programme over with its companies and history.',
+    listInvite: 'Invite from a list',
+    listMigrate: 'Move an existing programme',
+    sampleTitle: 'Want to look around first?',
+    sampleBody: 'Load a small sample programme: two mentors, four mentees and a company, each marked “(sample)”. Nobody is e-mailed, and one click takes it off again.',
+    sampleCta: 'Load sample data',
+    sampleLoaded: 'There is sample data in your organization. Everything marked “(sample)” is made up, so you can try things out on it.',
+    sampleRemove: 'Remove sample data',
+    sampleError: 'That did not work. Please try again.',
   },
   companySignup: {
     metaTitle: 'Employer sign-up',
@@ -11679,6 +11694,16 @@ const en = {
     fieldContact: 'Your name',
     fieldEmail: 'Work email',
     fieldPhone: 'Phone (optional)',
+    fieldPhoneRequired: 'Phone',
+    fieldReach: 'How should we get back to you?',
+    reachEmail: 'By email',
+    reachMorning: 'Call me in the morning',
+    reachAfternoon: 'Call me in the afternoon',
+    successBodyPhone: 'Your request reached us. We call you within two working days, at the time of day you chose.',
+    nextTitle: 'Until then',
+    nextDemo: 'Try the live demo',
+    nextFeatures: 'See all features',
+    nextPricing: 'See the prices',
     fieldRoles: 'Roles you are hiring for (optional)',
     fieldMessage: 'Anything else we should know (optional)',
     consent: 'I accept that the details above are stored so you can get back to me —',
@@ -12405,6 +12430,9 @@ const en = {
   // wherever it has one, so the two cannot drift; these are only the titles
   // and descriptions a page has nowhere else.
   seo: {
+    pricingTitle: 'Pricing: free for small programmes',
+    pricingDescription: 'Free for small programmes. Above that you pay per pair that was active this month; mentors and mentees never cost anything.',
+    featuresDescription: 'Every feature of the internship and mentoring software: applications, matching, pipeline, meetings, documents, reports and the employer view.',
     homeTitle: 'Internship CRM — mentoring from first contact to first job',
     homeDescription: 'Run an internship and mentoring programme in one place: applications, matching, a shared pipeline, meetings and the path to a job.',
     applyAsMentorTitle: 'Become a mentor',
@@ -18652,6 +18680,7 @@ const tr: Dict = {
     pickCompanyT: 'Yetenek arıyorum',
     pickCompanyD: 'Adayı, onunla aylarca çalışmış mentorundan tanı.',
     // The page title in search results and shares: under 60 characters.
+    audCompanyMetaDescription: 'Stajyerlerinizi ilk günden izleyin, işe alım kararını iki mülakata değil aylara yayılan yazılı kayda dayandırın. Pilot dönemde ücretsiz, sözleşmesiz.',
     audCompanyMetaTitle: 'Firmalar için: iş başında gördüğünüz gençleri işe alın',
     audCompanyTitle: 'Adayı CV’sinden değil, onunla aylarca çalışan mentorundan tanıyın.',
     audCompanySubtitle: 'Stajyerlerinizi ilk günden izleyin, işe alım kararını iki mülakata değil aylara yayılmış yazılı bir kayda bakarak verin. Pilot dönemdeyiz: hesabı biz açıyoruz, ücret almıyoruz, sözleşme yok.',
@@ -24828,6 +24857,10 @@ const tr: Dict = {
   // ekran: başlık, bir cümle yön ve bir cümle bundan sonra ne olacağı — ve
   // rolün gerçekten izin verdiği yerde bir sonraki adım.
   emptyStates: {
+    importList: 'Liste içe aktar',
+    mentorship: {
+      adminBody: 'Bir mentorluk, bir mentoru bir mentee ile eşleştirir. Pano, hatırlatmalar ve raporlar bundan sonra bu ikiliyi izler.',
+    },
     board: {
       title: 'Panon boş',
       adminBody: 'Programdaki her mentorluk burada, ulaştığı aşamada bir kart olarak görünür. İlk kişileri davet et; bir mentor atandığı anda kartları burada belirir.',
@@ -25241,6 +25274,16 @@ const tr: Dict = {
     communityAdmins: '{admins} yönetici koltuğu',
     communityFree: 'Mentorlar ve menteeler sonsuza dek ücretsiz',
     pricingLink: 'Tüm planları gör',
+    listTitle: 'Elinizde hazır bir liste mi var?',
+    listBody: 'Herkesi bir dosyadan tek seferde davet edin ya da programınızı şirketleri ve geçmişiyle birlikte taşıyın.',
+    listInvite: 'Listeden davet et',
+    listMigrate: 'Mevcut programı taşı',
+    sampleTitle: 'Önce bir göz atmak ister misiniz?',
+    sampleBody: 'Küçük bir örnek program yükleyin: iki mentor, dört mentee ve bir şirket, hepsi “(sample)” etiketli. Kimseye e-posta gitmez, tek tıkla kaldırılır.',
+    sampleCta: 'Örnek verileri yükle',
+    sampleLoaded: 'Organizasyonunuzda örnek veriler var. “(sample)” etiketli her şey uydurmadır; üzerinde rahatça deneme yapabilirsiniz.',
+    sampleRemove: 'Örnek verileri kaldır',
+    sampleError: 'İşlem tamamlanamadı. Lütfen tekrar deneyin.',
   },
   companySignup: {
     metaTitle: 'İşveren kaydı',
@@ -25375,6 +25418,16 @@ const tr: Dict = {
     fieldContact: 'Adınız',
     fieldEmail: 'Kurumsal e-posta',
     fieldPhone: 'Telefon (isteğe bağlı)',
+    fieldPhoneRequired: 'Telefon',
+    fieldReach: 'Size nasıl dönelim?',
+    reachEmail: 'E-postayla',
+    reachMorning: 'Öğleden önce arayın',
+    reachAfternoon: 'Öğleden sonra arayın',
+    successBodyPhone: 'Talebiniz bize ulaştı. İki iş günü içinde, seçtiğiniz saat aralığında sizi arıyoruz.',
+    nextTitle: 'O zamana kadar',
+    nextDemo: 'Canlı demoyu deneyin',
+    nextFeatures: 'Tüm özelliklere bakın',
+    nextPricing: 'Fiyatlara bakın',
     fieldRoles: 'Aradığınız pozisyonlar (isteğe bağlı)',
     fieldMessage: 'Bilmemiz gereken başka bir şey (isteğe bağlı)',
     consent: 'Size dönebilmemiz için yukarıdaki bilgilerin saklanmasını kabul ediyorum —',
@@ -26097,6 +26150,9 @@ const tr: Dict = {
     tasksCompleted: '{n} görev tamamlandı',
   },
   seo: {
+    pricingTitle: 'Fiyatlar: küçük programlar için ücretsiz',
+    pricingDescription: 'Küçük programlar için ücretsiz. Üzerinde yalnızca o ay aktif olan eşleşmeler için ödersiniz; mentor ve mentee için hiç ücret alınmaz.',
+    featuresDescription: 'Staj ve mentorluk yazılımının tüm özellikleri: başvuru, eşleştirme, süreç hattı, toplantılar, belgeler, raporlar ve işveren görünümü.',
     homeTitle: 'Internship CRM — ilk temastan ilk işe mentorluk',
     homeDescription: 'Staj ve mentorluk programını tek yerden yönetin: başvurular, eşleştirme, ortak bir süreç hattı, toplantılar ve işe giden yol.',
     applyAsMentorTitle: 'Mentor olun',
@@ -32316,6 +32372,7 @@ const de: Dict = {
     pickCompanyT: 'Ich suche Talente',
     pickCompanyD: 'Lernen Sie den Bewerber über den Mentor kennen, der monatelang mit ihm gearbeitet hat.',
     // The page title in search results and shares: under 60 characters.
+    audCompanyMetaDescription: 'Begleiten Sie Praktikanten ab dem ersten Tag und entscheiden Sie auf Basis monatelanger Aufzeichnungen statt zweier Gespräche. Im Pilot kostenlos, ohne Vertrag.',
     audCompanyMetaTitle: 'Für Unternehmen: Nachwuchs einstellen, den Sie kennen',
     audCompanyTitle: 'Lernen Sie den Bewerber nicht über seinen Lebenslauf kennen, sondern über den Mentor, der monatelang mit ihm gearbeitet hat.',
     audCompanySubtitle: 'Begleiten Sie Ihre Praktikanten ab dem ersten Tag und treffen Sie die Einstellungsentscheidung anhand einer über Monate gewachsenen schriftlichen Aufzeichnung statt anhand zweier Gespräche. Wir sind im Pilotbetrieb: Wir legen den Zugang an, wir berechnen nichts, es gibt keinen Vertrag.',
@@ -38494,6 +38551,10 @@ const de: Dict = {
   // Eintrag ist ein Bildschirm: Titel, ein Satz Orientierung und ein Satz dazu,
   // was als Nächstes passiert — und, wo die Rolle es zulässt, ein nächster Schritt.
   emptyStates: {
+    importList: 'Liste importieren',
+    mentorship: {
+      adminBody: 'Ein Mentoring verbindet eine Mentorin oder einen Mentor mit einem Mentee. Board, Erinnerungen und Berichte folgen ab dann diesem Paar.',
+    },
     board: {
       title: 'Dein Board ist leer',
       adminBody: 'Jede Mentorschaft im Programm erscheint hier als Karte, in der Phase, die sie erreicht hat. Lade die ersten Leute ein — sobald ein Mentor zugewiesen ist, taucht ihre Karte auf.',
@@ -38907,6 +38968,16 @@ const de: Dict = {
     communityAdmins: '{admins} Administrator-Plätze',
     communityFree: 'Mentoren und Mentees sind dauerhaft kostenlos',
     pricingLink: 'Alle Pläne ansehen',
+    listTitle: 'Haben Sie schon eine Liste?',
+    listBody: 'Laden Sie alle auf einmal aus einer Datei ein, oder übernehmen Sie ein ganzes Programm mit Unternehmen und Verlauf.',
+    listInvite: 'Aus einer Liste einladen',
+    listMigrate: 'Bestehendes Programm übernehmen',
+    sampleTitle: 'Möchten Sie sich erst umsehen?',
+    sampleBody: 'Laden Sie ein kleines Beispielprogramm: zwei Mentoren, vier Mentees und ein Unternehmen, alle mit „(sample)“ gekennzeichnet. Niemand erhält eine E-Mail, und ein Klick entfernt alles wieder.',
+    sampleCta: 'Beispieldaten laden',
+    sampleLoaded: 'In Ihrer Organisation liegen Beispieldaten. Alles mit „(sample)“ ist erfunden, Sie können damit gefahrlos ausprobieren.',
+    sampleRemove: 'Beispieldaten entfernen',
+    sampleError: 'Das hat nicht geklappt. Bitte versuchen Sie es noch einmal.',
   },
   companySignup: {
     metaTitle: 'Arbeitgeber-Registrierung',
@@ -39041,6 +39112,16 @@ const de: Dict = {
     fieldContact: 'Ihr Name',
     fieldEmail: 'Geschäftliche E-Mail',
     fieldPhone: 'Telefon (optional)',
+    fieldPhoneRequired: 'Telefon',
+    fieldReach: 'Wie dürfen wir uns melden?',
+    reachEmail: 'Per E-Mail',
+    reachMorning: 'Anruf am Vormittag',
+    reachAfternoon: 'Anruf am Nachmittag',
+    successBodyPhone: 'Ihre Anfrage ist da. Wir rufen Sie innerhalb von zwei Werktagen zur gewünschten Tageszeit an.',
+    nextTitle: 'Bis dahin',
+    nextDemo: 'Live-Demo ausprobieren',
+    nextFeatures: 'Alle Funktionen ansehen',
+    nextPricing: 'Preise ansehen',
     fieldRoles: 'Gesuchte Positionen (optional)',
     fieldMessage: 'Sonst noch etwas, das wir wissen sollten (optional)',
     consent: 'Ich bin damit einverstanden, dass die obigen Angaben gespeichert werden, damit Sie sich zurückmelden können —',
@@ -39763,6 +39844,9 @@ const de: Dict = {
     tasksCompleted: '{n} Aufgaben abgeschlossen',
   },
   seo: {
+    pricingTitle: 'Preise: für kleine Programme kostenlos',
+    pricingDescription: 'Für kleine Programme kostenlos. Darüber zahlen Sie nur für Paare, die im Monat aktiv waren. Mentoren und Mentees kosten nie etwas.',
+    featuresDescription: 'Alle Funktionen der Praktikums- und Mentoring-Software: Bewerbungen, Matching, Pipeline, Termine, Dokumente, Berichte und die Sicht für Unternehmen.',
     homeTitle: 'Internship CRM — Mentoring vom ersten Kontakt bis zum ersten Job',
     homeDescription: 'Praktikums- und Mentoringprogramme an einem Ort: Bewerbungen, Matching, eine gemeinsame Pipeline, Termine und der Weg in den Job.',
     applyAsMentorTitle: 'Mentor werden',
