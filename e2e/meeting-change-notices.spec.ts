@@ -6,7 +6,7 @@ import { emailGroupPrefKey } from '@/lib/emailGroups';
 import { noticeMeetingsCancelled, noticeMeetingsRescheduled } from '@/lib/meetingChangeNotices';
 import { resetMailTransportsForTests } from '@/services/emailService';
 import { startFakeSmtp } from './helpers/fakeSmtp';
-import { drainNotificationMail } from './helpers/notificationMail';
+import { drainNotificationMail, holdNotificationMail } from './helpers/notificationMail';
 
 /**
  * Told when it moves, and able to counter-propose when you decline (#1982).
@@ -204,9 +204,11 @@ test('the change mails carry the calendar file that updates the invitation', asy
     // A move, then a cancellation a little later.
     await prisma.meeting.update({ where: { id: s.meeting.id }, data: { createdAt: new Date(Date.now() - 60_000), previousScheduledAt: s.meeting.scheduledAt, scheduledAt: new Date(Date.now() + 3 * DAY) } });
     await noticeMeetingsRescheduled([s.meeting.id], s.mentor.id);
+    await holdNotificationMail([s.mentee.id]);
     await prisma.meeting.update({ where: { id: s.meeting.id }, data: { createdAt: new Date(Date.now() - 120_000), status: 'CANCELLED' } });
     await drainNotificationMail([s.mentee.id]);
     await noticeMeetingsCancelled([s.meeting.id], s.mentor.id, null);
+    await holdNotificationMail([s.mentee.id]);
     await drainNotificationMail([s.mentee.id]);
 
     for (const to of [s.menteeEmail, s.guestEmail]) {
