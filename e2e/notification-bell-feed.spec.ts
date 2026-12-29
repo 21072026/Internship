@@ -127,9 +127,10 @@ test('opening the bell clears the badge, keeps the new rows marked, and leaves l
       )
       .toEqual([`Arrived later ${stamp}`]);
     // The row that was new when the bell opened still looks new; the old one does not.
-    const row = (text: string) => page.locator('[data-unread]').filter({ hasText: text }).filter({ visible: true });
-    await expect(row(`Unread for the bell ${stamp}`)).toHaveCount(1);
-    await expect(row(`Read for the bell ${stamp}`)).toHaveCount(0);
+    // Regexes: a string `hasText` ignores case, and "Unread for" contains "Read for".
+    const row = (text: RegExp) => page.locator('[data-unread]').filter({ hasText: text }).filter({ visible: true });
+    await expect(row(/Unread for the bell/)).toHaveCount(1);
+    await expect(row(/Read for the bell/)).toHaveCount(0);
   } finally {
     await dropOrg(org.id);
   }
