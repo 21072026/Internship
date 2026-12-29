@@ -711,6 +711,7 @@ const en = {
     tooMany: 'Too many attempts. Please wait a moment and try again.',
     pastInvite: 'This time has already passed. The invitation would still go out.',
     codes: {
+      note_changed: 'Somebody saved a newer version in the meantime. Your text is kept; check it against theirs and save again.',
       no_connection: 'No connection. This did not go through. Check your connection and try again.',
       date_in_future: 'The date is in the future. Log an interaction after it took place.',
       already_decided: 'This request has already been answered.',
@@ -7175,6 +7176,7 @@ const en = {
   },
   sessionNotes: {
     title: 'Session minutes',
+    savedMeanwhile: '{name} saved this version while you were writing:',
     newNote: 'Write minutes',
     bodyLabel: 'What was said and agreed',
     placeholder: 'Decisions, open questions, who does what by when…',
@@ -14567,6 +14569,7 @@ const tr: Dict = {
     tooMany: 'Çok fazla deneme yapıldı. Biraz bekleyip tekrar dene.',
     pastInvite: 'Bu saat geçti. Davet yine de gönderilir.',
     codes: {
+      note_changed: 'Bu arada daha yeni bir sürüm kaydedildi. Yazdıkların duruyor; yeni sürümle karşılaştırıp tekrar kaydet.',
       no_connection: 'Bağlantı yok, işlem tamamlanmadı. Bağlantını kontrol edip tekrar dene.',
       date_in_future: 'Tarih gelecekte. Etkileşimi gerçekleştikten sonra kaydet.',
       already_decided: 'Bu talep zaten yanıtlandı.',
@@ -20892,6 +20895,7 @@ const tr: Dict = {
   },
   sessionNotes: {
     title: 'Oturum tutanağı',
+    savedMeanwhile: 'Sen yazarken {name} bu sürümü kaydetti:',
     newNote: 'Tutanak yaz',
     bodyLabel: 'Ne konuşuldu, nelerde anlaşıldı',
     placeholder: 'Kararlar, açık sorular, kim neyi ne zamana kadar yapacak…',
@@ -28172,6 +28176,7 @@ const de: Dict = {
     tooMany: 'Zu viele Versuche. Bitte warte kurz und versuche es erneut.',
     pastInvite: 'Dieser Termin ist bereits vorbei. Die Einladung wird trotzdem verschickt.',
     codes: {
+      note_changed: 'Inzwischen wurde eine neuere Version gespeichert. Dein Text ist noch da; vergleiche ihn damit und speichere erneut.',
       no_connection: 'Keine Verbindung. Der Vorgang wurde nicht abgeschlossen. Prüfe deine Verbindung und versuche es erneut.',
       date_in_future: 'Das Datum liegt in der Zukunft. Trage eine Interaktion ein, nachdem sie stattgefunden hat.',
       already_decided: 'Diese Anfrage wurde bereits beantwortet.',
@@ -34499,6 +34504,7 @@ const de: Dict = {
   },
   sessionNotes: {
     title: 'Sitzungsprotokoll',
+    savedMeanwhile: '{name} hat diese Version gespeichert, während du geschrieben hast:',
     newNote: 'Protokoll schreiben',
     bodyLabel: 'Was besprochen und vereinbart wurde',
     placeholder: 'Entscheidungen, offene Fragen, wer macht was bis wann…',
