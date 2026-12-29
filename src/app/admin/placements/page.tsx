@@ -11,6 +11,8 @@ import { formatDate } from '@/lib/relativeTime';
 import { EMPLOYMENT_ATTRIBUTIONS } from '@/lib/placementKind';
 import { INVOICE_STATES, effectiveAttribution, formatMinor, nextInvoiceStates, type InvoiceState, type ManualInvoiceState } from '@/lib/placementRule';
 import type { PlacementRow } from '@/lib/placementQuery';
+import { useAskText } from '@/components/ui/ConfirmProvider';
+import { sendRequest } from '@/lib/sendRequest';
 
 const STATE_VARIANT: Record<string, 'default' | 'success' | 'warning' | 'info'> = {
   NOT_INVOICEABLE: 'default',
@@ -28,6 +30,7 @@ type FilterKey = (typeof FILTER_KEYS)[number];
 // allowed (`canChangeInvoiceState()`); the buttons only offer the same list.
 export default function PlacementsPage() {
   const t = useT();
+  const askText = useAskText();
   const locale = useLocale();
   const p = t.placements;
 
@@ -76,13 +79,13 @@ export default function PlacementsPage() {
   async function changeState(row: PlacementRow, to: ManualInvoiceState) {
     let invoiceRef: string | null = null;
     if (to === 'INVOICED') {
-      invoiceRef = window.prompt(p.refPrompt)?.trim() || null;
+      invoiceRef = await askText({ label: p.refPrompt, confirmLabel: p.actions[to] });
       if (!invoiceRef) return;
     }
     setBusyId(row.id);
     setMessage(null);
     try {
-      const res = await fetch(`/api/admin/placements/${row.id}`, {
+      const res = await sendRequest(`/api/admin/placements/${row.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ invoiceState: to, invoiceRef }),

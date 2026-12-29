@@ -16,6 +16,7 @@ import { pick } from '@/lib/reports/render';
 import { attributeLabel } from '@/lib/orgAttributesRule';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { useNumberFormat } from '@/lib/useNumberFormat';
+import { sendRequest } from '@/lib/sendRequest';
 
 // The report registry, readable and sliceable (#1920, part 3): pick a named
 // report, optionally slice it by one of the org's attributes (all segments
@@ -94,7 +95,7 @@ export default function AdminReportsPage() {
     const isLatest = beginRequest();
     setLoading(true);
     setError('');
-    const res = await fetch(`${base}?${query}`);
+    const res = await sendRequest(`${base}?${query}`);
     if (!isLatest()) return;
     if (res.ok) {
       const body = await res.json();

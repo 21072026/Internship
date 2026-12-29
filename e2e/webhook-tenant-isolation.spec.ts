@@ -68,8 +68,8 @@ test('a tenant admin sees, edits and deletes only its own webhooks', async ({ pa
 
     // The page says until when the replaced secret still signs.
     await page.goto('/admin/integrations?tab=api');
-    page.once('dialog', (d) => void d.accept());
     await page.getByRole('button', { name: 'Rotate secret' }).click();
+    await page.getByTestId('confirm-dialog-confirm').click();
     await expect(page.getByTestId('webhook-old-secret-until')).toContainText('X-Signature-Previous');
     await expect(page.getByTestId('webhook-old-secret-until')).toBeInViewport();
 

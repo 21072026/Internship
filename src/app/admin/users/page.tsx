@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge, RoleBadge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
-import { useAskText } from '@/components/ui/ConfirmProvider';
+import { useAskText, useConfirm } from '@/components/ui/ConfirmProvider';
 import { MoreMenu } from '@/components/ui/MoreMenu';
 import { roleHome } from '@/lib/roleHome';
 import { SkeletonRows } from '@/components/ui/Skeleton';
@@ -29,6 +29,10 @@ import { adminFailure } from '@/lib/adminFailure';
 import { ShownError, shownMessage } from '@/lib/apiFailure';
 import { useListState, useListScroll } from '@/lib/useListState';
 import { knownValue } from '@/lib/listUrlState';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
+import { useAdminWrite } from '@/hooks/useAdminWrite';
+import { sendRequest } from '@/lib/sendRequest';
 
 interface AdminUser {
   id: string;
@@ -71,12 +75,15 @@ const STATUS_VIEWS = ['ACTIVE', 'BENCHED', 'ARCHIVED'] as const;
 
 export default function AdminUsersPage() {
   const t = useT();
+  const write = useAdminWrite();
   const vertical = useVertical();
   const router = useRouter();
   const askText = useAskText();
+  const confirm = useConfirm();
   const { data: session } = useSession();
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   // In the address (docs/lists.md), so Back returns to the same rows.
   const { values, set, page, setPage } = useListState({ role: 'ALL', view: 'ACTIVE', search: '', sort: 'newest', page: '1' });
   const { search } = values;
@@ -151,9 +158,11 @@ export default function AdminUsersPage() {
     if (filter !== 'ALL') params.set('role', filter);
     if (debouncedSearch) params.set('search', debouncedSearch);
 
-    const res = await fetch(`/api/users?${params}`);
-    const data = await res.json();
+    const got = await loadJson<{ users?: AdminUser[]; total?: number; archivedCount?: number }>(`/api/users?${params}`);
     if (!isLatest()) return;
+    setFailed(got.state !== 'ok');
+    if (got.state !== 'ok') { setLoading(false); return; }
+    const data = got.data;
     setUsers(data.users ?? []);
     setTotal(data.total ?? 0);
     setArchivedCount(data.archivedCount ?? 0);
@@ -195,8 +204,8 @@ export default function AdminUsersPage() {
     try {
       const res =
         ids.length === 1
-          ? await fetch(`/api/admin/users/${ids[0]}/bench`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ benched }) })
-          : await fetch('/api/admin/users/bench', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ userIds: ids, benched }) });
+          ? await sendRequest(`/api/admin/users/${ids[0]}/bench`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ benched }) })
+          : await sendRequest('/api/admin/users/bench', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ userIds: ids, benched }) });
       if (res.ok) {
         setSelected(new Set());
         await load();
@@ -208,7 +217,7 @@ export default function AdminUsersPage() {
   const reinviteBench = async () => {
     setBusyId('reinvite');
     try {
-      const res = await fetch('/api/admin/users/bench/reinvite', { method: 'POST' });
+      const res = await sendRequest('/api/admin/users/bench/reinvite', { method: 'POST' });
       const data = await res.json().catch(() => ({}));
       setBenchNote(res.ok ? t.bench.reinvited.replace('{n}', String(data.reminded ?? 0)) : t.bench.failed);
     } finally {
@@ -219,7 +228,7 @@ export default function AdminUsersPage() {
   const toggleActive = async (u: AdminUser) => {
     setBusyId(u.id);
     try {
-      const res = await fetch(`/api/users/${u.id}`, {
+      const res = await write(`/api/users/${u.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ isActive: !u.isActive }),
@@ -260,7 +269,7 @@ export default function AdminUsersPage() {
   // (which the person cannot come back from).
   const forceSignOut = async (u: AdminUser) => {
     if (busyId) return;
-    if (!window.confirm(t.usersAdmin.forceSignOutConfirm.replace('{name}', u.fullName))) return;
+    if (!(await confirm({ message: t.usersAdmin.forceSignOutConfirm.replace('{name}', u.fullName), confirmLabel: t.usersAdmin.forceSignOut, danger: true }))) return;
     setBusyId(u.id);
     setActionError(null);
     try {
@@ -285,7 +294,7 @@ export default function AdminUsersPage() {
     if (busyId) return;
     const next = !u.salesDispatcher;
     const question = (next ? t.usersAdmin.salesDispatcherGrantConfirm : t.usersAdmin.salesDispatcherRevokeConfirm).replace('{name}', u.fullName);
-    if (!window.confirm(question)) return;
+    if (!(await confirm({ message: question, confirmLabel: next ? t.usersAdmin.salesDispatcherGrant : t.usersAdmin.salesDispatcherRevoke }))) return;
     setBusyId(u.id);
     setActionError(null);
     try {
@@ -309,7 +318,7 @@ export default function AdminUsersPage() {
     if (busyId) return;
     const next = u.acceptsLeadHandoffs === false;
     const question = (next ? t.usersAdmin.leadHandoffsOpenConfirm : t.usersAdmin.leadHandoffsCloseConfirm).replace(/\{name\}/g, u.fullName);
-    if (!window.confirm(question)) return;
+    if (!(await confirm({ message: question, confirmLabel: next ? t.usersAdmin.leadHandoffsOpen : t.usersAdmin.leadHandoffsClose }))) return;
     setBusyId(u.id);
     setActionError(null);
     try {
@@ -334,7 +343,7 @@ export default function AdminUsersPage() {
     const question = next
       ? t.usersAdmin.ssoExemptGrantConfirm.replace('{name}', u.fullName)
       : t.usersAdmin.ssoExemptRevokeConfirm.replace('{name}', u.fullName);
-    if (!window.confirm(question)) return;
+    if (!(await confirm({ message: question, confirmLabel: next ? t.usersAdmin.ssoExemptGrant : t.usersAdmin.ssoExemptRevoke }))) return;
     setBusyId(u.id);
     setActionError(null);
     try {
@@ -362,7 +371,7 @@ export default function AdminUsersPage() {
   // is the control: it refuses both regardless of what the UI offers.
   const resetTwoFactor = async (u: AdminUser) => {
     if (busyId) return;
-    if (!window.confirm(t.usersAdmin.reset2faConfirm.replace('{name}', u.fullName))) return;
+    if (!(await confirm({ message: t.usersAdmin.reset2faConfirm.replace('{name}', u.fullName), confirmLabel: t.usersAdmin.reset2fa, danger: true }))) return;
     setBusyId(u.id);
     setActionError(null);
     try {
@@ -511,6 +520,8 @@ export default function AdminUsersPage() {
         </CardHeader>
         {loading ? (
           <SkeletonRows rows={6} />
+        ) : failed ? (
+          <LoadErrorLine onRetry={() => void load()} />
         ) : shown.length === 0 ? (
           <p className="text-center py-12 text-gray-400">{t.common.noMatches}</p>
         ) : (

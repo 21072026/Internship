@@ -35,6 +35,8 @@ import { ShownError } from '@/lib/apiFailure';
 import { useListState, useListScroll } from '@/lib/useListState';
 import { knownValue } from '@/lib/listUrlState';
 import { useLatestRequest } from '@/lib/useLatestRequest';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { sendRequest } from '@/lib/sendRequest';
 
 interface Company {
   id: string;
@@ -95,6 +97,7 @@ export default function CompaniesPage() {
   const { search } = values;
   const sort = knownValue(values.sort, COMPANY_SORT_KEYS, DEFAULT_COMPANY_SORT);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const permission: PermissionFilter = values.permission === 'email' ? 'email' : 'all';
   // "My accounts" (#2397) — MARKETING only, where an admin can own leads too.
   const owner = knownValue(values.owner, ['me', 'none'] as const, 'all');
@@ -175,7 +178,7 @@ export default function CompaniesPage() {
     setClBusy(true);
     setClMsg('');
     try {
-      const res = await fetch('/api/admin/company-users', {
+      const res = await sendRequest('/api/admin/company-users', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ companyId: clCompanyId, email: clEmail, fullName: clName }),
@@ -220,18 +223,20 @@ export default function CompaniesPage() {
       if (source === 'klaviyo') params.set('source', 'klaviyo');
       if (verification !== 'all') params.set('verification', verification);
       const res = await fetch(`/api/companies?${params}`);
+      if (!res.ok) throw new Error('load');
       const data = await res.json();
       if (!isLatest()) return;
+      setFailed(false);
       // Only what is on screen can be acted on.
       setSelected([]);
       setCompanies(data.companies || []);
       setTotal(typeof data.total === 'number' ? data.total : (data.companies?.length ?? 0));
     } catch {
-      if (isLatest()) setError(t.companiesPage.loadFailed);
+      if (isLatest()) setFailed(true);
     } finally {
       if (isLatest()) setLoading(false);
     }
-  }, [beginRequest, page, search, sort, permission, owner, source, verification, t]);
+  }, [beginRequest, page, search, sort, permission, owner, source, verification]);
 
   const fetchAllCompanies = useCallback(async () => {
     try {
@@ -270,7 +275,7 @@ export default function CompaniesPage() {
     contactEmail?: string;
     industry?: string;
   }) => {
-    const res = await fetch('/api/companies', {
+    const res = await sendRequest('/api/companies', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data),
@@ -293,7 +298,7 @@ export default function CompaniesPage() {
     industry?: string;
   }) => {
     if (!editingCompany) return;
-    const res = await fetch(`/api/companies/${editingCompany.id}`, {
+    const res = await sendRequest(`/api/companies/${editingCompany.id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data),
@@ -346,7 +351,7 @@ export default function CompaniesPage() {
     if (!pendingDelete) return;
     setDeleting(true);
     try {
-      const res = await fetch(`/api/companies/${pendingDelete.id}`, { method: 'DELETE' });
+      const res = await sendRequest(`/api/companies/${pendingDelete.id}`, { method: 'DELETE' });
       if (!res.ok) setError(t.common.deleteFailed);
       closeDeleteDialog();
       await Promise.all([fetchCompanies(), refreshPickerIfLoaded()]);
@@ -698,6 +703,8 @@ export default function CompaniesPage() {
       {/* Companies Grid */}
       {loading ? (
         <div className="text-center py-12 text-gray-400" data-testid="page-loading">{t.common.loading}</div>
+      ) : failed ? (
+        <LoadErrorCard onRetry={() => void fetchCompanies()} />
       ) : companies.length === 0 ? (
         <Card>
           <EmptyState

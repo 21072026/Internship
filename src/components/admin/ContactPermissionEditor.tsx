@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/Button';
 import type { ContactBasis, ContactChannel } from '@/lib/contactPermissionRule';
+import { useConfirm } from '@/components/ui/ConfirmProvider';
 
 // The ADMIN's contact-permission editor on /admin/companies/[id] (#2577). It
 // offers only what the rule lets an admin write — a §7(3) existing-customer
@@ -49,6 +50,7 @@ export function ContactPermissionEditor({
 }) {
   const router = useRouter();
   const [channel, setChannel] = useState<ContactChannel>('EMAIL');
+  const confirm = useConfirm();
   const [basis, setBasis] = useState<ContactBasis>('EXISTING_CUSTOMER_7_3');
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
@@ -171,8 +173,8 @@ export function ContactPermissionEditor({
           variant="danger"
           disabled={busy}
           data-testid="contact-permission-objection"
-          onClick={() => {
-            if (window.confirm(labels.objectionConfirm)) void send({ action: 'objection' });
+          onClick={async () => {
+            if (await confirm({ message: labels.objectionConfirm, confirmLabel: labels.objection, danger: true })) void send({ action: 'objection' });
           }}
         >
           {labels.objection}

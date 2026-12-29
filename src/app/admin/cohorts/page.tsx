@@ -17,6 +17,11 @@ import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnno
 import { nextTerm, suggestCloneName } from '@/lib/programCloneRule';
 import { matchesSearch } from '@/lib/searchText';
 import { useNumberFormat } from '@/lib/useNumberFormat';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
+import { useAdminWrite } from '@/hooks/useAdminWrite';
+import { useAskText } from '@/components/ui/ConfirmProvider';
+import { sendRequest } from '@/lib/sendRequest';
 
 interface Cohort {
   id: string;
@@ -28,12 +33,15 @@ interface Cohort {
 
 export default function AdminCohortsPage() {
   const t = useT();
+  const askText = useAskText();
+  const write = useAdminWrite();
   const nf = useNumberFormat();
   const [cohorts, setCohorts] = useState<Cohort[]>([]);
   const [name, setName] = useState('');
   const [term, setTerm] = useState('');
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [search, setSearch] = useState('');
   const [pendingDelete, setPendingDelete] = useState<{ id: string; name: string } | null>(null);
   // The clone dialog (#1643): the source, and the name/term the new programme gets.
@@ -43,8 +51,9 @@ export default function AdminCohortsPage() {
   const [notice, setNotice] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
 
   const load = useCallback(async () => {
-    const res = await fetch('/api/cohorts');
-    if (res.ok) setCohorts((await res.json()).cohorts ?? []);
+    const got = await loadJson<{ cohorts?: Cohort[] }>('/api/cohorts');
+    setFailed(got.state !== 'ok');
+    if (got.state === 'ok') setCohorts(got.data.cohorts ?? []);
     setLoading(false);
   }, []);
   useEffect(() => { load(); }, [load]);
@@ -56,7 +65,7 @@ export default function AdminCohortsPage() {
     if (!name.trim()) return;
     setSaving(true);
     try {
-      const res = await fetch('/api/cohorts', {
+      const res = await sendRequest('/api/cohorts', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name, term }),
       });
@@ -69,13 +78,13 @@ export default function AdminCohortsPage() {
   };
 
   const rename = async (c: Cohort) => {
-    const next = window.prompt(t.cohorts.name, c.name);
-    if (next === null || !next.trim() || next === c.name) return;
+    const next = await askText({ label: t.cohorts.name, confirmLabel: t.common.save, defaultValue: c.name });
+    if (!next || next === c.name) return;
     setSaving(true);
     try {
-      const res = await fetch(`/api/cohorts/${c.id}`, {
+      const res = await write(`/api/cohorts/${c.id}`, {
         method: 'PATCH', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: next.trim() }),
+        body: JSON.stringify({ name: next }),
       });
       if (res.ok) await load();
     } finally {
@@ -96,7 +105,7 @@ export default function AdminCohortsPage() {
     if (!cloning || saving || !cloneName.trim()) return;
     setSaving(true);
     try {
-      const res = await fetch(`/api/cohorts/${cloning.id}/clone`, {
+      const res = await sendRequest(`/api/cohorts/${cloning.id}/clone`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: cloneName.trim(), term: cloneTerm.trim() || null }),
       });
@@ -121,7 +130,7 @@ export default function AdminCohortsPage() {
     if (!pendingDelete || saving) return;
     setSaving(true);
     try {
-      const res = await fetch(`/api/cohorts/${pendingDelete.id}`, { method: 'DELETE' });
+      const res = await write(`/api/cohorts/${pendingDelete.id}`, { method: 'DELETE' });
       if (res.ok) await load();
     } finally {
       setSaving(false);
@@ -185,6 +194,8 @@ export default function AdminCohortsPage() {
         <CardHeader><CardTitle>{t.cohorts.comparison} ({filtered.length})</CardTitle></CardHeader>
         {loading ? (
           <SkeletonRows rows={5} />
+        ) : failed ? (
+          <LoadErrorLine onRetry={() => void load()} />
         ) : cohorts.length === 0 ? (
           <p className="text-center py-10 text-gray-400">{t.cohorts.none}</p>
         ) : filtered.length === 0 ? (

@@ -14,6 +14,7 @@ import {
   type SupportReportStatusKey,
 } from '@/lib/supportReportStatus';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 
 interface Row {
   id: string;
@@ -40,6 +41,8 @@ export default function AdminSupportReportsPage() {
   const t = useT();
   const a = t.adminReports;
   const [rows, setRows] = useState<Row[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [type, setType] = useState('');
   const [status, setStatus] = useState('');
   const [from, setFrom] = useState('');
@@ -60,12 +63,12 @@ export default function AdminSupportReportsPage() {
     const ctrl = new AbortController();
     const timer = setTimeout(() => {
       fetch(`/api/admin/support/reports?${p}`, { signal: ctrl.signal })
-        .then((r) => (r.ok ? r.json() : { reports: [] }))
-        .then((d) => setRows(d.reports ?? []))
-        .catch(() => { if (!ctrl.signal.aborted) setRows([]); });
+        .then((r) => { if (!r.ok) throw new Error('load'); return r.json(); })
+        .then((d) => { setRows(d.reports ?? []); setFailed(false); })
+        .catch(() => { if (!ctrl.signal.aborted) setFailed(true); });
     }, q ? 250 : 0);
     return () => { clearTimeout(timer); ctrl.abort(); };
-  }, [type, status, from, to, q, sort, pr]);
+  }, [type, status, from, to, q, sort, pr, attempt]);
 
   // WCAG 4.1.3 (#2864): the list is rewritten in place without moving focus,
   // so the new result count is spoken (debounced) while a filter is active.
@@ -118,7 +121,9 @@ export default function AdminSupportReportsPage() {
         </label>
       </div>
 
-      {rows === null ? (
+      {failed ? (
+        <LoadErrorCard onRetry={() => setAttempt((n) => n + 1)} />
+      ) : rows === null ? (
         <p className="py-10 text-center text-gray-400" data-testid="page-loading">{t.common.loading}</p>
       ) : rows.length === 0 ? (
         <Card><p className="py-10 text-center text-gray-500">{a.empty}</p></Card>

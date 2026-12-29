@@ -55,13 +55,13 @@ test('admin resets a mentor\'s two-factor: factor cleared, session dead, audited
     const button = adminPage.getByTestId(`reset-2fa-${mentor.id}`);
     await expect(button).toBeVisible({ timeout: 10_000 });
 
-    adminPage.once('dialog', (d) => d.accept());
     const done = adminPage.waitForResponse(
       (r) =>
         r.url().includes(`/api/admin/users/${mentor.id}/reset-2fa`) &&
         r.request().method() === 'POST'
     );
     await button.click();
+    await adminPage.getByTestId('confirm-dialog-confirm').click();
     expect((await done).status()).toBe(200);
 
     // The factor, its secret and the replay high-water mark are all gone.

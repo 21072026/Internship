@@ -6,6 +6,8 @@ import { ArrowLeft, Check, Copy } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
 import { useT, useLocale } from '@/i18n/client';
 import { locales, type Locale } from '@/i18n/config';
 import { ORG_PLANS, orgPlanHasFeature, planIncludingFeature, type OrgPlan } from '@/lib/orgPlans';
@@ -75,6 +77,7 @@ export default function NewOrganizationPage() {
   const [ready, setReady] = useState(false);
   const [verticals, setVerticals] = useState<string[]>([]);
   const [superAdmin, setSuperAdmin] = useState<boolean | null>(null);
+  const [failed, setFailed] = useState(false);
   const [slugState, setSlugState] = useState<SlugState>('idle');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -107,17 +110,18 @@ export default function NewOrganizationPage() {
   }, []);
 
   // Which products this super admin may create, and whether it is one at all.
-  useEffect(() => {
-    void (async () => {
-      const res = await fetch('/api/admin/organizations');
-      if (!res.ok) { setSuperAdmin(false); return; }
-      const data = await res.json();
-      setSuperAdmin(Boolean(data.superAdmin));
-      const offered: string[] = data.verticals ?? [];
-      setVerticals(offered);
-      setDraft((d) => (d.vertical && offered.includes(d.vertical) ? d : { ...d, vertical: offered[0] ?? '' }));
-    })();
+  const loadProducts = useCallback(async () => {
+    setFailed(false);
+    const got = await loadJson<{ superAdmin?: boolean; verticals?: string[] }>('/api/admin/organizations');
+    if (got.state === 'closed') { setSuperAdmin(false); return; }
+    if (got.state === 'failed') { setFailed(true); return; }
+    const data = got.data;
+    setSuperAdmin(Boolean(data.superAdmin));
+    const offered: string[] = data.verticals ?? [];
+    setVerticals(offered);
+    setDraft((d) => (d.vertical && offered.includes(d.vertical) ? d : { ...d, vertical: offered[0] ?? '' }));
   }, []);
+  useEffect(() => { void loadProducts(); }, [loadProducts]);
 
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((d) => ({ ...d, [key]: value }));
   const setName = (name: string) => setDraft((d) => ({ ...d, name, slug: d.slugEdited ? d.slug : slugifyOrg(name) }));
@@ -199,6 +203,7 @@ export default function NewOrganizationPage() {
       <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{W.title}</h1>
       <p className="mt-1 mb-6 text-gray-500">{W.subtitle}</p>
 
+      {failed && <LoadErrorCard onRetry={() => void loadProducts()} />}
       {superAdmin === false && (
         <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200" data-testid="org-wizard-forbidden">
           {W.notSuperAdmin}

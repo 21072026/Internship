@@ -29,6 +29,10 @@ import { ConferencingPolicyCard } from '@/components/admin/ConferencingPolicyCar
 import { OrgLifecycleCard } from '@/components/admin/OrgLifecycleCard';
 import { matchesSearch } from '@/lib/searchText';
 import { adminFailure } from '@/lib/adminFailure';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { useAdminWrite } from '@/hooks/useAdminWrite';
+import { useConfirm } from '@/components/ui/ConfirmProvider';
+import { sendRequest } from '@/lib/sendRequest';
 
 interface Organization {
   id: string;
@@ -191,7 +195,7 @@ function InviteAdminPanel({ org, onClose }: { org: Organization; onClose: () => 
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(`/api/admin/organizations/${org.id}/invite-admin`, {
+      const res = await sendRequest(`/api/admin/organizations/${org.id}/invite-admin`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: email.trim(), label: label.trim() || null, locale }),
@@ -348,6 +352,8 @@ function InviteAdminPanel({ org, onClose }: { org: Organization; onClose: () => 
 
 export default function AdminOrganizationsPage() {
   const t = useT();
+  const confirm = useConfirm();
+  const write = useAdminWrite();
   const [orgs, setOrgs] = useState<Organization[]>([]);
   const [plans, setPlans] = useState<OrgPlan[]>([]);
   // Keys come from the server's catalogue (#2350) — never hard-coded here, or
@@ -365,6 +371,7 @@ export default function AdminOrganizationsPage() {
   const [vertical, setVertical] = useState('');
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   // Which org the "invite admin" panel is open for (super admin only).
@@ -372,8 +379,9 @@ export default function AdminOrganizationsPage() {
   const inviteOrg = orgs.find((o) => o.id === inviteOrgId) ?? null;
 
   const load = useCallback(async () => {
-    const res = await fetch('/api/admin/organizations');
-    if (res.ok) {
+    const res = await fetch('/api/admin/organizations').catch(() => null);
+    setFailed(!res?.ok);
+    if (res?.ok) {
       const data = await res.json();
       setOrgs(data.organizations ?? []);
       setPlans(data.plans ?? []);
@@ -393,7 +401,7 @@ export default function AdminOrganizationsPage() {
     setSaving(true);
     setError(null);
     try {
-      const res = await fetch('/api/admin/organizations', {
+      const res = await sendRequest('/api/admin/organizations', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name, slug, vertical }),
       });
@@ -407,7 +415,7 @@ export default function AdminOrganizationsPage() {
   const changePlan = async (id: string, plan: string) => {
     setSaving(true);
     try {
-      const res = await fetch('/api/admin/organizations', {
+      const res = await write('/api/admin/organizations', {
         method: 'PATCH', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id, plan }),
       });
@@ -424,7 +432,7 @@ export default function AdminOrganizationsPage() {
     setSaving(true);
     setError(null);
     try {
-      const res = await fetch('/api/admin/organizations', {
+      const res = await sendRequest('/api/admin/organizations', {
         method: 'PATCH', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id, vertical: next }),
       });
@@ -476,7 +484,7 @@ export default function AdminOrganizationsPage() {
     if (!brandOrgId) return;
     setSaving(true); setBrandMsg(null);
     try {
-      const res = await fetch('/api/admin/organizations', {
+      const res = await sendRequest('/api/admin/organizations', {
         method: 'PATCH', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           id: brandOrgId, brandName, brandLogoUrl, brandColor, supportEmail: brandSupport,
@@ -515,7 +523,7 @@ export default function AdminOrganizationsPage() {
     try {
       const form = new FormData();
       form.append('file', markFile);
-      const res = await fetch(`/api/admin/organizations/${brandOrgId}/brand-mark`, { method: 'POST', body: form });
+      const res = await sendRequest(`/api/admin/organizations/${brandOrgId}/brand-mark`, { method: 'POST', body: form });
       const data = await res.json().catch(() => ({}));
       setBrandMsg(res.ok ? t.organizations.brandMarkUploaded : markRefusalText(data.code, res.status === 429 ? 'busy' : data.reason));
       if (res.ok) { setMarkFile(null); setMarkInputKey((k) => k + 1); await load(); }
@@ -528,7 +536,7 @@ export default function AdminOrganizationsPage() {
     if (!brandOrgId) return;
     setSaving(true); setBrandMsg(null);
     try {
-      const res = await fetch(`/api/admin/organizations/${brandOrgId}/brand-mark`, { method: 'DELETE' });
+      const res = await sendRequest(`/api/admin/organizations/${brandOrgId}/brand-mark`, { method: 'DELETE' });
       setBrandMsg(res.ok ? t.organizations.brandMarkRemoved : t.common.error);
       if (res.ok) await load();
     } finally {
@@ -592,7 +600,7 @@ export default function AdminOrganizationsPage() {
         Object.assign(body, { ssoClientId, ssoDiscoveryUrl, ssoScopes });
         if (ssoClientSecret.trim()) body.ssoClientSecret = ssoClientSecret;
       }
-      const res = await fetch('/api/admin/organizations', {
+      const res = await sendRequest('/api/admin/organizations', {
         method: 'PATCH', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       });
@@ -634,7 +642,7 @@ export default function AdminOrganizationsPage() {
     if (!brandOrgId) return;
     setSaving(true); setBrandMsg(null);
     try {
-      const res = await fetch('/api/admin/organizations', {
+      const res = await sendRequest('/api/admin/organizations', {
         method: 'PATCH', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           id: brandOrgId, brandName: '', brandLogoUrl: '', brandColor: '', supportEmail: '',
@@ -667,10 +675,10 @@ export default function AdminOrganizationsPage() {
     const question = next
       ? t.organizations.ssoEnforceConfirm.replace('{count}', String(org.sso.sessionsToEnd))
       : t.organizations.ssoRelaxConfirm;
-    if (!window.confirm(question)) return;
+    if (!(await confirm({ message: question, confirmLabel: t.common.save, danger: next }))) return;
     setSaving(true); setSsoMsg(null);
     try {
-      const res = await fetch('/api/admin/organizations', {
+      const res = await sendRequest('/api/admin/organizations', {
         method: 'PATCH', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id: ssoOrgId, ssoEnforced: next }),
       });
@@ -701,7 +709,7 @@ export default function AdminOrganizationsPage() {
     if (!ssoOrgId) return;
     setSaving(true); setSsoMsg(null);
     try {
-      const res = await fetch('/api/admin/organizations', {
+      const res = await sendRequest('/api/admin/organizations', {
         method: 'PATCH', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id: ssoOrgId, ssoEnabled: false }),
       });
@@ -791,6 +799,8 @@ export default function AdminOrganizationsPage() {
         <CardHeader><CardTitle>{t.organizations.title} ({filtered.length})</CardTitle></CardHeader>
         {loading ? (
           <SkeletonRows rows={5} />
+        ) : failed ? (
+          <LoadErrorLine onRetry={() => void load()} />
         ) : orgs.length === 0 ? (
           <p className="text-center py-10 text-gray-400">{t.organizations.none}</p>
         ) : filtered.length === 0 ? (

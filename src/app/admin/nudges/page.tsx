@@ -12,6 +12,8 @@ import { Button } from '@/components/ui/Button';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useT } from '@/i18n/client';
 import { EMPTY_NUDGE, NudgeEditor, NudgeGuardrails, useEventLabel, type NudgeOptions } from '@/components/admin/NudgeEditor';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
 
 interface RuleRow {
   id: string;
@@ -29,12 +31,14 @@ export default function NudgesPage() {
   const eventLabel = useEventLabel();
   const [rules, setRules] = useState<RuleRow[] | null>(null);
   const [options, setOptions] = useState<NudgeOptions | null>(null);
+  const [failed, setFailed] = useState(false);
   const [creating, setCreating] = useState(false);
 
   const load = useCallback(async () => {
-    const res = await fetch('/api/admin/nudges');
-    if (!res.ok) { setRules([]); return; }
-    const d = await res.json();
+    setFailed(false);
+    const got = await loadJson<{ rules?: RuleRow[]; options?: NudgeOptions }>('/api/admin/nudges');
+    if (got.state !== 'ok') { setFailed(true); return; }
+    const d = got.data;
     setRules(d.rules ?? []);
     setOptions(d.options ?? null);
   }, []);
@@ -58,7 +62,7 @@ export default function NudgesPage() {
             <NudgeEditor initial={EMPTY_NUDGE} options={options} onSaved={(id) => router.push(`/admin/nudges/${id}`)} />
           </div>
         )}
-        {rules === null ? null : rules.length === 0 ? (
+        {failed ? <LoadErrorLine onRetry={() => void load()} /> : rules === null ? null : rules.length === 0 ? (
           <p className="text-sm text-gray-400">{t.nudges.noRules}</p>
         ) : (
           <div className="overflow-x-auto">

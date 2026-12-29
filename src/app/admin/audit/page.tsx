@@ -10,6 +10,7 @@ import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useT } from '@/i18n/client';
 import { AUDIT_EXPORT_MAX_ROWS } from '@/lib/auditRetentionRule';
 import { useLatestRequest } from '@/lib/useLatestRequest';
+import { sendRequest } from '@/lib/sendRequest';
 
 interface Person {
   id: string;
@@ -69,7 +70,7 @@ export default function AdminAuditPage() {
     setLoading(true);
     const params = new URLSearchParams(filters);
     params.set('page', String(page));
-    const res = await fetch(`/api/admin/audit?${params}`);
+    const res = await sendRequest(`/api/admin/audit?${params}`);
     const data = await res.json().catch(() => ({}));
     if (!isLatest()) return;
     if (!res.ok) {

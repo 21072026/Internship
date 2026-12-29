@@ -14,6 +14,9 @@ import { useT, useLocale } from '@/i18n/client';
 import { locales, type Locale } from '@/i18n/config';
 import { ATTRIBUTE_TYPES, MAX_LABEL_LENGTH, attributeLabel, type AttributeType } from '@/lib/orgAttributesRule';
 import { adminFailure } from '@/lib/adminFailure';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
+import { sendRequest } from '@/lib/sendRequest';
 
 // The org's segmentation attributes (#1920): the dimensions a report can be
 // sliced by — a department, a level, a location, a start date. The admin names
@@ -53,6 +56,7 @@ export default function AdminAttributesPage() {
   const L = t.orgAttributesAdmin;
   const [attributes, setAttributes] = useState<Attribute[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [draft, setDraft] = useState<Draft>(emptyDraft);
@@ -61,8 +65,9 @@ export default function AdminAttributesPage() {
   const [pendingDelete, setPendingDelete] = useState<{ attr: Attribute; refs: { views: number; subscriptions: number } | null } | null>(null);
 
   const load = useCallback(async () => {
-    const res = await fetch('/api/admin/attributes');
-    if (res.ok) setAttributes((await res.json()).attributes ?? []);
+    const got = await loadJson<{ attributes?: Attribute[] }>('/api/admin/attributes');
+    setFailed(got.state !== 'ok');
+    if (got.state === 'ok') setAttributes(got.data.attributes ?? []);
     setLoading(false);
   }, []);
   useEffect(() => { load(); }, [load]);
@@ -82,7 +87,7 @@ export default function AdminAttributesPage() {
     setBusy(key);
     setError('');
     try {
-      const res = await fetch('/api/admin/attributes', { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const res = await sendRequest('/api/admin/attributes', { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) return { ok: false as const, status: res.status, json };
       await load();
@@ -187,6 +192,8 @@ export default function AdminAttributesPage() {
           </CardHeader>
           {loading ? (
             <SkeletonRows rows={4} />
+          ) : failed ? (
+            <LoadErrorLine onRetry={() => void load()} />
           ) : attributes.length === 0 ? (
             <EmptyState testId="attributes" title={L.none} />
           ) : (

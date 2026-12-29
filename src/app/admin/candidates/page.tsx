@@ -30,6 +30,8 @@ import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnno
 import { UNASSIGNED_FILTER, candidateSort, isUnassignedFilter } from '@/lib/unassignedCandidates';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { useListState, useListScroll } from '@/lib/useListState';
+import { useAdminWrite } from '@/hooks/useAdminWrite';
+import { sendRequest } from '@/lib/sendRequest';
 
 interface Candidate {
   id: string;
@@ -73,6 +75,7 @@ const gradYears = Array.from({ length: MAX_GRAD_YEAR - MIN_GRAD_YEAR + 1 }, (_, 
 
 export default function CandidatesPage() {
   const t = useT();
+  const write = useAdminWrite();
   // A marketing lead never signs in: an empty screen offers the lead form and
   // the list import there, not an invitation (#4350).
   const isMarketing = useVertical() === 'MARKETING';
@@ -130,7 +133,7 @@ export default function CandidatesPage() {
   const fetchExport = async (format: 'csv' | 'json'): Promise<Response | null> => {
     const params = buildFilterParams();
     if (format === 'csv') params.set('format', 'csv');
-    const res = await fetch(`/api/admin/export/candidates?${params}`);
+    const res = await sendRequest(`/api/admin/export/candidates?${params}`);
     if (!res.ok) {
       setError(res.status === 403 ? t.common.exportLocked : t.common.error);
       return null;
@@ -272,7 +275,7 @@ export default function CandidatesPage() {
     setBulkBusy(true);
     setBulkNote('');
     try {
-      const res = await fetch('/api/admin/candidates/bulk', {
+      const res = await write('/api/admin/candidates/bulk', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

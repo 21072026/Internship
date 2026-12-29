@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { AlertTriangle, Trash2 } from 'lucide-react';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { useT, useLocale } from '@/i18n/client';
 import { groupWebhookEvents, type WebhookEventFamily } from '@/lib/webhookEventFamilies';
 import { formatDate, formatDateTime } from '@/lib/relativeTime';
@@ -19,6 +20,9 @@ import { ChatAppsCard } from '@/components/admin/ChatAppsCard';
 import { WebhookDeliveries } from '@/components/admin/WebhookDeliveries';
 import { useVertical } from '@/lib/verticalClient';
 import { TabStrip, useUrlTab } from '@/components/ui/UrlTabs';
+import { useAdminWrite } from '@/hooks/useAdminWrite';
+import { useConfirm } from '@/components/ui/ConfirmProvider';
+import { sendRequest } from '@/lib/sendRequest';
 
 interface Hook {
   id: string;
@@ -108,6 +112,8 @@ const TABS = ['status', 'apps', 'api'] as const;
 export default function IntegrationsPage() {
   const [tab, setTab] = useUrlTab(TABS);
   const t = useT();
+  const confirm = useConfirm();
+  const write = useAdminWrite();
   const locale = useLocale();
   // The Klaviyo connector feeds the marketing funnel (docs/integrations/klaviyo.md).
   const vertical = useVertical();
@@ -153,14 +159,16 @@ export default function IntegrationsPage() {
   const [health, setHealth] = useState<ConnectorHealth[]>([]);
   const [jaas, setJaas] = useState<JaasUsage | null>(null);
 
+  const [failed, setFailed] = useState({ hooks: false, keys: false });
   const load = useCallback(async () => {
     const [w, k, g, h, v] = await Promise.all([
-      fetch('/api/admin/webhooks'),
-      fetch('/api/admin/api-keys'),
-      fetch('/api/admin/integrations/google/status'),
-      fetch('/api/admin/integrations/health'),
-      fetch('/api/admin/integrations/jaas-usage'),
+      sendRequest('/api/admin/webhooks'),
+      sendRequest('/api/admin/api-keys'),
+      sendRequest('/api/admin/integrations/google/status'),
+      sendRequest('/api/admin/integrations/health'),
+      sendRequest('/api/admin/integrations/jaas-usage'),
     ]);
+    setFailed({ hooks: !w.ok, keys: !k.ok });
     if (w.ok) { const d = await w.json(); setHooks(d.webhooks ?? []); setEventTypes(d.eventTypes ?? []); }
     if (k.ok) setKeys((await k.json()).keys ?? []);
     if (g.ok) setGoogle(await g.json());
@@ -172,30 +180,31 @@ export default function IntegrationsPage() {
   const addHook = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!url || events.length === 0) return;
-    const res = await fetch('/api/admin/webhooks', {
+    const res = await write('/api/admin/webhooks', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url, events }),
     });
     await noteLocked(res);
     if (res.ok) { const d = await res.json(); setSecret(d.secret); setOldSecretUntil(null); setUrl(''); setEvents([]); await load(); }
   };
-  const delHook = async (id: string) => { await fetch(`/api/admin/webhooks?id=${id}`, { method: 'DELETE' }); await load(); };
+  const delHook = async (id: string) => { if (!(await confirm({ message: t.common.confirmDelete, confirmLabel: t.common.delete, danger: true }))) return; await write(`/api/admin/webhooks?id=${id}`, { method: 'DELETE' }); await load(); };
 
   const patchHook = async (id: string, body: Record<string, unknown>) => {
-    const res = await fetch(`/api/admin/webhooks?id=${id}`, {
+    const res = await write(`/api/admin/webhooks?id=${id}`, {
       method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
     });
     await noteLocked(res);
     await load();
+    return res.ok;
   };
   const startEdit = (h: Hook) => { setEditing(h.id); setEditUrl(h.url); setEditEvents(h.events); };
-  const saveEdit = async (id: string) => { await patchHook(id, { url: editUrl, events: editEvents }); setEditing(null); };
+  const saveEdit = async (id: string) => { if (await patchHook(id, { url: editUrl, events: editEvents })) setEditing(null); };
   const rotate = async (id: string) => {
-    if (!confirm(t.integrations.rotateSecretConfirm)) return;
-    const res = await fetch(`/api/admin/webhooks/rotate-secret?id=${id}`, { method: 'POST' });
+    if (!(await confirm({ message: t.integrations.rotateSecretConfirm, confirmLabel: t.integrations.rotateSecret, danger: true }))) return;
+    const res = await write(`/api/admin/webhooks/rotate-secret?id=${id}`, { method: 'POST' });
     if (res.ok) { const d = await res.json(); setSecret(d.secret); setOldSecretUntil(d.previousSecretUntil); }
   };
   const sendTest = async (id: string) => {
-    const res = await fetch(`/api/admin/webhooks/test?id=${id}`, { method: 'POST' });
+    const res = await sendRequest(`/api/admin/webhooks/test?id=${id}`, { method: 'POST' });
     const d = await res.json().catch(() => ({}));
     const message = res.status === 429
       ? t.integrations.testRateLimited
@@ -209,7 +218,7 @@ export default function IntegrationsPage() {
     e.preventDefault();
     // At least one scope, always — the server enforces the same rule.
     if (!keyName || keyScopes.length === 0) return;
-    const res = await fetch('/api/admin/api-keys', {
+    const res = await write('/api/admin/api-keys', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -235,7 +244,7 @@ export default function IntegrationsPage() {
   // The period allowance (#2010): set or cleared in place, scopes stay as minted.
   const saveQuota = async (id: string) => {
     const body = quotaEdit.period && quotaEdit.limit ? { quotaPeriod: quotaEdit.period, quotaLimit: Number(quotaEdit.limit) } : { quotaPeriod: null, quotaLimit: null };
-    const res = await fetch(`/api/admin/api-keys?id=${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const res = await write(`/api/admin/api-keys?id=${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     if (res.ok) { setQuotaEdit({ id: null, period: '', limit: '' }); await load(); }
   };
   const usageLine = (k: Key) => {
@@ -247,7 +256,7 @@ export default function IntegrationsPage() {
       : t.integrations.keyUsage.replace('{n}', n).replace('{period}', period);
   };
   // Soft revoke: the row stays so the activity log keeps a target to point at.
-  const delKey = async (id: string) => { await fetch(`/api/admin/api-keys?id=${id}`, { method: 'DELETE' }); await load(); };
+  const delKey = async (id: string) => { if (!(await confirm({ message: t.common.confirmDelete, confirmLabel: t.integrations.keyRevoke, danger: true }))) return; await write(`/api/admin/api-keys?id=${id}`, { method: 'DELETE' }); await load(); };
   const toggleScope = (sc: string) => setKeyScopes((p) => (p.includes(sc) ? p.filter((x) => x !== sc) : [...p, sc]));
   const statusLabel = (st: ApiKeyStatus) =>
     st === 'revoked'
@@ -418,7 +427,7 @@ export default function IntegrationsPage() {
             <EventPicker eventTypes={eventTypes} selected={events} onToggle={toggleEvent} />
             <Button type="submit" size="sm" disabled={!url || events.length === 0}>{t.integrations.addWebhook}</Button>
           </form>
-          {hooks.length === 0 ? <p className="text-sm text-gray-400">{t.integrations.noWebhooks}</p> : (
+          {failed.hooks ? <LoadErrorLine onRetry={() => void load()} /> : hooks.length === 0 ? <p className="text-sm text-gray-400">{t.integrations.noWebhooks}</p> : (
             <div className="divide-y divide-gray-50">
               {hooks.map((h) => (
                 <div key={h.id} className="py-2 text-sm">
@@ -559,7 +568,7 @@ export default function IntegrationsPage() {
             )}
             <Button type="submit" size="sm" disabled={!keyName || keyScopes.length === 0}>{t.integrations.generate}</Button>
           </form>
-          {keys.length === 0 ? <p className="text-sm text-gray-400">{t.integrations.noKeys}</p> : (
+          {failed.keys ? <LoadErrorLine onRetry={() => void load()} /> : keys.length === 0 ? <p className="text-sm text-gray-400">{t.integrations.noKeys}</p> : (
             <div className="divide-y divide-gray-50" data-testid="api-key-list">
               {keys.map((k) => (
                 <div key={k.id} data-testid={`api-key-row-${k.id}`} className="flex items-start justify-between gap-2 py-2 text-sm">
