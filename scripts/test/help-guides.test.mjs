@@ -16,7 +16,7 @@ const INTERNSHIP = verticalCapabilities('INTERNSHIP');
 const MARKETING = verticalCapabilities('MARKETING');
 
 /** Where a guide's words live — keep in step with guideCopy() in src/app/help/page.tsx. */
-const copyOf = (t, id) => t.helpCenter.guides[id];
+const copyOf = (t, id) => t.helpCenter.guides[id] ?? t[`help${id[0].toUpperCase()}${id.slice(1)}`];
 
 function assertSection(copy, where) {
   assert.ok(copy?.title?.trim(), `${where}: no title`);
@@ -65,10 +65,18 @@ test('anchors are unique on the page a guide renders', () => {
 
 test('each role reads the guide of its own product', () => {
   assert.equal(guidesFor('MENTOR', MARKETING)[0], 'sales');
+  assert.equal(guidesFor('MENTOR', INTERNSHIP)[0], 'mentor');
+  assert.equal(guidesFor('ADMIN', INTERNSHIP)[0], 'admin');
+  assert.deepEqual(guidesFor('ADMIN', MARKETING), ['salesAdmin', 'sales']);
+  assert.deepEqual(guidesFor('MENTOR', MARKETING), ['sales']);
+  assert.deepEqual(guidesFor('MENTEE', INTERNSHIP), ['mentee']);
+  assert.deepEqual(guidesFor('COMPANY', INTERNSHIP), ['company']);
+  assert.deepEqual(guidesFor('SOURCE', INTERNSHIP), ['source']);
   // A lead or a customer of the sales product has no working surface: the common part only.
   assert.deepEqual(guidesFor('MENTEE', MARKETING), []);
   assert.deepEqual(guidesFor('COMPANY', MARKETING), []);
   for (const role of ['ADMIN', 'MENTOR', 'MENTEE', 'COMPANY', 'SOURCE']) {
-    assert.ok(!guidesFor(role, INTERNSHIP).includes('sales'), `${role} in INTERNSHIP`);
+    assert.ok(guidesFor(role, MARKETING).every((g) => ['sales', 'salesAdmin'].includes(g)), `${role} in MARKETING`);
+    assert.ok(!guidesFor(role, INTERNSHIP).some((g) => ['sales', 'salesAdmin'].includes(g)), `${role} in INTERNSHIP`);
   }
 });

@@ -20,9 +20,27 @@ interface GuideCopy {
   faq: { items: Record<string, { q: string; a: string }> };
 }
 
-/** Where each guide's words live. */
+/**
+ * Where each guide's words live. An internship guide has a block of its own, so
+ * the MARKETING leak check (scripts/check-i18n.ts) can exempt exactly that block.
+ */
 function guideCopy(t: Dictionary, id: HelpGuideId): GuideCopy {
-  return t.helpCenter.guides[id];
+  switch (id) {
+    case 'sales':
+      return t.helpCenter.guides.sales;
+    case 'salesAdmin':
+      return t.helpCenter.guides.salesAdmin;
+    case 'admin':
+      return t.helpAdmin;
+    case 'mentor':
+      return t.helpMentor;
+    case 'mentee':
+      return t.helpMentee;
+    case 'company':
+      return t.helpCompany;
+    case 'source':
+      return t.helpSource;
+  }
 }
 
 export default async function HelpPage({ searchParams }: { searchParams: Promise<{ guide?: string | string[] }> }) {

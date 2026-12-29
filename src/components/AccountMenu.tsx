@@ -161,6 +161,7 @@ export function AccountMenu({
         ref={trigger}
         type="button"
         data-testid="account-menu-button"
+        data-tour-id="account-menu"
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="menu"
         aria-expanded={open}

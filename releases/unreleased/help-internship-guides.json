@@ -1,0 +1,18 @@
+{
+  "bump": "minor",
+  "changelog": "**Help: a guide for every role, and tours that match today's menu** (#4287). `/help` now has guides for programme administrators, sales administrators, mentors, mentees, companies and referral sources, EN/TR/DE; an admin or mentor can also read the guides of the people they look after. Internship guides live in their own dictionary blocks (`helpAdmin`, `helpMentor`, `helpMentee`, `helpCompany`, `helpSource`), handed out only to an org with `mentorship`; the sales admin guide is `helpCenter.guides.salesAdmin`. `/sales` gets a first-run tour (`sales-first-run`), the admin tour speaks of leads in the MARKETING vertical, and the admin, mentor and sales tours end at the account menu, where the help page is.",
+  "notes": {
+    "en": [
+      "The help page now has a step-by-step guide for every role: administrators, sales, mentors, mentees, companies and referral partners.",
+      "New sales reps get a short tour on their first sign-in. Tours now end by showing where the help is."
+    ],
+    "tr": [
+      "Yardım sayfasında artık her rol için adım adım bir rehber var: yöneticiler, satış, mentorlar, mentee’ler, şirketler ve yönlendiren kurumlar.",
+      "Yeni satış temsilcileri ilk girişlerinde kısa bir tur görüyor. Turlar artık yardımın nerede olduğunu göstererek bitiyor."
+    ],
+    "de": [
+      "Auf der Hilfeseite gibt es jetzt für jede Rolle eine Schritt-für-Schritt-Anleitung: Administration, Vertrieb, Mentoren, Mentees, Unternehmen und vermittelnde Stellen.",
+      "Neue Personen im Vertrieb sehen bei der ersten Anmeldung eine kurze Tour. Die Touren enden jetzt mit dem Hinweis, wo die Hilfe ist."
+    ]
+  }
+}
