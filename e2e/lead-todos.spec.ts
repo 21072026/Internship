@@ -83,7 +83,7 @@ test('a hand-off takes the open to-dos along and leaves the finished one', async
   await signInAndSettle(page, E.rep, PASSWORD, '/sales');
   // Only for the owner themselves, never put on a colleague's list this way.
   expect((await page.request.post('/api/todos', { data: { title: 'x', relationId: ids.relation, assigneeId: ids.lead } })).status()).toBe(404);
-  const res = await page.request.post(`/api/sales/leads/${ids.relation}/handoff`, { data: { toUserId: ids.colleague, action: 'call' } });
+  const res = await page.request.post(`/api/sales/leads/${ids.relation}/handoff`, { data: { toUserId: ids.colleague, action: 'call', note: 'Take it from here' } });
   expect(res.status(), await res.text()).toBe(200);
   const moved = await prisma.mentorshipRelation.findFirstOrThrow({ where: { menteeId: ids.lead, mentorId: ids.colleague } });
   expect(moved.id).not.toBe(ids.relation);
