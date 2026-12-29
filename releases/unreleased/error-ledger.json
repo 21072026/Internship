@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "- **Application errors are recorded in the app** (#4307). Uncaught server errors, failed job attempts and browser errors become one `ErrorGroup` row per distinct error with a count, shown on `/admin/operations` to the platform operator, with or without an external tracker. The browser reporter is on by default (`NEXT_PUBLIC_ERROR_TRACKING=0` switches it off). Also fixed: every Prisma error was reported with an empty message, because Prisma opens its messages with a blank line.",
+  "notes": {
+    "en": ["The operations console lists application errors: what failed, where, how often and since which version."],
+    "tr": ["Operasyon konsolu uygulama hatalarını listeliyor: ne, nerede, ne sıklıkta ve hangi sürümden beri hata veriyor."],
+    "de": ["Die Betriebskonsole listet Anwendungsfehler auf: was fehlschlägt, wo, wie oft und seit welcher Version."]
+  }
+}

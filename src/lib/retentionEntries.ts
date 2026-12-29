@@ -1048,6 +1048,23 @@ export const BUILT_IN_RETENTION_ENTRIES: RetentionEntry[] = [
     run: pruneFinishedJobs,
   },
   {
+    key: 'errorGroup',
+    // No setting: operator tooling, one row per distinct error.
+    defaultDays: 90,
+    reason:
+      'One row per distinct application error, dropped 90 days after it was last seen. It carries no person: masked first message line, code locations, a count and a request id. Ninety days spans enough releases to answer "is this one back?", and an error that quiet has either been fixed or its code is gone.',
+    run: async (ctx) => {
+      const { processed, capped } = await pruneInBatches({
+        batchSize: ctx.batchSize,
+        budget: ctx.budget,
+        selectIds: async (take) =>
+          (await prisma.errorGroup.findMany({ where: { lastSeenAt: { lt: ctx.cutoff } }, orderBy: { lastSeenAt: 'asc' }, select: { id: true }, take })).map((r) => r.id),
+        handleBatch: async (ids) => (await prisma.errorGroup.deleteMany({ where: { id: { in: ids } } })).count,
+      });
+      return { deleted: processed, capped };
+    },
+  },
+  {
     key: 'domainEvent',
     // Resolved from the GLOBAL settings row (GLOBAL_SETTING_KEYS): the sweep has
     // no org bound and takes every tenant's events in one pass.
