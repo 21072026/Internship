@@ -39,6 +39,7 @@ import { getLocale } from '@/i18n/server';
 import { isEligible } from '@/lib/eligibility';
 import { boardPageParams, listIsPaged, recipientPageParams } from '@/lib/boardPage';
 import { searchWhere } from '@/lib/searchText';
+import { logger } from '@/lib/logger';
 
 const createRelationSchema = z.object({
   mentorId: z.string().min(1),
@@ -353,7 +354,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ relations: await withAgreement(withAffiliate(withStageClock(relations), relations, await affiliateNamesFor(relations))), total, page, pageSize });
     });
   } catch (error) {
-    console.error('Get mentorships error:', error);
+    logger.error('Get mentorships error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
@@ -579,7 +580,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ relation, warnings }, { status: 201 });
     });
   } catch (error) {
-    console.error('Create mentorship error:', error);
+    logger.error('Create mentorship error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

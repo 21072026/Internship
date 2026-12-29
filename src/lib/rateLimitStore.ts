@@ -46,6 +46,7 @@ export interface RateLimitStoreLogger {
 let logger: RateLimitStoreLogger = {
   info: (message, context) => console.log(`[INFO] ${message}`, context ?? {}),
   warning: (message, context) => console.warn(`[WARNING] ${message}`, context ?? {}),
+  // eslint-disable-next-line no-console -- the fallback until the app installs its logger
   error: (message, context) => console.error(`[ERROR] ${message}`, context ?? {}),
 };
 

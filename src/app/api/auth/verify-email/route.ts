@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { findByMailedToken } from '@/lib/mailedToken';
 import { invitationOrgWhere } from '@/lib/inviteCreate';
+import { logger } from '@/lib/logger';
 
 const schema = z.object({ token: z.string().min(1) });
 
@@ -69,7 +70,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ ok: true });
   } catch (error) {
-    console.error('Verify email error:', error);
+    logger.error('Verify email error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

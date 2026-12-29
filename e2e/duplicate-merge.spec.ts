@@ -384,6 +384,175 @@ test('a merge keeps applications, placements, tags, custom fields, seats and not
   }
 });
 
+// #4331 — the comparison, the choice per field, the login, and ruling a pair out.
+test('compare, choose a field, keep the login; a ruled-out pair leaves the list and comes back', async ({ page }) => {
+  const stamp = Date.now();
+  const org = await prisma.organization.create({ data: { name: 'CompareMerge E2E Org', slug: `comparemerge-e2e-${stamp}` } });
+  try {
+    const admin = await seedUser(trackEmail('comparemerge-admin'), ADMIN_PASSWORD, 'ADMIN', 'CompareMerge Admin');
+    adminIds.push(admin.id);
+    const mentor = await seedUser(trackEmail('comparemerge-mentor'), MENTOR_PASSWORD, 'MENTOR', 'CompareMerge Mentor');
+    // Typed in by the mentor first: no address, no password, but the history.
+    const standIn = `mentee.comparemerge.${stamp.toString(16)}@import.local`;
+    seededEmails.push(standIn);
+    const typed = await prisma.user.create({
+      data: { email: standIn, password: '!created-no-login', role: 'MENTEE', fullName: 'Selin Kaya', orgId: org.id, city: 'Köln', phone: '+49 170 1112233' },
+    });
+    const ownEmail = trackEmail('comparemerge-own');
+    const own = await seedUser(ownEmail, 'MenteePass123!', 'MENTEE', 'Selin Kaya');
+    await prisma.user.updateMany({ where: { id: { in: [admin.id, mentor.id, own.id] } }, data: { orgId: org.id } });
+    await prisma.user.update({ where: { id: own.id }, data: { city: 'Berlin', phone: '0170 1112233', department: 'Informatik' } });
+    await prisma.mentorshipRelation.create({ data: { orgId: org.id, mentorId: mentor.id, menteeId: typed.id } });
+
+    await signIn(page, admin.email, ADMIN_PASSWORD, '/admin');
+    await page.goto('/admin/duplicates');
+    const card = page.getByTestId('duplicate-pair');
+    await expect(card).toHaveCount(1);
+
+    await card.getByTestId('duplicate-dismiss').click();
+    await expect(card).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByTestId('empty-duplicates')).toBeVisible();
+    await page.getByTestId('duplicates-toggle-dismissed').click();
+    await expect(card).toHaveCount(1);
+    await card.getByTestId('duplicate-dismiss').click();
+    await expect(card).toHaveCount(0);
+    await page.getByTestId('duplicates-toggle-dismissed').click();
+    await expect(card).toHaveCount(1);
+
+    await card.getByRole('button').first().click();
+    const form = page.getByTestId('merge-form');
+    await expect(form.getByTestId(`merge-related-${typed.id}`)).toContainText('CompareMerge Mentor');
+    // The account the person signs in to is suggested, although it is newer.
+    const keep = form.locator('input[name^="keep-"]');
+    await expect(keep.nth(1)).toBeChecked();
+    await expect(form.getByTestId('merge-takes-login')).toHaveCount(0);
+    // The admin decides otherwise: the login then has to come along.
+    await keep.nth(0).check();
+    await expect(form.getByTestId('merge-takes-login')).toBeVisible();
+    await expect(form.getByTestId('merge-filled')).toBeVisible();
+    const city = form.getByTestId('merge-field-city');
+    await city.getByText('Berlin').click();
+    await form.getByTestId('merge-confirm-name').fill('Selin Kaya');
+    await form.getByTestId('merge-admin-password').fill(ADMIN_PASSWORD);
+    await form.locator('button').first().click();
+    await expect(page.getByTestId('merge-success')).toBeVisible();
+
+    const kept = await prisma.user.findUniqueOrThrow({ where: { id: typed.id } });
+    expect(kept).toMatchObject({ email: ownEmail, city: 'Berlin', phone: '+49 170 1112233', department: 'Informatik' });
+    expect(kept.password).not.toMatch(/^!/);
+    expect(await prisma.user.findUnique({ where: { id: own.id } })).toBeNull();
+
+    // Another tenant's records are not there.
+    const foreign = await seedUser(trackEmail('comparemerge-foreign'), 'MenteePass123!', 'MENTEE', 'Foreign Person');
+    const peek = await page.request.get(`/api/admin/duplicates/preview?a=${typed.id}&b=${foreign.id}`);
+    expect(peek.status()).toBe(404);
+    const rule = await page.request.post('/api/admin/duplicates/dismiss', { data: { aId: typed.id, bId: foreign.id } });
+    expect(rule.status()).toBe(404);
+  } finally {
+    for (const email of [...seededEmails]) if (email.includes('comparemerge')) await cleanupByEmail(email);
+    await prisma.organization.delete({ where: { id: org.id } }).catch(() => {});
+  }
+});
+
+// #4352: the company tab. Two entries for one account, with something on each.
+test('two entries of one company: compare, merge, and nothing on either is lost', async ({ page }) => {
+  const stamp = Date.now();
+  const org = await prisma.organization.create({ data: { name: 'CompanyMerge E2E Org', slug: `companymerge-e2e-${stamp}` } });
+  const other = await prisma.organization.create({ data: { name: 'CompanyMerge Other Org', slug: `companymerge-other-${stamp}` } });
+  try {
+    const admin = await seedUser(trackEmail('companymerge-admin'), ADMIN_PASSWORD, 'ADMIN', 'CompanyMerge Admin');
+    adminIds.push(admin.id);
+    const mentor = await seedUser(trackEmail('companymerge-mentor'), MENTOR_PASSWORD, 'MENTOR', 'CompanyMerge Mentor');
+    const mentee = await seedUser(trackEmail('companymerge-mentee'), 'MenteePass123!', 'MENTEE', 'CompanyMerge Mentee');
+    const login = await seedUser(trackEmail('companymerge-login'), 'CompanyPass123!', 'COMPANY', 'CompanyMerge Login');
+    await prisma.user.updateMany({ where: { id: { in: [admin.id, mentor.id, mentee.id, login.id] } }, data: { orgId: org.id } });
+
+    const fed = await prisma.company.create({
+      data: { orgId: org.id, name: 'Nordlicht Handel GmbH', externalId: `ext-${stamp}`, createdBySource: 'demo-feed', contactName: 'Eva Weber', contactEmail: 'eva@nordlicht.test', industry: 'Retail' },
+    });
+    const typed = await prisma.company.create({
+      data: { orgId: org.id, name: 'Nordlicht Handel', vatId: `DE${stamp}`, slug: 'nordlicht', websiteUrl: 'https://www.nordlicht.test', contactName: 'Jan Kaya', contactEmail: 'jan@nordlicht.test', industry: 'Wholesale' },
+    });
+    const foreign = await prisma.company.create({ data: { orgId: other.id, name: 'Nordlicht Handel' } });
+
+    await prisma.user.update({ where: { id: login.id }, data: { companyId: typed.id } });
+    await prisma.companyMembership.create({ data: { orgId: org.id, companyId: typed.id, userId: login.id, seatRole: 'OWNER' } });
+    const relation = await prisma.mentorshipRelation.create({ data: { orgId: org.id, mentorId: mentor.id, menteeId: mentee.id, companyId: typed.id } });
+    await prisma.accountNote.create({ data: { orgId: org.id, companyId: typed.id, body: 'Called, wants a quote', happenedAt: new Date() } });
+    await prisma.companyInterest.create({ data: { companyId: typed.id, menteeId: mentee.id, scopeKey: `legacy:${typed.id}:${mentee.id}`, status: 'INTERESTED' } });
+    // The same channel on both, another one on the absorbed company only.
+    for (const [companyId, channel] of [[fed.id, 'amazon'], [typed.id, 'amazon'], [typed.id, 'ebay']]) {
+      await prisma.companyChannel.create({ data: { orgId: org.id, companyId, channel } });
+    }
+    // The feed's record may be written to, the typed-in one objected.
+    await prisma.contactPermission.create({ data: { orgId: org.id, companyId: fed.id, channel: 'EMAIL', basis: 'DOI_CONFIRMED', source: 'DOI_LINK', address: 'eva@nordlicht.test', confirmedAt: new Date() } });
+    await prisma.contactPermission.create({ data: { orgId: org.id, companyId: typed.id, channel: 'EMAIL', basis: 'NONE', source: 'DOI_LINK', address: 'jan@nordlicht.test', revokedAt: new Date(), revokedVia: 'LINK' } });
+
+    await signIn(page, admin.email, ADMIN_PASSWORD, '/admin');
+    await page.goto('/admin/duplicates?tab=companies');
+    const card = page.getByTestId('duplicate-pair');
+    await expect(card).toHaveCount(1); // not the other tenant's namesake
+
+    await card.getByTestId('duplicate-dismiss').click();
+    await expect(card).toHaveCount(0);
+    await page.getByTestId('duplicates-toggle-dismissed').click();
+    await expect(card).toHaveCount(1);
+    await card.getByTestId('duplicate-dismiss').click();
+    await expect(card).toHaveCount(0);
+    await page.getByTestId('duplicates-toggle-dismissed').click();
+    await expect(card).toHaveCount(1);
+
+    await card.getByRole('button').first().click();
+    const form = page.getByTestId('merge-form');
+    // The one the source system knows is suggested.
+    await expect(form.locator('input[name^="keep-"]').nth(0)).toBeChecked();
+    await expect(form.getByTestId('merge-moves-logins')).toBeVisible();
+    await expect(form.getByTestId('merge-objected')).toBeVisible();
+    await form.getByTestId('merge-field-industry').getByText('Wholesale').click();
+    await form.getByTestId('merge-confirm-name').fill('Nordlicht Handel');
+    await form.getByTestId('merge-admin-password').fill('wrong');
+    await form.locator('button').first().click();
+    await expect(form.getByTestId('merge-error')).toBeVisible();
+    await form.getByTestId('merge-admin-password').fill(ADMIN_PASSWORD);
+    await form.locator('button').first().click();
+    await expect(page.getByTestId('merge-success')).toBeVisible();
+
+    expect(await prisma.company.findUnique({ where: { id: typed.id } })).toBeNull();
+    const kept = await prisma.company.findUniqueOrThrow({
+      where: { id: fed.id },
+      include: { contacts: true, channels: true, accountNotes: true, contactPermissions: true, memberships: true, interests: true },
+    });
+    expect(kept).toMatchObject({ name: 'Nordlicht Handel GmbH', vatId: `DE${stamp}`, slug: 'nordlicht', industry: 'Wholesale', contactEmail: 'eva@nordlicht.test', createdBySource: null });
+    expect(kept.contacts).toMatchObject([{ name: 'Jan Kaya', email: 'jan@nordlicht.test' }]);
+    expect(kept.channels.map((c) => c.channel).sort()).toEqual(['amazon', 'ebay']);
+    expect(kept.accountNotes).toHaveLength(1);
+    expect(kept.memberships).toMatchObject([{ userId: login.id, seatRole: 'OWNER' }]);
+    expect(kept.interests).toMatchObject([{ scopeKey: `legacy:${fed.id}:${mentee.id}` }]);
+    expect(kept.contactPermissions).toMatchObject([{ basis: 'NONE', revokedVia: 'LINK' }]);
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: login.id } })).companyId).toBe(fed.id);
+    expect((await prisma.mentorshipRelation.findUniqueOrThrow({ where: { id: relation.id } })).companyId).toBe(fed.id);
+    const audit = await prisma.auditLog.findFirstOrThrow({ where: { action: 'COMPANY_MERGE', targetId: fed.id } });
+    expect(audit.detail).toContain('DOI_CONFIRMED');
+    expect(audit.detail).not.toContain('eva@nordlicht.test');
+
+    // Refusals: another tenant's company, two known identities, an unchecked self-signup.
+    const merge = (duplicateId: string, confirmName: string) =>
+      page.request.post('/api/admin/duplicates/companies/merge', { data: { primaryId: fed.id, duplicateId, confirmName, adminPassword: ADMIN_PASSWORD } });
+    expect((await merge(foreign.id, foreign.name)).status()).toBe(404);
+    expect((await page.request.get(`/api/admin/duplicates/companies/preview?a=${fed.id}&b=${foreign.id}`)).status()).toBe(404);
+    expect((await page.request.post('/api/admin/duplicates/dismiss', { data: { kind: 'COMPANY', aId: fed.id, bId: foreign.id } })).status()).toBe(404);
+    const elsewhere = await prisma.company.create({ data: { orgId: org.id, name: 'Nordlicht Nord', vatId: `AT${stamp}` } });
+    expect(await (await merge(elsewhere.id, elsewhere.name)).json()).toMatchObject({ error: 'different_companies' });
+    const pending = await prisma.company.create({ data: { orgId: org.id, name: 'Nordlicht Neu', verificationStatus: 'PENDING' } });
+    expect(await (await merge(pending.id, pending.name)).json()).toMatchObject({ error: 'verification_differs' });
+  } finally {
+    await prisma.company.deleteMany({ where: { orgId: { in: [org.id, other.id] } } });
+    for (const email of [...seededEmails]) if (email.includes('companymerge')) await cleanupByEmail(email);
+    await prisma.organization.deleteMany({ where: { id: { in: [org.id, other.id] } } }).catch(() => {});
+  }
+});
+
 test('scan page lists the pair and typed-name gate blocks a wrong name', async ({ page }) => {
   const admin = await seedUser(trackEmail('dupscan-admin'), ADMIN_PASSWORD, 'ADMIN', 'DupScan Admin');
   adminIds.push(admin.id);

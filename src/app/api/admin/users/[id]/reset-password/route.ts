@@ -9,6 +9,7 @@ import { logActivity } from '@/lib/activity';
 import { notify } from '@/lib/notify';
 import { isPasswordLoginBlocked, SSO_REQUIRED_CODE, SSO_REQUIRED_MESSAGE } from '@/lib/ssoEnforcement';
 import { requirePermission } from '@/lib/authz';
+import { logger } from '@/lib/logger';
 
 // POST — admin triggers a password reset for any non-admin user: issues a
 // single-use reset token and emails the user a link.
@@ -73,7 +74,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         locale: user.preferredLanguage,
       })) !== 'SKIPPED';
   } catch (e) {
-    console.error('Admin reset email failed:', e);
+    logger.error('Admin reset email failed', { error: e });
     emailSent = false;
   }
 

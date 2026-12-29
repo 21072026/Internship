@@ -22,6 +22,7 @@ import { resolveRequestVertical } from '@/i18n/server';
 import { verticalHasCapability } from '@/lib/verticals';
 import type { Prisma } from '@prisma/client';
 import { checkPublicAnswers, publicAnswersSchema } from '@/lib/forms/publicAnswers';
+import { logger } from '@/lib/logger';
 
 // Public "become a mentor" applications (#904): anyone can apply without an
 // account; an admin reviews the queue (#905/#933). Deliberately does NOT
@@ -159,7 +160,7 @@ export async function POST(request: Request) {
   // (src/app/api/invite/route.ts), which trades responsiveness for reporting
   // send success back to an admin who is watching a spinner.
   void sendMentorApplicationReceivedEmail({ to: email, fullName, locale }).catch((e) => {
-    console.error('Mentor application received email failed:', e);
+    logger.error('Mentor application received email failed', { error: e });
   });
 
   return NextResponse.json({ ok: true });

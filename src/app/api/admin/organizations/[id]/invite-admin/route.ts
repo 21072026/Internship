@@ -12,6 +12,7 @@ import { withRequestScope } from '@/lib/requestContext';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { locales } from '@/i18n/config';
 import { requirePermission } from '@/lib/authz';
+import { logger } from '@/lib/logger';
 
 // Invite a person as ADMIN into ANY organization (docs/worlds.md § İkinci
 // dünyaya davet). Closes the gap that left a brand-new MARKETING org with no way
@@ -140,7 +141,7 @@ async function handlePost(request: Request, params: Promise<{ id: string }>) {
       { status: 201 }
     );
   } catch (error) {
-    console.error('Invite org admin error:', error);
+    logger.error('Invite org admin error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

@@ -19,6 +19,7 @@ import { sendMenteesBulkAssignedEmail } from '@/services/emailService';
 import { requirePermission } from '@/lib/authz';
 import { canTransition, createStageGateCache, type GateFailure } from '@/lib/stageGate';
 import { getLocale } from '@/i18n/server';
+import { logger } from '@/lib/logger';
 
 const bodySchema = z.object({
   candidateIds: z.array(z.string().min(1)).min(1).max(200),
@@ -223,7 +224,7 @@ export async function POST(request: Request) {
           drainedFrom.set(rel.mentorId, (drainedFrom.get(rel.mentorId) ?? 0) + 1);
         }
       } catch (e) {
-        console.error('Bulk owner assignment stopped early:', e);
+        logger.error('Bulk owner assignment stopped early', { error: e });
         partial = true;
         break;
       }
@@ -245,7 +246,7 @@ export async function POST(request: Request) {
           await sendMenteesBulkAssignedEmail({ userId: ownerId, count: reassigned, orgId: incoming.orgId });
         }
       } catch (e) {
-        console.error('Bulk owner assignment mail failed:', e);
+        logger.error('Bulk owner assignment mail failed', { error: e });
       }
     }
     for (const [fromMentorId, count] of drainedFrom) {
@@ -416,7 +417,7 @@ export async function POST(request: Request) {
   return NextResponse.json({ error: 'Unknown action' }, { status: 400 });
   });
   } catch (error) {
-    console.error('Bulk candidates error:', error);
+    logger.error('Bulk candidates error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

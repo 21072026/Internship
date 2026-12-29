@@ -3,7 +3,7 @@
 // Run: npm run test:unit  (node --test --experimental-strip-types)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { recordsFromReport, summarize, markdown, parseHistory } from '../e2e-reliability.mjs';
+import { MAX_ERROR, firstError, recordsFromReport, summarize, markdown, parseHistory } from '../e2e-reliability.mjs';
 
 // The shape Playwright's JSON reporter writes: nested suites, specs, tests, results.
 const report = {
@@ -66,4 +66,29 @@ test('the table shows imperfect tests only, marks quarantine and escapes pipes',
 
 test('a corrupt history line is skipped, not fatal', () => {
   assert.equal(parseHistory('{"tests":[]}\nnot json\n\n{"tests":[]}\n').length, 2);
+});
+
+test('a flaky or failed test keeps the error of its first failed attempt; a passing one keeps none', () => {
+  const red = '\u001b[31mError\u001b[39m: strict mode violation\n\n\n   resolved to 2 elements';
+  const results = [{ error: { message: red }, errorLocation: { line: 49 } }, { duration: 1 }];
+  assert.equal(firstError(results), ':49 Error: strict mode violation\n resolved to 2 elements');
+  assert.equal(firstError([{ errors: [{ message: 'x'.repeat(5000) }] }]).length, MAX_ERROR);
+  assert.equal(firstError([{ duration: 1 }]), undefined);
+  assert.equal(firstError(undefined), undefined);
+  const spec = (status) => ({ suites: [{ title: 'a', file: 'a', specs: [{ title: 't', file: 'a', tests: [{ status, results }] }] }] });
+  assert.match(recordsFromReport(spec('flaky'))[0].err, /strict mode/);
+  assert.equal('err' in recordsFromReport(spec('expected'))[0], false);
+});
+
+test('the report shows the newest recorded error of a shaky test', () => {
+  const history = [
+    { run: '1', tests: [{ id: 'b', status: 'flaky', err: 'old cause' }] },
+    { run: '2', tests: [{ id: 'b', status: 'fail', err: 'new cause ``````` fence' }] },
+    { run: '3', tests: [{ id: 'b', status: 'pass' }] },
+  ];
+  const md = markdown(summarize(history));
+  assert.match(md, /`b` \(run 2\)[\s\S]*new cause ````` fence/);
+  assert.doesNotMatch(md, /old cause/);
+  // Records written before errors were kept still render, with no empty section.
+  assert.doesNotMatch(markdown(summarize([{ tests: [{ id: 'b', status: 'flaky' }] }])), /details/);
 });

@@ -13,6 +13,7 @@ import {
   MAX_TIMELINE_LIMIT,
   type TimelineViewerRole,
 } from '@/lib/relationTimeline';
+import { logger } from '@/lib/logger';
 
 // GET /api/mentorship/<id>/timeline — the merged history of one pairing (#1702).
 //
@@ -73,7 +74,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       return NextResponse.json(page);
     });
   } catch (error) {
-    console.error('Relation timeline error:', error);
+    logger.error('Relation timeline error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

@@ -21,6 +21,7 @@
 import { prisma } from '@/lib/prisma';
 import { runWithOrg } from '@/lib/orgContext';
 import { periodBounds, quotaDecision, type LimitState, type QuotaPeriod } from '@/lib/apiKeyQuotaRules';
+import { logger } from '@/lib/logger';
 
 const FLUSH_MS = 5_000;
 const FLUSH_AT = 100;
@@ -93,7 +94,7 @@ export async function flushApiKeyUsage(): Promise<void> {
           const k = slot(t.apiKeyId, t.periodStart);
           const back = tallies.get(k);
           tallies.set(k, back ? { ...back, n: back.n + t.n } : t);
-          console.error('[api-key-quota] flush failed; kept for the next one', { apiKeyId: t.apiKeyId, error: String(error) });
+          logger.error('API key quota flush failed; kept for the next one', { apiKeyId: t.apiKeyId, error });
         }
       }
     }

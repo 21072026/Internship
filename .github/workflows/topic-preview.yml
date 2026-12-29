@@ -104,9 +104,7 @@ jobs:
       ref: ${{ github.event.pull_request.head.sha }}
       tag: topic-pr${{ github.event.pull_request.number }}
       app_env: preview
-      # Only the arm64 server runs a topic image, and ci.yml lints and
-      # type-checks the same commit.
-      amd64: false
+      # ci.yml lints and type-checks the same commit.
       skip_build_checks: true
 
   # ── Still mergeable? (GitHub-hosted, seconds) ───────────────────────────────

@@ -46,6 +46,7 @@ import {
 } from '@/lib/affiliateMigrationRule';
 import { AFFILIATE_CURRENCIES } from '@/lib/affiliateProgramSettings';
 import { lockOrganization } from '@/lib/affiliatePartners';
+import { logger } from '@/lib/logger';
 
 /** Each file's size limit, in characters. */
 export const MIGRATION_MAX_CHARS = 10_000_000;
@@ -322,7 +323,7 @@ export async function runAffiliateMigration(input: {
       else {
         // Not the files' fault (a timeout, a lock wait): reported as such, never
         // as row issues. The transaction rolled back; nothing was written.
-        console.error('Affiliate migration failed:', e instanceof Prisma.PrismaClientKnownRequestError ? e.code : e instanceof Error ? e.name : 'unknown');
+        logger.error('Affiliate migration failed', { error: e instanceof Prisma.PrismaClientKnownRequestError ? e.code : e instanceof Error ? e.name : 'unknown' });
         blocked = 'failed';
       }
     }

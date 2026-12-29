@@ -16,6 +16,7 @@ import { capSkills } from '@/lib/skills';
 import { syncUserSkills } from '@/lib/skillsResolve';
 import { emailTakenInOrgWorld } from '@/lib/userWorld';
 import { requireCapability } from '@/lib/capabilityGate';
+import { logger } from '@/lib/logger';
 
 // The source a SOURCE user represents (their own sourceId).
 async function ownSourceId(userId: string): Promise<string | null> {
@@ -129,7 +130,7 @@ export async function POST(request: Request) {
       // The mentee's own org's admins only (#2542).
       const adminIds = await tenantAdminIds(mentee.orgId);
       await Promise.all(adminIds.map((id) => notify(id, 'duplicate.suspected', { name: fullName }, '/admin/duplicates')));
-    })().catch((e) => console.error('Duplicate post-check failed:', e));
+    })().catch((e) => logger.error('Duplicate post-check failed', { error: e }));
 
     return NextResponse.json({ mentee: { id: mentee.id, fullName: mentee.fullName, email: mentee.email } }, { status: 201 });
   });

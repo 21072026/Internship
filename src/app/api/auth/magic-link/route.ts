@@ -6,6 +6,7 @@ import { createLoginLinkToken } from '@/lib/magicLink';
 import { sendMagicLinkEmail } from '@/services/emailService';
 import { isPasswordLoginBlocked } from '@/lib/ssoEnforcement';
 import { worldForHeaders } from '@/lib/hostWorld';
+import { logger } from '@/lib/logger';
 
 const schema = z.object({ email: z.email() });
 
@@ -80,14 +81,14 @@ export async function POST(request: Request) {
             locale: user.preferredLanguage,
           });
         } catch (e) {
-          console.error('Magic link email failed:', e);
+          logger.error('Magic link email failed', { error: e });
         }
       });
     }
 
     return NextResponse.json({ ok: true });
   } catch (error) {
-    console.error('Magic link request error:', error);
+    logger.error('Magic link request error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

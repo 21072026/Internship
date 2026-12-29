@@ -43,7 +43,8 @@ test('candidates are usable without horizontal overflow on mobile and keep the d
 
     const search = page.getByTestId('candidates-search-input');
     const filterToggle = page.getByTestId('candidates-mobile-filter-toggle');
-    await expectTouchTarget(page.getByRole('link', { name: 'Messages' }));
+    // The top bar's own button: the menu behind "Open menu" has a "Messages" link too.
+    await expectTouchTarget(page.locator('[data-app-chrome]').getByTitle('Messages'));
     await expectTouchTarget(page.getByRole('button', { name: 'Open menu' }));
     await filterToggle.click();
     await expect(search).toBeVisible();

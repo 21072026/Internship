@@ -25,17 +25,24 @@ export function normalizeNameKey(name: string): string {
     .replace(/\s+/g, ' ');
 }
 
-// Phone key: digits only, country-code and trunk-zero stripped, compared on
-// the last 10 digits ("+90 555 123 45 67", "05551234567" and "555-123-4567"
-// all key to "5551234567"). Too-short values yield '' (never match).
+// Phone key: the national digits, compared on the last 10 ("+90 555 123 45 67",
+// "05551234567" and "555-123-4567" all key to "5551234567"). With a leading + or
+// 00 the country code is unambiguous (E.164 codes are prefix-free), so
+// "+49 30 1234567" and "030 1234567" meet as well. Too-short values yield ''
+// (never match).
+const TWO_DIGIT_CODES = new Set('20 27 30 31 32 33 34 36 39 40 41 43 44 45 46 47 48 49 51 52 53 54 55 56 57 58 60 61 62 63 64 65 66 81 82 84 86 90 91 92 93 94 95 98'.split(' '));
 export function normalizePhoneKey(phone: string | null | undefined): string {
   if (!phone) return '';
   let digits = phone.replace(/\D/g, '');
-  if (digits.startsWith('00')) digits = digits.slice(2);
-  if (digits.length > 10 && digits.startsWith('90')) digits = digits.slice(2);
-  if (digits.length > 10 && digits.startsWith('0')) digits = digits.slice(1);
   if (digits.length < 7) return '';
-  return digits.slice(-10);
+  if (phone.trim().startsWith('+') || digits.startsWith('00')) {
+    digits = digits.replace(/^00/, '');
+    digits = digits.slice(/^[17]/.test(digits) ? 1 : TWO_DIGIT_CODES.has(digits.slice(0, 2)) ? 2 : 3);
+  } else if ((digits.length > 10 && digits.startsWith('90')) || (digits.length > 11 && digits.startsWith('49'))) {
+    digits = digits.slice(2);
+  }
+  // The trunk zero, also as in "+49 (0)30 …".
+  return digits.replace(/^0/, '').slice(-10);
 }
 
 // Email key: lowercased/trimmed; generated stand-ins (mentor-entered mentees
@@ -393,7 +400,26 @@ export async function findDuplicatePairsYielding(users: CandidateRecord[], cap =
 const scanCache = ((globalThis as { __duplicateScanCache?: ReturnType<typeof makeScanCache<DuplicatePair[]>> })
   .__duplicateScanCache ??= makeScanCache<DuplicatePair[]>());
 
-export async function scanDuplicatePairs(orgId: string | null, cap = 200): Promise<DuplicatePair[]> {
+// Pairs an admin ruled out leave the list AFTER the scan (#4331), so the cached
+// result stays valid when one is dismissed or restored; the scan therefore keeps
+// more than it shows, or 200 dismissed pairs would empty the page.
+const SCAN_CAP = 1_000;
+
+export async function scanDuplicatePairs(orgId: string | null, { dismissed = false, limit = 200 } = {}): Promise<DuplicatePair[]> {
+  const [pairs, ruledOut] = await Promise.all([
+    scanAllPairs(orgId, SCAN_CAP),
+    prisma.duplicateDismissal.findMany({ where: { kind: 'USER', orgId }, select: { aId: true, bId: true } }),
+  ]);
+  const keys = new Set(ruledOut.map((d) => `${d.aId}|${d.bId}`));
+  return pairs.filter((p) => keys.has(orderedPair(p.a.id, p.b.id).join('|')) === dismissed).slice(0, limit);
+}
+
+/** One pair, one spelling: the smaller id first (`DuplicateDismissal`). */
+export function orderedPair(x: string, y: string): [string, string] {
+  return x < y ? [x, y] : [y, x];
+}
+
+async function scanAllPairs(orgId: string | null, cap: number): Promise<DuplicatePair[]> {
   const where = { role: 'MENTEE' as const, orgId };
   const groups = await prisma.user.groupBy({ by: ['isActive'], where, _count: { _all: true }, _max: { updatedAt: true } });
   const fingerprint = scanFingerprint(

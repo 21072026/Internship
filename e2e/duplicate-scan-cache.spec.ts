@@ -45,7 +45,7 @@ test('the scan sees a merge and an edit on the next request', { tag: '@smoke' },
     const merged = await api.post('/api/admin/duplicates/merge', {
       data: { primaryId: primary.id, duplicateId: twin.id, confirmName: twin.fullName, adminPassword: pw },
     });
-    expect(merged.ok()).toBe(true);
+    expect(merged.ok(), await merged.text()).toBe(true);
     expect(await pairIds()).toEqual([key(primary.id, other.id)]);
   } finally {
     await api.dispose();
