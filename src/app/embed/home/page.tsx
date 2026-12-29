@@ -27,7 +27,7 @@ export const dynamic = 'force-dynamic';
 
 function OpenInBrowser({ title, body, href, cta }: { title: string; body: string; href: string; cta: string }) {
   return (
-    <main className="mx-auto max-w-lg p-6 text-sm text-gray-800 dark:text-gray-100">
+    <main id="main-content" className="mx-auto max-w-lg p-6 text-sm text-gray-800 dark:text-gray-100">
       <h1 className="mb-2 text-lg font-semibold">{title}</h1>
       <p className="mb-4">{body}</p>
       <a className="text-blue-600 underline" href={href} target="_blank" rel="noopener noreferrer">{cta}</a>
@@ -53,7 +53,7 @@ export default async function EmbedHome() {
 
   const [stages, criteria] = await Promise.all([resolveCustomStages(session.user.orgId), resolveCustomCriteria(session.user.orgId)]);
   return (
-    <main className="mx-auto max-w-5xl p-4" data-testid="embed-home">
+    <main id="main-content" className="mx-auto max-w-5xl p-4" data-testid="embed-home">
       <PipelineStagesProvider stages={stages}>
         <EvaluationCriteriaProvider criteria={criteria}>
           {role === 'MENTOR' ? <MentorDashboard /> : <PortalDashboard searchParams={Promise.resolve({})} />}

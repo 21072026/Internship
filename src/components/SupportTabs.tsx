@@ -24,7 +24,7 @@ export function SupportTabs() {
     </Link>
   );
   return (
-    <nav className="mb-5 flex gap-2 border-b border-gray-200 dark:border-gray-800" data-testid="support-tabs">
+    <nav aria-label={t.nav.support} className="mb-5 flex gap-2 border-b border-gray-200 dark:border-gray-800" data-testid="support-tabs">
       {tab('/admin/support', t.adminReports.tabTickets, !onReports)}
       {tab('/admin/support/reports', t.adminReports.tabReports, onReports)}
     </nav>

@@ -93,7 +93,7 @@ export default async function DevelopersPage() {
           <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100 mb-2">{D.title}</h1>
           <p className="text-gray-600 dark:text-gray-400">{D.subtitle}</p>
           <p className="mt-3 text-sm">
-            <a href="/api/v1/openapi.json" className="text-blue-700 hover:underline dark:text-blue-400" data-testid="developers-spec-link">
+            <a href="/api/v1/openapi.json" className="text-blue-700 underline dark:text-blue-400" data-testid="developers-spec-link">
               {D.specLink}
             </a>{' '}
             <span className="text-gray-500">· v{spec.info.version}</span>
@@ -118,7 +118,7 @@ export default async function DevelopersPage() {
           ) : (
             <p className="mt-2 text-sm text-gray-700 dark:text-gray-300">
               {D.sandboxElsewhere}{' '}
-              <a href={`${DEMO_URL}/developers`} className="text-blue-700 hover:underline dark:text-blue-400" data-testid="developers-sandbox-demo-link">
+              <a href={`${DEMO_URL}/developers`} className="text-blue-700 underline dark:text-blue-400" data-testid="developers-sandbox-demo-link">
                 {D.sandboxDemoLink}
               </a>
             </p>
@@ -231,7 +231,7 @@ export default async function DevelopersPage() {
           </div>
           <p className="mt-4 text-sm text-gray-700 dark:text-gray-300">
             {D.changelogBody}{' '}
-            <Link href="/release-notes" className="text-blue-700 hover:underline dark:text-blue-400">
+            <Link href="/release-notes" className="text-blue-700 underline dark:text-blue-400">
               {D.changelogLink}
             </Link>
           </p>

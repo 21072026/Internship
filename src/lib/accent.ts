@@ -13,16 +13,16 @@ import type { VerticalKey } from '@/lib/verticals';
 export const ACCENT_COLORS = ['blue', 'green', 'purple', 'rose', 'teal', 'amber', 'magenta'] as const;
 export type AccentColor = (typeof ACCENT_COLORS)[number];
 
-// The 600-shade of each palette, for rendering the picker swatches (Tailwind
+// The -600 of each palette in globals.css, for rendering the picker swatches (Tailwind
 // can't generate classes from runtime values, so the swatch uses an inline
 // backgroundColor). Mirrors the palettes in globals.css.
 export const ACCENT_SWATCH: Record<AccentColor, string> = {
   blue: '#2563eb',
-  green: '#16a34a',
+  green: '#15803d',
   purple: '#9333ea',
-  rose: '#e11d48',
-  teal: '#0d9488',
-  amber: '#d97706',
+  rose: '#db1a44',
+  teal: '#0f766e',
+  amber: '#b45309',
   magenta: '#c026d3',
 };
 

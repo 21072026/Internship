@@ -161,7 +161,7 @@ export function ProjectMembersPanel({
               onClick={() => call('DELETE', { userId: m.user.id })}
               aria-label={t.common.delete}
               data-testid={`member-remove-${m.user.id}`}
-              className="text-gray-300 hover:text-red-600"
+              className="-m-1 p-1.5 text-gray-400 hover:text-red-600"
             >
               <Trash2 className="h-3.5 w-3.5" />
             </button>

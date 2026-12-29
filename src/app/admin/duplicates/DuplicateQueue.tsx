@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useId } from 'react';
 import { useT } from '@/i18n/client';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Card } from '@/components/ui/Card';
@@ -87,7 +87,7 @@ function MergeComparison<R extends QueueRecord, P extends { id: string }>({ kind
   return (
     <div className="space-y-4" data-testid="merge-comparison">
       <div>
-        <h4 className="mb-2 text-sm font-semibold text-gray-900 dark:text-gray-100">{d.relatedTitle}</h4>
+        <h2 className="mb-2 text-sm font-semibold text-gray-900 dark:text-gray-100">{d.relatedTitle}</h2>
         <div className="grid grid-cols-1 gap-3 text-sm text-gray-600 dark:text-gray-300 sm:grid-cols-2">
           {[preview.a, preview.b].map((r) => (
             <div key={r.id} className="space-y-1" data-testid={`merge-related-${r.id}`}>
@@ -98,7 +98,7 @@ function MergeComparison<R extends QueueRecord, P extends { id: string }>({ kind
       </div>
 
       <div>
-        <h4 className="text-sm font-semibold text-gray-900 dark:text-gray-100">{d.fieldsTitle}</h4>
+        <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100">{d.fieldsTitle}</h2>
         <p className="mb-2 text-xs text-gray-500 dark:text-gray-400">{differing.length ? d.fieldsHint : d.noDifferences}</p>
         <div className="divide-y divide-gray-100 dark:divide-gray-800">
           {differing.map((f) => (
@@ -144,6 +144,7 @@ function DuplicatePairCard<R extends QueueRecord, P extends { id: string }>({ ki
   const t = useT();
   const [open, setOpen] = useState(false);
   const [keepId, setKeepId] = useState(pair.a.id);
+  const fieldId = useId();
   const [confirmName, setConfirmName] = useState('');
   const [adminPassword, setAdminPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -270,9 +271,9 @@ function DuplicatePairCard<R extends QueueRecord, P extends { id: string }>({ ki
         </div>
       ) : (
         <div data-testid="merge-form" className="mt-4 space-y-3 border-t border-gray-100 dark:border-gray-800 pt-4">
-          <h3 className="flex items-center gap-2 font-semibold text-red-700 dark:text-red-400">
+          <h2 className="flex items-center gap-2 font-semibold text-red-700 dark:text-red-400">
             <AlertTriangle className="h-4 w-4" /> {t.duplicates.mergeTitle}
-          </h3>
+          </h2>
 
           {/* Which record survives — the other one is absorbed and deleted. */}
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -322,10 +323,11 @@ function DuplicatePairCard<R extends QueueRecord, P extends { id: string }>({ ki
 
           <div className="max-w-md space-y-3">
             <div>
-              <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1">
+              <label htmlFor={`${fieldId}-name`} className="block text-xs text-gray-500 dark:text-gray-400 mb-1">
                 {t.duplicates.confirmNameLabel}
               </label>
               <input
+                id={`${fieldId}-name`}
                 type="text"
                 data-testid="merge-confirm-name"
                 value={confirmName}
@@ -334,10 +336,11 @@ function DuplicatePairCard<R extends QueueRecord, P extends { id: string }>({ ki
               />
             </div>
             <div>
-              <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1">
+              <label htmlFor={`${fieldId}-password`} className="block text-xs text-gray-500 dark:text-gray-400 mb-1">
                 {t.duplicates.adminPasswordLabel}
               </label>
               <input
+                id={`${fieldId}-password`}
                 type="password"
                 autoComplete="current-password"
                 data-testid="merge-admin-password"

@@ -394,7 +394,7 @@ export function OfferWizardModal({ open, relationId, menteeName, companyName, co
             <p className="mt-2 text-xs text-gray-400">{t.offers.sensitiveNote}</p>
             <div className="mt-4 rounded-xl border border-gray-100 dark:border-gray-700 p-4" data-testid="offer-wizard-letter-preview">
               <p className="text-xs font-medium text-gray-500 mb-2">{t.offers.letter.title}</p>
-              <div className="max-h-72 overflow-y-auto">
+              <div tabIndex={0} role="region" aria-label={t.offers.letter.title} className="max-h-72 overflow-y-auto">
                 <OfferLetterView
                   markdown={renderOfferLetter(letterTemplate, {
                     candidateName: menteeName,

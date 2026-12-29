@@ -60,7 +60,7 @@ export function SupportReportPrLinksCard({ reportId, initial, reviewIssueUrl = n
       {reviewIssueUrl && (
         <p className="mb-3 text-sm text-gray-700 dark:text-gray-300" data-testid="report-review-issue">
           {a.reviewIssue}{' '}
-          <a href={reviewIssueUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline dark:text-blue-400">
+          <a href={reviewIssueUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 underline dark:text-blue-400">
             #{reviewIssueUrl.split('/').pop()}
           </a>
         </p>

@@ -61,7 +61,7 @@ export function HealthBadge({ score, band, reasons, trend, testId = 'health-badg
         className="inline-flex items-center gap-2 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
         aria-label={`${h.title}: ${bandLabel}${score !== null ? ` ${score}` : ''}${reasonText ? ` — ${reasonText}` : ''}`}
       >
-        <Badge variant={BAND_VARIANT[band]} data-testid={`${testId}-band`}>{bandLabel}</Badge>
+        <Badge variant={BAND_VARIANT[band]} data-testid={`${testId}-band`}>{bandLabel}</Badge>{' '}
         <span className="text-sm font-semibold text-gray-900 dark:text-gray-100" data-testid={`${testId}-score`}>{score ?? h.noScore}</span>
         {trend.length > 0 && (
           <span className="flex w-16 items-end gap-px" style={{ height: TRACK_PX }} aria-hidden="true" data-testid={`${testId}-spark`}>

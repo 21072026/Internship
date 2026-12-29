@@ -112,9 +112,9 @@ export function SignupClient() {
         <input type="checkbox" name="consent" className="mt-0.5" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
         <span>
           {s.consentNote}{' '}
-          <Link href="/privacy" className="text-blue-600 hover:underline">{t.auth.privacyLink}</Link>
+          <Link href="/privacy" className="text-blue-600 underline">{t.auth.privacyLink}</Link>
           {' '}{s.consentAnd}{' '}
-          <Link href="/terms" className="text-blue-600 hover:underline">{t.auth.termsLink}</Link>
+          <Link href="/terms" className="text-blue-600 underline">{t.auth.termsLink}</Link>
         </span>
       </label>
       <Button type="submit" className="w-full" size="lg" loading={loading}>
@@ -122,7 +122,7 @@ export function SignupClient() {
       </Button>
       <p className="text-center text-sm text-gray-600">
         {s.haveAccount}{' '}
-        <Link href="/auth/signin" className="font-medium text-blue-600 hover:underline">{s.signIn}</Link>
+        <Link href="/auth/signin" className="font-medium text-blue-600 underline">{s.signIn}</Link>
       </p>
     </form>
   );

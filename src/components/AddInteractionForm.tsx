@@ -368,6 +368,7 @@ export function AddInteractionForm({
         type="text"
         value={subject}
         onChange={(e) => setSubject(e.target.value)}
+        aria-label={t.logInteraction.subject}
         placeholder={t.logInteraction.subject}
         className="w-full rounded-lg border border-gray-300 px-2 py-1 text-sm"
       />
@@ -377,6 +378,7 @@ export function AddInteractionForm({
         onChange={(e) => setNotes(e.target.value)}
         rows={2}
         maxLength={TEXT_LIMITS.interactionNotes}
+        aria-label={t.logInteraction.notes}
         placeholder={t.logInteraction.notes}
         showCounter
       />

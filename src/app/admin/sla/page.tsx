@@ -220,14 +220,14 @@ export default function AdminSlaPage() {
             <table className="w-full text-sm" data-testid="sla-table">
               <thead>
                 <tr className="text-left text-xs text-gray-500 border-b border-gray-200 dark:border-gray-700">
-                  <th className="py-2 pr-2 w-8" />
+                  <td className="py-2 pr-2 w-8" />
                   <th className="py-2 pr-3">{S.colName}</th>
                   <th className="py-2 pr-3">{S.colStage}</th>
                   <th className="py-2 pr-3">{S.colPastDue}</th>
                   <th className="py-2 pr-3">{S.colLevel}</th>
                   <th className="py-2 pr-3">{S.colOwner}</th>
                   <th className="py-2 pr-3">{S.colState}</th>
-                  <th className="py-2" />
+                  <td className="py-2" />
                 </tr>
               </thead>
               <tbody>

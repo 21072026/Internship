@@ -32,7 +32,7 @@ export function PasswordRules({
               {ok ? (
                 <Check className="h-3 w-3 shrink-0 text-green-600 dark:text-green-400" aria-hidden="true" />
               ) : (
-                <Circle className="h-3 w-3 shrink-0 text-gray-300 dark:text-gray-600" aria-hidden="true" />
+                <Circle className="h-3 w-3 shrink-0 text-gray-400" aria-hidden="true" />
               )}
               <span className={ok ? 'text-green-700 dark:text-green-400' : undefined}>{passwordRuleText(rule, policy, t.passwordPolicy)}</span>
             </li>

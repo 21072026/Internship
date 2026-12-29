@@ -182,7 +182,7 @@ function AffiliateCustomers() {
                   <th className="px-4 py-2 text-right">{L.colPayments}</th>
                   {data.showWindow && <th className="px-4 py-2">{L.colWindow}</th>}
                   <th className="px-4 py-2 text-right">{L.colEarned}</th>
-                  <th className="px-4 py-2 text-right"><span className="sr-only">{L.colActions}</span></th>
+                  <th className="relative px-4 py-2 text-right"><span className="sr-only">{L.colActions}</span></th>
                 </tr>
               </thead>
               <tbody>

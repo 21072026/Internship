@@ -468,14 +468,14 @@ export function SignInClient({ demo, tenantSso = null, social = [], offerDemo = 
 
           <p className="text-center text-sm text-gray-500 mt-6">
             {t.auth.haveInvite}{' '}
-            <Link href="/auth/register" className="text-blue-600 hover:underline font-medium">
+            <Link href="/auth/register" className="text-blue-600 underline font-medium">
               {t.auth.registerHere}
             </Link>
           </p>
           {offerDemo && (
             <p className="text-center text-sm text-gray-500 mt-2">
               {t.auth.noInvitation}{' '}
-              <Link href="/#demo" className="text-blue-600 hover:underline font-medium" data-testid="no-invite-demo">
+              <Link href="/#demo" className="text-blue-600 underline font-medium" data-testid="no-invite-demo">
                 {t.auth.requestDemo}
               </Link>
             </p>
@@ -486,7 +486,7 @@ export function SignInClient({ demo, tenantSso = null, social = [], offerDemo = 
           {offersMentorApplication && (
             <p className="text-center text-sm text-gray-500 mt-2">
               {t.auth.wantMentor}{' '}
-              <Link href="/apply-as-mentor" className="text-blue-600 hover:underline font-medium" data-testid="apply-as-mentor-link">
+              <Link href="/apply-as-mentor" className="text-blue-600 underline font-medium" data-testid="apply-as-mentor-link">
                 {t.auth.applyMentorLink}
               </Link>
             </p>

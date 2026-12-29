@@ -331,7 +331,7 @@ function RegisterForm({ social = [], offerDemo = false, invitation = null }: Reg
             {!isMarketing && !invitation && (
             <p className="text-xs text-gray-500">
               {t.auth.wantMentor}{' '}
-              <Link href="/apply-as-mentor" className="text-blue-600 hover:underline font-medium" data-testid="apply-as-mentor-link">
+              <Link href="/apply-as-mentor" className="text-blue-600 underline font-medium" data-testid="apply-as-mentor-link">
                 {t.auth.applyMentorLink}
               </Link>
             </p>
@@ -426,9 +426,9 @@ function RegisterForm({ social = [], offerDemo = false, invitation = null }: Reg
               <input type="checkbox" className="mt-0.5" {...register('consent')} />
               <span>
                 {t.auth.consentNote}{' '}
-                <Link href="/privacy" className="text-blue-600 hover:underline">{t.auth.privacyLink}</Link>
+                <Link href="/privacy" className="text-blue-600 underline">{t.auth.privacyLink}</Link>
                 {' '}&{' '}
-                <Link href="/terms" className="text-blue-600 hover:underline">{t.auth.termsLink}</Link>
+                <Link href="/terms" className="text-blue-600 underline">{t.auth.termsLink}</Link>
               </span>
             </label>
             {errors.consent && <p role="alert" className="text-xs text-red-600">{t.auth.consentRequired}</p>}
@@ -443,7 +443,7 @@ function RegisterForm({ social = [], offerDemo = false, invitation = null }: Reg
 
           <p className="text-center text-sm text-gray-500 mt-6">
             {t.auth.alreadyAccount}{' '}
-            <Link href="/auth/signin" className="text-blue-600 hover:underline font-medium">
+            <Link href="/auth/signin" className="text-blue-600 underline font-medium">
               {t.auth.signinLink}
             </Link>
           </p>
@@ -451,7 +451,7 @@ function RegisterForm({ social = [], offerDemo = false, invitation = null }: Reg
           {offerDemo && !inviteToken && (
             <p className="text-center text-sm text-gray-500 mt-2">
               {t.auth.noInvitation}{' '}
-              <Link href="/#demo" className="text-blue-600 hover:underline font-medium" data-testid="no-invite-demo">
+              <Link href="/#demo" className="text-blue-600 underline font-medium" data-testid="no-invite-demo">
                 {t.auth.requestDemo}
               </Link>
             </p>

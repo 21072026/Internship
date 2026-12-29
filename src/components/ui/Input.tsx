@@ -55,7 +55,6 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           aria-describedby={describedBy}
           className={cn(
             'block min-h-11 w-full rounded-lg border px-3.5 py-2.5 text-sm text-gray-900 dark:text-gray-100',
-            'placeholder:text-gray-400',
             'focus:outline-none focus:ring-1 focus:ring-offset-0',
             'transition-colors duration-150',
             error

@@ -130,7 +130,7 @@ export function ShareTargetClient({ sharedTitle, sharedText, link, suggested }: 
         {t.share.messagesHint}{' '}
         <Link
           href="/messages"
-          className="inline-flex items-center gap-1.5 text-blue-600 hover:underline dark:text-blue-400"
+          className="inline-flex items-center gap-1.5 text-blue-600 underline dark:text-blue-400"
         >
           <MessageSquare className="h-3.5 w-3.5" />
           {t.share.messages}

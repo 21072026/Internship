@@ -92,8 +92,8 @@ export function OwnerWebhooks({ endpoint, labels: c, onLocked }: { endpoint: str
           <legend className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{c.hookEvents}</legend>
           <div className="grid gap-1 sm:grid-cols-2">
             {eventTypes.map((name) => (
-              <label key={name} className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={picked.includes(name)} onChange={() => toggle(name)} data-testid={`company-hook-event-${name}`} />
+              <label key={name} className="flex min-h-6 items-center gap-2 text-sm">
+                <input type="checkbox" className="h-4 w-4" checked={picked.includes(name)} onChange={() => toggle(name)} data-testid={`company-hook-event-${name}`} />
                 <code className="text-xs">{name}</code>
               </label>
             ))}

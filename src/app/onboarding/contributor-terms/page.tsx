@@ -65,6 +65,8 @@ export default async function ContributorTermsStepPage({
               fit on one screen. */}
           <article
             data-testid="terms-body"
+            tabIndex={0}
+            aria-label={c.stepTitle}
             className="prose prose-sm dark:prose-invert mt-4 max-h-[26rem] overflow-y-auto rounded-lg border border-gray-100 dark:border-gray-800 p-4 max-w-none text-gray-700 dark:text-gray-200 [&_h1]:text-lg [&_h1]:font-bold [&_h2]:text-base [&_h2]:font-semibold [&_h2]:mt-4 [&_li]:my-1 [&_ul]:list-disc [&_ul]:pl-5"
             dangerouslySetInnerHTML={{ __html: templateToHtml(terms.body) }}
           />

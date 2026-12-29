@@ -121,7 +121,7 @@ export default function CompanyAnalyticsPage() {
                     <Star className="h-4 w-4 text-green-600 dark:text-green-400" />
                   </div>
                   <p className="text-2xl font-bold text-green-700 dark:text-green-300">{data.interestCounts.INTERESTED}</p>
-                  <p className="text-xs text-green-600 dark:text-green-400 mt-1">{ca.interested}</p>
+                  <p className="text-xs text-green-700 dark:text-green-400 mt-1">{ca.interested}</p>
                 </div>
                 <div className="rounded-lg bg-blue-50 dark:bg-blue-950/30 p-3 text-center">
                   <div className="flex items-center justify-center gap-1 mb-1">
@@ -135,7 +135,7 @@ export default function CompanyAnalyticsPage() {
                     <X className="h-4 w-4 text-red-500 dark:text-red-400" />
                   </div>
                   <p className="text-2xl font-bold text-red-700 dark:text-red-300">{data.interestCounts.PASS}</p>
-                  <p className="text-xs text-red-600 dark:text-red-400 mt-1">{ca.passed}</p>
+                  <p className="text-xs text-red-700 dark:text-red-400 mt-1">{ca.passed}</p>
                 </div>
                 <div className="rounded-lg bg-gray-50 dark:bg-gray-800 p-3 text-center">
                   <div className="h-5 mb-1" />

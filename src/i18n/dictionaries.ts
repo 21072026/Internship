@@ -3449,6 +3449,7 @@ const en = {
     },
   },
   invite: {
+    linkField: 'Registration link',
     title: 'Send Invitations',
     subtitle: 'Invite mentors and mentees to join the platform',
     newInvitation: 'New Invitation',
@@ -5150,6 +5151,7 @@ const en = {
     backHome: 'Back to the home page',
   },
   auth: {
+    ssoCode: 'Organisation code',
     passwordMismatch: 'New passwords do not match',
     adminSeatUnavailable: 'This organisation has no free administrator seat right now. Ask the person who invited you to free one up, then use the invitation again.',
     ssoTitle: 'Sign in with SSO',
@@ -9654,6 +9656,7 @@ const en = {
     },
   },
   integrations: {
+    webhookUrl: 'Webhook URL',
     tabs: { status: 'Status', apps: 'Apps', api: 'API & webhooks' },
     // The chat apps' install console (#1958).
     chat: {
@@ -10977,6 +10980,7 @@ const en = {
     },
   },
   settings: {
+    testEmailTo: 'Recipient of the test e-mail',
     firstContactAdvance: {
       title: 'First contact moves the lead on',
       subtitle: 'When someone logs a call, meeting, e-mail or WhatsApp message on a lead that is still in the first stage, the lead moves to the stage you choose here. It only ever moves forward, and only from the first stage.',
@@ -14300,6 +14304,8 @@ const en = {
     usingDefaults: 'This tenant uses the built-in defaults.',
     freePlanNotice: 'Renaming, reordering, recolouring, adding or removing stages needs a paid plan. Entry conditions are free: you can set them below and save on any plan.',
     labelFor: 'Label for {key}',
+    moveUp: 'Move {key} up',
+    moveDown: 'Move {key} down',
     colorFor: 'Colour for {key}',
     descriptionFor: 'Description for {key}',
     descriptionPlaceholder: 'What this stage means (optional, shown on the board)',
@@ -17792,6 +17798,7 @@ const tr: Dict = {
     },
   },
   invite: {
+    linkField: 'Kayıt bağlantısı',
     title: 'Davet Gönder',
     subtitle: 'Platforma katılmaları için mentor ve mentee davet et',
     newInvitation: 'Yeni Davet',
@@ -19444,6 +19451,7 @@ const tr: Dict = {
     backHome: 'Ana sayfaya dön',
   },
   auth: {
+    ssoCode: 'Kurum kodu',
     passwordMismatch: 'Yeni parolalar eşleşmiyor',
     adminSeatUnavailable: 'Bu kuruluşta şu anda boş yönetici koltuğu yok. Sizi davet eden kişiden bir koltuk açmasını isteyin, sonra daveti yeniden kullanın.',
     ssoTitle: 'SSO ile giriş yap',
@@ -23848,6 +23856,7 @@ const tr: Dict = {
     },
   },
   integrations: {
+    webhookUrl: 'Webhook adresi',
     tabs: { status: 'Durum', apps: 'Uygulamalar', api: 'API ve webhook' },
     chat: {
       title: 'Slack ve Microsoft Teams',
@@ -25153,6 +25162,7 @@ const tr: Dict = {
     },
   },
   settings: {
+    testEmailTo: 'Test e-postasının alıcısı',
     firstContactAdvance: {
       title: 'İlk temas lead\'i ilerletir',
       subtitle: 'Hâlâ ilk aşamadaki bir lead\'e telefon, toplantı, e-posta ya da WhatsApp kaydı girildiğinde lead burada seçtiğiniz aşamaya taşınır. Yalnızca ileri ve yalnızca ilk aşamadan taşır.',
@@ -28426,6 +28436,8 @@ const tr: Dict = {
     usingDefaults: 'Bu kurum yerleşik varsayılan aşamaları kullanıyor.',
     freePlanNotice: 'Aşamaları yeniden adlandırmak, sıralamak, renklendirmek, eklemek veya kaldırmak ücretli bir plan gerektirir. Giriş koşulları ücretsizdir: aşağıda her planda ayarlayıp kaydedebilirsin.',
     labelFor: '{key} için etiket',
+    moveUp: '{key} aşamasını yukarı taşı',
+    moveDown: '{key} aşamasını aşağı taşı',
     colorFor: '{key} için renk',
     descriptionFor: '{key} için açıklama',
     descriptionPlaceholder: 'Bu aşama ne demek (isteğe bağlı, panoda gösterilir)',
@@ -31916,6 +31928,7 @@ const de: Dict = {
     },
   },
   invite: {
+    linkField: 'Registrierungslink',
     title: 'Einladungen senden',
     subtitle: 'Lade Mentoren und Mentees ein, der Plattform beizutreten',
     newInvitation: 'Neue Einladung',
@@ -33568,6 +33581,7 @@ const de: Dict = {
     backHome: 'Zurück zur Startseite',
   },
   auth: {
+    ssoCode: 'Organisationscode',
     passwordMismatch: 'Die neuen Passwörter stimmen nicht überein',
     adminSeatUnavailable: 'Diese Organisation hat derzeit keinen freien Admin-Platz. Bitten Sie die einladende Person, einen freizugeben, und nutzen Sie die Einladung dann erneut.',
     ssoTitle: 'Mit SSO anmelden',
@@ -37973,6 +37987,7 @@ const de: Dict = {
     },
   },
   integrations: {
+    webhookUrl: 'Webhook-URL',
     tabs: { status: 'Status', apps: 'Apps', api: 'API & Webhooks' },
     chat: {
       title: 'Slack und Microsoft Teams',
@@ -39278,6 +39293,7 @@ const de: Dict = {
     },
   },
   settings: {
+    testEmailTo: 'Empfänger der Test-E-Mail',
     firstContactAdvance: {
       title: 'Erstkontakt bringt den Lead weiter',
       subtitle: 'Wird bei einem Lead, der noch in der ersten Phase steht, ein Anruf, ein Termin, eine E-Mail oder eine WhatsApp-Nachricht erfasst, wechselt er in die hier gewählte Phase. Nur vorwärts und nur aus der ersten Phase.',
@@ -42552,6 +42568,8 @@ const de: Dict = {
     usingDefaults: 'Dieser Mandant verwendet die eingebauten Standardphasen.',
     freePlanNotice: 'Phasen umbenennen, umsortieren, umfärben, hinzufügen oder entfernen erfordert einen kostenpflichtigen Plan. Eingangsbedingungen sind kostenlos: Du kannst sie unten in jedem Plan festlegen und speichern.',
     labelFor: 'Bezeichnung für {key}',
+    moveUp: '{key} nach oben verschieben',
+    moveDown: '{key} nach unten verschieben',
     colorFor: 'Farbe für {key}',
     descriptionFor: 'Beschreibung für {key}',
     descriptionPlaceholder: 'Was diese Phase bedeutet (optional, im Board sichtbar)',

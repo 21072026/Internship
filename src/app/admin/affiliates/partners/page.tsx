@@ -4,6 +4,7 @@ import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, ty
 import { createPortal } from 'react-dom';
 import { Filter, MoreHorizontal, UserPlus } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
+import { revealFocused } from '@/lib/revealFocused';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -257,7 +258,7 @@ function AffiliatePartners() {
         <EmptyState testId="affiliate-partners" title={L.empty} />
       ) : (
         <Card padding="none">
-          <div className="relative overflow-x-auto">
+          <div className="relative overflow-x-auto" onFocus={revealFocused}>
             <table className="w-full text-sm" data-testid="affiliate-partner-list">
               <thead className="text-left text-xs font-medium text-gray-500">
                 <tr className="border-b border-gray-100 dark:border-gray-800">

@@ -70,6 +70,7 @@ export function InterviewRequestForm({
         data-testid="interview-request-note"
         value={note}
         onChange={(e) => setNote(e.target.value)}
+        aria-label={text.note}
         placeholder={text.note}
         maxLength={MAX_NOTE_LENGTH}
         showCounter
