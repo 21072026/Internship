@@ -131,20 +131,16 @@ export function expandSlots(
   const zone = resolveTimeZone(timezone);
   const out: SlotOccurrence[] = [];
 
-  // Walk day by day in the mentor's zone. Stepping by 24h from an instant can
-  // land on the same calendar date twice across a DST transition, so dedupe on
-  // the date string rather than trusting the arithmetic.
-  const seen = new Set<string>();
+  // Walk the mentor's CALENDAR DATES, not 24h steps from `from`: read at 23:30,
+  // a 24h step jumps over the 23-hour day the clocks go forward on (#4278).
+  const firstDay = Date.parse(`${dateInZone(from, zone)}T00:00:00Z`);
   // The minimum-notice horizon (#2003) moves the "already past" line forward.
   const earliest = from.getTime() + Math.max(0, minNoticeMinutes ?? 0) * 60_000;
   for (let step = 0; step <= weeks * 7 + 1; step++) {
-    const cursor = new Date(from.getTime() + step * DAY_MS);
-    const date = dateInZone(cursor, zone);
-    if (seen.has(date)) continue;
-    seen.add(date);
+    const date = new Date(firstDay + step * DAY_MS).toISOString().slice(0, 10);
     // Away that day: nothing on it is offered, weekly or one-off (#2001).
     if (isAway(date, exceptions)) continue;
-    const weekday = weekdayInZone(cursor, zone);
+    const weekday = weekdayOfDate(date);
 
     for (const slot of slots) {
       // A one-off lives on its date alone; a weekly slot on its weekday.

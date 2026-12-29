@@ -8,6 +8,7 @@
 // bug that gets reported as "the mentee booked the wrong time".
 import { test, expect } from '@playwright/test';
 import { expandSlots, matchesSlot, type WeeklySlot } from '@/lib/availabilitySlots';
+import { parseWallClockInZone } from '@/lib/timezone';
 
 const MON_9 : WeeklySlot = { id: 'a', weekday: 1, startTime: '09:00', endTime: '10:00' };
 const WED_14: WeeklySlot = { id: 'b', weekday: 3, startTime: '14:00', endTime: '15:30' };
@@ -138,4 +139,28 @@ test('away dates are read in the MENTOR zone, across a DST change', () => {
   // An away window on the UTC date (Mon 2 Nov) leaves the Sunday slot alone.
   const utcDay = expandSlots([SUN_LATE], 'America/New_York', { from, weeks: 3, exceptions: [{ startDate: '2026-11-02', endDate: '2026-11-02' }] });
   expect(utcDay).toHaveLength(3);
+});
+
+// ── The days the clocks change (#4278) ─────────────────────────────────────
+
+test('the 23-hour day is offered even when the list is read just before midnight', () => {
+  // Saturday 2027-03-27 23:30 in Berlin; 24 hours later it is already Monday there.
+  const SUN_10: WeeklySlot = { id: 'sun', weekday: 0, startTime: '10:00', endTime: '11:00' };
+  const out = expandSlots([SUN_10], 'Europe/Berlin', { from: new Date('2027-03-27T22:30:00Z'), weeks: 1 });
+  expect(out.map((o) => o.date)).toEqual(['2027-03-28', '2027-04-04']);
+  expect(out[0].startISO).toBe('2027-03-28T08:00:00.000Z');
+});
+
+test('the 25-hour day is offered once', () => {
+  const SUN_10: WeeklySlot = { id: 'sun', weekday: 0, startTime: '10:00', endTime: '11:00' };
+  const out = expandSlots([SUN_10], 'Europe/Berlin', { from: new Date('2026-10-24T22:10:00Z'), weeks: 0 });
+  expect(out.map((o) => o.date)).toEqual(['2026-10-25']);
+});
+
+test('a time the clocks skip is read later, never earlier', () => {
+  expect(parseWallClockInZone('2027-03-28T02:30', 'Europe/Berlin')?.toISOString()).toBe('2027-03-28T01:30:00.000Z');
+  expect(parseWallClockInZone('2027-03-14T02:30', 'America/New_York')?.toISOString()).toBe('2027-03-14T07:30:00.000Z');
+  // The hours around it are untouched.
+  expect(parseWallClockInZone('2027-03-28T01:59', 'Europe/Berlin')?.toISOString()).toBe('2027-03-28T00:59:00.000Z');
+  expect(parseWallClockInZone('2027-03-28T03:00', 'Europe/Berlin')?.toISOString()).toBe('2027-03-28T01:00:00.000Z');
 });
