@@ -890,7 +890,7 @@
       "reason": "Scheduled sweeps over every org: each row carries its orgId, the mail goes to the row's own mentor, mentee or owner, and org-wide figures are grouped by org first."
     },
     "src/services/email/relationSweeps.ts": {
-      "count": 4,
+      "count": 3,
       "reason": "Scheduled sweeps over every org: each row carries its orgId, the mail goes to the row's own mentor, mentee or owner, and org-wide figures are grouped by org first."
     }
   }

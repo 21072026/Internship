@@ -57,7 +57,9 @@ async function checkMentorInteractionRemindersInner() {
 
   const allActive = await prisma.mentorshipRelation.findMany({
     // Not a paused pair (#1772): nobody is expected to log anything during a pause.
-    where: activeRelationWhere(),
+    // A mentor whose account is off cannot act on it (#4498), and marking the pair
+    // "told" would take the bell away from the mentor who takes it over.
+    where: { ...activeRelationWhere(), mentor: { isActive: true } },
     include: {
       mentor: true,
       mentee: true,
@@ -465,6 +467,9 @@ export async function checkNextActionReminders(now = new Date()) {
       ...activeRelationWhere(),
       nextActionAt: { lt: nextActionDueBefore(now) },
       nextActionRemindedAt: null,
+      // An owner whose account is off is not reminded, and the date stays unclaimed
+      // for whoever takes the record over (#4498).
+      mentor: { isActive: true },
     },
     select: {
       id: true,

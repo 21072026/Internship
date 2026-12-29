@@ -17,6 +17,8 @@ export type SkipReason =
   // The person switched this channel off for this category (#1714).
   | 'channel_off'
   | 'no_address'
+  // Somebody switched the account off (#4498): no reminder or digest leaves for it.
+  | 'account_off'
   | 'no_adapter'
   | 'unknown_event'
   | 'invalid_payload'

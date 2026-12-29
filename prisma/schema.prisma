@@ -8684,7 +8684,7 @@ model NotificationDelivery {
 
   status     NotificationDeliveryStatus @default(QUEUED)
   /// Why a SKIPPED row was skipped: 'category_off', 'group_off', 'email_off',
-  /// 'no_address', 'no_adapter', 'unknown_event', 'invalid_payload'.
+  /// 'no_address', 'account_off', 'no_adapter', 'unknown_event', 'invalid_payload'.
   skipReason String?                    @db.VarChar(64)
   /// What rendered it — the dictionary key for in-app, the mail template id for
   /// e-mail. Nullable: a SKIPPED row never reached a template.
