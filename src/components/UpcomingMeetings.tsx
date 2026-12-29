@@ -7,6 +7,9 @@ import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { PageLoading } from '@/components/ui/Skeleton';
 import { useT, useLocale } from '@/i18n/client';
 import { useSave } from '@/lib/useSave';
+import { loadJson } from '@/lib/loadJson';
+import { splitMeetings } from '@/lib/meetingClosed';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 // "When is my meeting, what's the link?" answered on the mentee's first screen
 // (#914). Read path: GET /api/meetings (opened to MENTEE in #913 — the API
@@ -19,13 +22,13 @@ interface Meeting {
   id: string;
   title: string;
   scheduledAt: string | null;
+  durationMinutes: number | null;
+  endedAt: string | null;
   meetLink: string | null;
   rsvp: 'PENDING' | 'ACCEPTED' | 'DECLINED';
   rsvpToken: string;
   status: 'SCHEDULED' | 'CANCELLED';
 }
-
-const HOUR_MS = 60 * 60 * 1000;
 
 export function UpcomingMeetings({ canRequestMeeting }: { canRequestMeeting: boolean }) {
   const t = useT();
@@ -36,15 +39,10 @@ export function UpcomingMeetings({ canRequestMeeting }: { canRequestMeeting: boo
   const [answering, setAnswering] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    try {
-      const res = await fetch('/api/meetings');
-      if (!res.ok) throw new Error(String(res.status));
-      const d = await res.json();
-      setMeetings((d.meetings ?? []) as Meeting[]);
-    } catch {
-      setFailed(true);
-      setMeetings([]);
-    }
+    setFailed(false);
+    const got = await loadJson<{ meetings?: Meeting[] }>('/api/meetings');
+    setFailed(got.state === 'failed');
+    setMeetings(got.state === 'ok' ? got.data.meetings ?? [] : []);
   }, []);
   useEffect(() => {
     load();
@@ -67,19 +65,11 @@ export function UpcomingMeetings({ canRequestMeeting }: { canRequestMeeting: boo
     }
   };
 
-  // Upcoming = scheduled and not more than an hour in the past (a running
-  // meeting still matters); link-only meetings (no time) are listed after.
-  const now = Date.now();
-  // A cancelled meeting (#1980) is not upcoming — it is off, and offering its
-  // join link and RSVP buttons would send someone to an empty room.
-  const upcoming = (meetings ?? [])
-    .filter((m) => m.status !== 'CANCELLED')
-    .filter((m) => m.scheduledAt && new Date(m.scheduledAt).getTime() >= now - HOUR_MS)
-    .sort((a, b) => (a.scheduledAt! < b.scheduledAt! ? -1 : 1))
-    .slice(0, 5);
-  const linkOnly = (meetings ?? [])
-    .filter((m) => m.status !== 'CANCELLED' && !m.scheduledAt && m.meetLink)
-    .slice(0, 3);
+  // What is still to come or running by the meeting's OWN length, soonest first;
+  // cancelled and ended ones are out (#4338). Rooms without a time come after.
+  const { open } = splitMeetings(meetings ?? []);
+  const upcoming = open.filter((m) => m.scheduledAt).slice(0, 5);
+  const linkOnly = open.filter((m) => !m.scheduledAt && m.meetLink).slice(0, 3);
 
   const when = (iso: string) =>
     new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso));
@@ -97,7 +87,7 @@ export function UpcomingMeetings({ canRequestMeeting }: { canRequestMeeting: boo
       {meetings === null ? (
         <PageLoading label={t.common.loading} rows={2} />
       ) : failed ? (
-        <p className="py-4 text-sm text-red-500">{t.common.error}</p>
+        <LoadErrorLine onRetry={() => void load()} testId="upcoming-meetings-error" />
       ) : upcoming.length === 0 && linkOnly.length === 0 ? (
         <div className="py-4" data-testid="upcoming-meetings-empty">
           <p className="text-sm text-gray-500">{t.portal.meetings.empty}</p>
