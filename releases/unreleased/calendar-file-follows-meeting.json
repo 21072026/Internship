@@ -1,0 +1,18 @@
+{
+  "bump": "patch",
+  "changelog": "- **Calendar files follow the meeting** — the reschedule and cancellation mails carry an `.ics` with the invitation's UID and a higher SEQUENCE (`METHOD:REQUEST` / `METHOD:CANCEL`), so the event moves or disappears in the recipient's calendar app; an accepted meeting request's mail carries the booked event. Files are folded at 75 octets and end with CRLF, follow-ups and date-only deadlines are all-day entries in the subscription feed, and the feed names a refresh interval (#4281).",
+  "notes": {
+    "en": [
+      "When a meeting is moved or cancelled, the e-mail now updates the entry in your calendar app too.",
+      "Follow-up days appear as all-day entries in the calendar subscription instead of in the middle of the night."
+    ],
+    "tr": [
+      "Bir görüşme taşındığında veya iptal edildiğinde e-posta artık takvim uygulamandaki kaydı da güncelliyor.",
+      "Takip günleri takvim aboneliğinde gece yarısı yerine tüm gün kaydı olarak görünüyor."
+    ],
+    "de": [
+      "Wird ein Meeting verschoben oder abgesagt, aktualisiert die E-Mail jetzt auch den Eintrag in deiner Kalender-App.",
+      "Wiedervorlagen erscheinen im Kalender-Abo als ganztägige Einträge statt mitten in der Nacht."
+    ]
+  }
+}

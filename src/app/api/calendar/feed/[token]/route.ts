@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import type { Prisma } from '@prisma/client';
 import { buildFeedIcs, feedFilename } from '@/lib/ics';
+import { parseWallClockInZone } from '@/lib/timezone';
 import { enforceRateLimit } from '@/lib/rateLimit';
 import { ruleOccurrences, SERIES_RULE_SELECT } from '@/lib/meetingSeriesOccurrences';
 import { resolvePipelineStages, stageLabel } from '@/lib/pipelineStages';
@@ -16,6 +17,9 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_EVENTS = 500;
 /** How long a stage-deadline marker occupies in a subscribed calendar. */
 const DEADLINE_EVENT_MINUTES = 30;
+
+/** The day of an instant stored as a date (UTC midnight), or undefined for a real moment. */
+const storedDay = (at: Date) => (at.getTime() % DAY_MS === 0 ? at.toISOString().slice(0, 10) : undefined);
 
 // GET — personal ICS subscription feed (#915). Public by design (calendar apps
 // can't log in); the unguessable per-user token from /api/account/ics-feed is
@@ -33,7 +37,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ toke
   if (limited) return limited;
 
   const { token } = await params;
-  const user = await prisma.user.findUnique({ where: { icsFeedToken: token }, select: { id: true, role: true, orgId: true } });
+  const user = await prisma.user.findUnique({ where: { icsFeedToken: token }, select: { id: true, role: true, orgId: true, timezone: true } });
   if (!user) return NextResponse.json({ error: 'Not found' }, { status: 404 });
   // The feed owner's tenant, by hand. The route has no session, so no tenant
   // context is bound and the Prisma middleware scopes nothing — and Meeting /
@@ -153,7 +157,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ toke
     salesFeed
       ? prisma.mentorshipRelation.findMany({
           where: withinTenant<Prisma.MentorshipRelationWhereInput>({ mentorId: user.id, status: 'ACTIVE', nextActionAt: { not: null, gte: since } }, tenant),
-          select: { id: true, nextActionAt: true },
+          select: { id: true, nextActionAt: true, nextActionTime: true },
           orderBy: { nextActionAt: 'asc' },
           take: MAX_EVENTS,
         })
@@ -203,16 +207,23 @@ export async function GET(request: Request, { params }: { params: Promise<{ toke
       // A deadline is a moment, not a meeting: it keeps the half-hour marker it
       // always had rather than inheriting the meeting default (#1984).
       durationMinutes: DEADLINE_EVENT_MINUTES,
+      // Picked as a date (stored at UTC midnight), it is that whole day.
+      day: storedDay(r.stageDeadline!),
     })),
     ...groupSessions.map((g) => ({ uid: `group-${g.id}`, title: g.title, start: g.startsAt, durationMinutes: g.durationMinutes })),
-    // The same synthetic id the sales calendar gives the item, and the deadline's
-    // half-hour marker: a follow-up is a day's reminder, not a meeting.
-    ...followUps.map((r) => ({
-      uid: `followup-${r.id}`,
-      title: 'Follow-up',
-      start: r.nextActionAt!,
-      durationMinutes: DEADLINE_EVENT_MINUTES,
-    })),
+    // The same synthetic id the sales calendar gives the item. A follow-up is a
+    // day's reminder; one with a time is a half-hour marker on the rep's clock.
+    ...followUps.map((r) => {
+      const day = r.nextActionAt!.toISOString().slice(0, 10);
+      const at = r.nextActionTime && user.timezone ? parseWallClockInZone(`${day}T${r.nextActionTime}`, user.timezone) : null;
+      return {
+        uid: `followup-${r.id}`,
+        title: 'Follow-up',
+        start: at ?? r.nextActionAt!,
+        durationMinutes: DEADLINE_EVENT_MINUTES,
+        day: at ? undefined : day,
+      };
+    }),
   ]
     .sort((a, b) => a.start.getTime() - b.start.getTime())
     .slice(0, MAX_EVENTS);
