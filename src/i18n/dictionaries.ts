@@ -11059,6 +11059,10 @@ const en = {
   // one screen: a title, one sentence of orientation plus one of what happens
   // next, and — where the viewer's role actually allows it — a next step.
   emptyStates: {
+    importList: 'Import a list',
+    mentorship: {
+      adminBody: 'A mentorship pairs one mentor with one mentee. From then on the board, the reminders and the reports follow the two of them.',
+    },
     board: {
       title: 'Your board is empty',
       adminBody: 'Every mentorship in the programme shows up here as a card, in the stage it has reached. Invite the first people and their cards appear as soon as a mentor is assigned.',
@@ -11487,6 +11491,16 @@ const en = {
     communityAdmins: '{admins} administrator seats',
     communityFree: 'Mentors and mentees are free forever',
     pricingLink: 'See all plans',
+    listTitle: 'Do you already have a list?',
+    listBody: 'Invite everyone from a file in one go, or bring a whole programme over with its companies and history.',
+    listInvite: 'Invite from a list',
+    listMigrate: 'Move an existing programme',
+    sampleTitle: 'Want to look around first?',
+    sampleBody: 'Load a small sample programme: two mentors, four mentees and a company, each marked “(sample)”. Nobody is e-mailed, and one click takes it off again.',
+    sampleCta: 'Load sample data',
+    sampleLoaded: 'There is sample data in your organization. Everything marked “(sample)” is made up, so you can try things out on it.',
+    sampleRemove: 'Remove sample data',
+    sampleError: 'That did not work. Please try again.',
   },
   companySignup: {
     metaTitle: 'Employer sign-up',
@@ -24722,6 +24736,10 @@ const tr: Dict = {
   // ekran: başlık, bir cümle yön ve bir cümle bundan sonra ne olacağı — ve
   // rolün gerçekten izin verdiği yerde bir sonraki adım.
   emptyStates: {
+    importList: 'Liste içe aktar',
+    mentorship: {
+      adminBody: 'Bir mentorluk, bir mentoru bir mentee ile eşleştirir. Pano, hatırlatmalar ve raporlar bundan sonra bu ikiliyi izler.',
+    },
     board: {
       title: 'Panon boş',
       adminBody: 'Programdaki her mentorluk burada, ulaştığı aşamada bir kart olarak görünür. İlk kişileri davet et; bir mentor atandığı anda kartları burada belirir.',
@@ -25135,6 +25153,16 @@ const tr: Dict = {
     communityAdmins: '{admins} yönetici koltuğu',
     communityFree: 'Mentorlar ve menteeler sonsuza dek ücretsiz',
     pricingLink: 'Tüm planları gör',
+    listTitle: 'Elinizde hazır bir liste mi var?',
+    listBody: 'Herkesi bir dosyadan tek seferde davet edin ya da programınızı şirketleri ve geçmişiyle birlikte taşıyın.',
+    listInvite: 'Listeden davet et',
+    listMigrate: 'Mevcut programı taşı',
+    sampleTitle: 'Önce bir göz atmak ister misiniz?',
+    sampleBody: 'Küçük bir örnek program yükleyin: iki mentor, dört mentee ve bir şirket, hepsi “(sample)” etiketli. Kimseye e-posta gitmez, tek tıkla kaldırılır.',
+    sampleCta: 'Örnek verileri yükle',
+    sampleLoaded: 'Organizasyonunuzda örnek veriler var. “(sample)” etiketli her şey uydurmadır; üzerinde rahatça deneme yapabilirsiniz.',
+    sampleRemove: 'Örnek verileri kaldır',
+    sampleError: 'İşlem tamamlanamadı. Lütfen tekrar deneyin.',
   },
   companySignup: {
     metaTitle: 'İşveren kaydı',
@@ -38340,6 +38368,10 @@ const de: Dict = {
   // Eintrag ist ein Bildschirm: Titel, ein Satz Orientierung und ein Satz dazu,
   // was als Nächstes passiert — und, wo die Rolle es zulässt, ein nächster Schritt.
   emptyStates: {
+    importList: 'Liste importieren',
+    mentorship: {
+      adminBody: 'Ein Mentoring verbindet eine Mentorin oder einen Mentor mit einem Mentee. Board, Erinnerungen und Berichte folgen ab dann diesem Paar.',
+    },
     board: {
       title: 'Dein Board ist leer',
       adminBody: 'Jede Mentorschaft im Programm erscheint hier als Karte, in der Phase, die sie erreicht hat. Lade die ersten Leute ein — sobald ein Mentor zugewiesen ist, taucht ihre Karte auf.',
@@ -38753,6 +38785,16 @@ const de: Dict = {
     communityAdmins: '{admins} Administrator-Plätze',
     communityFree: 'Mentoren und Mentees sind dauerhaft kostenlos',
     pricingLink: 'Alle Pläne ansehen',
+    listTitle: 'Haben Sie schon eine Liste?',
+    listBody: 'Laden Sie alle auf einmal aus einer Datei ein, oder übernehmen Sie ein ganzes Programm mit Unternehmen und Verlauf.',
+    listInvite: 'Aus einer Liste einladen',
+    listMigrate: 'Bestehendes Programm übernehmen',
+    sampleTitle: 'Möchten Sie sich erst umsehen?',
+    sampleBody: 'Laden Sie ein kleines Beispielprogramm: zwei Mentoren, vier Mentees und ein Unternehmen, alle mit „(sample)“ gekennzeichnet. Niemand erhält eine E-Mail, und ein Klick entfernt alles wieder.',
+    sampleCta: 'Beispieldaten laden',
+    sampleLoaded: 'In Ihrer Organisation liegen Beispieldaten. Alles mit „(sample)“ ist erfunden, Sie können damit gefahrlos ausprobieren.',
+    sampleRemove: 'Beispieldaten entfernen',
+    sampleError: 'Das hat nicht geklappt. Bitte versuchen Sie es noch einmal.',
   },
   companySignup: {
     metaTitle: 'Arbeitgeber-Registrierung',

@@ -21,6 +21,8 @@ import { shellCapabilities } from '@/lib/shellCapabilities';
 import { getPlan } from '@/lib/plans';
 import { WaitingInquiries } from '@/components/admin/WaitingInquiries';
 import { waitingInquiries } from '@/lib/waitingInquiries';
+import { SampleProgram } from '@/components/admin/SampleProgram';
+import { actorFromSession, can } from '@/lib/authz';
 import { FirstRunPanel } from '@/components/FirstRunPanel';
 import { RelationLifecycleBadge } from '@/components/ui/RelationLifecycleBadge';
 import { UNASSIGNED_FILTER, unassignedMenteeWhere } from '@/lib/unassignedCandidates';
@@ -49,7 +51,7 @@ async function getStats(session: Session | null) {
     ? (grantRelationTerms(grants).length ? { mentorships: { some: rel } } : NOBODY)
     : {}) as Prisma.CompanyWhereInput;
   return withTenantScope(session, async () => {
-  const [menteeCount, mentorCount, companyCount, activeRelations, recentRelations, recentCandidates, pipelineGroups, overdueCount, totalRelations, unassignedCount] =
+  const [menteeCount, mentorCount, companyCount, activeRelations, recentRelations, recentCandidates, pipelineGroups, overdueCount, totalRelations, unassignedCount, sampleCount] =
     await Promise.all([
       prisma.user.count({ where: withinTenant<Prisma.UserWhereInput>({ AND: [{ role: 'MENTEE' }, mentees] }, tenant) }),
       prisma.user.count({ where: withinTenant<Prisma.UserWhereInput>({ AND: [{ role: 'MENTOR' }, mentors] }, tenant) }),
@@ -90,14 +92,15 @@ async function getStats(session: Session | null) {
       prisma.mentorshipRelation.count({
         where: withinTenant<Prisma.MentorshipRelationWhereInput>({ AND: [{ status: 'ACTIVE', stageDeadline: { lt: new Date() } }, rel] }, tenant),
       }),
-      // Any relation, in any state (#1751): zero means a brand-new tenant,
-      // which gets the first-run panel instead of empty lists.
-      prisma.mentorshipRelation.count({ where: withinTenant<Prisma.MentorshipRelationWhereInput>(rel, tenant) }),
+      // Any relation of its own, in any state (#1751): zero means a brand-new
+      // tenant, which gets the first-run panel. A sample pair is not a first pair.
+      prisma.mentorshipRelation.count({ where: withinTenant<Prisma.MentorshipRelationWhereInput>({ AND: [{ sampleData: false }, rel] }, tenant) }),
       // The admin's queue (#1440): active candidates with no ACTIVE relation —
       // the same set as /admin/candidates?status=unassigned, which it links to.
       prisma.user.count({
         where: withinTenant<Prisma.UserWhereInput>({ AND: [{ role: 'MENTEE', isActive: true }, unassignedMenteeWhere(), mentees] }, tenant),
       }),
+      prisma.user.count({ where: withinTenant<Prisma.UserWhereInput>({ sampleData: true }, tenant) }),
     ]);
 
   const pipelineCounts = Object.fromEntries(
@@ -115,6 +118,7 @@ async function getStats(session: Session | null) {
     overdueCount,
     totalRelations,
     unassignedCount,
+    sampleCount,
     programScoped: grants !== null,
   };
   });
@@ -138,6 +142,11 @@ async function AdminDashboard() {
   const mentorsHref = hasMentorship ? '/admin/mentors' : '/admin/users';
   const relationsHref = hasMentorship ? '/admin/mentorship' : '/admin/board';
   const waiting = stats.programScoped ? null : await waitingInquiries(session);
+  // Loading and removing the sample programme is the org admin's own action
+  // (org.settings.write, the routes ask again); any other tier sees neither control.
+  const orgId = session?.user.orgId ?? null;
+  const actor = orgId && hasMentorship && (firstRun || stats.sampleCount > 0) ? await actorFromSession(session) : null;
+  const sampleOrgId = actor && orgId && (await can(actor, 'org.settings.write', { orgId }, session)) ? orgId : null;
   const orgPlan = firstRun && session?.user.orgId
     ? (await prisma.organization.findUnique({ where: { id: session.user.orgId }, select: { plan: true } }))?.plan
     : null;
@@ -147,6 +156,7 @@ async function AdminDashboard() {
     <div>
       {/* A customer waiting for an answer comes before the setup steps. */}
       {waiting && <WaitingInquiries t={t.dashboard} count={waiting.count} oldest={waiting.oldest} />}
+      {sampleOrgId && stats.sampleCount > 0 && <SampleProgram t={t.firstRun} orgId={sampleOrgId} loaded />}
       <OnboardingChecklist />
       <div className="mb-8">
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{t.dashboard.title}</h1>
@@ -161,7 +171,7 @@ async function AdminDashboard() {
         <Link href="/admin/candidates" className="block">
           <Card className="hover:border-blue-200 hover:shadow-md transition-all cursor-pointer">
             <div className="flex items-center gap-4">
-              <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center">
+              <div className="w-12 h-12 shrink-0 bg-blue-100 rounded-xl flex items-center justify-center">
                 <Users className="h-6 w-6 text-blue-600" />
               </div>
               <div>
@@ -175,7 +185,7 @@ async function AdminDashboard() {
         <Link href={mentorsHref} className="block">
           <Card className="hover:border-blue-200 hover:shadow-md transition-all cursor-pointer">
             <div className="flex items-center gap-4">
-              <div className="w-12 h-12 bg-green-100 rounded-xl flex items-center justify-center">
+              <div className="w-12 h-12 shrink-0 bg-green-100 rounded-xl flex items-center justify-center">
                 <Users className="h-6 w-6 text-green-600" />
               </div>
               <div>
@@ -189,7 +199,7 @@ async function AdminDashboard() {
         <Link href="/admin/companies" className="block">
           <Card className="hover:border-blue-200 hover:shadow-md transition-all cursor-pointer">
             <div className="flex items-center gap-4">
-              <div className="w-12 h-12 bg-purple-100 rounded-xl flex items-center justify-center">
+              <div className="w-12 h-12 shrink-0 bg-purple-100 rounded-xl flex items-center justify-center">
                 <Building2 className="h-6 w-6 text-purple-600" />
               </div>
               <div>
@@ -203,7 +213,7 @@ async function AdminDashboard() {
         <Link href={relationsHref} className="block">
           <Card className="hover:border-blue-200 hover:shadow-md transition-all cursor-pointer">
             <div className="flex items-center gap-4">
-              <div className="w-12 h-12 bg-orange-100 rounded-xl flex items-center justify-center">
+              <div className="w-12 h-12 shrink-0 bg-orange-100 rounded-xl flex items-center justify-center">
                 <BookOpen className="h-6 w-6 text-orange-600" />
               </div>
               <div>
@@ -215,7 +225,7 @@ async function AdminDashboard() {
         </Link>
       </div>
 
-      {firstRun && <FirstRunPanel t={t.firstRun} community={community} />}
+      {firstRun && <FirstRunPanel t={t.firstRun} community={community} sampleOrgId={stats.sampleCount === 0 ? sampleOrgId : null} />}
 
       {/* Pipeline distribution, and the lists below: empty on a brand-new
           tenant, where the first-run panel above stands in for them. An org

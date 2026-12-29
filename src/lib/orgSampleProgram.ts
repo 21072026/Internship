@@ -9,7 +9,9 @@
 //     with it), and `removeSampleProgram` deletes exactly those rows.
 //   • Every name says "(sample)" and every address is `@sample.invalid`: the
 //     .invalid TLD is reserved (RFC 2606), so no message to these people can
-//     ever be delivered, whatever a later feature decides to send.
+//     ever be delivered, whatever a later feature decides to send — and
+//     `prepareEmail()` refuses the address before it is queued (`unmailableRecipient`),
+//     so a reminder to a sample mentor is not a bounce on the sending domain.
 //   • Stages are the org's own, picked by position among its on-path stages —
 //     never a hardcoded key (scripts/check-stage-keys.mjs, #1886).
 //   • Idempotent: an org that already has sample rows gets nothing new.
@@ -26,11 +28,11 @@ import { defaultPipelineStages } from '@/lib/pipeline';
 import { verticalHasCapability } from '@/lib/verticals';
 import { stageTrialWindow } from '@/lib/trialWindow';
 import { utcWeekStart } from '@/lib/week';
+import { SAMPLE_EMAIL_DOMAIN } from '@/lib/menteeAccount';
 import { hardDeleteUser } from '@/lib/accountErasure';
 
 type Tx = Prisma.TransactionClient;
 
-export const SAMPLE_EMAIL_DOMAIN = 'sample.invalid';
 const DAY = 24 * 60 * 60 * 1000;
 
 const MENTORS = ['Aylin Kaya', 'Jonas Weber'];

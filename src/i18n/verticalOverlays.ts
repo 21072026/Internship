@@ -351,6 +351,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       },
       candidates: {
         title: 'Leads',
+        found: 'leads found',
         subtitle: 'Browse and search leads',
         // `mentor` is the "Mentor: {name}" line on a candidate row AND inside the
         // person hover card, which the board renders on every card's owner chip.
@@ -666,7 +667,9 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       // /admin/companies or the board" is not met without them): a fresh tenant
       // reads these before anything else, so they must not explain internships.
       emptyStates: {
+        mentorship: { adminBody: 'A deal connects one rep with one lead. From then on the board, the reminders and the reports follow the two of them.' },
         board: {
+          adminCta: 'Add a lead',
           adminBody: 'Every deal shows up here as a card, in the stage it has reached. Add the first leads and their cards appear as soon as a rep owns them.',
           // The rep's own board on /sales (#2580).
           mentorBody: 'Your leads appear here as cards once they are assigned to you.',
@@ -675,7 +678,9 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           adminBody: 'Companies are the accounts you sell to: once one exists you can attach what it needs, its contact people and the deals open against it.',
         },
         candidates: {
-          adminBody: 'Everyone who signs up or accepts an invitation lands in this list, together with their rep, account and stage. Send the first invitation and the list fills itself.',
+          title: 'No leads yet',
+          adminBody: 'Every lead you add or import lands in this list, together with their rep, account and stage.',
+          adminCta: 'Add a lead',
         },
         requisitions: {
           companyBody: 'A requisition tells the reps which position you are hiring for, how many people you need and which skills matter. Create one and matching people can be proposed to you.',
@@ -1518,6 +1523,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       },
       candidates: {
         title: 'Müşteri Adayları',
+        found: 'müşteri adayı bulundu',
         subtitle: 'Müşteri adaylarını görüntüle ve ara',
         mentor: 'Temsilci',
         mineFilter: 'Benim müşterilerim',
@@ -1743,7 +1749,9 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         setPwLinkHint: 'Müşteri adayına parolasını belirleyip hesabını aktifleştirmesi için bir bağlantı e-postaladık. Ulaşmazsa bu bağlantıyı doğrudan onunla paylaşabilirsin:',
       },
       emptyStates: {
+        mentorship: { adminBody: 'Bir fırsat, bir temsilciyi bir müşteri adayıyla bağlar. Pano, hatırlatmalar ve raporlar bundan sonra bu ikiliyi izler.' },
         board: {
+          adminCta: 'Müşteri adayı ekle',
           adminBody: 'Her fırsat burada, ulaştığı aşamada bir kart olarak görünür. İlk müşteri adaylarını ekle; bir temsilci sahiplendiği anda kartları burada belirir.',
           mentorBody: 'Sana atanan müşteri adayları burada kart olarak görünür.',
         },
@@ -1751,7 +1759,9 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           adminBody: 'Şirketler sattığın müşteri hesaplarıdır: bir şirket eklediğinde ona ihtiyaçlarını, iletişim kişilerini ve açık fırsatlarını bağlayabilirsin.',
         },
         candidates: {
-          adminBody: 'Kaydolan ya da daveti kabul eden herkes; temsilcisi, hesabı ve aşamasıyla birlikte bu listeye düşer. İlk daveti gönder, liste kendiliğinden dolsun.',
+          title: 'Henüz müşteri adayı yok',
+          adminBody: 'Eklediğin ya da içe aktardığın her müşteri adayı; temsilcisi, hesabı ve aşamasıyla birlikte bu listeye düşer.',
+          adminCta: 'Müşteri adayı ekle',
         },
         requisitions: {
           companyBody: 'Bir talep, temsilcilere hangi pozisyon için işe aldığını, kaç kişiye ihtiyacın olduğunu ve hangi yetkinliklerin önemli olduğunu anlatır. Birini oluştur ki sana uygun kişiler önerilebilsin.',
@@ -2560,6 +2570,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       },
       candidates: {
         title: 'Leads',
+        found: 'Leads gefunden',
         subtitle: 'Leads durchsuchen',
         mentor: 'Vertriebsmitarbeiter',
         mineFilter: 'Meine Kunden',
@@ -2836,7 +2847,9 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         setPwLinkHint: 'Wir haben dem Lead einen Link gesendet, um sein Passwort zu setzen und sein Konto zu aktivieren. Falls er nicht ankommt, teile diesen Link direkt mit ihm:',
       },
       emptyStates: {
+        mentorship: { adminBody: 'Ein Deal verbindet einen Vertriebsmitarbeiter mit einem Lead. Board, Erinnerungen und Berichte folgen ab dann beiden.' },
         board: {
+          adminCta: 'Lead anlegen',
           adminBody: 'Jeder Deal erscheint hier als Karte, in der Phase, die er erreicht hat. Lege die ersten Leads an — sobald ein Vertriebsmitarbeiter sie übernimmt, taucht ihre Karte auf.',
           mentorBody: 'Deine Leads erscheinen hier als Karten, sobald sie dir zugewiesen sind.',
         },
@@ -2844,7 +2857,9 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           adminBody: 'Unternehmen sind die Accounts, an die du verkaufst: sobald eines existiert, kannst du ihm seinen Bedarf, Ansprechpersonen und die offenen Deals zuordnen.',
         },
         candidates: {
-          adminBody: 'Wer sich anmeldet oder eine Einladung annimmt, landet in dieser Liste — mit Vertriebsmitarbeiter, Account und Phase. Sende die erste Einladung, dann füllt sich die Liste von selbst.',
+          title: 'Noch keine Leads',
+          adminBody: 'Jeder Lead, den du anlegst oder importierst, landet in dieser Liste — mit Vertriebsmitarbeiter, Account und Phase.',
+          adminCta: 'Lead anlegen',
         },
         requisitions: {
           companyBody: 'Eine Anforderung sagt den Vertriebsmitarbeitern, für welche Stelle ihr einstellt, wie viele Leute ihr braucht und welche Skills zählen. Lege eine an, damit euch passende Personen vorgeschlagen werden.',

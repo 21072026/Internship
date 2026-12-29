@@ -7,6 +7,7 @@ import { AssignMentorInline } from '@/components/admin/AssignMentorInline';
 import type { MentorAvailability } from '@/lib/mentorAvailability';
 import { EmptyState } from '@/components/ui/EmptyState';
 import Link from "next/link";
+import { useVertical } from '@/lib/verticalClient';
 import { useT } from "@/i18n/client";
 import { useResolvedStages, useStageLabel } from '@/lib/pipelineStagesClient';
 import { cvViewHref } from '@/lib/cvLink';
@@ -69,6 +70,9 @@ const gradYears = Array.from({ length: MAX_GRAD_YEAR - MIN_GRAD_YEAR + 1 }, (_, 
 
 export default function CandidatesPage() {
   const t = useT();
+  // A marketing lead never signs in: an empty screen offers the lead form and
+  // the list import there, not an invitation (#4350).
+  const isMarketing = useVertical() === 'MARKETING';
   const stages = useResolvedStages();
   const label = useStageLabel();
   const { data: session } = useSession();
@@ -711,7 +715,8 @@ export default function CandidatesPage() {
               byRole={{
                 ADMIN: {
                   body: t.emptyStates.candidates.adminBody,
-                  action: { label: t.emptyStates.candidates.adminCta, href: '/admin/invite' },
+                  action: { label: t.emptyStates.candidates.adminCta, href: isMarketing ? '/admin/companies?new=lead' : '/admin/invite' },
+                  secondary: isMarketing ? { label: t.emptyStates.importList, href: '/admin/settings?tab=data' } : { label: t.bulkInvite.entryLink, href: '/admin/invite/bulk' },
                 },
               }}
             />
