@@ -430,6 +430,7 @@ export default function AdminNewslettersPage() {
               <span className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">{n.preview}</span>
               <div className="flex gap-2">
                 <Select
+                  aria-label={n.preview}
                   options={[
                     { value: 'MENTEE', label: n.previewAsMentee },
                     { value: 'MENTOR', label: n.previewAsMentor },
@@ -800,6 +801,7 @@ export default function AdminNewslettersPage() {
         {cadenceState === 'failed' && <div className="px-4"><LoadErrorLine onRetry={() => void loadCadence()} testId="cadence-load-error" /></div>}
         <div className="grid gap-4 p-4 pt-0 sm:grid-cols-4">
           <Select
+            label={n.cadenceTitle}
             options={[
               { value: 'off', label: n.cadenceOff },
               { value: 'weekly', label: n.cadenceWeekly },

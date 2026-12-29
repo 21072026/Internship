@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "`Input` and `Select` take their DOM id from `useId()` instead of the label text: two fields with the same label on one page shared an id, so the second label named and focused the first field (affiliate commission tiers, the newsletter audience). Admin controls that had no name at all got one: the log level filter, the company and source login pickers, the newsletter cadence and preview pickers, the webhook and audit-stream URLs.",
+  "notes": {
+    "en": ["Clicking a field's label now always puts the cursor in that field, also where a page has two fields with the same name."],
+    "tr": ["Bir alanın adına tıklayınca imleç artık her zaman o alana gidiyor; aynı adlı iki alanın olduğu sayfalarda da."],
+    "de": ["Ein Klick auf die Beschriftung setzt den Cursor jetzt immer in das zugehörige Feld, auch wenn eine Seite zwei gleichnamige Felder hat."]
+  }
+}

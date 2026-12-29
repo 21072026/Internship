@@ -80,7 +80,7 @@ export default function AdminActivityPage() {
       </div>
 
       <div className="flex flex-wrap gap-2 mb-4">
-        <select value={level} onChange={(e) => { setPage(1); setLevel(e.target.value); }} className="px-3 py-2 border border-gray-300 rounded-lg text-sm">
+        <select aria-label={t.activity.allLevels} value={level} onChange={(e) => { setPage(1); setLevel(e.target.value); }} className="px-3 py-2 border border-gray-300 rounded-lg text-sm">
           <option value="">{t.activity.allLevels}</option>
           <option value="DEBUG">DEBUG</option>
           <option value="INFO">INFO</option>
