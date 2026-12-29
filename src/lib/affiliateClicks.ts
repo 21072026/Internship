@@ -19,7 +19,6 @@
 // file calls `rateLimit()` rather than `enforceRateLimit()` (that one records
 // the client IP in the activity log).
 
-import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { logger } from '@/lib/logger';
 import { rateLimit } from '@/lib/rateLimit';
@@ -28,6 +27,7 @@ import { shellCapabilities } from '@/lib/shellCapabilities';
 import { appLinkOrigin, isServedHost } from '@/lib/servedHosts';
 import { parseReferralUrl } from '@/lib/affiliateReferralRule';
 import { CAMPAIGNS_PER_PARTNER_DAY, CLICK_RATE_LIMIT, clickDay, ipKey, msUntilNextUtcDay, visitorKey } from '@/lib/affiliateClickRule';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 
 /** The programme this host serves, with its referral URL; null when no programme answers here. */
 export async function clickProgrammeForHost(
@@ -95,7 +95,7 @@ async function retryOnCreateRace(write: () => Promise<unknown>): Promise<void> {
   try {
     await write();
   } catch (e) {
-    if (!(e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002')) throw e;
+    if (!(isUniqueViolation(e))) throw e;
     await write();
   }
 }

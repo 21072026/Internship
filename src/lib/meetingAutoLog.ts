@@ -5,6 +5,7 @@ import { isLocale, defaultLocale, type Locale } from '@/i18n/config';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { offerMeetingLogInChat } from '@/lib/chat/meetingLogInChat';
 import { advanceOnFirstContact } from '@/lib/firstContactAdvance';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 
 // "The meeting we held should already be in the interaction log" (#1489).
 //
@@ -160,7 +161,7 @@ export async function logMeetingInteraction(meeting: LoggableMeeting): Promise<b
     // P2002 on the unique meetingId — the other path (click vs. sweep, or two
     // overlapping cron ticks) logged it first. That is the guard working, not
     // a failure.
-    if (error && typeof error === 'object' && (error as { code?: string }).code === 'P2002') return false;
+    if (error && typeof error === 'object' && isUniqueViolation(error)) return false;
     throw error;
   }
 }

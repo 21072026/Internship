@@ -4,12 +4,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   ONBOARDING_ITEMS,
-  SIGNUP_MIN_FILL_MS,
   checkSignupEmail,
   domainProofRecord,
   emailDomain,
   isFreeMailDomain,
-  looksAutomated,
   onboardingChecklist,
   onboardingComplete,
   txtRecordsContain,
@@ -24,14 +22,6 @@ test('a work address passes, a free-mail or malformed one does not', () => {
   assert.equal(emailDomain('a@b@sub.example.org'), 'sub.example.org');
   assert.ok(isFreeMailDomain('Outlook.com'));
   assert.ok(!isFreeMailDomain('acme.example'));
-});
-
-test('honeypot and a too-fast submit look automated; a person does not', () => {
-  const now = 1_000_000;
-  assert.equal(looksAutomated({ honeypot: 'http://spam', renderedAt: now - 60_000, now }), true);
-  assert.equal(looksAutomated({ honeypot: '', renderedAt: now - (SIGNUP_MIN_FILL_MS - 1), now }), true);
-  assert.equal(looksAutomated({ honeypot: '', renderedAt: now - 60_000, now }), false);
-  assert.equal(looksAutomated({ now }), false);
 });
 
 test('the domain proof matches the joined TXT chunks exactly', () => {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Check } from 'lucide-react';
 import { Input } from '@/components/ui/Input';
@@ -8,6 +8,7 @@ import { Select } from '@/components/ui/Select';
 import { Button } from '@/components/ui/Button';
 import { useLocale, useT } from '@/i18n/client';
 import { AFFILIATE_HEARD_FROM, APPLICATION_LIMITS, type ApplicationField } from '@/lib/affiliateApplicationRule';
+import { useFormTimer } from '@/lib/useFormTimer';
 
 // The partner application form (#3361). The server is the judge
 // (parseAffiliateApplication); this form keeps what is typed, marks the fields
@@ -38,7 +39,7 @@ export function ApplicationForm({
   const t = useT();
   const L = t.affiliateApply;
   const locale = useLocale();
-  const renderedAt = useRef(Date.now());
+  const timer = useFormTimer();
   const [form, setForm] = useState(EMPTY_FORM);
   const [consent, setConsent] = useState(false);
   const [contract, setContract] = useState(false);
@@ -66,7 +67,7 @@ export function ApplicationForm({
     setWebsite('');
     setInvalid(new Set());
     // The anti-spam fill time counts from the empty form the person now sees.
-    renderedAt.current = Date.now();
+    timer.restart();
     setState('idle');
   }
 
@@ -81,7 +82,7 @@ export function ApplicationForm({
       const res = await fetch('/api/partner/apply', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, consent, contractVersion: contract ? contractVersion : null, website, renderedAt: renderedAt.current, locale }),
+        body: JSON.stringify({ ...form, consent, contractVersion: contract ? contractVersion : null, website, elapsedMs: timer.elapsedMs(), locale }),
       });
       if (res.ok) {
         try {

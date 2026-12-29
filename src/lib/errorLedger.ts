@@ -1,6 +1,6 @@
 import { createHash } from 'crypto';
-import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 import { errorLedgerBuffer } from '@/lib/errorTracking';
 import type { LedgerEntry } from '@/lib/errorLedgerRule';
 import type { QueueScope } from '@/lib/mailOpsRule';
@@ -43,7 +43,7 @@ async function writeEntry(e: LedgerEntry): Promise<void> {
     });
   } catch (err) {
     // The other replica inserted the same error between the two statements.
-    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002' && (await bump())) return;
+    if (isUniqueViolation(err) && (await bump())) return;
     throw err;
   }
 }

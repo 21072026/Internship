@@ -8,6 +8,7 @@ import { projectInCallerTenant } from '@/lib/projectAccess';
 import { shellCapabilities } from '@/lib/shellCapabilities';
 import { hasSalesSurface } from '@/lib/salesSurface';
 import { isSalesStaffOf, orgOfSalesTeamKey, salesColleaguesMayMessage, salesTeamKey } from '@/lib/salesTeamMessagingRule';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 
 interface SessionUser {
   id: string;
@@ -277,7 +278,7 @@ export async function findOrCreateDirectConversation(userAId: string, userBId: s
     });
   } catch (e) {
     // Lost the race — the other request created it microseconds earlier.
-    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
+    if (isUniqueViolation(e)) {
       return prisma.conversation.findUnique({ where: { directKey: key }, include: CONVERSATION_INCLUDE });
     }
     throw e;
@@ -354,7 +355,7 @@ export async function conversationForRelation(relation: { id: string; mentorId: 
     } catch (e) {
       // Lost the race with another request (or a second relation for the same
       // pair, resolved in parallel) — read the winner's row.
-      if (!(e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002')) throw e;
+      if (!isUniqueViolation(e)) throw e;
       conversation = await prisma.conversation.findUnique({ where: { directKey: key }, include: CONVERSATION_INCLUDE });
     }
   }
@@ -412,7 +413,7 @@ async function upsertProjectConversation(projectId: string, memberIds: string[])
       include: CONVERSATION_INCLUDE,
     });
   } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+    if (isUniqueViolation(error)) {
       return prisma.conversation.findUnique({
         where: { type_projectId: { type: 'GROUP', projectId } },
         include: CONVERSATION_INCLUDE,
@@ -565,7 +566,7 @@ async function upsertTeamRoom(teamKey: string, staff: string[]) {
     });
   } catch (error) {
     // Lost the race to create it: the unique teamKey kept it to one room.
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+    if (isUniqueViolation(error)) {
       return prisma.conversation.findUnique({ where: { teamKey }, include: CONVERSATION_INCLUDE });
     }
     throw error;

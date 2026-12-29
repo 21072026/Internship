@@ -33,6 +33,7 @@ import { deliverInvitation, invitationRegisterUrl, logInvitationCreated, persist
 import { findUsersInWorld, normalizeEmail, worldOfOrg } from '@/lib/userWorld';
 import { hostVertical } from '@/lib/hostVertical';
 import { isPartnerCode, partnerCodeLock, type CodeAvailability, type CodeLock } from '@/lib/affiliateCodeRule';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 
 export type PartnerInviteErrorCode =
   | 'partner_not_found'
@@ -204,7 +205,7 @@ export async function acceptPartnerInvitation(input: { token: string; userId: st
       // The partner left ACTIVE or got an account meanwhile: the invitation is no longer good.
       if (e instanceof PartnerInviteError) throw new AcceptPartnerError('invalid_invitation');
       // `AffiliatePartner.userId` is unique: another accept linked this account first.
-      if ((e as { code?: string })?.code === 'P2002') throw new AcceptPartnerError('account_has_partner');
+      if (isUniqueViolation(e)) throw new AcceptPartnerError('account_has_partner');
       throw e;
     }
     await tx.invitationToken.updateMany({ where: { id: invitation.id, openedAt: null }, data: { openedAt: new Date() } });
@@ -246,7 +247,7 @@ export async function linkPartnerAccount(
     }));
   } catch (e) {
     // `@@unique([orgId, code])`: another partner holds it (case-insensitively).
-    if (codeChange && (e as { code?: string })?.code === 'P2002') throw new PartnerInviteError('code_taken');
+    if (codeChange && isUniqueViolation(e)) throw new PartnerInviteError('code_taken');
     throw e;
   }
   if (count !== 1) throw new PartnerInviteError('already_linked');

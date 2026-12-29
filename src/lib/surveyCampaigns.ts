@@ -24,6 +24,7 @@
 import { offerSurveyInChat } from '@/lib/chat/surveyInChat';
 import type { MentorshipRelation, SurveyAudience, SurveyCampaign, User } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 import { logger } from '@/lib/logger';
 import { rowOrgWhere } from '@/lib/tenantFilter';
 import { resolvePipelineStages } from '@/lib/pipelineStages';
@@ -212,7 +213,7 @@ export async function dispatchDueSurveyCampaigns(now = new Date(), opts: { orgId
         select: { id: true },
       });
     } catch (error) {
-      if ((error as { code?: string })?.code === 'P2002') continue; // already sent this period
+      if (isUniqueViolation(error)) continue; // already sent this period
       throw error;
     }
     // A recurring pulse, and an end-of-pairing survey (one per pairing, #1795),

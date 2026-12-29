@@ -27,6 +27,7 @@ import {
   type RegistrationRefusal,
   type RegistrationState,
 } from '@/lib/groupEventRule';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 
 type Tx = Prisma.TransactionClient;
 
@@ -134,7 +135,7 @@ export async function registerForEvent(eventId: string, userId: string, now = ne
     // Two requests of the same person racing past the lock-free read: the
     // loser's insert hits @@unique and its whole transaction (seat included)
     // rolls back. The winner's row is the answer.
-    if ((e as { code?: string }).code === 'P2002') {
+    if (isUniqueViolation(e)) {
       const row = await prisma.eventRegistration.findUnique({ where: { eventId_userId: { eventId, userId } }, select: { state: true } });
       if (row && row.state !== 'CANCELLED') return { ok: true, state: row.state as RegistrationState, alreadyRegistered: true };
     }

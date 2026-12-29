@@ -25,6 +25,7 @@ import {
   stripForwardPrefix,
 } from '@/lib/crmBccRule';
 import { advanceOnFirstContact } from '@/lib/firstContactAdvance';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 
 // BCC-to-CRM (#2809): the Prisma-aware half. The rule is src/lib/crmBccRule.ts,
 // the decision docs/marketing-vertical/sales-email-capture.md.
@@ -191,7 +192,7 @@ export async function routeCrmBcc(input: InboundEmail): Promise<CrmBccResult> {
         await advanceOnFirstContact({ relationId, interactionId: row.id, type: 'Email' });
       } catch (e) {
         // Unique (relationId, sourceRef): this mail was logged here already.
-        if ((e as { code?: string }).code === 'P2002') { duplicates++; continue; }
+        if (isUniqueViolation(e)) { duplicates++; continue; }
         throw e;
       }
     }

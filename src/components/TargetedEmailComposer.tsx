@@ -206,7 +206,6 @@ export function TargetedEmailComposer() {
       cancelled = true;
     };
     // applyTemplate is a stable local.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [prefillRelation, prefillTemplate]);
 
   const patchDraft = (patch: Partial<EmailDraft>) =>
