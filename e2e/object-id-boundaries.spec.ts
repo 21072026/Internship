@@ -217,3 +217,73 @@ test('a newsletter issue is mailed by its own tenant only, and a sent one is not
     await prisma.newsletter.deleteMany({ where: { id: issue.id } });
   }
 });
+
+test('automation rules are reordered as one list, and only by their own tenant', { tag: '@smoke' }, async () => {
+  const rule = (orgId: string, name: string, position: number) =>
+    prisma.automationRule.create({
+      data: { orgId, name, trigger: 'STAGE_ENTRY', stageKey: 'HIRED_660', conditions: [], actions: [], position },
+    });
+  const first = await rule(tenants.orgB.org.id, 'Order one', 0);
+  const second = await rule(tenants.orgB.org.id, 'Order two', 1);
+  const foreign = await rule(tenants.orgA.org.id, 'Foreign', 7);
+  const reorder = (who: APIRequestContext, ids: string[]) => who.post('/api/admin/automations/reorder', { data: { ids } });
+  const order = async () =>
+    (await prisma.automationRule.findMany({ where: { id: { in: [first.id, second.id] } }, orderBy: { position: 'asc' } })).map((r) => r.id);
+
+  expect((await reorder(menteeB, [second.id, first.id])).status()).toBe(403);
+  expect((await reorder(adminA, [second.id, first.id])).status()).toBe(404);
+  // One foreign id refuses the whole list: nothing of it is applied.
+  expect((await reorder(adminB, [second.id, first.id, foreign.id])).status()).toBe(404);
+  expect((await reorder(adminB, [second.id, second.id])).status()).toBe(400);
+  expect(await order()).toEqual([first.id, second.id]);
+
+  expect((await reorder(adminB, [second.id, first.id])).status()).toBe(200);
+  expect(await order()).toEqual([second.id, first.id]);
+  expect((await prisma.automationRule.findUniqueOrThrow({ where: { id: foreign.id } })).position).toBe(7);
+});
+
+test('the bench is written to again once, with consent, inside its tenant', { tag: '@smoke' }, async () => {
+  const due = { participantState: 'BENCHED', reEngageAt: new Date(Date.now() - 60_000), reEngageNotifiedAt: null };
+  const { mentee: ours, mentor: noConsent } = tenants.orgB;
+  const { mentee: theirs } = tenants.orgA;
+  for (const { id } of [ours, noConsent, theirs]) await prisma.user.update({ where: { id }, data: due });
+  for (const { id } of [ours, theirs]) {
+    await prisma.userConsent.create({ data: { userId: id, type: 'RE_ENGAGEMENT_POOL', grantedAt: new Date() } });
+  }
+  const told = async (id: string) =>
+    (await prisma.user.findUniqueOrThrow({ where: { id }, select: { reEngageNotifiedAt: true } })).reEngageNotifiedAt !== null;
+  const reinvite = (who: APIRequestContext) => who.post('/api/admin/users/bench/reinvite');
+  try {
+    expect((await reinvite(mentorB)).status()).toBe(403);
+    expect(await told(ours.id)).toBe(false);
+
+    expect(await (await reinvite(adminB)).json()).toEqual({ checked: 1, reminded: 1 });
+    expect([await told(ours.id), await told(noConsent.id), await told(theirs.id)]).toEqual([true, false, false]);
+    // A second click writes to nobody.
+    expect(await (await reinvite(adminB)).json()).toEqual({ checked: 0, reminded: 0 });
+  } finally {
+    await prisma.userConsent.deleteMany({ where: { userId: { in: [ours.id, theirs.id] }, type: 'RE_ENGAGEMENT_POOL' } });
+    await prisma.user.updateMany({
+      where: { id: { in: [ours.id, noConsent.id, theirs.id] } },
+      data: { participantState: 'ACTIVE', reEngageAt: null, reEngageNotifiedAt: null },
+    });
+  }
+});
+
+test('the newsletter switch keeps the other preferences and reports what will really be sent', async () => {
+  const { id } = tenants.orgB.mentee;
+  await prisma.user.update({ where: { id }, data: { emailNotifications: true, notificationPrefs: { deadlines: false } } });
+  const set = async (subscribed: unknown) => menteeB.put('/api/newsletter/subscription', { data: { subscribed } });
+  const prefs = async () => (await prisma.user.findUniqueOrThrow({ where: { id } })).notificationPrefs;
+
+  expect((await set('yes')).status()).toBe(400);
+  expect(await (await set(false)).json()).toEqual({ ok: true, subscribed: false });
+  expect(await prefs()).toEqual({ deadlines: false, newsletter: false });
+  expect(await (await set(true)).json()).toEqual({ ok: true, subscribed: true });
+  expect(await prefs()).toEqual({ deadlines: false, newsletter: true });
+
+  // With all e-mail off, "on" would be a promise nothing keeps.
+  await prisma.user.update({ where: { id }, data: { emailNotifications: false } });
+  expect(await (await set(true)).json()).toEqual({ ok: true, subscribed: false });
+  await prisma.user.update({ where: { id }, data: { emailNotifications: true } });
+});
