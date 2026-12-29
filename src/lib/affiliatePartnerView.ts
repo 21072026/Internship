@@ -240,10 +240,10 @@ export async function partnerCustomers(partner: GatedPartner, opts: { page?: unk
   };
 }
 
-export async function partnerCommissions(partner: GatedPartner, opts: { status?: unknown; page?: unknown } = {}) {
+export async function partnerCommissions(partner: GatedPartner, opts: { status?: unknown; page?: unknown; perPage?: number } = {}) {
   const scope = scopeOf(partner);
   const status = (COMMISSION_STATUSES as readonly unknown[]).includes(opts.status) ? (opts.status as CommissionStatus) : null;
-  const result = await listCommissions(scope.orgId, { partnerId: scope.partnerId, status, page: boundedPage(opts.page) });
+  const result = await listCommissions(scope.orgId, { partnerId: scope.partnerId, status, page: boundedPage(opts.page), perPage: opts.perPage });
   return {
     ...result,
     status,
@@ -271,9 +271,9 @@ export async function partnerCommissions(partner: GatedPartner, opts: { status?:
   };
 }
 
-export async function partnerPayouts(partner: GatedPartner, rawPage?: unknown) {
+export async function partnerPayouts(partner: GatedPartner, rawPage?: unknown, perPage?: number) {
   const scope = scopeOf(partner);
-  const result = await listPayouts(scope.orgId, { partnerId: scope.partnerId, page: boundedPage(rawPage) });
+  const result = await listPayouts(scope.orgId, { partnerId: scope.partnerId, page: boundedPage(rawPage), perPage });
   return { ...result, rows: result.rows.map(({ partner: _partner, ...r }) => r) };
 }
 

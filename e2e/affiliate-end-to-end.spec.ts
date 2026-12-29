@@ -93,6 +93,7 @@ test('partner → customer → payment → commission → payout, seen by the pa
   const partner = await context(playwright, baseURL);
   expect((await signInViaApi(partner, partnerEmail, PW, { host: MARKETING_HOST })).ok).toBe(true);
   expect((await partner.get('/api/affiliate/me', { headers: host })).status()).toBe(409); // contract first
+  expect((await partner.get('/api/affiliate/export/commissions', { headers: host })).status()).toBe(409);
   expect((await partner.post('/api/affiliate/contract', { headers: host, data: { version: 1 } })).status()).toBe(200);
   expect((await partner.get('/api/affiliate/me', { headers: host })).status()).toBe(200);
 
@@ -132,6 +133,24 @@ test('partner → customer → payment → commission → payout, seen by the pa
   const customers = await (await partner.get('/affiliate/customers', { headers: host })).text();
   expect(customers).toContain('E2E-CUST-1');
   expect(customers).not.toContain('E2E-CUST-2');
+
+  // The CSV files hold the partner's own rows only, and follow the status filter.
+  const csv = async (path: string) => {
+    const res = await partner.get(`/api/affiliate/export/${path}`, { headers: { ...host, 'accept-language': 'en' } });
+    expect(res.status(), path).toBe(200);
+    expect(res.headers()['content-type']).toContain('text/csv');
+    return res.text();
+  };
+  const commissionFile = await csv('commissions');
+  expect(commissionFile).toContain('E2E-CUST-1');
+  expect(commissionFile).toContain('"25.00"');
+  expect(commissionFile).not.toContain('E2E-CUST-2');
+  expect(await csv('commissions?status=PENDING')).not.toContain('E2E-CUST-1');
+  const payoutFile = await csv('payouts');
+  expect(payoutFile).toContain('E2E-TRX-1');
+  expect(payoutFile).not.toContain('E2E-TRX-2');
+  expect((await partner.get('/api/affiliate/export/customers', { headers: host })).status()).toBe(404);
+  expect((await admin.get('/api/affiliate/export/payouts', { headers: host })).status()).toBe(403);
 
   // And none of the admin API answers the partner.
   expect((await partner.get('/api/admin/affiliate/payouts', { headers: host })).status()).toBe(403);

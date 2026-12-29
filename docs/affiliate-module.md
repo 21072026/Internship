@@ -932,6 +932,13 @@ the check.
   customers' opaque references, payment amounts and dates, commissions and payouts
   (with the transfer reference) — never a payment's own reference, who entered a
   row, or another partner's rows. Another partner's payout page is 404.
+- **CSV for the partner's bookkeeping (#4319):** the commissions page (with its status
+  filter) and the payouts page link to `GET /api/affiliate/export/commissions|payouts`,
+  behind the same `affiliatePartnerGate()` as every partner API and built from the same
+  reads as the pages, so a file never shows more than its screen. The file rules are pure
+  in `src/lib/affiliateExportRule.ts`: semicolon and decimal comma for German and Turkish,
+  comma and point for English, no cell that a spreadsheet would run as a formula. At most
+  10,000 rows; a cut file says so in `X-Export-Truncated`.
 - **Bank details:** entered on `/affiliate/payout-details` through the existing
   partner API (2FA policy, impersonation refusal, sealed, audited, announced); the
   stored IBAN is shown masked and never read back into the form.
