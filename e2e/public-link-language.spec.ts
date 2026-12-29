@@ -9,7 +9,8 @@ for (const lang of ['de', 'tr']) {
     for (const path of ['', '/pricing', '/features', '/for-companies', '/signup', '/roi-calculator', '/apply-as-mentor', '/projects', '/release-notes', '/privacy', '/ai', '/trust', '/developers', '/accessibility', '/solutions/universities']) {
       const res = await request.get(`/${lang}${path}`);
       expect(res.status(), path).toBe(200);
-      const html = (await res.text()).replace(/<script[\s\S]*?<\/script>/g, '');
+      // Anchors only: the flight payload in the scripts escapes its `<` and quotes.
+      const html = await res.text();
       const lost = [...html.matchAll(/<a [^>]*?href="(\/[^"]*)"/g)]
         .map((m) => m[1])
         .filter((href) => isPrefixablePath(href.replace(/[?#].*$/, '')));
