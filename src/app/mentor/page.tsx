@@ -119,14 +119,17 @@ async function MentorDashboard() {
   }
 
   const { t, locale } = await getServerDictionary();
-  const { relations, recentInteractions, lastContacts } = await getMentorData(session.user.id);
-  const attention = await getAttentionItems(session.user.id, { orgId: await settingsOrgOf(session) });
-  // Private to this mentor, never compared; null (not rendered) with no
-  // relations yet — see src/lib/mentorImpactRule.ts.
-  const impact = await getMentorImpact(session, locale);
+  // None of these needs another's answer, so they run side by side.
+  // `impact` is private to this mentor, never compared; null (not rendered) with
+  // no relations yet — see src/lib/mentorImpactRule.ts.
+  const [{ relations, recentInteractions, lastContacts }, attention, impact, stages] = await Promise.all([
+    getMentorData(session.user.id),
+    settingsOrgOf(session).then((orgId) => getAttentionItems(session.user.id, { orgId })),
+    getMentorImpact(session, locale),
+    resolvePipelineStages(session.user.orgId, locale),
+  ]);
 
   const activeRelations = relations.filter((r) => r.status === 'ACTIVE');
-  const stages = await resolvePipelineStages(session.user.orgId, locale);
   const stageKeys = stages.map((s) => s.key);
 
   return (

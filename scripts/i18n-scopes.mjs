@@ -118,6 +118,36 @@ function readsInsideNamespace(text, index) {
   return !!before && ALL_NAMESPACES.has(before[1]);
 }
 
+// The same rule through a local name (#4368): after `const n = t.publicNav`,
+// `n.forCompanies` is a key of `publicNav`. Most components read the dictionary
+// this way, and every key that shares a namespace's name shipped that namespace.
+// Skipping too much would ship too little, so a name counts as an alias only when
+// EVERY binding of it in the file is `= <something>.<namespace>`: a name that is
+// anywhere also the dictionary root, a prop, a parameter or an import is scanned
+// as before.
+function namespaceAliases(text) {
+  readsInsideNamespace('', 0); // fills ALL_NAMESPACES
+  const aliases = new Set();
+  const rejected = new Set();
+  for (const m of text.matchAll(/\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*(?::[^=;]+)?=\s*([^;\n]*)/g)) {
+    const from = /^[A-Za-z_$][\w$]*(?:\(\))?\.([A-Za-z_$][\w$]*)\s*$/.exec(m[2]);
+    if (from && ALL_NAMESPACES.has(from[1])) aliases.add(m[1]);
+    else rejected.add(m[1]);
+  }
+  for (const name of aliases) {
+    const id = name.replace(/\$/g, '\\$');
+    // Bound some other way: a destructured name, a parameter, an arrow's bare
+    // parameter, an import, or a typed prop.
+    const elsewhere = new RegExp(
+      `[{,(\\[]\\s*(?:\\.\\.\\.)?${id}\\s*(?:[,:)=}\\]?])|:\\s*${id}\\s*[,}=]|\\b${id}\\s*=>|\\bas\\s+${id}\\b|\\bimport\\s+${id}\\b|\\bof\\b\\s*${id}\\b`,
+    );
+    if (rejected.has(name) || elsewhere.test(text)) aliases.delete(name);
+  }
+  return aliases;
+}
+
+const READ_FROM = /(?:^|[^\w$.?])([A-Za-z_$][\w$]*)\s*$/;
+
 const fileCache = new Map();
 function scanFile(file) {
   let hit = fileCache.get(file);
@@ -140,8 +170,13 @@ function scanFile(file) {
       throw new Error(`i18n-scopes: ${path.relative(ROOT, file)} is marked "i18n-scopes: no-dictionary" but reads the dictionary`);
     }
   } else {
+    const aliases = namespaceAliases(text);
     for (const re of TOKEN_RE) for (const m of text.matchAll(re)) {
-      if (re === TOKEN_RE[0] && readsInsideNamespace(text, m.index)) continue;
+      if (re === TOKEN_RE[0]) {
+        if (readsInsideNamespace(text, m.index)) continue;
+        const from = READ_FROM.exec(text.slice(Math.max(0, m.index - 80), m.index));
+        if (from && aliases.has(from[1])) continue;
+      }
       tokens.add(m[1]);
     }
   }
