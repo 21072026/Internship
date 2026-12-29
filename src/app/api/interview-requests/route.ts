@@ -11,6 +11,7 @@ import { withTenantScope } from '@/lib/orgContext';
 import { resolveOrgId } from '@/lib/orgScope';
 import { requireRoleOrPermission } from '@/lib/authz';
 import { createInterviewRequestSchema, interviewActiveKey } from '@/lib/interviewRequests';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 
 export async function GET(request: Request) {
   const gate = await requireRoleOrPermission(['COMPANY', 'MENTOR'], 'company.read', { request });
@@ -124,7 +125,7 @@ export async function POST(request: Request) {
       });
       return NextResponse.json({ request: created }, { status: 201 });
     } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') return NextResponse.json({ error: 'A pending request already exists', code: 'already_pending' }, { status: 409 });
+      if (isUniqueViolation(error)) return NextResponse.json({ error: 'A pending request already exists', code: 'already_pending' }, { status: 409 });
       throw error;
     }
   });

@@ -15,6 +15,7 @@ import { worldOfOrg } from '@/lib/userWorld';
 import { planChangeOperatorIds } from '@/lib/planChange';
 import { PLAN_CHANGE_REASON_MAX, planChangeRefusal } from '@/lib/planChangeRule';
 import { getPlan } from '@/lib/plans';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 
 // A tenant admin asks for another plan (#1743); an operator applies it from
 // /admin/plan-requests. There is no checkout (SELF_SERVE_CHECKOUT = false in
@@ -129,7 +130,7 @@ export async function POST(request: Request) {
     try {
       row = await write();
     } catch (e) {
-      if ((e as { code?: string }).code !== 'P2002') throw e;
+      if (!isUniqueViolation(e)) throw e;
       row = await write();
     }
 

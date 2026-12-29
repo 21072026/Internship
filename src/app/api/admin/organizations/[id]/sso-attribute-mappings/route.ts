@@ -7,6 +7,7 @@ import { isSuperAdminFor, logCrossTenantDenial } from '@/lib/superAdmin';
 import { resolveOrgId } from '@/lib/orgScope';
 import { attributeKeyOf, isSyncTarget, SSO_PHOTO_TARGET, SSO_PROFILE_FIELDS } from '@/lib/ssoDirectorySyncRule';
 import { requirePermission, type Permission } from '@/lib/authz';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 
 // A tenant's SSO directory sync (#1943): "the IdP claim `claim` refreshes
 // `target` on every sign-in", plus the `ssoAuthoritative` switch. The rule
@@ -112,7 +113,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     });
     return NextResponse.json({ mapping }, { status: 201 });
   } catch (e) {
-    if ((e as { code?: string }).code === 'P2002') {
+    if (isUniqueViolation(e)) {
       return NextResponse.json({ error: 'That field is already mapped', code: 'duplicate_mapping' }, { status: 409 });
     }
     throw e;

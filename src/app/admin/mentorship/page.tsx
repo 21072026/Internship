@@ -245,7 +245,7 @@ export default function MentorshipPage() {
         });
       })
       .catch(() => {});
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on arrival
+    // Once, on arrival.
   }, []);
 
   useEffect(() => {

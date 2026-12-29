@@ -1,0 +1,4 @@
+{
+  "bump": "patch",
+  "changelog": "**One check for a lost unique-constraint race, and the last private copies next to it:** 43 modules compared `error.code` with `P2002` in five spellings; they now call `isUniqueViolation()` (`src/lib/prismaErrors.ts`). Nine more admin checks use `sessionCan()`, the health token, API cursor and subscriber link comparisons use `safeEqual()`, and five lint exemptions, two casts and the unused `.container-page` class are gone. No behaviour change."
+}
