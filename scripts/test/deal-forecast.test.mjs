@@ -49,3 +49,11 @@ test('currencies are kept apart and months are in order', () => {
   assert.deepEqual(out[0].months.map((m) => m.month), ['2027-01', '2027-04']);
   assert.deepEqual(forecastByMonth([], NOW), []);
 });
+
+test('a close day is behind us from the next UTC day on (#4273)', async () => {
+  const { isCloseDatePassed } = await import('../../src/lib/dealForecast.ts');
+  const now = new Date('2026-12-29T23:30:00Z');
+  assert.equal(isCloseDatePassed(new Date('2026-12-28T00:00:00Z'), now), true);
+  assert.equal(isCloseDatePassed(new Date('2026-12-29T00:00:00Z'), now), false);
+  assert.equal(isCloseDatePassed(null, now), false);
+});

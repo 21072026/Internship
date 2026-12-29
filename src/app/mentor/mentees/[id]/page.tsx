@@ -47,7 +47,7 @@ import { RelativeTime } from '@/components/ui/RelativeTime';
 import { Textarea } from '@/components/ui/Textarea';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { cvViewHref } from '@/lib/cvLink';
-import { localDateTimeValue } from '@/components/AddInteractionForm';
+import { localDateTimeValue } from '@/components/InteractionFields';
 import { apiErrorMessage } from '@/lib/apiErrorMessage';
 import { RelationHealthBadge, useRelationHealth } from '@/components/HealthBadge';
 import { AutoLoggedBadge } from '@/components/AutoLoggedBadge';

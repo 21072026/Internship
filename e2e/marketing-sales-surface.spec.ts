@@ -132,6 +132,8 @@ test.beforeAll(async () => {
     data: {
       orgId: orgA, mentorId: rep, menteeId: l3,
       pipelineStatus: 'LEAD_QUALIFIED', nextActionAt: new Date(now - 3 * DAY), nextActionNote: 'Call back',
+      // close_date_passed (#4273): expected to close a week ago, still open.
+      value: { create: { orgId: orgA, valueMinor: 10_000, expectedCloseOn: new Date(now - 7 * DAY) } },
     },
   });
   ids.followUpRelationId = followUp.id;
@@ -213,6 +215,8 @@ test('a MARKETING sales rep lands on the sales surface and sees only their own r
   await expect(queue).toContainText('Trial end date missing — enter it');
   await expect(queue).toContainText(NAMES.followUp);
   await expect(queue).toContainText('Follow-up overdue');
+  // …once: only the open deal with a past close date says so.
+  await expect(queue.getByText(/^Expected to close by .+, still open$/)).toHaveCount(1);
   // Mentorship reasons never show on a sales record.
   await expect(queue).not.toContainText('No open goal or to-do');
   await expect(queue).not.toContainText('No recent contact');
