@@ -476,7 +476,7 @@ export default function AdminBoardPage() {
               ADMIN: {
                 body: t.emptyStates.board.adminBody,
                 action: { label: t.emptyStates.board.adminCta, href: isMarketing ? '/admin/companies?new=lead' : '/admin/invite' },
-                  secondary: isMarketing ? { label: t.emptyStates.importList, href: '/admin/settings?tab=data' } : { label: t.bulkInvite.entryLink, href: '/admin/invite/bulk' },
+                  secondary: isMarketing ? { label: t.emptyStates.importList, href: '/admin/import' } : { label: t.bulkInvite.entryLink, href: '/admin/invite/bulk' },
               },
             }}
           />

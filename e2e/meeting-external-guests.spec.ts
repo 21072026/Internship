@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { randomBytes } from 'crypto';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail, markSuperAdmin } from './helpers/db';
 import { signInAndSettle } from './helpers/auth';
+import { acceptConfirmDialog } from './helpers/confirm';
 
 /** A meeting that is over takes no guest and no answer (#4280), so every one here is ahead. */
 const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
@@ -355,5 +356,48 @@ test('the reminder cron reaches a guest, but not one who declined', async ({ pag
     await cleanupByEmail(menteeEmail);
     await cleanupByEmail(mentorEmail);
     await cleanupByEmail(adminEmail);
+  }
+});
+
+test('a guest is invited to a planned meeting later, and a mistyped address withdrawn, from the meetings page (#4369)', async ({ page }) => {
+  const mentorEmail = uniqueEmail('guestlater');
+  const menteeEmail = uniqueEmail('guestlatermentee');
+  const wrong = uniqueEmail('mistyped').replace('@e2e.local', '@external.example');
+  const mentor = await seedUser(mentorEmail, 'MentorPass123!', 'MENTOR', 'Later Host');
+  const mentee = await seedUser(menteeEmail, 'MenteePass123!', 'MENTEE', 'Later Mentee');
+  const rel = await prisma.mentorshipRelation.create({ data: { mentorId: mentor.id, menteeId: mentee.id } });
+  const row = (title: string, days: number) =>
+    prisma.meeting.create({ data: { relationId: rel.id, title, scheduledAt: new Date(inDays(days)), rsvpToken: randomBytes(24).toString('hex'), createdById: mentor.id } });
+  const planned = await row('Planned call', 5);
+  const held = await row('Held call', -5);
+  try {
+    await signInAndSettle(page, mentorEmail, 'MentorPass123!', '/mentor');
+    await page.goto('/mentor/meetings');
+    const card = page.locator(`#meeting-${planned.id}`);
+    await card.getByTestId(`meeting-guest-add-${planned.id}`).click();
+    await card.getByTestId(`meeting-guest-${planned.id}-email-input`).fill(wrong);
+    // Typed and sent straight away, without pressing Enter first.
+    await card.getByTestId(`meeting-guest-send-${planned.id}`).click();
+    await expect(card.getByTestId(`meeting-guest-${wrong}`)).toBeVisible();
+    expect(await prisma.meetingGuest.count({ where: { meetingId: planned.id, email: wrong } })).toBe(1);
+
+    // The same address is not invited twice.
+    await card.getByTestId(`meeting-guest-add-${planned.id}`).click();
+    await card.getByTestId(`meeting-guest-${planned.id}-email-input`).fill(wrong);
+    await card.getByTestId(`meeting-guest-${planned.id}-email-input`).press('Enter');
+    await expect(card.getByTestId(`meeting-guest-${planned.id}-email-error`)).toBeVisible();
+
+    await card.getByTestId(`meeting-guest-remove-${wrong}`).click();
+    await acceptConfirmDialog(page);
+    await expect(card.getByTestId(`meeting-guest-${wrong}`)).toHaveCount(0);
+    expect(await prisma.meetingGuest.count({ where: { meetingId: planned.id } })).toBe(0);
+
+    // What is over takes nobody.
+    await expect(page.getByTestId(`meeting-guest-add-${held.id}`)).toHaveCount(0);
+  } finally {
+    await prisma.meeting.deleteMany({ where: { relationId: rel.id } });
+    await prisma.mentorshipRelation.deleteMany({ where: { id: rel.id } });
+    await cleanupByEmail(menteeEmail);
+    await cleanupByEmail(mentorEmail);
   }
 });

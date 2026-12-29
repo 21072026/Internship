@@ -86,7 +86,7 @@ test('connect → callback → uninstall: admin-only, state-bound, sealed, audit
 
     // 3. The real one: sealed, audited, back on the console with a banner.
     const done = await callback(a, 'slack', `code=good-${stamp}&state=${encodeURIComponent(state)}`);
-    expect(location(done)).toContain('/admin/integrations?chat=connected');
+    expect(location(done)).toContain('/admin/integrations?tab=apps&chat=connected');
     const ws = await prisma.chatWorkspace.findUniqueOrThrow({ where: { platform_externalId: { platform: 'SLACK', externalId: team } } });
     expect(ws).toMatchObject({ orgId: org.id, name: `Acme Mock ${stamp}`, enabled: true, installedById: admin.id });
     expect(ws.botTokenEnc).toBeTruthy();
@@ -107,7 +107,7 @@ test('connect → callback → uninstall: admin-only, state-bound, sealed, audit
 
     // 5. The console says so.
     expect((await signInViaApi(page.request, emails.admin, PW, { headers: freshIp('chatinst-ui') })).error).toBeNull();
-    await gotoSettled(page, '/admin/integrations?chat=connected');
+    await gotoSettled(page, '/admin/integrations?tab=apps&chat=connected');
     await expect(page.getByTestId('chat-banner-connected')).toBeVisible({ timeout: 20_000 });
     await expect(page.getByTestId('chat-install-SLACK')).toHaveAttribute('href', '/api/integrations/chat/slack/connect');
     await expect(page.getByTestId(`chat-workspace-${ws.id}`)).toBeVisible();

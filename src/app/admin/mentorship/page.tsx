@@ -830,38 +830,18 @@ export default function MentorshipPage() {
                     />
                   )}
                 </div>
-                <div className="flex flex-col gap-2 w-full sm:w-auto sm:items-end sm:shrink-0">
-                  <Select
-                    aria-label={t.mentorships.changeCompany}
-                    options={companyOptions}
-                    value={rel.company?.id ?? ''}
-                    onChange={(e) => handleChangeCompany(rel.id, e.target.value)}
-                    className="w-full sm:w-44"
-                  />
-                  {rel.status === 'ACTIVE' && (
-                    <div className="flex flex-col gap-2 w-full sm:w-auto sm:flex-row">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="w-full sm:w-auto"
-                        data-testid={`change-mentor-${rel.id}`}
-                        onClick={() =>
-                          openTransfer({
-                            relationId: rel.id,
-                            menteeId: rel.mentee.id,
-                            menteeName: rel.mentee.fullName,
-                            mentorId: rel.mentor.id,
-                            mentorName: rel.mentor.fullName,
-                          })
-                        }
-                      >
-                        {t.changeMentor.action}
-                      </Button>
-                    </div>
-                  )}
-                  {/* Pause / resume / end with a reason / reopen (#1770) —
-                      replaces the bare "mark complete", which recorded every
-                      ending as a success. */}
+                {/* The company is the everyday edit; changing the mentor and the
+                    lifecycle moves (#1770) are rare and sit in the menu. */}
+                <div className="flex w-full items-center gap-2 sm:w-auto sm:shrink-0">
+                  <div className="min-w-0 flex-1">
+                    <Select
+                      aria-label={t.mentorships.changeCompany}
+                      options={companyOptions}
+                      value={rel.company?.id ?? ''}
+                      onChange={(e) => handleChangeCompany(rel.id, e.target.value)}
+                      className="w-full sm:w-44"
+                    />
+                  </div>
                   <RelationLifecycleControls
                     relationId={rel.id}
                     state={effectiveLifecycleState(rel)}
@@ -869,6 +849,28 @@ export default function MentorshipPage() {
                     menteeName={rel.mentee.fullName}
                     mentorName={rel.mentor.fullName}
                     onChanged={fetchRelations}
+                    menu={{
+                      label: t.usersAdmin.moreActions.replace('{name}', rel.mentee.fullName),
+                      testId: `mentorship-actions-${rel.id}`,
+                      extra: rel.status === 'ACTIVE' && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          data-testid={`change-mentor-${rel.id}`}
+                          onClick={() =>
+                            openTransfer({
+                              relationId: rel.id,
+                              menteeId: rel.mentee.id,
+                              menteeName: rel.mentee.fullName,
+                              mentorId: rel.mentor.id,
+                              mentorName: rel.mentor.fullName,
+                            })
+                          }
+                        >
+                          {t.changeMentor.action}
+                        </Button>
+                      ),
+                    }}
                   />
                 </div>
               </div>

@@ -18,6 +18,7 @@ import { KlaviyoCard } from '@/components/admin/KlaviyoCard';
 import { ChatAppsCard } from '@/components/admin/ChatAppsCard';
 import { WebhookDeliveries } from '@/components/admin/WebhookDeliveries';
 import { useVertical } from '@/lib/verticalClient';
+import { TabStrip, useUrlTab } from '@/components/ui/UrlTabs';
 
 interface Hook {
   id: string;
@@ -102,7 +103,10 @@ const CONNECTOR_LABEL: Record<string, string> = {
   audit_drain: 'connectorAuditDrain',
 };
 
+const TABS = ['status', 'apps', 'api'] as const;
+
 export default function IntegrationsPage() {
+  const [tab, setTab] = useUrlTab(TABS);
   const t = useT();
   const locale = useLocale();
   // The Klaviyo connector feeds the marketing funnel (docs/integrations/klaviyo.md).
@@ -269,6 +273,16 @@ export default function IntegrationsPage() {
         </div>
       )}
 
+      <TabStrip
+        className="mb-6"
+        label={t.integrations.title}
+        tabs={TABS.map((key) => ({ key, label: t.integrations.tabs[key] }))}
+        active={tab}
+        onSelect={setTab}
+        idPrefix="integrations-tab"
+      />
+      {/* Hidden, not unmounted: a half-filled webhook or key form survives a look at another tab. */}
+      <div role="tabpanel" aria-labelledby="integrations-tab-status" hidden={tab !== 'status'}>
       <Card className="mb-6" data-testid="integration-health">
         <CardHeader><CardTitle>{t.integrations.health}</CardTitle></CardHeader>
         <p className="text-sm text-gray-500 dark:text-gray-400 mb-3">{t.integrations.healthDesc}</p>
@@ -292,6 +306,77 @@ export default function IntegrationsPage() {
         </div>
       </Card>
 
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <Card>
+          <CardHeader><CardTitle>{t.integrations.googleCalendar}</CardTitle></CardHeader>
+          <p className="text-sm text-gray-500 dark:text-gray-400 mb-3">{t.integrations.googleCalendarDesc}</p>
+          {google && (
+            <div className="flex items-center gap-2 mb-3">
+              <span
+                data-testid="google-status"
+                className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
+                  google.configured
+                    ? 'bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-200'
+                    : 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300'
+                }`}
+              >
+                {google.configured ? t.integrations.googleConfigured : t.integrations.googleNotConfigured}
+              </span>
+            </div>
+          )}
+          {google && !google.configured && (
+            <p className="text-xs text-gray-400">{t.integrations.googleSetupHint}</p>
+          )}
+          {google && google.configured && !google.connected && (
+            <p className="text-xs text-gray-400">{t.integrations.googleReadyHint}</p>
+          )}
+        </Card>
+
+        {/* The video allowance, counted from our own data (#2011). Reported so
+            a human can decide about a paid tier from evidence; it charges
+            nobody and gates nothing. */}
+        <Card data-testid="jaas-usage">
+          <CardHeader><CardTitle>{t.integrations.videoAllowance}</CardTitle></CardHeader>
+          <p className="text-sm text-gray-500 dark:text-gray-400 mb-3">{t.integrations.videoAllowanceDesc}</p>
+          {jaas && (
+            <>
+              <p className="text-2xl font-semibold text-gray-900 dark:text-gray-100" data-testid="jaas-usage-count">
+                {t.integrations.videoAllowanceCount
+                  .replace('{used}', String(jaas.active))
+                  .replace('{limit}', String(jaas.allowance))}
+              </p>
+              <p className="text-xs text-gray-400 mt-0.5">
+                {t.integrations.videoAllowancePeriod.replace('{period}', jaas.period)}
+              </p>
+              <div
+                className="mt-3 h-2 w-full rounded-full bg-gray-100 dark:bg-gray-800 overflow-hidden"
+                role="img"
+                aria-label={t.integrations.videoAllowanceCount
+                  .replace('{used}', String(jaas.active))
+                  .replace('{limit}', String(jaas.allowance))}
+              >
+                <div
+                  className={jaas.remaining > 0 ? 'h-full bg-blue-600' : 'h-full bg-amber-500'}
+                  style={{ width: `${jaas.allowance > 0 ? Math.min(100, (jaas.active / jaas.allowance) * 100) : 100}%` }}
+                />
+              </div>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-3" data-testid="jaas-usage-state">
+                {!jaas.configured
+                  ? t.integrations.videoAllowanceUnconfigured
+                  : !jaas.metered
+                    ? t.integrations.videoAllowanceUnmetered
+                    : jaas.remaining > 0
+                      ? t.integrations.videoAllowanceRemaining.replace('{n}', String(jaas.remaining))
+                      : t.integrations.videoAllowanceSpent}
+              </p>
+              <p className="text-xs text-gray-400 mt-2">{t.integrations.videoAllowancePrivacy}</p>
+            </>
+          )}
+        </Card>
+      </div>
+      </div>
+
+      <div role="tabpanel" aria-labelledby="integrations-tab-apps" hidden={tab !== 'apps'}>
       {isMarketing && (
         <div className="mb-6">
           <KlaviyoCard />
@@ -301,7 +386,9 @@ export default function IntegrationsPage() {
       <div className="mb-6">
         <ChatAppsCard />
       </div>
+      </div>
 
+      <div role="tabpanel" aria-labelledby="integrations-tab-api" hidden={tab !== 'api'}>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card>
           <CardHeader><CardTitle>{t.integrations.webhooks}</CardTitle></CardHeader>
@@ -543,77 +630,11 @@ export default function IntegrationsPage() {
           <Link href="/admin/api-explorer" className="block text-sm text-blue-600 hover:underline mt-1">{t.integrations.apiExplorerLink} →</Link>
         </Card>
 
-        <Card>
-          <CardHeader><CardTitle>{t.integrations.googleCalendar}</CardTitle></CardHeader>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mb-3">{t.integrations.googleCalendarDesc}</p>
-          {google && (
-            <div className="flex items-center gap-2 mb-3">
-              <span
-                data-testid="google-status"
-                className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
-                  google.configured
-                    ? 'bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-200'
-                    : 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300'
-                }`}
-              >
-                {google.configured ? t.integrations.googleConfigured : t.integrations.googleNotConfigured}
-              </span>
-            </div>
-          )}
-          {google && !google.configured && (
-            <p className="text-xs text-gray-400">{t.integrations.googleSetupHint}</p>
-          )}
-          {google && google.configured && !google.connected && (
-            <p className="text-xs text-gray-400">{t.integrations.googleReadyHint}</p>
-          )}
-        </Card>
-
-        {/* The video allowance, counted from our own data (#2011). Reported so
-            a human can decide about a paid tier from evidence; it charges
-            nobody and gates nothing. */}
-        <Card data-testid="jaas-usage">
-          <CardHeader><CardTitle>{t.integrations.videoAllowance}</CardTitle></CardHeader>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mb-3">{t.integrations.videoAllowanceDesc}</p>
-          {jaas && (
-            <>
-              <p className="text-2xl font-semibold text-gray-900 dark:text-gray-100" data-testid="jaas-usage-count">
-                {t.integrations.videoAllowanceCount
-                  .replace('{used}', String(jaas.active))
-                  .replace('{limit}', String(jaas.allowance))}
-              </p>
-              <p className="text-xs text-gray-400 mt-0.5">
-                {t.integrations.videoAllowancePeriod.replace('{period}', jaas.period)}
-              </p>
-              <div
-                className="mt-3 h-2 w-full rounded-full bg-gray-100 dark:bg-gray-800 overflow-hidden"
-                role="img"
-                aria-label={t.integrations.videoAllowanceCount
-                  .replace('{used}', String(jaas.active))
-                  .replace('{limit}', String(jaas.allowance))}
-              >
-                <div
-                  className={jaas.remaining > 0 ? 'h-full bg-blue-600' : 'h-full bg-amber-500'}
-                  style={{ width: `${jaas.allowance > 0 ? Math.min(100, (jaas.active / jaas.allowance) * 100) : 100}%` }}
-                />
-              </div>
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-3" data-testid="jaas-usage-state">
-                {!jaas.configured
-                  ? t.integrations.videoAllowanceUnconfigured
-                  : !jaas.metered
-                    ? t.integrations.videoAllowanceUnmetered
-                    : jaas.remaining > 0
-                      ? t.integrations.videoAllowanceRemaining.replace('{n}', String(jaas.remaining))
-                      : t.integrations.videoAllowanceSpent}
-              </p>
-              <p className="text-xs text-gray-400 mt-2">{t.integrations.videoAllowancePrivacy}</p>
-            </>
-          )}
-        </Card>
-
         {/* The audit stream (#2012): the tenant's AuditLog rows, signed and
             POSTed to a SIEM. Own component — own fetch, own one-time secret
             banner — so this page only mounts it. */}
         <AuditDrainsCard onLocked={() => setApiLocked(true)} />
+      </div>
       </div>
     </div>
   );

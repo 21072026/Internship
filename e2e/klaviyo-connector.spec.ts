@@ -403,7 +403,7 @@ test('the admin card connects, syncs and shows the profile on the account; the c
   try {
     await page.context().setExtraHTTPHeaders(asHost(MARKETING_HOST));
     await signInAndSettle(page, adminEmail, PW, '/admin');
-    await gotoSettled(page, '/admin/integrations');
+    await gotoSettled(page, '/admin/integrations?tab=apps');
     const card = page.getByTestId('klaviyo-card');
     await expect(card).toBeVisible();
     // Filled until the card has hydrated: a value typed before React takes the

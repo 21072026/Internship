@@ -9,6 +9,7 @@
 
 import { meetingEnd } from '@/lib/meetingDuration';
 import { escapeHtml } from '@/lib/escapeHtml';
+import type { SeriesEvent } from '@/lib/calendar/provider';
 
 export interface GraphEventInput {
   title: string;
@@ -60,5 +61,33 @@ export function graphEventBody(meeting: GraphEventInput, product: string) {
     start: { dateTime: graphDateTime(start, timeZone), timeZone },
     end: { dateTime: graphDateTime(end, timeZone), timeZone },
     ...(meeting.meetLink ? { location: { displayName: meeting.meetLink } } : {}),
+  };
+}
+
+const GRAPH_DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'] as const;
+
+/**
+ * A recurring meeting (#4362): the single event's body plus a weekly recurrence.
+ * The range's `startDate` must be the event's own start date, on its own clock.
+ * Weeks start on Monday, as src/lib/seriesRule.ts counts them — Graph's default is
+ * Sunday, which would put "every 2 weeks, Sunday" in the other week.
+ */
+export function graphSeriesBody(series: SeriesEvent, product: string) {
+  const event = graphEventBody(
+    { title: series.title, scheduledAt: series.first, timeZone: series.timeZone, meetLink: series.link, durationMinutes: series.durationMinutes },
+    product,
+  );
+  const startDate = event.start.dateTime.slice(0, 10);
+  return {
+    ...event,
+    // A PATCH leaves out what it does not name: a removed link has to be named.
+    location: { displayName: series.link ?? '' },
+    recurrence: {
+      pattern: { type: 'weekly', interval: series.intervalWeeks, daysOfWeek: series.days.map((d) => GRAPH_DAYS[d]), firstDayOfWeek: 'monday' },
+      range:
+        series.lastDay === null
+          ? { type: 'noEnd', startDate }
+          : { type: 'endDate', startDate, endDate: new Date(series.lastDay * 86_400_000).toISOString().slice(0, 10) },
+    },
   };
 }

@@ -668,7 +668,7 @@ export default function CompaniesPage() {
                 // The create form is a dialog on this very page, so the next
                 // step is the control the screen already renders.
                 action: { label: t.emptyStates.companies.adminCta, onClick: () => setShowForm(true) },
-                secondary: isMarketing ? { label: t.emptyStates.importList, href: '/admin/settings?tab=data' } : undefined,
+                secondary: isMarketing ? { label: t.emptyStates.importList, href: '/admin/import' } : undefined,
               },
             }}
           />

@@ -51,6 +51,12 @@ are separate on purpose, exactly like Google.
   name. We write the wall clock the meeting shows in its stored zone
   (`Meeting.timeZone`), or UTC when it has none — never a UTC instant with a zone
   attached, which Outlook would read as local and shift by the offset.
+- **A recurring series is one repeating Outlook event** (#4362), keyed by
+  `CalendarEventLink.seriesId` like Google's (#2654): `graphSeriesBody()` writes a
+  weekly `recurrence` whose range starts on the event's own local date, with
+  `firstDayOfWeek: 'monday'` — Graph's default is Sunday, which would move an
+  every-other-week Sunday meeting to the wrong week. Both providers are written by
+  the same `syncSeries()` (`src/lib/googleCalendarSeriesSync.ts`).
 - **Failures never block scheduling.** A Graph error is recorded on the
   connection's `lastError` and shown on the card; the meeting is saved anyway.
 - **Disconnect** deletes the tokens and the event links here. Microsoft has no
@@ -63,8 +69,6 @@ are separate on purpose, exactly like Google.
 
 - **Free/busy from Outlook** (Graph `getSchedule`) — bookings consult Google's
   free/busy and the database; Outlook busy blocks are a follow-up.
-- **Recurring series as one Outlook series** — Google gets one RRULE event per
-  series (#2654); on Outlook a series is not mirrored yet.
 
 ## Testing
 

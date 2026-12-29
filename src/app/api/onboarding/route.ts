@@ -162,7 +162,7 @@ export async function GET() {
           },
           { key: 'setStageSlas', done: slas > 0, href: '/admin/settings?tab=pipeline' },
           // A sales team need not collect paperwork at all.
-          { key: 'documentRequirements', done: documentRequirements > 0, href: '/admin/documents', optional: isSales || undefined },
+          { key: 'documentRequirements', done: documentRequirements > 0, href: '/admin/documents?tab=requirements', optional: isSales || undefined },
           ...(hasEvaluations ? [{ key: 'evaluationTemplate', done: evaluationTemplates > 0, href: '/admin/settings?tab=evaluation' }] : []),
         ]),
       });
