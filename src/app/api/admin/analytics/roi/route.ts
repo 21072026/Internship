@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { requireCapability } from '@/lib/capabilityGate';
-import { requirePermission } from '@/lib/authz';
+import { can, requirePermission } from '@/lib/authz';
 import { prisma } from '@/lib/prisma';
 import { entitled } from '@/lib/entitlements';
 import { settingsOrgOf } from '@/lib/settingsOrg';
@@ -31,7 +31,7 @@ const validDay = (v: string | null) => (v && DATE_RE.test(v) && !Number.isNaN(Da
 export async function GET(request: Request) {
   const gate = await requirePermission('analytics.read', { request });
   if ('error' in gate) return gate.error;
-  const { session } = gate;
+  const { session, actor } = gate;
   // The internship product's report (#2348): refused in a vertical without `mentorship`.
   const capGate = await requireCapability(session.user.orgId, 'mentorship');
   if (capGate) return capGate;
@@ -73,9 +73,11 @@ export async function GET(request: Request) {
     if (cohortId && !(await prisma.cohort.findFirst({ where: withinTenant({ id: cohortId }, tenant), select: { id: true } }))) {
       return NextResponse.json({ error: 'Not found' }, { status: 404 });
     }
-    const [report, cohorts] = await Promise.all([
+    const [report, cohorts, canEditCosts] = await Promise.all([
       loadRoiReport(tenant, settingsOrg, locale, { from, to, cohortId, currency, assumptions, mentorHours }),
       prisma.cohort.findMany({ where: withinTenant({}, tenant), select: { id: true, name: true }, orderBy: { name: 'asc' } }),
+      // Whether the screen offers to write cost lines (#4364); the write route asks again.
+      can(actor, 'org.settings.write', undefined, session),
     ]);
     return NextResponse.json({
       window: { from, to },
@@ -84,6 +86,7 @@ export async function GET(request: Request) {
       mentorHours,
       defaults: DEFAULT_ASSUMPTIONS,
       cohorts,
+      canEditCosts,
       ...report,
     });
   });

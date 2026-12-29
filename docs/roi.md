@@ -39,6 +39,15 @@ Value comes only from a `Placement` row; a relation without one is valued from
 the assumptions, and the screen states how many were (`placementSources`,
 `assumedPlacements`) — an estimate is never shown as a measurement.
 
+## Entering costs
+
+The lines are written on the report itself (`ProgramCostPanel`, #4364): the list
+under the figures shows the lines of the selected dates and cohort, and whoever
+holds `org.settings.write` adds, edits and deletes them there
+(`/api/admin/program-costs`). `analytics.read` alone reads the list. The panel
+stays visible when the window mixes currencies, because that is where the wrong
+line is corrected, and it does not print.
+
 ## Currency
 
 The assumptions are denominated in the window's own currency: the one picked on
