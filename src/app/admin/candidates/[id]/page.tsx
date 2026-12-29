@@ -49,6 +49,7 @@ import { PersonHoverCard } from '@/components/PersonHoverCard';
 import { FollowUpPanel } from '@/components/FollowUpPanel';
 import { useHasCapability } from '@/lib/capabilitiesClient';
 import { RelationCadencePanel } from '@/components/RelationCadencePanel';
+import { RelationHealthHistory } from '@/components/admin/RelationHealthHistory';
 import { RelationHealthBadge, useRelationHealth } from '@/components/HealthBadge';
 import { TrialEndPanel } from '@/components/TrialEndPanel';
 import { ContractEndPanel } from '@/components/ContractEndPanel';
@@ -623,6 +624,9 @@ export default function AdminMenteeDetailPage() {
 
               {/* The pair's meeting rhythm (#2014). */}
               {hasMentorship && <RelationCadencePanel relationId={rel.id} />}
+
+              {/* The badge's 30 days, and the months before them (#1901). */}
+              {hasMentorship && <RelationHealthHistory key={rel.id} relationId={rel.id} />}
 
               {/* The trial end (#2553): shown for a record in a trial stage or
                   one that carries a trial date; renders nothing otherwise. */}
