@@ -1,5 +1,6 @@
 'use client';
 
+import { tabKeys } from '@/components/ui/rovingKeys';
 import { useState, useEffect, useCallback } from 'react';
 import { useSession } from 'next-auth/react';
 import { SavedViews } from '@/components/SavedViews';
@@ -421,7 +422,7 @@ export default function CandidatesPage() {
               data-testid="candidates-search-input"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="min-h-11 pl-10 w-full rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400"
+              className="min-h-11 pl-10 w-full rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
             />
           </div>
           <Input
@@ -521,13 +522,14 @@ export default function CandidatesPage() {
       </div>
 
       {/* Active vs. archive (deactivated) view */}
-      <div className="mb-4 inline-flex rounded-lg border border-gray-300 dark:border-gray-700 overflow-hidden text-sm" role="tablist" aria-label={t.candidates.viewLabel}>
+      <div className="mb-4 inline-flex rounded-lg border border-gray-300 dark:border-gray-700 overflow-hidden text-sm" role="tablist" onKeyDown={tabKeys} aria-label={t.candidates.viewLabel}>
         {([false, true] as const).map((isArchive) => (
           <button
             key={String(isArchive)}
             type="button"
             role="tab"
             aria-selected={archived === isArchive}
+            tabIndex={archived === isArchive ? 0 : -1}
             data-testid={isArchive ? 'candidates-tab-archived' : 'candidates-tab-active'}
             onClick={() => {
               if (archived === isArchive) return;

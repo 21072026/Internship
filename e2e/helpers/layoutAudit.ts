@@ -72,7 +72,8 @@ export async function setLocale(page: Page, locale: 'en' | 'tr' | 'de') {
  */
 export async function settle(page: Page, opts: { timeout?: number } = {}) {
   const timeout = opts.timeout ?? 20_000;
-  await page.getByTestId('account-menu-button').waitFor({ state: 'visible', timeout });
+  // 'attached': on a phone the button sits in the closed drawer, which is hidden.
+  await page.getByTestId('account-menu-button').waitFor({ state: 'attached', timeout });
   await settleContent(page, timeout);
 }
 
