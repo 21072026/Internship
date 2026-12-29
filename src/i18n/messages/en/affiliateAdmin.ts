@@ -491,6 +491,7 @@ const messages = {
     csvPaymentRef: 'Payment reference',
   },
   affiliatePayments: {
+    closeForm: 'Close form',
     add: 'Record a payment',
     addHint: 'A payment a referred customer made. The commission is calculated from the plan when you save.',
     partner: 'Partner',
@@ -631,6 +632,7 @@ const messages = {
     failed: 'That did not work. Reload and try again.',
   },
   affiliatePayouts: {
+    closeForm: 'Close form',
     record: 'Record a payout',
     recordHint: 'After you have made the bank transfer: the selected approved commissions are marked as paid together. The partner is told in the portal and by e-mail.',
     partner: 'Partner',

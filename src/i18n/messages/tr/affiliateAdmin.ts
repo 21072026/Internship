@@ -493,6 +493,7 @@ const messages: typeof en = {
     csvPaymentRef: 'Ödeme referansı',
   },
   affiliatePayments: {
+    closeForm: 'Formu kapat',
     add: 'Ödeme kaydet',
     addHint: 'Bir partnerin getirdiği müşterinin yaptığı ödemeyi kaydedin. Ödemeyi kaydettiğinizde komisyon, komisyon planına göre hesaplanır.',
     partner: 'Partner',
@@ -633,6 +634,7 @@ const messages: typeof en = {
     failed: 'İşlem yapılamadı. Sayfayı yenileyip tekrar deneyin.',
   },
   affiliatePayouts: {
+    closeForm: 'Formu kapat',
     record: 'Partner ödemesi kaydet',
     recordHint: 'Banka havalesini yaptıktan sonra kaydedin: seçtiğiniz onaylı komisyonlar birlikte ödendi olarak işaretlenir. Partner portalda bildirim, ayrıca e-posta alır.',
     partner: 'Partner',

@@ -248,6 +248,9 @@ test('the partners page is a table: sort and filter from the headers, actions at
   await page.getByTestId('affiliate-col-filter-status-all').click();
   await expect(page).not.toHaveURL(/status=/);
   await expect(beta).toBeVisible();
+  // The list has settled (alpha is back) before the next header menu opens: a
+  // re-render underneath an open menu closes it.
+  await expect(alpha).toBeVisible();
 
   // Payout account "given": nobody here gave one → the no-match row, in the table.
   await openColumnFilter(page, 'affiliate-col-filter-payout');

@@ -344,7 +344,7 @@ export default function AffiliateSettingsPage() {
       <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{L.title}</h1>
       <AffiliateTabs />
       {readOnly && <p className="text-sm text-gray-600 dark:text-gray-400" data-testid="affiliate-settings-readonly">{L.readOnly}</p>}
-      <TabStrip label={L.title} tabs={TABS.map((key) => ({ key, label: tabLabel[key] }))} active={tab} onSelect={selectTab} idPrefix="affiliate-settings-tab" />
+      <TabStrip label={L.title} tabs={TABS.map((key) => ({ key, label: tabLabel[key] }))} active={tab} onSelect={selectTab} idPrefix="affiliate-settings-tab" variant="segment" className="-mt-3" />
 
       <div {...panel('plan')}>
         <Card>

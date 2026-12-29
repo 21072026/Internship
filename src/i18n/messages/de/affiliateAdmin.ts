@@ -493,6 +493,7 @@ const messages: typeof en = {
     csvPaymentRef: 'Zahlungsreferenz',
   },
   affiliatePayments: {
+    closeForm: 'Formular schließen',
     add: 'Zahlung erfassen',
     addHint: 'Eine Zahlung eines geworbenen Kunden. Die Provision wird beim Speichern aus dem Plan berechnet.',
     partner: 'Partner',
@@ -633,6 +634,7 @@ const messages: typeof en = {
     failed: 'Die Aktion ist fehlgeschlagen. Bitte laden Sie die Seite neu und versuchen Sie es erneut.',
   },
   affiliatePayouts: {
+    closeForm: 'Formular schließen',
     record: 'Auszahlung erfassen',
     recordHint: 'Nachdem Sie die Überweisung ausgeführt haben: Die ausgewählten freigegebenen Provisionen werden gemeinsam als ausgezahlt markiert. Der Partner wird im Portal und per E-Mail benachrichtigt.',
     partner: 'Partner',
