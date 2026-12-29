@@ -5534,12 +5534,15 @@ export async function sendDormantCheckIns(now = new Date()) {
 
     // "Final" is the person's last nudge, not the relation's.
     const isFinal = spent + 1 >= DORMANT_MAX_NUDGES;
+    // The episode is part of the name: an answer resets the counter, so the next
+    // silence counts from 1 again and must not read as the nudge already sent.
+    const nudgeKey = `dormant:${relation.id}:${relation.dormantSince?.toISOString() ?? 'none'}:${count + 1}`;
     // CHAT IS A CHANNEL, NOT A THIRD NUDGE (#1946): the nudge just claimed is
     // delivered as a chat card INSTEAD of this mail when the mentee linked a
     // chat identity; the mail below only goes when the card did not. One
     // claim, one message, whichever channel — the two-ever cap above is the
     // one counter for both.
-    if (await deliverCheckInOnChat(relation.mentee.id, isFinal, `dormant:${relation.id}:${count + 1}`)) {
+    if (await deliverCheckInOnChat(relation.mentee.id, isFinal, nudgeKey)) {
       sent += 1;
       continue;
     }
@@ -5551,12 +5554,12 @@ export async function sendDormantCheckIns(now = new Date()) {
     const brand = await emailBrand(relation.orgId);
     const base = await origins.urlFor(relation.mentee.orgId);
     // Through the router (#1711), the copy built here sent as-is. The key is the
-    // chat card's (`dormant:<relation>:<n>`): one claimed nudge, one delivery
+    // chat card's (`dormant:<relation>:<episode>:<n>`): one claimed nudge, one delivery
     // per channel, so a rerun of this tick cannot queue the mail twice.
     await notifyEvent(relation.mentee.id, isFinal ? 'dormant.checkIn.final' : 'dormant.checkIn.first', {}, {
       channels: ['email'],
       orgId: relation.mentee.orgId ?? relation.orgId ?? null,
-      dedupeKey: `dormant:${relation.id}:${count + 1}`,
+      dedupeKey: nudgeKey,
       email: {
         category: 'dormant-check-in',
         locale: relation.mentee.preferredLanguage,
