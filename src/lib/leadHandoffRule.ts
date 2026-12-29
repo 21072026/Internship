@@ -227,3 +227,15 @@ export function handedOnBy(
   if (!lastHandoff || currentOwnerId === viewerId) return false;
   return lastHandoff.fromUserId === viewerId || lastHandoff.actorId === viewerId;
 }
+
+/** How many leads a notice about several names before it counts the rest. */
+const NAMED_LEADS = 3;
+
+/**
+ * Several leads on one line (#4273): "Ada, Bo, Cem +4". No words in it, so it
+ * goes into the notice's `{menteeName}` slot in every language.
+ */
+export function leadNamesLine(names: readonly string[]): string {
+  const rest = names.length - NAMED_LEADS;
+  return names.slice(0, NAMED_LEADS).join(', ') + (rest > 0 ? ` +${rest}` : '');
+}

@@ -53,7 +53,7 @@ test('a missing directory is zero reports; a broken report is named', () => {
 // A push to main merges code the PR gate only partly tested (E2E_SCOPE=core),
 // so its red run has to reach a person like every scheduled net does.
 for (const [file, key, needs] of [
-  ['e2e.yml', 'e2e-main', ['changes', 'build', 'e2e', 'isolation-gate', 'leak-matrix-flag-off']],
+  ['e2e.yml', 'e2e-main', ['build', 'e2e', 'isolation-gate', 'leak-matrix-flag-off']],
   ['ci.yml', 'ci-main', ['checks', 'demo-fidelity']],
 ]) {
   test(`${file} records a red push to main as a ci-alert issue`, () => {

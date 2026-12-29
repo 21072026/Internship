@@ -1,0 +1,4 @@
+{
+  "bump": "patch",
+  "changelog": "- **A notification suppressed by a preference no longer blocks the next one** — `claimDelivery()` takes over a `SKIPPED` ledger row whose reason was a switch or a missing address, so the same `dedupeKey` delivers once the person turns the category back on (`src/lib/notifications/ledger.ts`)."
+}

@@ -110,7 +110,8 @@ const nextConfig = {
   // The E2E workflows build only to have something to test; ci.yml runs
   // `npm run lint` and `npx tsc --noEmit` on the same commit, so repeating both
   // inside `next build` there only lengthens the critical path of the gate.
-  // Every other build (ci.yml, the Docker image, local) still checks.
+  // The topic images skip them for the same reason. The prod and preview images
+  // and a local build still check.
   typescript: { ignoreBuildErrors: process.env.NEXT_SKIP_BUILD_CHECKS === '1' },
   eslint: { ignoreDuringBuilds: process.env.NEXT_SKIP_BUILD_CHECKS === '1' },
   // The admin sidebar's group hub pages (#3752) became tabs (#4138); an old

@@ -507,8 +507,8 @@ GitHub-hosted runner** and pushed to ghcr; only the container swap + routing run
 on the server:
 
 - **PR opened / pushed to / reopened** → `build-image.yml` builds and pushes
-  `ghcr.io/21072026/internship:topic-pr<N>` on `ubuntu-latest`, then (on the
-  self-hosted runner) `infra/server/topic-deploy.sh` pulls it, starts
+  `ghcr.io/21072026/internship:topic-pr<N>` for arm64 on `ubuntu-24.04-arm`, then (on
+  the self-hosted runner) `infra/server/topic-deploy.sh` pulls it, starts
   `internship-crm-pr<N>` on its derived port (3400–3499, `3400 + N%100`) and
   **routes it through the reverse proxy** at `pr<N>.interncrm.com` (see below). A bot
   comment on the PR carries the URL (updated on every push).
