@@ -56,27 +56,78 @@ function decodeEntities(s: string): string {
   });
 }
 
+/** What a tag leaves behind in the text: everything not listed leaves nothing. */
+function breakFor(name: string, closing: boolean): string {
+  if (name === 'br') return '\n';
+  if (!closing) return name === 'li' ? '- ' : '';
+  if (name === 'td' || name === 'th') return ' ';
+  return /^(?:p|div|h[1-6]|li|tr)$/.test(name) ? '\n' : '';
+}
+
 /**
  * Spam filters score HTML-only mail down, and some readers show nothing else, so
  * every mail carries this text part. Line breaks in the source are kept (message
  * bodies are sent `white-space: pre-wrap`); the templates' own indentation is not.
+ *
+ * One pass from left to right, not a chain of replaces: a mail body carries what
+ * people typed, and a pattern that looks for a closing tag from every opening one
+ * takes quadratic time on a body full of openings.
  */
 export function htmlToText(html: string): string {
-  const text = html
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/<(style|script|head)\b[\s\S]*?<\/\1>/gi, ' ')
-    // The label may be on its own line inside a multi-line <a>: the address must
-    // survive that, or a text reader gets a button they cannot press.
-    .replace(/<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi, (_, href: string, inner: string) => {
-      const label = inner.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
-      return !label || label === href ? href : `${label} (${href})`;
-    })
-    .replace(/<li\b[^>]*>/gi, '- ')
-    .replace(/<\/(td|th)>/gi, ' ')
-    .replace(/<\/(p|div|h[1-6]|li|tr)>/gi, '\n')
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<[^>]+>/g, '');
-  return decodeEntities(text)
+  let out = '';
+  // The open link: its label may span lines and tags, and its address must
+  // survive that, or a text reader gets a button they cannot press.
+  let link: { href: string; from: number } | null = null;
+  const closeLink = () => {
+    if (!link) return;
+    const label = out.slice(link.from).replace(/\s+/g, ' ').trim();
+    out = out.slice(0, link.from) + (!label || label === link.href ? link.href : `${label} (${link.href})`);
+    link = null;
+  };
+
+  let pos = 0;
+  while (pos < html.length) {
+    const lt = html.indexOf('<', pos);
+    if (lt < 0) break;
+    out += html.slice(pos, lt);
+    if (html.startsWith('<!--', lt)) {
+      const end = html.indexOf('-->', lt + 4);
+      // Left open, a comment (like a style or a script below) runs to the end.
+      pos = end < 0 ? html.length : end + 3;
+      continue;
+    }
+    if (!/[a-z/!]/i.test(html.charAt(lt + 1))) {
+      out += '<';
+      pos = lt + 1;
+      continue;
+    }
+    const gt = html.indexOf('>', lt);
+    // No `>` left at all: nothing from here on is a tag, so do not ask again.
+    if (gt < 0) {
+      pos = lt;
+      break;
+    }
+    const tag = html.slice(lt + 1, gt);
+    pos = gt + 1;
+    const closing = tag.startsWith('/');
+    const name = (/^\/?([a-z][a-z0-9]*)/i.exec(tag)?.[1] ?? '').toLowerCase();
+    if (!closing && (name === 'style' || name === 'script' || name === 'head')) {
+      const closer = new RegExp(`</${name}[^<>]*>`, 'gi');
+      closer.lastIndex = pos;
+      pos = closer.exec(html) ? closer.lastIndex : html.length;
+      out += ' ';
+    } else if (name === 'a') {
+      closeLink();
+      const href = closing ? null : /\shref=(?:"([^"]+)"|'([^']+)')/i.exec(tag);
+      if (href) link = { href: href[1] ?? href[2], from: out.length };
+    } else {
+      out += breakFor(name, closing);
+    }
+  }
+  out += html.slice(pos);
+  closeLink();
+
+  return decodeEntities(out)
     .split('\n')
     .map((line) => line.replace(/[ \t\u00a0]{2,}/g, ' ').trim())
     .join('\n')

@@ -46,6 +46,22 @@ test.describe('htmlToText', () => {
     expect(htmlToText('<html><head><title>T</title></head><body><table><tr><td>A</td><td>1</td></tr></table><ul><li>x</li><li>y</li></ul></body></html>')).toBe('A 1\n- x\n- y');
   });
 
+  test('drops comments, styles and scripts, also when they are left open', () => {
+    expect(htmlToText('a<!-- x --><style>p{}</style><SCRIPT>y()</script >b')).toBe('a b');
+    expect(htmlToText('a<!-- x')).toBe('a');
+    expect(htmlToText('a<style>p{}')).toBe('a');
+  });
+
+  test('keeps a bare less-than sign', () => {
+    expect(htmlToText('<p>3 < 5 and 7 > 6</p>')).toBe('3 < 5 and 7 > 6');
+  });
+
+  test('stays fast on a body full of openings', () => {
+    const started = Date.now();
+    for (const piece of ['<!--', '<a href="x">', '<style>', '<head', '<a ', '<', '</a>']) htmlToText(piece.repeat(200_000));
+    expect(Date.now() - started).toBeLessThan(1_500);
+  });
+
   test('keeps the line breaks somebody typed', () => {
     expect(htmlToText('<div style="white-space:pre-wrap">one\n\ntwo\nthree</div>')).toBe('one\n\ntwo\nthree');
   });
