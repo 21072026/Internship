@@ -20,6 +20,7 @@ const {
   filterMenteeRows,
   hasActiveMenteeFilters,
   matchesMenteeQuery,
+  sortMenteeRows,
 } = await import('../../src/lib/menteeFilter.ts');
 import { foldSearchText } from '../../src/lib/searchText.ts';
 
@@ -114,4 +115,19 @@ test('the account behind a record is searchable, and a record without one is not
   ];
   const found = filterMenteeRows(rows, { ...EMPTY_MENTEE_FILTERS, search: 'kohler' });
   assert.deepEqual(found.map((r) => r.mentee.fullName), ['Ada']);
+});
+
+test('sorting: longest without contact first, soonest next step first, missing ones at the honest end', () => {
+  const at = (fullName, lastContactAt, nextActionAt) => ({ mentee: { fullName }, lastContactAt, nextActionAt });
+  const rows = [
+    at('Zeynep', '2026-05-10T00:00:00Z', null),
+    at('Çağla', null, '2026-06-02T00:00:00Z'),
+    at('Cem', '2026-05-01T00:00:00Z', '2026-06-01T00:00:00Z'),
+  ];
+  const names = (sort) => sortMenteeRows(rows, sort, 'tr').map((r) => r.mentee.fullName);
+  assert.equal(sortMenteeRows(rows, 'newest'), rows);
+  assert.deepEqual(names('name'), ['Cem', 'Çağla', 'Zeynep']);
+  assert.deepEqual(names('contact'), ['Çağla', 'Cem', 'Zeynep']);
+  assert.deepEqual(names('next'), ['Cem', 'Çağla', 'Zeynep']);
+  assert.equal(rows[0].mentee.fullName, 'Zeynep', 'the input is not reordered');
 });

@@ -26,5 +26,5 @@ return with Back. It does nothing on a normal visit.
 the page has as `current`, or applying the view silently drops one.
 
 Used by: candidates, users, companies, mentorships, mentors, SLA queue, talent pool,
-job board. The board, offers, requisitions, sales and affiliate lists had their own
+job board, a mentor's mentees. The board, offers, requisitions, sales and affiliate lists had their own
 address state before this hook and keep it.
