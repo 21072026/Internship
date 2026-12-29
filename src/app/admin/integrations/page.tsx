@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Input } from '@/components/ui/Input';
@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/Button';
 import { AlertTriangle, Trash2 } from 'lucide-react';
 import { useT, useLocale } from '@/i18n/client';
 import { groupWebhookEvents, type WebhookEventFamily } from '@/lib/webhookEventFamilies';
-import { formatDate } from '@/lib/relativeTime';
+import { formatDate, formatDateTime } from '@/lib/relativeTime';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { DEFAULT_API_SCOPES, maxApiKeyExpiry, scopesForCapabilities, type ApiKeyStatus } from '@/lib/apiScopes';
 import { verticalCapabilities } from '@/lib/verticals';
@@ -121,6 +121,13 @@ export default function IntegrationsPage() {
   const [url, setUrl] = useState('');
   const [events, setEvents] = useState<string[]>([]);
   const [secret, setSecret] = useState('');
+  // Set by a rotation only: when the replaced secret stops signing (null after a create).
+  const [oldSecretUntil, setOldSecretUntil] = useState<string | null>(null);
+  // The secret is shown once, above a long form: a rotation is clicked far below it.
+  const secretBox = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (secret) secretBox.current?.scrollIntoView({ block: 'center' });
+  }, [secret]);
   const [keyName, setKeyName] = useState('');
   const [keyScopes, setKeyScopes] = useState<string[]>([...DEFAULT_API_SCOPES]);
   const [keyExpiry, setKeyExpiry] = useState('');
@@ -169,7 +176,7 @@ export default function IntegrationsPage() {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url, events }),
     });
     await noteLocked(res);
-    if (res.ok) { const d = await res.json(); setSecret(d.secret); setUrl(''); setEvents([]); await load(); }
+    if (res.ok) { const d = await res.json(); setSecret(d.secret); setOldSecretUntil(null); setUrl(''); setEvents([]); await load(); }
   };
   const delHook = async (id: string) => { await fetch(`/api/admin/webhooks?id=${id}`, { method: 'DELETE' }); await load(); };
 
@@ -185,7 +192,7 @@ export default function IntegrationsPage() {
   const rotate = async (id: string) => {
     if (!confirm(t.integrations.rotateSecretConfirm)) return;
     const res = await fetch(`/api/admin/webhooks/rotate-secret?id=${id}`, { method: 'POST' });
-    if (res.ok) setSecret((await res.json()).secret);
+    if (res.ok) { const d = await res.json(); setSecret(d.secret); setOldSecretUntil(d.previousSecretUntil); }
   };
   const sendTest = async (id: string) => {
     const res = await fetch(`/api/admin/webhooks/test?id=${id}`, { method: 'POST' });
@@ -397,8 +404,13 @@ export default function IntegrationsPage() {
         <Card>
           <CardHeader><CardTitle>{t.integrations.webhooks}</CardTitle></CardHeader>
           {secret && (
-            <div className="mb-3 p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-800 break-all">
-              {t.integrations.secretOnce}: <code>{secret}</code>
+            <div ref={secretBox} role="status" className="mb-3 p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-800 break-all">
+              {t.integrations.secretOnce}: <code data-private>{secret}</code>
+              {oldSecretUntil && (
+                <p className="mt-1 break-normal" data-testid="webhook-old-secret-until">
+                  {t.integrations.rotateSecretOverlap.replace('{when}', formatDateTime(oldSecretUntil, locale))}
+                </p>
+              )}
             </div>
           )}
           <form onSubmit={addHook} className="space-y-2 mb-4">
@@ -410,9 +422,9 @@ export default function IntegrationsPage() {
             <div className="divide-y divide-gray-50">
               {hooks.map((h) => (
                 <div key={h.id} className="py-2 text-sm">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="space-y-1">
                     <div className="min-w-0">
-                      <p className="truncate text-gray-900 dark:text-gray-100">
+                      <p className="break-all text-gray-900 dark:text-gray-100">
                         {h.url}
                         {!h.active && (
                           <span className="ml-2 inline-flex items-center rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300">
@@ -420,7 +432,7 @@ export default function IntegrationsPage() {
                           </span>
                         )}
                       </p>
-                      <p className="text-xs text-gray-400">
+                      <p className="text-xs text-gray-500 dark:text-gray-400 break-words">
                         {h.events.join(', ')}
                         {h.ignoredEvents && h.ignoredEvents.length > 0 && (
                           <> <s data-testid={`webhook-ignored-events-${h.id}`}>{h.ignoredEvents.join(', ')}</s></>
@@ -443,7 +455,7 @@ export default function IntegrationsPage() {
                       )}
                       {testResult[h.id] && <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{testResult[h.id]}</p>}
                     </div>
-                    <div className="flex shrink-0 items-center gap-1">
+                    <div className="-ml-3 flex flex-wrap items-center gap-1">
                       <Button size="sm" variant="ghost" onClick={() => startEdit(h)}>{t.integrations.editWebhook}</Button>
                       <Button size="sm" variant="ghost" data-testid={`webhook-pause-${h.id}`} onClick={() => patchHook(h.id, { active: !h.active })}>
                         {h.active ? t.integrations.pause : t.integrations.resume}

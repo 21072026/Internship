@@ -166,6 +166,16 @@ export function clampReplayCount(n: unknown): number | null {
   return Math.min(v, WEBHOOK_REPLAY_MAX);
 }
 
+// ── Secret rotation (#4440) ───────────────────────────────────────────────────
+
+/** How long the replaced secret keeps signing next to the new one. */
+export const WEBHOOK_SECRET_OVERLAP_MS = 24 * 3_600_000;
+
+/** The replaced secret while its overlap lasts, else null. */
+export function livePreviousSecret(hook: { previousSecret?: string | null; previousSecretUntil?: Date | null }, now: Date): string | null {
+  return hook.previousSecret && hook.previousSecretUntil && hook.previousSecretUntil > now ? hook.previousSecret : null;
+}
+
 // ── The attempt itself, with its storage behind a seam ─────────────────────
 
 export interface DeliveryHook {
@@ -173,6 +183,8 @@ export interface DeliveryHook {
   orgId: string | null;
   url: string;
   secret: string;
+  previousSecret: string | null;
+  previousSecretUntil: Date | null;
   consecutiveFailures: number;
   failingSince: Date | null;
   lastSuccessAt: Date | null;

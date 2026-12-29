@@ -860,7 +860,7 @@ export async function GET(request: Request) {
     // The same events in our own shape, published before `webhooks` (#1611).
     'x-webhooks': {
       description:
-        'Outgoing webhooks are POSTed as `{ event, data, sentAt }` with an `X-Signature` header (hex HMAC-SHA256 of the exact request body under the hook secret), `X-Event` and `X-Delivery-Id`. `payloads` gives the schema of `data` for each event, keyed `name@version`; a published version never changes shape — a breaking change ships as a new version (#1611).',
+        'Outgoing webhooks are POSTed as `{ event, data, sentAt }` with an `X-Signature` header (hex HMAC-SHA256 of the exact request body under the hook secret), `X-Event` and `X-Delivery-Id`. For 24 hours after the secret is rotated, `X-Signature-Previous` carries the same HMAC under the replaced secret. `payloads` gives the schema of `data` for each event, keyed `name@version`; a published version never changes shape — a breaking change ships as a new version (#1611).',
       events: WEBHOOK_EVENTS,
       payload: {
         type: 'object',

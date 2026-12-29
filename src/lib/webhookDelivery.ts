@@ -108,7 +108,7 @@ const deps: DeliveryDeps = {
   loadLiveHook: (webhookId, orgId) =>
     prisma.webhook.findFirst({
       where: { id: webhookId, ...liveSubscriptionsWhere(orgId) },
-      select: { id: true, orgId: true, url: true, secret: true, consecutiveFailures: true, failingSince: true, lastSuccessAt: true },
+      select: { id: true, orgId: true, url: true, secret: true, previousSecret: true, previousSecretUntil: true, consecutiveFailures: true, failingSince: true, lastSuccessAt: true },
     }),
   settleInterrupted: async (eventId, webhookId, now) => {
     await prisma.webhookDelivery.updateMany({
