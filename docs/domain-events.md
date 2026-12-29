@@ -50,13 +50,15 @@ Append-only, one row per raised event: `orgId`, `name` (≤ 96), `version`,
   outbox relay, the retention sweep) have no session — they filter by `orgId`
   themselves or bind an explicit context, or with `MT_ENFORCE_ISOLATION` on
   they see the wrong set of rows.
-- **The only event table.** The transactional outbox (#1680) adds its relay
-  columns (`status`, `relayedAt`, `attempts`) to this model; there is no
-  `OutboxEvent`.
+- **The only event table, and the outbox** (#1680): `status` (`PENDING` until
+  every interested subscriber has its job, then `RELAYED`; `FAILED` when the
+  relay gave up), `relayedAt`, `attempts`. There is no `OutboxEvent`. The column
+  default is `RELAYED`, so rows older than the column are never delivered again;
+  `emit()` writes `PENDING` itself.
 - **Retention**: the `domainEvent` entry of the one retention registry
   (`src/lib/retentionEntries.ts`, #1678), window `domainEventRetentionDays`
-  (global setting, default 90 days). No schedule of its own. Once the outbox
-  lands, a row not yet relayed must be excluded in `pruneDomainEvents()`.
+  (global setting, default 90 days). No schedule of its own. A `PENDING`
+  row is never pruned.
 
 ## One way in: `emit()` (#1693)
 
@@ -75,12 +77,11 @@ await emit('mentorship.created', { relationId, mentorId, menteeId, companyId }, 
 2. **Record** one `DomainEvent` row — `orgId` (explicit, else
    `currentOrgId()`; an explicit `null` stays null), actor, `subjectType`/
    `subjectId` from the entry, `correlationId` (default: the request id).
-   Until the transactional outbox (#1680) lands, `insertDomainEvent()` in
-   `emit.ts` is the only insert into the table; #1680 swaps it for
-   `publishEvent(tx, …)` and moves step 3 into its relay.
+   `emitThrough(db)` in `emit.ts` is the only insert into the table.
 3. **Fan out**: one `event.deliver` job per interested subscriber, payload
    `{ eventId, subscriber }` (names only — the handler is resolved by name in
-   the worker), `idempotencyKey = <eventId>:<subscriber>`, `trigger: 'event'`.
+   the worker), `idempotencyKey = <eventId>:<subscriber>`, `trigger: 'event'`. Then the row
+   is marked `RELAYED`.
 4. **Never throws** past step 1: a failed row write or enqueue is logged, like
    `logActivity`.
 
@@ -89,6 +90,18 @@ payload through its catalogue entry — which restores the producer's key order
 that MySQL's JSON column re-sorts — and calls the subscriber. A missing row
 (pruned) or a subscriber that no longer exists settles without a retry; a
 subscriber that throws is retried with the queue's backoff.
+
+### The relay: `outbox.relay` (#1680)
+
+The fan-out happens in the request, so a normal event is delivered at the next
+worker tick. When the process dies between the row and its jobs, or the queue
+refuses an insert, the row stays `PENDING`; the five-minute `outbox.relay` job
+(`runOutboxRelay()`, rules in `relayPendingEvents()`) picks up rows older than
+a minute and finishes them. The job key makes an overlap with the emit harmless.
+Rows are taken in `createdAt` order, and once one fails, later events about the
+same subject wait for the next pass. After 100 failed passes a row becomes
+`FAILED` and an error is logged. The relay binds no org, so it sees every
+tenant's rows with `MT_ENFORCE_ISOLATION` on as well.
 
 ### Subscribers: `src/lib/events/subscribers/`
 

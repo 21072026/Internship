@@ -157,6 +157,9 @@ export interface JobPayloadMap {
   /// Names only — the event is read from its `DomainEvent` row and the handler
   /// is resolved by `subscriber` name when the job runs, never serialised.
   'event.deliver': { eventId: string; subscriber: string };
+  /// The outbox safety net (#1680, src/lib/events/emit.ts): finish the fan-out
+  /// of `DomainEvent` rows still PENDING.
+  'outbox.relay': Record<string, never>;
   /// One (event × webhook subscription) delivery (#1695, src/lib/webhookDelivery.ts).
   /// Each attempt writes a `WebhookDelivery` row; the queue's backoff spaces retries.
   'webhook.deliver': { eventId: string; webhookId: string };
@@ -268,6 +271,7 @@ export const JOB_NAMES: readonly JobName[] = [
   'evaluations.reminders',
   'programJourney.run',
   'event.deliver',
+  'outbox.relay',
   'automation.run',
   'webhook.deliver',
   'nudge.evaluate',

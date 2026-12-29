@@ -272,9 +272,8 @@ export const DOMAIN_EVENT_RETENTION_DAYS = 90;
  * Every tenant's rows in one pass, by the explicit `createdAt` filter alone: the
  * sweep runs with no session, so it must not depend on a bound org (with
  * MT_ENFORCE_ISOLATION on and a context bound it would see one tenant only).
- * Served by DomainEvent's @@index([createdAt]). When the outbox (#1680) adds
- * its relay columns, a row not yet relayed
- * must be excluded here — this is the one place to add that condition.
+ * Served by DomainEvent's @@index([createdAt]). A row the outbox still owes a
+ * delivery (PENDING, #1680) is kept whatever its age.
  */
 export async function pruneDomainEvents(
   cutoff: Date,
@@ -286,7 +285,7 @@ export async function pruneDomainEvents(
     selectIds: async (take) =>
       (
         await prisma.domainEvent.findMany({
-          where: { createdAt: { lt: cutoff } },
+          where: { createdAt: { lt: cutoff }, status: { not: 'PENDING' } },
           orderBy: { createdAt: 'asc' },
           select: { id: true },
           take,
