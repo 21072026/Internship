@@ -20,6 +20,7 @@ import { meetingEnd } from '@/lib/meetingDuration';
 import { bookWithoutConflict, conflictBody } from '@/lib/busyWindows';
 import { findPolicyViolation, loadBookingPolicy, policyBody, policyExempt } from '@/lib/bookingPolicy';
 import { PORTAL_LINKS } from '@/lib/portalLinks';
+import { isPastTime } from '@/lib/pastTime';
 
 const schema = z.object({ action: z.enum(['accept', 'decline']) });
 
@@ -92,6 +93,12 @@ export async function decideMeetingRequest(session: Session, id: string, input: 
     await notify(req.requestedById, 'meeting_request.declined', {}, requesterLink);
     await emailDecision(req.requestedById, { topic: req.topic, accepted: false, link: requesterLink });
     return NextResponse.json({ ok: true, status: 'DECLINED' });
+  }
+
+  // The hour asked for went by while the request waited (#4280): a "yes" to it
+  // would book a meeting nobody can attend. Declining stays possible.
+  if (isPastTime(req.proposedAt)) {
+    return NextResponse.json({ error: 'The proposed time has already passed', code: 'slot_in_past' }, { status: 409 });
   }
 
   // A counter-proposal (#1982) is accepted by MOVING the meeting it counters —

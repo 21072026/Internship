@@ -739,6 +739,7 @@ const en = {
       password_set: 'This account already has a password. Only its owner can change the email.',
       inactive_relation: 'This record is closed, so nothing can be added.',
       slot_in_past: 'This time has already passed. Pick a later one.',
+      meeting_closed: 'This meeting was cancelled or is already over.',
     },
   },
   common: {
@@ -5685,6 +5686,8 @@ const en = {
     suggestSubmit: 'Suggest this time',
     suggested: 'Your suggestion was passed on: {when}. You will hear back if it is accepted.',
     suggestFailed: 'That time could not be suggested — please pick a time in the future.',
+    cancelled: 'This meeting was cancelled. No answer is needed.',
+    ended: 'This meeting is already over. No answer is needed.',
   },
   programSurvey: {
     npsQuestion: 'How likely are you to recommend this program to a friend or colleague?',
@@ -14595,6 +14598,7 @@ const tr: Dict = {
       password_set: 'Bu hesabın şifresi zaten var. E-postayı yalnızca sahibi değiştirebilir.',
       inactive_relation: 'Bu kayıt kapalı, yeni bir şey eklenemez.',
       slot_in_past: 'Bu saat geçti. Daha ileri bir saat seç.',
+      meeting_closed: 'Bu görüşme iptal edildi veya sona erdi.',
     },
   },
   common: {
@@ -19444,6 +19448,8 @@ const tr: Dict = {
     suggestSubmit: 'Bu saati öner',
     suggested: 'Önerin iletildi: {when}. Kabul edilirse haber alacaksın.',
     suggestFailed: 'Bu saat önerilemedi — lütfen ileri bir tarih seç.',
+    cancelled: 'Bu görüşme iptal edildi. Yanıt vermen gerekmiyor.',
+    ended: 'Bu görüşme sona erdi. Yanıt vermen gerekmiyor.',
   },
   programSurvey: {
     npsQuestion: 'Bu programı bir arkadaşına veya iş arkadaşına önerme olasılığın nedir?',
@@ -28200,6 +28206,7 @@ const de: Dict = {
       password_set: 'Dieses Konto hat bereits ein Passwort. Nur die Person selbst kann die E-Mail-Adresse ändern.',
       inactive_relation: 'Dieser Eintrag ist abgeschlossen, es kann nichts mehr hinzugefügt werden.',
       slot_in_past: 'Dieser Termin ist bereits vorbei. Wähle einen späteren.',
+      meeting_closed: 'Dieses Meeting wurde abgesagt oder ist schon vorbei.',
     },
   },
   common: {
@@ -33050,6 +33057,8 @@ const de: Dict = {
     suggestSubmit: 'Diese Zeit vorschlagen',
     suggested: 'Dein Vorschlag wurde weitergegeben: {when}. Du hörst davon, wenn er angenommen wird.',
     suggestFailed: 'Diese Zeit konnte nicht vorgeschlagen werden — bitte wähle eine Zeit in der Zukunft.',
+    cancelled: 'Dieses Meeting wurde abgesagt. Du musst nicht antworten.',
+    ended: 'Dieses Meeting ist schon vorbei. Du musst nicht antworten.',
   },
   programSurvey: {
     npsQuestion: 'Wie wahrscheinlich ist es, dass du dieses Programm einem Freund oder Kollegen empfiehlst?',

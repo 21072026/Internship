@@ -327,10 +327,14 @@ export function MeetingRequestsPanel({
                     </span>
                   )}
                 </p>
+                {/* The hour went by unanswered: only a decline is left (#4280). */}
+                {mode === 'manage' && !readOnly && isPastTime(r.proposedAt) && (
+                  <p className="text-xs text-amber-700 dark:text-amber-300" data-testid={`mreq-past-${r.id}`}>{t.apiErrors.codes.date_passed}</p>
+                )}
               </div>
               {mode === 'manage' && !readOnly ? (
                 <div className="flex gap-2 flex-shrink-0">
-                  <Button size="sm" loading={busy} onClick={() => handle(r.id, 'accept')}>{t.portal.meetingRequests.accept}</Button>
+                  <Button size="sm" loading={busy} disabled={isPastTime(r.proposedAt)} onClick={() => handle(r.id, 'accept')}>{t.portal.meetingRequests.accept}</Button>
                   <Button size="sm" variant="outline" loading={busy} onClick={() => handle(r.id, 'decline')}>{t.portal.meetingRequests.decline}</Button>
                 </div>
               ) : (

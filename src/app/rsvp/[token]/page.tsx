@@ -22,7 +22,7 @@ interface Meeting {
   rsvp: string;
 }
 
-interface RsvpAnswer { meeting?: Meeting | null; canCounter?: boolean }
+interface RsvpAnswer { meeting?: Meeting | null; canCounter?: boolean; closed?: 'cancelled' | 'ended' | null }
 
 export default function RsvpPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = use(params);
@@ -39,6 +39,8 @@ export default function RsvpPage({ params }: { params: Promise<{ token: string }
   const [suggested, setSuggested] = useState<string | null>(null);
   const [suggestFailed, setSuggestFailed] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
+  // Called off or over: say so, ask nothing (#4280).
+  const [closed, setClosed] = useState<RsvpAnswer['closed']>(null);
 
   const suggest = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -75,7 +77,8 @@ export default function RsvpPage({ params }: { params: Promise<{ token: string }
     const d: RsvpAnswer = got.state === 'ok' ? got.data : {};
     setMeeting(d.meeting ?? null);
     setCanCounter(d.canCounter === true);
-    if (d.meeting && (autoResp === 'yes' || autoResp === 'no')) void respond(autoResp);
+    setClosed(d.closed ?? null);
+    if (d.meeting && !d.closed && (autoResp === 'yes' || autoResp === 'no')) void respond(autoResp);
   }, [token, autoResp, respond]);
   useEffect(() => { void load(); }, [load]);
 
@@ -103,12 +106,16 @@ export default function RsvpPage({ params }: { params: Promise<{ token: string }
                   {meeting.meetLink}
                 </a>
               )}
-              {meeting.scheduledAt && (
+              {meeting.scheduledAt && !closed && (
                 <a href={`/api/calendar/${token}`} className="block text-sm text-blue-600 hover:underline mt-2">
                   {t.rsvp.addToCalendar}
                 </a>
               )}
-              {done ? (
+              {closed ? (
+                <p className="mt-6 text-sm text-gray-700" role="status" data-testid="rsvp-closed">
+                  {closed === 'cancelled' ? t.rsvp.cancelled : t.rsvp.ended}
+                </p>
+              ) : done ? (
                 <div className="mt-6 flex flex-col items-center gap-2">
                   {done === 'ACCEPTED' ? (
                     <CheckCircle2 className="h-10 w-10 text-green-500" />
