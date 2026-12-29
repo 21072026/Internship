@@ -189,6 +189,7 @@ const messages: typeof en = {
   apply: {
     title: 'Für ein Mentoring bewerben',
     subtitle: 'Deine Bewerbung geht direkt an {mentor}.',
+    shareDescription: 'Bewirb dich für ein Mentoring auf dem Weg zum Praktikum und zum ersten Job. Deine Bewerbung geht direkt an die Person, die diesen Link geteilt hat.',
     fullName: 'Vollständiger Name',
     email: 'E-Mail',
     phone: 'Telefon',
@@ -203,8 +204,9 @@ const messages: typeof en = {
     backHome: 'Zurück zur Startseite',
     fullTitle: 'Dieser Mentor nimmt gerade keine neuen Bewerbungen an',
     fullBody: '{mentor} hat die aktuelle Kapazität erreicht oder neue Bewerbungen pausiert. Schau später wieder vorbei — Plätze werden frei, wenn Mentorings abgeschlossen werden.',
+    emailTaken: 'Zu dieser E-Mail-Adresse gibt es schon ein Konto. Melde dich an und frage in deinem Portal nach einem Mentor.',
     programFull: 'Dieses Programm nimmt derzeit keine neuen Bewerbungen an. Schau später wieder vorbei — Plätze werden frei, sobald Mentorings abgeschlossen sind.',
-    notEligible: 'Dieses Programm steht Bewerbenden mit Ihrem Profil derzeit nicht offen.',
+    notEligible: 'Dieses Programm steht Bewerbenden mit deinem Profil derzeit nicht offen.',
     thanksTitle: 'Bewerbung erhalten',
     thanksBody: 'Danke! Dein Mentor prüft deine Bewerbung und du bekommst in jedem Fall Bescheid. Wir haben dir außerdem einen Link gesendet, um dein Passwort zu setzen und auf dein Portal zuzugreifen.',
   },

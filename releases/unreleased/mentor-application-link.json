@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "**Mentor application link** (#4514): `/apply/<mentorId>` wears the public header and footer, has its own share text and is `noindex`; `POST /api/apply` runs the shared bot filter (`looksAutomated()`) before it opens an account or mails anyone, stores the applicant's language and writes the welcome mail in it; an address that already has an account gets a way to sign in, and errors show beside the button.",
+  "notes": {
+    "en": [
+      "A mentor's application link now lets applicants choose their language, answers in it by e-mail, and shows people who already have an account where to sign in."
+    ],
+    "tr": [
+      "Mentorun başvuru bağlantısında artık dil seçilebiliyor, e-posta başvuranın dilinde gidiyor ve zaten hesabı olanlar giriş sayfasına yönlendiriliyor."
+    ],
+    "de": [
+      "Über den Bewerbungslink eines Mentors lässt sich jetzt die Sprache wählen, die E-Mail kommt in dieser Sprache, und wer schon ein Konto hat, findet direkt zur Anmeldung."
+    ]
+  }
+}

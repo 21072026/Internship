@@ -194,6 +194,7 @@ const messages = {
   apply: {
     title: 'Apply for mentorship',
     subtitle: 'Your application goes directly to {mentor}.',
+    shareDescription: 'Apply for mentorship on your way to an internship and a first job. Your application goes straight to the mentor who shared this link.',
     fullName: 'Full name',
     email: 'Email',
     phone: 'Phone',
@@ -208,6 +209,7 @@ const messages = {
     backHome: 'Back to home',
     fullTitle: 'This mentor is not taking new applications right now',
     fullBody: '{mentor} has reached their current capacity or paused new applications. Please check back later — spots open up as mentorships complete.',
+    emailTaken: 'There is already an account with this email address. Sign in and ask for a mentor from your portal.',
     programFull: 'This programme is not taking new applications right now. Please check back later — places open up as mentorships complete.',
     notEligible: 'This programme is not open to applicants with your profile right now.',
     thanksTitle: 'Application received',
