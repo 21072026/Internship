@@ -104,8 +104,9 @@ function strings(node, out = []) {
   return out;
 }
 
-// A label as it is compared: case, the apostrophe's shape, a trailing arrow, full stop or "({n})" do not matter.
-const plain = (s) => s.trim().toLowerCase().replaceAll('’', "'").replace(/\s*(\(\{\w+\}\)|[→:.,])$/, '');
+// A label as it is compared: case, the apostrophe's shape, a trailing arrow, full stop or "({n})"
+// do not matter; a number in the guide stands for the label's {days}.
+const plain = (s) => s.trim().toLowerCase().replaceAll('’', "'").replace(/\d+|\{days\}/g, '#').replace(/\s*(\(\{\w+\}\)|[→:.,])$/, '');
 
 test('every button or page a guide names in quotes is called that on screen', () => {
   const missing = [];

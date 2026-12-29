@@ -13407,7 +13407,8 @@ const en = {
           'lead-list': {
             title: 'Leads as a list',
             body: [
-              'The same leads as a table, better for searching and tidying up. Two views are worth opening once a week: “Follow-up overdue” and “No next step”. A lead without a next step is the one that gets forgotten.',
+              'The same leads as a table, better for searching and tidying up. Three views are worth opening once a week: “Follow-up overdue”, “No next step” and “No contact for 14 days”. A lead without a next step is the one that gets forgotten.',
+              'The search also finds an e-mail address or a phone number, for example when somebody calls. Tick several leads to give them all a follow-up day (“Set follow-up”) or to hand them to a colleague together (“Hand over”).',
             ],
           },
           'follow-up': {
@@ -28238,7 +28239,8 @@ const tr: Dict = {
           'lead-list': {
             title: 'Liste halinde lead’ler',
             body: [
-              'Aynı lead’ler tablo halinde; aramak ve toparlamak için daha uygun. İki görünümü haftada bir açmaya değer: “Takibi geciken” ve “Sonraki adımı yok”. Unutulan lead, sonraki adımı olmayan lead’dir.',
+              'Aynı lead’ler tablo halinde; aramak ve toparlamak için daha uygun. Üç görünümü haftada bir açmaya değer: “Takibi geciken”, “Sonraki adımı yok” ve “14 gündür temas yok”. Unutulan lead, sonraki adımı olmayan lead’dir.',
+              'Arama e-posta adresini ve telefon numarasını da bulur; biri aradığında işe yarar. Birkaç lead’i işaretleyip hepsine tek seferde takip günü verebilir (“Takip tarihi ver”) ya da onları birlikte bir ekip arkadaşına geçirebilirsin (“Devret”).',
             ],
           },
           'follow-up': {
@@ -43045,7 +43047,8 @@ const de: Dict = {
           'lead-list': {
             title: 'Leads als Liste',
             body: [
-              'Dieselben Leads als Tabelle, besser zum Suchen und Aufräumen. Zwei Ansichten lohnen sich einmal pro Woche: „Follow-up überfällig“ und „Ohne nächsten Schritt“. Vergessen wird der Lead ohne nächsten Schritt.',
+              'Dieselben Leads als Tabelle, besser zum Suchen und Aufräumen. Drei Ansichten lohnen sich einmal pro Woche: „Follow-up überfällig“, „Ohne nächsten Schritt“ und „Seit 14 Tagen kein Kontakt“. Vergessen wird der Lead ohne nächsten Schritt.',
+              'Die Suche findet auch E-Mail-Adressen und Telefonnummern, etwa wenn jemand anruft. Markiere mehrere Leads, um allen einen Termin zu geben („Wiedervorlage setzen“) oder sie zusammen zu übergeben („Übergeben“).',
             ],
           },
           'follow-up': {
