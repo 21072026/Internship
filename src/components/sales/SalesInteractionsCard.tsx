@@ -403,6 +403,16 @@ function writeFilter(f: Filter) {
   }
 }
 
+const entryKey = (e: Entry) => (e.kind === 'interaction' ? e.row.id : e.row.source === 'note' ? `n-${e.row.id}` : `s-${e.row.id}`);
+
+/** One line of the list, whichever kind it is — the open period's and an earlier owner's alike. */
+function EntryRow({ entry, ...interaction }: { entry: Entry; open: boolean; onToggle: () => void; onChanged?: () => void }) {
+  const s = useT().sales.lead;
+  if (entry.kind === 'interaction') return <InteractionRow row={entry.row} {...interaction} />;
+  if (entry.row.source === 'note') return <NoteRow row={entry.row} label={s.followUpEvent.note} />;
+  return <SystemRow row={entry.row} badge={s.followUpEvent.badge} />;
+}
+
 export function SalesInteractionsCard({
   relationId,
   canLog,
@@ -559,17 +569,9 @@ export function SalesInteractionsCard({
       ) : (
         <>
           <ul className="mt-3 divide-y divide-gray-100 dark:divide-gray-800" data-testid="sales-lead-interactions">
-            {rows.map((e) =>
-              e.kind === 'system' ? (
-                e.row.source === 'note' ? (
-                  <NoteRow key={`n-${e.row.id}`} row={e.row} label={s.followUpEvent.note} />
-                ) : (
-                  <SystemRow key={`s-${e.row.id}`} row={e.row} badge={s.followUpEvent.badge} />
-                )
-              ) : (
-                <InteractionRow key={e.row.id} row={e.row} open={opened.has(e.row.id)} onToggle={() => toggle(e.row.id)} onChanged={canLog ? () => router.refresh() : undefined} />
-              ),
-            )}
+            {rows.map((e) => (
+              <EntryRow key={entryKey(e)} entry={e} open={opened.has(e.row.id)} onToggle={() => toggle(e.row.id)} onChanged={canLog ? () => router.refresh() : undefined} />
+            ))}
           </ul>
           {entries.length > FIRST_ROWS && (
             <button
@@ -612,17 +614,9 @@ export function SalesInteractionsCard({
                   ...(period.events ?? []).map((row): Entry => ({ kind: 'system', at: Date.parse(row.at), row })),
                 ]
                   .sort((a, b) => b.at - a.at)
-                  .map((e) =>
-                    e.kind === 'system' ? (
-                      e.row.source === 'note' ? (
-                        <NoteRow key={`n-${e.row.id}`} row={e.row} label={s.followUpEvent.note} />
-                      ) : (
-                        <SystemRow key={`s-${e.row.id}`} row={e.row} badge={s.followUpEvent.badge} />
-                      )
-                    ) : (
-                      <InteractionRow key={e.row.id} row={e.row} open={opened.has(e.row.id)} onToggle={() => toggle(e.row.id)} />
-                    ),
-                  )}
+                  .map((e) => (
+                    <EntryRow key={entryKey(e)} entry={e} open={opened.has(e.row.id)} onToggle={() => toggle(e.row.id)} />
+                  ))}
               </ul>
             ))}
         </section>

@@ -23,8 +23,6 @@ export const agendaRelationSelect = {
   select: { id: true, mentorId: true, menteeId: true, orgId: true, status: true },
 } as const;
 
-export type AgendaRelation = { id: string; mentorId: string; menteeId: string; orgId: string | null; status: string };
-
 export function viewerOf(session: Session): AgendaViewer {
   return { id: session.user.id, role: session.user.role };
 }

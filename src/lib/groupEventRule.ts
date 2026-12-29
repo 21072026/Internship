@@ -12,7 +12,6 @@ import type { AttendanceState } from '@prisma/client';
 
 /** Who an event is for. A programme (`programId`) narrows it further to its members. */
 export const EVENT_AUDIENCES = ['MENTEES', 'MENTORS', 'ALL'] as const;
-export type EventAudience = (typeof EVENT_AUDIENCES)[number];
 
 export const REGISTRATION_STATES = ['REGISTERED', 'WAITLISTED', 'CANCELLED'] as const;
 export type RegistrationState = (typeof REGISTRATION_STATES)[number];

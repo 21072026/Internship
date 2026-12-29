@@ -20,7 +20,6 @@
     "src/lib/affiliateContractRule.ts": 1,
     "src/lib/affiliateLandingRule.ts": 1,
     "src/lib/certificateTemplates.ts": 1,
-    "src/lib/contributorTerms.ts": 1,
     "src/lib/documentRequirements.ts": 1,
     "src/lib/marketingImport.ts": 1,
     "src/lib/mentoringAgreement.ts": 1,

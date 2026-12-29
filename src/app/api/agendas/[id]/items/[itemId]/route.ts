@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
+import { getServerSession, type Session } from 'next-auth';
 import { z } from 'zod';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
@@ -20,10 +20,15 @@ const patchSchema = z
 
 // The item must belong to THIS agenda: an item id from another agenda the
 // caller may also see must not be reachable through this URL.
-async function load(session: Parameters<typeof agendaIfAllowed>[0], agendaId: string, itemId: string) {
+async function openItem(session: Session, agendaId: string, itemId: string) {
   const agenda = await agendaIfAllowed(session, agendaId);
-  if (agenda === 'missing' || !agenda) return { agenda, item: null };
-  const item = agenda.items.find((i) => i.id === itemId) ?? null;
+  if (agenda === 'missing') return { refusal: NextResponse.json({ error: 'Not found' }, { status: 404 }) };
+  if (!agenda) return { refusal: NextResponse.json({ error: 'Forbidden' }, { status: 403 }) };
+  const item = agenda.items.find((i) => i.id === itemId);
+  if (!item) return { refusal: NextResponse.json({ error: 'Not found' }, { status: 404 }) };
+  if (menteeWriteClosed(agenda.relation, session.user.id)) {
+    return { refusal: NextResponse.json(INACTIVE_RELATION_ERROR, { status: 409 }) };
+  }
   return { agenda, item };
 }
 
@@ -35,13 +40,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (capGate) return capGate;
   const { id, itemId } = await params;
   return await withTenantScope(session, async () => {
-    const { agenda, item } = await load(session, id, itemId);
-    if (agenda === 'missing') return NextResponse.json({ error: 'Not found' }, { status: 404 });
-    if (!agenda) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-    if (!item) return NextResponse.json({ error: 'Not found' }, { status: 404 });
-    if (menteeWriteClosed(agenda.relation, session.user.id)) {
-      return NextResponse.json(INACTIVE_RELATION_ERROR, { status: 409 });
-    }
+    const found = await openItem(session, id, itemId);
+    if ('refusal' in found) return found.refusal;
+    const { agenda, item } = found;
     const parsed = patchSchema.safeParse(await request.json().catch(() => null));
     if (!parsed.success) return NextResponse.json({ error: 'Validation failed' }, { status: 400 });
     const { done, text, order } = parsed.data;
@@ -71,13 +72,9 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
   if (capGate) return capGate;
   const { id, itemId } = await params;
   return await withTenantScope(session, async () => {
-    const { agenda, item } = await load(session, id, itemId);
-    if (agenda === 'missing') return NextResponse.json({ error: 'Not found' }, { status: 404 });
-    if (!agenda) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-    if (!item) return NextResponse.json({ error: 'Not found' }, { status: 404 });
-    if (menteeWriteClosed(agenda.relation, session.user.id)) {
-      return NextResponse.json(INACTIVE_RELATION_ERROR, { status: 409 });
-    }
+    const found = await openItem(session, id, itemId);
+    if ('refusal' in found) return found.refusal;
+    const { agenda, item } = found;
     await prisma.sessionAgendaItem.delete({ where: { id: item.id } }).catch(() => null);
     const updated = await prisma.sessionAgenda.findUniqueOrThrow({ where: { id: agenda.id }, include: agendaInclude });
     announceAgendaChange(agenda.relation, agenda.relationId, session.user.id);

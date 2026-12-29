@@ -12,7 +12,6 @@
 
 // Mentor-on-mentee evaluation:
 export const EVAL_CRITERIA = ['technical', 'communication', 'reliability', 'growth'] as const;
-export type EvalCriterion = (typeof EVAL_CRITERIA)[number];
 
 // Mentee-on-mentor (two-way) evaluation:
 export const MENTOR_CRITERIA = ['guidance', 'availability', 'expertise', 'support'] as const;

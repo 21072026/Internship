@@ -105,7 +105,6 @@ export const ACQUISITION_SOURCES = [
   'advertisement',
   'other',
 ] as const;
-export type AcquisitionSource = (typeof ACQUISITION_SOURCES)[number];
 
 /** The longest Source name any writer produces (the admin form's own limit). */
 export const SOURCE_NAME_MAX = 120;

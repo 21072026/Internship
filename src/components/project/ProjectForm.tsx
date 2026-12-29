@@ -30,8 +30,6 @@ import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 //   canEditProtected — false for a non-owner member: the owner-only field set
 //                      (#619) is disabled and simply not sent
 
-export type ProjectFormStatus = 'DRAFT' | 'ACTIVE' | 'COMPLETED' | 'ARCHIVED' | 'CANCELLED';
-
 /** A project as this form reads it — the shape both callers already hold. */
 export interface ProjectFormInitial {
   id: string;

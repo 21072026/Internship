@@ -17,7 +17,7 @@ import { COMMISSION_STATUSES, listCommissions, type CommissionStatus } from '@/l
 import { parseCommissionPlan, periodIndexAt, sortPeriods, termsPlan } from '@/lib/affiliateCommissionRule';
 import { loadTermPeriods } from '@/lib/affiliatePartnerTerms';
 import { windowsEndingSoon, type CustomerWindow } from '@/lib/affiliateWindowNoticeRule';
-import { customerWindowsByPartner, windowView, type WindowView } from '@/lib/affiliateCustomerWindows';
+import { customerWindowsByPartner, windowView } from '@/lib/affiliateCustomerWindows';
 import { planTermsView } from '@/lib/affiliatePlanTerms';
 import { listPayouts } from '@/lib/affiliatePayouts';
 import { referralLink } from '@/lib/affiliateReferralRule';
@@ -154,8 +154,6 @@ export async function partnerFunnel(partner: GatedPartner, rawPeriod?: unknown) 
   };
 }
 
-/** A customer's window as the portal renders it: dates as ISO strings. */
-export type PortalWindow = WindowView;
 const portalWindow = windowView;
 
 /**

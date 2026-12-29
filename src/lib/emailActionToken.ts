@@ -31,7 +31,6 @@ const today = () => Math.floor(Date.now() / DAY_MS);
 // token stores the *index*, never the emoji itself, so a token can never carry
 // an arbitrary string into the database and the URL stays ASCII.
 export const EMAIL_REACTION_EMOJIS = ['👍', '❤️', '😂', '😮', '🎉'] as const;
-export type ReactionEmoji = (typeof EMAIL_REACTION_EMOJIS)[number];
 
 export type EmailAction =
   // Mark everything the user has received in this thread as read.

@@ -3,7 +3,7 @@
 import type { Session } from 'next-auth';
 import { NextResponse } from 'next/server';
 import { requireCapability } from '@/lib/capabilityGate';
-import { actorFromSession, can } from '@/lib/authz';
+import { sessionCan } from '@/lib/authz';
 import { prisma } from '@/lib/prisma';
 import { z } from 'zod';
 import { randomBytes } from 'crypto';
@@ -68,8 +68,7 @@ export async function decideMeetingRequest(session: Session, id: string, input: 
   }
   const rel = req.relation;
   // "Admin" is the permission layer's answer (#1571).
-  const actor = await actorFromSession(session);
-  const isAdmin = !!actor && (await can(actor, 'relation.write', undefined, session));
+  const isAdmin = await sessionCan(session, 'relation.write');
   const allowed = isAdmin || rel.mentorId === session.user.id;
   if (!allowed) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   if (req.status !== 'PENDING') return NextResponse.json({ error: 'Already handled', code: 'already_handled' }, { status: 409 });

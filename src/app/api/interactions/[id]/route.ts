@@ -12,7 +12,6 @@ import { isFutureLog } from '@/lib/futureLogRule';
 import { z } from 'zod';
 import { logger } from '@/lib/logger';
 
-
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
@@ -44,29 +43,27 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   }
 }
 
+/** The log when the caller may change it (its mentor or an admin of its tenant), else the answer to give. */
+async function writableInteraction(id: string) {
+  const session = await getServerSession(authOptions);
+  if (!session) return { refusal: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }) };
+  const { interaction, authorized } = await interactionAccess(
+    id,
+    session.user.id,
+    await sessionCan(session, 'relation.write'),
+    resolveOrgId(session)
+  );
+  if (!interaction) return { refusal: NextResponse.json({ error: 'Interaction not found' }, { status: 404 }) };
+  if (!authorized) return { refusal: NextResponse.json({ error: 'Forbidden' }, { status: 403 }) };
+  return { interaction };
+}
+
 export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
-    const session = await getServerSession(authOptions);
-
-    if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const { interaction, authorized } = await interactionAccess(
-      id,
-      session.user.id,
-      await sessionCan(session, 'relation.write'),
-      resolveOrgId(session)
-    );
-
-    if (!interaction) {
-      return NextResponse.json({ error: 'Interaction not found' }, { status: 404 });
-    }
-
-    if (!authorized) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-    }
+    const access = await writableInteraction(id);
+    if ('refusal' in access) return access.refusal;
+    const { interaction } = access;
 
     const body = await request.json();
     const parsed = updateInteractionSchema.safeParse(body);
@@ -106,26 +103,8 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
 export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
-    const session = await getServerSession(authOptions);
-
-    if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const { interaction, authorized } = await interactionAccess(
-      id,
-      session.user.id,
-      await sessionCan(session, 'relation.write'),
-      resolveOrgId(session)
-    );
-
-    if (!interaction) {
-      return NextResponse.json({ error: 'Interaction not found' }, { status: 404 });
-    }
-
-    if (!authorized) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-    }
+    const access = await writableInteraction(id);
+    if ('refusal' in access) return access.refusal;
 
     await prisma.interactionLog.delete({ where: { id } });
 

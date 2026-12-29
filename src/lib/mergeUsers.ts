@@ -247,12 +247,12 @@ export async function mergeUsers(input: {
       // AvatarFile / CvFile: userId @unique, one row per user. Keep the
       // primary's when both exist (dup's is removed by the final cascade).
       const movedFiles: Record<'avatarFile' | 'cvFile', boolean> = { avatarFile: false, cvFile: false };
+      const ofPrimary = { where: { userId: primaryId }, select: { userId: true } } as const;
+      const toPrimary = { where: { userId: duplicateId }, data: { userId: primaryId } };
       for (const model of ['avatarFile', 'cvFile'] as const) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const delegate = (tx as any)[model];
-        const primaryHas = await delegate.findUnique({ where: { userId: primaryId }, select: { userId: true } });
+        const primaryHas = model === 'avatarFile' ? await tx.avatarFile.findUnique(ofPrimary) : await tx.cvFile.findUnique(ofPrimary);
         if (!primaryHas) {
-          const moved = await delegate.updateMany({ where: { userId: duplicateId }, data: { userId: primaryId } });
+          const moved = model === 'avatarFile' ? await tx.avatarFile.updateMany(toPrimary) : await tx.cvFile.updateMany(toPrimary);
           add(counts, model, moved.count);
           movedFiles[model] = moved.count > 0;
         }

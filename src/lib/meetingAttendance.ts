@@ -28,7 +28,6 @@ import { isUniqueViolation } from '@/lib/prismaErrors';
 
 /** What a person may record by hand. LATE_CANCEL is only ever derived. */
 export const RECORDABLE_ATTENDANCE = ['ATTENDED', 'NO_SHOW', 'EXCUSED'] as const;
-export type RecordableAttendance = (typeof RECORDABLE_ATTENDANCE)[number];
 
 /** How far back an occurrence may still be recorded — a record, not an archaeology tool. */
 const RECORD_WINDOW_DAYS = 30;

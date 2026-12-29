@@ -15,13 +15,11 @@
 import { z } from 'zod';
 
 export const APPROVAL_MODES = ['NONE', 'SINGLE', 'CHAIN'] as const;
-export type ApprovalMode = (typeof APPROVAL_MODES)[number];
 
 export const REVIEWER_ROLES = ['MENTOR', 'ADMIN', 'COMPANY', 'EXTERNAL'] as const;
 export type ReviewerRole = (typeof REVIEWER_ROLES)[number];
 
 export const REVIEW_STATUSES = ['PENDING', 'APPROVED', 'REJECTED', 'EXPIRED'] as const;
-export type ReviewStatus = (typeof REVIEW_STATUSES)[number];
 
 export const REVIEW_DECISIONS = ['APPROVED', 'REJECTED'] as const;
 export type ReviewDecision = (typeof REVIEW_DECISIONS)[number];
