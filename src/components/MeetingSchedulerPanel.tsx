@@ -8,7 +8,12 @@ import { Copy, Check, Video } from 'lucide-react';
 import { useT, useLocale } from '@/i18n/client';
 import { formatDateTime } from '@/lib/relativeTime';
 import { StartMeetingButton } from '@/components/meeting/StartMeetingButton';
-import { browserTimeZone, wallClockToInstantISO } from '@/lib/timezone';
+import { browserTimeZone, viewerWallClock, wallClockToInstantISO } from '@/lib/timezone';
+import { listedMeetingClosed, splitMeetings } from '@/lib/meetingClosed';
+import { PastTimeNotice } from '@/components/meeting/PastTimeNotice';
+import { Badge } from '@/components/ui/Badge';
+import { useToast } from '@/components/ui/Toast';
+import { apiFailure } from '@/lib/apiFailure';
 import { AttendeeTimes } from '@/components/meeting/AttendeeTimes';
 import { GuestInviteField, type PendingGuest } from '@/components/meeting/GuestInviteField';
 import { MeetingGuestList, type MeetingGuest } from '@/components/meeting/MeetingGuestList';
@@ -28,6 +33,9 @@ interface Meeting {
   relationId: string;
   title: string;
   scheduledAt: string | null;
+  durationMinutes?: number | null;
+  status?: 'SCHEDULED' | 'CANCELLED';
+  endedAt?: string | null;
   meetLink?: string | null;
   guests?: MeetingGuest[];
 }
@@ -48,6 +56,7 @@ export function MeetingSchedulerPanel({
 }) {
   const t = useT();
   const locale = useLocale();
+  const toast = useToast();
   const [meetings, setMeetings] = useState<Meeting[]>([]);
   const [failed, setFailed] = useState(false);
   const [title, setTitle] = useState('');
@@ -57,6 +66,7 @@ export function MeetingSchedulerPanel({
   const [durationMinutes, setDurationMinutes] = useState<number>(DEFAULT_MEETING_MINUTES);
   const [guests, setGuests] = useState<PendingGuest[]>([]);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [conflict, setConflict] = useState<MeetingConflict | null>(null);
   const [refusal, setRefusal] = useState<MeetingPolicyRefusal | null>(null);
   // A link refused as typed, or required by the tenant's policy (#2007).
@@ -89,6 +99,7 @@ export function MeetingSchedulerPanel({
 
   const schedule = async (force = false) => {
     setBusy(true);
+    setError(null);
     setConflict(null);
     setRefusal(null);
     setLinkRefusal(null);
@@ -108,14 +119,16 @@ export function MeetingSchedulerPanel({
           ...(force ? { force: true } : {}),
         }),
       });
-      if (res.status === 409) {
-        const body = await res.json().catch(() => null);
-        setConflict(readConflict(body));
-        setRefusal(readPolicy(body));
-      } else if (!res.ok) {
-        setLinkRefusal(readLinkRefusal(await res.json().catch(() => null)));
-      }
-      if (res.ok) {
+      const body = await res.json().catch(() => null);
+      if (!res.ok) {
+        const [taken, ruled, badLink] = [readConflict(body), readPolicy(body), readLinkRefusal(body)];
+        setConflict(taken);
+        setRefusal(ruled);
+        setLinkRefusal(badLink);
+        // Anything else used to look like a click that did nothing (#4284).
+        if (!taken && !ruled && !badLink) setError(apiFailure(res, body, t));
+      } else {
+        toast(t.meetings.scheduledCount.replace('{n}', '1'));
         setTitle('');
         setDate('');
         setTime('');
@@ -127,6 +140,9 @@ export function MeetingSchedulerPanel({
       setBusy(false);
     }
   };
+
+  // Still to come first, soonest at the top; what is over below it (#4284).
+  const { open, past } = splitMeetings(meetings);
 
   return (
     <Card className="lg:col-span-2">
@@ -154,10 +170,9 @@ export function MeetingSchedulerPanel({
       <SuggestedTimes
         relationId={relationId}
         onPick={(startISO) => {
-          const d = new Date(startISO);
-          const pad = (n: number) => String(n).padStart(2, '0');
-          setDate(`${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`);
-          setTime(`${pad(d.getHours())}:${pad(d.getMinutes())}`);
+          const [d, at] = viewerWallClock(startISO).split('T');
+          setDate(d);
+          setTime(at);
         }}
       />
 
@@ -179,6 +194,7 @@ export function MeetingSchedulerPanel({
         <div>
           <MeetingDurationSelect value={durationMinutes} onChange={setDurationMinutes} disabled={busy} />
         </div>
+        <div className="sm:col-span-2 empty:hidden"><PastTimeNotice at={scheduledAt} /></div>
         {scheduledAt && (
           <div className="sm:col-span-2">
             <AttendeeTimes
@@ -213,6 +229,7 @@ export function MeetingSchedulerPanel({
             {t.meetings.sendInvite}
           </Button>
         </div>
+        {error && <p role="alert" data-testid="pair-meeting-error" className="sm:col-span-2 text-sm text-red-600">{error}</p>}
         {conflict && (
           <div className="sm:col-span-2">
             <ConflictNotice conflict={conflict} busy={busy} onForce={() => schedule(true)} />
@@ -228,26 +245,30 @@ export function MeetingSchedulerPanel({
       {failed && <div className="mt-4"><LoadErrorLine onRetry={() => void load()} testId="pair-meetings-error" /></div>}
       {meetings.length > 0 && (
         <div className="mt-4 divide-y divide-gray-50 dark:divide-gray-800 border-t border-gray-100 dark:border-gray-800 pt-2">
-          {meetings.map((m) => (
+          {[...open, ...past].map((m) => {
+            const closed = listedMeetingClosed(m) !== null;
+            return (
             <div key={m.id} className="flex items-center justify-between gap-3 py-2">
               <div className="min-w-0">
-                <p className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">{m.title}</p>
+                <p className={`text-sm font-medium truncate ${closed ? 'text-gray-500 dark:text-gray-400' : 'text-gray-900 dark:text-gray-100'}`}>{m.title}</p>
                 <p className="text-xs text-gray-500">{m.scheduledAt ? formatDateTime(m.scheduledAt, locale) : t.meetings.noTime}</p>
-                {m.meetLink && (
+                {m.meetLink && !closed && (
                   <a href={m.meetLink} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-600 dark:text-blue-400 hover:underline truncate block max-w-[18rem]">
                     {m.meetLink}
                   </a>
                 )}
                 <MeetingGuestList guests={m.guests ?? []} />
               </div>
-              {m.meetLink && (
+              {m.status === 'CANCELLED' && <Badge variant="danger">{t.meetings.cancelledBadge}</Badge>}
+              {m.meetLink && !closed && (
                 <Button variant="outline" size="sm" onClick={() => copyLink(m)} aria-label={t.meetings.copyLink}>
                   {copiedId === m.id ? <Check className="h-3.5 w-3.5 text-green-600" /> : <Copy className="h-3.5 w-3.5" />}
                   {copiedId === m.id ? t.meetings.linkCopied : t.meetings.copyLink}
                 </Button>
               )}
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </Card>

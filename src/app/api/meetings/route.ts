@@ -88,6 +88,7 @@ export async function GET(request: Request) {
         relationId: true,
         title: true,
         scheduledAt: true,
+        durationMinutes: true,
         timeZone: true,
         meetLink: true,
         rsvp: true,
