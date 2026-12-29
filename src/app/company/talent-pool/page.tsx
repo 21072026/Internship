@@ -122,7 +122,7 @@ export default function TalentPoolPage() {
             onChange={(e) => set({ q: e.target.value })}
             data-testid="talent-pool-search"
             placeholder={tp.searchPlaceholder}
-            className="pl-10 w-full rounded-lg border border-gray-300 dark:border-gray-700 dark:bg-gray-800 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400"
+            className="pl-10 w-full rounded-lg border border-gray-300 dark:border-gray-700 dark:bg-gray-800 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
           />
         </div>
         <input
@@ -131,7 +131,7 @@ export default function TalentPoolPage() {
           onChange={(e) => set({ skill: e.target.value })}
           data-testid="talent-pool-skill"
           placeholder={tp.skillPlaceholder}
-          className="sm:w-56 rounded-lg border border-gray-300 dark:border-gray-700 dark:bg-gray-800 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400"
+          className="sm:w-56 rounded-lg border border-gray-300 dark:border-gray-700 dark:bg-gray-800 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
         />
       </div>
 

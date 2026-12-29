@@ -1,5 +1,6 @@
 'use client';
 
+import { tabKeys } from '@/components/ui/rovingKeys';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { TabStrip, useUrlTab } from '@/components/ui/UrlTabs';
@@ -933,7 +934,7 @@ export default function AdminSettingsPage() {
               {queueAllowed && (
                 /* Wraps rather than spills: three German tab labels (Suppressions, #1692)
                    are wider than a phone's card (e2e/mobile-layout-coverage.spec.ts). */
-                <div role="tablist" aria-label={t.settings.emailHealth} className="mb-4 inline-flex max-w-full flex-wrap gap-1 rounded-lg border border-gray-200 dark:border-gray-800 p-1">
+                <div role="tablist" onKeyDown={tabKeys} aria-label={t.settings.emailHealth} className="mb-4 inline-flex max-w-full flex-wrap gap-1 rounded-lg border border-gray-200 dark:border-gray-800 p-1">
                   {(['delivery', 'queue', 'suppressions'] as const).map((tab) => (
                     <button
                       key={tab}
@@ -941,6 +942,7 @@ export default function AdminSettingsPage() {
                       role="tab"
                       id={`mail-tab-${tab}`}
                       aria-selected={mailTab === tab}
+                      tabIndex={mailTab === tab ? 0 : -1}
                       aria-controls={`mail-tabpanel-${tab}`}
                       data-testid={`mail-tab-${tab}`}
                       onClick={() => setMailTab(tab)}

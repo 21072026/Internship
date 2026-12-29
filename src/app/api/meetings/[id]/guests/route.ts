@@ -7,6 +7,7 @@ import { withTenantScope } from '@/lib/orgContext';
 import { enforceRateLimit } from '@/lib/rateLimit';
 import { loadAccessibleMeeting, type MeetingUser } from '@/lib/meetingAccess';
 import { logActivity } from '@/lib/activity';
+import { meetingClosed } from '@/lib/meetingClosed';
 import {
   MAX_GUESTS_PER_MEETING,
   guestSchema,
@@ -89,10 +90,16 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         meetLink: true,
         timeZone: true,
         durationMinutes: true,
+        status: true,
+        endedAt: true,
         relation: { select: { mentor: { select: { email: true } }, mentee: { select: { email: true } } } },
       },
     });
     if (!meeting) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+    // No invitation mail to something that is off or over (#4280).
+    if (meetingClosed(meeting)) {
+      return NextResponse.json({ error: 'This meeting no longer takes guests', code: 'meeting_closed' }, { status: 409 });
+    }
 
     const memberEmails = [meeting.relation?.mentor.email, meeting.relation?.mentee.email].filter(
       (e): e is string => Boolean(e)

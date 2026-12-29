@@ -1,0 +1,4 @@
+{
+  "bump": "minor",
+  "changelog": "**Mobile: the native chat catches up with the web thread (#4372):** scrolling up loads older messages (the app only ever showed the newest 50); an edit, deletion or reaction anywhere in the thread shows up, not only on the last message; pictures appear in the thread, web addresses can be tapped (a link to the product stays in the app), and a long press offers the five reactions and the phone's share sheet. A half-written message survives leaving the screen (in memory, per person, cleared on sign-out), the keyboard stays open while sending, a lost connection says so above the composer, and a conversation the person can no longer open says that instead of asking every 5 s. A thread under another screen no longer polls, so it is no longer marked read unseen."
+}

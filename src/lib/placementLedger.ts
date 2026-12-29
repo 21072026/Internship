@@ -4,7 +4,7 @@
 // (src/lib/events/subscribers/placement.ts), so EVERY stage write path — the
 // board, the stage select, bulk advance, the accepted-offer auto-advance, the
 // interview outcome, the account-event feed — stamps through the same code,
-// because every one of them already routes through `emitStageChange()`.
+// because every one of them raises it through `commitStageMove()`.
 //
 // It reconciles rather than reacts: it reads the relation as it is NOW and lets
 // `reconcilePlacement()` (src/lib/placementRule.ts) decide. A redelivered or

@@ -1,0 +1,4 @@
+{
+  "bump": "minor",
+  "changelog": "**Mobile: to-dos are a native screen (#4372):** the To-dos tab lists the person's own to-dos from `GET /api/todos`, late ones marked by day (never by hour), and lets them tick, add and take an open project goal. A tick shows at once and is undone with a message when the server refuses it. The team view, dates and the archive stay on the web page, one tap away in the header. A to-do notification opens the native list."
+}

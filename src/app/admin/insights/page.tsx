@@ -1,5 +1,6 @@
 'use client';
 
+import { tabKeys } from '@/components/ui/rovingKeys';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Sparkles } from 'lucide-react';
@@ -269,13 +270,14 @@ export default function AdminInsightsPage() {
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{s.title}</h1>
         <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">{s.intro}</p>
       </div>
-      <div role="tablist" className="flex gap-2">
+      <div role="tablist" onKeyDown={tabKeys} className="flex gap-2">
         {(['evaluations', 'weekly-reports'] as const).map((k) => (
           <button
             key={k}
             type="button"
             role="tab"
             aria-selected={kind === k}
+            tabIndex={kind === k ? 0 : -1}
             onClick={() => setKind(k)}
             data-testid={`insights-tab-${k}`}
             className={`rounded-full px-3 py-1 text-sm ${kind === k ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-800 hover:bg-gray-200'}`}

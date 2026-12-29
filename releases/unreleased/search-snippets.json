@@ -1,0 +1,4 @@
+{
+  "bump": "patch",
+  "changelog": "**Search snippets** — `/pricing`, `/features` and `/for-companies` have their own search title and description (`seo.*`, 110–170 characters) instead of reusing the hero sentence, which was too short or cut off; the marketing home page's title and description name who the product is for, in the visitor's language."
+}

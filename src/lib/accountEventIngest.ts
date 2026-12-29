@@ -39,11 +39,11 @@
 // machine NONE row and nothing else (#2577).
 //
 // LIVE MOVES ARE MOVES (#2966). A live (non-historic) stage move goes through
-// the shared stage write path, `recordStageMove()` (src/lib/stageMove.ts): the
+// the shared stage write path, `commitStageMove()` + `recordStageMove()` (src/lib/stageMove.ts): the
 // history row, the `pipeline.stage_change` activity line, the stage SLA, the
 // owner's bell and the webhook — exactly what a person's move of the card does
 // (the lead itself is never told: a MARKETING org has no portal, see
-// emitStageChange). A HISTORIC move stays silent: its history row is written
+// runStageChangeEffects). A HISTORIC move stays silent: its history row is written
 // here, backdated, and nothing else.
 //
 // ONE WRITER, ANY HANDLE. Every read and write goes through `ctx.db`
@@ -73,7 +73,7 @@ import { runWithOrg } from '@/lib/orgContext';
 import { orgWhere, withinTenant } from '@/lib/tenantFilter';
 import { resolvePipelineStages } from '@/lib/pipelineStages';
 import { statusChangeData, validateDropoffReason } from '@/lib/stageChange';
-import { recordStageMove } from '@/lib/stageMove';
+import { commitStageMove, recordStageMove } from '@/lib/stageMove';
 import { stageDeadlineUpdate } from '@/lib/stageSla';
 import { winBack, WinBackConflictError } from '@/lib/winBack';
 import { AlreadyMentoredError } from '@/lib/activeMentorship';
@@ -831,27 +831,18 @@ async function moveRelation(ctx: Ctx, relation: RelationRow, plan: Extract<Event
     // only the effects (activity line, SLA, bell, webhook) follow the commit.
     // A failure in those releases the claim, and the retry finds the record
     // already there — its history is never the part that went missing.
-    const history = statusChangeData({
-      relationId: relation.id,
-      fromStatus: relation.pipelineStatus,
-      toStatus: toStage,
-      changedById: null,
-      ...(plan.reasonCode ? { reasonCode: plan.reasonCode } : {}),
-      ...(plan.reasonNote ? { reasonNote: plan.reasonNote } : {}),
-    });
-    await inTransaction(ctx.db, async (tx) => {
-      await tx.mentorshipRelation.update({ where: { id: relation.id }, data: { pipelineStatus: toStage, ...window } });
-      if (history) await tx.statusChange.create({ data: history });
-    });
-    await recordStageMove({
+    const move = {
       relation: { id: relation.id, menteeId: relation.menteeId, orgId, pipelineStatus: relation.pipelineStatus },
       toStatus: toStage,
       actor: null,
       reasonCode: plan.reasonCode ?? null,
       reasonNote: plan.reasonNote ?? null,
-      cause: `${source.slug}: ${event.event_type}`,
-      historyWritten: true,
+    };
+    await inTransaction(ctx.db, async (tx) => {
+      await tx.mentorshipRelation.update({ where: { id: relation.id }, data: { pipelineStatus: toStage, ...window } });
+      await commitStageMove(tx, move);
     });
+    await recordStageMove({ ...move, cause: `${source.slug}: ${event.event_type}` });
     return;
   }
 

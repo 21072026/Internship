@@ -270,6 +270,120 @@ test('merging two records whose active mentors differ is refused, and nothing is
   expect((await prisma.mentorshipRelation.findUnique({ where: { id: relD.id } }))?.menteeId).toBe(primary.id);
 });
 
+// #4285 — everything added to the schema after #841 went with the absorbed row
+// (`onDelete: Cascade`). The inventory itself is compared with the schema by
+// scripts/test/merge-coverage.test.mjs; this proves the merge acts on it.
+test('a merge keeps applications, placements, tags, custom fields, seats and notes', async ({ page }) => {
+  const stamp = Date.now();
+  const org = await prisma.organization.create({ data: { name: 'KeepMerge E2E Org', slug: `keepmerge-e2e-${stamp}` } });
+  try {
+    const inOrg = async (prefix: string, password: string, role: 'ADMIN' | 'MENTOR' | 'MENTEE', name: string) => {
+      const user = await seedUser(trackEmail(prefix), password, role, name);
+      return prisma.user.update({ where: { id: user.id }, data: { orgId: org.id } });
+    };
+    const admin = await inOrg('keepmerge-admin', ADMIN_PASSWORD, 'ADMIN', 'KeepMerge Admin');
+    adminIds.push(admin.id);
+    const mentor = await inOrg('keepmerge-mentor', MENTOR_PASSWORD, 'MENTOR', 'KeepMerge Mentor');
+    const primary = await inOrg('keepmerge-primary', 'MenteePass123!', 'MENTEE', 'Aylin Demir');
+    const duplicate = await inOrg('keepmerge-dup', 'MenteePass123!', 'MENTEE', 'Aylin Demır');
+    const waiting = await inOrg('keepmerge-wait', 'MenteePass123!', 'MENTEE', 'Waiting Person');
+    // The two records name each other: neither may end up referring themselves.
+    await prisma.user.update({ where: { id: primary.id }, data: { referredById: duplicate.id } });
+
+    // Same mentor: the primary's mentorship is over, the duplicate's is running.
+    const ended = await prisma.mentorshipRelation.create({
+      data: { orgId: org.id, mentorId: mentor.id, menteeId: primary.id, status: 'COMPLETED', completedAt: new Date(), startDate: new Date('2026-01-01') },
+    });
+    const running = await prisma.mentorshipRelation.create({
+      data: { orgId: org.id, mentorId: mentor.id, menteeId: duplicate.id, status: 'ACTIVE', pipelineStatus: 'HIREABLE_600' },
+    });
+    const note = await prisma.sessionNote.create({ data: { relationId: ended.id, body: 'What we agreed on', createdById: mentor.id } });
+    const placement = await prisma.placement.create({
+      data: { orgId: org.id, relationId: ended.id, menteeId: primary.id, placedAt: new Date(), feeMinor: 250000, feeCurrency: 'EUR' },
+    });
+    // The same imported entry on both: a unique key that used to end in a 500.
+    for (const relationId of [ended.id, running.id]) {
+      await prisma.interactionLog.create({ data: { relationId, date: new Date(), notes: 'Imported call', type: 'Meeting', sourceRef: `import-${stamp}` } });
+    }
+    // Restrict: the duplicate changed a lifecycle state once, and could not be deleted.
+    const lifecycle = await prisma.relationLifecycleEvent.create({
+      data: { relationId: running.id, fromState: 'ACTIVE', toState: 'PAUSED', changedById: duplicate.id },
+    });
+
+    const company = await prisma.company.create({ data: { orgId: org.id, name: 'KeepMerge Co' } });
+    const role = (title: string) => prisma.requisition.create({ data: { orgId: org.id, companyId: company.id, title, openings: 1 } });
+    const [both, onlyDup] = [await role('Both applied'), await role('Only the duplicate')];
+    const apply = (requisitionId: string, menteeId: string, stage: string) =>
+      prisma.application.create({
+        data: { orgId: org.id, companyId: company.id, requisitionId, menteeId, stage, events: { create: { toStage: stage, actorId: menteeId } } },
+      });
+    await apply(both.id, primary.id, 'APPLIED');
+    const further = await apply(both.id, duplicate.id, 'INTERVIEW');
+    const single = await apply(onlyDup.id, duplicate.id, 'SCREENING');
+
+    const [shared, extra] = await Promise.all(['shared', 'extra'].map((name) => prisma.tag.create({ data: { orgId: org.id, name } })));
+    await prisma.userTag.createMany({
+      data: [
+        { userId: primary.id, tagId: shared.id },
+        { userId: duplicate.id, tagId: shared.id },
+        { userId: duplicate.id, tagId: extra.id },
+      ],
+    });
+    const attribute = await prisma.orgAttribute.create({
+      data: { orgId: org.id, key: 'track', labelEn: 'Track', labelTr: 'Track', labelDe: 'Track', type: 'TEXT' },
+    });
+    await prisma.userAttributeValue.create({ data: { orgId: org.id, userId: duplicate.id, attributeId: attribute.id, value: 'Backend' } });
+
+    // Both records hold a seat at a full session: one is given back, and the
+    // person at the head of the queue gets it.
+    const event = await prisma.programEvent.create({
+      data: {
+        orgId: org.id, title: 'Office hours', startsAt: new Date(stamp + 7 * 86_400_000), timeZone: 'Europe/Berlin',
+        capacity: 2, seatsTaken: 2, hostId: mentor.id, createdById: mentor.id, publishedAt: new Date(),
+      },
+    });
+    await prisma.eventRegistration.createMany({
+      data: [
+        { eventId: event.id, userId: primary.id, state: 'REGISTERED' },
+        { eventId: event.id, userId: duplicate.id, state: 'REGISTERED' },
+        { eventId: event.id, userId: waiting.id, state: 'WAITLISTED' },
+      ],
+    });
+
+    await signIn(page, admin.email, ADMIN_PASSWORD, '/admin');
+    const res = await page.request.post('/api/admin/duplicates/merge', {
+      data: { primaryId: primary.id, duplicateId: duplicate.id, confirmName: duplicate.fullName, adminPassword: ADMIN_PASSWORD },
+    });
+    expect(res.ok(), await res.text()).toBeTruthy();
+
+    // One relation is left, and it is the running one, at its stage.
+    const relations = await prisma.mentorshipRelation.findMany({ where: { menteeId: primary.id } });
+    expect(relations.map((r) => [r.id, r.status, r.pipelineStatus])).toEqual([[running.id, 'ACTIVE', 'HIREABLE_600']]);
+    expect((await prisma.sessionNote.findUnique({ where: { id: note.id } }))?.relationId).toBe(running.id);
+    expect(await prisma.placement.findUnique({ where: { id: placement.id } })).toMatchObject({ relationId: running.id, menteeId: primary.id, feeMinor: 250000 });
+    expect(await prisma.interactionLog.count({ where: { relationId: running.id } })).toBe(1);
+    expect((await prisma.relationLifecycleEvent.findUnique({ where: { id: lifecycle.id } }))?.changedById).toBe(primary.id);
+
+    const applications = await prisma.application.findMany({ where: { menteeId: primary.id }, include: { events: true } });
+    expect(applications.map((a) => a.id).sort()).toEqual([further.id, single.id].sort());
+    expect(applications.find((a) => a.id === further.id)).toMatchObject({ stage: 'INTERVIEW' });
+    expect(applications.find((a) => a.id === further.id)?.events).toHaveLength(2);
+
+    expect((await prisma.userTag.findMany({ where: { userId: primary.id } })).map((t) => t.tagId).sort()).toEqual([shared.id, extra.id].sort());
+    expect(await prisma.userAttributeValue.findFirst({ where: { userId: primary.id } })).toMatchObject({ value: 'Backend' });
+    expect((await prisma.user.findUnique({ where: { id: primary.id } }))?.referredById).toBeNull();
+
+    const seats = await prisma.eventRegistration.findMany({ where: { eventId: event.id, state: 'REGISTERED' } });
+    expect(seats.map((s) => s.userId).sort()).toEqual([primary.id, waiting.id].sort());
+    expect((await prisma.programEvent.findUnique({ where: { id: event.id } }))?.seatsTaken).toBe(2);
+  } finally {
+    for (const email of [...seededEmails]) if (email.startsWith('keepmerge')) await cleanupByEmail(email);
+    await prisma.programEvent.deleteMany({ where: { orgId: org.id } });
+    await prisma.company.deleteMany({ where: { orgId: org.id } });
+    await prisma.organization.delete({ where: { id: org.id } }).catch(() => {});
+  }
+});
+
 test('scan page lists the pair and typed-name gate blocks a wrong name', async ({ page }) => {
   const admin = await seedUser(trackEmail('dupscan-admin'), ADMIN_PASSWORD, 'ADMIN', 'DupScan Admin');
   adminIds.push(admin.id);

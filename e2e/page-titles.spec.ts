@@ -59,3 +59,13 @@ test('the sign-in page is titled but kept out of search results', async ({ page 
   const features = await head(page, '/features');
   expect(features.robots ?? '').not.toContain('noindex');
 });
+
+test('the pages a buyer finds in a search have a full snippet that is not cut off', async ({ page }) => {
+  for (const prefix of ['', '/tr', '/de']) {
+    for (const path of ['/pricing', '/features', '/for-companies']) {
+      const { description } = await head(page, `${prefix}${path}`);
+      expect(description!.length, `${prefix}${path}`).toBeGreaterThanOrEqual(110);
+      expect(description!.length, `${prefix}${path}`).toBeLessThanOrEqual(170);
+    }
+  }
+});

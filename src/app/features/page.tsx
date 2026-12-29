@@ -11,7 +11,7 @@ import { FeaturesCta } from '@/components/landing/FeaturesCta';
 import { PublicShell } from '@/components/landing/PublicShell';
 
 export async function generateMetadata(): Promise<Metadata> {
-  return pageMetadata((t) => ({ title: t.featureCatalog.title, description: t.featureCatalog.subtitle }), '/features/opengraph-image');
+  return pageMetadata((t) => ({ title: t.featureCatalog.title, description: t.seo.featuresDescription }), '/features/opengraph-image');
 }
 
 

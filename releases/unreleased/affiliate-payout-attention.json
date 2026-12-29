@@ -1,0 +1,18 @@
+{
+  "bump": "minor",
+  "changelog": "- **Payouts that need attention** — the affiliate overview names approved commissions past their due day and those of partners without bank details; the partner portal asks for missing bank details while commissions are open and shows the next due day (#4329).",
+  "notes": {
+    "en": [
+      "The partner programme overview now shows which approved commissions are overdue and which partners still lack bank details.",
+      "Partners see when their next approved commission is due, and a reminder if their bank details are missing."
+    ],
+    "tr": [
+      "Partner programı genel bakışı, vadesi geçen onaylı komisyonları ve banka bilgisi eksik partnerleri gösteriyor.",
+      "Partnerler sıradaki onaylı komisyonun ödeme gününü ve banka bilgileri eksikse bir uyarı görüyor."
+    ],
+    "de": [
+      "Die Übersicht des Partnerprogramms zeigt jetzt, welche freigegebenen Provisionen überfällig sind und bei welchen Partnern die Bankverbindung fehlt.",
+      "Partner sehen, wann ihre nächste freigegebene Provision fällig ist, und einen Hinweis, wenn ihre Bankverbindung fehlt."
+    ]
+  }
+}

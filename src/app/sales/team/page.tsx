@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { getServerSession } from 'next-auth';
-import { Trophy, Users, CalendarDays, Coins } from 'lucide-react';
+import { BarChart3, Trophy, Users, CalendarDays, Coins } from 'lucide-react';
 import { authOptions } from '@/lib/auth';
 import { hasSalesSurface } from '@/lib/salesSurface';
 import { shellCapabilities } from '@/lib/shellCapabilities';
@@ -42,9 +42,20 @@ export default async function SalesTeamPage() {
 
   return (
     <div data-testid="sales-team">
-      <div className="mb-8">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{s.title}</h1>
-        <p className="text-gray-500 mt-1">{s.subtitle}</p>
+      <div className="mb-8 flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{s.title}</h1>
+          <p className="text-gray-500 mt-1">{s.subtitle}</p>
+        </div>
+        {/* Reasons, conversion and earlier periods (#4273). */}
+        <Link
+          href="/sales/reports"
+          className="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-800"
+          data-testid="sales-team-report-link"
+        >
+          <BarChart3 className="h-4 w-4" aria-hidden="true" />
+          {t.sales.reports.title}
+        </Link>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6 mb-8">
@@ -62,8 +73,8 @@ export default async function SalesTeamPage() {
             </div>
           </div>
         </Card>
-        <WindowCard title={s.thisWeek} hint={s.weekHint} counts={view.week} labels={s} testId="sales-team-week" />
-        <WindowCard title={s.thisMonth} counts={view.month} labels={s} testId="sales-team-month" />
+        <WindowCard title={s.thisWeek} hint={s.weekHint} counts={view.week} labels={s} period="week" testId="sales-team-week" />
+        <WindowCard title={s.thisMonth} counts={view.month} labels={s} period="month" testId="sales-team-month" />
         <Card data-testid="sales-team-value">
           <div className="flex items-start gap-4">
             <div className="w-12 h-12 shrink-0 bg-green-100 rounded-xl flex items-center justify-center">
@@ -149,7 +160,12 @@ export default async function SalesTeamPage() {
         <ul className="space-y-2">
           {view.stages.map((st) => (
             <li key={st.key} className="grid grid-cols-[minmax(0,10rem)_1fr_auto] items-center gap-3 text-sm" data-testid={`sales-team-stage-${st.key}`}>
-              <span className="truncate text-gray-700" title={st.label}>{st.label}</span>
+              {/* An open stage leads to exactly the records it counts. */}
+              {st.open && st.count > 0 ? (
+                <Link href={`/sales/leads?scope=team&stage=${encodeURIComponent(st.key)}`} className="truncate text-blue-600 hover:underline" title={st.label}>{st.label}</Link>
+              ) : (
+                <span className="truncate text-gray-700" title={st.label}>{st.label}</span>
+              )}
               <StageBar stage={st} total={view.activeTotal} tone={boardColumnTone(st.key, keys)} />
               <span className="tabular-nums font-medium text-gray-900 text-right" data-testid={`sales-team-stage-count-${st.key}`}>{st.count}</span>
             </li>
@@ -295,12 +311,15 @@ function WindowCard({
   hint,
   counts,
   labels,
+  period,
   testId,
 }: {
   title: string;
   hint?: string;
   counts: WindowCounts;
   labels: { newLeads: string; won: string; lost: string };
+  /** The sales report's period for the same window: its won and lost lists hold these records. */
+  period: 'week' | 'month';
   testId: string;
 }) {
   const rows: Array<[string, number, string]> = [
@@ -320,7 +339,13 @@ function WindowCard({
             {rows.map(([label, n, key]) => (
               <div key={key} className="flex items-baseline justify-between gap-3">
                 <dt className="min-w-0 text-sm text-gray-500">{label}</dt>
-                <dd className="text-lg font-semibold text-gray-900 tabular-nums" data-testid={`${testId}-${key}`}>{n}</dd>
+                <dd className="text-lg font-semibold text-gray-900 tabular-nums" data-testid={`${testId}-${key}`}>
+                  {key !== 'new' && n > 0 ? (
+                    <Link href={`/sales/reports?period=${period}&result=${key}#records`} className="text-blue-600 hover:underline">{n}</Link>
+                  ) : (
+                    n
+                  )}
+                </dd>
               </div>
             ))}
           </dl>

@@ -571,7 +571,7 @@ export default function CompaniesPage() {
             placeholder={t.companiesPage.searchPlaceholder}
             value={search}
             onChange={(e) => set({ search: e.target.value })}
-            className="pl-10 w-full rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400"
+            className="pl-10 w-full rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
           />
         </div>
         <select
@@ -701,6 +701,7 @@ export default function CompaniesPage() {
                 // The create form is a dialog on this very page, so the next
                 // step is the control the screen already renders.
                 action: { label: t.emptyStates.companies.adminCta, onClick: () => setShowForm(true) },
+                secondary: isMarketing ? { label: t.emptyStates.importList, href: '/admin/settings?tab=data' } : undefined,
               },
             }}
           />

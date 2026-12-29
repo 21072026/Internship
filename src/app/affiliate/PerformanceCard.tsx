@@ -110,6 +110,17 @@ export function CampaignsCard({
 }
 
 export function TrendCard({ trend, locale, L }: { trend: TrendMonth[]; locale: Locale; L: Dictionary['affiliatePortal'] }) {
+  // Twelve empty months are two blank charts and a table of zeros: say so instead.
+  if (trend.every((m) => m.clicks === 0 && m.registrations === 0 && m.paying === 0)) {
+    return (
+      <Card data-testid="affiliate-trend">
+        <CardHeader>
+          <CardTitle>{L.trendTitle}</CardTitle>
+        </CardHeader>
+        <p className="text-sm text-gray-600 dark:text-gray-400" data-testid="affiliate-trend-empty">{L.trendEmpty}</p>
+      </Card>
+    );
+  }
   const months = trend.map((m) => formatDate(`${m.month}-01T00:00:00Z`, locale, { day: undefined, month: 'short', year: '2-digit', timeZone: 'UTC' }));
   return (
     <Card data-testid="affiliate-trend">

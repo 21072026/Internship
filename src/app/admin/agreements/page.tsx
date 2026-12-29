@@ -100,7 +100,7 @@ export default function AdminAgreementsPage() {
                 onChange={(e) => setBodies((b) => ({ ...b, [l]: e.target.value }))}
                 rows={8}
                 maxLength={20000}
-                className="w-full rounded-lg border border-gray-300 px-3 py-2 font-mono text-sm focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100"
+                className="w-full rounded-lg border border-gray-300 px-3 py-2 font-mono text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
               />
             </label>
           ))}

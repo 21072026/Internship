@@ -1,5 +1,5 @@
-// Filters and sort of the admin's affiliate lists — commissions, customer
-// payments, partner payouts and partners (docs/affiliate-module.md § Admin
+// Filters and sort of the admin's affiliate lists — customers, commissions,
+// customer payments, partner payouts and partners (docs/affiliate-module.md § Admin
 // screens, #3539). The same allowlist pattern as the funnel board
 // (src/lib/affiliateFunnelBoardRule.ts): a request names a sort KEY, and this
 // file maps it to an order. No request string ever reaches a query as a field
@@ -42,6 +42,16 @@ export const COMMISSION_LIST = {
   statuses: ['PENDING', 'APPROVED', 'PAID', 'REJECTED'],
   kinds: ['TIER', 'PERCENT', 'IMPORTED'],
   dateRange: true,
+  partner: true,
+} as const satisfies ListSpec;
+
+// The customer list keeps its one order (newest first); it narrows by partner and
+// by name or reference. Its archived view is the screen's own switch (#4013).
+export const CUSTOMER_LIST = {
+  sorts: ['created'],
+  defaultSort: 'created',
+  defaultDir: 'desc',
+  search: true,
   partner: true,
 } as const satisfies ListSpec;
 

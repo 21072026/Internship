@@ -128,7 +128,7 @@ export default function MentorsPage() {
         value={search}
         onChange={(e) => set({ search: e.target.value })}
         placeholder={t.mentors.searchPlaceholder}
-        className="mb-4 w-full sm:w-80 rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400"
+        className="mb-4 w-full sm:w-80 rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
       />
       <div className="mb-4">
         <SavedViews
