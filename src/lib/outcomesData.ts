@@ -4,12 +4,15 @@
 //
 // ELIGIBLE: a mentee whose relation COMPLETED inside the period, once — a
 // person with two completed relations is one participant, filed under the most
-// recent one's cohort.
+// recent one's cohort. A relation closed by a change of mentor completed
+// nothing: the person is still in the programme under the successor (#4274).
 // THEIR ANSWER: the latest response to a survey made from the
 // `outcome_destination` template, by that person. Asked again at 180 days, the
 // newer answer replaces the 90-day one: the report says where people are, not
 // where they were.
 
+import type { Prisma } from '@prisma/client';
+import { CURRENT_LINK_WHERE } from '@/lib/dealChainWhere';
 import { prisma } from '@/lib/prisma';
 import { outcomeStageKeys } from '@/lib/pipelineStages';
 import { withinTenant, type TenantWhere } from '@/lib/tenantFilter';
@@ -29,7 +32,7 @@ export function defaultOutcomePeriod(now = new Date()): { from: Date; to: Date }
 
 export async function loadOutcomeReport(tenant: TenantWhere, period: { from: Date; to: Date }): Promise<OutcomeSummary & { from: string; to: string }> {
   const relations = await prisma.mentorshipRelation.findMany({
-    where: withinTenant({ status: 'COMPLETED' as const, completedAt: { gte: period.from, lte: period.to } }, tenant),
+    where: withinTenant<Prisma.MentorshipRelationWhereInput>({ AND: [{ status: 'COMPLETED', completedAt: { gte: period.from, lte: period.to } }, CURRENT_LINK_WHERE] }, tenant),
     orderBy: { completedAt: 'desc' },
     select: { menteeId: true, cohort: { select: { name: true } }, mentee: { select: { source: { select: { name: true } } } } },
   });

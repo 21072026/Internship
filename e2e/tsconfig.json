@@ -1,0 +1,12 @@
+{
+  // Specs import `test` from '@playwright/test' as always; Playwright resolves
+  // that name through this map to e2e/support/test.ts, which adds the one wait
+  // every navigation needs. See the comment there before changing it.
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@/*": ["../src/*"],
+      "@playwright/test": ["./support/test.ts"]
+    }
+  }
+}

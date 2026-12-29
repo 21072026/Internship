@@ -42,10 +42,10 @@ interface MentorAnalytics {
 
 type RangePreset = '30' | '90' | '6m' | '12m' | 'all';
 
-// Same helper as the admin analytics page: "all time" sends no bounds so the
-// API falls back to its own default window.
+// Same helper as the admin analytics page: "all time" has to be asked for, with
+// no bounds the API answers its default window (#4387).
 function rangeQuery(preset: RangePreset): string {
-  if (preset === 'all') return '';
+  if (preset === 'all') return '?from=all';
   const to = new Date();
   const from = new Date(to);
   if (preset === '30') from.setDate(from.getDate() - 30);

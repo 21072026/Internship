@@ -24,12 +24,13 @@ test('all time is all time, a handed-over record counts once, loss reasons follo
     await seedUser(emails[4], PW, 'MENTEE', 'Num Lost', org.id),
     await seedUser(emails[5], PW, 'MENTEE', 'Num WonBack', org.id),
   ];
+  const cohort = await prisma.cohort.create({ data: { orgId: org.id, name: `Numbers ${stamp}` } });
   const ctx = await playwright.request.newContext({ baseURL });
   try {
     const rel = (data: object) => prisma.mentorshipRelation.create({ data: { orgId: org.id, mentorId: m1.id, ...data } as never });
     // Handed over while hired: one record, two links.
-    const first = await rel({ menteeId: a.id, startDate: day('2023-02-10'), status: 'COMPLETED', lifecycleState: 'ENDED_REASSIGNED', pipelineStatus: 'HIRED_660' });
-    await rel({ menteeId: a.id, mentorId: m2.id, startDate: new Date(), previousRelationId: first.id, pipelineStatus: 'HIRED_660' });
+    const first = await rel({ menteeId: a.id, startDate: day('2023-02-10'), status: 'COMPLETED', completedAt: new Date(), cohortId: cohort.id, lifecycleState: 'ENDED_REASSIGNED', pipelineStatus: 'HIRED_660' });
+    await rel({ menteeId: a.id, mentorId: m2.id, cohortId: cohort.id, startDate: new Date(), previousRelationId: first.id, pipelineStatus: 'HIRED_660' });
     // Won back after leaving: two records.
     const left = await rel({ menteeId: c.id, startDate: day('2023-03-10'), status: 'COMPLETED', lifecycleState: 'ENDED_CHURNED', pipelineStatus: 'INTERNSHIP_DROPPED_460' });
     await rel({ menteeId: c.id, startDate: new Date(), previousRelationId: left.id });
@@ -61,6 +62,12 @@ test('all time is all time, a handed-over record counts once, loss reasons follo
     expect(all.funnel.HIRED_660).toBe(1);
     expect(all.conversionToHired).toBe(25);
 
+    // The same person, once, in the cohort list; and a change of mentor is not
+    // a finished programme (#4405).
+    const cohorts = (await (await ctx.get('/api/cohorts')).json()).cohorts;
+    expect(cohorts).toMatchObject([{ id: cohort.id, interns: 1, distribution: { HIRED_660: 1 } }]);
+    expect((await get('/outcomes')).overall.eligible).toBe(0);
+
     // The chart's bars add up to the headline of the same window.
     const january = await get('?from=2023-01-01&to=2023-01-31');
     expect(january.trends.interactions).toEqual([1]);
@@ -87,6 +94,7 @@ test('all time is all time, a handed-over record counts once, loss reasons follo
     await prisma.interactionLog.deleteMany({ where: { relation } });
     await prisma.statusChange.deleteMany({ where: { relation } });
     await prisma.mentorshipRelation.deleteMany({ where: relation });
+    await prisma.cohort.deleteMany({ where: relation });
     for (const e of emails) await cleanupByEmail(e);
     await prisma.organization.deleteMany({ where: { id: org.id } }).catch(() => {});
   }
