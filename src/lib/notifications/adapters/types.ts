@@ -117,6 +117,8 @@ export interface PrerenderedEmail {
    * job payload, so a binary or a large file does not belong here.
    */
   attachments?: { filename: string; content: string; contentType?: string }[];
+  /** A message whose stored files go with the mail (#4516): read when it is sent, never copied into the job. */
+  filesOfMessage?: string;
 }
 
 export type ChannelOutcome =

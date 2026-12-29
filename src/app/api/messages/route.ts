@@ -26,15 +26,12 @@ import { loadProjectTeam } from '@/lib/projectTeam';
 import { notify } from '@/lib/notify';
 import { conversationReplyAddress, replyAddress } from '@/lib/replyToken';
 import { reactionLinksHtml, markReadUrl } from '@/lib/emailActionToken';
-import { sendEmail, appUrlFor } from '@/services/emailService';
+import { appUrlFor } from '@/services/emailService';
 import { getOrgBranding } from '@/lib/orgBranding';
 import { dictionaryFor, emailDictionary } from '@/i18n/emailDictionary';
 import { defaultLocale, isLocale, type Locale } from '@/i18n/config';
 import { interpolate } from '@/lib/interpolate';
 import { mailHtml } from '@/lib/mailText';
-import { logger } from '@/lib/logger';
-import { emailAllowed, notificationCategoryAllowed } from '@/lib/notificationPrefs';
-import { emailGroupAllowedForCategory } from '@/lib/emailGroups';
 import { ALLOWED_DOC_MIME, MAX_DOC_BYTES } from '@/lib/documentAccess';
 import { contentMatchesType, CONTENT_MISMATCH_ERROR } from '@/lib/fileType';
 import { withTenantScope } from '@/lib/orgContext';
@@ -334,8 +331,7 @@ async function handlePost(request: Request) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
-    // Read each file once into a Buffer, reused for both DB storage and the
-    // recipient's email attachments.
+    // Read each file once into a Buffer.
     const fileBufs = await Promise.all(
       files.map(async (f, i) => ({ filename: f.name, contentType: f.type, size: f.size, data: Buffer.from(await f.arrayBuffer()), altText: altTexts[i] ?? null })),
     );
@@ -437,29 +433,16 @@ async function handlePost(request: Request) {
 
     for (const recipient of recipients) {
       if (muted.has(recipient)) continue;
-      // Read the recipient's preferences BEFORE either channel (#1426). The
-      // "Messages" switch on /account is documented — in all three locales — as
-      // applying to e-mail and in-app alike, but the in-app insert below used to
-      // run ungated while the e-mail branch four lines down obeyed it. Someone
-      // who turned the category off still got the bell filling up.
-      const rcpt = await prisma.user.findUnique({
-        where: { id: recipient },
-        select: { email: true, emailNotifications: true, notificationPrefs: true, orgId: true, preferredLanguage: true },
-      });
-      // Fail OPEN on a missing row: `!rcpt || allowed`, never `rcpt && allowed`.
-      // A notification that vanishes because a lookup came back empty is worse
-      // than one that arrives despite an opt-out, and the default is ON anyway.
-      if (!rcpt || notificationCategoryAllowed(rcpt, 'messages')) {
-        await notify(recipient, senderName ? 'message.new' : 'message.newGeneric', senderName ? { from: senderName } : {}, link);
-      }
+      // The bell: notify() asks the category and the "In-app" box itself (#4516).
+      await notify(recipient, senderName ? 'message.new' : 'message.newGeneric', senderName ? { from: senderName } : {}, link);
 
-      // Mirror the message to the recipient's inbox (unless they opted out). The
-      // Reply-To routes email replies back into this thread via /api/inbound-email.
-      // Both conjuncts: #1426's legacy 'messages' key gates the bell above AND
-      // this mail, while the group check is the e-mail-only switch. The bell
-      // deliberately does NOT consult the group — turning off `direct_messages`
-      // e-mail is not a request to go silent inside the app.
-      if (mirrorByEmail && rcpt?.email && emailAllowed(rcpt, 'messages') && emailGroupAllowedForCategory(rcpt, 'message')) {
+      if (!mirrorByEmail) continue;
+      // Mirror the message to the recipient's inbox, through the router (#4516):
+      // the category, the e-mail group, the channel table and quiet hours are its
+      // decision, and a mail held overnight is dropped when the thread was read
+      // meanwhile. The Reply-To routes replies back via /api/inbound-email.
+      const rcpt = await prisma.user.findUnique({ where: { id: recipient }, select: { email: true, orgId: true, preferredLanguage: true } });
+      if (rcpt?.email) {
         // The mail belongs to the RECIPIENT's world (docs/worlds.md): its sender
         // name and every one-click link. Per recipient, because a group thread
         // can span organizations.
@@ -492,23 +475,21 @@ async function handlePost(request: Request) {
           : threadConversationId
             ? conversationReplyAddress(threadConversationId, recipient)
             : undefined;
-        sendEmail({
-          to: rcpt.email,
+        // `recipient` is the OTHER party: whose preferences and unsubscribe token
+        // the mail carries.
+        const mail = {
           category: 'message',
-          // `recipient` is the OTHER party's id (otherParticipant / the
-          // participants minus the sender), which is exactly whose preferences
-          // and unsubscribe token this mail must carry — passing the sender's id
-          // here would mint a token that lets one user switch off another's mail.
-          userId: recipient,
           locale: loc,
-          orgId: rcpt.orgId ?? null,
           fromName: brand?.name,
           subject: interpolate(M.subject, { name: sender }),
           html: `<p>${mailHtml(M.intro, { name: sender })}</p>${safe.trim() ? `<blockquote style="border-left:3px solid #ccc;padding-left:12px;color:#444">${safe.replace(/\n/g, '<br>')}</blockquote>` : ''}${attachCount ? `<p>📎 ${mailHtml(M.attachments, { n: String(attachCount) })}</p>` : ''}<p>${mailHtml(replyTo ? M.replyByMail : M.replyInApp)}</p>${actions}`,
           ...(replyTo ? { replyTo } : {}),
           // Mirror the attachments (incl. pasted images) into the email too.
-          attachments: fileBufs.map((fb) => ({ filename: fb.filename, content: fb.data, contentType: fb.contentType })),
-        }).catch((e) => logger.error('Failed to mirror message email', { error: String(e) }));
+          ...(attachCount ? { filesOfMessage: message.id } : {}),
+        };
+        const mailOpts = { channels: ['email'] as const, dedupeKey: `message:${message.id}`, messageId: message.id, email: mail };
+        if (senderName) await notifyEvent(recipient, 'message.new', { from: senderName, ...threadIds }, mailOpts);
+        else await notifyEvent(recipient, 'message.newGeneric', { ...threadIds }, mailOpts);
       }
     }
 
