@@ -2,13 +2,14 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { getToken } from 'next-auth/jwt';
 import { IS_DEMO_MODE, demoBlockReason } from '@/lib/demoMode';
+import { demoHandoff } from '@/lib/demoHandoff';
 import { REMEMBER_COOKIES, REMEMBER_HINT_COOKIE, clearRememberCookies } from '@/lib/rememberCookie';
 import { REQUEST_ID_HEADER, resolveRequestId } from '@/lib/requestId';
 import { hostnameOf, servedHosts } from '@/lib/servedHosts';
 import { writeOriginVerdict } from '@/lib/writeOrigin';
 import { bodyLimitVerdict } from '@/lib/bodyLimitRule';
 import { LOCALE_HEADER, LOCALE_PATH_HEADER, isPrefixablePath, splitLocalePrefix } from '@/lib/localePath';
-import type { Locale } from '@/i18n/config';
+import { LOCALE_COOKIE, type Locale } from '@/i18n/config';
 import { buildCsp, TEAMS_CONNECT, TEAMS_FRAME_ANCESTORS } from '@/lib/cspPolicy.cjs';
 import { EMBED_MARKER, embedCookieName, injectedCookieHeader, isEmbedSessionEnabled, secureCookies } from '@/lib/embedSession';
 import { readOnlyImpersonationBlocks } from '@/lib/impersonationPolicyRule';
@@ -289,6 +290,13 @@ async function handle(req: NextRequest, requestId: string): Promise<NextResponse
     const url = req.nextUrl.clone();
     url.pathname = enPrefixed[1] || '/';
     return NextResponse.redirect(url, 308);
+  }
+
+  // Public demo: its forms would write into a database that is wiped twice a
+  // day, so the pages that carry them live on the main site (demoHandoff.ts).
+  if (IS_DEMO_MODE && (req.method === 'GET' || req.method === 'HEAD')) {
+    const target = demoHandoff(pathname, req.nextUrl.search, req.cookies.get(LOCALE_COOKIE)?.value);
+    if (target) return NextResponse.redirect(new URL(target, req.nextUrl), 307);
   }
 
   if (wantsResume(req, pathname)) {

@@ -1274,6 +1274,10 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           mentor: 'Sales rep',
           mentee: 'Lead',
         },
+        roleHints: {
+          mentor: 'Looks after their leads: next steps, meetings, notes and goals.',
+          mentee: 'The view of a lead: contact person, tasks, meetings and documents.',
+        },
       },
       testimonials: {
         admin: {
@@ -2448,6 +2452,10 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         roles: {
           mentor: 'Satış temsilcisi',
           mentee: 'Müşteri adayı',
+        },
+        roleHints: {
+          mentor: 'Müşteri adaylarıyla ilgilenir: sıradaki adımlar, toplantılar, notlar ve hedefler.',
+          mentee: 'Müşteri adayının ekranı: temsilcisi, görevler, toplantılar ve belgeler.',
         },
       },
       testimonials: {
@@ -3671,6 +3679,10 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         roles: {
           mentor: 'Vertriebsmitarbeiter:in',
           mentee: 'Lead',
+        },
+        roleHints: {
+          mentor: 'Betreut die eigenen Leads: nächste Schritte, Termine, Notizen und Ziele.',
+          mentee: 'Die Sicht eines Leads: Ansprechperson, Aufgaben, Termine und Dokumente.',
         },
       },
       testimonials: {
