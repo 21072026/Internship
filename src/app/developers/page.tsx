@@ -8,6 +8,7 @@ import { GET as publicSpec } from '@/app/api/v1/openapi.json/route';
 import type { ApiErrorType } from '@/lib/api/v1';
 import { API_DEPRECATIONS, DEPRECATION_WINDOW_MONTHS } from '@/lib/api/v1Lifecycle';
 import { WEBHOOK_VERIFY_NODE } from '@/lib/api/webhookRecipe';
+import { WEBHOOK_DISABLE_AFTER_FAILURES, WEBHOOK_DISABLE_AFTER_MS, WEBHOOK_MAX_ATTEMPTS, WEBHOOK_TIMEOUT_MS } from '@/lib/webhookDeliveryRule';
 import { SANDBOX_DAILY_QUOTA, SANDBOX_KEY_TTL_MS, sandboxEnabled } from '@/lib/api/sandboxKeyRule';
 import { DEMO_URL } from '@/lib/demoMode';
 import { SandboxKeyButton } from '@/components/developers/SandboxKeyButton';
@@ -185,6 +186,13 @@ export default async function DevelopersPage() {
         <section aria-labelledby="dev-webhooks">
           <h2 id="dev-webhooks" className="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-2">{D.webhooksTitle}</h2>
           <p className="text-sm text-gray-700 dark:text-gray-300">{D.webhooksBody}</p>
+          <p className="mt-2 text-sm text-gray-700 dark:text-gray-300" data-testid="developers-webhook-retries">
+            {D.webhooksRetryBody
+              .replace('{timeout}', String(WEBHOOK_TIMEOUT_MS / 1000))
+              .replace('{attempts}', String(WEBHOOK_MAX_ATTEMPTS))
+              .replace('{failures}', String(WEBHOOK_DISABLE_AFTER_FAILURES))
+              .replace('{hours}', String(WEBHOOK_DISABLE_AFTER_MS / 3_600_000))}
+          </p>
           <h3 className="mt-4 mb-2 font-semibold text-gray-900 dark:text-gray-100">{D.recipeTitle}</h3>
           <pre className="overflow-x-auto rounded-lg bg-gray-900 p-4 text-xs text-gray-100" tabIndex={0} data-testid="developers-webhook-recipe">
             <code>{WEBHOOK_VERIFY_NODE}</code>

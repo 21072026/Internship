@@ -55,10 +55,19 @@ export function failureOutcome(
   maxAttempts: number,
   now: Date,
   policy: BackoffPolicy = DEFAULT_BACKOFF,
-  random: () => number = Math.random
+  random: () => number = Math.random,
+  // What the thrown error asked for (`retryAfterMs`): it can only lengthen the wait, up to the cap.
+  requestedDelayMs: number | null = null
 ): FailureOutcome {
   if (attempt >= Math.max(1, maxAttempts)) return { status: 'DEAD_LETTER', attempts: attempt };
-  return { status: 'PENDING', attempts: attempt, runAt: new Date(now.getTime() + backoffDelayMs(attempt, policy, random)) };
+  const delay = Math.max(backoffDelayMs(attempt, policy, random), Math.min(requestedDelayMs ?? 0, policy.capMs));
+  return { status: 'PENDING', attempts: attempt, runAt: new Date(now.getTime() + delay) };
+}
+
+/** The wait an error asks for (a receiver's `Retry-After`), or null. */
+export function requestedDelay(error: unknown): number | null {
+  const ms = (error as { retryAfterMs?: unknown } | null | undefined)?.retryAfterMs;
+  return typeof ms === 'number' && Number.isFinite(ms) && ms > 0 ? ms : null;
 }
 
 /** `lastError` is TEXT, but nobody reads past the first lines of a stack. */
