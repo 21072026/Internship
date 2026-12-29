@@ -28,7 +28,7 @@ import { signInHere } from '@/lib/signInHere';
 // the rep's own records there, never the account's total (the same rule
 // docs/role-access-matrix.md sets for `_count.mentorships` on the list route).
 
-// Searched by name or contact e-mail, and paged (#4273); the open
+// Searched by name, contact name, e-mail or phone, and paged (#4273); the open
 // value and the last contact are read from those same own records.
 
 const PAGE_SIZE = 50;
@@ -65,11 +65,12 @@ export default async function SalesAccountsPage({
     and.push(
       searchWhere<Prisma.CompanyWhereInput>(q, (text) => [
         { name: text },
-        // The addresses are what a rep reads on the account page
-        // (src/lib/companyVisibility.ts); a match on a name or a phone would
-        // confirm what that page keeps back.
+        // Every row is an account whose contacts the viewer may read in full
+        // (contactEditor(), src/lib/companyContactsAccess.ts): a match tells nothing new.
+        { contactName: text },
         { contactEmail: text },
-        { contacts: { some: { email: text } } },
+        { contactPhone: text },
+        { contacts: { some: { OR: [{ name: text }, { email: text }, { phone: text }] } } },
       ]),
     );
   }

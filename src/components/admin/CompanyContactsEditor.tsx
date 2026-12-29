@@ -9,8 +9,8 @@ import { Badge } from '@/components/ui/Badge';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import type { Dictionary } from '@/i18n/dictionaries';
 
-// The ADMIN's editor for an account's address book (#2442) on
-// /admin/companies/[id]. Every action is one request to
+// The editor for an account's address book (#2442) on /admin/companies/[id],
+// and without the ADMIN's actions on a rep's own /sales/accounts/[id] (#4273). Every action is one request to
 // /api/companies/[id]/contacts…, then a server re-render: the page's other
 // cards (the contact columns, the contact permission) read the primary
 // contact too, so they must follow a swap.
@@ -61,7 +61,10 @@ export function CompanyContactsEditor({
   companyId,
   contacts,
   labels,
+  canManage,
 }: {
+  /** Remove, move and make primary: the ADMIN's part. Without it, add, and edit all but the primary (#4273). */
+  canManage: boolean;
   companyId: string;
   contacts: EditableContact[];
   labels: Labels;
@@ -152,7 +155,7 @@ export function CompanyContactsEditor({
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-1">
-                  {!c.isPrimary && (
+                  {canManage && !c.isPrimary && (
                     <Button
                       size="sm"
                       variant="outline"
@@ -163,24 +166,30 @@ export function CompanyContactsEditor({
                       {labels.makePrimary}
                     </Button>
                   )}
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    disabled={busy}
-                    onClick={() => {
-                      setEditing(c.id);
-                      setDraft(draftOf(c));
-                    }}
-                    data-testid={`contact-edit-${c.id}`}
-                  >
-                    {labels.edit}
-                  </Button>
-                  <Button size="sm" variant="ghost" disabled={busy} onClick={() => openMove(c.id)} data-testid={`contact-move-${c.id}`}>
-                    {labels.move}
-                  </Button>
-                  <Button size="sm" variant="ghost" disabled={busy} onClick={() => setRemoving(c)} data-testid={`contact-remove-${c.id}`}>
-                    {labels.remove}
-                  </Button>
+                  {(canManage || !c.isPrimary) && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      disabled={busy}
+                      onClick={() => {
+                        setEditing(c.id);
+                        setDraft(draftOf(c));
+                      }}
+                      data-testid={`contact-edit-${c.id}`}
+                    >
+                      {labels.edit}
+                    </Button>
+                  )}
+                  {canManage && (
+                    <>
+                      <Button size="sm" variant="ghost" disabled={busy} onClick={() => openMove(c.id)} data-testid={`contact-move-${c.id}`}>
+                        {labels.move}
+                      </Button>
+                      <Button size="sm" variant="ghost" disabled={busy} onClick={() => setRemoving(c)} data-testid={`contact-remove-${c.id}`}>
+                        {labels.remove}
+                      </Button>
+                    </>
+                  )}
                 </div>
               </div>
             )}

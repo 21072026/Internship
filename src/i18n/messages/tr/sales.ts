@@ -187,7 +187,7 @@ const messages: typeof en = {
       permissionYes: 'Var',
       title: 'Firmalarım',
       subtitle: 'Sorumlusu olduğun ya da kaydının bulunduğu firmalar.',
-      search: 'Firma veya e-posta ara',
+      search: 'Firma veya kişi ara',
       count: '{n} firma',
       noMatch: 'Eşleşen firma yok.',
       openValue: 'Açık değer / ay',

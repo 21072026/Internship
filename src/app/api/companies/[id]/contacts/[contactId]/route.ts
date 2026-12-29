@@ -5,18 +5,23 @@ import { withTenantScope } from '@/lib/orgContext';
 import { withRequestScope } from '@/lib/requestContext';
 import { logActivity } from '@/lib/activity';
 import { ContactEmailTaken, deleteCompanyContact, updateCompanyContact } from '@/lib/companyContacts';
-import { adminCompany, DUPLICATE_EMAIL, readContact } from '@/lib/companyContactsAccess';
+import { PRIMARY_CONTACT_ID } from '@/lib/companyContactsRule';
+import { adminCompany, contactEditor, DUPLICATE_EMAIL, readContact } from '@/lib/companyContactsAccess';
 
 // One address-book entry (#2442). `contactId` is a row id, or `primary` for the
-// account's primary contact (the Company.contact* columns). ADMIN of a
-// `companies` org only — src/lib/companyContactsAccess.ts.
+// account's primary contact (the Company.contact* columns). PATCH of
+// a row is for contactEditor() (an ADMIN, or the rep whose account it is), of the
+// primary and DELETE for an ADMIN — src/lib/companyContactsAccess.ts.
 
 type Params = { params: Promise<{ id: string; contactId: string }> };
 
 export async function PATCH(request: Request, { params }: Params) {
   return withRequestScope(request, async () => {
     const { id, contactId } = await params;
-    const access = await adminCompany(await getServerSession(authOptions), id);
+    // A rep corrects the primary on the lead page, which keeps the lead's own
+    // name and phone in step (src/lib/salesLeadContact.ts); here it is the ADMIN's.
+    const door = contactId === PRIMARY_CONTACT_ID ? adminCompany : contactEditor;
+    const access = await door(await getServerSession(authOptions), id);
     if (access instanceof NextResponse) return access;
     const contact = await readContact(request);
     if (!contact) return NextResponse.json({ error: 'Invalid contact' }, { status: 400 });

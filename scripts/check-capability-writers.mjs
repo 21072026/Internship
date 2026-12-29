@@ -88,8 +88,8 @@ const EXEMPT = {
   'src/lib/companyContacts.ts':
     'The address-book writes (#2442) live in a lib so the one-primary swap and the company-row lock have one ' +
     'home. Its only callers are the handlers under src/app/api/companies/[id]/contacts, each of which passes ' +
-    "adminCompany() (src/lib/companyContactsAccess.ts) — ADMIN + requireCapability(..., 'companies') + the tenant " +
-    'lookup — before calling in. It opens no request path of its own.',
+    "adminCompany() or contactEditor() (src/lib/companyContactsAccess.ts) — requireCapability(..., 'companies') + the " +
+    'tenant lookup, for an ADMIN or the rep whose account it is — before calling in. It opens no request path of its own.',
   'src/lib/mergeCompanies.ts':
     'mergeCompanies() (#4352) keeps the second primary contact of two merged accounts as a CompanyContact. Its only ' +
     "caller is POST /api/admin/duplicates/companies/merge, which passes company.write and requireCapability(..., 'companies') " +

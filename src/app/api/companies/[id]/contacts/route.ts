@@ -9,13 +9,13 @@ import { andScope, logScopeDenial, scopeForRole } from '@/lib/authzScope';
 import { redactContactForReader } from '@/lib/companyVisibility';
 import { logActivity } from '@/lib/activity';
 import { ContactEmailTaken, createCompanyContact, listCompanyContacts } from '@/lib/companyContacts';
-import { adminCompany, DUPLICATE_EMAIL, readContact } from '@/lib/companyContactsAccess';
+import { contactEditor, DUPLICATE_EMAIL, readContact } from '@/lib/companyContactsAccess';
 
 // An account's address book (#2442, docs/company-contacts.md).
 //
 // GET  — whoever may read the company (`scopeForRole(user, 'company')`, #2431),
 //        with the columns `companyVisibility` keeps ADMIN-only stripped.
-// POST — ADMIN of a `companies` org adds a contact; the account's first one
+// POST — contactEditor() (an ADMIN, or the rep whose account it is) adds a contact; the account's first one
 //        becomes its primary.
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -43,7 +43,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   return withRequestScope(request, async () => {
     const { id } = await params;
-    const access = await adminCompany(await getServerSession(authOptions), id);
+    const access = await contactEditor(await getServerSession(authOptions), id);
     if (access instanceof NextResponse) return access;
     const contact = await readContact(request);
     if (!contact) return NextResponse.json({ error: 'Invalid contact' }, { status: 400 });

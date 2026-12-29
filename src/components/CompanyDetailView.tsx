@@ -92,6 +92,7 @@ export function CompanyDetailView({
   showAdminEditors,
   accountOwner,
   accountNotes,
+  contactsEditable = false,
 }: {
   data: CompanyDetailData;
   role: string;
@@ -110,9 +111,15 @@ export function CompanyDetailView({
   accountOwner?: { candidates: { id: string; fullName: string }[] | null };
   /** What happened with the account itself (#4162); null for a viewer who may not read it. */
   accountNotes?: { canWrite: boolean; notes: AccountNoteView[] } | null;
+  /** The viewer may add and edit contacts here (contactEditor(), #4273), so they read them in full. */
+  contactsEditable?: boolean;
 }) {
   const d = t.companyDetail;
-  const company = redactCompanyForReader(data.company, role) as typeof data.company;
+  const { contactName, contactPhone, contactPosition } = data.company;
+  const company = {
+    ...redactCompanyForReader(data.company, role),
+    ...(contactsEditable ? { contactName, contactPhone, contactPosition } : {}),
+  } as typeof data.company;
   const { interactions } = data;
   const date = (value: Date) => formatDate(value, locale);
   const p = d.permission;
@@ -126,7 +133,7 @@ export function CompanyDetailView({
 
   // The list behind the contact card, and the open positions: an editor always
   // needs them; a reader only when they say something the page has not (#4183).
-  const showContacts = showAdminEditors || data.company.contacts.length > 0;
+  const showContacts = showAdminEditors || contactsEditable || data.company.contacts.length > 0;
   const showNeeds = showAdminEditors || company.requisitions.length > 0;
   // Only a sales product estimates deals (#4273): without an estimate, no column.
   const showValues = company.mentorships.some((r) => r.value);
@@ -396,8 +403,9 @@ export function CompanyDetailView({
           <CardHeader>
             <CardTitle>{d.contacts.title}</CardTitle>
           </CardHeader>
-          {showAdminEditors ? (
+          {showAdminEditors || contactsEditable ? (
             <CompanyContactsEditor
+              canManage={showAdminEditors}
               companyId={company.id}
               contacts={[
                 ...(hasPrimary(data.company)

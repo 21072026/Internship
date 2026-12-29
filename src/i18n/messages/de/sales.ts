@@ -187,7 +187,7 @@ const messages: typeof en = {
       permissionYes: 'Ja',
       title: 'Meine Unternehmen',
       subtitle: 'Unternehmen, für die du zuständig bist oder bei denen du Datensätze hast.',
-      search: 'Unternehmen oder E-Mail suchen',
+      search: 'Unternehmen oder Kontakt suchen',
       count: '{n} Unternehmen',
       noMatch: 'Kein Unternehmen passt dazu.',
       openValue: 'Offener Wert / Monat',

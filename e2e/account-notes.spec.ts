@@ -130,3 +130,42 @@ test('a call keeps who rang and how long it took; the team page adds them up', a
   const after = await prisma.interactionLog.findUniqueOrThrow({ where: { id: row.id } });
   expect([after.callDirection, after.callMinutes]).toEqual([null, null]);
 });
+
+test('whoever looks after the account adds and corrects its contacts; a colleague sees no names and changes nothing (#4273)', async ({ page, browser }) => {
+  test.slow();
+  const url = `/api/companies/${ids.company}/contacts`;
+  // The test above erased the primary contact; the account has one again.
+  await prisma.company.update({ where: { id: ids.company }, data: { contactName: 'Pat Primary', contactEmail: CONTACT } });
+  await page.context().setExtraHTTPHeaders(asHost(MARKETING_HOST));
+  await signInAndSettle(page, E.rep, PASSWORD, '/sales');
+  await gotoSettled(page, `/sales/accounts/${ids.company}`);
+  await page.getByTestId('contact-add').click();
+  await page.getByTestId('contact-add-name').fill('Dana Buyer');
+  await page.getByTestId('contact-add-phone').fill('+49 30 555 0101');
+  await page.getByTestId('contact-add-save').click();
+  const card = page.getByTestId('company-detail-contacts');
+  await expect(card).toContainText('Dana Buyer');
+  const row = await prisma.companyContact.findFirstOrThrow({ where: { companyId: ids.company } });
+  expect(row.orgId).toBe(ids.orgA);
+  await page.getByTestId(`contact-edit-${row.id}`).click();
+  await page.getByTestId(`contact-edit-${row.id}-position`).fill('Purchasing');
+  await page.getByTestId('contact-edit-save').click();
+  await expect(card).toContainText('Purchasing');
+  // The ADMIN's part is neither offered nor accepted.
+  await expect(page.getByTestId(`contact-remove-${row.id}`)).toHaveCount(0);
+  await expect(page.getByTestId('contact-edit-primary')).toHaveCount(0);
+  expect((await page.request.patch(`${url}/primary`, { data: { name: 'X' } })).status()).toBe(403);
+  expect((await page.request.delete(`${url}/${row.id}`)).status()).toBe(403);
+  expect((await page.request.post(`${url}/${row.id}/primary`)).status()).toBe(403);
+  expect((await page.request.post(`/api/companies/${ids.foreignCompany}/contacts`, { data: { name: 'X' } })).status()).toBe(404);
+
+  const context = await browser.newContext({ extraHTTPHeaders: asHost(MARKETING_HOST) });
+  const colleague = await context.newPage();
+  await signInAndSettle(colleague, E.other, PASSWORD, '/sales');
+  expect((await colleague.request.post(url, { data: { name: 'X' } })).status()).toBe(404);
+  expect((await colleague.request.patch(`${url}/${row.id}`, { data: { name: 'X' } })).status()).toBe(404);
+  await colleague.goto(`/sales/accounts/${ids.company}`);
+  await expect(colleague.getByText('Dana Buyer')).toHaveCount(0);
+  await context.close();
+  expect((await prisma.companyContact.findUniqueOrThrow({ where: { id: row.id } })).name).toBe('Dana Buyer');
+});
