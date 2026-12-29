@@ -24,44 +24,17 @@ import { defaultOrgId } from '@/lib/defaultOrg';
 
 export {
   type AgendaTranslations,
-  normalizeAgendaTranslations,
   readAgendaTranslations,
-  canonicalPrompt,
   resolveTemplateText,
-  resolveItemText,
   type AgendaItemTextSource,
 } from '@/lib/agendasRule';
 
-import { readAgendaTranslations, resolveTemplateText } from '@/lib/agendasRule';
+import { resolveTemplateText } from '@/lib/agendasRule';
 
 /** What a session item's template half needs from the DB — the client resolves the wording. */
 export const agendaTemplateItemSelect = {
   select: { id: true, prompt: true, translations: true, guidance: true, order: true },
 } as const;
-
-/** The client-facing shape of a template (title + summary in every language it has). */
-export function serializeAgendaTemplate(
-  template: {
-    id: string;
-    title: string;
-    translations: unknown;
-    summary: unknown;
-    audience: string;
-    useCount: number;
-    archivedAt: Date | null;
-  },
-  language: string | null | undefined
-) {
-  return {
-    id: template.id,
-    title: resolveTemplateText({ text: template.title, translations: template.translations }, language),
-    translations: readAgendaTranslations(template.translations),
-    summary: resolveTemplateText({ text: '', translations: template.summary }, language) || null,
-    audience: template.audience,
-    useCount: template.useCount,
-    archived: template.archivedAt !== null,
-  };
-}
 
 /**
  * The ONE way to reach a library template from a session (#3592): the

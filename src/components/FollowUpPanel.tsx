@@ -64,23 +64,6 @@ const CHIP_CLASS =
   'rounded-full border border-gray-300 bg-white px-2.5 py-1 text-xs text-gray-700 hover:border-blue-400 hover:text-blue-700 ' +
   'dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:hover:border-blue-400 dark:hover:text-blue-300 disabled:opacity-50';
 
-/**
- * The owner's next action on a record (#2563): a follow-up date and one short
- * line. Owner and ADMIN edit it through PUT /api/mentorship/[id]; it is
- * independent of the stage and of the stage SLA, so nothing here reads the
- * stage for the DATE. The stage is read for one thing only (#2875): the
- * ready-made lines offered under the field, and the AI proposal next to them.
- * Both only fill the input — the owner still presses Save.
- *
- * Read mode first (#3647): a saved follow-up reads as a note — the day (with
- * its weekday, red when overdue, amber on the day) and the next step as plain
- * text — and the form opens only on Edit. Cancel throws the edits away, a
- * successful Save, Clear or Complete returns to reading. With nothing saved the
- * panel says so and offers "Add follow-up". Presentation only: the same PUT,
- * the same rules, the same suggestions and quick dates inside the form.
- */
-export { localDayFromToday } from '@/components/FollowUpFields';
-
 export function FollowUpPanel({
   relationId,
   nextActionAt,

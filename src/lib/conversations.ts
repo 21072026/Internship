@@ -145,16 +145,6 @@ export async function hasApprovedOutreach(userAId: string, userBId: string): Pro
   return hit !== null;
 }
 
-// Filter a list of candidate userIds down to the ones the given user may
-// message. Used by "start a conversation" pickers so the server, not the client,
-// decides the allowed set.
-export async function messageableUserIds(userId: string, candidateIds: string[]): Promise<string[]> {
-  const unique = [...new Set(candidateIds)].filter((id) => id && id !== userId);
-  if (unique.length === 0) return [];
-  const results = await Promise.all(unique.map(async (id) => ((await canMessage(userId, id)) ? id : null)));
-  return results.filter((id): id is string => id !== null);
-}
-
 // A conversation is accessible to its participants, or to any admin.
 // Returns the conversation (with participant ids) when allowed, else null.
 export async function getConversationIfAllowed(user: SessionUser, conversationId: string) {

@@ -127,9 +127,6 @@ export function addressBlock(input: {
 
 // ── The letter ──────────────────────────────────────────────────────────────
 
-/** The placeholders a letter body may use. */
-export const LETTER_PLACEHOLDERS = ['{company}', '{salutation}', '{link}'] as const;
-
 /**
  * "Guten Tag Max Mustermann," when we know who reads it; the neutral form
  * otherwise. Never "Herr"/"Frau": a name does not tell you which is right.

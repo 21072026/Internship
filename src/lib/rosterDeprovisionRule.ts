@@ -29,9 +29,6 @@
 //   - reactivate somebody a human switched off: only `deactivatedBy` equal to
 //     this feed's actor tag is undone by a file.
 
-export const DEFAULT_MAX_DEACTIVATE_PERCENT = 10;
-export const DEFAULT_MIN_ROW_COUNT = 1;
-export const DEFAULT_DEPROVISION_GRACE_DAYS = 1;
 
 /** The `User.deactivatedBy` value a feed writes — and the only one it undoes. */
 export function rosterActor(feedId: string): string {

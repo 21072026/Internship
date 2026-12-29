@@ -77,14 +77,10 @@ export const KLAVIYO_REQUIRED_SCOPES = [
 ] as const;
 /** The provider's maximum for GET /api/profiles. */
 export const KLAVIYO_PROFILE_PAGE_SIZE = 100;
-/** GET /api/lists answers at most 10 per page. */
-export const KLAVIYO_LIST_PAGE_SIZE = 10;
 /** Lists are read once per run, at most this many pages (100 lists). */
 export const KLAVIYO_LIST_MAX_PAGES = 10;
 /** secretBox purpose of the sealed key — never shared with another secret. */
 export const KLAVIYO_SECRET_PURPOSE = 'external-connection:klaviyo';
-/** How often the scheduled sync runs. */
-export const KLAVIYO_SYNC_CRON = '*/15 * * * *';
 /**
  * The overlap a query re-reads: the next query starts this long before the
  * previous one began, so a profile saved during a long query (or under a clock

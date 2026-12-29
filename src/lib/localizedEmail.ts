@@ -66,8 +66,3 @@ export function resolveEmail(
   if (isLocale(language) && variants[language]) return variants[language] as EmailContent;
   return variants[defaultLocale] ?? canonical;
 }
-
-/** The languages this message was actually written in, in a stable order. */
-export function writtenEmailLocales(variants: EmailVariants): Locale[] {
-  return locales.filter((locale) => !!variants[locale]);
-}

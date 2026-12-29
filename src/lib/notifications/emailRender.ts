@@ -19,7 +19,6 @@ import { isLocale, defaultLocale, type Locale } from '@/i18n/config';
 import { appUrlFor, brandHeader, ctaBlock, emailBrand, esc, invitationBody } from '@/services/emailService';
 import { resolveTemplate, type ResolvedTemplate } from '@/lib/notifications/templates';
 import type { MergeValues } from '@/lib/notifications/templateRender';
-export { EVENT_MAIL_CATEGORY } from '@/lib/notifications/eventMailRule';
 
 
 export interface NotificationEmailInput {

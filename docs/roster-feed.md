@@ -15,7 +15,7 @@ ones to preserve if you change any of it.
 |------|------|
 | `src/lib/importPreview.ts` | **The engine and the vocabulary** (#2072): `runImport({ parse, validate, resolve, apply })`, `RowStatus` / `RowResult` / `ImportReport`, and the shared delimited parser. Free of Prisma, `next` and React. |
 | `src/lib/rosterIngest.ts` | The feed layer: transport, the SHA-256 file hash, `diffRoster()`, chunked apply, the resume protocol. Also free of Prisma — it talks to ports. |
-| `src/lib/rosterIngestStore.ts` | The only Prisma-aware file: `RosterRun` / `RosterRowResult`, one transaction per chunk, and the org-explicit entry point (`runRosterFeed`, `sweepRosterFeeds`). |
+| `src/lib/rosterIngestStore.ts` | The only Prisma-aware file: `RosterRun` / `RosterRowResult`, one transaction per chunk, and the org-explicit entry point (`runRosterFeed`). |
 | `src/lib/rosterFeed.ts` | **The configuration rules** (#1964): the vocabulary (transports, key fields, mappable columns), `validateFeedConfig()`, `resolveColumns()`, and the UTC cron parser (`parseCron` / `cronMatches` / `nextCronRun`). Pure and client-safe. |
 | `src/lib/rosterFeedAdmin.ts` + `/api/admin/roster-feeds` | The admin CRUD: the sealed secret going in, `secretSet` coming out. |
 | `src/lib/externalSyncPolicy.ts` | What an external system may overwrite on a user — shared with SSO/SCIM sync (#1943), deliberately one policy and not two. |

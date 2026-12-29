@@ -1,8 +1,6 @@
 import { z } from 'zod';
 import type { Prisma } from '@prisma/client';
 
-export const INTERVIEW_REQUEST_STATUSES = ['PENDING', 'APPROVED', 'DECLINED', 'SCHEDULED', 'CANCELLED'] as const;
-
 export const createInterviewRequestSchema = z.strictObject({
   requisitionId: z.string().min(1),
   menteeId: z.string().min(1),

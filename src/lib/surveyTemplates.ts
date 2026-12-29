@@ -99,9 +99,6 @@ export interface SurveyTemplate {
   questions: SurveyTemplateQuestion[];
 }
 
-/** The cap stated at the top of this file, in code so a reviewer can cite it. */
-export const SURVEY_TEMPLATE_MAX_QUESTIONS = 3;
-
 const FIVE_POINT: Pick<SurveyTemplateQuestion, 'scale' | 'scaleLabels'> = {
   scale: { min: 1, max: 5 },
   scaleLabels: {

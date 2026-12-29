@@ -44,8 +44,6 @@ export interface InvoiceColumns {
   transactions: string | null;
 }
 
-export const REQUIRED_INVOICE_COLUMNS = ['invoiceRef', 'date', 'customerRef', 'paidAmount'] as const;
-export const OPTIONAL_INVOICE_COLUMNS = ['currency', 'status', 'transactions'] as const;
 
 export type ColumnsIssue = { field: keyof InvoiceColumns; code: 'required' | 'not_in_file' | 'type' };
 

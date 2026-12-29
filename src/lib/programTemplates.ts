@@ -888,11 +888,6 @@ export function staleSlaKeys(template: ProgramTemplate, configuredSlaKeys: strin
   return configuredSlaKeys.filter((k) => !keys.has(k));
 }
 
-/** Convenience for a caller that only needs the yes/no. */
-export function canApplyTemplate(template: ProgramTemplate, target: ProgramApplyTarget): boolean {
-  return templateApplyBlockers(template, target).length === 0;
-}
-
 // ── Validation ───────────────────────────────────────────────────────────────
 
 /**

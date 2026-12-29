@@ -5438,11 +5438,6 @@ export async function sendDormantCheckIns(now = new Date()) {
   return { checked, sent };
 }
 
-// How far ahead a meeting reminder fires. The job ticks every 15 minutes
-// (`meetings.reminders` in src/lib/jobs/schedules.ts), so a meeting is reminded 45-60 minutes before it starts —
-// close enough to "one hour before" to be useful, and never late.
-export const MEETING_REMINDER_WINDOW_MINUTES = 60;
-
 // Reminders for meetings starting within the next ~60 minutes that haven't been
 // reminded yet (#777).
 //
@@ -7315,4 +7310,3 @@ export async function pruneEmailLog(
   });
   return { deleted: processed, cutoff, capped };
 }
-

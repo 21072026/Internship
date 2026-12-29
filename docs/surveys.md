@@ -123,8 +123,7 @@ again updates it.
 - **Visibility.** A rater reads their own answer. A mentor reads only
   `GET /api/mentor/meeting-feedback` — the aggregate of what *other* people
   said about their meetings, `null` under the response floor, never a rating,
-  a rater or a note. `meetingQualityFor(relationId, windowDays)` is the health
-  score's input and returns `null` under the floor as well.
+  a rater or a note.
 - **Free.** No entitlement check anywhere: what is asked is the participant's
   own experience. The mail is category `meeting-feedback` in the
   *task reminders* group, so it can be switched off without silencing the

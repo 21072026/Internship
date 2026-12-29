@@ -38,16 +38,3 @@ export async function verticalFor(orgId: string): Promise<VerticalKey> {
   });
   return toVerticalKey(org?.vertical);
 }
-
-// Batch form for list screens: one query for many orgs instead of N.
-// Unknown ids are simply absent from the map; callers use toVerticalKey/the
-// default for anything they do not find.
-export async function verticalsFor(orgIds: string[]): Promise<Map<string, VerticalKey>> {
-  const ids = [...new Set(orgIds.filter(Boolean))];
-  if (!ids.length) return new Map();
-  const rows = await prisma.organization.findMany({
-    where: { id: { in: ids } },
-    select: { id: true, vertical: true },
-  });
-  return new Map(rows.map((r) => [r.id, toVerticalKey(r.vertical)]));
-}

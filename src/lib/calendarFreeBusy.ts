@@ -62,11 +62,6 @@ function remember(key: string, windows: BusyWindow[]) {
   cache.set(key, { at: Date.now(), windows });
 }
 
-/** Test seam: forget every cached answer. */
-export function clearFreeBusyCache() {
-  cache.clear();
-}
-
 async function googleBusy(userId: string, from: Date, to: Date): Promise<BusyWindow[]> {
   const auth = await accessTokenFor(userId);
   if (!auth) return [];
