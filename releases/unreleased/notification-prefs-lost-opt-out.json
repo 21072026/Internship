@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **Notification preferences no longer lose an opt-out** — every writer of `User.notificationPrefs` locks the row before its read-modify-write (`src/lib/notificationPrefsStore.ts`), and `PUT /api/profile` merges the switches it is sent instead of replacing the column, so a tab opened earlier cannot re-subscribe somebody who left through a mail's footer link.",
+  "notes": {
+    "en": [
+      "Unsubscribing from an e-mail now always sticks, even when your account page is open in another tab."
+    ],
+    "tr": [
+      "E-postadaki bağlantıyla abonelikten çıktığınızda bu tercih artık her durumda korunuyor, hesap sayfanız başka bir sekmede açık olsa bile."
+    ],
+    "de": [
+      "Eine Abmeldung über den Link in einer E-Mail bleibt jetzt immer bestehen, auch wenn Ihre Kontoseite in einem anderen Tab geöffnet ist."
+    ]
+  }
+}
