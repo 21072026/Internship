@@ -318,8 +318,11 @@ test('an interaction never replaces the follow-up silently: keep, complete-and-s
 
   // 1. The current follow-up is shown and kept by default.
   let before = await logs();
-  await page.keyboard.press('n');
-  await expect(form.getByTestId('interaction-next-current')).toBeVisible();
+  // The key does nothing until the page has hydrated, so press it until the form opens.
+  await expect(async () => {
+    if (!(await form.isVisible())) await page.keyboard.press('n');
+    await expect(form.getByTestId('interaction-next-current')).toBeVisible({ timeout: 2_000 });
+  }).toPass();
   await expect(form.getByTestId('interaction-next-toggle')).toHaveCount(0);
   await expect(form.getByTestId('interaction-next-mode-keep')).toBeChecked();
   await logOne(`Quick update, nothing changes ${STAMP}`);

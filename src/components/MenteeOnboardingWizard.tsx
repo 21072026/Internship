@@ -208,7 +208,7 @@ export function MenteeOnboardingWizard() {
                             data-testid={`onboarding-step-${step}`}
                             className="inline-flex min-h-11 min-w-11 items-center justify-center"
                           >
-                            {state.done ? <CheckCircle2 className="h-4 w-4 text-green-500" /> : <Circle className="h-4 w-4 text-gray-300" />}
+                            {state.done ? <CheckCircle2 className="h-4 w-4 text-green-500" /> : <Circle className="h-4 w-4 text-gray-400" />}
                           </button>
                           {/* `min-w-0 break-words`: the step labels are full
                               German sentences, and without this the row keeps

@@ -311,7 +311,7 @@ export default function IntegrationsPage() {
             </div>
           )}
           <form onSubmit={addHook} className="space-y-2 mb-4">
-            <Input placeholder="https://example.com/webhook" value={url} onChange={(e) => setUrl(e.target.value)} />
+            <Input aria-label={t.integrations.webhookUrl} placeholder="https://example.com/webhook" value={url} onChange={(e) => setUrl(e.target.value)} />
             <EventPicker eventTypes={eventTypes} selected={events} onToggle={toggleEvent} />
             <Button type="submit" size="sm" disabled={!url || events.length === 0}>{t.integrations.addWebhook}</Button>
           </form>
@@ -368,7 +368,7 @@ export default function IntegrationsPage() {
                   {showDeliveries === h.id && <WebhookDeliveries hookId={h.id} />}
                   {editing === h.id && (
                     <div className="mt-2 space-y-2">
-                      <Input data-testid="webhook-edit-url" value={editUrl} onChange={(e) => setEditUrl(e.target.value)} />
+                      <Input data-testid="webhook-edit-url" aria-label={t.integrations.webhookUrl} value={editUrl} onChange={(e) => setEditUrl(e.target.value)} />
                       <EventPicker eventTypes={eventTypes} selected={editEvents} onToggle={toggleEditEvent} />
                       <div className="flex gap-2">
                         <Button size="sm" disabled={!editUrl || editEvents.length === 0} onClick={() => saveEdit(h.id)}>{t.integrations.save}</Button>
@@ -390,7 +390,7 @@ export default function IntegrationsPage() {
             </div>
           )}
           <form onSubmit={addKey} className="space-y-2 mb-4" data-testid="api-key-form">
-            <Input placeholder={t.integrations.keyName} value={keyName} onChange={(e) => setKeyName(e.target.value)} data-testid="api-key-name" />
+            <Input aria-label={t.integrations.keyName} placeholder={t.integrations.keyName} value={keyName} onChange={(e) => setKeyName(e.target.value)} data-testid="api-key-name" />
             <div>
               <p className="text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">{t.integrations.keyScopes}</p>
               <div className="flex flex-wrap gap-3">

@@ -130,7 +130,7 @@ export function EmailSuppressionPanel({ scopeOrg }: { scopeOrg?: boolean }) {
                 <th className="py-1 pr-2 font-medium">{s.suppressionsColWhen}</th>
                 <th className="py-1 pr-2 font-medium">{s.suppressionsColSource}</th>
                 <th className="py-1 pr-2 font-medium">{s.suppressionsColDetail}</th>
-                <th className="py-1" />
+                <td className="py-1" />
               </tr>
             </thead>
             <tbody>

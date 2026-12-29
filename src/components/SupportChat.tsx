@@ -156,7 +156,7 @@ export function SupportChat({ attach = null }: { attach?: { ref: string; summary
         ) : tickets.length === 0 ? (
           <p className="text-center py-10 text-gray-400">{s.empty}</p>
         ) : (
-          <div className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain pr-1 lg:max-h-[50vh] lg:flex-none">
+          <div tabIndex={0} role="region" aria-label={s.title} className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain pr-1 lg:max-h-[50vh] lg:flex-none">
             {[...tickets].reverse().map((ticket) => (
               <div key={ticket.id} data-testid={`ticket-${ticket.id}`}>
                 <div className="flex items-center gap-2 mb-2">

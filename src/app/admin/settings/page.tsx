@@ -1040,6 +1040,7 @@ export default function AdminSettingsPage() {
                 <div className="flex flex-col sm:flex-row gap-2">
                   <input
                     type="email"
+                    aria-label={t.settings.testEmailTo}
                     value={testTo}
                     onChange={(e) => setTestTo(e.target.value)}
                     placeholder="check-auth@verifier.port25.com"
@@ -1202,6 +1203,7 @@ export default function AdminSettingsPage() {
               <div className="space-y-3">
                 <p className="text-xs text-gray-500">{t.settings.bulkImportHint}</p>
                 <textarea
+                  aria-label={t.settings.bulkImportText}
                   value={csv}
                   onChange={(e) => setCsv(e.target.value)}
                   rows={8}

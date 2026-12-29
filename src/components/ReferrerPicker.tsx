@@ -148,6 +148,7 @@ export function ReferrerPicker({
             type="text"
             value={newName}
             disabled={busy}
+            aria-label={t.referrer.newSourceName}
             placeholder={t.referrer.newSourceName}
             data-testid="referrer-new-source-name"
             onChange={(e) => setNewName(e.target.value)}

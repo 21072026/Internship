@@ -195,10 +195,10 @@ function DuplicatePairCard({ pair, onMerged }: {
 
           <div className="max-w-md space-y-3">
             <div>
-              <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1">
+              <label htmlFor="merge-confirm-name" className="block text-xs text-gray-500 dark:text-gray-400 mb-1">
                 {t.duplicates.confirmNameLabel}
               </label>
-              <input
+              <input id="merge-confirm-name"
                 type="text"
                 data-testid="merge-confirm-name"
                 value={confirmName}
@@ -207,10 +207,10 @@ function DuplicatePairCard({ pair, onMerged }: {
               />
             </div>
             <div>
-              <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1">
+              <label htmlFor="merge-admin-password" className="block text-xs text-gray-500 dark:text-gray-400 mb-1">
                 {t.duplicates.adminPasswordLabel}
               </label>
-              <input
+              <input id="merge-admin-password"
                 type="password"
                 autoComplete="current-password"
                 data-testid="merge-admin-password"

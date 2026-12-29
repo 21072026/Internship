@@ -749,6 +749,7 @@ export default function MentorshipPage() {
           data-testid="mentorship-search"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
+          aria-label={t.mentorships.searchPlaceholder}
           placeholder={t.mentorships.searchPlaceholder}
           className="ml-auto min-h-11 w-full sm:w-64 rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
         />

@@ -331,7 +331,7 @@ export function SessionNotePanel({ relationId, readOnly = false }: { relationId:
                           aria-label={item.done ? L.markOpen : L.markDone}
                           aria-pressed={item.done}
                           data-testid={`session-note-action-toggle-${note.id}-${item.line}`}
-                          className={`${item.done ? 'text-green-600' : 'text-gray-300 hover:text-gray-500'} disabled:cursor-default`}
+                          className={`-m-1 p-1.5 ${item.done ? 'text-green-600' : 'text-gray-400 hover:text-gray-700'} disabled:cursor-default`}
                         >
                           {item.done ? <Check className="h-4 w-4" /> : <Circle className="h-4 w-4" />}
                         </button>

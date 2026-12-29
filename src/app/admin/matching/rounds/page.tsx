@@ -70,7 +70,7 @@ export default function MatchRoundsPage() {
           <h1 className="text-2xl font-bold">{L.title}</h1>
           <p className="mt-1 max-w-2xl text-sm text-gray-600">{L.intro}</p>
         </div>
-        <Link href="/admin/matching" className="text-sm font-medium text-blue-700 hover:underline">{L.rulesLink}</Link>
+        <Link href="/admin/matching" className="text-sm font-medium text-blue-700 hover:underline dark:text-blue-400">{L.rulesLink}</Link>
       </div>
 
       <Card>
@@ -113,7 +113,7 @@ export default function MatchRoundsPage() {
             {rounds.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 px-6 py-4">
                 <div className="min-w-0">
-                  <Link href={`/admin/matching/rounds/${r.id}`} className="font-medium text-blue-700 hover:underline">{r.name}</Link>
+                  <Link href={`/admin/matching/rounds/${r.id}`} className="font-medium text-blue-700 hover:underline dark:text-blue-400">{r.name}</Link>
                   <p className="text-sm text-gray-600">
                     {r.cohort ? `${r.cohort.name} · ` : ''}
                     {L.proposalsCount.replace('{n}', String(r._count.proposals))}

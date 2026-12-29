@@ -79,7 +79,7 @@ export default async function AffiliateCommissionsPage({ searchParams }: { searc
                   <th className="px-4 py-2 text-right">{L.colCommission}</th>
                   <th className="px-4 py-2">{L.colDue}</th>
                   <th className="px-4 py-2">{L.colStatus}</th>
-                  <th className="px-4 py-2"><span className="sr-only">{L.ask}</span></th>
+                  <th className="relative px-4 py-2"><span className="sr-only">{L.ask}</span></th>
                 </tr>
               </thead>
               <tbody>

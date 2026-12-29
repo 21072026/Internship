@@ -90,7 +90,7 @@ export function CookieConsent() {
                 viewport there; the full sentence shows from sm: up. */}
             <p className="text-xs text-gray-500 mt-1 line-clamp-2 sm:line-clamp-none">{t.cookies.body}</p>
             <p className="text-xs text-gray-500 mt-2 flex gap-3">
-              <Link href="/privacy" className="text-blue-600 hover:underline">{t.cookies.privacyLink}</Link>
+              <Link href="/privacy" className="text-blue-600 underline">{t.cookies.privacyLink}</Link>
               <Link href="/terms" className="text-blue-600 hover:underline">{t.cookies.termsLink}</Link>
             </p>
           </div>

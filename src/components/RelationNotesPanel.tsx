@@ -103,6 +103,7 @@ export function RelationNotesPanel({ relationId }: { relationId: string }) {
         <Textarea
           value={body}
           onChange={(e) => setBody(e.target.value)}
+          aria-label={c.placeholder}
           placeholder={c.placeholder}
           rows={3}
           maxLength={5000}
@@ -142,10 +143,10 @@ export function RelationNotesPanel({ relationId }: { relationId: string }) {
                       {n.author.fullName} · <RelativeTime date={n.createdAt} />
                     </p>
                     <div className="flex items-center gap-2">
-                      <button onClick={() => startEdit(n)} aria-label={t.common.edit} className="text-gray-300 hover:text-blue-600 dark:text-gray-600 dark:hover:text-blue-400">
+                      <button onClick={() => startEdit(n)} aria-label={t.common.edit} className="-m-1 p-1.5 text-gray-400 hover:text-blue-600 dark:hover:text-blue-400">
                         <Pencil className="h-4 w-4" />
                       </button>
-                      <button onClick={() => remove(n.id)} aria-label={t.common.delete} className="text-gray-300 hover:text-red-600 dark:text-gray-600 dark:hover:text-red-400">
+                      <button onClick={() => remove(n.id)} aria-label={t.common.delete} className="-m-1 p-1.5 text-gray-400 hover:text-red-600 dark:hover:text-red-400">
                         <Trash2 className="h-4 w-4" />
                       </button>
                     </div>

@@ -90,6 +90,7 @@ export function QuestionsPanel({
             onChange={(e) => setQuestion(e.target.value)}
             rows={2}
             maxLength={2000}
+            aria-label={t.portal.qa.placeholder}
             placeholder={t.portal.qa.placeholder}
             showCounter
           />
@@ -116,6 +117,7 @@ export function QuestionsPanel({
                     onChange={(e) => setDrafts((p) => ({ ...p, [q.id]: e.target.value }))}
                     rows={2}
                     maxLength={2000}
+                    aria-label={t.portal.qa.answerPlaceholder}
                     placeholder={t.portal.qa.answerPlaceholder}
                     showCounter
                     className="flex-1 min-w-[200px]"

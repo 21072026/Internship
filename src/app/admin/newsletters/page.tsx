@@ -417,6 +417,7 @@ export default function AdminNewslettersPage() {
               <span className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">{n.preview}</span>
               <div className="flex gap-2">
                 <Select
+                  aria-label={n.previewAs}
                   options={[
                     { value: 'MENTEE', label: n.previewAsMentee },
                     { value: 'MENTOR', label: n.previewAsMentor },
@@ -473,6 +474,7 @@ export default function AdminNewslettersPage() {
             <span className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">{n.intro}</span>
             <Textarea
               rows={3}
+              aria-label={n.introPlaceholder}
               placeholder={n.introPlaceholder}
               maxLength={TEXT_LIMITS.newsletterIntro}
               showCounter
@@ -498,6 +500,7 @@ export default function AdminNewslettersPage() {
                       className="w-14 rounded-lg border border-gray-300 px-2 py-2 text-center text-lg dark:border-gray-600 dark:bg-gray-800"
                     />
                     <input
+                      aria-label={n.tipTitlePlaceholder}
                       placeholder={n.tipTitlePlaceholder}
                       maxLength={TEXT_LIMITS.newsletterTipTitle}
                       value={tip.title}
@@ -522,6 +525,7 @@ export default function AdminNewslettersPage() {
                   </div>
                   <Textarea
                     rows={2}
+                    aria-label={n.tipBodyPlaceholder}
                     placeholder={n.tipBodyPlaceholder}
                     maxLength={TEXT_LIMITS.newsletterTipBody}
                     value={tip.body}
@@ -543,6 +547,7 @@ export default function AdminNewslettersPage() {
             <span className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">{n.action}</span>
             <Textarea
               rows={2}
+              aria-label={n.actionPlaceholder}
               placeholder={n.actionPlaceholder}
               maxLength={TEXT_LIMITS.newsletterAction}
               value={current.action ?? ''}
@@ -560,6 +565,7 @@ export default function AdminNewslettersPage() {
               </div>
               <Textarea
                 rows={2}
+                aria-label={n.mentorNotePlaceholder}
                 placeholder={n.mentorNotePlaceholder}
                 maxLength={TEXT_LIMITS.newsletterMentorNote}
                 value={current.mentorNote ?? ''}
@@ -710,6 +716,7 @@ export default function AdminNewslettersPage() {
         {cadenceState === 'failed' && <div className="px-4"><LoadErrorLine onRetry={() => void loadCadence()} testId="cadence-load-error" /></div>}
         <div className="grid gap-4 p-4 pt-0 sm:grid-cols-4">
           <Select
+            aria-label={n.cadenceTitle}
             options={[
               { value: 'off', label: n.cadenceOff },
               { value: 'weekly', label: n.cadenceWeekly },
