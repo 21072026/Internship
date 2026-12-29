@@ -303,12 +303,16 @@ test.describe('group sessions', () => {
     // Whoever switched reminder mails off keeps the bell and gets no mail.
     await prisma.user.update({ where: { id: ids.a }, data: { notificationPrefs: { [emailGroupPrefKey('meeting_reminders')]: false } } });
     const optedOut = await seed('Bell only', 50);
+    const earlier = await prisma.notificationDelivery.findMany({ where: { userId: ids.a }, select: { id: true } });
     await sendGroupEventReminders(new Date(now));
     await sendGroupEventReminders(new Date(now));
     expect(await bells(ids.a, optedOut.id)).toBe(1);
-    const tally = (status: 'SKIPPED' | 'QUEUED') =>
-      prisma.notificationDelivery.count({ where: { userId: ids.a, eventKey: 'event.reminder', channel: 'email', status } });
-    expect([await tally('SKIPPED'), await mails()]).toEqual([1, 4]);
+    // Counted for this session only: the app's worker may send an earlier queued
+    // mail meanwhile, and reads the switched-off preference for that one too.
+    const skipped = await prisma.notificationDelivery.count({
+      where: { userId: ids.a, eventKey: 'event.reminder', channel: 'email', status: 'SKIPPED', id: { notIn: earlier.map((d) => d.id) } },
+    });
+    expect([skipped, await mails()]).toEqual([1, 4]);
   });
 
   test('a seat of a capped session is given up only after asking, and attendance opens at the door (#4222)', async ({ page, browser }) => {

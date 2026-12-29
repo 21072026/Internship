@@ -24,7 +24,14 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
 const PINNED = new Map([
-  ['src/services/emailService.ts', 22],
+  ['src/services/email/accountMails.ts', 2],
+  ['src/services/email/adminSweeps.ts', 1],
+  ['src/services/email/applicationMails.ts', 5],
+  ['src/services/email/contactMails.ts', 2],
+  ['src/services/email/digestSweeps.ts', 4],
+  ['src/services/email/layout.ts', 4],
+  ['src/services/email/meetingMails.ts', 3],
+  ['src/services/email/unsubscribe.ts', 1],
   ['src/lib/announcementMail.ts', 1],
   ['src/lib/newsletterDispatch.ts', 1],
   ['src/lib/outcomeComms.server.ts', 1],
@@ -53,7 +60,8 @@ for (const file of files) {
   } catch {
     continue;
   }
-  if (!text.includes(SENDS) && !(text.includes(ROUTED) && PRERENDERED.test(text))) continue;
+  // The mail service's own files count whole: its shared layout sends nothing itself.
+  if (!file.startsWith('src/services/email/') && !text.includes(SENDS) && !(text.includes(ROUTED) && PRERENDERED.test(text))) continue;
   const count = (text.match(BARE) ?? []).length;
   if (count === 0) continue;
   seen.add(file);
