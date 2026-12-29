@@ -122,7 +122,7 @@ until s=$(gh pr checks <PR> 2>/dev/null | awk -F'\t' '{print $2}' | sort -u); [ 
 gh pr checks <PR>
 ```
 
-Three required checks: **Lint · Typecheck · Build**, **Playwright smoke**, **Preview Deploy**.
+Two required checks: **Playwright smoke** and **Forbidden terms (PR)**. Branch protection waits for those only, so read **Lint · Typecheck · Build** yourself before merging.
 
 If **Playwright smoke** fails, inspect the actual failure before assuming it's unrelated:
 

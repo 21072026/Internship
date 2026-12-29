@@ -664,6 +664,22 @@ threshold — the spec only proves the layout survives it.
 VPAT rows (#2037) can cite this section for WCAG 2.3.3 (Animation from Interactions),
 1.4.11 (Non-text Contrast) and 2.4.7 (Focus Visible) under forced colors.
 
+## Affected specs on a PR (#4312)
+
+A PR runs the core `@smoke` files. That subset cannot see a change that breaks the spec of the
+very screen it changes, so such a change merged green and went red on `main`: #4251 added a help
+button to a card whose spec says "no button here", and #4264 added a second select to a form that
+two specs addressed by role. `scripts/affected-specs.mjs` closes that gap. It reduces the diff to
+what a spec can name (test ids, URLs, imported modules, removed copy), ranks the specs that name
+it, and the two smoke shards run the best 80 files, all tests of each file.
+Replayed on those two PRs it picks all three specs that broke.
+
+- `node scripts/affected-specs.mjs --base origin/main` prints the list; the reasons go to stderr.
+- A token that more than 40 specs name (a shell id) and a module that more than 15 files import
+  (the dictionary) pick nothing on their own. What went over the cap is printed in the job log.
+- It is a heuristic on top of the gate. The push to `main` still runs all of `@smoke`, and the
+  scheduled suite still runs everything.
+
 ## Flaky tests: quarantine, history, fix-or-delete (#1610)
 
 A red run means something, or every gate in this file is worth nothing. The standing advice
