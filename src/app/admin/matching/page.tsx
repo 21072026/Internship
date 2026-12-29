@@ -16,6 +16,9 @@ import type { MatchRuleDraft } from '@/lib/matching/ruleSetSchema';
 import { localized } from '@/components/forms/FormFieldInput';
 import { humanizeCustomKey } from '@/components/matching/useCustomFieldLabels';
 import type { LocalizedText } from '@/lib/forms/schema';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
+import { sendRequest } from '@/lib/sendRequest';
 
 // /admin/matching (#1783): the org's matching rule sets — weights, hard rules,
 // per-dimension settings — and a dry run of the draft on screen. Nothing on
@@ -67,6 +70,7 @@ export default function MatchingRulesPage() {
   const orphaned = (d: string) => (d.startsWith('customField:') && !customOf(d)) || (d.startsWith('attribute:') && !attributeOf(d));
 
   const [sets, setSets] = useState<RuleSet[]>([]);
+  const [failed, setFailed] = useState(false);
   const [builtIn, setBuiltIn] = useState<MatchRuleDraft[]>([]);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [busy, setBusy] = useState(false);
@@ -78,9 +82,10 @@ export default function MatchingRulesPage() {
   const [simBusy, setSimBusy] = useState(false);
 
   const load = useCallback(async () => {
-    const res = await fetch('/api/admin/matching/rule-sets');
-    if (!res.ok) return;
-    const d = await res.json();
+    const got = await loadJson<{ ruleSets?: RuleSet[]; customFields?: typeof customFields; attributes?: typeof attributes; builtIn?: { rules?: MatchRuleDraft[] } }>('/api/admin/matching/rule-sets');
+    setFailed(got.state !== 'ok');
+    if (got.state !== 'ok') return;
+    const d = got.data;
     setSets(d.ruleSets ?? []);
     setCustomFields(Array.isArray(d.customFields) ? d.customFields : []);
     setAttributes(Array.isArray(d.attributes) ? d.attributes : []);
@@ -131,7 +136,7 @@ export default function MatchingRulesPage() {
     setBusy(true);
     setMsg('');
     try {
-      const res = await fetch('/api/admin/matching/rule-sets', {
+      const res = await sendRequest('/api/admin/matching/rule-sets', {
         method: draft.id ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...(draft.id ? { id: draft.id } : {}), ...body(draft), ...(makeDefault ? { isDefault: true } : {}) }),
@@ -153,7 +158,7 @@ export default function MatchingRulesPage() {
   const archive = async () => {
     if (!draft?.id) return;
     setArchiving(false);
-    const res = await fetch(`/api/admin/matching/rule-sets/${draft.id}`, { method: 'DELETE' });
+    const res = await sendRequest(`/api/admin/matching/rule-sets/${draft.id}`, { method: 'DELETE' });
     if (res.ok) {
       setDraft(null);
       await load();
@@ -164,7 +169,7 @@ export default function MatchingRulesPage() {
     if (!draft) return;
     setSimBusy(true);
     try {
-      const res = await fetch('/api/admin/matching/simulate', {
+      const res = await sendRequest('/api/admin/matching/simulate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -214,9 +219,13 @@ export default function MatchingRulesPage() {
               </li>
             ))}
           </ul>
-          <Button size="sm" variant="outline" className="mt-3 w-full" onClick={() => open(null)} data-testid="matching-new-set">
-            <Plus className="h-4 w-4" /> {L.newSet}
-          </Button>
+          {failed ? (
+            <LoadErrorLine onRetry={() => void load()} />
+          ) : (
+            <Button size="sm" variant="outline" className="mt-3 w-full" onClick={() => open(null)} data-testid="matching-new-set">
+              <Plus className="h-4 w-4" /> {L.newSet}
+            </Button>
+          )}
         </Card>
 
         {draft && (

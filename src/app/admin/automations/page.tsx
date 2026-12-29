@@ -27,6 +27,7 @@ import {
 } from '@/lib/automation/rule';
 import type { SimulationResult } from '@/lib/automation/simulate';
 import { interpolate } from '@/lib/interpolate';
+import { sendRequest } from '@/lib/sendRequest';
 
 // Stage automation (#1704): the org's rules, an editor built from the action
 // allowlist, a dry run against real stage history and the run log. Everything
@@ -89,7 +90,7 @@ export default function AdminAutomationsPage() {
   const stageLabel = useCallback((key: string) => stages.find((s) => s.key === key)?.label || key, [stages]);
 
   const load = useCallback(async () => {
-    const res = await fetch('/api/admin/automations');
+    const res = await sendRequest('/api/admin/automations');
     if (res.ok) {
       const data = await res.json();
       setRules(data.rules ?? []);
@@ -109,7 +110,7 @@ export default function AdminAutomationsPage() {
     setError('');
     setNotice('');
     try {
-      const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
+      const res = await sendRequest(url, { method, headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setError(errorFor(data.code));
@@ -522,7 +523,7 @@ function RunLog({ rules, stageLabel, actionLabel }: { rules: Rule[]; stageLabel:
     const qs = new URLSearchParams();
     if (ruleId) qs.set('ruleId', ruleId);
     if (before) qs.set('before', before);
-    const res = await fetch(`/api/admin/automations/runs?${qs}`);
+    const res = await sendRequest(`/api/admin/automations/runs?${qs}`);
     const data = res.ok ? await res.json() : { runs: [], nextBefore: null };
     setRuns((list) => (before ? [...list, ...data.runs] : data.runs));
     setNext(data.nextBefore);

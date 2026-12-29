@@ -14,6 +14,9 @@ import { useT } from '@/i18n/client';
 import { locales, type Locale } from '@/i18n/config';
 import { adminFailure } from '@/lib/adminFailure';
 import { matchesSearch } from '@/lib/searchText';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
+import { sendRequest } from '@/lib/sendRequest';
 
 // What the three template screens share (goals, canned replies, session
 // guides): the pool read from one endpoint and written back to it, and the
@@ -25,6 +28,9 @@ export type Translations = Partial<Record<Locale, string>>;
 export interface TemplatePool<T> {
   templates: T[];
   loading: boolean;
+  /** The read failed: the list says so instead of "no templates". */
+  failed: boolean;
+  reload: () => Promise<void>;
   setLoading: (loading: boolean) => void;
   /** The template being written, `'create'`, or empty. */
   busy: string;
@@ -45,14 +51,16 @@ export function useTemplatePool<T>(
   const t = useT();
   const [templates, setTemplates] = useState<T[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [search, setSearch] = useState('');
 
   const load = useCallback(async () => {
-    const res = await fetch(`${endpoint}${query}`);
-    if (res.ok) setTemplates((await res.json()).templates ?? []);
+    const got = await loadJson<{ templates?: T[] }>(`${endpoint}${query}`);
+    setFailed(got.state !== 'ok');
+    if (got.state === 'ok') setTemplates(got.data.templates ?? []);
     setLoading(false);
   }, [endpoint, query]);
   useEffect(() => { load(); }, [load]);
@@ -61,7 +69,7 @@ export function useTemplatePool<T>(
     setBusy(key);
     setError('');
     try {
-      const res = await fetch(endpoint, {
+      const res = await sendRequest(endpoint, {
         method,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
@@ -77,7 +85,7 @@ export function useTemplatePool<T>(
     }
   };
 
-  return { templates, loading, setLoading, busy, error, setError, editingId, setEditingId, search, setSearch, call };
+  return { templates, loading, failed, reload: load, setLoading, busy, error, setError, editingId, setEditingId, search, setSearch, call };
 }
 
 /** Names the languages a template is not written in yet; nothing when it has them all. */
@@ -149,7 +157,7 @@ export function TemplateList<T extends { id: string }>({
   onSave: (id: string) => void;
 }) {
   const t = useT();
-  const { templates, loading, busy, editingId, setEditingId, search, setSearch, call } = pool;
+  const { templates, loading, failed, reload, busy, editingId, setEditingId, search, setSearch, call } = pool;
   const [pendingDelete, setPendingDelete] = useState<{ id: string; message: string } | null>(null);
 
   const confirmRemove = async () => {
@@ -186,6 +194,8 @@ export function TemplateList<T extends { id: string }>({
 
         {loading ? (
           <SkeletonRows rows={5} />
+        ) : failed ? (
+          <LoadErrorLine onRetry={() => void reload()} />
         ) : filtered.length === 0 ? (
           <EmptyState testId={`${name}s`} title={q ? t.common.noMatches : none} />
         ) : (

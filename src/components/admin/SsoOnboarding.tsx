@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { useT } from '@/i18n/client';
 import { adminFailure } from '@/lib/adminFailure';
+import { sendRequest } from '@/lib/sendRequest';
 
 // Self-service SSO onboarding inside the Enterprise SSO card (#1933): the
 // stored certificate's expiry badge, the IdP-metadata import and "Test
@@ -85,7 +86,7 @@ export function SsoMetadataImport({ orgId, onApply }: { orgId: string; onApply: 
     setPreview(null);
     setApplied(false);
     try {
-      const res = await fetch(`/api/admin/organizations/${encodeURIComponent(orgId)}/sso/metadata`, {
+      const res = await sendRequest(`/api/admin/organizations/${encodeURIComponent(orgId)}/sso/metadata`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
@@ -187,7 +188,7 @@ export function SsoTestConnection({ orgId }: { orgId: string }) {
     setError('');
     setResult(null);
     try {
-      const res = await fetch(`/api/admin/organizations/${encodeURIComponent(orgId)}/sso/test`, { method: 'POST' });
+      const res = await sendRequest(`/api/admin/organizations/${encodeURIComponent(orgId)}/sso/test`, { method: 'POST' });
       if (res.ok) setResult(await res.json());
       else setError(t.common.error);
     } finally {

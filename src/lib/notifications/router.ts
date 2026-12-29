@@ -48,7 +48,8 @@ import { prisma } from '@/lib/prisma';
 import { logger } from '@/lib/logger';
 import type { NotificationParams } from '@/lib/notify';
 import { notificationCategoryAllowed } from '@/lib/notificationPrefs';
-import { emailGroupAllowed, emailGroupOptedIn, isEssentialGroup } from '@/lib/emailGroups';
+import { emailGroupAllowed, emailGroupOptedIn, isBulkGroup, isEssentialGroup } from '@/lib/emailGroups';
+import { SWITCHED_OFF_SELECT, switchedOffRefuses, type SwitchedOffInput } from '@/lib/switchedOffAccount';
 import { notificationLink, type NotificationRole } from '@/lib/notificationLink';
 import { capabilitiesMemo } from '@/lib/shellCapabilities';
 import { chatCapableUsers, deliverChat } from '@/lib/notifications/adapters/chat';
@@ -99,7 +100,7 @@ import type { ChatCard } from '@/lib/notifications/adapters/types';
  * gating decision reads, so passing one saves a query without widening any
  * `select`.
  */
-export interface NotifyRecipient {
+export interface NotifyRecipient extends SwitchedOffInput {
   id: string;
   role?: NotificationRole | string | null;
   email?: string | null;
@@ -191,10 +192,11 @@ const RECIPIENT_SELECT = {
   notificationPrefs: true,
   orgId: true,
   timezone: true,
+  ...SWITCHED_OFF_SELECT,
 } as const;
 
 function needsHydration(r: NotifyRecipient): boolean {
-  return r.notificationPrefs === undefined || r.emailNotifications === undefined || r.role === undefined || r.timezone === undefined;
+  return r.notificationPrefs === undefined || r.emailNotifications === undefined || r.role === undefined || r.timezone === undefined || r.isActive === undefined;
 }
 
 async function hydrate(recipients: NotifyRecipient[]): Promise<Map<string, NotifyRecipient>> {
@@ -237,6 +239,10 @@ export function channelAllowed(
   // Essential (account_security) mail ignores every switch; so does its in-app
   // twin. See MANDATORY EVENTS at the top of the file.
   if (isEssentialGroup(def.emailGroup)) return channel === 'email' && !user.email ? 'no_address' : null;
+
+  // A switched-off account (#4498) is not reminded: the person cannot sign in.
+  // The bell stays, unread, for an account that is switched on again.
+  if (channel !== 'inApp' && switchedOffRefuses(user, { bulkGroup: isBulkGroup(def.emailGroup) })) return 'account_off';
 
   // The category switch outranks everything below it: one /account toggle
   // silences an event on every channel (#886). Then the per-category channel

@@ -6,6 +6,8 @@ import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { useT, useLocale } from '@/i18n/client';
 import { adminFailure } from '@/lib/adminFailure';
+import { useConfirm } from '@/components/ui/ConfirmProvider';
+import { sendRequest } from '@/lib/sendRequest';
 
 // Tenant lifecycle (#1580, docs/tenant-lifecycle.md): rename / re-slug,
 // archive / unarchive and export one organization. Rename and archive are the
@@ -36,6 +38,7 @@ export function OrgLifecycleCard({
   superAdmin: boolean;
 }) {
   const t = useT();
+  const confirm = useConfirm();
   const locale = useLocale();
   const L = t.orgLifecycle;
   const [name, setName] = useState('');
@@ -56,15 +59,15 @@ export function OrgLifecycleCard({
 
   const deletion = async (method: 'POST' | 'DELETE' | 'EXECUTE') => {
     if (!org) return;
-    if (method === 'EXECUTE' && !window.confirm(L.deleteFinalConfirm.replace('{org}', org.name))) return;
+    if (method === 'EXECUTE' && !(await confirm({ message: L.deleteFinalConfirm.replace('{org}', org.name), confirmLabel: L.deleteExecute, danger: true }))) return;
     setBusy(true); setMsg(null);
     try {
       const res = method === 'EXECUTE'
-        ? await fetch(`/api/admin/organizations/${org.id}`, {
+        ? await sendRequest(`/api/admin/organizations/${org.id}`, {
             method: 'DELETE', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ confirmSlug: delSlug, password: delPassword }),
           })
-        : await fetch(`/api/admin/organizations/${org.id}/deletion`, {
+        : await sendRequest(`/api/admin/organizations/${org.id}/deletion`, {
             method, headers: { 'Content-Type': 'application/json' },
             body: method === 'POST' ? JSON.stringify({ confirmSlug: delSlug }) : undefined,
           });
@@ -95,7 +98,7 @@ export function OrgLifecycleCard({
     if (!org) return;
     setBusy(true); setMsg(null);
     try {
-      const res = await fetch(`/api/admin/organizations/${org.id}/rename`, {
+      const res = await sendRequest(`/api/admin/organizations/${org.id}/rename`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name, slug, ...(force ? { force: true } : {}) }),
       });
@@ -121,10 +124,10 @@ export function OrgLifecycleCard({
   const toggleArchive = async () => {
     if (!org) return;
     const archive = !org.archivedAt;
-    if (!window.confirm((archive ? L.archiveConfirm : L.unarchiveConfirm).replace('{org}', org.name))) return;
+    if (!(await confirm({ message: (archive ? L.archiveConfirm : L.unarchiveConfirm).replace('{org}', org.name), confirmLabel: archive ? L.archive : L.unarchive, danger: archive }))) return;
     setBusy(true); setMsg(null);
     try {
-      const res = await fetch(`/api/admin/organizations/${org.id}/archive`, { method: archive ? 'POST' : 'DELETE' });
+      const res = await sendRequest(`/api/admin/organizations/${org.id}/archive`, { method: archive ? 'POST' : 'DELETE' });
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
         setMsg({ ok: true, text: archive ? L.archivedDone : L.unarchivedDone });

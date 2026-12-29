@@ -16,6 +16,9 @@ import { MentorLimitsImport } from '@/components/MentorLimitsImport';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { matchesSearch } from '@/lib/searchText';
 import { useListState, useListScroll } from '@/lib/useListState';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
+import { useAdminWrite } from '@/hooks/useAdminWrite';
 
 interface MentorUser {
   id: string;
@@ -30,8 +33,10 @@ interface MentorUser {
 
 export default function MentorsPage() {
   const t = useT();
+  const write = useAdminWrite();
   const [mentors, setMentors] = useState<MentorUser[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   // In the address (docs/lists.md), so Back returns to the same rows.
   const { values, set } = useListState({ search: '', view: 'ACTIVE' });
   const { search } = values;
@@ -47,14 +52,12 @@ export default function MentorsPage() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const editDialogRef = useModalFocus<HTMLDivElement>(editing !== null, () => setEditing(null));
 
-  const load = useCallback(() => {
+  const load = useCallback(async () => {
     setLoading(true);
-    fetch('/api/users')
-      .then((res) => res.json())
-      .then(({ users }) => {
-        setMentors((users ?? []).filter((u: { role: string }) => u.role === 'MENTOR'));
-        setLoading(false);
-      });
+    const got = await loadJson<{ users?: (MentorUser & { role: string })[] }>('/api/users');
+    setFailed(got.state !== 'ok');
+    if (got.state === 'ok') setMentors((got.data.users ?? []).filter((u) => u.role === 'MENTOR'));
+    setLoading(false);
   }, []);
 
   useEffect(() => { load(); }, [load]);
@@ -71,7 +74,7 @@ export default function MentorsPage() {
   const toggleActive = async (m: MentorUser) => {
     setBusyId(m.id);
     try {
-      const res = await fetch(`/api/users/${m.id}`, {
+      const res = await write(`/api/users/${m.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ isActive: !m.isActive }),
@@ -90,11 +93,13 @@ export default function MentorsPage() {
     try {
       const skills = skillsText;
       const mentorCapacity = capacityText.trim() === '' ? null : Number(capacityText);
-      await fetch(`/api/users/${editing.id}`, {
+      const res = await write(`/api/users/${editing.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ skills, mentorCapacity }),
       });
+      // Refused: the dialog stays open with what was typed.
+      if (!res.ok) return;
       setEditing(null);
       load();
     } finally {
@@ -163,6 +168,8 @@ export default function MentorsPage() {
 
         {loading ? (
           <SkeletonRows rows={6} />
+        ) : failed ? (
+          <LoadErrorLine onRetry={() => void load()} />
         ) : shown.length === 0 ? (
           <p className="text-center py-12 text-gray-400">{mentors.length === 0 ? t.mentors.none : t.common.noMatches}</p>
         ) : (

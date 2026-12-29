@@ -27,7 +27,8 @@ import { createMeterObserver, type MeterObserver } from '@/lib/mailMeterObserver
 import { decayPause, spendToken, readBudgetState } from '@/lib/mailBudgetStore';
 import { fallbackRef, mailPolicy, INLINE_PACE_MAX_WAIT_MS, breakerOpen, firstQueuedRunAt, INLINE_FALLBACK_DELAY_MS } from '@/lib/mailWorkerRule';
 import { type EnqueueMailOptions, canQueue, enqueueMail, cancelQueuedMail, type DrainDeps } from '@/lib/mailOutbox';
-import { type EmailGroupId, type EmailPrefUser, groupForCategory, emailGroupAllowed } from '@/lib/emailGroups';
+import { type EmailGroupId, type EmailPrefUser, groupForCategory, emailGroupAllowed, isBulkGroup } from '@/lib/emailGroups';
+import { SWITCHED_OFF_SELECT, switchedOffRefuses } from '@/lib/switchedOffAccount';
 import type { World } from '@/lib/hostWorld';
 import { toVerticalKey, DEFAULT_VERTICAL } from '@/lib/verticals';
 import { holdIfRequired } from '@/lib/outboundDrafts';
@@ -487,6 +488,7 @@ export async function prepareEmail({
             select: {
               emailNotifications: true,
               notificationPrefs: true,
+              ...SWITCHED_OFF_SELECT,
               orgId: true,
               org: { select: { vertical: true } },
             },
@@ -496,6 +498,14 @@ export async function prepareEmail({
     if (orgId === undefined && stored) {
       storedWorld = toVerticalKey(stored.org?.vertical);
       storedOrg = { orgId: stored.orgId, vertical: stored.org?.vertical };
+    }
+    // An account somebody switched off gets no scheduled mail (#4498): its links
+    // lead to a sign-in that refuses the person. Bulk groups only — an answer to
+    // something that person did still leaves. A broadcast that hands over `prefs`
+    // has already selected active accounts.
+    if (switchedOffRefuses(stored, { bulkGroup: isBulkGroup(groupId!), category })) {
+      await recordEmail(to, subject, category, 'SKIPPED', transport, 'Account switched off', { orgId: orgId ?? storedOrg?.orgId, userId });
+      return { status: 'SKIPPED' };
     }
     // Fail OPEN on a missing row or a DB error, exactly like notifyIfAllowed: a
     // preference lookup that breaks must not silently swallow the mail.

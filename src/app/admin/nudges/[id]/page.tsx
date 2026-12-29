@@ -12,6 +12,10 @@ import { Button } from '@/components/ui/Button';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useT } from '@/i18n/client';
 import { NudgeEditor, NudgeGuardrails, useEventLabel, type NudgeDraft, type NudgeOptions } from '@/components/admin/NudgeEditor';
+import { useAdminWrite } from '@/hooks/useAdminWrite';
+import { useConfirm } from '@/components/ui/ConfirmProvider';
+import { sendRequest } from '@/lib/sendRequest';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 
 interface Preview {
   matched: number;
@@ -49,6 +53,8 @@ function toDraft(r: Record<string, unknown>): NudgeDraft {
 
 export default function NudgeRulePage() {
   const t = useT();
+  const confirm = useConfirm();
+  const write = useAdminWrite();
   const router = useRouter();
   const eventLabel = useEventLabel();
   const { id } = useParams<{ id: string }>();
@@ -57,15 +63,17 @@ export default function NudgeRulePage() {
   const [preview, setPreview] = useState<Preview | null>(null);
   const [sends, setSends] = useState<Send[] | null>(null);
   const [notFound, setNotFound] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [version, setVersion] = useState(0);
 
   const load = useCallback(async () => {
     const [r, list, s] = await Promise.all([
-      fetch(`/api/admin/nudges/${encodeURIComponent(id)}`),
-      fetch('/api/admin/nudges'),
-      fetch(`/api/admin/nudges/${encodeURIComponent(id)}/sends`),
+      sendRequest(`/api/admin/nudges/${encodeURIComponent(id)}`),
+      sendRequest('/api/admin/nudges'),
+      sendRequest(`/api/admin/nudges/${encodeURIComponent(id)}/sends`),
     ]);
-    if (!r.ok) { setNotFound(true); return; }
+    setFailed(!r.ok && r.status !== 404);
+    if (!r.ok) { setNotFound(r.status === 404); return; }
     setDraft(toDraft((await r.json()).rule));
     if (list.ok) setOptions((await list.json()).options ?? null);
     if (s.ok) setSends((await s.json()).sends ?? []);
@@ -74,26 +82,27 @@ export default function NudgeRulePage() {
   useEffect(() => { void load(); }, [load]);
 
   const runPreview = async () => {
-    const res = await fetch(`/api/admin/nudges/${encodeURIComponent(id)}/preview`, { method: 'POST' });
+    const res = await write(`/api/admin/nudges/${encodeURIComponent(id)}/preview`, { method: 'POST' });
     if (res.ok) setPreview(await res.json());
   };
 
   const toggle = async () => {
     if (!draft) return;
-    if (!draft.enabled && !confirm(t.nudges.enableConfirm)) return;
-    const res = await fetch(`/api/admin/nudges/${encodeURIComponent(id)}`, {
+    if (!draft.enabled && !(await confirm({ message: t.nudges.enableConfirm, confirmLabel: t.nudges.enable }))) return;
+    const res = await write(`/api/admin/nudges/${encodeURIComponent(id)}`, {
       method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled: !draft.enabled }),
     });
     if (res.ok) await load();
   };
 
   const remove = async () => {
-    if (!confirm(t.nudges.deleteConfirm)) return;
-    const res = await fetch(`/api/admin/nudges/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    if (!(await confirm({ message: t.nudges.deleteConfirm, confirmLabel: t.nudges.delete, danger: true }))) return;
+    const res = await write(`/api/admin/nudges/${encodeURIComponent(id)}`, { method: 'DELETE' });
     if (res.ok) router.push('/admin/nudges');
   };
 
   if (notFound) return <p className="text-sm text-gray-500"><Link href="/admin/nudges" className="text-blue-600 hover:underline">{t.nudges.back}</Link></p>;
+  if (failed) return <LoadErrorCard onRetry={() => void load()} />;
   if (!draft || !options) return null;
 
   return (

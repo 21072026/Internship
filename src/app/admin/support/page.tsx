@@ -24,6 +24,7 @@ import { SupportTabs } from '@/components/SupportTabs';
 import { RecordChip } from '@/components/affiliate/RecordChip';
 import type { RecordSummary } from '@/lib/affiliateRecordRefRule';
 import { adminFailure } from '@/lib/adminFailure';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 
 type Status = 'OPEN' | 'IN_PROGRESS' | 'CLOSED';
 
@@ -50,6 +51,7 @@ export default function AdminSupportPage() {
   const s = t.support;
   const a = t.adminSupport;
   const [tickets, setTickets] = useState<Ticket[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const [me, setMe] = useState('');
   const [filter, setFilter] = useState<Status | ''>('');
   const [openId, setOpenId] = useState<string | null>(null);
@@ -62,9 +64,9 @@ export default function AdminSupportPage() {
   const load = useCallback(
     (status: Status | '' = filter) =>
       fetch(`/api/admin/support${status ? `?status=${status}` : ''}`)
-        .then((r) => (r.ok ? r.json() : { tickets: [] }))
-        .then((d) => { setTickets(d.tickets ?? []); setMe(d.me ?? ''); })
-        .catch(() => setTickets([])),
+        .then((r) => { if (!r.ok) throw new Error('load'); return r.json(); })
+        .then((d) => { setTickets(d.tickets ?? []); setMe(d.me ?? ''); setFailed(false); })
+        .catch(() => setFailed(true)),
     [filter]
   );
 
@@ -204,7 +206,9 @@ export default function AdminSupportPage() {
 
       {err && <p role="alert" className="text-sm text-red-600 mb-3">{err}</p>}
 
-      {tickets === null ? (
+      {failed ? (
+        <LoadErrorCard onRetry={() => void load()} />
+      ) : tickets === null ? (
         <p className="text-center py-10 text-gray-400" data-testid="page-loading">{t.common.loading}</p>
       ) : tickets.length === 0 ? (
         <Card><p className="text-center py-10 text-gray-400">{a.empty}</p></Card>

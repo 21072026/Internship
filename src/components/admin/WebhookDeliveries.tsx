@@ -8,6 +8,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useT } from '@/i18n/client';
+import { sendRequest } from '@/lib/sendRequest';
 
 interface Delivery {
   id: string;
@@ -34,7 +35,7 @@ export function WebhookDeliveries({ hookId }: { hookId: string }) {
   const [count, setCount] = useState('10');
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/admin/webhooks/deliveries?webhookId=${encodeURIComponent(hookId)}&limit=25`);
+    const res = await sendRequest(`/api/admin/webhooks/deliveries?webhookId=${encodeURIComponent(hookId)}&limit=25`);
     setRows(res.ok ? ((await res.json()).deliveries ?? []) : []);
   }, [hookId]);
   useEffect(() => { void load(); }, [load]);
@@ -48,11 +49,11 @@ export function WebhookDeliveries({ hookId }: { hookId: string }) {
   };
 
   const replay = async (id: string) => {
-    const res = await fetch(`/api/admin/webhooks/deliveries/${encodeURIComponent(id)}/replay`, { method: 'POST' });
+    const res = await sendRequest(`/api/admin/webhooks/deliveries/${encodeURIComponent(id)}/replay`, { method: 'POST' });
     setNote((await explain(res)) ?? t.integrations.replayQueued);
   };
   const replayLast = async () => {
-    const res = await fetch(`/api/admin/webhooks/replay-events?id=${encodeURIComponent(hookId)}`, {
+    const res = await sendRequest(`/api/admin/webhooks/replay-events?id=${encodeURIComponent(hookId)}`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ count: Number(count) }),
     });
     const problem = await explain(res);

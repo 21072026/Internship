@@ -8,6 +8,8 @@ import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { adminFailure } from '@/lib/adminFailure';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { sendRequest } from '@/lib/sendRequest';
 
 // Testimonial moderation (#1098). Only consented-on-both-sides evaluations
 // ever reach this screen (the API enforces it — moderation never overrides
@@ -31,16 +33,18 @@ type Tab = 'candidates' | 'review' | 'published';
 export default function AdminTestimonialsPage() {
   const t = useT();
   const [rows, setRows] = useState<Row[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const [tab, setTab] = useState<Tab>('candidates');
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
 
   const load = useCallback(() => {
+    setFailed(false);
     fetch('/api/admin/testimonials')
-      .then((r) => (r.ok ? r.json() : { testimonials: [] }))
+      .then((r) => { if (!r.ok) throw new Error('load'); return r.json(); })
       .then((d) => setRows(d.testimonials ?? []))
-      .catch(() => setRows([]));
+      .catch(() => setFailed(true));
   }, []);
   useEffect(() => {
     load();
@@ -50,7 +54,7 @@ export default function AdminTestimonialsPage() {
     setBusy(evaluationId);
     setFlash(null);
     try {
-      const res = await fetch('/api/admin/testimonials', {
+      const res = await sendRequest('/api/admin/testimonials', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ evaluationId, action, excerpt }),
@@ -110,7 +114,9 @@ export default function AdminTestimonialsPage() {
           </div>
         </CardHeader>
         <p className="mb-4 text-xs text-gray-500 dark:text-gray-400">{t.testimonials.admin.consentNote}</p>
-        {rows === null ? (
+        {failed ? (
+          <LoadErrorLine onRetry={load} />
+        ) : rows === null ? (
           <p className="py-4 text-sm text-gray-400" data-testid="page-loading">{t.common.loading}</p>
         ) : buckets[tab].length === 0 ? (
           <p className="py-4 text-sm text-gray-500" data-testid="testimonials-empty">{t.testimonials.admin.empty}</p>
