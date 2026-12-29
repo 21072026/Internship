@@ -3,11 +3,11 @@
 // enforce who may read and change a view; this file only says what a view is.
 
 /**
- * Lists that show the viewer's own records (a mentor's mentees). Views on them
+ * Lists that show the viewer's own records (a mentor's mentees, a rep's leads). Views on them
  * are always PRIVATE: a colleague's list holds other people. The only surfaces a
  * MENTOR may use.
  */
-export const OWN_LIST_SURFACES = ['mentees'] as const;
+export const OWN_LIST_SURFACES = ['mentees', 'leads'] as const;
 
 /** Every list a view can be saved on. A new list adds its key here. */
 export const SAVED_VIEW_SURFACES = ['candidates', 'mentorship', 'board', 'mentors', 'companies', 'requisitions', 'users', 'analytics', ...OWN_LIST_SURFACES] as const;

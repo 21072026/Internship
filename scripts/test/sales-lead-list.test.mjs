@@ -6,7 +6,10 @@
 // filter or a sort order, and an unknown parameter must never widen the list.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { leadListHasSortValue, leadListHref, leadListOrderBy, leadListWhere, parseLeadListState, splitPage } from '../../src/lib/salesLeadListRule.ts';
+import { register } from 'node:module';
+register(new URL('./ts-extensionless-resolve.mjs', import.meta.url));
+
+const { leadListHasSortValue, leadListHref, leadListOrderBy, leadListWhere, parseLeadListState, splitPage } = await import('../../src/lib/salesLeadListRule.ts');
 
 const STAGES = ['NEW', 'OFFER', 'WON'];
 const own = { team: false, teamDetail: false };
@@ -53,10 +56,15 @@ test('quiet is open, old enough and without a recent contact', () => {
 });
 
 test('e-mail and phone are searched only where the contact may be read', () => {
-  const [, { OR }] = leadListWhere(parse({ q: '030' }), [], new Date(), PARTS).AND;
+  const [, { AND: [{ OR }] }] = leadListWhere(parse({ q: '030' }), [], new Date(), PARTS).AND;
   const contact = OR.filter((o) => JSON.stringify(o).match(/email|phone/i));
   assert.equal(contact.length, 1);
   assert.deepEqual(contact[0].AND[0], { mentorId: 'me' });
+});
+
+test('every word is searched on its own; an empty search adds nothing', () => {
+  assert.equal(leadListWhere(parse({ q: 'orbit beta' }), [], new Date(), PARTS).AND[1].AND.length, 2);
+  assert.equal(leadListWhere(parse({ q: '  ' }), [], new Date(), PARTS).AND.length, 1);
 });
 
 test('an owner is asked for only in the team list', () => {

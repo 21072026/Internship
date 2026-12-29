@@ -6,10 +6,11 @@ shared with the team.
 
 - **Surfaces** — a view belongs to one list, named by a key from
   `SAVED_VIEW_SURFACES` (`src/lib/savedViews.ts`): `candidates`, `mentorship`,
-  `board`, `mentors`, `companies`, `requisitions`, `users`, `analytics`, `mentees`. A free
+  `board`, `mentors`, `companies`, `requisitions`, `users`, `analytics`, `mentees`,
+  `leads`. A free
   string would let a typo orphan a view; a new list adds its key there and
   passes `surface` to `<SavedViews>`. Wired today: candidates, mentorships,
-  board, mentors, companies, users, a mentor's own mentees.
+  board, mentors, companies, users, a mentor's own mentees, the lead list.
 - **Visibility** — `PRIVATE` (the author only) or `ORG` (every admin of the
   org). No per-person sharing lists.
 - **Who may change one** — only its author (or a super admin), whatever its
@@ -26,7 +27,7 @@ shared with the team.
 - **The old presets** — on the first load of a surface with no server views of
   the admin's own, the browser's `localStorage` presets for that list are posted
   as `PRIVATE` once and the key is removed. Nobody loses what they had.
-- **Lists of the viewer's own records** (`OWN_LIST_SURFACES`: `/mentor/mentees`) —
+- **Lists of the viewer's own records** (`OWN_LIST_SURFACES`: `/mentor/mentees`, `/sales/leads`) —
   the only surfaces a MENTOR may use, and their views are always private: sharing
   answers `400 private_surface`, and a mentor asking for any other surface gets 403,
   for any view that is not theirs 404. A colleague's list holds other people, so a

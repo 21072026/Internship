@@ -8,6 +8,6 @@ test('a mentor may use the lists of their own records and no other', () => {
     assert.equal(mayUseSurface(true, surface), true);
     assert.equal(mayUseSurface(false, surface), isOwnListSurface(surface), surface);
   }
-  assert.deepEqual([...OWN_LIST_SURFACES], ['mentees']);
+  assert.deepEqual([...OWN_LIST_SURFACES], ['mentees', 'leads']);
   assert.equal(isOwnListSurface(null), false);
 });
