@@ -32,7 +32,7 @@ export const pushAdapter: ChannelAdapter = {
         title,
         body: pushPreview(d.preview),
         url: d.link,
-        tag: d.def.link === 'thread' ? `thread:${d.link}` : `event:${d.deliveryId}`,
+        tag: d.pushTag ?? (d.def.link === 'thread' ? `thread:${d.link}` : `event:${d.deliveryId}`),
       });
       if (push.devices > 0 && push.reached === 0) return { status: 'FAILED', error: 'no device accepted the push' };
       return push.reached > 0 ? { status: 'SENT' } : { status: 'SKIPPED', reason: 'no_device' };

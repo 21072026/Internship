@@ -29,15 +29,14 @@ test('every support event in the catalogue is either pushed or deliberately not'
   assert.ok(!SUPPORT_PUSH_EVENTS.includes('support.closed'), 'a closure is bookkeeping, not a buzz');
 });
 
-test("pushed support events sit in the catalogue's 'messages' category, the switch sendSupportPush passes", () => {
-  // sendEventPush hands sendPushToUser the category 'messages'. If an event
-  // moved to another category, its /account switch would silence the bell but
-  // not the phone.
+test("pushed support events sit in the catalogue's 'messages' category and open the right side of the line", () => {
+  // The router builds the tap target from the event's link: an admin opens the
+  // queue, the requester their own thread.
   for (const key of SUPPORT_PUSH_EVENTS) {
     const def = NOTIFICATION_EVENTS.find((e) => e.key === key);
     assert.ok(def, `${key} is in the catalogue`);
     assert.equal(def.category, 'messages', key);
-    assert.equal(def.link, 'support', key);
+    assert.equal(def.link, key === 'support.replied' ? 'support' : 'supportQueue', key);
   }
 });
 
@@ -90,7 +89,7 @@ test('pushPreview: one line, trimmed, at most 140 characters', () => {
 test('the user side pushes to the admins, with the bell’s link', () => {
   const src = read('src/app/api/support/route.ts');
   assert.match(src, /supportPushRecipients\(admins\.map\(\(admin\) => admin\.id\), session\.user\.id\)/);
-  assert.match(src, /sendSupportPush\(adminId, \{[^)]*link: ADMIN_SUPPORT_PATH,/);
+  assert.match(src, /sendSupportPush\(adminId, \{/);
   // The bell and the tray open the same page.
   assert.ok(!src.includes("'/admin/support'"), 'the bell uses ADMIN_SUPPORT_PATH too');
 });

@@ -3,6 +3,7 @@ import { prisma, seedUser, cleanupByEmail, uniqueEmail, seedMenteeWithRelation, 
 import { notifyEvent, runDeferredDelivery, type DeferredDelivery } from '@/lib/notifications/router';
 import { runNotificationEmail } from '@/lib/notifications/emailJob';
 import { eventDef } from '@/lib/notifications/catalog';
+import { sendSupportPush } from '@/lib/messagePush';
 import { inAppAdapter } from '@/lib/notifications/adapters/inApp';
 import type { JobRecord } from '@/lib/jobs/queue';
 
@@ -404,6 +405,40 @@ test.describe('notification router', () => {
       await prisma.message.deleteMany({ where: { conversationId: conversation.id } });
       await prisma.conversation.delete({ where: { id: conversation.id } });
       await cleanupMenteeWithRelation(pair);
+    }
+  });
+
+  test('a support push obeys quiet hours: one per ticket, none once it was read (#4525)', async () => {
+    const adminEmail = uniqueEmail('sup-push-admin');
+    const userEmail = uniqueEmail('sup-push-user');
+    const admin = await seedUser(adminEmail, PW, 'ADMIN', 'Support Push Admin');
+    const user = await seedUser(userEmail, PW, 'MENTEE', 'Support Push User');
+    const ticket = await prisma.supportTicket.create({ data: { requesterId: user.id } });
+    let at = Date.now() - 60 * 60 * 1000;
+    const write = async () => {
+      at += 1000;
+      const m = await prisma.supportMessage.create({ data: { ticketId: ticket.id, senderId: user.id, body: 'help', createdAt: new Date(at) } });
+      await sendSupportPush(admin.id, { type: 'support.newMessage', params: { from: 'Aylin' }, preview: 'help', ticketId: ticket.id, messageId: m.id });
+      return (await mailJobsFor(admin.id)).map((j) => j.payload as unknown as DeferredDelivery).find((p) => p.supportMessageId === m.id)!;
+    };
+    const release = async (d: DeferredDelivery) => {
+      await runDeferredDelivery(d);
+      return (await prisma.notificationDelivery.findUniqueOrThrow({ where: { id: d.deliveryId } })).skipReason;
+    };
+    try {
+      await prisma.user.update({ where: { id: admin.id }, data: { notificationPrefs: { quietHours: quietAroundNow() } } });
+      const [a, b] = [await write(), await write()];
+      expect(a).toMatchObject({ link: '/admin/support', pushTag: `support:${ticket.id}` });
+      expect(await release(a)).toBe('superseded');
+      expect(await release(b)).toBe('no_device');
+      const c = await write();
+      await prisma.supportMessage.updateMany({ where: { ticketId: ticket.id }, data: { readAt: new Date() } });
+      expect(await release(c)).toBe('already_read');
+    } finally {
+      await prisma.job.deleteMany({ where: { id: { in: (await mailJobsFor(admin.id)).map((j) => j.id) } } });
+      await prisma.supportTicket.delete({ where: { id: ticket.id } });
+      await cleanup(userEmail);
+      await cleanup(adminEmail);
     }
   });
 

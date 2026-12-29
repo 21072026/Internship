@@ -244,9 +244,9 @@ export async function POST(request: Request) {
         sendSupportPush(adminId, {
           type: eventKey,
           params: from ? { from } : {},
-          link: ADMIN_SUPPORT_PATH,
           preview: body,
           ticketId: result.ticketId,
+          messageId: result.messageId,
         }),
       ),
     ]);

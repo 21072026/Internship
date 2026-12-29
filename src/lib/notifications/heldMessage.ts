@@ -47,10 +47,35 @@ export async function heldMessageSkip(
     take: 20,
     select: { id: true },
   });
-  if (newer.length === 0) return null;
-  // Only a later push that is on its way or arrived replaces this one.
-  const later = await prisma.notificationDelivery.count({
+  return (await laterPush(userId, newer, ledgerKeys)) ? 'superseded' : null;
+}
+
+/** The same question for a support message (#4525). Its `readAt` is the other side's. */
+export async function heldSupportSkip(
+  supportMessageId: string,
+  userId: string,
+  ledgerKeys: (messageId: string) => string[],
+): Promise<HeldMessageSkip | null> {
+  const message = await prisma.supportMessage.findUnique({
+    where: { id: supportMessageId },
+    select: { ticketId: true, readAt: true, createdAt: true },
+  });
+  if (!message) return 'superseded';
+  if (message.readAt) return 'already_read';
+  const newer = await prisma.supportMessage.findMany({
+    where: { ticketId: message.ticketId, createdAt: { gt: message.createdAt }, senderId: { not: userId } },
+    orderBy: { createdAt: 'desc' },
+    take: 20,
+    select: { id: true },
+  });
+  return (await laterPush(userId, newer, ledgerKeys)) ? 'superseded' : null;
+}
+
+/** Only a later push that is on its way or arrived replaces an earlier one. */
+async function laterPush(userId: string, newer: { id: string }[], ledgerKeys: (messageId: string) => string[]): Promise<boolean> {
+  if (newer.length === 0) return false;
+  const count = await prisma.notificationDelivery.count({
     where: { userId, dedupeKey: { in: newer.flatMap((m) => ledgerKeys(m.id)) }, status: { in: ['QUEUED', 'SENT'] } },
   });
-  return later > 0 ? 'superseded' : null;
+  return count > 0;
 }

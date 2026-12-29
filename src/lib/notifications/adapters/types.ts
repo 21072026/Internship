@@ -87,6 +87,8 @@ export interface ChannelDelivery {
    * stored on the bell row or in the ledger — only the push adapter reads it.
    */
   preview?: string | null;
+  /** The tray entry this push replaces (#4525); absent = the adapter's own rule. */
+  pushTag?: string;
   /** A mail the call site already rendered (#1711) — see PrerenderedEmail. */
   email?: PrerenderedEmail | null;
 }

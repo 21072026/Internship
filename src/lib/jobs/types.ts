@@ -218,6 +218,10 @@ export interface JobPayloadMap {
     reminderOf?: { kind: 'meeting' | 'event'; id: string; startsAt: string };
     /** The message a held push is about (#4513). */
     messageId?: string;
+    /** The same for a support message (#4525). */
+    supportMessageId?: string;
+    /** The tray entry the push replaces. */
+    pushTag?: string;
   };
 }
 

@@ -38,7 +38,8 @@ flowchart LR
     or the channel matrix is a recorded `SKIPPED`, no device is `no_device`, quiet hours
     hold it (title only — a held push keeps no message text in the queue). The push
     adapter keeps the 140-char preview and collapses a `thread` event per thread.
-  - The support line (#3154, rules in `src/lib/supportPushRule.ts`):
+  - The support line (#3154, rules in `src/lib/supportPushRule.ts`), through the router
+    too since #4525 (`support:<message id>`):
     - A user's support message (`support.new`, `support.newMessage` and their
       `…Generic` forms) goes to the active ADMINs of the requester's org, the same
       `orgWhere(ticketOrgId)` list as the bell. Its `url` is `/admin/support`.

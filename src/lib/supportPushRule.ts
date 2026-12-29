@@ -1,6 +1,6 @@
 // Support-channel push (#3154, docs/mobile-push.md) — the rules, dependency-free
 // so `npm run test:unit` pins them. The sending half is sendSupportPush() in
-// src/lib/messagePush.ts, next to the message push it shares a body with.
+// src/lib/messagePush.ts, through the notification router.
 
 /**
  * Where an admin's tap lands: the support queue. The bell row carries the same
@@ -18,8 +18,7 @@ export const ADMIN_SUPPORT_PATH = '/admin/support';
  * already buzzed, and the bell keeps its row.
  *
  * Every entry is a key of the notification catalogue with category
- * `'messages'`; the unit test holds the two together, because that category is
- * the /account switch sendSupportPush passes to sendPushToUser.
+ * `'messages'`, the /account switch that silences it (the unit test pins it).
  */
 export const SUPPORT_PUSH_EVENTS = [
   'support.new',

@@ -192,7 +192,7 @@ export async function POST(request: Request) {
   await Promise.all([
     notify(ticket.requesterId, 'support.replied', {}, link),
     ...supportPushRecipients([ticket.requesterId], session.user.id).map((requesterId) =>
-      sendSupportPush(requesterId, { type: 'support.replied', params: {}, link, preview: body, ticketId: ticket.id }),
+      sendSupportPush(requesterId, { type: 'support.replied', params: {}, preview: body, ticketId: ticket.id, messageId: message.id }),
     ),
   ]);
 

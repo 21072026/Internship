@@ -56,7 +56,8 @@ import { chatCapableUsers, deliverChat } from '@/lib/notifications/adapters/chat
 import { CHANNEL_ADAPTERS } from '@/lib/notifications/adapters';
 import type { PrerenderedEmail, SkipReason } from '@/lib/notifications/adapters/types';
 import { MESSAGE_NOTIFICATION_TYPES } from '@/lib/messageNotifications';
-import { heldMessageSkip } from '@/lib/notifications/heldMessage';
+import { SUPPORT_PUSH_EVENTS } from '@/lib/supportPushRule';
+import { heldMessageSkip, heldSupportSkip } from '@/lib/notifications/heldMessage';
 import { heldReminderSkip, type ReminderOf } from '@/lib/notifications/heldReminder';
 import { claimDelivery, recordSkipped, settleDelivery, type LedgerRow } from '@/lib/notifications/ledger';
 import { openEmail, sealEmail } from '@/lib/notifications/sealedEmail';
@@ -150,6 +151,10 @@ export interface NotifyOptions {
    * `message:<id>`. Held by quiet hours, it looks at the thread again before it leaves.
    */
   messageId?: string;
+  /** The same for a support message (#4525); its `dedupeKey` is `support:<id>`. */
+  supportMessageId?: string;
+  /** The tray entry a push replaces, when it is not the thread's (#4525). */
+  pushTag?: string;
 }
 
 export interface NotifyResult {
@@ -334,6 +339,8 @@ export interface DeferredDelivery {
   card?: ChatCard | null;
   reminderOf?: ReminderOf;
   messageId?: string;
+  supportMessageId?: string;
+  pushTag?: string;
 }
 
 /** Hold one claimed delivery until `openAt`. Keyed per delivery: held once, sent once. */
@@ -381,14 +388,16 @@ export async function runDeferredDelivery(d: DeferredDelivery): Promise<'sent' |
     ? await heldReminderSkip(d.reminderOf)
     : d.messageId
       ? await heldMessageSkip(d.messageId, d.userId, d.channel, (id) => MESSAGE_NOTIFICATION_TYPES.map((k) => deliveryDedupeKey(k, d.userId, d.channel, `message:${id}`)))
-      : null;
+      : d.supportMessageId
+        ? await heldSupportSkip(d.supportMessageId, d.userId, (id) => SUPPORT_PUSH_EVENTS.map((k) => deliveryDedupeKey(k, d.userId, d.channel, `support:${id}`)))
+        : null;
   if (stale) {
     await settleDelivery(d.deliveryId, 'SKIPPED', { skipReason: stale, templateId });
     return 'skipped';
   }
   const adapter = CHANNEL_ADAPTERS[d.channel];
   const outcome = await adapter
-    .deliver({ deliveryId: d.deliveryId, def, userId: d.userId, orgId: d.orgId, locale: d.locale, params: d.params, link: d.link, dedupeKey: d.dedupeKey, card: d.card ?? null, email: d.sealedEmail ? openEmail(d.sealedEmail) : null })
+    .deliver({ deliveryId: d.deliveryId, def, userId: d.userId, orgId: d.orgId, locale: d.locale, params: d.params, link: d.link, dedupeKey: d.dedupeKey, card: d.card ?? null, pushTag: d.pushTag, email: d.sealedEmail ? openEmail(d.sealedEmail) : null })
     .catch((e: unknown) => ({ status: 'FAILED' as const, error: String(e) }));
   if (outcome.status === 'SENT') {
     await settleDelivery(d.deliveryId, 'SENT', { templateId });
@@ -567,7 +576,7 @@ export async function notifyEvent<K extends NotificationEventKey>(
           if (openAt) {
             // A rendered mail (#1711) is held sealed; its params are never read again, so they stay out.
             const sealed = channel === 'email' && opts?.email ? { params: {}, sealedEmail: sealEmail(opts.email) } : { params };
-            const held = await deferDelivery({ deliveryId, channel, eventKey: def.key, userId: rec.id, orgId, locale, link, dedupeKey: row.dedupeKey, card: opts?.chatCard ?? null, ...(opts?.reminderOf ? { reminderOf: opts.reminderOf } : {}), ...(opts?.messageId ? { messageId: opts.messageId } : {}), ...sealed }, openAt);
+            const held = await deferDelivery({ deliveryId, channel, eventKey: def.key, userId: rec.id, orgId, locale, link, dedupeKey: row.dedupeKey, card: opts?.chatCard ?? null, ...(opts?.reminderOf ? { reminderOf: opts.reminderOf } : {}), ...(opts?.messageId ? { messageId: opts.messageId } : {}), ...(opts?.supportMessageId ? { supportMessageId: opts.supportMessageId } : {}), ...(opts?.pushTag ? { pushTag: opts.pushTag } : {}), ...sealed }, openAt);
             if (held) {
               result.queued += 1;
               await settleDelivery(deliveryId, 'QUEUED', { templateId: `notifications.events.${def.key}` });
@@ -588,7 +597,7 @@ export async function notifyEvent<K extends NotificationEventKey>(
           continue;
         }
         const outcome = await adapter
-          .deliver({ deliveryId, def, userId: rec.id, orgId, locale, params, link, dedupeKey: row.dedupeKey, card: opts?.chatCard ?? null, preview: opts?.preview ?? null, email: opts?.email ?? null })
+          .deliver({ deliveryId, def, userId: rec.id, orgId, locale, params, link, dedupeKey: row.dedupeKey, card: opts?.chatCard ?? null, preview: opts?.preview ?? null, pushTag: opts?.pushTag, email: opts?.email ?? null })
           .catch((e: unknown) => ({ status: 'FAILED' as const, error: String(e) }));
         const templateId = `notifications.events.${def.key}`;
         if (outcome.status === 'SENT') {
