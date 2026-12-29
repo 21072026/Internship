@@ -38,6 +38,9 @@ const POLL_MS = 60_000;
 let snapshot: FeedSnapshot = EMPTY;
 const listeners = new Set<() => void>();
 let inflight: Promise<void> | null = null;
+// Something changed while a load was in the air: its answer may predate the
+// change, so one more load follows it.
+let stale = false;
 let users = 0;
 let stop: (() => void) | null = null;
 // Ids already accounted for, so a browser notification fires once per new
@@ -108,9 +111,19 @@ export function loadFeed(opts: { display?: boolean } = {}): Promise<void> {
       /* a failed poll keeps the last snapshot; the next one retries */
     } finally {
       inflight = null;
+      if (stale && users > 0) {
+        stale = false;
+        void loadFeed();
+      }
     }
   })();
   return inflight;
+}
+
+/** The rows are known to have changed: load them, after the current load if one runs. */
+function reloadFeed() {
+  if (inflight) stale = true;
+  else void loadFeed();
 }
 
 /**
@@ -131,9 +144,25 @@ export function wantDisplay(hold = true): () => void {
   };
 }
 
-/** The bell marked everything read: reflect it locally until the next load. */
-export function markAllReadLocally() {
+/**
+ * The bell was opened: everything up to its newest row has been seen. The badge
+ * clears at once; if the server does not take it, the next load brings the
+ * count back, because the rows are still unread.
+ */
+export async function markSeen(): Promise<void> {
+  const before = snapshot.items[0]?.createdAt;
+  if (!before) return;
   publish({ unread: 0, items: snapshot.items.map((n) => ({ ...n, read: true })) });
+  try {
+    await fetch('/api/notifications', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ before }),
+    });
+  } catch {
+    /* offline: the reload below, or the next poll, shows the truth */
+  }
+  reloadFeed();
 }
 
 function start() {
@@ -146,7 +175,7 @@ function start() {
   // retired with it (#1464) — either way the bell's contents just changed.
   // A `tick` is only a "maybe": it is coalesced with a load that just ran.
   const unsubscribe = subscribeRealtimeClient((signal) => {
-    if (signal.type === 'notification' || signal.type === 'read') void loadFeed();
+    if (signal.type === 'notification' || signal.type === 'read') reloadFeed();
     else if (signal.type === 'tick' && Date.now() - lastLoadAt >= TICK_COALESCE_MS) void loadFeed();
   });
   return () => {
@@ -198,6 +227,7 @@ export function resetFeedForTests() {
   snapshot = EMPTY;
   seenIds = null;
   inflight = null;
+  stale = false;
   lastLoadAt = 0;
   openBells = 0;
 }
