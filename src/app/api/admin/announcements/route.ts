@@ -27,6 +27,7 @@ import {
   canonicalAnnouncementText,
 } from '@/lib/announcementText';
 import { requirePermission } from '@/lib/authz';
+import { safeJson } from '@/lib/multipartJson';
 
 const schema = z.object({
   // Long-form announcements (release notes, articles) are allowed; the previous
@@ -64,16 +65,6 @@ const IMAGE_ERROR: Record<string, string> = {
   // Same wording as every other upload route (#888).
   unreadable: CONTENT_MISMATCH_ERROR,
 };
-
-/** A multipart field carrying JSON; an unparseable one is dropped, not thrown. */
-function safeJson(value: FormDataEntryValue | null): unknown {
-  if (typeof value !== 'string') return undefined;
-  try {
-    return JSON.parse(value);
-  } catch {
-    return undefined;
-  }
-}
 
 /**
  * The body arrives either as JSON (no image — the original contract, still used

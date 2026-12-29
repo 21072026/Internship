@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { requireCapability } from '@/lib/capabilityGate';
 import { authOptions } from '@/lib/auth';
-import { actorFromSession, can } from '@/lib/authz';
+import { actorFromSession, can, sessionCan } from '@/lib/authz';
 import { prisma } from '@/lib/prisma';
 import { withTenantScope } from '@/lib/orgContext';
 import { resolveOrgId } from '@/lib/orgScope';
@@ -131,8 +131,7 @@ export async function POST(request: Request) {
   const isParticipant = rel.mentorId === session.user.id || rel.menteeId === session.user.id;
   if (!isParticipant) {
     // A non-participant writes only as an admin — the permission layer's answer (#1571).
-    const actor = await actorFromSession(session);
-    if (!actor || !(await can(actor, 'relation.write', undefined, session))) {
+    if (!(await sessionCan(session, 'relation.write'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
   }

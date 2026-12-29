@@ -402,7 +402,7 @@ export default function IntegrationsPage() {
             </div>
           )}
           <form onSubmit={addHook} className="space-y-2 mb-4">
-            <Input aria-label={t.integrations.webhookUrl} placeholder="https://example.com/webhook" value={url} onChange={(e) => setUrl(e.target.value)} />
+            <Input label={t.integrations.webhookUrl} placeholder="https://example.com/webhook" value={url} onChange={(e) => setUrl(e.target.value)} />
             <EventPicker eventTypes={eventTypes} selected={events} onToggle={toggleEvent} />
             <Button type="submit" size="sm" disabled={!url || events.length === 0}>{t.integrations.addWebhook}</Button>
           </form>

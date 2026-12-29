@@ -218,7 +218,6 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         triggerExit: 'A lead leaves the stage',
         delayHint: 'A delayed step is skipped if the lead has left the stage by then.',
         dryRunHint: 'Your most recent stage moves, judged by this rule. Nothing is sent or changed.',
-        colPerson: 'Lead',
       },
       notifications: {
         automationEmail: { mentorCheckIn: { cta: 'Open my leads' } },
@@ -376,7 +375,6 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
             text: 'Hi {name}, let me introduce our shop briefly: ',
           },
         },
-        listSubtitle: 'Your conversations',
       },
       // The demo form on the marketing landing and the list its requests land
       // in (#2569). The form is the internship enquiry form re-used; these are
@@ -407,9 +405,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         bulkAssignOwner: 'Assign rep',
         selectOne: 'Select lead',
         viewCv: 'View profile file',
-        none: 'No leads found',
         searchPlaceholder: 'Search by name or email...',
-        noneArchived: 'No archived leads',
       },
       // Public chrome + auth pages (#2501): the footer tagline and the
       // sign-in/register copy a marketing visitor reads. The header wordmark
@@ -426,7 +422,6 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         dataSharingTitle: 'How your data is shared',
         dataSharingBody: 'Depending on your role, the details you add may be visible to others: a lead’s details and activity history are seen by the assigned rep and by admins. Reps see only their own leads and accounts. See the privacy notice for details.',
         wantMentor: 'Want to become a sales rep?',
-        becomeMentorPrompt: 'Want to become a sales rep instead?',
       },
       // The admin dashboard (#2498). People = leads, the pipeline relation = a
       // deal — so "mentee/mentor/mentorship" become "lead/rep/deal" and nothing
@@ -651,20 +646,6 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       // read back in the viewer's locale by localizeResolvedStageLabels()
       // (src/lib/programTemplates.ts, #2710). A second
       // translation layer for stage names is exactly what #2427 rules out.
-      //
-      // `board.emptyStage` has no reader in src today — the admin board renders
-      // an empty column rather than a message. It is overridden anyway: the key
-      // is live in all three locales, and whoever renders it next must not
-      // reintroduce "No mentees in this stage" on a marketing board.
-      //
-      // The group headings need all three: MARKETING_FUNNEL's keys are its own
-      // (LEAD_*/DEAL_*), so groupResolvedStages() files every one of them under
-      // `custom` — that is the ONE heading a provisioned marketing tenant
-      // actually sees, and "Custom stages" describes a deviation from a
-      // programme it does not run. `pre`/`internship` still get an override
-      // because an org switched to MARKETING while sitting on the canonical
-      // stage keys renders them, and those two read "Pre-internship"/"Internship".
-      board: { emptyStage: 'No leads in this stage' },
       adminBoard: {
         subtitle: 'Every lead across every rep — drag a card to change its stage, or open it to change the stage there',
         searchPlaceholder: 'Find a lead or rep...',
@@ -1093,9 +1074,6 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         ],
       },
       programTemplates: {
-        blockers: {
-          strandedRelations: 'Some leads are on stages this template does not contain. Move or complete them first — applying now would leave them on a stage that no longer exists.',
-        },
         items: {
           canonical_pipeline: {
             name: 'Canonical placement pipeline',
@@ -1195,7 +1173,6 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         },
         alreadyMentoredOffer: '{mentor} already handles this person. Change their rep instead of opening a second deal.',
         changeInstead: 'Change rep instead',
-        badgeReassigned: 'Rep changed',
       },
       mentorships: {
         title: 'Deals',
@@ -1534,7 +1511,6 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         triggerExit: 'Müşteri adayı aşamadan çıktığında',
         delayHint: 'Müşteri adayı o ana kadar aşamadan çıktıysa gecikmeli adım atlanır.',
         dryRunHint: 'En son aşama geçişlerin, bu kurala göre değerlendirildi. Hiçbir şey gönderilmez ya da değiştirilmez.',
-        colPerson: 'Müşteri adayı',
       },
       notifications: {
         automationEmail: { mentorCheckIn: { cta: "Lead'lerimi aç" } },
@@ -1685,7 +1661,6 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
             text: 'Merhaba {name}, mağazamızı kısaca tanıtmak isterim: ',
           },
         },
-        listSubtitle: 'Yazışmaların',
       },
       forCompanies: {
         submit: 'Demo isteyin',
@@ -1708,9 +1683,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         bulkAssignOwner: 'Temsilci ata',
         selectOne: 'Müşteri adayını seç',
         viewCv: 'Profil dosyasını gör',
-        none: 'Müşteri adayı bulunamadı',
         searchPlaceholder: 'Ad veya e-posta ara...',
-        noneArchived: 'Arşivlenmiş müşteri adayı yok',
       },
       publicNav: {
         tagline: 'Müşteri adayları, firmalar ve anlaşmalar tek hatta — ilk temastan kapanışa.',
@@ -1725,7 +1698,6 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         dataSharingTitle: 'Verilerin nasıl paylaşılır',
         dataSharingBody: 'Rolüne göre eklediğin bilgiler başkalarınca görülebilir: bir müşteri adayının bilgileri ve etkinlik geçmişi atanan temsilci ve yöneticiler tarafından görülür. Temsilciler yalnızca kendi müşteri adaylarını ve hesaplarını görür. Ayrıntılar için gizlilik bildirimine bak.',
         wantMentor: 'Satış temsilcisi olmak ister misin?',
-        becomeMentorPrompt: 'Bunun yerine satış temsilcisi mi olmak istiyorsun?',
       },
       dashboard: {
         subtitle: 'Satış hattına genel bakış',
@@ -1896,7 +1868,6 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       entitlements: {
         subtitle: '{name} için premium özellikleri aç. Temsilci ve müşteri adayı özellikleri her zaman ücretsizdir.',
       },
-      board: { emptyStage: 'Bu aşamada müşteri adayı yok' },
       adminBoard: {
         subtitle: 'Tüm temsilcilerin tüm müşteri adayları — aşamayı kartı sürükleyerek ya da kartı açıp oradan değiştir',
         searchPlaceholder: 'Müşteri adayı veya temsilci bul...',
@@ -2273,9 +2244,6 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         ],
       },
       programTemplates: {
-        blockers: {
-          strandedRelations: 'Bazı müşteri adayları bu şablonda bulunmayan aşamalarda duruyor. Önce onları taşı veya tamamla — şimdi uygularsan artık var olmayan bir aşamada kalırlar.',
-        },
         items: {
           canonical_pipeline: {
             name: "Standart yerleştirme pipeline'ı",
@@ -2378,7 +2346,6 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         },
         alreadyMentoredOffer: 'Bu kişinin temsilcisi zaten {mentor}. İkinci bir fırsat açmak yerine temsilcisini değiştir.',
         changeInstead: 'Bunun yerine temsilciyi değiştir',
-        badgeReassigned: 'Temsilci değişti',
       },
       mentorships: {
         title: 'Fırsatlar',
@@ -2720,7 +2687,6 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         triggerExit: 'Ein Lead verlässt die Phase',
         delayHint: 'Ein verzögerter Schritt entfällt, wenn der Lead die Phase bis dahin verlassen hat.',
         dryRunHint: 'Eure letzten Phasenwechsel, bewertet nach dieser Regel. Es wird nichts gesendet oder geändert.',
-        colPerson: 'Lead',
       },
       notifications: {
         automationEmail: { mentorCheckIn: { cta: 'Meine Leads öffnen' } },
@@ -2870,7 +2836,6 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
             text: 'Hallo {name}, ich stelle unseren Shop kurz vor: ',
           },
         },
-        listSubtitle: 'Deine Unterhaltungen',
       },
       forCompanies: {
         submit: 'Demo anfragen',
@@ -2893,9 +2858,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         bulkAssignOwner: 'Vertriebsmitarbeiter zuweisen',
         selectOne: 'Lead auswählen',
         viewCv: 'Profildatei ansehen',
-        none: 'Keine Leads gefunden',
         searchPlaceholder: 'Nach Name oder E-Mail suchen...',
-        noneArchived: 'Keine archivierten Leads',
       },
       publicNav: {
         tagline: 'Leads, Accounts und Deals in einer Pipeline — vom ersten Kontakt bis zum Abschluss.',
@@ -2934,7 +2897,6 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         forgotSent: 'Falls ein Konto für diese E-Mail existiert, haben wir einen Link zum Zurücksetzen des Passworts gesendet. Prüfen Sie Ihr Postfach.',
         resetSubtitle: 'Wählen Sie ein neues Passwort für Ihr Konto',
         resetInvalid: 'Dieser Link ist ungültig oder abgelaufen. Bitte fordern Sie einen neuen an.',
-        resetDone: 'Ihr Passwort wurde aktualisiert. Sie können sich jetzt anmelden.',
         verifiedBody: 'Ihre E-Mail ist bestätigt. Sie haben jetzt vollen Zugriff auf Ihr Konto.',
         verifyFailBody: 'Dieser Link ist ungültig oder abgelaufen. Geben Sie Ihre E-Mail-Adresse ein, dann schicken wir Ihnen einen neuen.',
         consentNote: 'Mit der Registrierung akzeptieren Sie unsere',
@@ -2963,7 +2925,6 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         dataSharingTitle: 'Wie Ihre Daten geteilt werden',
         dataSharingBody: 'Je nach Rolle können die von Ihnen hinzugefügten Angaben für andere sichtbar sein: Angaben und Aktivitätsverlauf eines Leads sehen der zuständige Vertriebsmitarbeiter und Administratoren. Vertriebsmitarbeiter sehen nur ihre eigenen Leads und Accounts. Einzelheiten im Datenschutzhinweis.',
         wantMentor: 'Möchten Sie Vertriebsmitarbeiter werden?',
-        becomeMentorPrompt: 'Möchten Sie stattdessen Vertriebsmitarbeiter werden?',
       },
       dashboard: {
         subtitle: 'Überblick über deine Marketing-Pipeline',
@@ -3131,7 +3092,6 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       entitlements: {
         subtitle: 'Premium-Funktionen für {name} aktivieren. Funktionen für Vertriebsmitarbeiter und Leads sind immer kostenlos.',
       },
-      board: { emptyStage: 'Keine Leads in dieser Phase' },
       adminBoard: {
         subtitle: 'Alle Leads aller Vertriebsmitarbeiter — ziehe eine Karte, um die Phase zu ändern, oder öffne sie und ändere die Phase dort',
         searchPlaceholder: 'Lead oder Vertriebsmitarbeiter finden...',
@@ -3511,9 +3471,6 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         ],
       },
       programTemplates: {
-        blockers: {
-          strandedRelations: 'Einige Leads stehen in Phasen, die diese Vorlage nicht enthält. Verschiebe oder beende diese zuerst — sonst bleiben sie in einer Phase, die es danach nicht mehr gibt.',
-        },
         items: {
           canonical_pipeline: {
             name: 'Kanonische Vermittlungs-Pipeline',
@@ -3612,7 +3569,6 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         },
         alreadyMentoredOffer: '{mentor} betreut diese Person bereits. Wechsle den Vertriebsmitarbeiter, statt einen zweiten Deal anzulegen.',
         changeInstead: 'Stattdessen Vertriebsmitarbeiter wechseln',
-        badgeReassigned: 'Vertriebsmitarbeiter gewechselt',
       },
       mentorships: {
         title: 'Deals',

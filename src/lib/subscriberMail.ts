@@ -5,8 +5,8 @@ import { sendEmail, appUrlFor, bulkListHeaders } from '@/services/emailService';
 import { subscriberToken } from '@/lib/subscriberTokens';
 import { emailDictionary } from '@/i18n/emailDictionary';
 import { isLocale, defaultLocale } from '@/i18n/config';
+import { escapeHtml as escape } from '@/lib/escapeHtml';
 
-const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 // Reuses the transport, suppression, queue and outbound approval infrastructure.
 // No campaign scheduler or competing newsletter system is introduced here.
 export async function sendSubscriberMail(id: string, confirmation = false, update?: { subject: string; text: string }) {

@@ -98,7 +98,6 @@ const formSchema = z
   .trim()
   .min(1)
   .max(TERM_FORM_MAX)
-  // eslint-disable-next-line no-control-regex
   .refine((s) => !/[{}<>\u0000-\u001f\u007f]/.test(s));
 
 const formsSchema = z.object({ one: formSchema, many: formSchema, oneCap: formSchema, manyCap: formSchema });

@@ -1,5 +1,5 @@
-import { createHash, createHmac, timingSafeEqual } from 'crypto';
-import { requireServerSecret } from '@/lib/serverSecret';
+import { createHash } from 'crypto';
+import { signToken, openToken } from '@/lib/signedToken';
 import { inboundEmailDomain } from '@/lib/inboundDomain';
 import { CRM_BCC_LOCAL, crmBccPayload, parseCrmBccPayload, type CrmBccPayload } from '@/lib/crmBccRule';
 
@@ -11,28 +11,15 @@ import { CRM_BCC_LOCAL, crmBccPayload, parseCrmBccPayload, type CrmBccPayload } 
 
 const PURPOSE = 'crm-bcc:';
 
-function sign(payload: string): string {
-  return createHmac('sha256', requireServerSecret()).update(PURPOSE + payload).digest('hex').slice(0, 32);
-}
-
 export function makeCrmBccToken(orgId: string, version: string): string {
   const payload = crmBccPayload(orgId, version);
-  return `${payload}.${sign(payload)}`;
+  return signToken(PURPOSE, payload);
 }
 
 /** The org + version a token names, or null when it does not verify. */
 export function verifyCrmBccToken(token: string): CrmBccPayload | null {
-  const dot = token.lastIndexOf('.');
-  if (dot <= 0) return null;
-  const payload = token.slice(0, dot);
-  const sig = token.slice(dot + 1);
-  const expected = sign(payload);
-  if (sig.length !== expected.length) return null;
-  try {
-    if (!timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
-  } catch {
-    return null;
-  }
+  const payload = openToken(PURPOSE, token);
+  if (payload === null) return null;
   return parseCrmBccPayload(payload);
 }
 

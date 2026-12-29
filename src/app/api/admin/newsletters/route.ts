@@ -24,6 +24,7 @@ import { dispatchNewsletter, newsletterQuotaHold } from '@/lib/newsletterDispatc
 import { mailQueueNotice } from '@/lib/mailOutbox';
 import { broadcastQuotaError } from '@/lib/broadcastQuota';
 import { requirePermission } from '@/lib/authz';
+import { safeJson } from '@/lib/multipartJson';
 
 /**
  * Newsletter issues: the history, and creating one (#1469).
@@ -56,15 +57,6 @@ const IMAGE_ERROR: Record<string, string> = {
   tooLarge: `Image too large (max ${ANNOUNCEMENT_IMAGE_MAX_BYTES / (1024 * 1024)} MB)`,
   unreadable: CONTENT_MISMATCH_ERROR,
 };
-
-function safeJson(value: FormDataEntryValue | null): unknown {
-  if (typeof value !== 'string') return undefined;
-  try {
-    return JSON.parse(value);
-  } catch {
-    return undefined;
-  }
-}
 
 /**
  * JSON when there is no image, multipart when there is — normalised here so the

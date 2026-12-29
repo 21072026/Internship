@@ -13,6 +13,7 @@ import { defaultLocale, type Locale } from '@/i18n/config';
 import { getDictionary } from '@/i18n/dictionaries';
 import { getAllReleaseNotes, type ReleaseNote } from '@/lib/releaseNotes';
 import { configuredOrigin, requestOrigin } from '@/lib/servedHosts';
+import { escapeXml } from '@/lib/escapeHtml';
 
 /** Where the feed is served — one constant, so the route, the page's
  *  `rel="alternate"` metadata and the visible link cannot disagree. */
@@ -50,19 +51,11 @@ export function releaseFeedUrl(origin: string, locale: Locale = defaultLocale): 
     : `${origin}${RELEASE_FEED_PATH}?lang=${locale}`;
 }
 
-// Every interpolated value goes through this. Release notes are user-facing
+// Every interpolated value goes through escapeXml(). Release notes are user-facing
 // prose that may contain `&`, quotes or markdown, and a raw `&` alone is enough
 // to make the document unparseable — which is exactly the failure a reader
 // reports as "your feed is broken". Deliberately NOT CDATA: a CDATA section is
 // itself escaping that breaks on a literal `]]>`, so there is nothing to gain.
-function escapeXml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;');
-}
 
 /** The highlights as an HTML fragment, then escaped once more as XML text —
  *  the standard way to carry markup in `<description>` without a CDATA block. */

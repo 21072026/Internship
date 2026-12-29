@@ -12,14 +12,13 @@ import type { Breakdown, DistributionBin, QuestionResult, SurveyResults } from '
 import type { Nps } from '@/lib/nps';
 import { AiBadge } from '@/components/AiBadge';
 import { ArtifactMeta, type ArtifactInfo } from '@/components/ai/ArtifactMeta';
+import { interpolate } from '@/lib/interpolate';
 
 // One survey's results (#1910). Everything that keeps a small group unreadable
 // already happened on the server (src/lib/surveyResults.ts) — this screen only
 // draws what it was given, and says plainly when it was given nothing.
 
 type Dict = ReturnType<typeof useT>['surveyResults'];
-const fill = (template: string, values: Record<string, string | number>) =>
-  template.replace(/\{(\w+)\}/g, (m, k: string) => (k in values ? String(values[k]) : m));
 
 function Bars({ bins, testId }: { bins: DistributionBin[]; testId: string }) {
   const max = Math.max(1, ...bins.map((b) => b.count));
@@ -137,7 +136,7 @@ function AiSummary({ surveyId, questionKey, texts, s }: { surveyId: string; ques
                   <span className="font-medium text-gray-900 dark:text-gray-100">{theme.label}</span>
                   <span className={`rounded-full px-2 py-0.5 text-[11px] ${TONE[theme.sentiment]}`}>{ins.sentiment[theme.sentiment]}</span>
                   <button type="button" onClick={() => setOpen(open === i ? null : i)} aria-expanded={open === i} className="text-xs text-blue-700 hover:underline dark:text-blue-300">
-                    {open === i ? ins.hideRows : fill(ins.showRows, { n: theme.count })}
+                    {open === i ? ins.hideRows : interpolate(ins.showRows, { n: theme.count })}
                   </button>
                 </div>
                 {open === i && (
@@ -161,7 +160,7 @@ function AiSummary({ surveyId, questionKey, texts, s }: { surveyId: string; ques
             {ins.overallTitle}: {(['positive', 'neutral', 'negative', 'unclear'] as const).map((k) => `${ins.sentiment[k]} ${summary.overall[k]}`).join(' · ')}
           </p>
           {summary.caveats.map((c, i) => (
-            <p key={i} className="text-[11px] text-gray-500">{fill((ins.caveats as Record<string, string>)[c.code] ?? '', c)}</p>
+            <p key={i} className="text-[11px] text-gray-500">{interpolate((ins.caveats as Record<string, string>)[c.code] ?? '', c)}</p>
           ))}
           <p className="mt-2 text-xs text-gray-500">{s.aiSummaryNote}</p>
           {artifact && <ArtifactMeta key={artifact.id} artifact={artifact} cached={cached} onRegenerate={() => run(true)} regenerating={busy} />}
@@ -178,9 +177,9 @@ function QuestionCard({ q, s, floor, surveyId }: { q: QuestionResult; s: Dict; f
   return (
     <Card data-testid={`question-${q.key}`}>
       <h2 className="font-semibold text-gray-900 dark:text-gray-100 break-words">{q.label}</h2>
-      <p className="mb-3 text-sm text-gray-500">{fill(s.answered, { n: q.answered })}</p>
+      <p className="mb-3 text-sm text-gray-500">{interpolate(s.answered, { n: q.answered })}</p>
       {q.answered === 0 && <p className="text-sm text-gray-500">{s.noAnswers}</p>}
-      {q.suppressed && <p className="text-sm text-gray-500" data-testid={`question-suppressed-${q.key}`}>{fill(s.hiddenGroup, { floor })}</p>}
+      {q.suppressed && <p className="text-sm text-gray-500" data-testid={`question-suppressed-${q.key}`}>{interpolate(s.hiddenGroup, { floor })}</p>}
       {q.nps && <NpsBlock nps={q.nps} s={s} />}
       {q.trend && q.trend.length > 1 && (
         <div className="mt-4">
@@ -189,13 +188,13 @@ function QuestionCard({ q, s, floor, surveyId }: { q: QuestionResult; s: Dict; f
             {q.trend.map((p) => (
               <li key={p.period} className="rounded-lg border border-gray-200 px-2 py-1 dark:border-gray-700">
                 <span className="text-gray-500">{p.period}</span>{' '}
-                <span className="font-medium text-gray-900 dark:text-gray-100">{p.nps ? p.nps.score : fill(s.trendHidden, { floor })}</span>
+                <span className="font-medium text-gray-900 dark:text-gray-100">{p.nps ? p.nps.score : interpolate(s.trendHidden, { floor })}</span>
               </li>
             ))}
           </ul>
         </div>
       )}
-      {q.mean !== undefined && q.mean !== null && <p className="mb-2 text-sm font-medium text-gray-700 dark:text-gray-200">{fill(s.mean, { mean: q.mean })}</p>}
+      {q.mean !== undefined && q.mean !== null && <p className="mb-2 text-sm font-medium text-gray-700 dark:text-gray-200">{interpolate(s.mean, { mean: q.mean })}</p>}
       {bins && q.answered > 0 && <div className="mt-3"><Bars bins={bins} testId={`dist-${q.key}`} /></div>}
       {q.texts && q.texts.length > 0 && (
         <div className="mt-2">
@@ -232,7 +231,7 @@ function BreakdownList({ title, breakdown, s, floor, label, testId }: {
         ))}
         {breakdown.hidden && (
           <li className="flex items-center gap-1 text-gray-500" data-testid={`${testId}-hidden`}>
-            <Lock className="h-3.5 w-3.5" /> {breakdown.shown.length > 0 ? s.residual : fill(s.hiddenGroup, { floor })}
+            <Lock className="h-3.5 w-3.5" /> {breakdown.shown.length > 0 ? s.residual : interpolate(s.hiddenGroup, { floor })}
           </li>
         )}
       </ul>
@@ -270,16 +269,16 @@ export default function SurveyResultsPage() {
             <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100 break-words" data-testid="survey-title">{data.survey.title || s.title}</h1>
             <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-gray-500">
               <Badge variant="purple">{(s as Record<string, string>)[`anonymity_${data.survey.anonymity}`]}</Badge>
-              <span data-testid="survey-n">{fill(s.responses, { n: data.n })}</span>
-              {rate && rate.rate !== null && <span>· {fill(s.responseRate, { responded: rate.responded, invited: rate.invited, rate: rate.rate })}</span>}
+              <span data-testid="survey-n">{interpolate(s.responses, { n: data.n })}</span>
+              {rate && rate.rate !== null && <span>· {interpolate(s.responseRate, { responded: rate.responded, invited: rate.invited, rate: rate.rate })}</span>}
             </div>
-            <p className="mt-1 text-xs text-gray-500">{fill(s.floorNote, { floor: data.floor })}</p>
+            <p className="mt-1 text-xs text-gray-500">{interpolate(s.floorNote, { floor: data.floor })}</p>
           </div>
 
           {data.suppressed ? (
             <Card data-testid="results-suppressed">
               <h2 className="flex items-center gap-2 font-semibold text-gray-900 dark:text-gray-100"><Lock className="h-4 w-4" /> {s.suppressedTitle}</h2>
-              <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">{fill(s.suppressedBody, { n: data.n, floor: data.floor })}</p>
+              <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">{interpolate(s.suppressedBody, { n: data.n, floor: data.floor })}</p>
             </Card>
           ) : (
             <>

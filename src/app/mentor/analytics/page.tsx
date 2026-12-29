@@ -12,6 +12,7 @@ import { useResolvedStages, useStageLabel } from '@/lib/pipelineStagesClient';
 import { useT } from '@/i18n/client';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { useNumberFormat } from '@/lib/useNumberFormat';
+import { rangeQuery, type RangePreset } from '@/lib/rangePreset';
 
 interface MentorAnalyticsRow {
   menteeId: string;
@@ -39,22 +40,6 @@ interface MentorAnalytics {
   // wording stays, so a default-catalogue tenant sees no change.
   finishedLabel?: string;
   finishedLabelIsCustom?: boolean;
-}
-
-type RangePreset = '30' | '90' | '6m' | '12m' | 'all';
-
-// Same helper as the admin analytics page: "all time" has to be asked for, with
-// no bounds the API answers its default window (#4387).
-function rangeQuery(preset: RangePreset): string {
-  if (preset === 'all') return '?from=all';
-  const to = new Date();
-  const from = new Date(to);
-  if (preset === '30') from.setDate(from.getDate() - 30);
-  else if (preset === '90') from.setDate(from.getDate() - 90);
-  else if (preset === '6m') from.setMonth(from.getMonth() - 6);
-  else if (preset === '12m') from.setMonth(from.getMonth() - 12);
-  const iso = (d: Date) => d.toISOString().slice(0, 10);
-  return `?from=${iso(from)}&to=${iso(to)}`;
 }
 
 function StatCard({ icon: Icon, value, label, color }: { icon: React.ElementType; value: string | number; label: string; color: string }) {

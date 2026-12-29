@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { register } from 'node:module';
 register('./ts-extensionless-resolve.mjs', import.meta.url);
 
-const { isRetryableProviderError, withRetries, CircuitBreaker, callProvider, ProviderUnavailable, safeParseModelJson, trackParseErrors, stripCodeFence, MAX_RETRIES } =
+const { isRetryableProviderError, withRetries, CircuitBreaker, callProvider, ProviderUnavailable, safeParseModelJson, trackAiCall, stripCodeFence, MAX_RETRIES } =
   await import('../../src/lib/ai/provider.ts');
 const { z } = await import('zod');
 
@@ -61,11 +61,11 @@ test('a reply that is not the JSON asked for falls back and marks the call parse
   const schema = z.object({ ranking: z.array(z.string()) });
   const fenced = '```json\n{"ranking":["a"]}\n```';
   assert.equal(stripCodeFence(fenced), '{"ranking":["a"]}');
-  const ok = await trackParseErrors(async () => safeParseModelJson(fenced, schema, { ranking: [] }));
-  assert.deepEqual(ok, { result: { ranking: ['a'] }, parseError: false });
-  const bad = await trackParseErrors(async () => safeParseModelJson('Sorry, I cannot help.', schema, { ranking: [] }));
-  assert.deepEqual(bad, { result: { ranking: [] }, parseError: true });
-  const wrongShape = await trackParseErrors(async () => safeParseModelJson('{"ranking":"nope"}', schema, { ranking: [] }));
+  const ok = await trackAiCall(async () => safeParseModelJson(fenced, schema, { ranking: [] }));
+  assert.deepEqual(ok, { result: { ranking: ['a'] }, parseError: false, usage: null });
+  const bad = await trackAiCall(async () => safeParseModelJson('Sorry, I cannot help.', schema, { ranking: [] }));
+  assert.deepEqual(bad, { result: { ranking: [] }, parseError: true, usage: null });
+  const wrongShape = await trackAiCall(async () => safeParseModelJson('{"ranking":"nope"}', schema, { ranking: [] }));
   assert.equal(wrongShape.parseError, true);
   // Outside a tracked call it still never throws.
   assert.deepEqual(safeParseModelJson(null, schema, { ranking: [] }), { ranking: [] });

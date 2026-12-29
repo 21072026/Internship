@@ -3,7 +3,7 @@ import { getServerSession } from 'next-auth';
 import { z } from 'zod';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { actorFromSession, can } from '@/lib/authz';
+import { sessionCan } from '@/lib/authz';
 import { resolveOrgId } from '@/lib/orgScope';
 import { inCallerTenant } from '@/lib/tenantFilter';
 import { requireCapability } from '@/lib/capabilityGate';
@@ -19,8 +19,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   const capGate = await requireCapability(session.user.orgId, 'mentorship');
   if (capGate) return capGate;
   // Admin reach from the permission rule, not the role string (#1571).
-  const actor = await actorFromSession(session);
-  const isAdmin = !!actor && (await can(actor, 'relation.write', undefined, session));
+  const isAdmin = await sessionCan(session, 'relation.write');
 
   const { id } = await params;
   const note = await prisma.relationNote.findUnique({
@@ -55,8 +54,7 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
   const capGate = await requireCapability(session.user.orgId, 'mentorship');
   if (capGate) return capGate;
   // Admin reach from the permission rule, not the role string (#1571).
-  const actor = await actorFromSession(session);
-  const isAdmin = !!actor && (await can(actor, 'relation.write', undefined, session));
+  const isAdmin = await sessionCan(session, 'relation.write');
 
   const { id } = await params;
   const note = await prisma.relationNote.findUnique({

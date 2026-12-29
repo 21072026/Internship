@@ -132,6 +132,10 @@ import { customerMailLocked } from '@/lib/customerMailLock';
 import { CUSTOMER_MAIL_LOCK_REASON } from '@/lib/customerMailLockRule';
 import { PAUSED, activeRelationWhere } from '@/lib/relationLifecycle';
 import { PORTAL_LINKS } from '@/lib/portalLinks';
+import { escapeHtml as esc } from '@/lib/escapeHtml';
+
+// The security notices (#1717) build their body from the same escape and button.
+export { esc };
 
 // Resolved branding for a transactional email (#546). When no orgId is given
 // (single-tenant, or a caller without tenant context) this returns the product
@@ -2841,14 +2845,6 @@ function meetingIcsAttachment(opts: {
     content: Buffer.from(ics, 'utf-8'),
     contentType: `text/calendar; charset=utf-8; method=${method}`,
   };
-}
-
-// Minimal HTML escape for user-supplied strings interpolated into templates
-// (names, free-text messages) — keeps a stray "<" from breaking the markup.
-// Exported, with ctaBlock below, for the security notices (#1717): their body
-// is assembled in src/lib/securityNotices.ts from the same escape and button.
-export function esc(s: string): string {
-  return s.replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c] as string);
 }
 
 // A branded button shared by the notification templates below. The table cell is
@@ -6390,6 +6386,7 @@ async function sendSalesDailyMail(
     trial_expired: L.trialExpired,
     trial_no_end_date: L.trialNoEndDate,
     next_action_due: L.nextActionDue,
+    close_date_passed: L.closeDatePassed,
     usage_drop: L.usageDrop,
     trial_inactive: L.trialInactive,
     free_quota_exceeded: L.freeQuotaExceeded,
@@ -6400,6 +6397,7 @@ async function sendSalesDailyMail(
     const raw = (label as Partial<Record<string, string>>)[r] ?? '';
     if (r === 'cancellation_pending' && item.contractEndsAt) return raw.replace('{date}', formatDate(item.contractEndsAt, locale, { timeZone: 'UTC' }));
     if (r === 'decision_window_closing' && item.decisionWindowEndsAt) return raw.replace('{date}', formatDate(item.decisionWindowEndsAt, locale, { timeZone: 'UTC' }));
+    if (r === 'close_date_passed' && item.expectedCloseOn) return raw.replace('{date}', formatDate(item.expectedCloseOn, locale, { timeZone: 'UTC' }));
     return raw;
   };
   const lines = queue.items

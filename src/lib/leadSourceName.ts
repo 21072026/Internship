@@ -132,7 +132,6 @@ export type LeadSourceResult =
   | { kind: 'affiliate' | 'utm' | 'referrer' | 'vendor' | 'channel'; name: string }
   | { kind: 'unknown' };
 
-// eslint-disable-next-line no-control-regex
 const CONTROL = /[\u0000-\u001f\u007f]/g;
 
 function clean(value: unknown, max: number): string | null {

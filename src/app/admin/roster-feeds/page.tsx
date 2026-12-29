@@ -26,6 +26,7 @@ import {
 } from '@/lib/rosterFeed';
 import { adminFailure } from '@/lib/adminFailure';
 import { importReasonText } from '@/lib/importReasonText';
+import { interpolate } from '@/lib/interpolate';
 
 // The roster feeds console (#1967): what each feed is, when it runs, what its
 // last run did, and every row it touched. Schedules are stored and evaluated in
@@ -153,9 +154,6 @@ const draftOf = (f: Feed): Draft => ({
   minRowCount: String(f.minRowCount),
   deprovisionGraceDays: String(f.deprovisionGraceDays),
 });
-
-const fill = (template: string, values: Record<string, string | number>) =>
-  template.replace(/\{(\w+)\}/g, (m, k: string) => (k in values ? String(values[k]) : m));
 
 /** The row actions a run detail can filter by — the only values a filter may carry. */
 const ROW_ACTIONS = ['CREATE', 'UPDATE', 'UNCHANGED', 'SKIP', 'ERROR', 'DEACTIVATE', 'REACTIVATE'] as const;
@@ -324,14 +322,14 @@ export default function AdminRosterFeedsPage() {
     else if (!res.ok) setNotice(adminFailure(res, data, t, { fallback: statusLabel('FAILED') }));
     else if (dryRun && data.counts) {
       setNotice(
-        fill(L.dryRunDone, {
+        interpolate(L.dryRunDone, {
           created: data.counts.CREATE,
           updated: data.counts.UPDATE,
           unchanged: data.counts.UNCHANGED,
           errors: data.counts.ERROR,
         }),
       );
-    } else setNotice(fill(L.runDone, { status: statusLabel(data.status ?? data.outcome) }));
+    } else setNotice(interpolate(L.runDone, { status: statusLabel(data.status ?? data.outcome) }));
     await load();
     if (historyFeed?.id === f.id) await loadRuns(f);
   };
@@ -342,7 +340,7 @@ export default function AdminRosterFeedsPage() {
     const res = await fetch(`/api/admin/roster-feeds/${f.id}/runs/${r.id}/approve`, { method: 'POST' });
     const data = await res.json().catch(() => ({}));
     setBusy('');
-    setNotice(res.ok ? fill(L.runDone, { status: statusLabel(data.status ?? data.outcome) }) : adminFailure(res, data, t));
+    setNotice(res.ok ? interpolate(L.runDone, { status: statusLabel(data.status ?? data.outcome) }) : adminFailure(res, data, t));
     await load();
     await loadRuns(f);
   };
@@ -365,7 +363,7 @@ export default function AdminRosterFeedsPage() {
   };
 
   const summary = (r: RunSummary) =>
-    fill(L.summary, {
+    interpolate(L.summary, {
       created: r.createdCount,
       updated: r.updatedCount,
       unchanged: r.unchangedCount,
@@ -436,7 +434,7 @@ export default function AdminRosterFeedsPage() {
         >
           <span className="flex items-start gap-2">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-            {fill(f.lastRun!.status === 'FAILED' ? L.bannerFailed : L.bannerAborted, {
+            {interpolate(f.lastRun!.status === 'FAILED' ? L.bannerFailed : L.bannerAborted, {
               name: f.name,
               reason: f.lastRun!.safetyReason ?? f.lastRun!.error ?? statusLabel(f.lastRun!.status),
             })}
@@ -517,7 +515,7 @@ export default function AdminRosterFeedsPage() {
                 data-testid="feed-cron"
               />
               <div className="self-center text-sm text-gray-600 dark:text-gray-300" data-testid="feed-cron-preview">
-                {cronPreview ? fill(L.nextRunAt, { when: when(cronPreview) }) : draft.cronExpression.trim() ? '' : L.noSchedule}
+                {cronPreview ? interpolate(L.nextRunAt, { when: when(cronPreview) }) : draft.cronExpression.trim() ? '' : L.noSchedule}
               </div>
             </div>
 
@@ -572,7 +570,7 @@ export default function AdminRosterFeedsPage() {
               </div>
               {sampleHeader.length > 0 && (
                 <p className="text-xs text-gray-600 dark:text-gray-300" data-testid="feed-sample-columns">
-                  {fill(L.sampleColumns, { n: sampleHeader.length })}
+                  {interpolate(L.sampleColumns, { n: sampleHeader.length })}
                 </p>
               )}
               {fieldErrors.columnMap && <p role="alert" className="text-sm text-red-600">{fieldErrors.columnMap}</p>}
@@ -638,7 +636,7 @@ export default function AdminRosterFeedsPage() {
                   </div>
                   <p className="text-sm text-gray-600 dark:text-gray-300">
                     {f.cronExpression ? <code className="text-xs">{f.cronExpression}</code> : L.noSchedule}
-                    {f.nextRunAt && <> · {fill(L.nextRunAt, { when: when(f.nextRunAt) })}</>}
+                    {f.nextRunAt && <> · {interpolate(L.nextRunAt, { when: when(f.nextRunAt) })}</>}
                   </p>
                   <p className="text-sm text-gray-600 dark:text-gray-300" data-testid={`roster-feed-last-${f.id}`}>
                     {L.lastRun}:{' '}
@@ -651,7 +649,8 @@ export default function AdminRosterFeedsPage() {
                       L.never
                     )}
                   </p>
-                  {f.pausedReason && <p className="text-sm text-amber-700">{fill(L.pausedReason, { reason: importReasonText(f.pausedReason, t.importReasons) })}</p>}
+                  {f.pausedReason && <p className="text-sm text-amber-700">{interpolate(L.pausedReason, { reason: importReasonText(f.pausedReason, t.importReasons) })}</p>}
+                  {f.pausedReason && <p className="text-sm text-amber-700">{interpolate(L.pausedReason, { reason: f.pausedReason })}</p>}
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <Button type="button" size="sm" variant="outline" loading={busy === `dry-${f.id}`} onClick={() => run(f, true)} data-testid={`roster-dry-run-${f.id}`}>
@@ -680,7 +679,7 @@ export default function AdminRosterFeedsPage() {
         <Card className="mb-6" data-testid="roster-history">
           <CardHeader>
             <div className="flex items-start justify-between gap-2">
-              <CardTitle>{fill(L.historyOf, { name: historyFeed.name })}</CardTitle>
+              <CardTitle>{interpolate(L.historyOf, { name: historyFeed.name })}</CardTitle>
               <Button type="button" size="sm" variant="ghost" onClick={() => setHistoryFeed(null)} aria-label={L.close}>
                 <X className="h-4 w-4" />
               </Button>
@@ -810,7 +809,7 @@ export default function AdminRosterFeedsPage() {
               <Button type="button" size="sm" variant="outline" disabled={rowPage <= 1} onClick={() => setRowPage((p) => p - 1)}>
                 {L.previous}
               </Button>
-              <span>{fill(L.pageOf, { page: rowPage, pages })}</span>
+              <span>{interpolate(L.pageOf, { page: rowPage, pages })}</span>
               <Button type="button" size="sm" variant="outline" disabled={rowPage >= pages} onClick={() => setRowPage((p) => p + 1)}>
                 {L.next}
               </Button>
@@ -822,7 +821,7 @@ export default function AdminRosterFeedsPage() {
       <ConfirmDialog
         open={pendingDelete !== null}
         title={L.delete}
-        message={pendingDelete ? fill(L.deleteConfirm, { name: pendingDelete.name }) : ''}
+        message={pendingDelete ? interpolate(L.deleteConfirm, { name: pendingDelete.name }) : ''}
         confirmLabel={L.delete}
         cancelLabel={L.cancel}
         variant="danger"
