@@ -1,15 +1,4 @@
 {
   "bump": "minor",
-  "changelog": "- **New errors are mailed, and caught errors count.** The error ledger now also receives every server-side `logger.error()` line (`source=log`): until now a failure that was caught and answered with a 500, or swallowed so a request could go on, existed in container stdout only. 145 raw `console.error` calls in routes, libraries and services moved to the logger, which writes an `Error` masked instead of with the arguments of the failed database call; ESLint's `no-console` refuses new ones there. `errors.alert` (every 10 minutes) mails `ALERT_EMAIL_TO` the errors that are new, each one once until it is resolved and returns.",
-  "notes": {
-    "en": [
-      "New application errors are announced to the operator by e-mail, once per error."
-    ],
-    "tr": [
-      "Yeni uygulama hataları operatöre e-postayla bildiriliyor, her hata için bir kez."
-    ],
-    "de": [
-      "Neue Anwendungsfehler werden dem Betreiber per E-Mail gemeldet, je Fehler einmal."
-    ]
-  }
+  "changelog": "- **Caught errors count in the error ledger.** The error ledger now also receives every server-side `logger.error()` line (`source=log`): until now a failure that was caught and answered with a 500, or swallowed so a request could go on, existed in container stdout only. 145 raw `console.error` calls in routes, libraries and services moved to the logger, which writes an `Error` masked instead of with the arguments of the failed database call; ESLint's `no-console` refuses new ones there. `errors.alert` can mail `ALERT_EMAIL_TO` the errors that are new, each one once and at most one mail in two hours; it is off unless `ERROR_ALERT_ENABLED=1`."
 }

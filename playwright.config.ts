@@ -382,6 +382,8 @@ export default defineConfig({
           // address a test run picks up. SMTP_USER is blank above, so the send
           // still stops at a SKIPPED EmailLog row.
           ALERT_EMAIL_TO: E2E_ALERT_EMAIL_TO,
+          // Off by default; e2e/error-ledger.spec.ts drives it.
+          ERROR_ALERT_ENABLED: '1',
           INBOUND_SECRET: E2E_INBOUND_SECRET,
           EMAIL_WEBHOOK_SECRET: E2E_EMAIL_WEBHOOK_SECRET,
           // Shared with e2e/error-boundary.spec.ts (#1602). Unlocks the two

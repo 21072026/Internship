@@ -78,12 +78,25 @@ test('a new error is mailed to the operator address once', async ({ page }) => {
   const alertedAt = async () => (await prisma.errorGroup.findUniqueOrThrow({ where: { id } })).alertedAt;
   const mails = () => prisma.emailLog.count({ where: { to: E2E_ALERT_EMAIL_TO, category: 'ops-alert', createdAt: { gte: startedAt } } });
 
+  // Mails are two hours apart: earlier ones of this server must not count.
+  const old = new Date(Date.now() - 3 * 3_600_000);
+  await prisma.errorGroup.updateMany({ where: { alertedAt: { not: null } }, data: { alertedAt: old } });
+
   const before = await mails();
   await run();
-  const first = await alertedAt();
-  expect(first).not.toBeNull();
+  expect(await alertedAt()).not.toBeNull();
   expect(await mails()).toBeGreaterThan(before);
-  // Other errors of the test server may be due by now; this one is not again.
+  // Another error right after it waits for the gap to pass.
+  const sent = await mails();
+  const next = `next${RUN}`.padEnd(32, '0');
+  await prisma.errorGroup.create({
+    data: { id: next, source: 'log', level: 'error', type: TYPE, message: 'Another one', firstSeenAt: at, lastSeenAt: at },
+  });
   await run();
-  expect(await alertedAt()).toEqual(first);
+  expect(await mails()).toBe(sent);
+  // Once it has, the first error is still not announced again.
+  await prisma.errorGroup.updateMany({ where: { alertedAt: { not: null } }, data: { alertedAt: old } });
+  await run();
+  expect(await alertedAt()).toEqual(old);
+  expect((await prisma.errorGroup.findUniqueOrThrow({ where: { id: next } })).alertedAt).not.toBeNull();
 });

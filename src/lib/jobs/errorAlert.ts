@@ -9,12 +9,19 @@ import { alertDueWhere, buildErrorAlert } from '@/lib/jobs/errorAlertMessage';
 // (`src/lib/errorLedger.ts`). What is due and what the mail says is in
 // `errorAlertMessage.ts`; scheduled as `errors.alert` in schedules.ts.
 //
+// OFF UNLESS `ERROR_ALERT_ENABLED=1`: a new automatic mail is the operator's to
+// switch on. Until then the errors are on the console only and stay due.
+//
+// AT MOST ONE MAIL PER `MAIL_GAP_MS`, so at most twelve a day whatever breaks.
+// What turns up in between stays due and is in the next one.
+//
 // STAMPED AFTER THE SEND. A send that throws leaves the rows due, so the next run
 // tries again; a crash between the two repeats one mail, which the hourly dedupe
 // key absorbs when it went through the queue. A SKIPPED send (no SMTP here) is
 // stamped too: repeating it every run would only fill the mail log.
 
 const LIST_LIMIT = 10;
+export const MAIL_GAP_MS = 2 * 60 * 60_000;
 
 export interface ErrorAlertRun {
   due: number;
@@ -22,12 +29,16 @@ export interface ErrorAlertRun {
 }
 
 export async function runErrorAlert(now: Date = new Date()): Promise<ErrorAlertRun> {
+  if (process.env.ERROR_ALERT_ENABLED !== '1') return { due: 0, sent: false };
   const where = alertDueWhere();
   const due = await prisma.errorGroup.findMany({ where, orderBy: { firstSeenAt: 'desc' }, select: { id: true } });
   if (due.length === 0) return { due: 0, sent: false };
 
   const to = process.env.ALERT_EMAIL_TO;
   if (!to) return { due: due.length, sent: false };
+
+  const recent = await prisma.errorGroup.count({ where: { alertedAt: { gt: new Date(now.getTime() - MAIL_GAP_MS) } } });
+  if (recent > 0) return { due: due.length, sent: false };
 
   const ids = due.map((g) => g.id);
   const newest = await prisma.errorGroup.findMany({

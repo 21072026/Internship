@@ -56,7 +56,7 @@ export const SCHEDULES: readonly Schedule[] = [
     payload: {},
     catchUp: 'latest',
     maxAttempts: 1,
-    why: 'Ten minutes between a new kind of error and the mail about it. Each error is announced once, so a frequent run costs one indexed read; a failed send is due again in the next run, which is why it is not retried.',
+    why: 'Ten minutes between a new kind of error and the mail about it (off unless ERROR_ALERT_ENABLED=1). Each error is announced once and mails are two hours apart, so a frequent run costs one indexed read; a failed send is due again in the next run, which is why it is not retried.',
   }),
   queue({
     key: 'audit.drain',
