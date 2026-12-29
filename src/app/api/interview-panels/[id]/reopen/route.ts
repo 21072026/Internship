@@ -6,7 +6,7 @@ import { prisma } from '@/lib/prisma';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { withTenantScope } from '@/lib/orgContext';
 import { logActivity } from '@/lib/activity';
-import { actorFromSession, can } from '@/lib/authz';
+import { sessionCan } from '@/lib/authz';
 
 // Reopen a panel that was closed too early (#1893) — the mirror of the close
 // route, for the interviewer who turned up after the admin gave up on them.
@@ -24,8 +24,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   // Placement write (#2364).
   const capGate = await requireCapability(session.user.orgId, 'placements');
   if (capGate) return capGate;
-  const actor = await actorFromSession(session);
-  const isAdmin = !!actor && (await can(actor, 'company.write', undefined, session));
+  const isAdmin = await sessionCan(session, 'company.write');
 
   return await withTenantScope(session, async () => {
     const { id } = await params;

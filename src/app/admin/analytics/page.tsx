@@ -29,6 +29,7 @@ import { UNSPECIFIED_REASON } from '@/lib/dropoffReasons';
 import { PersonHoverCard } from '@/components/PersonHoverCard';
 import type { VerticalCapability } from '@/lib/verticals';
 import { DEFAULT_MIN_COHORT } from '@/lib/reports/definitions';
+import { rangeQuery, type RangePreset } from '@/lib/rangePreset';
 
 interface Analytics {
   funnel: Record<string, number>;
@@ -62,23 +63,6 @@ interface Analytics {
   capabilities?: VerticalCapability[];
   // The tenant's programmes, for the filter (#1652).
   programs?: { id: string; name: string; term: string | null }[];
-}
-
-type RangePreset = '30' | '90' | '6m' | '12m' | 'all';
-
-// Turn a preset into a from/to query string. "All time" has to be asked for:
-// with no bounds the analytics API answers its default, the last six months
-// (#4274). The other reads take `from=all` as "no window".
-function rangeQuery(preset: RangePreset): string {
-  if (preset === 'all') return '?from=all';
-  const to = new Date();
-  const from = new Date(to);
-  if (preset === '30') from.setDate(from.getDate() - 30);
-  else if (preset === '90') from.setDate(from.getDate() - 90);
-  else if (preset === '6m') from.setMonth(from.getMonth() - 6);
-  else if (preset === '12m') from.setMonth(from.getMonth() - 12);
-  const iso = (d: Date) => d.toISOString().slice(0, 10);
-  return `?from=${iso(from)}&to=${iso(to)}`;
 }
 
 // The range query plus the programme filter (#1652). 'all' adds nothing, so

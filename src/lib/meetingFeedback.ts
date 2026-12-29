@@ -22,6 +22,7 @@ import { defaultLocale, isLocale, type Locale } from '@/i18n/config';
 import { formatDateTime } from '@/lib/relativeTime';
 import { emailBrand } from '@/services/emailService';
 import { notifyEvent } from '@/lib/notifications/router';
+import { escapeHtml as esc } from '@/lib/escapeHtml';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -154,7 +155,6 @@ export async function askForMeetingFeedback(meetingIds: string[]): Promise<numbe
     const org = await settingsOrgOfRow(m.relation?.orgId ?? mentee.orgId);
     const t = (await emailDictionary(locale, org)).meetingFeedback;
     const brand = await emailBrand(org);
-    const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     const link = (rating: number) => meetingFeedbackUrl({ meetingId: m.id, userId: mentee.id, rating }, brand.appUrl);
     // Table cells, like ctaBlock(): Outlook on Windows ignores padding on a link.
     const button = (rating: number, label: string) =>

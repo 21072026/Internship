@@ -20,6 +20,7 @@
 // for its denominator.
 
 import type { EmploymentAttribution, RelationKind } from './placementKind';
+import type { Journey } from './funnelKpi';
 
 /** The attributions that are honest outcomes but not our placements. */
 export const NOT_OUR_HIRE_ATTRIBUTIONS: readonly EmploymentAttribution[] = ['SELF_FOUND', 'ALREADY_EMPLOYED'];
@@ -68,4 +69,21 @@ export function countsAsPlacement(
  */
 export function funnelStartedAt(relation: { startDate: Date; funnelEnteredAt?: Date | null }): Date {
   return relation.funnelEnteredAt ?? relation.startDate;
+}
+
+/** One relation's own journey, before its chain is folded (the funnel and the forecast). */
+export function relationJourney(r: {
+  pipelineStatus: string;
+  startDate: Date;
+  funnelEnteredAt: Date | null;
+  statusChanges: { fromStatus: string; toStatus: string; createdAt: Date }[];
+}): Journey {
+  return {
+    // Where the journey began: the stage the first recorded move came FROM,
+    // else — for a relation that never moved — where it sits now.
+    startStatus: r.statusChanges[0]?.fromStatus ?? r.pipelineStatus,
+    // When it entered the funnel, not when the pair was made (#1505).
+    startedAt: funnelStartedAt(r).getTime(),
+    changes: r.statusChanges.map((c) => ({ toStatus: c.toStatus, at: c.createdAt.getTime() })),
+  };
 }

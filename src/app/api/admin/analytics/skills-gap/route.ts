@@ -30,7 +30,7 @@ export async function GET(request: Request) {
     const gate = await requirePermission('analytics.read', { request });
     if ('error' in gate) return gate.error;
     const { session } = gate;
-    const callerOrgId = (session.user as { orgId?: string | null }).orgId ?? null;
+    const callerOrgId = session.user.orgId ?? null;
     const gated = await requireCapability(callerOrgId, 'mentorship');
     if (gated) return gated;
     if (!(await entitled(await settingsOrgOf(session), 'ADVANCED_ANALYTICS'))) {

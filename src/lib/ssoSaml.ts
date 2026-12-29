@@ -9,6 +9,7 @@
 
 import { SAML, ValidateInResponseTo, type CacheProvider } from '@node-saml/node-saml';
 import { idpCertificates } from '@/lib/ssoCertificates';
+import { escapeXml } from '@/lib/escapeHtml';
 
 function appBase(): string {
   return (
@@ -47,16 +48,8 @@ export function sloUrl(slug: string, base: string = appBase()): string {
 }
 
 // The slug reaches spMetadataXml straight from the URL, so every interpolated
-// value goes through this — an unescaped `"` would let a crafted slug close an
+// value goes through escapeXml() — an unescaped `"` would let a crafted slug close an
 // attribute and inject markup into a document IdPs parse.
-function escapeXml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;');
-}
 
 // SAML 2.0 SP metadata for one tenant. Pure + string-returning, so it is
 // verifiable without an IdP. The two claims it makes must stay in lockstep with

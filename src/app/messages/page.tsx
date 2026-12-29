@@ -118,7 +118,6 @@ export default async function MessagesInboxPage({ searchParams }: { searchParams
               load of this server-rendered page costs the same and cannot be
               raced. */}
           {INBOX_FILTERS.map((key) => (
-            // eslint-disable-next-line @next/next/no-html-link-for-pages -- see the comment above
             <a
               key={key}
               href={key === 'all' ? '/messages' : `/messages?filter=${key}`}

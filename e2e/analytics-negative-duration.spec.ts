@@ -165,9 +165,9 @@ test('admin cohort comparison excludes a negative-duration hire and reports null
 
     await setOrgFeatureFor(page, 'ADVANCED_ANALYTICS', true);
 
-    const res = await page.request.get('/api/admin/analytics/cohorts');
+    const res = await page.request.get('/api/admin/analytics/programs');
     expect(res.ok()).toBeTruthy();
-    const rows = (await res.json()).cohorts as { id: string; hired: number; avgDaysToHired: number | null }[];
+    const rows = (await res.json()).programs as { id: string; hired: number; avgDaysToHired: number | null }[];
 
     const mixed = rows.find((r) => r.id === mixedCohort.id);
     expect(mixed).toBeTruthy();

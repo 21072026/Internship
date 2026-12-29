@@ -131,6 +131,10 @@ import { customerMailLocked } from '@/lib/customerMailLock';
 import { CUSTOMER_MAIL_LOCK_REASON } from '@/lib/customerMailLockRule';
 import { PAUSED, activeRelationWhere } from '@/lib/relationLifecycle';
 import { PORTAL_LINKS } from '@/lib/portalLinks';
+import { escapeHtml as esc } from '@/lib/escapeHtml';
+
+// The security notices (#1717) build their body from the same escape and button.
+export { esc };
 
 // Resolved branding for a transactional email (#546). When no orgId is given
 // (single-tenant, or a caller without tenant context) this returns the product
@@ -2840,14 +2844,6 @@ function meetingIcsAttachment(opts: {
     content: Buffer.from(ics, 'utf-8'),
     contentType: `text/calendar; charset=utf-8; method=${method}`,
   };
-}
-
-// Minimal HTML escape for user-supplied strings interpolated into templates
-// (names, free-text messages) — keeps a stray "<" from breaking the markup.
-// Exported, with ctaBlock below, for the security notices (#1717): their body
-// is assembled in src/lib/securityNotices.ts from the same escape and button.
-export function esc(s: string): string {
-  return s.replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c] as string);
 }
 
 // A branded button shared by the notification templates below. The table cell is

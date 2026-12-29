@@ -1,7 +1,5 @@
-import { createHmac } from 'crypto';
 import { prisma } from '@/lib/prisma';
-import { requireServerSecret } from '@/lib/serverSecret';
-import { safeEqual } from '@/lib/secretBox';
+import { signToken, openToken } from '@/lib/signedToken';
 
 /**
  * The re-engagement pool (#834).
@@ -45,20 +43,14 @@ export function defaultReEngageDate(from: Date = new Date()): Date {
  * how you end up contacting people who wanted out. Same HMAC pattern as
  * lib/consentRenew and lib/replyToken: unguessable, tamper-evident, no table.
  */
-function sign(userId: string): string {
-  return createHmac('sha256', requireServerSecret()).update(`re-engage-leave:${userId}`).digest('hex').slice(0, 32);
-}
+const LEAVE_PURPOSE = 're-engage-leave:';
 
 export function makeLeaveToken(userId: string): string {
-  return `${userId}.${sign(userId)}`;
+  return signToken(LEAVE_PURPOSE, userId);
 }
 
 export function verifyLeaveToken(token: string): string | null {
-  const dot = token.lastIndexOf('.');
-  if (dot <= 0) return null;
-  const userId = token.slice(0, dot);
-  if (!safeEqual(token.slice(dot + 1), sign(userId))) return null;
-  return userId;
+  return openToken(LEAVE_PURPOSE, token);
 }
 
 /** Does this person currently permit being contacted again? */

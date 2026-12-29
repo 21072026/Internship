@@ -36,7 +36,7 @@ export async function GET(request: Request) {
   const locale = await getLocale();
 
   return await withTenantScope(session, async () => {
-  const orgId = (session.user as { orgId?: string | null }).orgId ?? null;
+  const orgId = session.user.orgId ?? null;
   const outcome = await outcomeStageKeys(orgId, locale);
   // The caller's tenant, by hand (#2570): the middleware is dormant, and a
   // source list is tenant data like any other.

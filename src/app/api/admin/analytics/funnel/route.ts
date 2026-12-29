@@ -30,7 +30,7 @@ import { rangeEnd, rangeStart } from '@/lib/dateRange';
 import { tenantWhere, withinTenant, type TenantWhere } from '@/lib/tenantFilter';
 import { relationProgramWhere, resolveProgramFilter } from '@/lib/programFilter';
 import { programRelationWhere } from '@/lib/programScopeRule';
-import { funnelStartedAt } from '@/lib/placement';
+import { relationJourney } from '@/lib/placement';
 import { verticalFor } from '@/lib/verticalContext';
 import { goLiveMetrics } from '@/lib/goLiveMetrics';
 
@@ -103,18 +103,6 @@ const RELATION_SELECT = {
 } satisfies Prisma.MentorshipRelationSelect;
 
 type RelationRow = Prisma.MentorshipRelationGetPayload<{ select: typeof RELATION_SELECT }>;
-
-/** One relation's own journey, before its chain is folded. */
-function relationJourney(r: RelationRow): Journey {
-  return {
-    // Where the journey began: the stage the first recorded move came FROM,
-    // else — for a relation that never moved — where it sits now.
-    startStatus: r.statusChanges[0]?.fromStatus ?? r.pipelineStatus,
-    // When it entered the funnel, not when the pair was made (#1505).
-    startedAt: funnelStartedAt(r).getTime(),
-    changes: r.statusChanges.map((c) => ({ toStatus: c.toStatus, at: c.createdAt.getTime() })),
-  };
-}
 
 // A chain is one or two links in practice (one per handover); the cap only
 // bounds a pathological history so the report cannot loop on it.
@@ -239,7 +227,7 @@ export async function GET(request: Request) {
     // so the set is closed under both chain directions — skip the lookups.
     if (rangeOk) await loadWholeChains(relations, tenant, programWhere);
 
-    const orgId = (session.user as { orgId?: string | null }).orgId ?? null;
+    const orgId = session.user.orgId ?? null;
     const [stages, capabilities] = await Promise.all([resolvePipelineStages(orgId), shellCapabilities(orgId)]);
     const order = onPathKeys(stages);
 

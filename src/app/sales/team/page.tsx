@@ -14,6 +14,7 @@ import { formatDate } from '@/lib/relativeTime';
 import type { Locale } from '@/i18n/config';
 import { getServerDictionary } from '@/i18n/server';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
+import { interpolate } from '@/lib/interpolate';
 
 // The sales team page (#3779, MARKETING only): what the team follows, where it
 // stands and who won what — for every rep of the tenant. Names and counts only;
@@ -37,8 +38,6 @@ export default async function SalesTeamPage() {
   // The team book's gate (salesTeamReadAllowed): the org setting is off for reps.
   if (!view) notFound();
   const keys = view.stages.map((x) => x.key);
-  const fill = (text: string, values: Record<string, string | number>) =>
-    text.replace(/\{(\w+)\}/g, (m, k: string) => (k in values ? String(values[k]) : m));
 
   return (
     <div data-testid="sales-team">
@@ -68,7 +67,7 @@ export default async function SalesTeamPage() {
               <p className="text-2xl font-bold text-gray-900 tabular-nums" data-testid="sales-team-active">{view.activeTotal}</p>
               <p className="text-sm text-gray-500">{s.active}</p>
               <p className="mt-1 text-xs text-gray-500" data-testid="sales-team-overdue-total">
-                {fill(s.overdueTeam, { n: view.overdueTotal })}
+                {interpolate(s.overdueTeam, { n: view.overdueTotal })}
               </p>
             </div>
           </div>
@@ -89,7 +88,7 @@ export default async function SalesTeamPage() {
                   {view.pipelineValue.map((v) => (
                     <li key={v.currency} data-testid={`sales-team-value-${v.currency}`}>
                       <span className="text-lg font-semibold text-gray-900 tabular-nums">{formatMinorAmount(v.totalMinor, v.currency, locale)}</span>
-                      <span className="ml-2 text-xs text-gray-500">{fill(s.pipelineValueDeals, { n: v.deals })}</span>
+                      <span className="ml-2 text-xs text-gray-500">{interpolate(s.pipelineValueDeals, { n: v.deals })}</span>
                     </li>
                   ))}
                 </ul>
@@ -108,7 +107,7 @@ export default async function SalesTeamPage() {
           </CardHeader>
           <div className="space-y-6">
             {view.forecast.map((c) => (
-              <ForecastTable key={c.currency} forecast={c} labels={s.forecast} locale={locale} fill={fill} />
+              <ForecastTable key={c.currency} forecast={c} labels={s.forecast} locale={locale} />
             ))}
           </div>
         </Card>
@@ -142,7 +141,7 @@ export default async function SalesTeamPage() {
                     <td className="py-2 text-right tabular-nums text-gray-900">
                       {c.timed === 0 ? '—' : c.minutes}
                       {c.timed > 0 && c.timed < c.reached && (
-                        <span className="block text-xs text-gray-500">{fill(s.calls.timed, { n: c.timed })}</span>
+                        <span className="block text-xs text-gray-500">{interpolate(s.calls.timed, { n: c.timed })}</span>
                       )}
                     </td>
                   </tr>
@@ -216,7 +215,7 @@ export default async function SalesTeamPage() {
                       </th>
                       <td className="py-2 pr-3 text-right tabular-nums text-gray-900" data-testid="rep-open">{r.open}</td>
                       <td className="py-2 pr-3">
-                        <MiniDistribution stages={r.stages} total={r.open} keys={keys} fill={fill} barText={s.stageBar} />
+                        <MiniDistribution stages={r.stages} total={r.open} keys={keys} barText={s.stageBar} />
                       </td>
                       <td className="py-2 pr-3 text-right tabular-nums text-gray-900" data-testid="rep-won-week">{r.wonWeek}</td>
                       <td className="py-2 pr-3 text-right tabular-nums text-gray-900" data-testid="rep-won-month">{r.wonMonth}</td>
@@ -257,12 +256,10 @@ function ForecastTable({
   forecast,
   labels,
   locale,
-  fill,
 }: {
   forecast: CurrencyForecast;
   labels: Record<'month' | 'records' | 'total' | 'weighted' | 'overdue' | 'undated' | 'unweighted' | 'caption', string>;
   locale: Locale;
-  fill: (text: string, values: Record<string, string | number>) => string;
 }) {
   const rows: Array<[string, string, ForecastTally | null]> = [
     ...forecast.months.map((m): [string, string, ForecastTally] => [
@@ -273,7 +270,7 @@ function ForecastTable({
     ['overdue', labels.overdue, forecast.overdue],
     ['undated', labels.undated, forecast.undated],
   ];
-  const caption = fill(labels.caption, { currency: forecast.currency });
+  const caption = interpolate(labels.caption, { currency: forecast.currency });
   return (
     <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={caption}>
       <table className="w-full text-left text-sm">
@@ -295,7 +292,7 @@ function ForecastTable({
               <td className="py-2 text-right tabular-nums font-medium text-gray-900">
                 {tally.unweighted === tally.deals ? '—' : formatMinorAmount(tally.weightedMinor, forecast.currency, locale)}
                 {tally.unweighted > 0 && (
-                  <span className="block text-xs font-normal text-gray-500">{fill(labels.unweighted, { n: tally.unweighted })}</span>
+                  <span className="block text-xs font-normal text-gray-500">{interpolate(labels.unweighted, { n: tally.unweighted })}</span>
                 )}
               </td>
             </tr>
@@ -374,17 +371,15 @@ function MiniDistribution({
   stages,
   total,
   keys,
-  fill,
   barText,
 }: {
   stages: StageCount[];
   total: number;
   keys: string[];
-  fill: (text: string, values: Record<string, string | number>) => string;
   barText: string;
 }) {
   if (total === 0 || stages.length === 0) return <span className="text-gray-500">–</span>;
-  const text = stages.map((st) => fill(barText, { label: st.label, n: st.count, total })).join(', ');
+  const text = stages.map((st) => interpolate(barText, { label: st.label, n: st.count, total })).join(', ');
   return (
     <>
       <div className="flex h-3 w-full min-w-[6rem] overflow-hidden rounded-full bg-gray-100" aria-hidden="true" title={text}>

@@ -27,7 +27,7 @@ export function isIsolationEnforced(): boolean {
 // this is where that resolution goes. Null when unknown (e.g. public routes or a
 // user not yet assigned to an org).
 export function resolveOrgId(session: Session | null | undefined): string | null {
-  const orgId = (session?.user as { orgId?: string | null } | undefined)?.orgId;
+  const orgId = session?.user?.orgId;
   return orgId ?? null;
 }
 

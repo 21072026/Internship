@@ -1,10 +1,10 @@
 import { NextResponse } from 'next/server';
 import { callDetailsAllowed } from '@/lib/callDetails';
 import { outcomeAllowed } from '@/lib/interactionOutcome';
-import { getServerSession, type Session } from 'next-auth';
+import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { actorFromSession, can, type Permission } from '@/lib/authz';
+import { sessionCan } from '@/lib/authz';
 import { resolveOrgId } from '@/lib/orgScope';
 import { interactionAccess, updateInteraction } from '@/lib/interactionWrite';
 import { updateInteractionSchema } from '@/lib/interactionSchema';
@@ -12,12 +12,6 @@ import { isFutureLog } from '@/lib/futureLogRule';
 import { z } from 'zod';
 import { logger } from '@/lib/logger';
 
-
-/** Does the caller act as an admin here? The permission rule answers, not the role string (#1571). */
-async function actsAsAdmin(session: Session, perm: Permission): Promise<boolean> {
-  const actor = await actorFromSession(session);
-  return !!actor && (await can(actor, perm, undefined, session));
-}
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -31,7 +25,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     const { interaction, authorized } = await interactionAccess(
       id,
       session.user.id,
-      await actsAsAdmin(session, 'program.read'),
+      await sessionCan(session, 'program.read'),
       resolveOrgId(session)
     );
 
@@ -62,7 +56,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     const { interaction, authorized } = await interactionAccess(
       id,
       session.user.id,
-      await actsAsAdmin(session, 'relation.write'),
+      await sessionCan(session, 'relation.write'),
       resolveOrgId(session)
     );
 
@@ -121,7 +115,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
     const { interaction, authorized } = await interactionAccess(
       id,
       session.user.id,
-      await actsAsAdmin(session, 'relation.write'),
+      await sessionCan(session, 'relation.write'),
       resolveOrgId(session)
     );
 

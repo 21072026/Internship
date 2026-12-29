@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { timingSafeEqual } from 'crypto';
+import { safeEqual } from '@/lib/secretBox';
 import { enforceRateLimit } from '@/lib/rateLimit';
 import { logger } from '@/lib/logger';
 import { withRequestScope } from '@/lib/requestContext';
@@ -10,12 +10,6 @@ export const dynamic = 'force-dynamic';
 
 // A webhook body is a list of short event objects; anything near this is not one.
 const MAX_BODY_BYTES = 256 * 1024;
-
-function equal(a: string, b: string): boolean {
-  const x = Buffer.from(a);
-  const y = Buffer.from(b);
-  return x.length === y.length && timingSafeEqual(x, y);
-}
 
 // POST — the mail provider's bounce / complaint webhook (#1692).
 //
@@ -40,7 +34,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ pro
     if (!isEmailWebhookProvider(provider)) return NextResponse.json({ error: 'Unknown provider' }, { status: 404 });
     const ok = webhookCredentialOk(
       { expected: process.env.EMAIL_WEBHOOK_SECRET || undefined, presented: presentedSecrets(request.headers), production: process.env.NODE_ENV === 'production' },
-      equal,
+      safeEqual,
     );
     if (!ok) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 

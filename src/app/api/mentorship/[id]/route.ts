@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { isParticipant } from '@/lib/relationParticipants';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
-import { actorFromSession, can, dispatcherMay } from '@/lib/authz';
+import { actorFromSession, can, dispatcherMay, sessionCan } from '@/lib/authz';
 import { relationSubject } from '@/lib/authzRule';
 import { prisma } from '@/lib/prisma';
 import { Prisma } from '@prisma/client';
@@ -85,7 +85,6 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
     // Admin reach from the permission rule, not the role string (#1571).
-    const actor = await actorFromSession(session);
 
     return await withTenantScope(session, async () => {
       // Scoped to the caller's tenant by hand (#2613, the #2542 pattern): with
@@ -148,7 +147,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       // The relation is the subject (#1577): a PROGRAM_ADMIN reaches it only
       // through a grant naming its cohort or company; out of scope it is a
       // plain non-participant and gets the 403 below.
-      const isAdmin = !!actor && (await can(actor, 'program.read', relationSubject(relation), session));
+      const isAdmin = await sessionCan(session, 'program.read', relationSubject(relation));
       const isAuthorized = isAdmin || (await isParticipant(relation, session.user.id));
 
       if (!isAuthorized) {

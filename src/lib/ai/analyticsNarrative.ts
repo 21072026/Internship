@@ -57,7 +57,7 @@ type NarrativeParams = { from: string | null; to: string | null; program?: Progr
 
 async function factsFor(session: Session, params: NarrativeParams, locale: Locale): Promise<Fact[]> {
   const analytics = await loadAdminAnalytics(session, params, locale);
-  const stages = await resolvePipelineStages((session.user as { orgId?: string | null }).orgId ?? null, locale);
+  const stages = await resolvePipelineStages(session.user.orgId ?? null, locale);
   return analyticsFacts(analytics, (key) => stageLabel(stages, key, locale));
 }
 

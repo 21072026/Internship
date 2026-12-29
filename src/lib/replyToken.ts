@@ -1,5 +1,4 @@
-import { createHmac, timingSafeEqual } from 'crypto';
-import { requireServerSecret } from '@/lib/serverSecret';
+import { signToken, openToken } from '@/lib/signedToken';
 import { inboundEmailDomain } from '@/lib/inboundDomain';
 
 export { inboundEmailDomain };
@@ -34,11 +33,9 @@ export { inboundEmailDomain };
 // the inbound path re-checks the sender's right to post with
 // `canPostToConversation()` at write time.
 const SEP = '~';
+// No purpose prefix: these addresses are older than that rule (see signedToken.ts).
+const PURPOSE = '';
 const CONVERSATION_PREFIX = 'c=';
-
-function sign(payload: string): string {
-  return createHmac('sha256', requireServerSecret()).update(payload).digest('hex').slice(0, 32);
-}
 
 export type ReplyTokenPayload =
   | { kind: 'relation'; relationId: string; recipientUserId: string | null }
@@ -46,26 +43,17 @@ export type ReplyTokenPayload =
 
 export function makeReplyToken(relationId: string, recipientUserId?: string): string {
   const payload = recipientUserId ? `${relationId}${SEP}${recipientUserId}` : relationId;
-  return `${payload}.${sign(payload)}`;
+  return signToken(PURPOSE, payload);
 }
 
 export function makeConversationReplyToken(conversationId: string, recipientUserId: string): string {
   const payload = `${CONVERSATION_PREFIX}${conversationId}${SEP}${recipientUserId}`;
-  return `${payload}.${sign(payload)}`;
+  return signToken(PURPOSE, payload);
 }
 
 export function verifyReplyToken(token: string): ReplyTokenPayload | null {
-  const dot = token.lastIndexOf('.');
-  if (dot <= 0) return null;
-  const payload = token.slice(0, dot);
-  const sig = token.slice(dot + 1);
-  const expected = sign(payload);
-  if (sig.length !== expected.length) return null;
-  try {
-    if (!timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
-  } catch {
-    return null;
-  }
+  const payload = openToken(PURPOSE, token);
+  if (payload === null) return null;
 
   if (payload.startsWith(CONVERSATION_PREFIX)) {
     const rest = payload.slice(CONVERSATION_PREFIX.length);

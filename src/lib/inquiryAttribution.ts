@@ -40,7 +40,6 @@ const COLUMN: Record<UtmKey, keyof InquiryAttribution> = {
   content: 'utmContent',
 };
 
-// eslint-disable-next-line no-control-regex
 const CONTROL = /[\u0000-\u001f\u007f]/g;
 
 function cleanUtm(value: unknown): string | null {
