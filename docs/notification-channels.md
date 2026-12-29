@@ -55,6 +55,10 @@ Stored in `User.notificationPrefs` (JSON, no migration):
   "quietHours": { "start": "21:00", "end": "08:00", "tz": "Europe/Berlin" } }
 ```
 
+- An account somebody **switched off** gets no reminder or digest (#4498): mail, push and chat of the
+  bulk e-mail groups are recorded `SKIPPED account_off`; the bell row is still written. The rule is
+  `src/lib/switchedOffAccount.ts`, and `sendEmail()` asks it too. An account waiting for approval or
+  for its address to be confirmed is not "switched off", and the re-engagement mail is exempt.
 - The **category switch** (`"deadlines": false`) silences every channel. One exception: a mail group the person switched **on** by hand (`"email:<group>": true`) still sends its mail, because that is what the settings page shows.
 - `channels` is **sparse**: an absent category or channel follows the catalogue's
   `defaultChannels`. So every account that never opened the matrix behaves as before.
