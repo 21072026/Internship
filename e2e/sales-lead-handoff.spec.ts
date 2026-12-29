@@ -295,6 +295,31 @@ test('the MARKETING org admin may hand off any lead of the org; its previous own
   await admin.dispose();
 });
 
+// The strip above the columns and the button in every card need the team, which
+// is a second request. When it answered after the cards, the board jumped down
+// by the strip's height under the pointer and a drag grabbed the empty column.
+for (const board of [
+  { who: 'rep1', home: '/sales', path: '/sales/board' },
+  { who: 'admin', home: '/admin', path: '/admin/board' },
+]) {
+  test(`a team that answers late does not move the cards on ${board.path}`, async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.context().setExtraHTTPHeaders(asHost(MARKETING_HOST));
+    await signInAndSettle(page, mail[board.who], PW, board.home);
+    await page.route('**/api/sales/team', async (route) => {
+      await new Promise((r) => setTimeout(r, 900));
+      await route.continue();
+    });
+    await page.goto(board.path);
+    const card = page.getByTestId('board-card').filter({ hasText: `Handoff lead-ui ${STAMP}` });
+    await expect(card).toBeVisible({ timeout: 30_000 });
+    const first = (await card.boundingBox())!;
+    await expect(page.getByTestId('lead-handoff-strip')).toBeVisible({ timeout: 15_000 });
+    const after = (await card.boundingBox())!;
+    expect({ y: after.y, height: after.height }).toEqual({ y: first.y, height: first.height });
+  });
+}
+
 test('the board dialog: a recipient deactivated while it is open is refused in place, then the hand-off goes through', async ({ page }) => {
   test.slow();
   await page.context().setExtraHTTPHeaders(asHost(MARKETING_HOST));
