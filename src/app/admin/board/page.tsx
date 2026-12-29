@@ -452,7 +452,7 @@ export default function AdminBoardPage() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder={t.adminBoard.searchPlaceholder}
-          className="w-full rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 sm:w-80"
+          className="w-full rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 sm:w-80"
         />
       </div>
       {leadHandoff.strip}

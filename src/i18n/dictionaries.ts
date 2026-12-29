@@ -156,6 +156,7 @@ const en = {
     // would couple two unrelated surfaces, so the shell gets its own.
     openMenu: 'Open menu',
     closeMenu: 'Close menu',
+    mainMenu: 'Main menu',
   },
   // Public accessibility conformance statement (#2035), rendered by
   // src/app/accessibility/page.tsx. Server-only: the page is a server
@@ -14041,6 +14042,7 @@ const tr: Dict = {
     scrollableColumns: 'Pipeline aşama sütunları',
     openMenu: 'Menüyü aç',
     closeMenu: 'Menüyü kapat',
+    mainMenu: 'Ana menü',
   },
   accessibility: {
     vpatTitle: 'Uygunluk raporu (VPAT 2.5)',
@@ -27646,6 +27648,7 @@ const de: Dict = {
     scrollableColumns: 'Phasenspalten der Pipeline',
     openMenu: 'Menü öffnen',
     closeMenu: 'Menü schließen',
+    mainMenu: 'Hauptmenü',
   },
   accessibility: {
     vpatTitle: 'Konformitätsbericht (VPAT 2.5)',

@@ -667,7 +667,7 @@ export default function MentorshipPage() {
                   value={transferData.reasonNote}
                   onChange={(e) => setTransferData((p) => ({ ...p, reasonNote: e.target.value }))}
                   placeholder={t.changeMentor.notePlaceholder}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400"
+                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
                 />
               </div>
               <p className="text-xs text-gray-500">{t.changeMentor.privacy}</p>
@@ -748,7 +748,7 @@ export default function MentorshipPage() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder={t.mentorships.searchPlaceholder}
-          className="ml-auto min-h-11 w-full sm:w-64 rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400"
+          className="ml-auto min-h-11 w-full sm:w-64 rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
         />
       </div>
       <div className="mb-4">

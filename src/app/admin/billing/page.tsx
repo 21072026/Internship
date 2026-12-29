@@ -1,5 +1,6 @@
 'use client';
 
+import { tabKeys } from '@/components/ui/rovingKeys';
 import { useState, type ComponentType } from 'react';
 import { useT } from '@/i18n/client';
 import { BillingPlanTab } from '@/components/billing/BillingPlanTab';
@@ -37,13 +38,14 @@ export default function AdminBillingPage() {
         <p className="text-gray-500 dark:text-gray-400 mt-1">{t.billing.subtitle}</p>
       </div>
 
-      <div className="mb-4 flex gap-1 rounded-lg bg-gray-100 dark:bg-gray-800 p-1 max-w-xl" role="tablist" aria-label={t.billing.title}>
+      <div className="mb-4 flex gap-1 rounded-lg bg-gray-100 dark:bg-gray-800 p-1 max-w-xl" role="tablist" onKeyDown={tabKeys} aria-label={t.billing.title}>
         {TABS.map(({ key }) => (
           <button
             key={key}
             type="button"
             role="tab"
             aria-selected={tab === key}
+            tabIndex={tab === key ? 0 : -1}
             onClick={() => setTab(key)}
             data-testid={`billing-tab-${key}`}
             className={`flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition ${

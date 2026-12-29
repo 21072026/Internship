@@ -1,5 +1,6 @@
 'use client';
 
+import { tabKeys } from '@/components/ui/rovingKeys';
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 
@@ -34,7 +35,7 @@ export function TabStrip<T extends string>({ label, tabs, active, onSelect, idPr
 }) {
   return (
     <div
-      role="tablist"
+      role="tablist" onKeyDown={tabKeys}
       aria-label={label}
       data-testid={testId}
       className={`flex gap-1 overflow-x-auto whitespace-nowrap border-b border-gray-200 dark:border-gray-800 ${className}`}
@@ -46,6 +47,7 @@ export function TabStrip<T extends string>({ label, tabs, active, onSelect, idPr
           role="tab"
           id={`${idPrefix}-${tab.key}`}
           aria-selected={active === tab.key}
+          tabIndex={active === tab.key ? 0 : -1}
           data-testid={`${idPrefix}-${tab.key}`}
           onClick={() => onSelect(tab.key)}
           className={`border-b-2 px-3 py-2 text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 ${

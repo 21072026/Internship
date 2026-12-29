@@ -86,7 +86,7 @@ export function StartConversationPicker({ candidates, salesTeam = false }: { can
                 onChange={(e) => setFilter(e.target.value)}
                 placeholder={t.messages.newChatSearch}
                 data-testid="new-chat-search"
-                className="w-full rounded-lg border border-gray-300 pl-7 pr-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 dark:bg-gray-900 dark:border-gray-700"
+                className="w-full rounded-lg border border-gray-300 pl-7 pr-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-900 dark:border-gray-700"
               />
             </div>
           )}

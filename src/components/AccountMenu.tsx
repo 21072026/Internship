@@ -1,5 +1,6 @@
 'use client';
 
+import { menuKeys } from '@/components/ui/rovingKeys';
 import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { LogOut, Settings, ChevronUp, MessageSquareWarning, Handshake } from 'lucide-react';
@@ -42,6 +43,8 @@ export function AccountMenu({
   const t = useT();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -49,8 +52,13 @@ export function AccountMenu({
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key !== 'Escape') return;
+      setOpen(false);
+      trigger.current?.focus();
     };
+    // The panel sits BEFORE its trigger in the page, so without this Tab would
+    // leave the menu instead of entering it.
+    menu.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
     document.addEventListener('mousedown', onClick);
     document.addEventListener('keydown', onKey);
     return () => {
@@ -63,9 +71,12 @@ export function AccountMenu({
     <div ref={ref} className="relative p-4 border-t border-gray-200 dark:border-gray-800">
       {open && (
         <div
-          role="menu"
+          data-testid="account-menu-panel"
           className="absolute bottom-full left-4 right-4 mb-2 rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-lg p-2 z-50"
         >
+          {/* The menu is its items; the language, theme and size controls below are
+              ordinary buttons, which a `role="menu"` may not contain. */}
+          <div ref={menu} role="menu" aria-label={t.accountChrome.nav} onKeyDown={menuKeys}>
           <Link
             href={accountHref}
             role="menuitem"
@@ -113,6 +124,7 @@ export function AccountMenu({
             <LogOut className="h-4 w-4" />
             {t.nav.signOut}
           </button>
+          </div>
           <div className="my-1 border-t border-gray-100 dark:border-gray-800" />
           <div className="flex items-center justify-between gap-2 px-3 py-1.5">
             <LanguageSwitcher current={locale} />
@@ -133,6 +145,7 @@ export function AccountMenu({
       )}
 
       <button
+        ref={trigger}
         type="button"
         data-testid="account-menu-button"
         onClick={() => setOpen((o) => !o)}
