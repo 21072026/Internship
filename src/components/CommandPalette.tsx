@@ -118,6 +118,9 @@ export function CommandPalette({
       }
       if (singleKey && e.key === '?' && !e.metaKey && !e.ctrlKey && !e.altKey) {
         if (isTypingTarget(e.target)) return;
+        // The state above starts at the default and catches up after hydration;
+        // the stored choice is the one that counts from the first keypress.
+        if (!readSingleKeyShortcutsEnabled()) return;
         e.preventDefault();
         setOpen(false);
         setSheetOpen(true);
