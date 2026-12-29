@@ -11535,7 +11535,7 @@ const en = {
       title: 'Your board is empty',
       adminBody: 'Every mentorship in the programme shows up here as a card, in the stage it has reached. Invite the first people and their cards appear as soon as a mentor is assigned.',
       adminCta: 'Send an invitation',
-      mentorBody: 'Your mentees appear here as cards once an admin assigns them to you. Nothing for you to do yet — the first assignment fills this board.',
+      mentorBody: 'Your mentees appear here as cards. An admin can assign them to you, or you add your first one yourself.',
     },
     boardStage: {
       title: 'Nothing at this stage',
@@ -26569,7 +26569,7 @@ const tr: Dict = {
       title: 'Panon boş',
       adminBody: 'Programdaki her mentorluk burada, ulaştığı aşamada bir kart olarak görünür. İlk kişileri davet et; bir mentor atandığı anda kartları burada belirir.',
       adminCta: 'Davet gönder',
-      mentorBody: 'Bir yönetici sana mentee atadığında burada kart olarak görünecekler. Şimdilik yapman gereken bir şey yok — ilk atama bu panoyu doldurur.',
+      mentorBody: 'Mentee’lerin burada kart olarak görünür. Bir yönetici sana mentee atayabilir, ilkini kendin de ekleyebilirsin.',
     },
     boardStage: {
       title: 'Bu aşamada kimse yok',
@@ -41550,7 +41550,7 @@ const de: Dict = {
       title: 'Dein Board ist leer',
       adminBody: 'Jede Mentorschaft im Programm erscheint hier als Karte, in der Phase, die sie erreicht hat. Lade die ersten Leute ein — sobald ein Mentor zugewiesen ist, taucht ihre Karte auf.',
       adminCta: 'Einladung senden',
-      mentorBody: 'Deine Mentees erscheinen hier als Karten, sobald ein Admin sie dir zuweist. Für dich gibt es noch nichts zu tun — die erste Zuweisung füllt dieses Board.',
+      mentorBody: 'Deine Mentees erscheinen hier als Karten. Ein Admin kann sie dir zuweisen, oder du fügst den ersten selbst hinzu.',
     },
     boardStage: {
       title: 'Nichts in dieser Phase',
