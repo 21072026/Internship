@@ -254,6 +254,12 @@ const SHELL_FILES = ['layout.tsx', 'providers.tsx', 'not-found.tsx', 'error.tsx'
 // of dictionary JSON, /portal 212 KB). Split, the dashboards ship 119 / 138 KB.
 const NESTED = new Set(['admin', 'auth', 'mentor', 'portal']);
 
+// A section whose list page is light and whose record pages are heavy. Its own
+// layout then carries what the files directly in it use (the list), and every
+// sub-directory with a page adds the rest from a layout of its own. The two add
+// up, so a record page gets what it always got while the list stops paying for it.
+const SPLIT_SECTIONS = new Set(['admin/affiliates', 'admin/candidates', 'mentor/mentees']);
+
 const hasPage = (files) => files.some((f) => /\/page\.(tsx|ts|jsx|js)$/.test(f));
 const isPage = (f) => /\/page\.(tsx|ts|jsx|js)$/.test(f);
 
@@ -278,7 +284,18 @@ function scopeRoots() {
       const subDir = path.join(dir, sub.name);
       const subFiles = walk(subDir);
       if (!hasPage(subFiles)) continue;
-      roots.push({ id: `${e.name}/${sub.name}`, dir: subDir, layout: path.join(subDir, 'layout.tsx'), parent: chrome, entries: subFiles.filter(isRendered) });
+      const id = `${e.name}/${sub.name}`;
+      const section = { id, dir: subDir, layout: path.join(subDir, 'layout.tsx'), parent: chrome, entries: subFiles.filter(isRendered) };
+      roots.push(section);
+      if (!SPLIT_SECTIONS.has(id)) continue;
+      section.entries = section.entries.filter((f) => path.dirname(f) === subDir);
+      for (const deep of fs.readdirSync(subDir, { withFileTypes: true })) {
+        if (!deep.isDirectory()) continue;
+        const deepDir = path.join(subDir, deep.name);
+        const deepFiles = walk(deepDir);
+        if (!hasPage(deepFiles)) continue;
+        roots.push({ id: `${id}/${deep.name}`, dir: deepDir, layout: path.join(deepDir, 'layout.tsx'), parent: section, entries: deepFiles.filter(isRendered) });
+      }
     }
   }
   roots.sort((a, b) => (a.id < b.id ? -1 : 1));
@@ -294,14 +311,13 @@ function build() {
   const home = path.join(APP, 'page.tsx');
   if (fs.existsSync(home)) scopes.home = pick(reachableTokens([home])).filter((n) => !shellSet.has(n));
   const roots = scopeRoots();
-  const chromeOf = new Map();
-  for (const r of roots.filter((x) => !x.parent)) {
-    scopes[r.id] = pick(reachableTokens(r.entries)).filter((n) => !shellSet.has(n));
-    chromeOf.set(r, new Set(scopes[r.id]));
-  }
-  for (const r of roots.filter((x) => x.parent)) {
-    const above = chromeOf.get(r.parent);
-    scopes[r.id] = pick(reachableTokens(r.entries)).filter((n) => !shellSet.has(n) && !above.has(n));
+  // Parents come first in `roots` (sorted by id), so what a scope's ancestors
+  // already ship is known when it is reached.
+  const shippedBy = new Map();
+  for (const r of roots) {
+    const above = r.parent ? shippedBy.get(r.parent) : shellSet;
+    scopes[r.id] = pick(reachableTokens(r.entries)).filter((n) => !above.has(n));
+    shippedBy.set(r, new Set([...above, ...scopes[r.id]]));
   }
   return { shell, scopes, roots, total: client.size };
 }
