@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { prisma } from './helpers/db';
 import { dismissConsentBanner } from './helpers/consent';
+import { freshIp } from './helpers/rateLimit';
 
 test.afterAll(async () => {
   await prisma.$disconnect();
@@ -72,6 +73,32 @@ test('a company that wants a call says when, and has somewhere to go afterwards'
     await expect(success).toBeFocused();
     await expect(success.getByRole('link', { name: 'Try the live demo' })).toHaveAttribute('href', '/demo');
     expect((await prisma.companyInquiry.findFirstOrThrow({ where: { email } })).message).toBe('[Please call in the morning]');
+  } finally {
+    await prisma.companyInquiry.deleteMany({ where: { email } });
+  }
+});
+
+test('a visitor whose clock runs ahead still reaches us', async ({ page }) => {
+  const email = `company-clock-${Date.now()}@e2e.local`;
+  await page.setExtraHTTPHeaders(freshIp('company-inquiry-clock'));
+  // Ten minutes ahead: compared with the server's clock this used to read as a
+  // form sent before it was opened, thanked for and thrown away.
+  await page.addInitScript(() => {
+    const real = Date.now.bind(Date);
+    Date.now = () => real() + 10 * 60_000;
+  });
+  try {
+    await page.goto('/for-companies');
+    await dismissConsentBanner(page);
+    await page.fill('#company', 'E2E Clock GmbH');
+    await page.fill('#your-name', 'Ada Lovelace');
+    await page.fill('#work-email', email);
+    await page.getByRole('checkbox').check();
+    await page.waitForTimeout(3200);
+    await page.getByRole('button', { name: /Request a look/i }).click();
+
+    await expect(page.getByTestId('company-inquiry-success')).toBeVisible();
+    expect(await prisma.companyInquiry.count({ where: { email } })).toBe(1);
   } finally {
     await prisma.companyInquiry.deleteMany({ where: { email } });
   }

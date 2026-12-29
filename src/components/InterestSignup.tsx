@@ -1,13 +1,14 @@
 'use client';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { PublicClientLink as Link } from '@/components/landing/PublicClientLink';
 import { useLocale, useT } from '@/i18n/client';
 import { utmFromSearch } from '@/lib/inquiryAttribution';
+import { useFormTimer } from '@/lib/useFormTimer';
 
 export function InterestSignup() {
   const t = useT().interest;
   const locale = useLocale();
-  const renderedAt = useRef(Date.now());
+  const timer = useFormTimer();
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -19,7 +20,7 @@ export function InterestSignup() {
         try {
           const res = await fetch('/api/subscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
             email: data.get('email'), role: data.get('role'), consent: data.get('consent') === 'on',
-            website: data.get('website'), renderedAt: renderedAt.current, locale,
+            website: data.get('website'), elapsedMs: timer.elapsedMs(), locale,
             utm: utmFromSearch(window.location.search), referrer: document.referrer,
           }) });
           if (!res.ok) throw new Error(); setSent(true);

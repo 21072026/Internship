@@ -1,17 +1,18 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { Mail, Send, Check } from 'lucide-react';
 import { Textarea } from '@/components/ui/Textarea';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { useT } from '@/i18n/client';
+import { useFormTimer } from '@/lib/useFormTimer';
 
 // Public contact form on a shared profile. Anti-spam is server-side (honeypot +
 // min-time + rate limit); here we just capture the honeypot and render time.
 export function PublicContactForm({ userId }: { userId: string }) {
   const t = useT();
   const c = t.publicContact;
-  const renderedAt = useRef(Date.now());
+  const timer = useFormTimer();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
@@ -25,7 +26,7 @@ export function PublicContactForm({ userId }: { userId: string }) {
       const res = await fetch(`/api/public-contact/${userId}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, message, website, renderedAt: renderedAt.current }),
+        body: JSON.stringify({ name, email, message, website, elapsedMs: timer.elapsedMs() }),
       });
       if (!res.ok) throw new Error();
       setStatus('sent');

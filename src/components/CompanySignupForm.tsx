@@ -1,12 +1,13 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { PublicClientLink as Link } from '@/components/landing/PublicClientLink';
 import { CheckCircle } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { useT, useLocale } from '@/i18n/client';
 import { sendRequest } from '@/lib/sendRequest';
+import { useFormTimer } from '@/lib/useFormTimer';
 
 // The employer self-signup form (#1865). The server decides everything that
 // matters (free-mail refusal, rate limit, PENDING status); this only collects
@@ -16,7 +17,7 @@ export function CompanySignupForm() {
   const t = useT();
   const locale = useLocale();
   const s = t.companySignup;
-  const renderedAt = useRef(Date.now());
+  const timer = useFormTimer();
   const [companyName, setCompanyName] = useState('');
   const [contactName, setContactName] = useState('');
   const [email, setEmail] = useState('');
@@ -43,7 +44,7 @@ export function CompanySignupForm() {
         body: JSON.stringify({
           companyName, contactName, email,
           industry: industry || undefined, size: size || undefined,
-          consent, locale, website, renderedAt: renderedAt.current,
+          consent, locale, website, elapsedMs: timer.elapsedMs(),
         }),
       });
       if (res.ok) {
