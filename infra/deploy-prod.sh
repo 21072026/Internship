@@ -35,7 +35,8 @@
 # below — the env file is sourced here, not handed to the container. Adding a
 # value to the file and forgetting the `-e` line is a silent no-op (that is how
 # JAAS_* would have looked "configured" while video calls stayed on the public
-# instance).
+# instance). The deploy warns about such a variable by name, and
+# scripts/test/deploy-env-forwarding.test.mjs makes a new one a decision (#4401).
 #
 # USAGE
 #   # on the server, from a checkout of the repo:
@@ -137,7 +138,8 @@ if [ ! -f "$ENV_FILE" ] && docker inspect "$CONTAINER" >/dev/null 2>&1; then
            CRON_SECRET CRON_ENABLED MT_ENFORCE_ISOLATION MARKETING_HOSTS ANDROID_APP_LINKS JAAS_APP_ID JAAS_API_KEY_ID JAAS_PRIVATE_KEY \
            MAIL_RATE_PER_MIN MAIL_BURST MAIL_URGENT_RESERVE MAIL_BULK_RATE_PER_MIN MAIL_BULK_BURST MAIL_BULK_URGENT_RESERVE \
            MAIL_METER_MODE MAIL_THROTTLE_LADDER_SEC MAIL_QUEUE_LANES MAIL_WORKER_ENABLED MAIL_INLINE_TIMEOUT_MS \
-           MAIL_DAILY_CAP MAIL_BULK_DAILY_CAP JOBS_WORKER_ENABLED JOBS_CONCURRENCY MAIL_FAILOVER_AFTER; do
+           MAIL_DAILY_CAP MAIL_BULK_DAILY_CAP JOBS_WORKER_ENABLED JOBS_CONCURRENCY MAIL_FAILOVER_AFTER \
+           RATE_LIMIT_REDIS_URL REALTIME_REDIS_URL LOG_LEVEL DB_SLOW_QUERY_MS DB_QUERY_WARN_CEILING; do
     v=$(docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$CONTAINER" | sed -n "s/^$k=//p" | head -1)
     # Single-quote the value so `. "$ENV_FILE"` sources it verbatim — a
     # DATABASE_URL/password can contain characters ($, spaces, @, :) that the
@@ -300,6 +302,17 @@ run_tool() { # run a one-off tool container against the DB (network per $NETWORK
   docker run --rm "${TOOL_NET_ARGS[@]}" -e DATABASE_URL="$DATABASE_URL" "$IMAGE" "$@"
 }
 
+# Forwarded only when the env file gives them a value (#4401). They are apart from
+# the list below because that one hands an unset variable over as an empty string,
+# and each of these has a default in the app that should stay the default.
+OPTIONAL_APP_ENV="RATE_LIMIT_REDIS_URL REALTIME_REDIS_URL LOG_LEVEL DB_SLOW_QUERY_MS DB_QUERY_WARN_CEILING"
+optional_app_env_args() {
+  local k
+  for k in $OPTIONAL_APP_ENV; do
+    if [ -n "${!k:-}" ]; then printf '%s\0' -e "$k=${!k}"; fi
+  done
+}
+
 # One list of runtime env flags, used for BOTH containers. Two copies of this
 # list is how a variable ends up set on the canary and missing in production.
 app_env_args() {
@@ -382,7 +395,30 @@ app_env_args() {
 # "no imprint published" no matter what the env file holds. MARKETING_OPERATOR_*
 # (#2697) is the marketing product's own provider (the operator of the Marketing
 # CRM), shown on the marketing hosts and printed on postal campaign letters.
-mapfile -d '' -t APP_ENV_ARGS < <(app_env_args)
+mapfile -d '' -t APP_ENV_ARGS < <(app_env_args; optional_app_env_args)
+
+# A variable that is set in the env file but not forwarded above does nothing in
+# the container, and used to do it silently (#4401). Say so, by NAME only: these
+# lines end up in a public Actions log. .env.example is the list of names the app
+# knows, so the server's own variables (backups, watchdogs) are not reported, and
+# NEXT_PUBLIC_* / SEED_* are not container settings (build time, seeder).
+#   unforwarded_env_names <env file> <.env.example>
+unforwarded_env_names() {
+  local known forwarded k arg
+  known="$(sed -nE 's/^#? ?([A-Z][A-Z0-9_]+)=.*/\1/p' "$2" | sort -u)"
+  forwarded=" "
+  for arg in "${APP_ENV_ARGS[@]}"; do forwarded+="${arg%%=*} "; done
+  for k in $(sed -nE 's/^(export +)?([A-Z][A-Z0-9_]+)=.*/\2/p' "$1" | sort -u); do
+    case "$k" in NEXT_PUBLIC_*|SEED_*) continue ;; esac
+    case "$forwarded" in *" $k "*) continue ;; esac
+    [ -n "${!k:-}" ] || continue
+    if grep -qx "$k" <<<"$known"; then echo "$k"; fi
+  done
+}
+if [ "$ROLLBACK" != "1" ] && [ -f "$REPO_DIR/.env.example" ]; then
+  UNFORWARDED="$(unforwarded_env_names "$ENV_FILE" "$REPO_DIR/.env.example" | tr '\n' ' ' || true)"
+  [ -z "$UNFORWARDED" ] || warn "set in the env file but not forwarded to the container, so without effect: ${UNFORWARDED% }"
+fi
 
 # Wait for /api/health?db=1 and assert what it says. Used for the canary, for
 # the real container, and for --rollback.

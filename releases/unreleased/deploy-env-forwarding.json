@@ -1,0 +1,4 @@
+{
+  "bump": "patch",
+  "changelog": "**The deploy names environment variables it does not pass on** (#4401) — a variable set in the server's env file but missing from the list in `infra/deploy-prod.sh` had no effect and nothing said so; the deploy now warns with its name (never its value). `RATE_LIMIT_REDIS_URL`, `REALTIME_REDIS_URL`, `LOG_LEVEL`, `DB_SLOW_QUERY_MS` and `DB_QUERY_WARN_CEILING` are passed on when they are set, and a unit test fails when a new `.env.example` variable is neither forwarded nor listed with a reason."
+}

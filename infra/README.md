@@ -277,6 +277,15 @@ no header buys a way around it. The e2e webServer runs at `1` like production:
 its helpers send the `X-Forwarded-For` a one-hop proxy would
 (`e2e/helpers/rateLimit.ts`).
 
+### A variable in the env file is not yet in the container (#4401)
+
+`deploy-prod.sh` passes on only the variables it lists (`app_env_args()` and
+`OPTIONAL_APP_ENV`). One that is set in the env file, known to `.env.example` and
+missing from both has no effect; the deploy says so with a warning that names it.
+Add it to the list, or remove it from the file. `ALERT_EMAIL_TO` is one of these:
+until it is listed, the app's own operator alerts have no recipient on a deployed
+host (the CI workflows read theirs from the GitHub secret).
+
 ### Where the rate-limit counters live (`RATE_LIMIT_REDIS_URL`, #1696)
 
 Counts are per-process unless `RATE_LIMIT_REDIS_URL` is set. That is fine while
