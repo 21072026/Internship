@@ -3,7 +3,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { syncProjectSeriesInBackground } from '@/lib/googleCalendarSeriesSync';
-import { actorFromSession, can } from '@/lib/authz';
+import { sessionCan } from '@/lib/authz';
 import { z } from 'zod';
 import { canViewProject, resolveOwner, isProjectOwner, isProjectMember, projectInCallerTenant } from '@/lib/projectAccess';
 import { logActivity } from '@/lib/activity';
@@ -158,8 +158,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     // Transfer (admin only): change the owner, preserving the invariant.
     let transferred: string | null = null;
     // Admin reach from the permission rule, not the role string (#1571).
-    const actor = d.ownerType ? await actorFromSession(session) : null;
-    const isAdmin = !!actor && (await can(actor, 'program.write', undefined, session));
+    const isAdmin = !!d.ownerType && (await sessionCan(session, 'program.write'));
     if (d.ownerType && isAdmin) {
       // For ADMIN ownership default to the acting admin when no specific user is
       // given (the UI has no admin picker), so a transfer to "Admin (me)" works

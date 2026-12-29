@@ -350,7 +350,6 @@ export function AccountSettings() {
         if (active) void loadPushDevices();
       });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // One switch covers both halves of "notify me" (#1464): the foreground

@@ -418,7 +418,6 @@ const PERSON_NAME_MAX = 191;
 const PHONE_MAX = 40;
 const SHORT_MAX = 120;
 
-// eslint-disable-next-line no-control-regex
 const CONTROL = /[\u0000-\u001f\u007f]/g;
 
 function text(value: unknown, max: number): string {

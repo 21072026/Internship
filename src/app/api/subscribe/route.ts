@@ -2,8 +2,8 @@ import { NextResponse } from 'next/server';
 import { randomUUID } from 'crypto';
 import { z } from 'zod';
 import { locales } from '@/i18n/config';
-import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 import { enforceRateLimit } from '@/lib/rateLimit';
 import { requestHostHeader, resolvePublicInquiryTarget } from '@/lib/publicHostOrg';
 import { readInquiryAttribution } from '@/lib/inquiryAttribution';
@@ -46,7 +46,7 @@ export async function POST(request: Request) {
   } catch (error) {
     // The unique index also handles concurrent submissions. No resend, no
     // reactivation, no replacement of somebody else's consent evidence.
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') return NextResponse.json({ ok: true });
+    if (isUniqueViolation(error)) return NextResponse.json({ ok: true });
     throw error;
   }
   try { await sendSubscriberMail(id, true); } catch {

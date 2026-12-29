@@ -3,7 +3,7 @@ import { getServerSession } from 'next-auth';
 import { z } from 'zod';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { actorFromSession, can } from '@/lib/authz';
+import { sessionCan } from '@/lib/authz';
 import { withTenantScope } from '@/lib/orgContext';
 import { resolveOrgId } from '@/lib/orgScope';
 import { tenantWhere, withinTenant, type TenantWhere } from '@/lib/tenantFilter';
@@ -178,8 +178,7 @@ export async function GET(request: Request) {
     // team — a mentee's "team" is their own list, which is what they already get.
     if (team) {
       // Admin reach from the permission rule, not the role string (#1571).
-      const actor = await actorFromSession(session);
-      const isAdmin = !!actor && (await can(actor, 'user.read', undefined, session));
+      const isAdmin = await sessionCan(session, 'user.read');
       if (!isAdmin && session.user.role !== 'MENTOR') {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
       }

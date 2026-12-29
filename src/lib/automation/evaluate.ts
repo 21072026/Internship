@@ -17,6 +17,7 @@ import { outcomeForStage } from '@/lib/outcomeComms';
 import type { DeliveredEvent } from '@/lib/events/subscribers';
 import { evaluateStageEvent, executeRun, type AutomationStore } from './engine';
 import { executeAutomationAction } from './actions';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 
 const ruleSelect = {
   id: true,
@@ -61,7 +62,7 @@ export const prismaAutomationStore: AutomationStore = {
       });
     } catch (e) {
       // (ruleId, eventId) already has its run: a redelivered event.
-      if ((e as { code?: string })?.code === 'P2002') return null;
+      if (isUniqueViolation(e)) return null;
       throw e;
     }
   },

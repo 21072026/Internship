@@ -1,4 +1,4 @@
-import { Prisma, type SuppressionReason } from '@prisma/client';
+import { type SuppressionReason } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { logger } from '@/lib/logger';
 import { logActivity } from '@/lib/activity';
@@ -15,6 +15,7 @@ import {
   type DeliveryEvent,
   type SuppressionReasonKey,
 } from '@/lib/emailSuppressionRule';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 
 // The database half of bounce/complaint suppression (#1692). The rules are
 // pure in emailSuppressionRule.ts; this module is the only writer of
@@ -24,7 +25,7 @@ import {
 // Every query runs `runUnscoped`: the two tables carry no orgId on purpose
 // (the schema comment says why), and the admin view applies its own scope.
 
-const P2002 = (e: unknown) => e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002';
+const P2002 = (e: unknown) => isUniqueViolation(e);
 
 /**
  * Which of these addresses are suppressed right now, and why. One query for

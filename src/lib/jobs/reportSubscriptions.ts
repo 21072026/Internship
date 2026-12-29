@@ -23,6 +23,7 @@ import { adminTierFor } from '@/lib/authzRule';
 import { adminReceives, ORG_LEVEL_ADMIN_WHERE } from '@/lib/programScopeRule';
 import { Prisma, type ReportSubscription } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 import { logger } from '@/lib/logger';
 import { entitled } from '@/lib/entitlements';
 import { settingsOrgOfRow } from '@/lib/settingsOrg';
@@ -66,7 +67,7 @@ export async function sendReportSubscription(
       data: { subscriptionId: sub.id, orgId: sub.orgId, periodKey: opts.periodKey, status: 'CLAIMED', sentAt: now },
     });
   } catch (error) {
-    if ((error as { code?: string }).code === 'P2002') return { outcome: 'DUPLICATE' };
+    if (isUniqueViolation(error)) return { outcome: 'DUPLICATE' };
     throw error;
   }
   const finish = async (outcome: Exclude<SendOutcome, 'DUPLICATE'>, reason?: string): Promise<SendResult> => {

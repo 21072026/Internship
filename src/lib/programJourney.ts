@@ -53,6 +53,7 @@ import {
   type SatisfactionFacts,
   type StepTimelineEntry,
 } from '@/lib/programJourneyRule';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -229,7 +230,7 @@ async function runOne(step: StepRow, rel: RelationRow, dueAt: Date, now: Date, r
     });
     runId = run.id;
   } catch (error) {
-    if ((error as { code?: string })?.code === 'P2002') {
+    if (isUniqueViolation(error)) {
       result.alreadyClaimed++;
       return;
     }

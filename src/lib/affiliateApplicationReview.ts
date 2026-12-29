@@ -10,8 +10,8 @@
 // partner added by hand), then hands it to the ordinary partner invitation (#3117) — there is
 // no second way to give a partner an account. Another org's id is 404.
 
-import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 import { createPartnerLocked, lockOrganization, PARTNER_CODE_RE } from '@/lib/affiliatePartners';
 import { PartnerInviteError, invitePartner } from '@/lib/affiliateInvite';
 import { sendAffiliateApplicationRejectedEmail } from '@/lib/affiliateApplicationMail';
@@ -136,7 +136,7 @@ export async function approveApplication(input: {
     });
   } catch (e) {
     // The partner code is unique per organisation (case-insensitively, by collation).
-    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') throw new ApplicationReviewError('code_taken');
+    if (isUniqueViolation(e)) throw new ApplicationReviewError('code_taken');
     throw e;
   }
 

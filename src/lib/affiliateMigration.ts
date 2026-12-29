@@ -26,6 +26,7 @@ import { addPartnerTerms } from '@/lib/affiliatePartnerTerms';
 import { parseCommissionPlan, termsPlan } from '@/lib/affiliateCommissionRule';
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 import { parseDelimited, runImport, type ImportReport, type ParsedTable } from '@/lib/importPreview';
 import {
   MIGRATION_COLUMNS,
@@ -319,7 +320,7 @@ export async function runAffiliateMigration(input: {
       if (e instanceof MigrationAbort) blocked = e.block;
       // A unique index refused a row: either data arrived meanwhile, or two
       // references the database calls equal got past the rule's key.
-      else if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') blocked = (await programHasData(input.orgId)) ? 'not_empty' : 'duplicate_ref';
+      else if (isUniqueViolation(e)) blocked = (await programHasData(input.orgId)) ? 'not_empty' : 'duplicate_ref';
       else {
         // Not the files' fault (a timeout, a lock wait): reported as such, never
         // as row issues. The transaction rolled back; nothing was written.

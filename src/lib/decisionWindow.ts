@@ -1,4 +1,3 @@
-import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { notifyIfAllowed } from '@/lib/notify';
 import { notificationLink, type NotificationRole } from '@/lib/notificationLink';
@@ -10,6 +9,7 @@ import {
   isDecisionWindowBellDue,
 } from '@/lib/trialReminderRule';
 import { decisionWindowDaysFor } from '@/lib/trialWindow';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 
 // The "decision window closing" bell (#2843); the rule is in
 // src/lib/trialReminderRule.ts. Run from the daily trial sweep, per MARKETING
@@ -52,7 +52,7 @@ export async function ringDecisionWindows(orgId: string, now: Date): Promise<num
       await prisma.trialReminder.create({ data: { orgId, relationId: r.id, threshold: DECISION_WINDOW_CLAIM } });
     } catch (e) {
       // Claimed by an overlapping tick.
-      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') continue;
+      if (isUniqueViolation(e)) continue;
       throw e;
     }
     const closes = decisionWindowEndsAt(r.trialEndsAt, windowDays)!;
