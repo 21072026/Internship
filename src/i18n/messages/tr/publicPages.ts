@@ -189,6 +189,7 @@ const messages: typeof en = {
   apply: {
     title: 'Mentorluk başvurusu',
     subtitle: 'Başvurun doğrudan {mentor} kişisine gider.',
+    shareDescription: 'Staja ve ilk işe giden yolda mentorluk için başvur. Başvurun doğrudan bu bağlantıyı paylaşan mentora gider.',
     fullName: 'Ad Soyad',
     email: 'E-posta',
     phone: 'Telefon',
@@ -203,8 +204,9 @@ const messages: typeof en = {
     backHome: 'Ana sayfaya dön',
     fullTitle: 'Bu mentor şu anda yeni başvuru almıyor',
     fullBody: '{mentor} mevcut kontenjanına ulaştı veya yeni başvuruları duraklattı. Daha sonra tekrar dene — mentorluklar tamamlandıkça yer açılır.',
+    emailTaken: 'Bu e-posta adresiyle zaten bir hesap var. Giriş yap ve mentor isteğini portalından gönder.',
     programFull: 'Bu program şu anda yeni başvuru almıyor. Daha sonra tekrar dene — mentorluklar tamamlandıkça yer açılıyor.',
-    notEligible: 'Bu program şu anda sizin profilinize sahip başvuranlara açık değil.',
+    notEligible: 'Bu program şu anda senin profiline sahip başvuranlara açık değil.',
     thanksTitle: 'Başvuru alındı',
     thanksBody: 'Teşekkürler! Mentorun başvurunu inceleyecek ve her iki durumda da sana haber verilecek. Ayrıca parolanı belirleyip portalına erişmen için bir bağlantı e-postaladık.',
   },
