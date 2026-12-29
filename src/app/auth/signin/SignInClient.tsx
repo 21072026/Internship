@@ -61,6 +61,7 @@ export function SignInClient({ demo, tenantSso = null, social = [], offerDemo = 
   const [show2fa, setShow2fa] = useState(false);
   const [notice, setNotice] = useState('');
   const [needsVerify, setNeedsVerify] = useState(false);
+  const [awaitingVerification, setAwaitingVerification] = useState(false);
   // The tenant enforces SSO (#1950): the error box grows a link to /auth/sso,
   // which is the only door still open for this account.
   const [ssoRequired, setSsoRequired] = useState(false);
@@ -140,6 +141,7 @@ export function SignInClient({ demo, tenantSso = null, social = [], offerDemo = 
   useEffect(() => {
     const email = takeSignInEmail();
     if (email && !getValues('email')) setValue('email', email);
+    if (email && new URLSearchParams(window.location.search).get('verify')) setAwaitingVerification(true);
   }, [getValues, setValue]);
 
   // Resend the email-verification link for a locked-out (unverified) account.
@@ -157,6 +159,7 @@ export function SignInClient({ demo, tenantSso = null, social = [], offerDemo = 
       }
       setError('');
       setNeedsVerify(false);
+      setAwaitingVerification(false);
       setNotice(t.auth.verificationResent);
     } finally {
       setResending(false);
@@ -328,6 +331,19 @@ export function SignInClient({ demo, tenantSso = null, social = [], offerDemo = 
           {notice && (
             <div role="status" className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg text-blue-700 text-sm">
               {notice}
+              {/* Fresh from the form with the mail not there yet: the address is
+                  in the field below, so asking again is one click. */}
+              {awaitingVerification && (
+                <button
+                  type="button"
+                  onClick={resendVerification}
+                  disabled={resending}
+                  data-testid="resend-after-signup"
+                  className="mt-2 block font-medium text-blue-700 underline disabled:opacity-50"
+                >
+                  {t.auth.resendVerification}
+                </button>
+              )}
             </div>
           )}
           {error && (

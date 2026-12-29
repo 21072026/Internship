@@ -2652,7 +2652,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         resetInvalid: 'Dieser Link ist ungültig oder abgelaufen. Bitte fordern Sie einen neuen an.',
         resetDone: 'Ihr Passwort wurde aktualisiert. Sie können sich jetzt anmelden.',
         verifiedBody: 'Ihre E-Mail ist bestätigt. Sie haben jetzt vollen Zugriff auf Ihr Konto.',
-        verifyFailBody: 'Dieser Link ist ungültig oder abgelaufen. Melden Sie sich an und fordern Sie einen neuen an.',
+        verifyFailBody: 'Dieser Link ist ungültig oder abgelaufen. Geben Sie Ihre E-Mail-Adresse ein, dann schicken wir Ihnen einen neuen.',
         consentNote: 'Mit der Registrierung akzeptieren Sie unsere',
         consentRequired: 'Sie müssen Datenschutz und Bedingungen akzeptieren, um fortzufahren.',
         haveInvite: 'Haben Sie eine Einladung?',

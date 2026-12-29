@@ -257,10 +257,6 @@
       "count": 1,
       "reason": "Sessionless token route: user.update keys on `record.userId` from the passwordResetToken looked up by the secret token and checked unused/unexpired."
     },
-    "src/app/api/auth/verify-email/route.ts": {
-      "count": 1,
-      "reason": "Sessionless token route: user.findUnique keys on `record.userId` from the emailVerificationToken looked up by the secret token and checked unused/unexpired."
-    },
     "src/app/api/availability/exceptions/route.ts": {
       "count": 1,
       "reason": "zoneOf(mentorId) reads only the timezone of a mentorId returned by writableMentorId() — the caller, or for an ADMIN a user verified by mayWriteAvailabilityFor() with `{ id, orgId: resolveOrgId(session) }`."

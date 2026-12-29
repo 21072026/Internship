@@ -8,3 +8,6 @@
 - `brandForOrg()` + `clientBrandOf()` is null for an organization without its own brand: fall back to its name.
 - `invite-lifecycle.spec.ts` is red locally against an already running server when the container reaches HIBP:
   its `Passw0rd!23` is a breached password. Let Playwright start the server, or start the HIBP stub.
+- A `used` verification token means two things: spent by its owner, or replaced by a newer one. Tell them apart
+  by `emailVerified`; only the first may read as success.
+- `getByRole('status')` always matches the shell's live region as well: use the text or a testid.
