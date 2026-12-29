@@ -529,7 +529,7 @@ marketing names redirect there, and their apex now serves **mail only**.
   `code: 'too_long' | 'too_many'` ile **reddeder**; bir beceri alanı yüzünden düşmemesi
   gerekenler (herkese açık başvuru, mentor başvurusu, SOURCE girişi, kayıt birleştirme, AI
   çıkarımı) kayıplı `capSkills`'i kullanır. `prisma/skill-split.mjs` kuralın düz ESM
-  aynasıdır (backfill sunucuda Node 20 ile çalışır, TS import edemez) ve
+  aynasıdır (backfill, içinde `src/` olmayan imajda çalışır, TS import edemez) ve
   `scripts/test/skills.test.mjs` bir korpusla ikisini karşılaştırır — birini değiştiren
   aynı commit'te diğerini de değiştirir.
 - **Bir mentee, en fazla bir aktif mentor** ([`docs/one-active-mentor.md`](docs/one-active-mentor.md),
@@ -721,7 +721,7 @@ marketing names redirect there, and their apex now serves **mail only**.
   authorization rule — every flag it takes (owning company, own application, active mentor) is derived
   from the database, never from a request body. `CompanyInterest` stays as the company's flat flag;
   `applicationFromInterest()` is the only bridge and `scripts/applications-backfill-lib.mjs` its plain-ESM
-  mirror (Node 20 on the server cannot import TS) — the unit test compares the two, change both in one
+  mirror (the image has no `src/`, so a backfill cannot import TS) — the unit test compares the two, change both in one
   commit. `npm run backfill:applications` (also on deploy) only ever adds rows; re-keying or deleting
   `CompanyInterest` is a drop-and-recreate under `db push` and is out of scope by design.
   **`Application.stage` has ONE writer** (#1836): `moveApplicationStage()` in `src/lib/applicationStage.ts`,

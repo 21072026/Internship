@@ -13,7 +13,9 @@ export async function GET(request: Request) {
   const { session } = gate;
 
   return await withTenantScope(session, async () => {
-    const pairs = await scanDuplicatePairs(resolveOrgId(session));
+    // `?dismissed=1`: the pairs somebody ruled out, so a wrong click can be undone.
+    const dismissed = new URL(request.url).searchParams.get('dismissed') === '1';
+    const pairs = await scanDuplicatePairs(resolveOrgId(session), { dismissed });
     return NextResponse.json({ pairs });
   });
 }

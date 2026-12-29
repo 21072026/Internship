@@ -23,6 +23,7 @@ import { prisma } from '@/lib/prisma';
 import { logActivity } from '@/lib/activity';
 import {
   MARKETING_EMAIL_BASES,
+  keepsFirstPermission,
   marketingEmailAllowed,
   normalizeAddress,
   ownerObjected,
@@ -282,6 +283,36 @@ export async function adminSetContactPermission(input: {
     ...(input.request ? { request: input.request } : {}),
   });
   return { kind: 'ok' };
+}
+
+// ── Two accounts become one (#4352) ─────────────────────────────────────────
+
+/**
+ * Move the absorbed account's rows to the kept one. No basis is written here:
+ * where both have a row for a channel, `keepsFirstPermission` says which one
+ * stays, unchanged. What is dropped goes back to the caller for the audit row,
+ * without the address.
+ */
+export async function mergeContactPermissions(
+  tx: Prisma.TransactionClient,
+  input: { fromId: string; toId: string; contactEmail: string | null },
+): Promise<{ moved: number; dropped: Record<string, unknown>[] }> {
+  const dropped: Record<string, unknown>[] = [];
+  let moved = 0;
+  for (const row of await tx.contactPermission.findMany({ where: { companyId: input.fromId } })) {
+    const own = await tx.contactPermission.findUnique({ where: { companyId_channel: { companyId: input.toId, channel: row.channel } } });
+    const keepOwn = !!own && keepsFirstPermission(own, row, input.contactEmail);
+    if (own) {
+      const gone = keepOwn ? row : own;
+      await tx.contactPermission.delete({ where: { id: gone.id } });
+      dropped.push({ channel: gone.channel, basis: gone.basis, source: gone.source, confirmedAt: gone.confirmedAt, inquiryId: gone.inquiryId, revokedAt: gone.revokedAt, revokedVia: gone.revokedVia });
+    }
+    if (!keepOwn) {
+      await tx.contactPermission.update({ where: { id: row.id }, data: { companyId: input.toId } });
+      moved++;
+    }
+  }
+  return { moved, dropped };
 }
 
 // ── After an erasure (#2098) ─────────────────────────────────────────────────
