@@ -806,7 +806,7 @@ export default function AdminNewslettersPage() {
         {cadenceState === 'failed' && <div className="px-4"><LoadErrorLine onRetry={() => void loadCadence()} testId="cadence-load-error" /></div>}
         <div className="grid gap-4 p-4 pt-0 sm:grid-cols-4">
           <Select
-            aria-label={n.cadenceTitle}
+            label={n.cadenceTitle}
             options={[
               { value: 'off', label: n.cadenceOff },
               { value: 'weekly', label: n.cadenceWeekly },

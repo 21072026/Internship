@@ -152,9 +152,9 @@ export function CompanyInquiryForm({ variant = 'internship' }: { variant?: 'inte
         </p>
       )}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <Input label={isProgram ? c.fieldOrganization : c.fieldCompany} required autoComplete="organization" value={companyName} onChange={(e) => setCompanyName(e.target.value)} />
-        <Input label={c.fieldContact} required autoComplete="name" value={contactName} onChange={(e) => setContactName(e.target.value)} />
-        <Input label={c.fieldEmail} type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <Input id="company" label={isProgram ? c.fieldOrganization : c.fieldCompany} required autoComplete="organization" value={companyName} onChange={(e) => setCompanyName(e.target.value)} />
+        <Input id="your-name" label={c.fieldContact} required autoComplete="name" value={contactName} onChange={(e) => setContactName(e.target.value)} />
+        <Input id="work-email" label={c.fieldEmail} type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
         <Select
           label={c.fieldReach}
           value={reach}
