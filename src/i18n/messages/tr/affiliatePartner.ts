@@ -407,6 +407,7 @@ const messages: typeof en = {
         importAgain: { q: 'Aynı dosyayı iki kez aktarırsam kayıtlar çoğalır mı?', a: 'Hayır. Daha önce kaydedilmiş faturalar değişmedi olarak atlanır, ödenmemiş faturalar alınmaz. Sonraki bir teslimatta o zamandan beri ödenen faturaları eklemek yeterlidir.' },
         payPartner: { q: 'Partnere ödeme nasıl yapılır?', a: 'Komisyonları Komisyonlar ekranında onaylayın. Sonra parayı bankanızdan gönderin ve havaleyi Partnerler → Ödemeler altında kaydedin; partner portalında bildirim, ayrıca e-posta alır.' },
         refund: { q: 'Müşteri iade alırsa ne yapmalıyım?', a: 'İadeler henüz otomatik işlenmiyor. Komisyon hâlâ “Bekleyen” durumundaysa reddedin; onaylanmış veya ödenmişse iadeler desteklenene kadar not alın.' },
+        externalPage: { q: 'Program sayfası kendi web sitemiz olabilir mi?', a: 'Evet. Ayarlar → Tanıtım sayfası → “Kendi web sitemizde” seçeneğini seçip https adresini girin. /partner ve ona giden partner linkleri ziyaretçiyi partner kodu ve kampanya etiketleriyle oraya gönderir. Başvuru formu (/partner/apply), koşullar ve partner girişi burada kalır; sitenizden bunlara link verin. Burada hazırladığınız metin ve tasarım saklanır, “Bu sistemde” seçeneğine dönünce geri gelir. Partner linkleri sitenizi göstersin istiyorsanız Takip ve fiyatlar altındaki referans adresini de girin.' },
       },
     },
     sections: {
@@ -542,6 +543,7 @@ const messages: typeof en = {
         body: [
           'Plan ve sözleşmenin yanında: referans linkinin temel adresi, herkese açık program sayfası (her dilde metin, iletişim bilgileri, görünüm), fiyat listesi ve müşteri durumu eşikleri (ücretsiz aylar, kaç gün sonra pasif). Eşikler planın parçası değildir; değiştirmek hiçbir şeyi yeniden hesaplamaz.',
           'Ayarlar bir dosyaya aktarılıp başka bir kuruma, örneğin bir test ortamından, içe aktarılabilir.',
+          'Program sayfanız zaten kendi web sitenizdeyse, Tanıtım sayfası sekmesinde “Kendi web sitemizde” seçeneğini seçip adresini girin: /partner ve ona giden partner linkleri ziyaretçiyi partner koduyla birlikte oraya gönderir. Başvuru formu, koşullar ve partner girişi burada kalır; sitenizden /partner/apply ve /auth/signin adreslerine link verin.',
         ],
       },
       limits: {

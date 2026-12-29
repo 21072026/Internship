@@ -106,6 +106,16 @@ const messages: typeof en = {
       title: 'Öffentliche Programmseite',
       hint: 'Was Interessierte, die Partner werden möchten, auf der Programmseite lesen. Jedes Feld ist optional: Bleibt ein Feld leer, zeigt die Seite den Text dieses Feldes auf Englisch, sonst in einer anderen Sprache.',
       language: 'Sprache',
+      pageMode: {
+        title: 'Wo die Programmseite liegt',
+        here: 'In diesem System (hier gestaltet)',
+        external: 'Auf unserer eigenen Website',
+        url: 'Adresse der Website',
+        urlHint: 'Die https-Adresse Ihrer eigenen Programmseite. /partner und Partnerlinks darauf (…/partner?ref=Code) leiten Besucher mit Code und Kampagnen-Tags dorthin weiter. Bewerbungsformular, Bedingungen und Partner-Anmeldung bleiben in diesem System: verlinken Sie von Ihrer Website auf /partner/apply und /auth/signin.',
+        keptHint: 'Inhalt und Gestaltung unten bleiben gespeichert, werden aber nicht gezeigt, solange die Website gewählt ist.',
+        required: 'Geben Sie die Adresse der Website ein oder wählen Sie „In diesem System“.',
+        open: 'Website öffnen',
+      },
       sections: {
         hero: 'Seitenanfang',
         table: 'Provisionstabelle',

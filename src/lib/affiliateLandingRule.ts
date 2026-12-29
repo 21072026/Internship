@@ -105,6 +105,13 @@ export interface Landing {
   stats: Partial<Record<LandingStatKey, LandingStat>>;
   /** The page's look (#3535); null = the page as it always was (host brand colours). */
   theme: LandingTheme | null;
+  /**
+   * https: the programme's page lives on the organisation's own site (#4422).
+   * Set → `/partner` redirects there (the code and campaign tags carried along)
+   * and the theme above is kept but not drawn; null = the page of this system.
+   * The form (`/partner/apply`), the terms and the partner sign-in stay here.
+   */
+  externalUrl: string | null;
 }
 
 export type LandingIssueCode = 'type' | 'locale' | 'unknown' | 'too_long' | 'too_many' | 'invalid' | 'not_https' | 'contrast';
@@ -116,7 +123,7 @@ export interface LandingIssue {
 
 export type LandingParseResult = { ok: true; landing: Landing } | { ok: false; issues: LandingIssue[] };
 
-export const EMPTY_LANDING: Landing = { copy: {}, phone: null, email: null, productSignupUrl: null, imprintUrl: null, privacyUrl: null, termsUrl: null, stats: {}, theme: null };
+export const EMPTY_LANDING: Landing = { copy: {}, phone: null, email: null, productSignupUrl: null, imprintUrl: null, privacyUrl: null, termsUrl: null, stats: {}, theme: null, externalUrl: null };
 
 /** The legal links an organisation may set, each falling back to this host's own page. */
 export const LEGAL_LINKS = [
@@ -246,7 +253,7 @@ export function parseLanding(input: unknown): LandingParseResult {
   const landing: Landing = { ...EMPTY_LANDING, copy: {}, stats: {} };
 
   for (const key of Object.keys(input)) {
-    if (!['copy', 'phone', 'email', 'productSignupUrl', 'imprintUrl', 'privacyUrl', 'termsUrl', 'stats', 'theme'].includes(key)) issues.push({ field: key, code: 'unknown' });
+    if (!['copy', 'phone', 'email', 'productSignupUrl', 'imprintUrl', 'privacyUrl', 'termsUrl', 'stats', 'theme', 'externalUrl'].includes(key)) issues.push({ field: key, code: 'unknown' });
   }
 
   const copy = input.copy;
@@ -265,7 +272,7 @@ export function parseLanding(input: unknown): LandingParseResult {
     }
   }
 
-  const optionalString = (key: 'phone' | 'email' | 'productSignupUrl' | LegalLinkKey): string | null => {
+  const optionalString = (key: 'phone' | 'email' | 'productSignupUrl' | 'externalUrl' | LegalLinkKey): string | null => {
     const v = input[key];
     if (v === null || v === undefined) return null;
     if (typeof v !== 'string') {
@@ -285,7 +292,7 @@ export function parseLanding(input: unknown): LandingParseResult {
     landing.email = parseEmail(email);
     if (landing.email === null) issues.push({ field: 'email', code: email.trim().length > LANDING_LIMITS.email ? 'too_long' : 'invalid' });
   }
-  for (const key of ['productSignupUrl', ...LEGAL_LINKS.map((l) => l.key)] as const) {
+  for (const key of ['productSignupUrl', 'externalUrl', ...LEGAL_LINKS.map((l) => l.key)] as const) {
     const url = optionalString(key);
     if (url === null) continue;
     const parsed = parseHttpsUrl(url);
@@ -405,7 +412,7 @@ export function canonicalLanding(landing: Landing): string {
     const st = landing.stats[k];
     return st && st.mode !== 'hidden' ? [st.mode, st.value] : null;
   });
-  return JSON.stringify([copy, landing.phone, landing.email, landing.productSignupUrl, LEGAL_LINKS.map((l) => landing[l.key]), stats, canonicalTheme(landing.theme)]);
+  return JSON.stringify([copy, landing.phone, landing.email, landing.productSignupUrl, LEGAL_LINKS.map((l) => landing[l.key]), stats, canonicalTheme(landing.theme), landing.externalUrl]);
 }
 
 /** True when the landing holds anything a visitor would see. */
@@ -507,6 +514,35 @@ export function customerSignupRedirect(signupUrl: string | null, ref: unknown): 
   }
   if (url.protocol !== 'https:') return null;
   url.searchParams.set('ref', ref);
+  return url.toString();
+}
+
+/** Query parameters a visitor's link may carry on to the external page (#4422). */
+export const EXTERNAL_PAGE_PARAMS = ['ref', 'c', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'] as const;
+
+/**
+ * Where `/partner` sends a visitor when the programme's page is on the
+ * organisation's own site (#4422): that address, with `ref` (only when it is a
+ * code), and the campaign tags from {@link EXTERNAL_PAGE_PARAMS} (only short,
+ * plain values) — nothing else from the request. The address itself comes only
+ * from the settings, so this is never an open redirect. Null when none is set.
+ */
+export function externalPageRedirect(externalUrl: string | null, query: Record<string, string | string[] | undefined>): string | null {
+  if (!externalUrl) return null;
+  let url: URL;
+  try {
+    url = new URL(externalUrl);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== 'https:') return null;
+  for (const key of EXTERNAL_PAGE_PARAMS) {
+    const raw = query[key];
+    const v = Array.isArray(raw) ? raw[0] : raw;
+    if (typeof v !== 'string' || v === '') continue;
+    if (key === 'ref' ? !REFERRAL_CODE_RE.test(v) : !/^[\w.~-]{1,100}$/.test(v)) continue;
+    url.searchParams.set(key, v);
+  }
   return url.toString();
 }
 
@@ -788,7 +824,7 @@ export function changedLandingFields(before: Landing, after: Landing): string[] 
   const one = (l: Landing, locale: LandingLocale) => JSON.parse(canonicalLanding({ ...EMPTY_LANDING, copy: { [locale]: l.copy[locale] } }))[0];
   const out: string[] = [];
   for (const l of LANDING_LOCALES) if (!same(one(before, l), one(after, l))) out.push(`copy.${l}`);
-  for (const k of ['phone', 'email', 'productSignupUrl', ...LEGAL_LINKS.map((l) => l.key)] as const) if (before[k] !== after[k]) out.push(k);
+  for (const k of ['phone', 'email', 'productSignupUrl', 'externalUrl', ...LEGAL_LINKS.map((l) => l.key)] as const) if (before[k] !== after[k]) out.push(k);
   const stats = (l: Landing) => JSON.parse(canonicalLanding({ ...EMPTY_LANDING, stats: l.stats }))[5];
   if (!same(stats(before), stats(after))) out.push('stats');
   const a = before.theme;

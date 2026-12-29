@@ -14,7 +14,7 @@ import { formatMinorPrice } from '@/lib/money';
 import { interpolate } from '@/lib/interpolate';
 import { affiliateProgrammeForHost, publicProgrammeForRequest } from '@/lib/affiliatePublicPage';
 import { requestHostHeader } from '@/lib/publicHostOrg';
-import { commissionTableRows, customerSignupRedirect, landingCopyFor, maxOneOffCommission, needsLiveStats, readStoredLanding, statCards, telHref } from '@/lib/affiliateLandingRule';
+import { commissionTableRows, customerSignupRedirect, externalPageRedirect, landingCopyFor, maxOneOffCommission, needsLiveStats, readStoredLanding, statCards, telHref } from '@/lib/affiliateLandingRule';
 import { liveStatCounts } from '@/lib/affiliatePublicStats';
 import { themeMediaFor } from '@/lib/affiliateLandingAssets';
 import { ThemedPartnerPage } from './ThemedPartnerPage';
@@ -48,10 +48,17 @@ export default async function PartnerProgrammePage({ searchParams }: { searchPar
   // on to the product's sign-up page with the same code, as the programme's
   // previous page did, so links already shared keep working. Only the code is
   // carried, and only to the address in the settings (no open redirect).
-  const { ref } = await searchParams;
+  const query = await searchParams;
+  const { ref } = query;
+  const hosted = await affiliateProgrammeForHost(requestHostHeader(await headers()));
+  const hostedLanding = hosted ? readStoredLanding(hosted.landing) : null;
+  // The programme's page on the organisation's own site (#4422): every visitor
+  // goes there, the code and the campaign tags carried, so the external page
+  // decides what a customer or a would-be partner sees next.
+  const external = hostedLanding ? externalPageRedirect(hostedLanding.externalUrl, query) : null;
+  if (external) redirect(external);
   if (ref !== undefined) {
-    const hosted = await affiliateProgrammeForHost(requestHostHeader(await headers()));
-    const target = hosted ? customerSignupRedirect(readStoredLanding(hosted.landing).productSignupUrl, ref) : null;
+    const target = hostedLanding ? customerSignupRedirect(hostedLanding.productSignupUrl, ref) : null;
     if (target) redirect(target);
   }
   const programme = await publicProgrammeForRequest();

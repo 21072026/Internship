@@ -106,6 +106,16 @@ const messages: typeof en = {
       title: 'Herkese açık program sayfası',
       hint: 'Partner olmak isteyenlerin program sayfasında okuyacağı içerik. Her alan isteğe bağlıdır: boş bırakılan alan yerine aynı alanın İngilizce hali, o da yoksa başka bir dildeki hali gösterilir.',
       language: 'Dil',
+      pageMode: {
+        title: 'Program sayfası nerede',
+        here: 'Bu sistemde (burada tasarlanan)',
+        external: 'Kendi web sitemizde',
+        url: 'Web sitesi adresi',
+        urlHint: 'Kendi program sayfanızın https adresi. /partner ve ona giden partner linkleri (…/partner?ref=kod) ziyaretçiyi, kodu ve kampanya etiketlerini taşıyarak bu adrese gönderir. Başvuru formu, koşullar ve partner girişi bu sistemde kalır: sitenizden /partner/apply ve /auth/signin adreslerine link verin.',
+        keptHint: 'Web sitesi seçiliyken aşağıdaki içerik ve tasarım saklanır ama gösterilmez.',
+        required: 'Web sitesi adresini girin ya da "Bu sistemde" seçeneğini seçin.',
+        open: 'Web sitesini aç',
+      },
       sections: {
         hero: 'Sayfanın üstü',
         table: 'Komisyon tablosu',

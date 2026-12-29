@@ -104,6 +104,16 @@ const messages = {
       title: 'Public programme page',
       hint: 'What people who want to become partners read on the programme page. Every field is optional: an empty field shows the same field in English, then in another language.',
       language: 'Language',
+      pageMode: {
+        title: 'Where the programme page lives',
+        here: 'On this system (designed here)',
+        external: 'On our own website',
+        url: 'Website address',
+        urlHint: 'The https address of your own programme page. /partner and partner links to it (…/partner?ref=code) send visitors there, with the code and campaign tags. The application form, the terms and the partner sign-in stay on this system: link to /partner/apply and /auth/signin from your site.',
+        keptHint: 'The content and design below are kept but not shown while the website is selected.',
+        required: 'Enter the website address, or choose "On this system".',
+        open: 'Open the website',
+      },
       sections: {
         hero: 'Top of the page',
         table: 'Commission table',

@@ -189,6 +189,14 @@ test('the public page content is validated, stored and audited (#3359)', async (
   const s2 = await (await observer.get('/api/admin/affiliate/settings', { headers: host })).json();
   expect(s2.landing.stats).toEqual({ activePartners: { mode: 'live', value: null }, satisfaction: { mode: 'manual', value: '96 %' } });
   expect(await prisma.auditLog.count({ where: { orgId, action: 'affiliate.landing.update' } })).toBe(2);
+
+  // An external programme page (#4422): https only, and it travels with the rest.
+  const badExternal = await put(owner, { landing: { ...landing, externalUrl: 'http://partners.acme.example/' } });
+  expect(badExternal.status()).toBe(400);
+  expect((await badExternal.json()).issues).toEqual([{ field: 'externalUrl', code: 'not_https' }]);
+  const withExternal = await put(owner, { landing: { ...landing, externalUrl: 'https://partners.acme.example/' } });
+  expect((await withExternal.json()).landing.externalUrl).toBe('https://partners.acme.example/');
+  await put(owner, { landing });
 });
 
 test('partners: create, codes unique, state changes under the lock, IBAN reveal audited', { tag: '@smoke' }, async ({ playwright, baseURL }) => {
