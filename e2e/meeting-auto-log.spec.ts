@@ -79,6 +79,9 @@ test('a meeting nobody ended is logged by the sweep once the grace period has pa
   const held = await seedMeeting(relation.id, minutesFromNow(-180), 'Career planning talk');
   // …while one inside the window is still someone's ongoing meeting.
   const recent = await seedMeeting(relation.id, minutesFromNow(-30), 'Just started');
+  // Three hours long and started two and a half hours ago: people are in it (#4337).
+  const running = await seedMeeting(relation.id, minutesFromNow(-150), 'Long workshop');
+  await prisma.meeting.update({ where: { id: running.id }, data: { durationMinutes: 180 } });
   // A declined invitation is the one signal that it did not happen for this pair.
   const declined = await seedMeeting(relation.id, minutesFromNow(-300), 'Declined slot');
   await prisma.meeting.update({ where: { id: declined.id }, data: { rsvp: 'DECLINED' } });
@@ -92,6 +95,7 @@ test('a meeting nobody ended is logged by the sweep once the grace period has pa
 
     expect(await prisma.interactionLog.findUnique({ where: { meetingId: held.id } })).not.toBeNull();
     expect(await prisma.interactionLog.findUnique({ where: { meetingId: recent.id } })).toBeNull();
+    expect(await prisma.interactionLog.findUnique({ where: { meetingId: running.id } })).toBeNull();
     expect(await prisma.interactionLog.findUnique({ where: { meetingId: declined.id } })).toBeNull();
     expect(await prisma.interactionLog.findUnique({ where: { meetingId: ancient.id } })).toBeNull();
 
