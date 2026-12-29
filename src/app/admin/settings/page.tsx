@@ -36,6 +36,7 @@ import { TwoFactorCoverageCard } from '@/components/admin/TwoFactorCoverageCard'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { coverageFor, isStricterMode, newlyHeldAtGate, parseRequire2faMode, rolesCoveredBy, type RoleCoverage } from '@/lib/twoFactorPolicyRule';
 import { parseOutboundApprovalMode, type OutboundApprovalMode } from '@/lib/outboundApprovalRule';
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 
 // The delivery log answers "did our mail actually go out, and when?", and a
 // newsletter or announcement send writes one EmailLog row per recipient — 50
@@ -302,6 +303,17 @@ export default function AdminSettingsPage() {
     }
   };
 
+  // Everything the one save button below stores, for the question on leaving.
+  const markSaved = useUnsavedChanges(loadState === 'ready' ? [
+    reminderDays, meetingLeads, defaultDuration, defaultCadence, endingLead,
+    retentionMonths, notificationRetentionDays, supportEmail, weeklyDigest, blackoutDates,
+    blackoutWeekends, require2fa, selfRegistration, passwordMinLength, passwordRequireUpper,
+    passwordRequireLower, passwordRequireDigit, passwordRequireSymbol, breachedPasswordCheck, earlyAccessWindowDays,
+    aiMonthlyQuota, boardWipLimit, outcomeAutoSend, blindReview, autoAdvanceOnOfferAccept,
+    broadcastQuota, trialLengthDays, decisionWindowDays, defaultLeadOwnerId, salesWonTarget,
+    salesLeaderboardForReps, salesTeamBookForReps, salesTeamContactsForReps, outboundApproval,
+  ] : null);
+
   const load = useCallback(async () => {
     setLoadState('loading');
     const res = await fetch('/api/admin/settings').catch(() => null);
@@ -474,7 +486,7 @@ export default function AdminSettingsPage() {
         if (saved?.settings) setLoadedRaw(saved.settings);
         if (saved?.sources) setSources(saved.sources);
       }
-      if (res.ok) { setFlash(t.settings.saved); setLoadedRequire2fa(require2fa); setCoverageReload((n) => n + 1); setLoadedQuota(quota); setLoadedWipLimit(wip); setLoadedBroadcastQuota(broadcast); if (trialChanged) setLoadedTrialLengthDays(trialDays); if (windowChanged) setLoadedDecisionWindowDays(windowDays); if (ownerChanged) setLoadedDefaultLeadOwnerId(defaultLeadOwnerId); if (wonTargetChanged) setLoadedSalesWonTarget(wonTarget); if (boardChanged) setLoadedSalesLeaderboardForReps(salesLeaderboardForReps); if (teamBookChanged) setLoadedSalesTeamBookForReps(salesTeamBookForReps); if (teamContactsChanged) setLoadedSalesTeamContactsForReps(salesTeamContactsForReps); if (approvalChanged) setLoadedOutboundApproval(outboundApproval); }
+      if (res.ok) { markSaved(); setFlash(t.settings.saved); setLoadedRequire2fa(require2fa); setCoverageReload((n) => n + 1); setLoadedQuota(quota); setLoadedWipLimit(wip); setLoadedBroadcastQuota(broadcast); if (trialChanged) setLoadedTrialLengthDays(trialDays); if (windowChanged) setLoadedDecisionWindowDays(windowDays); if (ownerChanged) setLoadedDefaultLeadOwnerId(defaultLeadOwnerId); if (wonTargetChanged) setLoadedSalesWonTarget(wonTarget); if (boardChanged) setLoadedSalesLeaderboardForReps(salesLeaderboardForReps); if (teamBookChanged) setLoadedSalesTeamBookForReps(salesTeamBookForReps); if (teamContactsChanged) setLoadedSalesTeamContactsForReps(salesTeamContactsForReps); if (approvalChanged) setLoadedOutboundApproval(outboundApproval); }
       else setSaveError(t.settings.saveFailed);
     } catch {
       setSaveError(t.settings.saveFailed);

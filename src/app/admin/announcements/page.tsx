@@ -37,6 +37,7 @@ import { ShownError, shownMessage } from '@/lib/apiFailure';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
 import { sendRequest } from '@/lib/sendRequest';
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 
 type Bodies = Partial<Record<Locale, string>>;
 
@@ -78,9 +79,11 @@ export default function AdminAnnouncementsPage() {
   // per language and a tab for the one being typed; each reader is served their
   // own, falling back to whichever was written.
   const [bodies, setBodies] = useState<Bodies>({});
+  const [link, setLink] = useState('');
+  // Sending empties the composer, which is its saved state again.
+  useUnsavedChanges(filledLocales(bodies).map((l) => bodies[l]).concat(link.trim() || []));
   const [machine, setMachine] = useState<Locale[]>([]);
   const [tab, setTab] = useState<Locale>(locale);
-  const [link, setLink] = useState('');
   const [email, setEmail] = useState(false);
   // Who it is for and when (#1721): criteria, never a list of people.
   const [audience, setAudience] = useState<Audience>({});

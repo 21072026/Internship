@@ -10,6 +10,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { GATE_CAPABILITY_CHOICES } from '@/lib/stageGateRule';
 import { adminFailure } from '@/lib/adminFailure';
 import { sendRequest } from '@/lib/sendRequest';
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 
 // Admin editor for a tenant's pipeline stages (#747, Slice A.2). Relabel /
 // reorder / recolor / mark on-path/terminal over the canonical keys; reset to
@@ -71,6 +72,8 @@ export default function PipelineStagesPage({ params }: { params: Promise<{ id: s
   const [confirmReset, setConfirmReset] = useState(false);
   // FREE (#1590): the stage set's look and shape is locked, the entry gates are not.
   const locked = plan === 'FREE';
+
+  const markSaved = useUnsavedChanges(loading ? null : stages);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -154,7 +157,7 @@ export default function PipelineStagesPage({ params }: { params: Promise<{ id: s
     setSaving(true); setMsg(null); setErr(null); setErrDetail(null);
     const res = await sendRequest(`/api/admin/organizations/${id}/pipeline-stages`, { method: 'DELETE' });
     const data = await res.json().catch(() => ({}));
-    if (res.ok) { setStages(withUid(data.stages)); setCustom(false); setMsg(t.pipelineStages.resetDone); }
+    if (res.ok) { setStages(withUid(data.stages)); setCustom(false); markSaved(); setMsg(t.pipelineStages.resetDone); }
     else { setErr(t.pipelineStages.resetFailed); setErrDetail(adminFailure(res, data, t)); }
     setSaving(false);
   };

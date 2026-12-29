@@ -20,6 +20,7 @@ import { FormFieldInput, type RenderedField } from '@/components/forms/FormField
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
 import { sendRequest } from '@/lib/sendRequest';
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 
 // The form builder (#1802). Fields in order, EN/TR/DE side by side, options for
 // choice types, the required and matchable toggles, and a live preview that
@@ -71,6 +72,8 @@ export default function FormBuilderPage() {
   const [showErrors, setShowErrors] = useState(false);
   const [answers, setAnswers] = useState<Record<string, unknown>>({});
 
+  const markSaved = useUnsavedChanges(form ? fields : null);
+
   const load = useCallback(async () => {
     const got = await loadJson<{ form: FormDef }>(`/api/admin/forms/${id}`);
     setFailed(got.state === 'failed');
@@ -79,6 +82,7 @@ export default function FormBuilderPage() {
     const def = got.data.form;
     setForm(def);
     setFields(def.fields.filter((f) => !f.archivedAt).map((f) => ({ ...f, helpText: f.helpText ?? {}, options: f.options ?? [] })));
+    markSaved();
     // The live version to diff a publish against, when it is another one.
     const list = await loadJson<{ forms: FormDef[] }>('/api/admin/forms');
     // Without the live version the publish question could not say what changes.
@@ -88,7 +92,7 @@ export default function FormBuilderPage() {
     const published = await loadJson<{ form: FormDef }>(`/api/admin/forms/${live.id}`);
     if (published.state !== 'ok') { setForm(null); setFailed(true); return; }
     setPublished(published.data.form.fields);
-  }, [id]);
+  }, [id, markSaved]);
   useEffect(() => { load(); }, [load]);
 
   const errorText = (body: { code?: string; key?: string; fields?: { key: string }[] }) => {
