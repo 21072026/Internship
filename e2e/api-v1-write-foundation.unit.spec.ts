@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { withApiKey } from '@/lib/apiKey';
 import { apiOk } from '@/lib/api/v1';
-import { IDEMPOTENCY_TTL_MS, apiWrite, purgeExpiredIdempotencyKeys, writeOk } from '@/lib/api/v1Write';
+import { IDEMPOTENCY_ABANDONED_MS, IDEMPOTENCY_TTL_MS, apiWrite, purgeExpiredIdempotencyKeys, writeOk } from '@/lib/api/v1Write';
 import { dropApiOrg, seedApiOrg } from './helpers/apiKeys';
 
 // The /api/v1 write floor (#1994, src/lib/api/v1Write.ts), driven through the
@@ -120,6 +120,36 @@ test('an exception below the door is a 500 problem document that names the reque
     // The same key works once the failure is over.
     fail = false;
     expect((await call(post(writer.headers, { name: 'Ada' }, idem))).status).toBe(201);
+  } finally {
+    await prisma.activityLog.deleteMany({ where: { orgId: writer.orgId } });
+    await dropApiOrg(writer.orgId);
+  }
+});
+
+test('a claim whose process died is taken over by the same request after ten minutes, not before (#4315)', async () => {
+  const writer = await seedApiOrg('V1 Abandoned Claim', 'interactions:write');
+  const call = (req: Request) =>
+    withApiKey(req, 'interactions:write', (key) =>
+      apiWrite(req, key, schema, async (body) => writeOk(apiOk({ name: body.name }, undefined, undefined, { status: 201 }), { action: 'api.test_write', targetType: 'Test', targetId: 'x' })),
+    );
+  try {
+    const idem = `dead-${Date.now()}`;
+    expect((await call(post(writer.headers, { name: 'Ada' }, idem))).status).toBe(201);
+    // What a killed process leaves behind: the claim without its response.
+    const age = (ms: number) => prisma.apiIdempotencyKey.updateMany({ where: { orgId: writer.orgId }, data: { responseStatus: null, responseBody: null, createdAt: new Date(Date.now() - ms) } });
+
+    await age(IDEMPOTENCY_ABANDONED_MS - 60_000);
+    const early = await call(post(writer.headers, { name: 'Ada' }, idem));
+    expect(early.status).toBe(409);
+    expect(await early.json()).toMatchObject({ type: 'idempotency_in_progress' });
+
+    await age(IDEMPOTENCY_ABANDONED_MS + 60_000);
+    // Another request may still not borrow the key.
+    expect((await call(post(writer.headers, { name: 'Grace' }, idem))).status).toBe(409);
+    const taken = await call(post(writer.headers, { name: 'Ada' }, idem));
+    expect(taken.status).toBe(201);
+    expect(taken.headers.get('idempotent-replayed')).toBeNull();
+    expect((await call(post(writer.headers, { name: 'Ada' }, idem))).headers.get('idempotent-replayed')).toBe('true');
   } finally {
     await prisma.activityLog.deleteMany({ where: { orgId: writer.orgId } });
     await dropApiOrg(writer.orgId);

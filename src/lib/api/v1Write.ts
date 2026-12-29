@@ -20,7 +20,8 @@
 //      request claims it; a retry with the same body replays the stored 2xx
 //      response (`Idempotent-Replayed: true`) and writes nothing; the same key
 //      with a different body is `409 idempotency_key_reused`; a retry while
-//      the first is still running is `409 idempotency_in_progress`
+//      the first is still running is `409 idempotency_in_progress`, and one that
+//      never finished frees its key after IDEMPOTENCY_ABANDONED_MS
 //   4. the record: every accepted (2xx) write leaves a logActivity row naming
 //      the API key id — an API write is never the one path that writes silently
 //
@@ -36,6 +37,7 @@ import { prisma } from '@/lib/prisma';
 import { logActivity } from '@/lib/activity';
 import { enforceRateLimit } from '@/lib/rateLimit';
 import { apiError } from '@/lib/api/v1';
+import { logger } from '@/lib/logger';
 import type { ApiKeyContext } from '@/lib/apiKey';
 
 /** Per key, per minute — a quarter of the read window (V1_RATE_LIMIT). */
@@ -43,6 +45,12 @@ export const WRITE_RATE_LIMIT = { limit: 30, windowMs: 60 * 1000 };
 export const WRITE_BODY_MAX = 64 * 1024;
 /** How long a stored response is replayed; older rows are ignored, then swept. */
 export const IDEMPOTENCY_TTL_MS = 24 * 60 * 60 * 1000;
+/**
+ * A claim still without a response after this long belongs to a process that is
+ * gone (a deploy, a crash), so a retry may take it over (#4315). No request runs
+ * for minutes; without this the key answered `idempotency_in_progress` for a day.
+ */
+export const IDEMPOTENCY_ABANDONED_MS = 10 * 60 * 1000;
 /** A response larger than this is replayed with its status only. */
 export const IDEMPOTENT_BODY_MAX = 32 * 1024;
 const IDEMPOTENCY_KEY = /^[\x21-\x7e]{1,200}$/;
@@ -134,10 +142,14 @@ export async function apiWrite<T>(
     return response;
   }
   const body = await response.clone().text();
-  await prisma.apiIdempotencyKey.update({
-    where: { id: claim },
-    data: { responseStatus: response.status, responseBody: Buffer.byteLength(body, 'utf8') <= IDEMPOTENT_BODY_MAX ? body : null },
-  });
+  // The write is done: a failure to remember it must not turn it into a 500 the
+  // caller would retry. updateMany, because an abandoned claim may be gone.
+  await prisma.apiIdempotencyKey
+    .updateMany({
+      where: { id: claim },
+      data: { responseStatus: response.status, responseBody: Buffer.byteLength(body, 'utf8') <= IDEMPOTENT_BODY_MAX ? body : null },
+    })
+    .catch((error: unknown) => logger.error('Idempotent response not stored', { apiKeyId: key.id, method, path, error: String(error) }));
   return record(request, key, response);
 }
 
@@ -161,9 +173,11 @@ async function claimIdempotencyKey(
     });
     if (!existing) continue; // freed between the two statements — claim again
     if (claimed.count === 1 && existing.responseStatus === null && existing.requestHash === requestHash) return existing.id;
-    if (existing.createdAt.getTime() < Date.now() - IDEMPOTENCY_TTL_MS) {
-      // Past its window: as good as swept. Conditional, so two retries cannot both free it.
-      await prisma.apiIdempotencyKey.deleteMany({ where: { id: existing.id, createdAt: existing.createdAt } });
+    const age = Date.now() - existing.createdAt.getTime();
+    const abandoned = existing.responseStatus === null && existing.requestHash === requestHash && age > IDEMPOTENCY_ABANDONED_MS;
+    if (age > IDEMPOTENCY_TTL_MS || abandoned) {
+      // Past its window, or abandoned mid-request: as good as swept. Conditional, so two retries cannot both free it.
+      await prisma.apiIdempotencyKey.deleteMany({ where: { id: existing.id, responseStatus: existing.responseStatus } });
       continue;
     }
     if (existing.requestHash !== requestHash) {

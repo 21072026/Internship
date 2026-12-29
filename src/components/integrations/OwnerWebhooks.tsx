@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { Input } from '@/components/ui/Input';
+import { RelativeTime } from '@/components/ui/RelativeTime';
 import type { Dictionary } from '@/i18n/dictionaries';
 import { sendRequest } from '@/lib/sendRequest';
 
@@ -21,7 +22,9 @@ interface HookRow {
   id: string;
   url: string;
   events: string[];
+  lastSuccessAt: string | null;
   disabledAt: string | null;
+  disabledReason: string | null;
 }
 
 export function OwnerWebhooks({ endpoint, labels: c, onLocked }: { endpoint: string; labels: Dictionary['companyIntegrations']; onLocked: () => void }) {
@@ -76,6 +79,19 @@ export function OwnerWebhooks({ endpoint, labels: c, onLocked }: { endpoint: str
     await load();
   }
 
+  async function resume(id: string) {
+    setError(null);
+    const res = await sendRequest(`${endpoint}?id=${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ enabled: true }),
+    });
+    const body = await res.json().catch(() => ({}));
+    if (res.status === 403 && body.code === 'feature_locked') return onLocked();
+    if (!res.ok) return setError(c.error);
+    await load();
+  }
+
   const toggle = (name: string) => setPicked((p) => (p.includes(name) ? p.filter((x) => x !== name) : [...p, name]));
 
   return (
@@ -121,11 +137,20 @@ export function OwnerWebhooks({ endpoint, labels: c, onLocked }: { endpoint: str
       <ul className="divide-y divide-gray-100 dark:divide-gray-800" data-testid="company-hook-list">
         {(hooks ?? []).map((h) => (
           <li key={h.id} className="py-3 flex flex-wrap items-center gap-3" data-testid={`company-hook-${h.id}`}>
-            <div className="flex-1 min-w-0">
+            <div className="flex-1 min-w-0 basis-full sm:basis-0">
               <p className="font-medium text-gray-900 dark:text-gray-100 break-all">{h.url}</p>
               <p className="text-xs text-gray-500 break-words">{h.events.join(', ')}</p>
+              <p className="text-xs text-gray-500">
+                {c.hookLastSuccess}: {h.lastSuccessAt ? <RelativeTime date={h.lastSuccessAt} /> : c.never}
+              </p>
+              {h.disabledAt && h.disabledReason && <p className="text-xs text-gray-500 break-words">{h.disabledReason}</p>}
             </div>
             {h.disabledAt && <Badge variant="warning">{c.hookDisabled}</Badge>}
+            {h.disabledAt && (
+              <Button type="button" size="sm" variant="outline" onClick={() => void resume(h.id)} data-testid={`company-hook-resume-${h.id}`}>
+                {c.hookResume}
+              </Button>
+            )}
             <Button type="button" size="sm" variant="danger" onClick={() => void remove(h.id)} data-testid={`company-hook-delete-${h.id}`}>
               {c.hookDelete}
             </Button>

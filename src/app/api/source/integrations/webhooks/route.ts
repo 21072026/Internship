@@ -7,6 +7,7 @@ import { prisma } from '@/lib/prisma';
 import { logActivity } from '@/lib/activity';
 import { emit } from '@/lib/events/emit';
 import { redactedDiff, WEBHOOK_DIFF_SPEC } from '@/lib/events/diff';
+import { WEBHOOK_REENABLED } from '@/lib/webhookDeliveryRule';
 import { resolveOrgId } from '@/lib/orgScope';
 import { assertPublicHttpsUrl, SsrfBlockedError } from '@/lib/ssrfGuard';
 import { integrationsLocked } from '@/lib/integrationsGate';
@@ -100,6 +101,42 @@ export async function POST(request: Request) {
     { orgId: webhook.orgId, actor: { id: session.user.id, type: 'user' } },
   );
   return NextResponse.json({ webhook: { id: webhook.id, url: webhook.url, events }, secret }, { status: 201 });
+}
+
+// PATCH ?id= — take a hook back into service that was switched off after a
+// failure streak (#1695). It clears that state and nothing else: `active` is the
+// admin's own pause, and an owner cannot lift it.
+export async function PATCH(request: Request) {
+  const session = await getServerSession(authOptions);
+  if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const source = await ownSource(session, 'PATCH /api/source/integrations/webhooks');
+  if (source instanceof NextResponse) return source;
+  const body = await request.json().catch(() => null);
+  if (body?.enabled !== true) return NextResponse.json({ error: 'Validation failed', code: 'validation_failed' }, { status: 400 });
+  const id = new URL(request.url).searchParams.get('id') || '';
+  const orgId = resolveOrgId(session);
+  const hook = await prisma.webhook.findFirst({ where: { id, sourceId: source.id, orgId }, select: { id: true } });
+  if (!hook) return NextResponse.json({ error: 'Not found', code: 'not_found' }, { status: 404 });
+  // Switching one back on is setting up an integration, as on the admin path.
+  const locked = await integrationsLocked(session);
+  if (locked) return locked;
+  const { count } = await prisma.webhook.updateMany({
+    where: { id, sourceId: source.id, orgId, disabledAt: { not: null } },
+    data: WEBHOOK_REENABLED,
+  });
+  if (count) {
+    await logActivity({
+      action: 'webhook.updated',
+      level: 'warning',
+      actorId: session.user.id,
+      actorEmail: session.user.email ?? null,
+      targetType: 'webhook',
+      targetId: id,
+      detail: `resumed source=${source.id} (self-served)`,
+      request,
+    });
+  }
+  return NextResponse.json({ ok: true });
 }
 
 export async function DELETE(request: Request) {
