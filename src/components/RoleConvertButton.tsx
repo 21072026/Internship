@@ -91,7 +91,7 @@ export function RoleConvertButton({
           {/* Inside the panel: the panel stays open on error (component state
               survives the onDone reload), so the message is always visible. */}
           {error && (
-            <p className="text-xs text-red-600 mt-2" data-testid={`convert-role-error-${userId}`}>{error}</p>
+            <p role="alert" className="text-xs text-red-600 mt-2" data-testid={`convert-role-error-${userId}`}>{error}</p>
           )}
           {openRelations && openRelations.length > 0 && (
             <PromotionRelationsChoice relations={openRelations} choice={choice} onChoice={setChoice} testIdPrefix={`convert-role-${userId}`} />

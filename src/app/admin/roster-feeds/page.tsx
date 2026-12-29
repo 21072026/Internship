@@ -573,7 +573,7 @@ export default function AdminRosterFeedsPage() {
                   {fill(L.sampleColumns, { n: sampleHeader.length })}
                 </p>
               )}
-              {fieldErrors.columnMap && <p className="text-sm text-red-600">{fieldErrors.columnMap}</p>}
+              {fieldErrors.columnMap && <p role="alert" className="text-sm text-red-600">{fieldErrors.columnMap}</p>}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{ROSTER_MAPPABLE_FIELDS.map(columnControl)}</div>
             </fieldset>
 

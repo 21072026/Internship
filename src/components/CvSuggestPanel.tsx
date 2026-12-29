@@ -118,8 +118,8 @@ export function CvSuggestPanel({
       </div>
       <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">{c.hint}</p>
 
-      {error && <p className="text-xs text-red-600 mt-2">{error}</p>}
-      {aiError && <p className="text-xs text-red-600 mt-2">{aiError}</p>}
+      {error && <p role="alert" className="text-xs text-red-600 mt-2">{error}</p>}
+      {aiError && <p role="alert" className="text-xs text-red-600 mt-2">{aiError}</p>}
 
       {sugg && (
         <div className="mt-3 rounded-lg border border-gray-200 dark:border-gray-700 p-3 space-y-3">

@@ -159,7 +159,7 @@ export default function OutcomesPage() {
         </label>
       </div>
 
-      {error && <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>}
+      {error && <div role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>}
 
       {data && (
         <Card className="no-print mb-6" data-testid="outcomes-setup">

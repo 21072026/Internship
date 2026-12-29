@@ -93,8 +93,8 @@ export function ConferencingPolicyCard({ orgId }: { orgId: string }) {
           <Button type="submit" loading={saving} data-testid="conferencing-save">{t.common.save}</Button>
         )}
       </form>
-      {msg && <p className="text-sm text-gray-600 mt-2" data-testid="conferencing-saved">{msg}</p>}
-      {error && <p className="text-sm text-red-600 mt-2">{t.common.error}</p>}
+      {msg && <p role="status" className="text-sm text-gray-600 mt-2" data-testid="conferencing-saved">{msg}</p>}
+      {error && <p role="alert" className="text-sm text-red-600 mt-2">{t.common.error}</p>}
     </Card>
   );
 }

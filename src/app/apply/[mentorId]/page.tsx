@@ -96,7 +96,7 @@ export default function ApplyPage({ params }: { params: Promise<{ mentorId: stri
               <p className="text-gray-500 mt-1 mb-6 text-center">
                 {t.apply.subtitle.replace('{mentor}', mentorName)}
               </p>
-              {error && <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>}
+              {error && <div role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>}
               <form onSubmit={submit} className="space-y-4">
                 <Input label={t.apply.fullName} required value={form.fullName} onChange={(e) => set('fullName', e.target.value)} />
                 <Input label={t.apply.email} type="email" required value={form.email} onChange={(e) => set('email', e.target.value)} />

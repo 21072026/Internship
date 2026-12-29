@@ -225,7 +225,7 @@ export default function AdminMessageTemplatesPage() {
             </Button>
           </div>
         </form>
-        {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+        {error && <p role="alert" className="mt-2 text-sm text-red-600">{error}</p>}
       </Card>
 
       <Card className="max-w-3xl">

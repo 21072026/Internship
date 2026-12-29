@@ -268,7 +268,7 @@ function Vocabulary() {
         {counter} · {fmt(m.showing, { n: String(total) })}
       </p>
       {error && (
-        <p data-testid="skill-admin-error" className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">
+        <p role="alert" data-testid="skill-admin-error" className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">
           {error}
         </p>
       )}
@@ -651,8 +651,8 @@ function Queue() {
   return (
     <div>
       <p className="mb-3 max-w-3xl text-sm text-gray-500 dark:text-gray-400">{m.queueHint}</p>
-      {notice && <p data-testid="skill-queue-notice" className="mb-3 text-sm text-green-700 dark:text-green-300">{notice}</p>}
-      {error && <p data-testid="skill-queue-error" className="mb-3 text-sm text-red-700 dark:text-red-300">{error}</p>}
+      {notice && <p role="status" data-testid="skill-queue-notice" className="mb-3 text-sm text-green-700 dark:text-green-300">{notice}</p>}
+      {error && <p role="alert" data-testid="skill-queue-error" className="mb-3 text-sm text-red-700 dark:text-red-300">{error}</p>}
       {terms.length === 0 ? (
         <p data-testid="skill-queue-empty" className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-10 text-center text-gray-500">
           {m.queueNone}

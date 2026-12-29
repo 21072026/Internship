@@ -151,7 +151,7 @@ export function TagEditor({ userId, initial }: { userId: string; initial: TagOpt
         </button>
       </div>
       {atLimit && <p className="mt-1 text-xs text-amber-600 dark:text-amber-300">{t.tags.limitUser}</p>}
-      {error && <p data-testid="tag-editor-error" className="mt-1 text-xs text-red-600 dark:text-red-300">{error}</p>}
+      {error && <p role="alert" data-testid="tag-editor-error" className="mt-1 text-xs text-red-600 dark:text-red-300">{error}</p>}
     </div>
   );
 }

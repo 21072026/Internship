@@ -116,7 +116,7 @@ export default function AdminSourcesPage() {
           <div className="flex-1 min-w-[160px]"><Input label={t.sources.contactEmail} type="email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} /></div>
           <Button type="submit" loading={saving}>{t.sources.create}</Button>
         </form>
-        {error && <p className="text-sm text-red-600 mt-2">{error}</p>}
+        {error && <p role="alert" className="text-sm text-red-600 mt-2">{error}</p>}
       </Card>
 
       <Card className="mb-6 max-w-2xl">

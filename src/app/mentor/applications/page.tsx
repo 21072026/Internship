@@ -72,7 +72,7 @@ export default function MentorApplicationsPage() {
         <p className="text-gray-500 mt-1">{t.mentorApplications.subtitle}</p>
       </div>
 
-      {flash && <div className="mb-4 rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-700">{flash}</div>}
+      {flash && <div role="status" className="mb-4 rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-700">{flash}</div>}
 
       <Card>
         <CardHeader>

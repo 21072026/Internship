@@ -90,7 +90,7 @@ export function StartConversationPicker({ candidates, salesTeam = false }: { can
               />
             </div>
           )}
-          {error && <p className="text-xs text-red-600 mb-2">{error}</p>}
+          {error && <p role="alert" className="text-xs text-red-600 mb-2">{error}</p>}
           <div className="divide-y divide-gray-50 dark:divide-gray-800 max-h-64 overflow-y-auto">
             {shown.length === 0 ? (
               <p className="text-xs text-gray-400 py-3">{t.messages.newChatNoMatch}</p>

@@ -110,7 +110,7 @@ export function CompanyForm({ defaultValues, onSubmit, onCancel, isEditing, comp
   return (
     <form onSubmit={handleFormSubmit} className="space-y-5">
       {error && (
-        <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
+        <div role="alert" className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
           {error}
         </div>
       )}

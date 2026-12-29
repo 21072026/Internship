@@ -119,7 +119,7 @@ export function DocumentsManager({
     <Card>
       <CardHeader><CardTitle>{templates ? t.documents.uploadedTitle : t.documents.title}</CardTitle></CardHeader>
 
-      {error && <div className="mb-3 p-2 bg-red-50 border border-red-200 rounded text-red-700 text-sm">{error}</div>}
+      {error && <div role="alert" className="mb-3 p-2 bg-red-50 border border-red-200 rounded text-red-700 text-sm">{error}</div>}
 
       {state === 'failed' && <LoadErrorLine onRetry={() => void load()} testId="documents-load-error" />}
       {docs.length === 0 ? (

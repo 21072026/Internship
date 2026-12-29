@@ -325,7 +325,7 @@ export function MyTodos({ myId, role }: { myId: string; role?: string }) {
           {showArchive ? t.todos.hideArchive : t.todos.showArchive.replace('{n}', String(archive.length))}
         </button>
 
-        {error && <p className="mt-2 text-xs text-red-600">{error}</p>}
+        {error && <p role="alert" className="mt-2 text-xs text-red-600">{error}</p>}
       </Card>
       )}
 

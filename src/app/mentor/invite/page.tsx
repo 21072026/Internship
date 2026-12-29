@@ -150,14 +150,14 @@ export default function MentorInvitePage() {
           </CardHeader>
 
           {success && (
-            <div
+            <div role="status"
               className="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm"
               data-testid="mentor-invite-success"
             >
               ✓ {success}
             </div>
           )}
-          {error && <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>}
+          {error && <div role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>}
 
           <form onSubmit={onSubmit} className="space-y-4">
             <Input

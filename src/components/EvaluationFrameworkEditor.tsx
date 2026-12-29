@@ -115,8 +115,8 @@ export function EvaluationFrameworkEditor() {
         <CardTitle>{t.evaluationFramework.title}</CardTitle>
       </CardHeader>
       <p className="text-sm text-gray-500 mb-4">{t.evaluationFramework.subtitle}</p>
-      {flash && <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm">{flash}</div>}
-      {error && <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>}
+      {flash && <div role="status" className="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm">{flash}</div>}
+      {error && <div role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>}
 
       <div className="space-y-8">
         {EVALUATION_SCOPES.map((scope) => (
