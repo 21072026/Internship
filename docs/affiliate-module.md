@@ -1333,7 +1333,8 @@ over the engine's evaluation of the partner's whole payment history
 ## Payout notice (#4286)
 
 Recording a payout (`POST /api/admin/affiliate/payouts`) tells the partner with one line in
-the portal's bell. `sendAffiliatePayoutNotice()` (`src/lib/affiliatePayoutNotice.ts`) runs
+the portal's bell and one e-mail: the amount, how many commissions it covers, the transfer
+day, the reference and a link to `/affiliate/payouts/[id]`. `sendAffiliatePayoutNotice()` (`src/lib/affiliatePayoutNotice.ts`) runs
 after the response (`after()`) and never throws: a failed notice does not undo a recorded
 transfer.
 
@@ -1341,7 +1342,9 @@ transfer.
 - No portal account or an erased one: nobody is told. A suspended or terminated partner
   still is, because the money was sent.
 - Payouts taken over by the migration or the data import tell nobody.
-- Never in the line: bank details, customers, payments.
+- E-mail category `affiliate-payout`, group `pipeline_updates`: the partner can switch it
+  off, and the organisation's outbound approval holds or blocks it like any other partner mail.
+- Never in the line or the mail: bank details, customers, payments.
 
 ## Moving the settings (#3622)
 
