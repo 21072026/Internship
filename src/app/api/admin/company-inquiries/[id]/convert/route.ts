@@ -15,6 +15,7 @@ import { requireCapability } from '@/lib/capabilityGate';
 import { findLeadOwner, resolveDefaultLeadOwner } from '@/lib/leadOwner';
 import { convertInquiryToMarketingLead } from '@/lib/inquiryLead';
 import { requirePermission } from '@/lib/authz';
+import { logger } from '@/lib/logger';
 
 // Convert an inbound enquiry into a Company plus an invited COMPANY login, in
 // one action (#1863). The mechanics — and the reasoning about ordering,
@@ -190,7 +191,7 @@ async function convertToLead(input: {
     case 'ambiguous':
       return NextResponse.json({ error: 'account_ambiguous', code: 'account_ambiguous' }, { status: 409 });
     case 'write_failed':
-      console.error('Inquiry → lead conversion failed:', outcome.reason);
+      logger.error('Inquiry to lead conversion failed', { error: outcome.reason });
       return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
     default:
       return NextResponse.json({ error: 'invalid', code: 'invalid', reason: outcome.reason }, { status: 400 });

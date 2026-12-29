@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
+import { PublicClientLink as Link } from '@/components/landing/PublicClientLink';
 import { MailCheck } from 'lucide-react';
 import { useLocale, useT } from '@/i18n/client';
 import { CompanyInquiryForm } from '@/components/CompanyInquiryForm';

@@ -8,6 +8,7 @@ import { verifyState } from '@/lib/googleOAuthState';
 import { emailFromIdToken, exchangeCode, saveConnection } from '@/lib/googleCalendarClient';
 import { logActivity } from '@/lib/activity';
 import { requestOrigin, servedOrigin } from '@/lib/servedHosts';
+import { logger } from '@/lib/logger';
 
 // GET — Google redirects the user back here with `code` and `state` (#709).
 export async function GET(request: Request) {
@@ -62,7 +63,7 @@ export async function GET(request: Request) {
     await saveConnection(session.user.id, tokens, email);
     // After the redirect: what is already planned (#4378).
     after(() =>
-      withTenantScope(session, () => fillCalendar(session.user.id, 'GOOGLE', connectedAt)).catch((e) => console.error('Calendar fill failed:', e)),
+      withTenantScope(session, () => fillCalendar(session.user.id, 'GOOGLE', connectedAt)).catch((e) => logger.error('Calendar fill failed', { error: e })),
     );
     await logActivity({
       action: 'google_calendar.connected',
@@ -75,7 +76,7 @@ export async function GET(request: Request) {
     });
     return back('connected');
   } catch (e) {
-    console.error('Google Calendar connect failed:', e);
+    logger.error('Google Calendar connect failed', { error: e });
     return back('failed');
   }
 }

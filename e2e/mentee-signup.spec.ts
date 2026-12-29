@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { prisma, cleanupByEmail, uniqueEmail, setDefaultOrgSetting } from './helpers/db';
+import { linkTokenFor } from './helpers/mailedToken';
 
 test.afterAll(async () => {
   await prisma.$disconnect();
@@ -42,7 +43,7 @@ test('self-registration opens the account once the email is verified', { tag: '@
       orderBy: { createdAt: 'desc' },
     });
     expect(token).not.toBeNull();
-    const res = await page.request.post('/api/auth/verify-email', { data: { token: token!.token } });
+    const res = await page.request.post('/api/auth/verify-email', { data: { token: await linkTokenFor('emailVerificationToken', token!.id) } });
     expect(res.ok()).toBeTruthy();
 
     const verified = await prisma.user.findFirst({ where: { email } });
@@ -86,7 +87,7 @@ test('manual mode parks a self-registration for an admin', async ({ page }) => {
       where: { userId: user!.id, used: false },
       orderBy: { createdAt: 'desc' },
     });
-    const res = await page.request.post('/api/auth/verify-email', { data: { token: token!.token } });
+    const res = await page.request.post('/api/auth/verify-email', { data: { token: await linkTokenFor('emailVerificationToken', token!.id) } });
     expect(res.ok()).toBeTruthy();
 
     // Verified, but still waiting on a human — the email click cannot override it.

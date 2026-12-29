@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { appNavLinks } from '@/lib/appNavigation';
+import { hasFeature } from '@/lib/entitlements';
+import { isPartnerRole, partnerNavLinks } from '@/lib/partnerNavLinks';
 import { shellCapabilities } from '@/lib/shellCapabilities';
 import { getServerDictionary } from '@/i18n/server';
 import { isSuperAdmin } from '@/lib/superAdmin';
@@ -19,6 +21,17 @@ export async function GET() {
     getServerDictionary(),
     isSuperAdmin(session),
   ]);
+  // A company or referral partner wears PartnerShell on the web, never the portal menu.
+  if (isPartnerRole(session.user.role)) {
+    const talentPool = session.user.role === 'COMPANY' && (await hasFeature(session.user.companyId, 'TALENT_POOL_SEARCH'));
+    const items = partnerNavLinks(session.user.role, capabilities, { talentPool }).map((l) => ({
+      key: l.key,
+      href: l.href,
+      label: l.label(t),
+      group: null,
+    }));
+    return NextResponse.json({ items });
+  }
   const nav = t.nav as Record<string, string>;
   // Only an ADMIN can be an operator (#1607); resolveQueueScope() answers null otherwise.
   const operator = superAdmin || (await resolveQueueScope(session)) !== null;

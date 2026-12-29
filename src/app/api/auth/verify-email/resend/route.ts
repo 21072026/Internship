@@ -8,6 +8,7 @@ import { worldForHeaders } from '@/lib/hostWorld';
 import { sendVerificationEmail } from '@/services/emailService';
 import { enforceRateLimit } from '@/lib/rateLimit';
 import { withTenantScope } from '@/lib/orgContext';
+import { logger } from '@/lib/logger';
 
 // POST — re-send the verification email.
 // - Authenticated: for the current user. The caller already proved who they
@@ -34,7 +35,7 @@ export async function POST(request: Request) {
     try {
       await sendVerificationEmail({ to: user.email, token, fullName: user.fullName, orgId: user.orgId, locale: user.preferredLanguage });
     } catch (e) {
-      console.error('Resend verification email failed:', e);
+      logger.error('Resend verification email failed', { error: e });
       return NextResponse.json({ error: 'Could not send the verification email. Please try again shortly.' }, { status: 502 });
     }
     return NextResponse.json({ ok: true });
@@ -70,7 +71,7 @@ export async function POST(request: Request) {
     try {
       await sendVerificationEmail({ to: user.email, token, fullName: user.fullName, orgId: user.orgId, locale: user.preferredLanguage });
     } catch (e) {
-      console.error('Resend verification email failed (public path):', e);
+      logger.error('Resend verification email failed (public path)', { error: e });
     }
   }
   // Unknown email or already verified → still return ok (no enumeration).

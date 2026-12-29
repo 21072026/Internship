@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
+import { storedMailedToken } from '../src/lib/mailedToken';
 import { signInAndSettle, signInAsFreshUser, gotoSettled } from './helpers/auth';
 
 /**
@@ -65,7 +66,7 @@ test('a mentor can turn a placeholder mentee into an account that signs in', asy
     const link = await page.getByTestId('mentee-activation-link').locator('input[readonly]').inputValue();
     expect(link).toContain('/auth/reset?token=');
     const token = new URL(link).searchParams.get('token')!;
-    const tokenRow = await prisma.passwordResetToken.findUnique({ where: { token } });
+    const tokenRow = await prisma.passwordResetToken.findUnique({ where: { token: storedMailedToken(token) } });
     expect(tokenRow?.purpose).toBe('SET_INITIAL');
     expect(tokenRow?.userId).toBe(mentee!.id);
 

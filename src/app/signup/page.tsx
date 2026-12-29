@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import { PublicLink as Link } from '@/components/landing/PublicLink';
 import { CheckCircle } from 'lucide-react';
 import { getServerDictionary } from '@/i18n/server';
 import { pageMetadata } from '@/lib/pageMetadata';

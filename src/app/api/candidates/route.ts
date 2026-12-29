@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { requirePermission } from '@/lib/authz';
 import { prisma } from '@/lib/prisma';
+import { CURRENT_LINK_WHERE } from '@/lib/dealChainWhere';
 import { withTenantScope } from '@/lib/orgContext';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { isTagMode, parseTagIds } from '@/lib/tags';
@@ -11,6 +12,7 @@ import { searchWhere } from '@/lib/searchText';
 import type { Prisma } from '@prisma/client';
 import { programMenteeWhere, programRelationWhere } from '@/lib/programScopeRule';
 import { candidateSort, isUnassignedFilter, unassignedMenteeWhere } from '@/lib/unassignedCandidates';
+import { logger } from '@/lib/logger';
 
 export async function GET(request: Request) {
   try {
@@ -85,7 +87,11 @@ export async function GET(request: Request) {
     // `unassigned` (#1440) is not a stage: it is "no ACTIVE relation", a
     // conjunct of its own below (src/lib/unassignedCandidates.ts).
     const unassignedOnly = isUnassignedFilter(pipelineStatus);
-    if (pipelineStatus && !unassignedOnly) relSome.pipelineStatus = pipelineStatus;
+    if (pipelineStatus && !unassignedOnly) {
+      relSome.pipelineStatus = pipelineStatus;
+      // The stage the record is at now, not the one it was handed over on.
+      relSome.AND = [CURRENT_LINK_WHERE];
+    }
     if (company) relSome.company = { name: company };
     if (project) relSome.project = { name: { contains: project } };
     if (cohortId) relSome.cohortId = cohortId;
@@ -200,7 +206,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ candidates: withOrphan, total, page, pageSize });
     });
   } catch (error) {
-    console.error('Get candidates error:', error);
+    logger.error('Get candidates error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

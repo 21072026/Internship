@@ -63,6 +63,15 @@ export async function orgWhere(orgId: string): Promise<Exclude<TenantWhere, Reco
 }
 
 /**
+ * The org of a ROW (or of a caller read off one) as a `where` fragment: NULL is
+ * the default org's, never "no filter". Use it instead of `orgId ? … : {}`,
+ * which reads every tenant for exactly the rows nobody has stamped yet.
+ */
+export async function rowOrgWhere(orgId: string | null | undefined): Promise<Exclude<TenantWhere, Record<string, never>>> {
+  return orgWhere(orgId ?? (await defaultOrgId()));
+}
+
+/**
  * `where` narrowed to the tenant, as a conjunct. `AND` rather than a spread so
  * the fragment's own `OR` can never replace — or be replaced by — a caller's
  * `OR` (the #2288 lesson, see `andScope` in src/lib/authzScope.ts).

@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "**Tenant filters in shared library queries.** The contributor-terms report and its export take the caller's tenant, a survey campaign or offer whose `orgId` is still NULL is read as the default org's (`rowOrgWhere()`) instead of as \"no filter\", and `check:tenant-queries` now also covers whole-table queries in `src/lib` and `src/services` — each remaining one carries its reason in the baseline.",
+  "notes": {
+    "en": ["The contributor-terms report shows only the people of your own organisation."],
+    "tr": ["Katkıcı sözleşmesi raporu yalnızca kendi kurumunuzun kişilerini gösterir."],
+    "de": ["Der Bericht zu den Mitwirkungsbedingungen zeigt nur die Personen der eigenen Organisation."]
+  }
+}

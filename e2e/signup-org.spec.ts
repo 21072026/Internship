@@ -5,6 +5,7 @@
 // state — 503 before any write — is pinned by scripts/test/self-serve-signup.test.mjs.
 import { test, expect, type APIRequestContext } from '@playwright/test';
 import { prisma, cleanupByEmail, seedUser, uniqueEmail } from './helpers/db';
+import { linkTokenFor } from './helpers/mailedToken';
 import { asHost, MARKETING_HOST } from './helpers/auth';
 import { floodIp, freshIp } from './helpers/rateLimit';
 
@@ -84,7 +85,7 @@ test('signup creates org + unverified ADMIN + consent + subscription; verify adm
 
   const token = await prisma.emailVerificationToken.findFirst({ where: { userId: admin.id, used: false }, orderBy: { createdAt: 'desc' } });
   expect(token).not.toBeNull();
-  const verified = await page.request.post('/api/auth/verify-email', { data: { token: token!.token } });
+  const verified = await page.request.post('/api/auth/verify-email', { data: { token: await linkTokenFor('emailVerificationToken', token!.id) } });
   expect(verified.ok()).toBeTruthy();
 
   await page.context().clearCookies();

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { csvCell } from '@/lib/csvCell';
 import { withTenantScope } from '@/lib/orgContext';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { enforceRateLimit } from '@/lib/rateLimit';
@@ -16,6 +17,7 @@ import {
 } from '@/lib/invitationStatus';
 import { searchWhere } from '@/lib/searchText';
 import type { Prisma } from '@prisma/client';
+import { logger } from '@/lib/logger';
 
 // The invitation status board's data source (#2071).
 //
@@ -58,16 +60,6 @@ interface BoardRow {
 }
 
 const ROLE_VALUES = ['ADMIN', 'MENTOR', 'MENTEE'] as const;
-
-// RFC 4180 quoting: wrap in quotes and double any quote inside. The leading
-// apostrophe guard keeps a spreadsheet from evaluating a value that starts with
-// =, +, - or @ as a formula (an admin exporting invitations is exactly the
-// person a CSV-injection payload would be aimed at).
-function csvCell(value: string | null | undefined): string {
-  const raw = value ?? '';
-  const safe = /^[=+\-@]/.test(raw) ? `'${raw}` : raw;
-  return `"${safe.replace(/"/g, '""')}"`;
-}
 
 function iso(value: Date | null): string {
   return value ? value.toISOString() : '';
@@ -211,7 +203,7 @@ export async function GET(request: Request) {
       });
     });
   } catch (error) {
-    console.error('Invitation board error:', error);
+    logger.error('Invitation board error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

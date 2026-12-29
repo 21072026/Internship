@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import type { Session } from 'next-auth';
-import { BarChart3, BriefcaseBusiness, Building2, CalendarDays, KeyRound, LayoutDashboard, Sparkles, Users } from 'lucide-react';
 import { getServerDictionary } from '@/i18n/server';
 import { AccountMenu } from '@/components/AccountMenu';
 import { BetaBadge } from '@/components/BetaBadge';
@@ -10,17 +9,13 @@ import { ResponsiveShell } from '@/components/ResponsiveShell';
 import { SidebarLink } from '@/components/SidebarLink';
 import { offersPartnerPortal } from '@/lib/affiliatePortal';
 import { hasFeature } from '@/lib/entitlements';
+import { isPartnerRole, partnerNavLinks, PORTAL_MODULE, type PartnerRole } from '@/lib/partnerNavLinks';
 import { NEUTRAL_HOME } from '@/lib/salesSurface';
 import { shellCapabilities } from '@/lib/shellCapabilities';
 import { prisma } from '@/lib/prisma';
 import { APP_VERSION } from '@/lib/version';
 
-/** The module a partner role's own pages belong to; without it they have none. */
-const PORTAL_MODULE = { COMPANY: 'placements', SOURCE: 'sourcing' } as const;
-
-export type PartnerRole = keyof typeof PORTAL_MODULE;
-
-export const isPartnerRole = (role: string): role is PartnerRole => role in PORTAL_MODULE;
+export { isPartnerRole, type PartnerRole };
 
 /** Does this vertical have a portal for the role (`/company`, `/source`)? */
 export async function hasPartnerPortal(role: PartnerRole, orgId: string | null | undefined): Promise<boolean> {
@@ -47,13 +42,15 @@ export async function PartnerShell({
   children: ReactNode;
 }) {
   const { locale, t } = await getServerDictionary();
-  const portal = await hasPartnerPortal(role, session.user.orgId);
+  const capabilities = await shellCapabilities(session.user.orgId);
+  const portal = capabilities.includes(PORTAL_MODULE[role]);
   const me = await prisma.user.findUnique({ where: { id: session.user.id }, select: { avatarUrl: true } });
   const company = role === 'COMPANY';
   const home = !portal ? NEUTRAL_HOME : company ? '/company' : '/source';
   // The premium talent-pool link shows only when the company is entitled
   // (admins always see it, for support).
   const showTalentPool = company && portal && (session.user.role === 'ADMIN' || (await hasFeature(session.user.companyId, 'TALENT_POOL_SEARCH')));
+  const links = partnerNavLinks(role, capabilities, { talentPool: showTalentPool });
 
   return (
     <ResponsiveShell
@@ -70,27 +67,11 @@ export async function PartnerShell({
           </div>
 
           <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
-            {portal && company && (
-              <>
-                <SidebarLink href="/company" exact icon={<LayoutDashboard />}>{t.nav.dashboard}</SidebarLink>
-                <SidebarLink href="/company/requisitions" icon={<BriefcaseBusiness />}>{t.nav.requisitions}</SidebarLink>
-                <SidebarLink href="/company/calendar" icon={<CalendarDays />}>{t.nav.calendar}</SidebarLink>
-                {showTalentPool && (
-                  <SidebarLink href="/company/talent-pool" icon={<Sparkles />}>{t.talentPool.navLink}</SidebarLink>
-                )}
-                <SidebarLink href="/company/analytics" icon={<BarChart3 />}>{t.nav.analytics}</SidebarLink>
-                <SidebarLink href="/company/team" icon={<Users />}>{t.companyTeam.navLink}</SidebarLink>
-                <SidebarLink href="/company/profile" icon={<Building2 />}>{t.companyProfile.navLink}</SidebarLink>
-                <SidebarLink href="/company/integrations" icon={<KeyRound />}>{t.companyIntegrations.navLink}</SidebarLink>
-              </>
-            )}
-            {portal && !company && (
-              <>
-                <SidebarLink href="/source" exact icon={<LayoutDashboard />}>{t.nav.dashboard}</SidebarLink>
-                <SidebarLink href="/source/outcomes" testId="source-nav-outcomes" icon={<BarChart3 />}>{t.sourceOutcomes.navLink}</SidebarLink>
-                <SidebarLink href="/source/integrations" icon={<KeyRound />}>{t.sourceIntegrations.navLink}</SidebarLink>
-              </>
-            )}
+            {links.map((l) => (
+              <SidebarLink key={l.href} href={l.href} exact={l.exact} testId={l.testId} icon={<l.icon />}>
+                {l.label(t)}
+              </SidebarLink>
+            ))}
             <InstallAppButton />
           </nav>
 

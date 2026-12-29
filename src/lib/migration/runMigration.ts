@@ -56,6 +56,7 @@ import {
   type Sheet,
   type StageMap,
 } from '@/lib/migration/migrationRules';
+import { logger } from '@/lib/logger';
 
 export const MIGRATION_MAX_ROWS = 5000;
 export const MIGRATION_LEASE_TTL_MS = 30 * 60 * 1000;
@@ -125,7 +126,7 @@ const echo = <T>(chunk: PlannedRow<T>[]): RowResult<T>[] =>
 
 const failed = <T>(p: PlannedRow<T>, error: unknown, tag: string): RowResult<T> => {
   const raced = (error as { code?: string }).code === 'P2002';
-  if (!raced && !(error instanceof AlreadyActive)) console.error(`[migrate] ${tag} row`, p.row, error);
+  if (!raced && !(error instanceof AlreadyActive)) logger.error(`Migration row failed: ${tag}`, { row: p.row, error });
   return {
     row: p.row,
     key: p.key,

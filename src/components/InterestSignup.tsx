@@ -1,6 +1,6 @@
 'use client';
 import { useRef, useState } from 'react';
-import Link from 'next/link';
+import { PublicClientLink as Link } from '@/components/landing/PublicClientLink';
 import { useLocale, useT } from '@/i18n/client';
 import { utmFromSearch } from '@/lib/inquiryAttribution';
 

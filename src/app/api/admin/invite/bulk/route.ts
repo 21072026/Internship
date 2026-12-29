@@ -21,6 +21,7 @@ import {
   validateBulkInvite,
   type BulkInviteReportRow,
 } from '@/lib/bulkInvite';
+import { logger } from '@/lib/logger';
 
 // POST /api/admin/invite/bulk — one paste, one preview, one send (#2070).
 //
@@ -196,7 +197,7 @@ export async function POST(request: Request) {
           if (!result.emailSent) entry.registerUrl = result.registerUrl;
           created++;
         } catch (err) {
-          console.error('Bulk invite row failed:', err);
+          logger.error('Bulk invite row failed', { error: err });
           entry.status = 'error';
           entry.reason = 'send_failed';
         }
@@ -224,7 +225,7 @@ export async function POST(request: Request) {
       });
     });
   } catch (error) {
-    console.error('Bulk invite error:', error);
+    logger.error('Bulk invite error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

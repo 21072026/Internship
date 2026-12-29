@@ -814,7 +814,7 @@ test('an owner_email nobody in the organization has keeps the account and warns'
 
 // ── The funnel record's data blocks and the trial window (#2551) ─────────────
 //
-// The import never calls emitStageChange() (stand-in leads must not be
+// The import never calls runStageChangeEffects() (stand-in leads must not be
 // notified), so the data block it writes is the ONLY place a record created in
 // TRIAL_ACTIVE can get its trial dates. The store spreads these builders
 // verbatim into its create/update.

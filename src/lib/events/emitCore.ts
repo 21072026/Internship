@@ -82,6 +82,13 @@ export interface EmitterDeps extends FanOutDeps {
   ambientCorrelationId?: () => string | null | undefined;
   /** True in production: an invalid event is logged and dropped instead of thrown. */
   production: boolean;
+  /**
+   * True inside a caller's transaction (#1680): a failed insert or enqueue is
+   * rethrown, so the whole unit rolls back. Swallowing it there could commit
+   * the change without its event, and after a deadlock MySQL has already
+   * dropped the earlier statements while a later COMMIT still "succeeds".
+   */
+  strict?: boolean;
 }
 
 // Plain fields, not TypeScript parameter properties: the operator CLIs load
@@ -105,14 +112,16 @@ export type EmitFn = (name: string, payload: Record<string, unknown>, ctx?: Emit
 
 /**
  * One keyed job per interested subscriber, then RELAYED. False when a job could
- * not be queued: the row stays PENDING for the relay. Never throws.
+ * not be queued: the row stays PENDING for the relay. Never throws, unless
+ * `strict`.
  */
-async function fanOut(deps: FanOutDeps, event: { id: string; name: string; orgId: string | null }): Promise<boolean> {
+async function fanOut(deps: FanOutDeps & { strict?: boolean }, event: { id: string; name: string; orgId: string | null }): Promise<boolean> {
   let complete = true;
   for (const subscriber of deps.registry.interestedIn(event.name)) {
     try {
       await deps.enqueueDelivery({ eventId: event.id, subscriber, orgId: event.orgId, idempotencyKey: deliveryKey(event.id, subscriber) });
     } catch (e) {
+      if (deps.strict) throw e;
       complete = false;
       deps.logger.error('Domain event delivery could not be queued', { event: event.name, eventId: event.id, subscriber, error: String(e) });
     }
@@ -121,6 +130,7 @@ async function fanOut(deps: FanOutDeps, event: { id: string; name: string; orgId
   try {
     await deps.markRelayed(event.id);
   } catch (e) {
+    if (deps.strict) throw e;
     // The jobs exist; the relay finds them by key and marks the row.
     deps.logger.warning('Domain event could not be marked relayed', { event: event.name, eventId: event.id, error: String(e) });
   }
@@ -156,6 +166,7 @@ export function createEmitter(deps: EmitterDeps): EmitFn {
       eventId = row.id;
     } catch (e) {
       deps.logger.error('Domain event could not be recorded', { event: name, error: String(e) });
+      if (deps.strict) throw e;
       return null;
     }
 

@@ -11,6 +11,7 @@ import { emailTakenInOrgWorld } from '@/lib/userWorld';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { requirePermission } from '@/lib/authz';
 import { requireCapability } from '@/lib/capabilityGate';
+import { logger } from '@/lib/logger';
 
 const schema = z.object({
   sourceId: z.string().min(1),
@@ -81,7 +82,7 @@ export async function POST(request: Request) {
         locale: creator?.preferredLanguage,
       })) !== 'SKIPPED';
   } catch (e) {
-    console.error('Source-user set-password email failed:', e);
+    logger.error('Source-user set-password email failed', { error: e });
     emailSent = false;
   }
 

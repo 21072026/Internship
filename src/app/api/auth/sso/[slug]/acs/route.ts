@@ -4,6 +4,7 @@ import { mapSamlProfile } from '@/lib/ssoSaml';
 import { samlLoginForOrg } from '@/lib/ssoSamlLogin';
 import { extractClaims, type SsoClaims } from '@/lib/ssoRoleMapping';
 import { completeSsoSignIn, landingOrigin, ssoFail as fail } from '@/lib/ssoCompletion';
+import { logger } from '@/lib/logger';
 
 // POST /api/auth/sso/[slug]/acs — the Assertion Consumer Service. The IdP posts
 // the signed SAML response here (via the browser). We verify the signature
@@ -45,7 +46,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
     // Only from a VERIFIED profile: the claims decide a role (#1940).
     claims = extractClaims(profile as Record<string, unknown> | null);
   } catch (e) {
-    console.error('SSO assertion validation failed:', e);
+    logger.warning('SSO assertion validation failed', { error: e });
     return fail('sso_failed', origin);
   }
 

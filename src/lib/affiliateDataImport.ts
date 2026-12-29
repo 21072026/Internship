@@ -45,6 +45,7 @@ import {
   type ImportPayout,
   type InvoiceTreatment,
 } from '@/lib/affiliateDataImportRule';
+import { logger } from '@/lib/logger';
 
 const TX_OPTIONS = { maxWait: 10_000, timeout: 120_000 } as const;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -313,12 +314,12 @@ export async function runDataImport(input: { orgId: string; actorId: string; fil
       written = true;
       // An earlier (history) payment can change a later customer's ordinal: re-judge those partners.
       for (const partnerId of touched) {
-        await resyncPartnerCommissions(orgId, partnerId, actorId).catch((e) => console.error('Data import resync failed:', partnerId, e instanceof Error ? e.message : e));
+        await resyncPartnerCommissions(orgId, partnerId, actorId).catch((e) => logger.error('Data import resync failed', { partnerId, error: e }));
       }
       return true;
     } catch (e) {
       writeFailed = e instanceof Prisma.PrismaClientKnownRequestError ? e.code : e instanceof Error ? e.message.slice(0, 80) : 'failed';
-      console.error('Data import failed:', writeFailed);
+      logger.error('Data import failed', { error: writeFailed });
       return false;
     }
   };

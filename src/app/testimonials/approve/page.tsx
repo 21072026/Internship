@@ -5,7 +5,9 @@ import { Quote, Check, X } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
-import { useSave } from '@/lib/useSave';
+import { useToast } from '@/components/ui/Toast';
+import { apiFailure } from '@/lib/apiFailure';
+import { sendRequest } from '@/lib/sendRequest';
 import { loadJson } from '@/lib/loadJson';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
@@ -14,7 +16,7 @@ import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 // for any signed-in role since any participant can author an evaluation.
 export default function TestimonialApprovePage() {
   const t = useT();
-  const sendSave = useSave();
+  const toast = useToast();
   const [pending, setPending] = useState<{ id: string; publicExcerpt: string }[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -30,15 +32,22 @@ export default function TestimonialApprovePage() {
     load();
   }, [load]);
 
-  const decide = async (id: string, approve: boolean) => {
+  const decide = async ({ id, publicExcerpt }: { id: string; publicExcerpt: string }, approve: boolean) => {
     setBusy(id);
     try {
-      const res = await sendSave('/api/testimonials/approve', {
+      const res = await sendRequest('/api/testimonials/approve', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ evaluationId: id, approve }),
+        body: JSON.stringify({ evaluationId: id, approve, excerpt: publicExcerpt }),
       });
-      if (res.ok) setPending((prev) => (prev ?? []).filter((p) => p.id !== id));
+      if (res.ok) {
+        setPending((prev) => (prev ?? []).filter((p) => p.id !== id));
+        return;
+      }
+      const body = await res.json().catch(() => null);
+      // Redrafted while this page was open: show the new wording to decide on.
+      if (body?.code === 'excerpt_changed') load();
+      toast(apiFailure(res, body, t, { codes: { excerpt_changed: t.testimonials.approveChanged } }), 'error');
     } finally {
       setBusy(null);
     }
@@ -70,11 +79,11 @@ export default function TestimonialApprovePage() {
                   “{p.publicExcerpt}”
                 </blockquote>
                 <div className="mt-3 flex gap-2">
-                  <Button size="sm" loading={busy === p.id} onClick={() => decide(p.id, true)} data-testid={`testimonial-approve-yes-${p.id}`}>
+                  <Button size="sm" loading={busy === p.id} onClick={() => decide(p, true)} data-testid={`testimonial-approve-yes-${p.id}`}>
                     <Check className="h-4 w-4" />
                     {t.testimonials.approveYes}
                   </Button>
-                  <Button size="sm" variant="outline" loading={busy === p.id} onClick={() => decide(p.id, false)} data-testid={`testimonial-approve-no-${p.id}`}>
+                  <Button size="sm" variant="outline" loading={busy === p.id} onClick={() => decide(p, false)} data-testid={`testimonial-approve-no-${p.id}`}>
                     <X className="h-4 w-4" />
                     {t.testimonials.approveNo}
                   </Button>

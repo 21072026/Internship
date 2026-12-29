@@ -1,7 +1,7 @@
 import { AnalyticsPageView } from '@/components/AnalyticsPageView';
 import { ANALYTICS_EVENTS } from '@/lib/analyticsEvents';
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import { PublicLink as Link } from '@/components/landing/PublicLink';
 import {
   BadgeEuro, Building2, CheckCircle, GraduationCap, Info, Scale, Server, Sparkles, TrendingUp, UserPlus, Users,
 } from 'lucide-react';

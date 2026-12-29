@@ -200,7 +200,9 @@ export function OperationsConsole() {
         </Card>
       </div>
 
-      <ApplicationErrors reloadKey={reloads} />
+      {/* After the cards above have their content: they push this one down as they
+          fill, and a click on "Mark resolved" would land beside the button. */}
+      {(view || failed) && <ApplicationErrors reloadKey={reloads} />}
 
       <Card>
         <CardHeader>

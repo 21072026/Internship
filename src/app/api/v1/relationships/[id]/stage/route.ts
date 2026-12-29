@@ -6,7 +6,7 @@ import { apiWrite, writeOk } from '@/lib/api/v1Write';
 import { relationshipSelect, serializeRelationship } from '@/lib/api/v1Resources';
 import { resolvePipelineStages } from '@/lib/pipelineStages';
 import { isStageTransition, validateDropoffReason } from '@/lib/stageChange';
-import { recordStageMove, stageMoveData } from '@/lib/stageMove';
+import { moveStage } from '@/lib/stageMove';
 import { canTransition } from '@/lib/stageGate';
 
 // PATCH /api/v1/relationships/{id}/stage (#1996) — move a relationship's
@@ -74,17 +74,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         return apiError(409, 'stage_gate_blocked', 'The stage entry conditions are not met', 'Satisfy what `gate` names, then retry.', { gate });
       }
 
-      const moved = await prisma.mentorshipRelation.updateMany({
-        where: { id, orgId: key.orgId, status: 'ACTIVE', pipelineStatus: relation.pipelineStatus },
-        data: await stageMoveData(relation, body.stage),
-      });
-      if (moved.count === 0) {
-        const now = await prisma.mentorshipRelation.findUnique({ where: { id }, select: { pipelineStatus: true } });
-        return apiError(409, 'stage_conflict', 'The stage changed meanwhile', 'Read the relationship again and retry.', {
-          currentStage: now?.pipelineStatus ?? null,
-        });
-      }
-      await recordStageMove({
+      const moved = await moveStage({
         relation,
         toStatus: body.stage,
         // An API key is not a person: the move is recorded as the system's,
@@ -93,7 +83,14 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         reasonCode: body.reasonCode ?? null,
         reasonNote: body.reasonNote ?? null,
         cause: `api key ${key.id}`,
+        where: { orgId: key.orgId, status: 'ACTIVE' },
       });
+      if (!moved) {
+        const now = await prisma.mentorshipRelation.findUnique({ where: { id }, select: { pipelineStatus: true } });
+        return apiError(409, 'stage_conflict', 'The stage changed meanwhile', 'Read the relationship again and retry.', {
+          currentStage: now?.pipelineStatus ?? null,
+        });
+      }
 
       const updated = await prisma.mentorshipRelation.findUniqueOrThrow({ where: { id }, select: relationshipSelect });
       return writeOk(apiOk(serializeRelationship(updated), undefined, { changed: true }), {

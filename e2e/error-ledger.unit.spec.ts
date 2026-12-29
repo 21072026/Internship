@@ -4,6 +4,7 @@ import { test, expect } from '@playwright/test';
 import { LEDGER_BUFFER_MAX, LedgerBuffer, isNoise, ledgerEntry, messagePattern } from '../src/lib/errorLedgerRule';
 import { buildEvent, scrubMessage, type ErrorInput } from '../src/lib/errorTrackingRule';
 import { captureError, errorLedgerBuffer } from '../src/lib/errorTracking';
+import { logger } from '../src/lib/logger';
 
 const RELEASE = { release: 'abc1234', version: '1.2.3', environment: 'production' };
 const event = (input: ErrorInput, at = '2026-12-29T10:00:00Z') => buildEvent(input, RELEASE, 'e'.repeat(32), new Date(at));
@@ -76,5 +77,76 @@ test.describe('error ledger rules', { tag: '@smoke' }, () => {
     } finally {
       if (saved !== undefined) process.env.ERROR_TRACKING_DSN = saved;
     }
+  });
+});
+
+test.describe('caught errors reach the ledger through the logger', { tag: '@smoke' }, () => {
+  // The lines themselves, so a test can read what would have been written.
+  let lines: string[] = [];
+  const original = console.error;
+  test.beforeEach(() => {
+    errorLedgerBuffer().drain();
+    lines = [];
+    console.error = (...args: unknown[]) => void lines.push(args.map(String).join(' '));
+  });
+  test.afterEach(() => {
+    console.error = original;
+  });
+
+  const prismaError = () =>
+    Object.assign(
+      new Error(
+        "\nInvalid `prisma.user.create()` invocation:\n\n{ data: { email: 'ada@example.test', name: 'Ada Lovelace' } }\n\nUnique constraint failed on 'Ada Lovelace'",
+      ),
+      { name: 'PrismaClientKnownRequestError', code: 'P2002' },
+    );
+
+  test('counted with its message, type and code, without the other context fields', () => {
+    logger.error('Create user error', { error: prismaError(), to: 'ada@example.test', userId: 'u-1' });
+    const [one, ...rest] = errorLedgerBuffer().drain();
+    expect(rest).toEqual([]);
+    expect(one).toMatchObject({
+      source: 'log',
+      type: 'PrismaClientKnownRequestError',
+      message: 'Create user error: P2002: Invalid `prisma.user.create()` invocation:',
+      count: 1,
+    });
+    expect(one.stack).toContain('error-ledger.unit.spec');
+    expect(JSON.stringify(one)).not.toMatch(/ada|lovelace|u-1/i);
+  });
+
+  test('the log line says what failed without the arguments of the call', () => {
+    logger.error('Create user error', { error: prismaError() });
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toContain('P2002');
+    expect(lines[0]).toContain('Unique constraint failed');
+    expect(lines[0]).not.toMatch(/ada|lovelace/i);
+  });
+
+  test('an error given as text is told apart by its type', () => {
+    logger.error('Sync failed', { error: 'TypeError: x is null' });
+    logger.error('Sync failed', { error: 'RangeError' });
+    logger.error('Sync failed');
+    expect(errorLedgerBuffer().drain().map((e) => [e.type, e.message])).toEqual([
+      ['TypeError', 'Sync failed: x is null'],
+      ['RangeError', 'Sync failed'],
+      ['Error', 'Sync failed'],
+    ]);
+  });
+
+  test('logged and thrown on is one error; the same object logged twice is two', async () => {
+    const e = new Error('boom');
+    logger.error('Step failed', { error: e });
+    await captureError({ error: e, tags: { source: 'server', route: '/api/x' } });
+    expect(errorLedgerBuffer().drain().map((x) => x.source)).toEqual(['log']);
+    logger.error('Step failed', { error: e });
+    logger.error('Step failed', { error: e });
+    expect(errorLedgerBuffer().drain()).toMatchObject([{ count: 2 }]);
+  });
+
+  test('warnings and lines that opt out are not counted', () => {
+    logger.warning('Slow query', { error: new Error('x') });
+    logger.error('mail_ops.alert', { kind: 'x' }, { report: false });
+    expect(errorLedgerBuffer().size()).toBe(0);
   });
 });

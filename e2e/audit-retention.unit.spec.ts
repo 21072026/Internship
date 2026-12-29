@@ -1,9 +1,9 @@
+import { csvCell } from '../src/lib/csvCell';
 import { test, expect } from '@playwright/test';
 import {
   AUDIT_EXPORT_COLUMNS,
   AUDIT_RETENTION_DEFAULT_DAYS,
   AUDIT_RETENTION_FLOOR_DAYS,
-  auditCsvCell,
   auditCsvHeader,
   auditCsvLine,
   auditPrunableWhere,
@@ -66,11 +66,11 @@ test('the prunable filter: window always, drain cursor where a drain exists', { 
 test('CSV: fixed columns, BOM, quoting, and no cell can become a formula', { tag: '@smoke' }, () => {
   expect(AUDIT_EXPORT_COLUMNS).toEqual(['createdAt', 'action', 'actorEmail', 'actorId', 'targetId', 'detail']);
   expect(auditCsvHeader()).toBe('﻿"createdAt","action","actorEmail","actorId","targetId","detail"\r\n');
-  for (const evil of ['=HYPERLINK("http://x.example")', '+1', '-1+2', '@SUM(A1)', '\tx', '\rx']) {
-    expect(auditCsvCell(evil).startsWith(`"'`)).toBe(true);
+  for (const evil of ['=HYPERLINK("http://x.example")', '+1+2', '-1+2', '@SUM(A1)', '\tx', '\rx']) {
+    expect(csvCell(evil).startsWith(`"'`)).toBe(true);
   }
-  expect(auditCsvCell('say "hi"')).toBe('"say ""hi"""');
-  expect(auditCsvCell(null)).toBe('""');
+  expect(csvCell('say "hi"')).toBe('"say ""hi"""');
+  expect(csvCell(null)).toBe('""');
   expect(
     auditCsvLine({
       createdAt: new Date('2026-10-27T10:00:00.000Z'),

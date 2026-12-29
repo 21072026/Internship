@@ -1,3 +1,4 @@
+import { logger } from '@/lib/logger';
 import { prisma } from '@/lib/prisma';
 import { enabledSyncProviders } from '@/lib/calendar/provider';
 import { pushMeeting } from '@/lib/googleCalendarSync';
@@ -70,7 +71,7 @@ export async function clearCalendar(userId: string, kind: Kind): Promise<void> {
   };
   let timer: ReturnType<typeof setTimeout> | undefined;
   await Promise.race([
-    work().catch((e) => console.error('Calendar clear failed:', e)),
+    work().catch((e) => logger.error('Calendar clear failed', { error: e })),
     new Promise<void>((resolve) => { timer = setTimeout(resolve, CLEAR_MS); }),
   ]);
   clearTimeout(timer);

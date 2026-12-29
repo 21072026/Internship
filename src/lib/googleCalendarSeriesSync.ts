@@ -7,6 +7,7 @@ import { lastMeetingDay, type SeriesCadence } from '@/lib/seriesRule';
 import { resolveTimeZone } from '@/lib/timezone';
 import { weekdays } from '@/lib/seriesRrule';
 import { productNameForOrg } from '@/lib/orgBrand';
+import { logger } from '@/lib/logger';
 
 /**
  * A recurring meeting on its people's own calendars (#2654) — Google, and since
@@ -175,7 +176,7 @@ export async function syncSeries(series: SyncableSeries, only?: { userId: string
  */
 export async function syncSeriesBounded(series: SyncableSeries, timeoutMs = CALENDAR_WITHDRAW_MS): Promise<void> {
   if (!anyCalendarSyncEnabled()) return;
-  const work = syncSeries(series).catch((e) => console.error('Calendar series sync failed:', e));
+  const work = syncSeries(series).catch((e) => logger.error('Calendar series sync failed', { error: e }));
   let timer: ReturnType<typeof setTimeout> | undefined;
   const deadline = new Promise<void>((resolve) => {
     timer = setTimeout(resolve, timeoutMs);
@@ -187,7 +188,7 @@ export async function syncSeriesBounded(series: SyncableSeries, timeoutMs = CALE
 /** Fire-and-forget, for a create or a schedule change: the save never waits on a provider. */
 export function syncSeriesInBackground(series: SyncableSeries): void {
   if (!anyCalendarSyncEnabled()) return;
-  void syncSeries(series).catch((e) => console.error('Calendar series sync failed:', e));
+  void syncSeries(series).catch((e) => logger.error('Calendar series sync failed', { error: e }));
 }
 
 /**
@@ -202,5 +203,5 @@ export async function syncSeriesOf(where: Pick<Prisma.MeetingSeriesWhereInput, '
 
 /** The same for a project's member change; the request never waits on a provider. */
 export function syncProjectSeriesInBackground(projectId: string): void {
-  void syncSeriesOf({ projectId }).catch((e) => console.error('Calendar series sync failed:', e));
+  void syncSeriesOf({ projectId }).catch((e) => logger.error('Calendar series sync failed', { error: e }));
 }
