@@ -6344,6 +6344,7 @@ async function sendSalesDailyMail(
     trial_expired: L.trialExpired,
     trial_no_end_date: L.trialNoEndDate,
     next_action_due: L.nextActionDue,
+    close_date_passed: L.closeDatePassed,
     usage_drop: L.usageDrop,
     trial_inactive: L.trialInactive,
     free_quota_exceeded: L.freeQuotaExceeded,
@@ -6354,6 +6355,7 @@ async function sendSalesDailyMail(
     const raw = (label as Partial<Record<string, string>>)[r] ?? '';
     if (r === 'cancellation_pending' && item.contractEndsAt) return raw.replace('{date}', formatDate(item.contractEndsAt, locale, { timeZone: 'UTC' }));
     if (r === 'decision_window_closing' && item.decisionWindowEndsAt) return raw.replace('{date}', formatDate(item.decisionWindowEndsAt, locale, { timeZone: 'UTC' }));
+    if (r === 'close_date_passed' && item.expectedCloseOn) return raw.replace('{date}', formatDate(item.expectedCloseOn, locale, { timeZone: 'UTC' }));
     return raw;
   };
   const lines = queue.items

@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "- **Lead page: previous / next and back to the list** — a lead opened from the lead list links back to the same filters, sort and page, and to the records before and after it there (`LeadTrail`, tab-local `sessionStorage`, ids only) (#4273).",
+  "notes": {
+    "en": [
+      "Open a lead from the list and step to the next one, or return to the list with your filters in place."
+    ],
+    "tr": [
+      "Listeden açtığın lead'den bir sonrakine geçebilir, filtrelerin bozulmadan listeye dönebilirsin."
+    ],
+    "de": [
+      "Öffnest du einen Lead aus der Liste, kommst du direkt zum nächsten oder mit deinen Filtern zurück zur Liste."
+    ]
+  }
+}

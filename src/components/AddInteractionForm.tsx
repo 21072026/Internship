@@ -2,12 +2,11 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/Button';
-import { Textarea } from '@/components/ui/Textarea';
+import { InteractionFields, dateTimeToIso, localDateTimeValue, type InteractionValue } from '@/components/InteractionFields';
 import { apiFailure } from '@/lib/apiFailure';
-import { TEXT_LIMITS } from '@/lib/textLimits';
 import { useLocale, useT } from '@/i18n/client';
-import { INTERACTION_TYPES, type InteractionType } from '@/lib/interactionTypes';
-import { CALL_DIRECTIONS, CALL_MINUTES_MAX, type CallDirection } from '@/lib/callDetails';
+import type { InteractionType } from '@/lib/interactionTypes';
+import type { CallDirection } from '@/lib/callDetails';
 import { canBeAttempt } from '@/lib/interactionOutcome';
 import { stageAdvanceFrom, useStageAdvanceToast } from '@/components/useStageAdvanceToast';
 import { useToast } from '@/components/ui/Toast';
@@ -48,19 +47,6 @@ export interface InteractionFormDraft {
   notes?: string;
   /** Called after the interaction this draft opened is saved; dropped on Cancel or by the next draft. */
   onLogged?: () => unknown;
-}
-
-/** `<input type="datetime-local">`'s value for `d` in the browser's own zone. */
-export function localDateTimeValue(d: Date): string {
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
-/** The local wall time the input holds, as the instant the server stores; a bare day passes through. */
-function dateTimeToIso(value: string): string {
-  if (!value.includes('T')) return value;
-  const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? value : d.toISOString();
 }
 
 export function AddInteractionForm({
@@ -145,6 +131,16 @@ export function AddInteractionForm({
         .filter(Boolean)
         .join(' · ')
     : '';
+
+  const apply = (v: InteractionValue) => {
+    setType(v.type);
+    setDate(v.date);
+    setNotReached(v.notReached);
+    setDirection(v.direction);
+    setMinutes(v.minutes);
+    setSubject(v.subject);
+    setNotes(v.notes);
+  };
 
   const close = () => {
     afterLogged.current = null;
@@ -292,96 +288,7 @@ export function AddInteractionForm({
       {/* What this form is for, next to the follow-up's own line (#3652): what
           already happened goes here; what comes next goes into the follow-up. */}
       <p className="text-xs text-gray-600 dark:text-gray-400" data-testid="interaction-form-hint">{t.logInteraction.hint}</p>
-      <div className="flex flex-wrap gap-2">
-        <label className="flex flex-col gap-0.5 text-xs text-gray-600 dark:text-gray-400">
-          {t.logInteraction.type}
-          <select
-            value={type}
-            onChange={(e) => setType(e.target.value as InteractionType)}
-            className="rounded-lg border border-gray-300 px-2 py-1 text-sm"
-            data-testid="interaction-form-type"
-          >
-            {INTERACTION_TYPES.map((ty) => (
-              <option key={ty} value={ty}>{t.interactionTypes[ty]}</option>
-            ))}
-          </select>
-        </label>
-        <label className="flex flex-col gap-0.5 text-xs text-gray-600 dark:text-gray-400">
-          {t.logInteraction.date}
-          <input
-            type="datetime-local"
-            value={date}
-            max={`${localDateTimeValue(new Date()).slice(0, 10)}T23:59`}
-            required
-            onChange={(e) => setDate(e.target.value)}
-            className="rounded-lg border border-gray-300 px-2 py-1 text-sm"
-            data-testid="interaction-form-date"
-          />
-        </label>
-      </div>
-      {attemptable && (
-        <label className="flex items-center gap-2 text-xs text-gray-700 dark:text-gray-300">
-          <input
-            type="checkbox"
-            checked={notReached}
-            onChange={(e) => setNotReached(e.target.checked)}
-            data-testid="interaction-form-not-reached"
-          />
-          {t.logInteraction.notReached}
-        </label>
-      )}
-      {type === 'Call' && (
-        <div className="flex flex-wrap gap-2">
-          <label className="flex flex-col gap-0.5 text-xs text-gray-600 dark:text-gray-400">
-            {t.logInteraction.callDirection}
-            <select
-              value={direction}
-              onChange={(e) => setDirection(e.target.value as CallDirection | '')}
-              className="rounded-lg border border-gray-300 px-2 py-1 text-sm"
-              data-testid="interaction-form-direction"
-            >
-              <option value="">{t.logInteraction.callDirectionNone}</option>
-              {CALL_DIRECTIONS.map((d) => (
-                <option key={d} value={d}>{t.logInteraction.callDirections[d]}</option>
-              ))}
-            </select>
-          </label>
-          {!notReached && (
-            <label className="flex flex-col gap-0.5 text-xs text-gray-600 dark:text-gray-400">
-              {t.logInteraction.callMinutes}
-              <input
-                type="number"
-                inputMode="numeric"
-                min={1}
-                max={CALL_MINUTES_MAX}
-                step={1}
-                value={minutes}
-                onChange={(e) => setMinutes(e.target.value)}
-                className="w-28 rounded-lg border border-gray-300 px-2 py-1 text-sm"
-                data-testid="interaction-form-minutes"
-              />
-            </label>
-          )}
-        </div>
-      )}
-      <input
-        type="text"
-        value={subject}
-        onChange={(e) => setSubject(e.target.value)}
-        aria-label={t.logInteraction.subject}
-        placeholder={t.logInteraction.subject}
-        className="w-full rounded-lg border border-gray-300 px-2 py-1 text-sm"
-      />
-      <Textarea
-        ref={notesRef}
-        value={notes}
-        onChange={(e) => setNotes(e.target.value)}
-        rows={2}
-        maxLength={TEXT_LIMITS.interactionNotes}
-        aria-label={t.logInteraction.notes}
-        placeholder={t.logInteraction.notes}
-        showCounter
-      />
+      <InteractionFields value={{ type, date, notReached, direction, minutes, subject, notes }} onChange={apply} notesRef={notesRef} />
       {nextFollowUp && (
         <div className="rounded-lg border border-gray-200 bg-white p-2.5 dark:border-gray-700 dark:bg-gray-900" data-testid="interaction-next" data-mode={effectiveMode}>
           {current && (
