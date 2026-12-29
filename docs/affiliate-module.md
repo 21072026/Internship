@@ -414,6 +414,13 @@ button and opens a dialog with the address-only invitation; the code form stays
 under Advanced inside it. The header menus sit on the viewport (`position: fixed`)
 so the table's scroll box cannot clip them.
 
+- **CSV export (#4363, `src/lib/affiliateAdminExport.ts`)** — commissions, customer
+  payments and partner payouts as `/api/admin/export/affiliate-commissions` /
+  `affiliate-payments` / `affiliate-payouts`, with the list's own query parameters:
+  the whole filtered list, not one page (cut at 10 000 rows, `X-Export-Truncated`).
+  Gates: `audit.export`, the `REPORT_EXPORT` entitlement, `affiliate.read` and the
+  `affiliate` capability. The format is the partner export's
+  (`affiliateExportRule.ts`); no file carries an IBAN.
 - **Customer list** (`/admin/affiliates/customers`, `/api/admin/affiliate/customers`,
   `src/lib/affiliateCustomerList.ts`, #3538) — one row per referred customer, newest
   first, paged: its partner, first and last payment day, number of payments, the end

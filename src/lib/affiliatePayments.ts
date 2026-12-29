@@ -34,11 +34,12 @@ export interface PaymentRow {
  */
 export async function listPayments(
   orgId: string,
-  opts: { partnerId?: string | null; page?: number; q?: string | null; from?: string | null; to?: string | null; sort?: ListQuery['sort']; dir?: ListQuery['dir'] } = {},
+  opts: { partnerId?: string | null; page?: number; q?: string | null; from?: string | null; to?: string | null; sort?: ListQuery['sort']; dir?: ListQuery['dir']; perPage?: number } = {},
 ): Promise<{ rows: PaymentRow[]; total: number; page: number; perPage: number }> {
   // Bounded: a huge or non-finite page would overflow Prisma's `skip`.
   const raw = Math.floor(opts.page ?? 1);
   const page = Number.isFinite(raw) ? Math.min(10_000, Math.max(1, raw)) : 1;
+  const perPage = opts.perPage ?? PAYMENTS_PER_PAGE; // more only for the file export
   const receivedAt = listDateRange({ from: opts.from ?? null, to: opts.to ?? null });
   const where = {
     orgId,
@@ -60,8 +61,8 @@ export async function listPayments(
       where,
       // Built from the rule's constant table; the cast only names Prisma's type.
       orderBy: paymentOrderBy({ sort: opts.sort ?? 'date', dir: opts.dir ?? 'desc' }) as Prisma.AffiliatePaymentOrderByWithRelationInput[],
-      skip: (page - 1) * PAYMENTS_PER_PAGE,
-      take: PAYMENTS_PER_PAGE,
+      skip: (page - 1) * perPage,
+      take: perPage,
       select: {
         id: true,
         receivedAt: true,
@@ -102,6 +103,6 @@ export async function listPayments(
     })),
     total,
     page,
-    perPage: PAYMENTS_PER_PAGE,
+    perPage,
   };
 }

@@ -1646,6 +1646,9 @@ const en = {
     page: 'Page {page} of {pages}',
     prev: 'Previous',
     next: 'Next',
+    exportCsv: 'Export as CSV',
+    csvPartnerCode: 'Partner code',
+    csvPaymentRef: 'Payment reference',
   },
   affiliatePayments: {
     tab: 'Customer payments',
@@ -15517,6 +15520,9 @@ const tr: Dict = {
     page: 'Sayfa {page} / {pages}',
     prev: 'Önceki',
     next: 'Sonraki',
+    exportCsv: 'CSV olarak dışa aktar',
+    csvPartnerCode: 'Partner kodu',
+    csvPaymentRef: 'Ödeme referansı',
   },
   affiliatePayments: {
     tab: 'Müşteri ödemeleri',
@@ -29141,6 +29147,9 @@ const de: Dict = {
     page: 'Seite {page} von {pages}',
     prev: 'Zurück',
     next: 'Weiter',
+    exportCsv: 'Als CSV exportieren',
+    csvPartnerCode: 'Partner-Code',
+    csvPaymentRef: 'Zahlungsreferenz',
   },
   affiliatePayments: {
     tab: 'Kundenzahlungen',

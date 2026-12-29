@@ -22,7 +22,7 @@ export async function GET(request: Request) {
 
   const url = new URL(request.url);
   const parsed = parseListQuery(CUSTOMER_LIST, url.searchParams);
-  if (!parsed.ok) return NextResponse.json({ error: 'Invalid query', field: parsed.field }, { status: 400 });
+  if (!parsed.ok) return NextResponse.json({ error: 'invalid_query', field: parsed.field }, { status: 400 });
   const { partnerId, q, page } = parsed.query;
   if (partnerId && !(await prisma.affiliatePartner.findFirst({ where: { id: partnerId, orgId }, select: { id: true } }))) {
     return NextResponse.json({ error: 'Not found' }, { status: 404 });
