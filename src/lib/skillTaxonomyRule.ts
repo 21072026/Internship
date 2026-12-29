@@ -21,18 +21,15 @@ export type SkillLocale = 'en' | 'tr' | 'de';
 
 /** The status vocabulary of `Skill.status`. */
 export const SKILL_STATUSES = ['ACTIVE', 'RETIRED'] as const;
-export type SkillStatus = (typeof SKILL_STATUSES)[number];
 
 /**
  * The kinds of `SkillEdge.kind`. ADJACENT is undirected (stored once, read both
  * ways); BROADER / NARROWER are read from → to only.
  */
 export const SKILL_EDGE_KINDS = ['ADJACENT', 'BROADER', 'NARROWER'] as const;
-export type SkillEdgeKind = (typeof SKILL_EDGE_KINDS)[number];
 
 /** Where a `UserSkill` row came from (`UserSkill.source`). */
 export const USER_SKILL_SOURCES = ['SELF', 'ADMIN', 'BACKFILL', 'CV', 'IMPORT'] as const;
-export type UserSkillSource = (typeof USER_SKILL_SOURCES)[number];
 
 /**
  * Caps. The per-PERSON cap is not here: it is `SKILL_LIMITS.maxSkills` in

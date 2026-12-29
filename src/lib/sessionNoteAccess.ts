@@ -25,8 +25,6 @@ export const sessionNoteRelationSelect = {
   select: { id: true, mentorId: true, menteeId: true, orgId: true, status: true },
 } as const;
 
-export type SessionNoteRelation = { id: string; mentorId: string; menteeId: string; orgId: string | null; status: string };
-
 /** How many saved edits a note keeps (#1847: "keep the last N revisions"). */
 export const SESSION_NOTE_REVISIONS_KEPT = 20;
 

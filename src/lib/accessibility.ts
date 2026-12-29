@@ -80,8 +80,6 @@ export const ACCESSIBILITY_EVIDENCE = [
   { key: 'languages', source: 'scripts/check-i18n.ts' },
 ] as const;
 
-export type AccessibilityEvidenceKey = (typeof ACCESSIBILITY_EVIDENCE)[number]['key'];
-
 /**
  * What does not conform yet. This list is the reason the page is worth
  * publishing at all: a conformance statement with an empty limitations section

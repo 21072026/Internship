@@ -127,21 +127,26 @@ export async function runNotificationEmail(payload: Payload, job: JobRecord, now
       locale: mail.locale,
       ...(key ? { dedupeKey: notificationMailKey(key), ref: notificationMailRef(key) } : {}),
     });
-    if (result === 'SKIPPED' || result === 'BLOCKED') {
-      // BLOCKED (#3771): the org blocks automated mail to leads; final, no retry.
-      await settle(key, 'SENT', 'SKIPPED', { skipReason: result === 'BLOCKED' ? 'outbound_blocked' : 'send_skipped' });
-      return 'skipped_by_send';
-    }
-    if (result === 'HELD') {
-      // Waiting for an approval (#2960): nobody was told yet. The draft carries
-      // the ref, so its delivery turns the row into SENT (mailRefHooks.ts).
-      await settle(key, 'SENT', 'SKIPPED', { skipReason: HELD_FOR_APPROVAL });
-      return 'held';
-    }
-    return 'sent';
+    return await settleSendResult(key, result);
   } catch (e) {
     return settleFailedSend(key, payload.eventKey, job, e);
   }
+}
+
+/** Write what sendEmail() answered onto the claimed ledger row. */
+async function settleSendResult(key: string | null, result: Awaited<ReturnType<typeof sendEmail>>): Promise<NotificationEmailOutcome> {
+  if (result === 'SKIPPED' || result === 'BLOCKED') {
+    // BLOCKED (#3771): the org blocks automated mail to leads; final, no retry.
+    await settle(key, 'SENT', 'SKIPPED', { skipReason: result === 'BLOCKED' ? 'outbound_blocked' : 'send_skipped' });
+    return 'skipped_by_send';
+  }
+  if (result === 'HELD') {
+    // Waiting for an approval (#2960): nobody was told yet. The draft carries
+    // the ref, so its delivery turns the row into SENT (mailRefHooks.ts).
+    await settle(key, 'SENT', 'SKIPPED', { skipReason: HELD_FOR_APPROVAL });
+    return 'held';
+  }
+  return 'sent';
 }
 
 /**
@@ -188,18 +193,7 @@ async function sendPrerendered(payload: Payload, sealed: string, key: string | n
       ...(notAfter && !Number.isNaN(notAfter.getTime()) ? { notAfter } : {}),
       ...(key ? { dedupeKey: notificationMailKey(key), ref: notificationMailRef(key) } : {}),
     });
-    if (result === 'SKIPPED' || result === 'BLOCKED') {
-      // BLOCKED (#3771): the org blocks automated mail to leads; final, no retry.
-      await settle(key, 'SENT', 'SKIPPED', { skipReason: result === 'BLOCKED' ? 'outbound_blocked' : 'send_skipped' });
-      return 'skipped_by_send';
-    }
-    if (result === 'HELD') {
-      // Waiting for an approval (#2960): nobody was told yet. The draft carries
-      // the ref, so its delivery turns the row into SENT (mailRefHooks.ts).
-      await settle(key, 'SENT', 'SKIPPED', { skipReason: HELD_FOR_APPROVAL });
-      return 'held';
-    }
-    return 'sent';
+    return await settleSendResult(key, result);
   } catch (e) {
     return settleFailedSend(key, payload.eventKey, job, e);
   }

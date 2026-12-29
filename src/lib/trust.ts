@@ -83,9 +83,5 @@ export const CONTROL_KEYS = [
   'assurance',
 ] as const;
 
-export type ControlKey = (typeof CONTROL_KEYS)[number];
-
 /** The "what is not true yet" list. Order is deliberate: worst first. */
 export const LIMITATION_KEYS = ['tenancy', 'sharedHost', 'certification', 'push'] as const;
-
-export type LimitationKey = (typeof LIMITATION_KEYS)[number];

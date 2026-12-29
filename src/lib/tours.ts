@@ -84,8 +84,6 @@ export const TOURS = [
   },
 ] as const satisfies readonly TourDef[];
 
-export type TourId = (typeof TOURS)[number]['id'];
-
 export function tourById(id: string): TourDef | null {
   return (TOURS as readonly TourDef[]).find((t) => t.id === id) ?? null;
 }

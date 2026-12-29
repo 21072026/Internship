@@ -19,11 +19,6 @@ import { resolveSetting } from './settingsResolver';
 import { appTimeZone, isValidTimeZone } from './timezone';
 import { parseWorkingDays, slaDeadline, type SlaDayRule } from './businessDays';
 
-export interface StageSlaEntry {
-  stageKey: string;
-  days: number;
-}
-
 /** Who a service level is being resolved for: an org, optionally narrowed to a relation's cohort and mentor (#1640). */
 export interface StageSlaScope extends SlaScope {
   orgId: string | null | undefined;

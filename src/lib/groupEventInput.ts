@@ -22,7 +22,6 @@ export const createEventSchema = z.object({
   hostId: z.string().min(1).max(64).optional().nullable(),
   publish: z.boolean().optional().default(false),
 });
-export type CreateEventInput = z.infer<typeof createEventSchema>;
 
 export const updateEventSchema = z.object({
   title: z.string().trim().min(1).max(EVENT_LIMITS.titleMax).optional(),

@@ -17,8 +17,6 @@ export const REFERRER_NONE = '';
 /** Sentinel option value: "create a new source right here". */
 export const REFERRER_NEW_SOURCE = '__new_source__';
 
-export type ReferrerKind = 'user' | 'source';
-
 export type ReferrerFields = {
   referredById?: string | null;
   sourceId?: string | null;
