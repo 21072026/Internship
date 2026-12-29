@@ -2,9 +2,9 @@
 
 import { useState } from 'react';
 import { Eye, Upload } from 'lucide-react';
-import { FileField } from '@/components/ui/FileField';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
+import { ImportFileInput } from '@/components/ImportFileInput';
 import { useT } from '@/i18n/client';
 import { sendRequest } from '@/lib/sendRequest';
 
@@ -26,7 +26,6 @@ export function MentorLimitsImport({ onApplied }: { onApplied: () => void }) {
   const t = useT();
   const L = t.mentorLimitsImport;
   const [text, setText] = useState('');
-  const [fileName, setFileName] = useState<string | null>(null);
   const [busy, setBusy] = useState<'' | 'preview' | 'apply'>('');
   const [error, setError] = useState('');
   const [report, setReport] = useState<Report | null>(null);
@@ -65,10 +64,8 @@ export function MentorLimitsImport({ onApplied }: { onApplied: () => void }) {
     }
   };
 
-  const pickFile = async (file: File | undefined) => {
-    if (!file) return;
-    setFileName(file.name);
-    setText(await file.text());
+  const pickText = (next: string) => {
+    setText(next);
     setReport(null);
   };
 
@@ -82,16 +79,7 @@ export function MentorLimitsImport({ onApplied }: { onApplied: () => void }) {
         <CardDescription>{L.hint}</CardDescription>
       </CardHeader>
       <div className="space-y-3">
-        <FileField
-          id="mentor-limits-import-file"
-          accept=".csv,text/csv,text/plain"
-          chooseLabel={t.common.chooseFile}
-          noneLabel={t.common.noFileChosen}
-          fileName={fileName}
-          onChange={(e) => void pickFile(e.target.files?.[0])}
-          aria-label={L.file}
-          data-testid="mentor-limits-import-file"
-        />
+        <ImportFileInput onText={pickText} label={L.file} testId="mentor-limits-import-file" />
         <textarea
           className="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 font-mono text-xs dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100"
           rows={6}

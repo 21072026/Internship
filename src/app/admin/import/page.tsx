@@ -7,6 +7,10 @@ import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { ImportPreview, type PreviewReport } from '@/components/ImportPreview';
 import { MarketingAccountImport } from '@/components/MarketingAccountImport';
+import { ColumnMapping, useColumnMapping } from '@/components/ColumnMapping';
+import { ImportFileInput } from '@/components/ImportFileInput';
+import { CANDIDATE_IMPORT_COLUMNS, candidateTable } from '@/lib/csvImport';
+import { toCsv } from '@/lib/importFile';
 import { useT } from '@/i18n/client';
 import { useVertical } from '@/lib/verticalClient';
 
@@ -83,47 +87,75 @@ export default function AdminImportPage() {
   );
 }
 
+// A list is checked as a whole and written in parts: one account takes the
+// server a few milliseconds, and a request for thousands of them would run into
+// the proxy's time limit. A repeated address lands on "already exists" in a
+// later part, which is the verdict the check gave it.
+const PART_ROWS = 500;
+
+type PeopleReport = PreviewReport & { counts: Record<string, number> };
+
 function PeopleCsvImport() {
   const t = useT();
   const s = t.peopleImport;
   const [csv, setCsv] = useState('');
+  const columns = useColumnMapping(csv, CANDIDATE_IMPORT_COLUMNS);
   const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState<string | null>(null);
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
   // The engine's shared report (#2072); look-alike existing candidates (#841) ride on its rows.
   const [report, setReport] = useState<PreviewReport | null>(null);
+
+  async function send(text: string, dryRun: boolean): Promise<PeopleReport> {
+    const res = await fetch('/api/admin/import', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ csv: text, dryRun }),
+    });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(d.code === 'too_many_rows' ? t.importFile.tooManyRows.replace('{n}', String(d.maxRows)) : t.common.error);
+    return d.report as PeopleReport;
+  }
 
   async function run(dryRun: boolean) {
     setBusy(true);
     setMessage(null);
     setReport(null);
-    try {
-      const res = await fetch('/api/admin/import', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ csv, dryRun }),
-      });
-      const d = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setMessage({ text: d.error ?? t.common.error, error: true });
-        return;
+    const parts = dryRun ? [{ offset: 0, text: columns.mapped() }] : splitRows(columns.mapped());
+    const total: PeopleReport = { dryRun, counts: { CREATE: 0, SKIP: 0, ERROR: 0 }, rows: [] };
+    let failure: string | null = null;
+    for (const [i, part] of parts.entries()) {
+      if (parts.length > 1) setProgress(t.importFile.progress.replace('{n}', String(i + 1)).replace('{total}', String(parts.length)));
+      try {
+        const got = await send(part.text, dryRun);
+        for (const [status, n] of Object.entries(got.counts)) total.counts[status] = (total.counts[status] ?? 0) + n;
+        total.rows.push(...got.rows.map((r) => ({ ...r, row: r.row + part.offset })));
+      } catch (error) {
+        failure = error instanceof Error && error.message ? error.message : t.common.error;
+        break;
       }
-      setReport(d.report ?? null);
-      const text = (dryRun ? s.dryRunResult : s.importResult)
-        .replace('{c}', String(dryRun ? d.willCreate : d.created))
-        .replace('{s}', String(d.skipped))
-        .replace('{e}', String(d.errors));
-      setMessage({ text, error: false });
-      if (!dryRun) setCsv('');
-    } catch {
-      setMessage({ text: t.common.error, error: true });
-    } finally {
-      setBusy(false);
     }
+    setProgress(null);
+    setBusy(false);
+    // What was written stays on screen even when a later part failed.
+    if (total.rows.length) setReport(total);
+    if (failure) {
+      setMessage({ text: total.rows.length ? `${t.importFile.stopped.replace('{n}', String(total.rows.length))} ${failure}` : failure, error: true });
+      return;
+    }
+    const text = (dryRun ? s.dryRunResult : s.importResult)
+      .replace('{c}', String(total.counts.CREATE))
+      .replace('{s}', String(total.counts.SKIP))
+      .replace('{e}', String(total.counts.ERROR));
+    setMessage({ text, error: false });
+    if (!dryRun) setCsv('');
   }
 
+  const blocked = !csv.trim() || columns.missing.length > 0;
   return (
     <div className="space-y-3">
-      <p id="import-csv-hint" className="text-xs text-gray-500">{s.bulkImportHint}</p>
+      <p id="import-csv-hint" className="text-xs text-gray-500 dark:text-gray-400">{s.bulkImportHint}</p>
+      <ImportFileInput label={s.marketingImport.file} testId="import-file" onText={setCsv} />
       <textarea
         value={csv}
         onChange={(e) => setCsv(e.target.value)}
@@ -134,9 +166,11 @@ function PeopleCsvImport() {
         placeholder={'fullName,email,phone,university,department\nAyşe Yılmaz,ayse@example.com,,Boğaziçi,CS'}
         className="block w-full rounded-lg border border-gray-300 px-3 py-2 font-mono text-base sm:text-sm"
       />
-      <div className="flex gap-2">
-        <Button type="button" variant="outline" loading={busy} disabled={!csv.trim()} onClick={() => void run(true)} data-testid="import-dry-run">{s.preview}</Button>
-        <Button type="button" loading={busy} disabled={!csv.trim()} onClick={() => void run(false)} data-testid="import-run">{s.import}</Button>
+      <ColumnMapping state={columns} columns={CANDIDATE_IMPORT_COLUMNS} labels={t.importFile.peopleFields} />
+      <div className="flex flex-wrap items-center gap-2">
+        <Button type="button" variant="outline" loading={busy} disabled={blocked} onClick={() => void run(true)} data-testid="import-dry-run">{s.preview}</Button>
+        <Button type="button" loading={busy} disabled={blocked} onClick={() => void run(false)} data-testid="import-run">{s.import}</Button>
+        {progress && <span role="status" className="text-sm text-gray-600 dark:text-gray-400">{progress}</span>}
       </div>
       {message && (
         <p role={message.error ? 'alert' : 'status'} className={`text-sm ${message.error ? 'text-red-700 dark:text-red-400' : 'text-gray-700 dark:text-gray-300'}`}>
@@ -146,4 +180,14 @@ function PeopleCsvImport() {
       {report && <ImportPreview report={report} maxHeight="max-h-56" />}
     </div>
   );
+}
+
+/** The list in parts, each with the header row it needs. */
+function splitRows(csv: string): { offset: number; text: string }[] {
+  const table = candidateTable(csv);
+  const parts = [];
+  for (let at = 0; at < table.rows.length; at += PART_ROWS) {
+    parts.push({ offset: at, text: toCsv([table.header, ...table.rows.slice(at, at + PART_ROWS).map((r) => r.values)]) });
+  }
+  return parts;
 }

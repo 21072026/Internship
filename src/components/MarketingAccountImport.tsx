@@ -15,6 +15,10 @@
 
 import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/Button';
+import { ColumnMapping, useColumnMapping } from '@/components/ColumnMapping';
+import { ImportFileInput } from '@/components/ImportFileInput';
+import { MARKETING_IMPORT_COLUMNS } from '@/lib/marketingImportColumns';
+import { importFieldLabels, importReasonText } from '@/lib/marketingImportReasons';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { useT } from '@/i18n/client';
 
@@ -68,8 +72,9 @@ export function MarketingAccountImport({
   const t = useT();
   const confirm = useConfirm();
   const m = t.peopleImport.marketingImport;
+  const words = { reasons: m.reasons, fields: t.importFile.accountFields, parts: m.parts };
   const [text, setText] = useState('');
-  const [fileLabel, setFileLabel] = useState<string | null>(null);
+  const columns = useColumnMapping(text, MARKETING_IMPORT_COLUMNS);
   const [ownerId, setOwnerId] = useState('');
   const [authoritative, setAuthoritative] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -79,19 +84,8 @@ export function MarketingAccountImport({
   // The input the last successful PREVIEW ran on. Apply is offered only for it.
   const [previewedInput, setPreviewedInput] = useState<string | null>(null);
 
-  const inputKey = `${ownerId}\u0000${authoritative ? 1 : 0}\u0000${text}`;
+  const inputKey = `${ownerId}\u0000${authoritative ? 1 : 0}\u0000${JSON.stringify(columns.mapping)}\u0000${text}`;
   const canApply = text.trim().length > 0 && previewedInput === inputKey;
-
-  const onFile = async (file: File | undefined) => {
-    setError(null);
-    if (!file) return;
-    try {
-      setText(await file.text());
-      setFileLabel(m.fileLoaded.replace('{name}', file.name).replace('{size}', String(Math.max(1, Math.round(file.size / 1024)))));
-    } catch {
-      setError(m.errors.read_failed);
-    }
-  };
 
   const run = async (apply: boolean) => {
     if (!text.trim()) return;
@@ -102,7 +96,7 @@ export function MarketingAccountImport({
       const res = await fetch('/api/admin/import/marketing-accounts', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text, apply, authoritative, ...(ownerId ? { ownerId } : {}) }),
+        body: JSON.stringify({ text: columns.mapped(), apply, authoritative, ...(ownerId ? { ownerId } : {}) }),
       });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -144,15 +138,7 @@ export function MarketingAccountImport({
         <label htmlFor="marketing-import-file" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
           {m.file}
         </label>
-        <input
-          id="marketing-import-file"
-          data-testid="marketing-import-file"
-          type="file"
-          accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain"
-          onChange={(e) => onFile(e.target.files?.[0])}
-          className="block w-full text-sm text-gray-700 dark:text-gray-300"
-        />
-        {fileLabel && <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{fileLabel}</p>}
+        <ImportFileInput id="marketing-import-file" testId="marketing-import-file" onText={setText} />
       </div>
 
       <div>
@@ -163,16 +149,15 @@ export function MarketingAccountImport({
           id="marketing-import-text"
           data-testid="marketing-import-text"
           value={text}
-          onChange={(e) => {
-            setText(e.target.value);
-            setFileLabel(null);
-          }}
+          onChange={(e) => setText(e.target.value)}
           rows={6}
           spellCheck={false}
           placeholder={'name,country,vat_id,external_id,stage,contact_email\nNordlicht Handel GmbH,DE,DE811234567,5f00…,LEAD_QUALIFIED,lena@nordlicht.example'}
           className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-mono"
         />
       </div>
+
+      <ColumnMapping state={columns} columns={MARKETING_IMPORT_COLUMNS} labels={t.importFile.accountFields} />
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
@@ -217,7 +202,7 @@ export function MarketingAccountImport({
           type="button"
           variant="outline"
           loading={busy}
-          disabled={!text.trim()}
+          disabled={!text.trim() || columns.missing.length > 0}
           onClick={() => run(false)}
           data-testid="marketing-import-preview"
         >
@@ -312,7 +297,7 @@ export function MarketingAccountImport({
                       <td className={`px-2 py-1 font-medium whitespace-nowrap ${STATUS_CLASS[r.status]}`}>{m.status[r.status] ?? r.status}</td>
                       <td className="px-2 py-1 text-gray-800 dark:text-gray-200 break-words">{r.name ?? r.key}</td>
                       <td className="px-2 py-1 text-gray-600 dark:text-gray-400 break-words">
-                        {r.reason ?? (r.changed ? r.changed.join(', ') : '')}
+                        {r.reason ? importReasonText(r.reason, words) : r.changed ? importFieldLabels(r.changed, words) : ''}
                       </td>
                     </tr>
                   ))}
