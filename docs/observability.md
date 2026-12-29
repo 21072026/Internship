@@ -87,7 +87,7 @@ Every captured error is counted in our own database, with or without an external
 
 | | |
 |---|---|
-| Fed by | `captureError()` (`src/lib/errorTracking.ts`), i.e. all three sources in the table below |
+| Fed by | `captureError()` (`src/lib/errorTracking.ts`), i.e. all four sources in the table below |
 | Same error | same source, type, message pattern (ids, numbers and quoted values replaced), route template and job: `ledgerEntry()` in `src/lib/errorLedgerRule.ts` |
 | Written | from an in-memory buffer by the job worker's tick (every 5 s) and on SIGTERM: `flushErrorLedger()` in `src/lib/errorLedger.ts`. Never on the failing request. A failed write goes back into the buffer; a killed process loses at most one tick |
 | Holds | what the tracker event holds (§ PII posture), 12 frames, a count, first/last seen, first/last version, the last request id. No `orgId`, no user |
@@ -117,13 +117,18 @@ speaks the **Sentry envelope protocol**.
 | Server (uncaught throw in a route handler, server component, server action) | `onRequestError` in `src/instrumentation.ts` | `source=server`, `route` (the route **template**, e.g. `/api/users/[id]`), `method`, `role` (from the role shell `/admin`·`/mentor`·`/portal`·`/company`; none for `/api`), `requestId` (the `x-request-id` the middleware forwarded, #1601), `digest` |
 | Job worker — every failed attempt and the DEAD_LETTER | `onError` option of `createWorker()`, wired in `/api/jobs/worker/tick` | `source=job`, `job`, `attempt` (`2/5`), `outcome` (`retried` = warning, `dead_letter` = error), `orgId`; grouped per job name + outcome |
 | Browser (error boundaries, `window.onerror`, unhandled rejections) | `reportBoundaryError()` + `<ErrorTrackingListener>` → `POST /api/telemetry/errors` | `source=browser`, `route` (masked path), `scope`, `digest`, `role` + `orgId` **from the session** |
+| A **caught** error: every `logger.error(message, { error })` line on the server | the sink `errorTracking.ts` installs for `src/lib/logger.ts` | `source=log`; the text is the log message plus the first line of `context.error`, and no other context field; `requestId`, `orgId` |
 
 Every event also carries `release` (`GIT_SHA`), the `version` tag (`APP_VERSION`) and
 `environment` (`ERROR_TRACKING_ENVIRONMENT`, else `NEXT_PUBLIC_APP_ENV`). `requestId`/`orgId`
 are filled from the ambient context when the caller does not pass them.
 
-A route that catches its own error and answers 500 is **not** reported — `onRequestError` only
-sees uncaught throws. Cron schedules run as jobs through the worker (#1676), so a throw in a
+A route that catches its own error and answers 500, or swallows it so the request can go on, is
+reported through its log line: use `logger.error('What failed', { error: e })` and pass the caught
+value itself. The logger writes it masked (name, code, first and last message line, frames), where
+a raw `console.error(e)` prints a Prisma error together with the arguments of the failed call and
+is counted nowhere. An error that is logged and then thrown on counts once. A line that is itself
+an alert passes `{ report: false }`. Cron schedules run as jobs through the worker (#1676), so a throw in a
 scheduled body is a job failure and is reported.
 
 The browser never talks to the tracker: the relay keeps the DSN server-side, needs no CSP

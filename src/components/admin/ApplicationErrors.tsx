@@ -71,7 +71,7 @@ export function ApplicationErrors({ reloadKey }: { reloadKey: number }) {
   };
 
   if (state === 'hidden') return null;
-  const sourceLabel: Record<string, string> = { server: o.sourceServer, browser: o.sourceBrowser, job: o.sourceJob };
+  const sourceLabel: Record<string, string> = { server: o.sourceServer, browser: o.sourceBrowser, job: o.sourceJob, log: o.sourceLog };
 
   return (
     <Card data-testid="application-errors">

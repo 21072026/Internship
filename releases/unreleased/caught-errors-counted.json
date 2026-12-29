@@ -1,0 +1,4 @@
+{
+  "bump": "patch",
+  "changelog": "**Caught errors are counted too** — every server-side `logger.error()` line now lands in the error ledger as `source=log`, with the caught value's type, code and first message line. Until now a failure that was caught and answered with a 500, or swallowed so a request could go on, existed in container stdout only. An `Error` passed as `error` is written to the log masked instead of as `{}`."
+}

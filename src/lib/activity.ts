@@ -74,7 +74,8 @@ export async function logActivity(input: ActivityInput): Promise<void> {
     targetType: input.targetType ?? undefined,
     targetId: input.targetId ?? undefined,
     detail: input.detail ?? undefined,
-  });
+    // An error-level action is an alert or a dead letter, counted where it happened.
+  }, { report: false });
   const req = input.request;
   try {
     const orgId = await resolveActivityOrg(input);
