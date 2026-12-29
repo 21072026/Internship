@@ -7,8 +7,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { register } from 'node:module';
-
 register(new URL('./ts-extensionless-resolve.mjs', import.meta.url));
+
 const { leadListHasSortValue, leadListHref, leadListOrderBy, leadListWhere, parseLeadListState, splitPage } = await import('../../src/lib/salesLeadListRule.ts');
 
 const STAGES = ['NEW', 'OFFER', 'WON'];
@@ -62,9 +62,9 @@ test('e-mail and phone are searched only where the contact may be read', () => {
   assert.deepEqual(contact[0].AND[0], { mentorId: 'me' });
 });
 
-test('every word is asked for, in any of the fields', () => {
-  const [, search] = leadListWhere(parse({ q: 'müller acme' }), [], new Date(), PARTS).AND;
-  assert.equal(search.AND.length, 2);
+test('every word is searched on its own; an empty search adds nothing', () => {
+  assert.equal(leadListWhere(parse({ q: 'orbit beta' }), [], new Date(), PARTS).AND[1].AND.length, 2);
+  assert.equal(leadListWhere(parse({ q: '  ' }), [], new Date(), PARTS).AND.length, 1);
 });
 
 test('an owner is asked for only in the team list', () => {

@@ -99,16 +99,12 @@ export function leadListWhere(state: LeadListState, closedStages: readonly strin
   const and: Record<string, unknown>[] = [byView[state.view]];
   if (state.stage) and.push({ pipelineStatus: state.stage });
   if (state.owner) and.push({ mentorId: state.owner });
-  if (state.q) {
-    // The one search rule (docs/search.md): every word, in any of the fields.
-    and.push(
-      searchWhere<Record<string, unknown>>(state.q, (text) => [
-        { mentee: { fullName: text } },
-        { company: { name: text } },
-        { AND: [parts.contactReadable, { OR: [{ mentee: { email: text } }, { mentee: { phone: text } }, { company: { contactEmail: text } }, { company: { contactPhone: text } }] }] },
-      ]),
-    );
-  }
+  const search = searchWhere<Record<string, unknown>>(state.q, (text) => [
+    { mentee: { fullName: text } },
+    { company: { name: text } },
+    { AND: [parts.contactReadable, { OR: [{ mentee: { email: text } }, { mentee: { phone: text } }, { company: { contactEmail: text } }, { company: { contactPhone: text } }] }] },
+  ]);
+  if (search.AND) and.push(search);
   return { AND: and };
 }
 

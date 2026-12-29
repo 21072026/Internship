@@ -35,6 +35,7 @@ import { RelativeTime } from '@/components/ui/RelativeTime';
 import { StageBadge } from '@/components/ui/StageBadge';
 import { LeadBulk, LeadSelectAll, LeadSelectBox } from '@/components/sales/LeadBulk';
 import { RememberLeadTrail } from '@/components/sales/LeadTrail';
+import { LeadSavedViews } from '@/components/sales/LeadSavedViews';
 import { NewSalesLeadButton } from '@/components/sales/NewSalesLeadButton';
 import { SalesLeadSearchField } from '@/components/sales/SalesLeadSearchField';
 
@@ -221,6 +222,8 @@ export default async function SalesLeadsPage({ searchParams }: { searchParams: P
           </Link>
         )}
       </form>
+
+      <LeadSavedViews href={leadListHref(state)} />
 
       <Card>
         <p className="mb-3 text-sm text-gray-500" data-testid="sales-leads-count">{s.count.replace('{n}', String(total))}</p>

@@ -11,8 +11,10 @@
 // windows of the page's partners (src/lib/affiliateCustomerWindows.ts — the
 // engine's own value, never a second calculation).
 
+import type { Prisma } from '@prisma/client';
 import { customerLabel } from '@/lib/affiliateCustomerNameRule';
 import { prisma } from '@/lib/prisma';
+import { searchWhere } from '@/lib/searchText';
 import { customerWindowsByPartner, windowView, type WindowView } from '@/lib/affiliateCustomerWindows';
 
 export const ADMIN_CUSTOMERS_PER_PAGE = 50;
@@ -45,7 +47,7 @@ export async function listAdminCustomers(
   const where = {
     orgId,
     ...(opts.partnerId ? { partnerId: opts.partnerId } : {}),
-    ...(opts.q ? { OR: [{ externalRef: { contains: opts.q } }, { partnerLabel: { contains: opts.q } }, { sourceName: { contains: opts.q } }] } : {}),
+    ...searchWhere<Prisma.AffiliateCustomerWhereInput>(opts.q ?? '', (text) => [{ externalRef: text }, { partnerLabel: text }, { sourceName: text }]),
     archivedAt: opts.archived ? { not: null } : null,
   };
   const [customers, total] = await Promise.all([

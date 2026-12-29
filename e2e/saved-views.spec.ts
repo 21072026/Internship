@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { signInAndSettle } from './helpers/auth';
 
-// Saved views on admin lists, server-side (#1900). Two admins of one org, one
+// Saved views on lists, server-side (#1900). Two admins of one org, one
 // admin of another.
 //   • save → share → read as the second admin; a PRIVATE view stays private;
 //   • PATCH/DELETE of a colleague's view is 403 from the API, another tenant's 404;
@@ -95,12 +95,47 @@ test.describe('saved views', () => {
     expect(await prisma.savedView.count({ where: { orgId, surface: 'mentors' } })).toBe(1);
   });
 
-  test('ADMIN only, and only known surfaces', async ({ page }) => {
+  test('the admin surfaces are ADMIN only, and only known ones exist', async ({ page }) => {
     await signInAndSettle(page, adminA, PW, '/admin');
     expect((await page.request.get('/api/admin/saved-views?surface=nope')).status()).toBe(400);
     await page.context().clearCookies();
     await signInAndSettle(page, mentor, PW, '/mentor');
     expect((await page.request.get('/api/admin/saved-views?surface=users')).status()).toBe(403);
     expect((await page.request.post('/api/admin/saved-views', { data: { surface: 'users', name: 'x', filters: {} } })).status()).toBe(403);
+  });
+
+  test('a mentor keeps private views on their own list, and reaches nothing else', async ({ page, browser }) => {
+    const mentee = uniqueEmail('sv2-mentee');
+    const [me, theirs] = await Promise.all([prisma.user.findFirst({ where: { email: mentor } }), seedUser(mentee, PW, 'MENTEE', `SV2 Mentee ${stamp}`, orgId)]);
+    await prisma.mentorshipRelation.create({ data: { orgId, mentorId: me!.id, menteeId: theirs.id } });
+    const adminView = await prisma.savedView.create({ data: { orgId, surface: 'users', name: 'Admin only', filters: {}, visibility: 'ORG', createdById: (await prisma.user.findFirst({ where: { email: adminA } }))!.id } });
+    try {
+      await signInAndSettle(page, mentor, PW, '/mentor');
+      // A preset from before moves up once.
+      await page.evaluate(() => localStorage.setItem('mentor-mentees-views', JSON.stringify([{ name: 'By name', filters: { sort: 'name' } }])));
+      await page.goto('/mentor/mentees');
+      await page.getByRole('button', { name: 'By name', exact: true }).click();
+      await expect(page.getByTestId('mentee-sort')).toHaveValue('name');
+      expect(await page.evaluate(() => localStorage.getItem('mentor-mentees-views'))).toBeNull();
+      // No sharing offered, and none through the API.
+      await page.getByTestId('saved-views-save').click();
+      await expect(page.getByTestId('saved-views-name')).toBeVisible();
+      await expect(page.getByTestId('saved-views-share')).toHaveCount(0);
+      expect((await page.request.post('/api/admin/saved-views', { data: { surface: 'mentees', name: 'x', filters: {}, visibility: 'ORG' } })).status()).toBe(400);
+      const id = (await (await page.request.get('/api/admin/saved-views?surface=mentees')).json()).views[0].id;
+      expect((await page.request.patch(`/api/admin/saved-views/${id}`, { data: { visibility: 'ORG' } })).status()).toBe(400);
+      // An admin's shared view does not exist for a mentor.
+      expect((await page.request.patch(`/api/admin/saved-views/${adminView.id}`, { data: { name: 'x' } })).status()).toBe(404);
+      expect((await page.request.delete(`/api/admin/saved-views/${adminView.id}`)).status()).toBe(404);
+
+      // An admin sees only their own on that list.
+      const a = await (await browser.newContext()).newPage();
+      await signInAndSettle(a, adminA, PW, '/admin');
+      expect((await (await a.request.get('/api/admin/saved-views?surface=mentees')).json()).views).toEqual([]);
+      expect((await page.request.delete(`/api/admin/saved-views/${id}`)).status()).toBe(200);
+    } finally {
+      await prisma.mentorshipRelation.deleteMany({ where: { menteeId: theirs.id } });
+      await cleanupByEmail(mentee);
+    }
   });
 });

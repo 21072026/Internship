@@ -2,8 +2,15 @@
 // shape a view's filters may take. The routes (src/app/api/admin/saved-views)
 // enforce who may read and change a view; this file only says what a view is.
 
-/** Every admin list a view can be saved on. A new list adds its key here. */
-export const SAVED_VIEW_SURFACES = ['candidates', 'mentorship', 'board', 'mentors', 'companies', 'requisitions', 'users', 'analytics'] as const;
+/**
+ * Lists that show the viewer's own records (a mentor's mentees, a rep's leads). Views on them
+ * are always PRIVATE: a colleague's list holds other people. The only surfaces a
+ * MENTOR may use.
+ */
+export const OWN_LIST_SURFACES = ['mentees', 'leads'] as const;
+
+/** Every list a view can be saved on. A new list adds its key here. */
+export const SAVED_VIEW_SURFACES = ['candidates', 'mentorship', 'board', 'mentors', 'companies', 'requisitions', 'users', 'analytics', ...OWN_LIST_SURFACES] as const;
 export type SavedViewSurface = (typeof SAVED_VIEW_SURFACES)[number];
 
 export const SAVED_VIEW_VISIBILITIES = ['PRIVATE', 'ORG'] as const;
@@ -15,6 +22,15 @@ const MAX_FILTER_VALUE = 500;
 
 export function isSavedViewSurface(value: unknown): value is SavedViewSurface {
   return typeof value === 'string' && (SAVED_VIEW_SURFACES as readonly string[]).includes(value);
+}
+
+export function isOwnListSurface(value: unknown): boolean {
+  return typeof value === 'string' && (OWN_LIST_SURFACES as readonly string[]).includes(value);
+}
+
+/** May this caller save, list and change views on `surface`? `admin` is the route's own finding. */
+export function mayUseSurface(admin: boolean, surface: string): boolean {
+  return admin || isOwnListSurface(surface);
 }
 
 /**

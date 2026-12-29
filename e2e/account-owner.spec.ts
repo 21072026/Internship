@@ -138,3 +138,30 @@ test('the sales dispatcher may name it too, and clear it', async ({ page }) => {
   await expect(page.getByTestId('company-detail-owner')).toContainText('Nobody named yet');
   expect((await prisma.company.findUnique({ where: { id: ids.company } }))!.accountOwnerId).toBeNull();
 });
+
+test('an admin names one owner for several accounts from the list', async ({ page }) => {
+  test.slow();
+  const names = [`AO Bulk one ${STAMP}`, `AO Bulk two ${STAMP}`];
+  const [one, two] = await Promise.all(names.map((name) => prisma.company.create({ data: { orgId: ids.orgA, name } })));
+  await page.context().setExtraHTTPHeaders(asHost(MARKETING_HOST));
+  await signInAndSettle(page, E.admin, PASSWORD, '/admin');
+  await gotoSettled(page, '/admin/companies?owner=none&search=AO%20Bulk');
+  await page.getByTestId(`company-select-${one.id}`).check();
+  await expect(page.getByTestId('companies-owner-bar')).toBeVisible();
+  await page.getByTestId('companies-select-all').check();
+  await page.getByTestId('companies-owner-pick').selectOption(ids.other);
+  await page.getByTestId('companies-owner-apply').click();
+  // They have an owner now, so the "Nobody" list no longer holds them.
+  await expect(page.getByTestId(`company-select-${one.id}`)).toHaveCount(0);
+  await page.getByTestId('companies-owner-filter').selectOption('all');
+  await expect(page.getByTestId(`company-owner-${two.id}`)).toContainText(`AO Other ${STAMP}`);
+  expect(await prisma.activityLog.count({ where: { action: 'company.owner_change', targetId: { in: [one.id, two.id] } } })).toBe(2);
+
+  // Another org's account is skipped, its people are refused, and a rep may not ask at all.
+  const put = (companyIds: string[], ownerId: string | null) => page.request.put('/api/companies/owner', { data: { companyIds, ownerId } });
+  expect(await (await put([ids.foreignCompany, one.id], null)).json()).toEqual({ updated: 1 });
+  expect((await put([one.id], ids.foreign)).status()).toBe(400);
+  await page.context().clearCookies();
+  await signInAndSettle(page, E.rep, PASSWORD, '/sales');
+  expect((await put([one.id], ids.rep)).status()).toBe(403);
+});

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { BriefcaseBusiness, MapPin } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
@@ -14,6 +14,7 @@ import { skillsOf, type PortalJob } from '@/lib/portalJobView';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { PageLoading } from '@/components/ui/Skeleton';
 import { useLatestRequest } from '@/lib/useLatestRequest';
+import { useListState, useListScroll } from '@/lib/useListState';
 
 // The mentee's job board (#1830): the open roles of the programme's employers,
 // from GET /api/portal/requisitions — search and filters run on the server,
@@ -27,9 +28,13 @@ export default function PortalJobsPage() {
   const t = useT();
   const J = t.portalJobs;
   const locale = useLocale();
-  const [draft, setDraft] = useState<Filters>(EMPTY);
-  const [filters, setFilters] = useState<Filters>(EMPTY);
-  const [page, setPage] = useState(1);
+  // The applied filters and the page live in the address (docs/lists.md); the
+  // form is a draft until it is submitted.
+  const { values, set, page, setPage } = useListState({ ...EMPTY, page: '1' });
+  const { q, city, workMode, skill } = values;
+  const filters = useMemo<Filters>(() => ({ q, city, workMode, skill }), [q, city, workMode, skill]);
+  const [draft, setDraft] = useState<Filters>(filters);
+  useEffect(() => { setDraft(filters); }, [filters]);
   const [data, setData] = useState<{ jobs: PortalJob[]; total: number } | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -52,7 +57,8 @@ export default function PortalJobsPage() {
   }, [filters, page, beginRequest]);
   useEffect(() => { void load(); }, [load]);
 
-  const submit = (e: FormEvent) => { e.preventDefault(); setPage(1); setFilters(draft); };
+  const submit = (e: FormEvent) => { e.preventDefault(); set(draft); };
+  useListScroll(data !== null);
   const pages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
 
   // WCAG 4.1.3 (#2864): the list is rewritten in place without moving focus,
@@ -76,7 +82,7 @@ export default function PortalJobsPage() {
         <Input aria-label={J.skill} placeholder={J.skill} value={draft.skill} onChange={(e) => setDraft({ ...draft, skill: e.target.value })} data-testid="portal-jobs-skill" />
         <div className="flex gap-2 lg:col-span-5">
           <Button type="submit" data-testid="portal-jobs-apply">{J.apply}</Button>
-          <Button type="button" variant="outline" onClick={() => { setDraft(EMPTY); setFilters(EMPTY); setPage(1); }}>{J.reset}</Button>
+          <Button type="button" variant="outline" onClick={() => { setDraft(EMPTY); set(EMPTY); }}>{J.reset}</Button>
         </div>
       </form>
 

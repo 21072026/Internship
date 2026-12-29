@@ -12,7 +12,7 @@ import { AffiliateWriteError, MAX_COMMISSIONS_PER_ACTION, createPayout } from '@
 // Payouts (docs/affiliate-module.md, #3116). GET: `affiliate.read`, newest first.
 // POST: `affiliate.write` — records a manual bank transfer: the selected APPROVED
 // commissions of ONE partner become PAID together, or nothing does. The partner is
-// told in the portal after the response; a notice that fails never undoes the payout.
+// told in the portal and by e-mail after the response; a notice that fails never undoes the payout.
 export async function GET(request: Request) {
   const auth = await requirePermission('affiliate.read', { request });
   if ('error' in auth) return auth.error;
