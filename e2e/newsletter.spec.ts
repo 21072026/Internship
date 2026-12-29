@@ -74,7 +74,7 @@ test('an issue from the library sends, records every recipient, and stays on the
     expect(deleteRes.status()).toBe(409);
 
     // And it survives a reload, i.e. it is a real row rather than local state.
-    await page.reload();
+    await gotoSettled(page, '/admin/newsletters?tab=issues');
     await expect(page.getByTestId('newsletter-history')).toContainText(issue!.subject);
   } finally {
     if (newsletterId) await prisma.newsletter.deleteMany({ where: { id: newsletterId } });

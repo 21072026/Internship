@@ -309,7 +309,7 @@ That is #1923's Story 4, not an operator setting.
 - **Connect** — `GET /api/integrations/chat/<slack|teams>/connect`: needs
   `org.integrations.write` on the route (anyone else gets 403), and with no
   credentials or no `CHAT_APPS_ENABLED=1` it sends the browser back to
-  `/admin/integrations?chat=unavailable` instead of failing. It redirects to
+  `/admin/integrations?tab=apps&chat=unavailable` instead of failing. It redirects to
   Slack's `oauth/v2/authorize` (scopes `chat:write`, `im:write`, `users:read`,
   `users:read.email`, `commands`) or to Entra ID admin consent
   (`<tenant or organizations>/adminconsent`).

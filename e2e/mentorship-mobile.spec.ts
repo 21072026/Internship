@@ -35,7 +35,8 @@ test('mentorship rows do not overflow the viewport on mobile', async ({ page }) 
     // The row's end-of-line actions — the lifecycle controls that replaced
     // "Mark complete" in #1770 — sit fully within the viewport width (they were
     // clipped off the right edge with the old non-wrapping row layout).
-    for (const testId of ['lifecycle-pause', 'lifecycle-end']) {
+    await row.getByTestId(`mentorship-actions-${rel.id}`).click();
+    for (const testId of [`mentorship-actions-${rel.id}`, 'lifecycle-pause', 'lifecycle-end']) {
       const box = await row.getByTestId(testId).boundingBox();
       expect(box, testId).not.toBeNull();
       expect(box!.x).toBeGreaterThanOrEqual(0);

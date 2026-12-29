@@ -1135,7 +1135,7 @@ export default function AdminSettingsPage() {
             <Card>
               <p className="text-sm text-gray-600 dark:text-gray-400">
                 {t.settings.importMovedHint}{' '}
-                <Link href="/admin/import" className="text-blue-600 hover:underline dark:text-blue-400" data-testid="settings-import-link">
+                <Link href="/admin/import" className="text-blue-600 underline dark:text-blue-400" data-testid="settings-import-link">
                   {t.settings.importMovedLink}
                 </Link>
               </p>

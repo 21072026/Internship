@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, FlaskConical, Pencil, Plus, Trash2 } from 'lucide-react';
-import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card';
+import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Badge } from '@/components/ui/Badge';
@@ -359,12 +359,12 @@ export default function AdminAutomationsPage() {
 
   return (
     <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{A.title}</h1>
+        <p className="mt-1 text-gray-500">{A.subtitle}</p>
+        <FirstContactAdvanceNote />
+      </div>
       <Card>
-        <CardHeader>
-          <CardTitle>{A.title}</CardTitle>
-          <CardDescription>{A.subtitle}</CardDescription>
-          <FirstContactAdvanceNote />
-        </CardHeader>
         <div className="flex gap-2" role="tablist">
           {(['rules', 'runs'] as const).map((k) => (
             <button

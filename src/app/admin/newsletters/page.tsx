@@ -1,5 +1,6 @@
 'use client';
 
+import { TabStrip, useUrlTab } from '@/components/ui/UrlTabs';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ImagePlus, Plus, Send, Trash2, X } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -90,7 +91,10 @@ const emptyIssue = (): NewsletterIssueContent => ({ subject: '', intro: '', tips
 const isFilled = (c: NewsletterIssueContent | undefined): boolean =>
   !!c && !!c.subject.trim() && !!c.intro.trim() && c.tips.some((t) => t.title.trim());
 
+const SECTIONS = ['compose', 'issues', 'schedule'] as const;
+
 export default function AdminNewslettersPage() {
+  const [section, setSection] = useUrlTab(SECTIONS);
   const t = useT();
   const locale = useLocale();
   const n = t.newsletter;
@@ -359,6 +363,15 @@ export default function AdminNewslettersPage() {
         <p className="text-gray-500 mt-1">{n.subtitle}</p>
       </div>
 
+      <TabStrip
+        label={n.title}
+        tabs={SECTIONS.map((key) => ({ key, label: n.tabs[key] }))}
+        active={section}
+        onSelect={setSection}
+        idPrefix="newsletter-page-tab"
+      />
+      {/* Hidden, not unmounted: the issue being written survives a look at the record. */}
+      <div role="tabpanel" aria-labelledby="newsletter-page-tab-compose" hidden={section !== 'compose'} className="space-y-6">
       {/* ── The curated library ─────────────────────────────────────────── */}
       <Card>
         <CardHeader>
@@ -698,49 +711,9 @@ export default function AdminNewslettersPage() {
           )}
         </div>
       </Card>
+      </div>
 
-      {/* ── The automatic cadence ───────────────────────────────────────── */}
-      <Card>
-        <CardHeader>
-          <CardTitle>{n.cadenceTitle}</CardTitle>
-          <p className="text-sm text-gray-500 mt-1">{n.cadenceHint}</p>
-        </CardHeader>
-        {cadenceState === 'failed' && <div className="px-4"><LoadErrorLine onRetry={() => void loadCadence()} testId="cadence-load-error" /></div>}
-        <div className="grid gap-4 p-4 pt-0 sm:grid-cols-4">
-          <Select
-            options={[
-              { value: 'off', label: n.cadenceOff },
-              { value: 'weekly', label: n.cadenceWeekly },
-              { value: 'biweekly', label: n.cadenceBiweekly },
-              { value: 'monthly', label: n.cadenceMonthly },
-            ]}
-            value={cadence}
-            onChange={(e) => setCadence(e.target.value)}
-            data-testid="newsletter-cadence"
-          />
-          <Select
-            label={n.cadenceAudience}
-            options={audienceOptions}
-            value={cadenceAudience}
-            onChange={(e) => setCadenceAudience(e.target.value as NewsletterAudience)}
-          />
-          <Input
-            label={n.cadenceHour}
-            type="number"
-            min={0}
-            max={23}
-            value={cadenceHour}
-            onChange={(e) => setCadenceHour(e.target.value)}
-          />
-          <div className="flex items-end gap-2">
-            <Button type="button" variant="secondary" disabled={cadenceState !== 'ready'} onClick={saveCadence} data-testid="newsletter-cadence-save">
-              {n.cadenceSave}
-            </Button>
-            {cadenceSaved && <span className="pb-2 text-sm text-green-700 dark:text-green-300">{n.cadenceSaved}</span>}
-          </div>
-        </div>
-      </Card>
-
+      <div role="tabpanel" aria-labelledby="newsletter-page-tab-issues" hidden={section !== 'issues'} className="space-y-6">
       {/* ── The record ──────────────────────────────────────────────────── */}
       <Card>
         <CardHeader>
@@ -813,6 +786,51 @@ export default function AdminNewslettersPage() {
           )}
         </div>
       </Card>
+      </div>
+
+      <div role="tabpanel" aria-labelledby="newsletter-page-tab-schedule" hidden={section !== 'schedule'} className="space-y-6">
+      {/* ── The automatic cadence ───────────────────────────────────────── */}
+      <Card>
+        <CardHeader>
+          <CardTitle>{n.cadenceTitle}</CardTitle>
+          <p className="text-sm text-gray-500 mt-1">{n.cadenceHint}</p>
+        </CardHeader>
+        {cadenceState === 'failed' && <div className="px-4"><LoadErrorLine onRetry={() => void loadCadence()} testId="cadence-load-error" /></div>}
+        <div className="grid gap-4 p-4 pt-0 sm:grid-cols-4">
+          <Select
+            options={[
+              { value: 'off', label: n.cadenceOff },
+              { value: 'weekly', label: n.cadenceWeekly },
+              { value: 'biweekly', label: n.cadenceBiweekly },
+              { value: 'monthly', label: n.cadenceMonthly },
+            ]}
+            value={cadence}
+            onChange={(e) => setCadence(e.target.value)}
+            data-testid="newsletter-cadence"
+          />
+          <Select
+            label={n.cadenceAudience}
+            options={audienceOptions}
+            value={cadenceAudience}
+            onChange={(e) => setCadenceAudience(e.target.value as NewsletterAudience)}
+          />
+          <Input
+            label={n.cadenceHour}
+            type="number"
+            min={0}
+            max={23}
+            value={cadenceHour}
+            onChange={(e) => setCadenceHour(e.target.value)}
+          />
+          <div className="flex items-end gap-2">
+            <Button type="button" variant="secondary" disabled={cadenceState !== 'ready'} onClick={saveCadence} data-testid="newsletter-cadence-save">
+              {n.cadenceSave}
+            </Button>
+            {cadenceSaved && <span className="pb-2 text-sm text-green-700 dark:text-green-300">{n.cadenceSaved}</span>}
+          </div>
+        </div>
+      </Card>
+      </div>
 
       <ConfirmDialog
         open={!!deleteId}

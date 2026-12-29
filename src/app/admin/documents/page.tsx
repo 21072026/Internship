@@ -5,8 +5,12 @@ import { TemplatesLibrary } from '@/components/TemplatesLibrary';
 import { useT } from '@/i18n/client';
 import { DocumentRequirementsAdmin } from '@/components/DocumentRequirementsAdmin';
 import { DocumentReviewQueue } from '@/components/DocumentReviewQueue';
+import { TabStrip, useUrlTab } from '@/components/ui/UrlTabs';
+
+const TABS = ['templates', 'requirements'] as const;
 
 export default function AdminDocumentsPage() {
+  const [tab, setTab] = useUrlTab(TABS);
   const t = useT();
   return (
     <div>
@@ -14,15 +18,27 @@ export default function AdminDocumentsPage() {
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{t.documents.templates}</h1>
         <p className="text-gray-500 mt-1">{t.documents.templatesSubtitle}</p>
       </div>
-      {/* The review steps waiting on this admin (#1859). */}
-      <DocumentReviewQueue />
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 max-w-4xl">
-        {/* Curated, multilingual templates with preview + PDF/TXT/MD export. */}
-        <TemplatesLibrary />
-        {/* Custom uploaded templates (admin-managed). */}
-        <DocumentsManager templates canUpload canDelete />
+      {/* The review steps waiting on this admin (#1859): above the tabs, and only when there are any. */}
+      <DocumentReviewQueue hideWhenEmpty />
+      <TabStrip
+        className="mb-6"
+        label={t.documents.templates}
+        tabs={TABS.map((key) => ({ key, label: t.documents.adminTabs[key] }))}
+        active={tab}
+        onSelect={setTab}
+        idPrefix="documents-tab"
+      />
+      <div role="tabpanel" aria-labelledby="documents-tab-templates" hidden={tab !== 'templates'}>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 max-w-4xl">
+          {/* Curated, multilingual templates with preview + PDF/TXT/MD export. */}
+          <TemplatesLibrary />
+          {/* Custom uploaded templates (admin-managed). */}
+          <DocumentsManager templates canUpload canDelete />
+        </div>
       </div>
-      <DocumentRequirementsAdmin />
+      <div role="tabpanel" aria-labelledby="documents-tab-requirements" hidden={tab !== 'requirements'}>
+        <DocumentRequirementsAdmin />
+      </div>
     </div>
   );
 }

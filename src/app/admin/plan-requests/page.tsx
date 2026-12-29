@@ -84,11 +84,14 @@ export default function PlanRequestsPage() {
 
   if (forbidden) {
     return (
-      <Card>
-        <p className="text-sm text-gray-600 dark:text-gray-300" data-testid="plan-requests-forbidden">
-          {p.operatorsOnly}
-        </p>
-      </Card>
+      <div>
+        <h1 className="mb-6 text-2xl font-bold text-gray-900 dark:text-gray-100">{p.title}</h1>
+        <Card>
+          <p className="text-sm text-gray-600 dark:text-gray-300" data-testid="plan-requests-forbidden">
+            {p.operatorsOnly}
+          </p>
+        </Card>
+      </div>
     );
   }
 
