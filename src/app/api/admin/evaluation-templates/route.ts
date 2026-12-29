@@ -106,7 +106,7 @@ export async function PUT(request: Request) {
     const duplicates = criteria.map((c) => c.key).filter((k, i, all) => all.indexOf(k) !== i);
     if (duplicates.length > 0) {
       return NextResponse.json(
-        { error: 'Validation failed', details: { formErrors: [`Duplicate keys: ${[...new Set(duplicates)].join(', ')}`] } },
+        { error: 'Validation failed', code: 'duplicate_keys', details: { formErrors: [`Duplicate keys: ${[...new Set(duplicates)].join(', ')}`] } },
         { status: 400 }
       );
     }
@@ -114,7 +114,7 @@ export async function PUT(request: Request) {
     const unlabelled = criteria.filter((c) => !Object.values(c.labels).some((v) => v?.trim()));
     if (unlabelled.length > 0) {
       return NextResponse.json(
-        { error: 'Validation failed', details: { formErrors: [`Missing label: ${unlabelled.map((c) => c.key).join(', ')}`] } },
+        { error: 'Validation failed', code: 'label_missing', details: { formErrors: [`Missing label: ${unlabelled.map((c) => c.key).join(', ')}`] } },
         { status: 400 }
       );
     }

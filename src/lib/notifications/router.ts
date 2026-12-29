@@ -18,7 +18,8 @@
 //   one of their two allowed mails on a message that was never sent — the quota
 //   was consumed by nothing. Here a suppressed delivery is written as SKIPPED
 //   with its reason and never claims the send identity, so a later retry with
-//   the same dedupe key is still free to deliver if the preference changed.
+//   the same dedupe key is still free to deliver if the preference changed
+//   (`claimDelivery()` takes such a row over).
 //
 // NEVER THROWS, NEVER BLOCKS THE CALLER'S TRANSACTION
 //   Every step is wrapped. A failed preference read, a failed ledger write, a
@@ -47,7 +48,8 @@ import { prisma } from '@/lib/prisma';
 import { logger } from '@/lib/logger';
 import type { NotificationParams } from '@/lib/notify';
 import { notificationCategoryAllowed } from '@/lib/notificationPrefs';
-import { emailGroupAllowed, isEssentialGroup } from '@/lib/emailGroups';
+import { emailGroupAllowed, emailGroupOptedIn, isBulkGroup, isEssentialGroup } from '@/lib/emailGroups';
+import { SWITCHED_OFF_SELECT, switchedOffRefuses, type SwitchedOffInput } from '@/lib/switchedOffAccount';
 import { notificationLink, type NotificationRole } from '@/lib/notificationLink';
 import { capabilitiesMemo } from '@/lib/shellCapabilities';
 import { chatCapableUsers, deliverChat } from '@/lib/notifications/adapters/chat';
@@ -98,7 +100,7 @@ import type { ChatCard } from '@/lib/notifications/adapters/types';
  * gating decision reads, so passing one saves a query without widening any
  * `select`.
  */
-export interface NotifyRecipient {
+export interface NotifyRecipient extends SwitchedOffInput {
   id: string;
   role?: NotificationRole | string | null;
   email?: string | null;
@@ -190,10 +192,11 @@ const RECIPIENT_SELECT = {
   notificationPrefs: true,
   orgId: true,
   timezone: true,
+  ...SWITCHED_OFF_SELECT,
 } as const;
 
 function needsHydration(r: NotifyRecipient): boolean {
-  return r.notificationPrefs === undefined || r.emailNotifications === undefined || r.role === undefined || r.timezone === undefined;
+  return r.notificationPrefs === undefined || r.emailNotifications === undefined || r.role === undefined || r.timezone === undefined || r.isActive === undefined;
 }
 
 async function hydrate(recipients: NotifyRecipient[]): Promise<Map<string, NotifyRecipient>> {
@@ -237,11 +240,19 @@ export function channelAllowed(
   // twin. See MANDATORY EVENTS at the top of the file.
   if (isEssentialGroup(def.emailGroup)) return channel === 'email' && !user.email ? 'no_address' : null;
 
+  // A switched-off account (#4498) is not reminded: the person cannot sign in.
+  // The bell stays, unread, for an account that is switched on again.
+  if (channel !== 'inApp' && switchedOffRefuses(user, { bulkGroup: isBulkGroup(def.emailGroup) })) return 'account_off';
+
   // The category switch outranks everything below it: one /account toggle
   // silences an event on every channel (#886). Then the per-category channel
   // matrix (#1714): a channel the person switched off for this category stays
   // off even when a caller pinned it.
-  if (!notificationCategoryAllowed({ notificationPrefs: user.notificationPrefs }, def.category)) return 'category_off';
+  // The mail's own group switch, set to ON by hand, is newer and more specific
+  // than the category: the settings page shows that mail as on, so the router
+  // may not drop it behind the page's back (rule 3 of emailGroupAllowed()).
+  const mailOptIn = channel === 'email' && emailGroupOptedIn(user, def.emailGroup);
+  if (!mailOptIn && !notificationCategoryAllowed({ notificationPrefs: user.notificationPrefs }, def.category)) return 'category_off';
   if (channelOffInMatrix(readChannelMap(user.notificationPrefs, NOTIFICATION_CATEGORIES), def.category, channel)) return 'channel_off';
 
   // Push (#1715) answers to the same switches as the bell.
@@ -330,21 +341,23 @@ export async function runDeferredDelivery(d: DeferredDelivery): Promise<'sent' |
   const def = eventDef(d.eventKey as NotificationEventKey);
   const row = await prisma.notificationDelivery.findUnique({ where: { id: d.deliveryId }, select: { status: true } });
   if (!def || !row || row.status !== 'QUEUED') return 'gone';
+  // Kept on a skipped row too: it says this delivery was claimed once and had its
+  // try, so the ledger does not hand its identity out again (ledger.ts).
+  const templateId = `notifications.events.${def.key}`;
   const user = await prisma.user.findUnique({ where: { id: d.userId }, select: RECIPIENT_SELECT });
   if (!user) {
-    await settleDelivery(d.deliveryId, 'SKIPPED', { skipReason: 'no_address' });
+    await settleDelivery(d.deliveryId, 'SKIPPED', { skipReason: 'no_address', templateId });
     return 'skipped';
   }
   const skip = channelAllowed(def, d.channel, user);
   if (skip) {
-    await settleDelivery(d.deliveryId, 'SKIPPED', { skipReason: skip });
+    await settleDelivery(d.deliveryId, 'SKIPPED', { skipReason: skip, templateId });
     return 'skipped';
   }
   const adapter = CHANNEL_ADAPTERS[d.channel];
   const outcome = await adapter
     .deliver({ deliveryId: d.deliveryId, def, userId: d.userId, orgId: d.orgId, locale: d.locale, params: d.params, link: d.link, dedupeKey: d.dedupeKey, card: d.card ?? null, email: d.sealedEmail ? openEmail(d.sealedEmail) : null })
     .catch((e: unknown) => ({ status: 'FAILED' as const, error: String(e) }));
-  const templateId = `notifications.events.${def.key}`;
   if (outcome.status === 'SENT') {
     await settleDelivery(d.deliveryId, 'SENT', { templateId });
     return 'sent';
@@ -520,7 +533,9 @@ export async function notifyEvent<K extends NotificationEventKey>(
         if (DEFERRABLE_CHANNELS.includes(channel) && !isEssentialGroup(def.emailGroup)) {
           const openAt = nextOpenInstant(new Date(), await calendarFor(user, orgId, blackoutOf));
           if (openAt) {
-            const held = await deferDelivery({ deliveryId, channel, eventKey: def.key, userId: rec.id, orgId, locale, params, link, dedupeKey: row.dedupeKey, card: opts?.chatCard ?? null, ...(channel === 'email' && opts?.email ? { sealedEmail: sealEmail(opts.email) } : {}) }, openAt);
+            // A rendered mail (#1711) is held sealed; its params are never read again, so they stay out.
+            const sealed = channel === 'email' && opts?.email ? { params: {}, sealedEmail: sealEmail(opts.email) } : { params };
+            const held = await deferDelivery({ deliveryId, channel, eventKey: def.key, userId: rec.id, orgId, locale, link, dedupeKey: row.dedupeKey, card: opts?.chatCard ?? null, ...sealed }, openAt);
             if (held) {
               result.queued += 1;
               await settleDelivery(deliveryId, 'QUEUED', { templateId: `notifications.events.${def.key}` });

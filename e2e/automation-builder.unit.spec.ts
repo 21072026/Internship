@@ -29,6 +29,7 @@ test.describe('simulate: executes nothing, by construction', () => {
     for (const banned of ['@/lib/automation/engine', '@/lib/automation/actions', '@/lib/automation/evaluate', '@/services/emailService', '@/lib/notify', './engine', './actions', './evaluate']) {
       expect(imports).not.toContain(banned);
     }
+    expect(imports.filter((i) => i.startsWith('@/services/'))).toEqual([]);
   });
 });
 

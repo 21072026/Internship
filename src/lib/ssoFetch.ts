@@ -1,6 +1,7 @@
 // Outbound requests the SSO screens make (#1933): fetching an IdP's metadata
 // document by URL, probing the entry point in "Test connection", and — since
-// #1943 — downloading the profile photo an IdP claim points at on sign-in.
+// #1943 — downloading the profile photo an IdP claim points at on sign-in. The
+// logo on a generated PDF (certificatePdf.ts) is downloaded through here too.
 // Every URL is admin- or IdP-supplied and fetched from the server's network
 // position, so every hop goes through `assertPublicHttpsUrl()`
 // — including each redirect target, which `fetch`'s own redirect following

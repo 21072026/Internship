@@ -191,6 +191,8 @@ export function getFeatures(t: Dictionary): Feature[] {
     { key: 'salesTarget', category: 'insights', icon: Target, color: 'blue', withoutCapability: 'mentorship', title: C.salesTarget.t, desc: C.salesTarget.d },
     // #4153 — the reps' records as a list next to the board (/sales/leads).
     { key: 'salesLeadList', category: 'companies', icon: List, color: 'blue', withoutCapability: 'mentorship', title: C.salesLeadList.t, desc: C.salesLeadList.d },
+    // #4273 — won and lost deals of a period, with reasons (/sales/reports).
+    { key: 'salesReport', category: 'insights', icon: Target, color: 'blue', withoutCapability: 'mentorship', title: C.salesReport.t, desc: C.salesReport.d },
     // #2960 — the outbound approval inbox. The setting exists only where there is a
     // pipeline and no mentorship (src/lib/outboundApprovalRule.ts), so the same tag.
     { key: 'outboundApproval', category: 'trust', icon: MailCheck, color: 'amber', withoutCapability: 'mentorship', title: C.outboundApproval.t, desc: C.outboundApproval.d },

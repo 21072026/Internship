@@ -92,11 +92,11 @@ test('all five paid reports count the renamed tenant’s own finished stage', as
   // ── premium surfaces ─────────────────────────────────────────────────────
   await setOrgFeatureFor(page, 'ADVANCED_ANALYTICS', true);
   try {
-    const cohortsRes = await page.request.get('/api/admin/analytics/cohorts');
+    const cohortsRes = await page.request.get('/api/admin/analytics/programs');
     expect(cohortsRes.ok()).toBeTruthy();
     const cohorts = await cohortsRes.json();
     expect(cohorts.finishedLabel).toBe('Custom F');
-    const row = (cohorts.cohorts as { id: string; hired: number; conversionToHired: number; avgDaysToHired: number | null }[])
+    const row = (cohorts.programs as { id: string; hired: number; conversionToHired: number; avgDaysToHired: number | null }[])
       .find((c) => c.id === cohortId);
     expect(row?.hired).toBe(1);
     expect(row?.conversionToHired).toBe(100);

@@ -74,7 +74,6 @@ export const triggerSchema = z.discriminatedUnion('kind', [
 export type NudgeTrigger = z.infer<typeof triggerSchema>;
 
 export const NUDGE_CHANNELS = ['EMAIL', 'IN_APP', 'BOTH'] as const;
-export type NudgeChannelName = (typeof NUDGE_CHANNELS)[number];
 
 // ── Segment ─────────────────────────────────────────────────────────────────
 
@@ -90,8 +89,6 @@ export const SEGMENT_FIELDS = {
   tag: { ops: ['has', 'notHas'], value: 'tag' },
   hasNoMentor: { ops: ['eq'], value: 'boolean' },
 } as const;
-export type SegmentField = keyof typeof SEGMENT_FIELDS;
-export const SEGMENT_FIELD_NAMES = Object.keys(SEGMENT_FIELDS) as SegmentField[];
 
 const key = z.string().trim().min(1).max(191);
 const days = z.number().int().min(0).max(3650);

@@ -4,9 +4,10 @@ import { prisma } from '@/lib/prisma';
 import { enforceRateLimit } from '@/lib/rateLimit';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { notificationCategoryAllowed } from '@/lib/notificationPrefs';
-import { emailGroupAllowedForCategory } from '@/lib/emailGroups';
 import { notify } from '@/lib/notify';
 import { sendPublicContactEmail } from '@/services/emailService';
+import { logger } from '@/lib/logger';
+import { looksAutomated } from '@/lib/formTiming';
 
 // Public contact form → a notification to the profile owner (EPIC: public
 // profile). Anti-spam without an external captcha (blocked by our CSP): a
@@ -18,7 +19,8 @@ const schema = z.object({
   // Honeypot — accept any string so a filled value passes validation and is
   // dropped silently by the handler (a 400 here would leak the trap to bots).
   website: z.string().max(500).optional(),
-  // Client-stamped render time (ms epoch) to reject instant/bot submits.
+  // Milliseconds the form was open; `renderedAt` is the same signal from an older page (@/lib/formTiming).
+  elapsedMs: z.number().optional(),
   renderedAt: z.number().int().optional(),
 });
 
@@ -30,12 +32,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ use
   const { userId } = await params;
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
-  const { name, email, message, website, renderedAt } = parsed.data;
+  const { name, email, message, website } = parsed.data;
 
   // Honeypot filled, or submitted implausibly fast (<3s) → silently accept
   // (200) so bots get no signal, but drop the message.
-  const tooFast = typeof renderedAt === 'number' && Date.now() - renderedAt < 3000;
-  if (website || tooFast) return NextResponse.json({ ok: true });
+  if (looksAutomated({ ...parsed.data, honeypot: website })) return NextResponse.json({ ok: true });
 
   // Only owners with a public profile can be contacted.
   const owner = await prisma.user.findFirst({
@@ -43,9 +44,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ use
     select: {
       id: true,
       fullName: true,
-      email: true,
       orgId: true,
-      emailNotifications: true,
       notificationPrefs: true,
     },
   });
@@ -62,7 +61,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ use
   // thing a public profile receives and used to be in-app only. Opt-out
   // respected; a mail failure must not turn into a 500 for the sender (which
   // would also leak that the profile exists), so it is logged and swallowed.
-  // Gated on this mail's own group only: 'public-contact' is inbound_requests.
+  // The router gates it on this mail's own group: 'public-contact' is inbound_requests.
   // The `emailAllowed(owner, 'messages')` conjunct that used to stand here reads
   // a key mapping to direct_messages, so somebody who had silenced in-app chat
   // notifications stopped receiving enquiries their public profile advertised —
@@ -70,24 +69,21 @@ export async function POST(request: Request, { params }: { params: Promise<{ use
   // inbound_requests.legacy, so that opt-out is honoured where it is visible.
   // The in-app row above keeps its own 'messages' check: that one IS a chat-bell
   // notification, and the legacy keys still govern the in-app channel (#1426).
-  if (owner.email && emailGroupAllowedForCategory(owner, 'public-contact')) {
-    try {
-      await sendPublicContactEmail({
-        to: owner.email,
-        ownerName: owner.fullName,
-        fromName: name,
-        fromEmail: email,
-        message,
-        orgId: owner.orgId,
-        // The profile owner. `email`/`name` above are the anonymous sender's,
-        // supplied by an unauthenticated form — they are not a User at all, and
-        // this is the one send site where confusing the two would hand a
-        // stranger an unsubscribe token for somebody else's account.
-        userId: owner.id,
-      });
-    } catch (e) {
-      console.error('Public contact email failed:', e);
-    }
+  try {
+    await sendPublicContactEmail({
+      ownerName: owner.fullName,
+      fromName: name,
+      fromEmail: email,
+      message,
+      orgId: owner.orgId,
+      // The profile owner. `email`/`name` above are the anonymous sender's,
+      // supplied by an unauthenticated form — they are not a User at all, and
+      // this is the one send site where confusing the two would hand a
+      // stranger an unsubscribe token for somebody else's account.
+      userId: owner.id,
+    });
+  } catch (e) {
+    logger.error('Public contact email failed', { error: e });
   }
 
   return NextResponse.json({ ok: true });

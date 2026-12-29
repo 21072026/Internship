@@ -8,6 +8,7 @@ import { resolveOrgId } from '@/lib/orgScope';
 import { isMappableRole, mappableRolesFor } from '@/lib/ssoRoleMapping';
 import { verticalCapabilities } from '@/lib/verticals';
 import { requirePermission, type Permission } from '@/lib/authz';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 
 // A tenant's IdP role mapping (#1940): "a user whose `claim` contains
 // `matchValue` gets `role`", plus the opt-in `ssoSyncRole` switch. The rule
@@ -112,7 +113,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     });
     return NextResponse.json({ mapping }, { status: 201 });
   } catch (e) {
-    if ((e as { code?: string }).code === 'P2002') {
+    if (isUniqueViolation(e)) {
       return NextResponse.json({ error: 'That claim value is already mapped', code: 'duplicate_mapping' }, { status: 409 });
     }
     throw e;

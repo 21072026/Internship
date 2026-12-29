@@ -124,8 +124,8 @@ export const WCAG_ROWS: VpatRow[] = [
     remarks: 'Nothing locks or assumes an orientation: the web manifest declares `orientation: any`, no code calls `screen.orientation.lock` and no stylesheet gates a layout on the orientation; layouts are fluid from 320 px up and are exercised at phone and tablet widths in both themes.',
     evidence: ['src/app/manifest.ts', 'e2e/mobile-layout-audit.spec.ts', 'check: `grep -rnE "orientation[.]lock|@media[^{]*orientation" src --exclude=vpat.ts` returns nothing'] },
   { id: '1.3.5', name: 'Identify Input Purpose', level: 'AA', since: '2.1', conformance: 'Partially Supports',
-    remarks: `Sign-in, registration and the account form declare autocomplete purposes (email, current-password, one-time-code, name, tel …). The remaining forms that collect personal data have not been audited field by field. ${PENDING}.`,
-    evidence: ['src/app/auth/signin/SignInClient.tsx', 'check: `grep -rn "autoComplete=" src --include=*.tsx | wc -l` lists the declared purposes', `#${VPAT_TRACKING_ISSUE}`, MANUAL] },
+    remarks: `The forms where people enter their own details (sign-in, registration, profile, onboarding, account, application, contact, company sign-up and enquiry) declare autocomplete purposes (name, email, tel, organization, current-password, one-time-code …) on name and contact fields. A source check requires a declared value on every e-mail, phone and password field outside the admin area; a field about someone else says off. Other personal fields have not been audited one by one. ${PENDING}.`,
+    evidence: ['src/app/auth/signin/SignInClient.tsx', 'e2e/a11y-markup.unit.spec.ts', 'check: `grep -rn "autoComplete=" src --include=*.tsx | wc -l` lists the declared purposes', `#${VPAT_TRACKING_ISSUE}`, MANUAL] },
   { id: '1.4.1', name: 'Use of Color', level: 'A', since: '2.0', conformance: 'Partially Supports',
     remarks: `Links inside running text are underlined (the axe link-in-text-block rule reports no violation), and every status that has a colour also has text. Charts in the analytics screens use colour plus a legend and a value table where one exists; not every chart has been reviewed. ${PENDING}.`,
     evidence: [SCAN, 'src/components/ui/Badge.tsx', `#${VPAT_TRACKING_ISSUE}`, MANUAL] },
@@ -146,10 +146,10 @@ export const WCAG_ROWS: VpatRow[] = [
     evidence: ['e2e/mobile-layout-audit.spec.ts:268', `#${VPAT_TRACKING_ISSUE}`, MANUAL] },
   { id: '1.4.11', name: 'Non-text Contrast', level: 'AA', since: '2.1', conformance: 'Partially Supports',
     remarks: `The focus indicator is a 2 px ring in the accent colour, thickened under prefers-contrast: more; input borders and secondary text are strengthened under the same preference (e2e/a11y-media-preferences.spec.ts). Control boundaries and icon-only controls have not been measured against 3:1 systematically. ${PENDING}.`,
-    evidence: ['src/app/globals.css:426', 'e2e/a11y-media-preferences.spec.ts', `#${VPAT_TRACKING_ISSUE}`, MANUAL] },
+    evidence: ['src/app/globals.css', 'e2e/a11y-media-preferences.spec.ts', `#${VPAT_TRACKING_ISSUE}`, MANUAL] },
   { id: '1.4.12', name: 'Text Spacing', level: 'AA', since: '2.1', conformance: 'Partially Supports',
-    remarks: `Text containers use flexible heights (Tailwind utilities, no fixed-height text boxes by convention) and the 400 % zoom check passes, but the specific text-spacing override of this criterion has not been applied and checked. ${PENDING}.`,
-    evidence: ['e2e/mobile-layout-audit.spec.ts:268', `#${VPAT_TRACKING_ISSUE}`, MANUAL] },
+    remarks: `Text containers use flexible heights (Tailwind utilities, no fixed-height text boxes by convention) and long words break instead of widening the page. A spec applies the text-spacing override of this criterion to six public pages at 320 CSS px in German and checks that none scrolls sideways. The signed-in screens are not covered by a spec. ${PENDING}.`,
+    evidence: ['e2e/text-spacing.spec.ts', 'e2e/mobile-layout-audit.spec.ts:268', `#${VPAT_TRACKING_ISSUE}`, MANUAL] },
   { id: '1.4.13', name: 'Content on Hover or Focus', level: 'AA', since: '2.1', conformance: 'Partially Supports',
     remarks: `Menus and dialogs opened by pointer or keyboard are dismissible with Escape and stay open while hovered (useModalFocus); past instants show their absolute reading as a native title tooltip, which the user agent controls. Custom tooltips have not been inventoried. ${PENDING}.`,
     evidence: ['src/components/ui/useModalFocus.ts', 'src/components/ui/RelativeTime.tsx', `#${VPAT_TRACKING_ISSUE}`, MANUAL] },
@@ -176,8 +176,8 @@ export const WCAG_ROWS: VpatRow[] = [
     remarks: 'Every page — public and signed-in — begins with a skip link that targets the main landmark, and the shells expose header, navigation and main landmarks.',
     evidence: ['e2e/a11y.spec.ts:9', 'src/components/ResponsiveShell.tsx', 'src/components/landing/PublicShell.tsx', 'src/components/MessagesShell.tsx'] },
   { id: '2.4.2', name: 'Page Titled', level: 'A', since: '2.0', conformance: 'Supports',
-    remarks: 'Public pages declare their own title and description per language through one helper; the root layout appends the product name. The axe document-title rule reports no violation on any scanned page state.',
-    evidence: ['src/lib/pageMetadata.ts', SCAN] },
+    remarks: 'Public pages declare their own title per language; every other page is named after its menu entry or heading, and the root layout appends the product name. A source check fails on a page without a name and lists the exceptions (embedded frames, a redirect, the result page of an e-mail button). A detail page carries the name of its section, not of the record. The axe document-title rule reports no violation on any scanned page state.',
+    evidence: ['src/lib/pageMetadata.ts', 'src/lib/pageTitles.ts', 'e2e/page-titles.unit.spec.ts', SCAN] },
   { id: '2.4.3', name: 'Focus Order', level: 'A', since: '2.0', conformance: 'Partially Supports',
     remarks: `Focus follows DOM order, which follows visual order; dialogs take initial focus and return it on close. Not verified with a keyboard pass across the product. ${PENDING}.`,
     evidence: ['src/components/ui/useModalFocus.ts', `#${VPAT_TRACKING_ISSUE}`, MANUAL] },
@@ -188,11 +188,11 @@ export const WCAG_ROWS: VpatRow[] = [
     remarks: 'Signed-in: the role navigation, a global search (Mod+K) and in-page links. Public: the navigation, the footer and a sitemap built from the single public-route registry.',
     evidence: ['src/lib/navLinks.ts', 'e2e/global-search-a11y.spec.ts', 'src/lib/publicRoutes.ts', 'src/app/sitemap.ts'] },
   { id: '2.4.6', name: 'Headings and Labels', level: 'AA', since: '2.0', conformance: 'Partially Supports',
-    remarks: `Every page has a top-level heading and form controls have labels (axe label rules clean on the scanned page states). Whether each heading and label is also descriptive is a judgement the automation does not make. ${PENDING}.`,
+    remarks: `Every page has a top-level heading, a card title is the level below it, and form controls have labels (axe label rules clean on the scanned page states). Whether each heading and label is also descriptive is a judgement the automation does not make. ${PENDING}.`,
     evidence: [SCAN, `#${VPAT_TRACKING_ISSUE}`, MANUAL] },
   { id: '2.4.7', name: 'Focus Visible', level: 'AA', since: '2.0', conformance: 'Supports',
     remarks: 'A global :focus-visible ring on links, buttons, role=button, inputs and selects in the accent colour, thickened under prefers-contrast: more and kept under forced colours.',
-    evidence: ['src/app/globals.css:426', 'e2e/a11y-media-preferences.spec.ts'] },
+    evidence: ['src/app/globals.css', 'e2e/a11y-media-preferences.spec.ts'] },
   { id: '2.4.11', name: 'Focus Not Obscured (Minimum)', level: 'AA', since: '2.2', conformance: 'Supports',
     remarks: 'The only author content that stays over the page is the sticky mobile top bar, the impersonation banner and the floating report button. The document carries a scroll-padding of their height (top: the bar and the banner; bottom: the button and any fixed bottom bar), so a control that focus scrolls into view always lands clear of them; the messages header is a sibling of the scrolling thread, not an overlay. A spec walks a long page backwards with Shift+Tab on a phone viewport and checks, by hit-testing, that no focused control is entirely covered.',
     evidence: ['src/app/globals.css', 'src/components/ResponsiveShell.tsx', 'src/components/MessagesShell.tsx', 'e2e/focus-not-obscured.spec.ts'] },
@@ -240,8 +240,8 @@ export const WCAG_ROWS: VpatRow[] = [
     remarks: `Field errors are rendered as text under the field through the shared Input/Select error prop and form-level errors in an alert box; not every form has been checked for naming the field in error. ${PENDING}.`,
     evidence: ['src/components/ui/Input.tsx', 'src/components/ui/Select.tsx', `#${VPAT_TRACKING_ISSUE}`, MANUAL] },
   { id: '3.3.2', name: 'Labels or Instructions', level: 'A', since: '2.0', conformance: 'Partially Supports',
-    remarks: `Every input rendered through the shared components has a label (the axe label rules report no violation on the scanned page states); hints are a first-class prop. Instruction sufficiency outside the scan is not reviewed. ${PENDING}.`,
-    evidence: ['src/components/ui/Input.tsx', SCAN, `#${VPAT_TRACKING_ISSUE}`, MANUAL] },
+    remarks: `Every form control in the source has a label or an aria-label, and a placeholder does not count as one: a source scan refuses a nameless field in CI, on every screen and in every state. Hints are a first-class prop. Instruction sufficiency outside the scan is not reviewed. ${PENDING}.`,
+    evidence: ['src/components/ui/Input.tsx', 'e2e/field-names.unit.spec.ts', SCAN, `#${VPAT_TRACKING_ISSUE}`, MANUAL] },
   { id: '3.3.3', name: 'Error Suggestion', level: 'AA', since: '2.0', conformance: 'Partially Supports',
     remarks: `Validation messages say what is expected (format, length, required currency and period for an amount, …) where the rule is known; coverage per form is not audited. ${PENDING}.`,
     evidence: ['src/components/OfferWizardModal.tsx', `#${VPAT_TRACKING_ISSUE}`, MANUAL] },
@@ -394,10 +394,6 @@ export function enChapter9Rows(): VpatRow[] {
     id: `9.${r.id}`,
     remarks: `See WCAG ${r.id} ${r.name}.`,
   }));
-}
-
-export function wcagRows(level: WcagLevel): VpatRow[] {
-  return WCAG_ROWS.filter((r) => r.level === level);
 }
 
 /** Is this evidence entry a repository path (as opposed to an issue or a command)? */

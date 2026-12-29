@@ -30,7 +30,6 @@
 
 export const KLAVIYO_PROVIDER = 'klaviyo';
 export const EXTERNAL_PROVIDERS = [KLAVIYO_PROVIDER] as const;
-export type ExternalProvider = (typeof EXTERNAL_PROVIDERS)[number];
 
 export const KLAVIYO_API_BASE = 'https://a.klaviyo.com';
 /**
@@ -77,14 +76,10 @@ export const KLAVIYO_REQUIRED_SCOPES = [
 ] as const;
 /** The provider's maximum for GET /api/profiles. */
 export const KLAVIYO_PROFILE_PAGE_SIZE = 100;
-/** GET /api/lists answers at most 10 per page. */
-export const KLAVIYO_LIST_PAGE_SIZE = 10;
 /** Lists are read once per run, at most this many pages (100 lists). */
 export const KLAVIYO_LIST_MAX_PAGES = 10;
 /** secretBox purpose of the sealed key — never shared with another secret. */
 export const KLAVIYO_SECRET_PURPOSE = 'external-connection:klaviyo';
-/** How often the scheduled sync runs. */
-export const KLAVIYO_SYNC_CRON = '*/15 * * * *';
 /**
  * The overlap a query re-reads: the next query starts this long before the
  * previous one began, so a profile saved during a long query (or under a clock
@@ -106,7 +101,6 @@ export const KLAVIYO_PAGES_PER_MANUAL_RUN = 5;
 export const KLAVIYO_PREVIEW_MAX = 25;
 
 export const KLAVIYO_SYNC_STATUSES = ['ok', 'partial', 'error'] as const;
-export type KlaviyoSyncStatus = (typeof KLAVIYO_SYNC_STATUSES)[number];
 
 /**
  * What a failed run records on the connection. CODES ONLY: never a response
@@ -422,7 +416,6 @@ const PERSON_NAME_MAX = 191;
 const PHONE_MAX = 40;
 const SHORT_MAX = 120;
 
-// eslint-disable-next-line no-control-regex
 const CONTROL = /[\u0000-\u001f\u007f]/g;
 
 function text(value: unknown, max: number): string {

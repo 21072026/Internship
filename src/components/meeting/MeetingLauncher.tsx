@@ -198,13 +198,14 @@ export function MeetingLauncherProvider({ children }: { children: React.ReactNod
               data-testid="instant-meeting-topic"
               value={title}
               maxLength={200}
+              aria-label={t.meetingRoom.instant.topicPlaceholder}
               placeholder={t.meetingRoom.instant.topicPlaceholder}
               onChange={(e) => setTitle(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') confirm();
               }}
             />
-            {error && <p className="mt-2 text-sm text-red-600 dark:text-red-400">{error}</p>}
+            {error && <p role="alert" className="mt-2 text-sm text-red-600 dark:text-red-400">{error}</p>}
             <div className="mt-4 flex justify-end gap-2">
               <Button variant="outline" size="sm" onClick={() => setPending(null)} disabled={busy}>
                 {t.common.cancel}

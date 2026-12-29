@@ -11,6 +11,7 @@ import { rangeEnd, rangeStart } from '@/lib/dateRange';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { isDealValueEnabled, valueByMonth, type ValueJourney } from '@/lib/dealValue';
 import { funnelStartedAt, OUR_HIRE_WHERE, PLACEMENT_RELATION_WHERE } from '@/lib/placement';
+import { logger } from '@/lib/logger';
 
 // GET /api/admin/analytics/deal-value — the ESTIMATED value of won deals,
 // month by month (#2422, story #2393): per month, what was newly won, what was
@@ -36,7 +37,7 @@ export async function GET(request: Request) {
 
     try {
       return await withTenantScope(session, async () => {
-        const orgId = (session.user as { orgId?: string | null }).orgId ?? null;
+        const orgId = session.user.orgId ?? null;
         const capabilities = await shellCapabilities(orgId);
         if (!isDealValueEnabled(capabilities)) return NextResponse.json({ enabled: false });
 
@@ -103,7 +104,7 @@ export async function GET(request: Request) {
         return NextResponse.json({ enabled: true, wonKeys: outcome.finished, ...result });
       });
     } catch (error) {
-      console.error('Deal value analytics error:', error);
+      logger.error('Deal value analytics error', { error });
       return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
     }
   });

@@ -3,6 +3,7 @@
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { fillTemplate } from '@/components/ui/fillTemplate';
 import { useLocale, useT } from '@/i18n/client';
+import { useNumberFormat } from '@/lib/useNumberFormat';
 
 // The go-live week boxes on /admin/analytics (#2578,
 // docs/marketing-vertical/go-live-checklist.md §3): the median time to first
@@ -21,6 +22,7 @@ export interface GoLiveMetricsData {
 
 export function GoLiveMetricsCard({ data }: { data: GoLiveMetricsData }) {
   const t = useT();
+  const nf = useNumberFormat();
   const locale = useLocale();
   const g = t.funnelGoLive;
   const num = (n: number) => n.toLocaleString(locale);
@@ -50,7 +52,7 @@ export function GoLiveMetricsCard({ data }: { data: GoLiveMetricsData }) {
         <div className="rounded-lg border border-gray-200 dark:border-gray-700 p-4" data-testid="golive-trial-coverage">
           <p className="text-sm text-gray-500">{g.trialTitle}</p>
           <p className="mt-1 text-2xl font-semibold tabular-nums" data-testid="golive-trial-coverage-value">
-            {trial.rate === null ? '—' : `${num(trial.rate)}%`}
+            {trial.rate === null ? '—' : nf.rate(trial.rate)}
           </p>
           <p className="mt-1 text-xs text-gray-500" data-testid="golive-trial-coverage-detail">
             {trial.total === 0 ? g.trialNone : fillTemplate(g.trialDetail, { withEnd: num(trial.withEnd), total: num(trial.total) })}

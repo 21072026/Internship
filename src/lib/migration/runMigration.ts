@@ -25,6 +25,7 @@
 import bcrypt from 'bcryptjs';
 import { randomBytes, randomUUID } from 'crypto';
 import { prisma } from '@/lib/prisma';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 import { createUser } from '@/lib/userCreate';
 import { runImport, type ImportReport, type PlannedRow, type RowResult } from '@/lib/importPreview';
 import { findActiveMentorship } from '@/lib/activeMentorship';
@@ -56,6 +57,7 @@ import {
   type Sheet,
   type StageMap,
 } from '@/lib/migration/migrationRules';
+import { logger } from '@/lib/logger';
 
 export const MIGRATION_MAX_ROWS = 5000;
 export const MIGRATION_LEASE_TTL_MS = 30 * 60 * 1000;
@@ -124,8 +126,8 @@ const echo = <T>(chunk: PlannedRow<T>[]): RowResult<T>[] =>
   chunk.map((p) => ({ row: p.row, key: p.key, status: p.status, ...(p.reason ? { reason: p.reason } : {}), ...(p.changed ? { changed: p.changed } : {}), value: p.value }));
 
 const failed = <T>(p: PlannedRow<T>, error: unknown, tag: string): RowResult<T> => {
-  const raced = (error as { code?: string }).code === 'P2002';
-  if (!raced && !(error instanceof AlreadyActive)) console.error(`[migrate] ${tag} row`, p.row, error);
+  const raced = isUniqueViolation(error);
+  if (!raced && !(error instanceof AlreadyActive)) logger.error(`Migration row failed: ${tag}`, { row: p.row, error });
   return {
     row: p.row,
     key: p.key,

@@ -2,16 +2,17 @@ import { AnalyticsPageView } from '@/components/AnalyticsPageView';
 import { ANALYTICS_EVENTS } from '@/lib/analyticsEvents';
 import type { Metadata } from 'next';
 import { pageMetadata } from '@/lib/pageMetadata';
-import Link from 'next/link';
+import { PublicLink as Link } from '@/components/landing/PublicLink';
 import { ArrowLeft } from 'lucide-react';
 import { getServerDictionary, resolveRequestVertical } from '@/i18n/server';
 import { getFeatures, FEATURE_CATEGORIES, isFeatureShown } from '@/lib/features';
 import { verticalCapabilities } from '@/lib/verticals';
+import { SolutionLinks } from '@/components/landing/SolutionLinks';
 import { FeaturesCta } from '@/components/landing/FeaturesCta';
 import { PublicShell } from '@/components/landing/PublicShell';
 
 export async function generateMetadata(): Promise<Metadata> {
-  return pageMetadata((t) => ({ title: t.featureCatalog.title, description: t.featureCatalog.subtitle }), '/features/opengraph-image');
+  return pageMetadata((t) => ({ title: t.featureCatalog.title, description: t.seo.featuresDescription }), '/features/opengraph-image');
 }
 
 
@@ -76,6 +77,7 @@ export default async function FeaturesPage() {
             </section>
           );
         })}
+        <SolutionLinks marketing={vertical === 'MARKETING'} />
         <FeaturesCta marketing={vertical === 'MARKETING'} />
       </div>
     </PublicShell>

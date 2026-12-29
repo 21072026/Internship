@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "**A finished refresh or navigation always reaches the screen** — the React that Next 15.5 bundles could forget a transition whose data arrived while it was rendering, so a `router.refresh()` or a link fetched the new content and kept showing the old one. The upstream fix (facebook/react#36134, shipped only from Next 16.3) is applied to the client bundle at build time by `scripts/react-dom-ping-loader.cjs`.",
+  "notes": {
+    "en": ["After saving something or following a link, the page no longer occasionally stays on the old content until you reload."],
+    "tr": ["Bir şey kaydettikten ya da bir bağlantıya tıkladıktan sonra ekran artık bazen eski içerikte takılı kalmıyor; sayfayı yenilemen gerekmiyor."],
+    "de": ["Nach dem Speichern oder einem Klick auf einen Link bleibt die Seite nicht mehr gelegentlich beim alten Inhalt stehen, bis du neu lädst."]
+  }
+}

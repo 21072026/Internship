@@ -102,3 +102,65 @@ test('an opened bell shows a templated row in words rendered by the server', asy
     await dropOrg(org.id);
   }
 });
+
+const BELL = /^(Notifications|Bildirimler|Benachrichtigungen)\b/;
+
+test('opening the bell clears the badge, keeps the new rows marked, and leaves later rows unread', async ({ page }) => {
+  const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+  const { org, email, pw, admin } = await seedOrg(stamp);
+  try {
+    await signInAndSettle(page, email, pw, '/admin');
+    await page.waitForLoadState('networkidle');
+    await expect(page.getByTestId('notifications-unread-badge').first()).toHaveText('1');
+
+    // Written after the bell last loaded: the reader has not been shown it.
+    await prisma.notification.create({
+      data: { userId: admin.id, type: 'message.new', text: `Arrived later ${stamp}`, createdAt: new Date(Date.now() + 60_000) },
+    });
+    const marked = page.waitForResponse((r) => r.url().endsWith('/api/notifications') && r.request().method() === 'POST');
+    await page.getByRole('button', { name: BELL }).filter({ visible: true }).first().click();
+    expect((await marked).ok()).toBe(true);
+
+    await expect
+      .poll(async () =>
+        (await prisma.notification.findMany({ where: { userId: admin.id, read: false }, select: { text: true } })).map((n) => n.text),
+      )
+      .toEqual([`Arrived later ${stamp}`]);
+    // The row that was new when the bell opened still looks new; the old one does not.
+    // Regexes: a string `hasText` ignores case, and "Unread for" contains "Read for".
+    const row = (text: RegExp) => page.locator('[data-unread]').filter({ hasText: text }).filter({ visible: true });
+    await expect(row(/Unread for the bell/)).toHaveCount(1);
+    await expect(row(/Read for the bell/)).toHaveCount(0);
+  } finally {
+    await dropOrg(org.id);
+  }
+});
+
+test('a bell whose read mark was refused shows the count again', async ({ page }) => {
+  const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+  const { org, email, pw } = await seedOrg(stamp);
+  try {
+    await signInAndSettle(page, email, pw, '/admin');
+    await page.waitForLoadState('networkidle');
+    await page.route('**/api/notifications', (route) => (route.request().method() === 'POST' ? route.abort() : route.continue()));
+    await page.getByRole('button', { name: BELL }).filter({ visible: true }).first().click();
+    await expect(page.getByTestId('notifications-unread-badge').first()).toHaveText('1');
+  } finally {
+    await dropOrg(org.id);
+  }
+});
+
+test('marking everything read on /notifications clears the bell on the same page', async ({ page }) => {
+  const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+  const { org, email, pw } = await seedOrg(stamp);
+  try {
+    await signInAndSettle(page, email, pw, '/admin');
+    await gotoSettled(page, '/notifications');
+    await expect(page.getByTestId('notifications-unread-badge').first()).toHaveText('1');
+    await page.getByRole('button', { name: 'Mark all as read' }).click();
+    // Well inside the 60 s poll: the live signal brings it.
+    await expect(page.getByTestId('notifications-unread-badge')).toHaveCount(0, { timeout: 15_000 });
+  } finally {
+    await dropOrg(org.id);
+  }
+});

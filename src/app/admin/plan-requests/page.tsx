@@ -1,5 +1,6 @@
 'use client';
 
+import { tabKeys } from '@/components/ui/rovingKeys';
 import { useCallback, useEffect, useState } from 'react';
 import { Receipt } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -8,6 +9,9 @@ import { Badge } from '@/components/ui/Badge';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useT } from '@/i18n/client';
+import { adminFailure } from '@/lib/adminFailure';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { sendRequest } from '@/lib/sendRequest';
 
 // The operator queue of plan-change requests (#1743). Super admins only — the
 // API answers 403 to everybody else, and this screen says so instead of
@@ -38,6 +42,7 @@ export default function PlanRequestsPage() {
   const p = t.planRequests;
   const [filter, setFilter] = useState<Filter>('NEW');
   const [rows, setRows] = useState<Row[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const [forbidden, setForbidden] = useState(false);
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [discount, setDiscount] = useState<Record<string, boolean>>({});
@@ -45,16 +50,18 @@ export default function PlanRequestsPage() {
   const [flash, setFlash] = useState<string | null>(null);
 
   const load = useCallback(() => {
+    setFailed(false);
     fetch(`/api/admin/plan-requests?status=${filter}`)
       .then(async (r) => {
         if (r.status === 403) {
           setForbidden(true);
           return;
         }
-        const d = r.ok ? await r.json() : { requests: [] };
+        if (!r.ok) throw new Error('load');
+        const d = await r.json();
         setRows(d.requests ?? []);
       })
-      .catch(() => setRows([]));
+      .catch(() => setFailed(true));
   }, [filter]);
   useEffect(() => {
     load();
@@ -64,7 +71,7 @@ export default function PlanRequestsPage() {
     setBusy(row.id);
     setFlash(null);
     try {
-      const res = await fetch(`/api/admin/plan-requests/${row.id}`, {
+      const res = await sendRequest(`/api/admin/plan-requests/${row.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -75,7 +82,7 @@ export default function PlanRequestsPage() {
       });
       const d = await res.json().catch(() => ({}));
       if (res.ok) setFlash(action === 'apply' ? p.applied : p.rejected);
-      else setFlash(d.code === 'note_required' ? p.noteRequired : d.code === 'not_open' ? p.notOpen : (d.error ?? t.common.error));
+      else setFlash(d.code === 'note_required' ? p.noteRequired : d.code === 'not_open' ? p.notOpen : adminFailure(res, d, t));
       load();
     } finally {
       setBusy(null);
@@ -84,11 +91,14 @@ export default function PlanRequestsPage() {
 
   if (forbidden) {
     return (
-      <Card>
-        <p className="text-sm text-gray-600 dark:text-gray-300" data-testid="plan-requests-forbidden">
-          {p.operatorsOnly}
-        </p>
-      </Card>
+      <div>
+        <h1 className="mb-6 text-2xl font-bold text-gray-900 dark:text-gray-100">{p.title}</h1>
+        <Card>
+          <p className="text-sm text-gray-600 dark:text-gray-300" data-testid="plan-requests-forbidden">
+            {p.operatorsOnly}
+          </p>
+        </Card>
+      </div>
     );
   }
 
@@ -105,13 +115,14 @@ export default function PlanRequestsPage() {
         </div>
       )}
 
-      <div className="mb-4 flex gap-1 rounded-lg bg-gray-100 dark:bg-gray-800 p-1 max-w-xs" role="tablist" aria-label={p.title}>
+      <div className="mb-4 flex gap-1 rounded-lg bg-gray-100 dark:bg-gray-800 p-1 max-w-xs" role="tablist" onKeyDown={tabKeys} aria-label={p.title}>
         {(['NEW', 'ALL'] as Filter[]).map((k) => (
           <button
             key={k}
             type="button"
             role="tab"
             aria-selected={filter === k}
+            tabIndex={filter === k ? 0 : -1}
             onClick={() => setFilter(k)}
             data-testid={`plan-requests-filter-${k}`}
             className={`flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition ${
@@ -123,7 +134,9 @@ export default function PlanRequestsPage() {
         ))}
       </div>
 
-      {rows === null ? (
+      {failed ? (
+        <LoadErrorCard onRetry={load} />
+      ) : rows === null ? (
         <SkeletonRows rows={4} />
       ) : rows.length === 0 ? (
         <Card>

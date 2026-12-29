@@ -51,14 +51,11 @@ test('the worker registers while signed out, caches no /api response, and is pur
   try {
     // ── Defect 2: registration used to live in the signed-in sidebars only ──
     await page.goto('/');
-    await page.waitForFunction(
-      async () => {
-        const reg = await navigator.serviceWorker.getRegistration();
-        return !!reg?.active;
-      },
-      null,
-      { timeout: 30_000 }
-    );
+    // `ready` resolves once a worker is active. Not `waitForFunction` with an
+    // async predicate: Playwright does not await it, a promise is truthy, so it
+    // returned at once and the reload below raced the install. A page reloaded
+    // mid-install is never controlled, and the wait after it timed out (#4311).
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
 
     // A second load is what a worker controls (it claims clients on activate,
     // but the very first document was already fetched without one).

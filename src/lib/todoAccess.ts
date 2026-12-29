@@ -1,0 +1,32 @@
+import { prisma } from '@/lib/prisma';
+import { inCallerTenant } from '@/lib/tenantFilter';
+
+/**
+ * Whether `viewer` may read `targetId`'s to-do list or put a line on it: their
+ * own, a mentor their mentees', an admin their organisation's. One rule for
+ * reading (`GET /api/todos`), creating (`POST /api/todos`) and handing an
+ * existing personal to-do over (`PATCH /api/project-tasks/[taskId]`).
+ */
+export async function mayReachTodosOf(
+  viewer: { id: string; role: string },
+  targetId: string,
+  viewerOrgId: string | null
+): Promise<boolean> {
+  if (viewer.id === targetId) return true;
+  if (viewer.role === 'ADMIN') {
+    // An admin reaches the people of their own tenant, not everyone's (#2542).
+    // ProjectTask has no orgId — a personal to-do's tenant is its person's —
+    // so the target is resolved here and a person of another tenant is refused.
+    // An id that matches nobody is refused for an org-bound admin — with the
+    // flag on, the scoped lookup reads another tenant's person as nobody — and
+    // keeps today's answer for an org-less one.
+    const target = await prisma.user.findUnique({ where: { id: targetId }, select: { orgId: true } });
+    if (!target) return viewerOrgId === null;
+    return await inCallerTenant(target.orgId, viewerOrgId);
+  }
+  const mentorship = await prisma.mentorshipRelation.findFirst({
+    where: { mentorId: viewer.id, menteeId: targetId },
+    select: { id: true },
+  });
+  return Boolean(mentorship);
+}

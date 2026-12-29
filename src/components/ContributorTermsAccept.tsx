@@ -70,7 +70,7 @@ export function ContributorTermsAccept({
       if (nextHref) router.push(nextHref);
       router.refresh();
     } catch {
-      setError('Network error');
+      setError(t.common.error);
     } finally {
       setBusy(false);
     }

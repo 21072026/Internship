@@ -200,7 +200,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
           orgId: user.orgId,
         });
       } catch (e) {
-        console.error('2FA reset notice email failed:', e);
+        logger.error('2FA reset notice email failed', { error: e });
       }
 
       return NextResponse.json({ ok: true, deletedRecoveryCodes: deletedCodes });

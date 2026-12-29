@@ -1,5 +1,4 @@
 import { NextResponse } from 'next/server';
-import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { requirePermission } from '@/lib/authz';
 import { requireCapability } from '@/lib/capabilityGate';
@@ -12,6 +11,7 @@ import { canPerformApplicationAction, canTransition } from '@/lib/applications';
 import { moveApplicationStage } from '@/lib/applicationStage';
 import { stageTransaction } from '@/lib/applicationStageEvents';
 import { CONSENTING_POOL_WHERE } from '@/lib/requisitionMatchRule';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 
 const bodySchema = z.strictObject({ menteeId: z.string().trim().min(1).max(64) });
 
@@ -107,7 +107,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
           return { applicationId: existing.id, created: false, moved: true, fromStage: existing.stage, stage: 'SHORTLISTED' };
         });
       } catch (error) {
-        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') outcome = { conflict: true };
+        if (isUniqueViolation(error)) outcome = { conflict: true };
         else throw error;
       }
       if ('conflict' in outcome) {

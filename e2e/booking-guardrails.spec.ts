@@ -2,6 +2,10 @@ import { test, expect } from '@playwright/test';
 import { randomBytes } from 'crypto';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { signInAndSettle, signInAsFreshUser } from './helpers/auth';
+import { freshIp } from './helpers/rateLimit';
+
+// Scheduling is limited to 20 a minute per address: this file spends its own.
+test.use({ extraHTTPHeaders: freshIp('booking-guardrails') });
 
 // Booking guardrails (#2003): a mentor draws the line once — notice, caps, a
 // gap between calls, a session length — and every write path holds it. The

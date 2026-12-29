@@ -5,12 +5,14 @@ import { CalendarCheck } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { useT } from '@/i18n/client';
 import type { ProgrammeAttendance, Ratio } from '@/lib/meetingCadence';
+import { useNumberFormat } from '@/lib/useNumberFormat';
 
 // Meeting attendance (#2014): the cadence number a sponsor asks for, with the
 // count behind each figure. Counted, never predicted (src/lib/meetingCadence.ts);
 // a figure over fewer pairs than the reporting floor says so instead of a number.
 export function MeetingAttendanceCard() {
   const t = useT();
+  const nf = useNumberFormat();
   const a = t.meetingAttendance;
   const [data, setData] = useState<ProgrammeAttendance | null>(null);
 
@@ -29,7 +31,7 @@ export function MeetingAttendanceCard() {
 
   if (!data || data.activePairs === 0) return null;
 
-  const pct = (r: Ratio, empty: string) => (r.basis === 0 ? empty : r.pct === null ? a.suppressed : `${r.pct}%`);
+  const pct = (r: Ratio, empty: string) => (r.basis === 0 ? empty : r.pct === null ? a.suppressed : nf.rate(r.pct));
   const tiles = [
     { key: 'met', label: a.metRecently, value: pct(data.metRecently, '—'), basis: a.ofPairs.replace('{n}', String(data.metRecently.basis)) },
     { key: 'cadence', label: a.onCadence, value: pct(data.onCadence, a.noPromise), basis: a.ofPromised.replace('{n}', String(data.onCadence.basis)) },

@@ -1,13 +1,20 @@
 // Unit tests for the /status rules (#1604) — no browser, no database.
 // Run with BASE_URL=http://localhost:9 to skip the webServer.
 import { test, expect } from '@playwright/test';
-import { SLOT_MS, buildReport, gradeJobs, gradeMail, slaTarget, slotOf, type Sample } from '../src/lib/statusRule';
+import { SLOT_MS, buildReport, gradeJobs, gradeMail, schedulerState, slaTarget, slotOf, type Sample } from '../src/lib/statusRule';
 
 const NOW = new Date('2026-10-29T12:02:00Z');
 const slot = (minsAgo: number) => new Date(slotOf(NOW).getTime() - minsAgo * 60_000);
 const ok = (at: Date): Sample => ({ at, mail: 'ok', jobs: 'ok' });
 
 test.describe('status rules', { tag: '@smoke' }, () => {
+  test('the scheduler is stale after 20 minutes without a sample, and idle where it never sampled', () => {
+    const at = (min: number) => new Date(NOW.getTime() - min * 60_000);
+    expect(schedulerState(at(19), NOW)).toBe('ok');
+    expect(schedulerState(at(21), NOW)).toBe('stale');
+    expect(schedulerState(null, NOW)).toBe('idle');
+  });
+
   test('a slot is the 5-minute floor in UTC', () => {
     expect(slotOf(new Date('2026-10-29T12:04:59Z')).toISOString()).toBe('2026-10-29T12:00:00.000Z');
   });

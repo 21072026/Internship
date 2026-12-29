@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "**Signed-in pages carry less text they never show.** The sales and partner areas ship their dictionary per section, like the mentor and mentee areas (the lead list went from 131 KB of German dictionary JSON to 70 KB), and the frame every admin and mentor page shares dropped from 46 and 38 KB to 12 KB: count badges and role names have blocks of their own (`navBadges`, `roleNames`), the words of a tour are fetched when the tour starts (`GET /api/guidance/tour`), and the scope scanner no longer counts a key deep in one block as a read of another (#4445).",
+  "notes": {
+    "en": [
+      "Pages open faster for sales reps, partners, mentors and admins, because each page now loads only the texts it shows."
+    ],
+    "tr": [
+      "Satış temsilcileri, partnerler, mentorlar ve yöneticiler için sayfalar daha hızlı açılıyor, çünkü her sayfa artık yalnızca gösterdiği metinleri yüklüyor."
+    ],
+    "de": [
+      "Seiten öffnen sich für Vertrieb, Partner, Mentoren und Admins schneller, weil jede Seite jetzt nur die Texte lädt, die sie zeigt."
+    ]
+  }
+}

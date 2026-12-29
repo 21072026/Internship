@@ -23,6 +23,11 @@ import { locales } from '@/i18n/config';
 import { useVertical } from '@/lib/verticalClient';
 import { verticalHasCapability } from '@/lib/verticals';
 import { PersonPicker, type PickedPerson } from '@/components/ui/PersonPicker';
+import { adminFailure } from '@/lib/adminFailure';
+import { ShownError, shownMessage } from '@/lib/apiFailure';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
+import { useAdminWrite } from '@/hooks/useAdminWrite';
 
 const inviteSchema = z.object({
   // Optional since #670: an empty address mints a shareable link instead of
@@ -44,15 +49,18 @@ const inviteSchema = z.object({
 type InviteData = z.infer<typeof inviteSchema>;
 
 
+type Invite = { id: string; email: string | null; label: string | null; role: string; used: boolean; createdAt: string; expiresAt: string; openedAt: string | null; registeredAt: string | null; verifiedAt: string | null; registerUrl: string | null };
+
 export default function InvitePage() {
   const t = useT();
+  const write = useAdminWrite();
   const hasProjects = verticalHasCapability(useVertical(), 'projects');
   // From the dictionary, not literals (#2558): the same labels the users list
   // shows, so a vertical overlay can name MENTOR a rep and MENTEE a lead.
   const roleOptions = [
-    { value: 'MENTEE', label: t.usersAdmin.mentee },
-    { value: 'MENTOR', label: t.usersAdmin.mentor },
-    { value: 'ADMIN', label: t.usersAdmin.admin },
+    { value: 'MENTEE', label: t.roleNames.mentee },
+    { value: 'MENTOR', label: t.roleNames.mentor },
+    { value: 'ADMIN', label: t.roleNames.admin },
   ];
   const locale = useLocale();
   const [success, setSuccess] = useState('');
@@ -63,13 +71,15 @@ export default function InvitePage() {
   const [copied, setCopied] = useState<string | null>(null);
   // Persistent list from the server (survives refresh), plus any freshly-minted
   // register links (the GET list omits tokens for security).
-  const [invites, setInvites] = useState<{ id: string; email: string | null; label: string | null; role: string; used: boolean; createdAt: string; expiresAt: string; openedAt: string | null; registeredAt: string | null; verifiedAt: string | null; registerUrl: string | null }[]>([]);
+  const [invites, setInvites] = useState<Invite[]>([]);
+  const [failed, setFailed] = useState(false);
   const [links, setLinks] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const loadInvites = useCallback(async () => {
-    const res = await fetch('/api/invite');
-    if (res.ok) setInvites((await res.json()).invitations ?? []);
+    const got = await loadJson<{ invitations?: Invite[] }>('/api/invite');
+    setFailed(got.state !== 'ok');
+    if (got.state === 'ok') setInvites(got.data.invitations ?? []);
   }, []);
   useEffect(() => { loadInvites(); }, [loadInvites]);
 
@@ -79,9 +89,9 @@ export default function InvitePage() {
   const resend = async (id: string) => {
     setBusyId(id);
     try {
-      const res = await fetch(`/api/invite/${id}`, { method: 'POST' });
-      const d = await res.json();
+      const res = await write(`/api/invite/${id}`, { method: 'POST' });
       if (res.ok) {
+        const d = await res.json();
         if (d.registerUrl) setLinks((p) => ({ ...p, [id]: d.registerUrl }));
         setSuccess(d.emailSent ? t.invite.resent : t.invite.resentNoEmail);
         await loadInvites();
@@ -94,7 +104,7 @@ export default function InvitePage() {
   const cancelInvite = async (id: string) => {
     setBusyId(id);
     try {
-      const res = await fetch(`/api/invite/${id}`, { method: 'DELETE' });
+      const res = await write(`/api/invite/${id}`, { method: 'DELETE' });
       if (res.ok) await loadInvites();
     } finally {
       setBusyId(null);
@@ -221,7 +231,7 @@ export default function InvitePage() {
           setGate(wall);
           return;
         }
-        throw new Error(body.error || 'Failed to send invitation');
+        throw new ShownError(adminFailure(res, body, t));
       }
 
       setSuccess(
@@ -236,7 +246,7 @@ export default function InvitePage() {
       reset({ role: 'MENTEE', locale });
       setPickedMentee(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong');
+      setError(shownMessage(err, t.common.error));
     } finally {
       setLoading(false);
     }
@@ -297,12 +307,12 @@ export default function InvitePage() {
           </CardHeader>
 
           {success && (
-            <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm">
+            <div role="status" className="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm">
               ✓ {success}
             </div>
           )}
           {error && (
-            <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
+            <div role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
               {error}
             </div>
           )}
@@ -391,7 +401,7 @@ export default function InvitePage() {
 
           <p className="mt-4 text-xs text-gray-500">
             {t.invite.companyHint}{' '}
-            <Link href="/admin/companies" className="text-blue-600 hover:underline font-medium">
+            <Link href="/admin/companies" className="text-blue-600 underline font-medium">
               {t.invite.companyHintLink}
             </Link>
           </p>
@@ -418,11 +428,13 @@ export default function InvitePage() {
               tokens, so a link not copied here cannot be recovered. */}
           <p className="mb-4 text-xs text-gray-500">
             {t.invite.boardHint}{' '}
-            <Link href="/admin/invitations" className="text-blue-600 hover:underline font-medium" data-testid="invite-open-board">
+            <Link href="/admin/invitations" className="text-blue-600 underline font-medium" data-testid="invite-open-board">
               {t.invite.openBoard}
             </Link>
           </p>
-          {invites.length === 0 ? (
+          {failed ? (
+            <LoadErrorLine onRetry={() => void loadInvites()} />
+          ) : invites.length === 0 ? (
             <p className="text-sm text-gray-400 text-center py-8">
               {t.invite.noneSent}
             </p>
@@ -466,7 +478,7 @@ export default function InvitePage() {
                         {s.at ? (
                           <CheckCircle2 className="h-3.5 w-3.5 text-green-600 flex-shrink-0" />
                         ) : (
-                          <Circle className="h-3.5 w-3.5 text-gray-300 flex-shrink-0" />
+                          <Circle className="h-3.5 w-3.5 text-gray-400 flex-shrink-0" />
                         )}
                         <span className={s.at ? 'text-gray-700 font-medium' : 'text-gray-400'}>{s.label}</span>
                         {s.at && <span className="text-gray-400">· <RelativeTime date={s.at} /></span>}
@@ -485,7 +497,7 @@ export default function InvitePage() {
                   )}
                   {link && (
                     <div className="mt-2 flex items-center gap-2">
-                      <input readOnly value={link} className="flex-1 min-w-0 text-xs bg-gray-50 border border-gray-200 rounded px-2 py-1.5 text-gray-600" />
+                      <input readOnly aria-label={t.invite.linkField} value={link} className="flex-1 min-w-0 text-xs bg-gray-50 border border-gray-200 rounded px-2 py-1.5 text-gray-600" />
                       <button type="button" onClick={() => copyLink(link)} className="flex items-center gap-1 text-xs text-blue-600 hover:text-blue-800 flex-shrink-0">
                         {copied === link ? (<><Check className="h-3.5 w-3.5" /> {t.invite.copied}</>) : (<><Copy className="h-3.5 w-3.5" /> {t.invite.copy}</>)}
                       </button>

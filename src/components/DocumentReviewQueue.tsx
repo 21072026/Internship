@@ -7,6 +7,8 @@ import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 import { Badge } from '@/components/ui/Badge';
 import { useLocale, useT } from '@/i18n/client';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
 import { sendRequest } from '@/lib/sendRequest';
 
 // The review steps waiting on the signed-in person (#1859), from
@@ -34,15 +36,10 @@ export function DocumentReviewQueue({ hideWhenEmpty = false }: { hideWhenEmpty?:
   const [failed, setFailed] = useState(false);
 
   const load = useCallback(async () => {
-    try {
-      const res = await fetch(`/api/document-reviews?locale=${locale}`);
-      if (!res.ok) throw new Error(String(res.status));
-      setItems((await res.json()).items ?? []);
-      setFailed(false);
-    } catch {
-      setFailed(true);
-      setItems([]);
-    }
+    const got = await loadJson<{ items?: Item[] }>(`/api/document-reviews?locale=${locale}`);
+    // `closed`: this reader has no queue. That is an empty one, not an error.
+    setFailed(got.state === 'failed');
+    setItems(got.state === 'ok' ? (got.data.items ?? []) : []);
   }, [locale]);
   useEffect(() => { void load(); }, [load]);
 
@@ -52,7 +49,7 @@ export function DocumentReviewQueue({ hideWhenEmpty = false }: { hideWhenEmpty?:
     <Card className="mb-6" data-testid="document-review-queue">
       <CardHeader><CardTitle>{text.queueTitle}</CardTitle></CardHeader>
       {failed ? (
-        <p className="text-sm text-red-600 dark:text-red-400" role="alert">{text.failed}</p>
+        <LoadErrorLine onRetry={() => void load()} testId="document-review-queue-error" />
       ) : items.length === 0 ? (
         <p className="text-sm text-gray-600 dark:text-gray-400" data-testid="document-review-queue-empty">{text.queueEmpty}</p>
       ) : (
@@ -126,7 +123,7 @@ function QueueRow({ item, onDone }: { item: Item; onDone: () => Promise<void> })
           <p className="text-sm text-gray-700 dark:text-gray-300">{text.externalStep}</p>
           {item.reviewerEmail && <p className="text-sm text-gray-600 dark:text-gray-400">{text.externalSentTo.replace('{email}', item.reviewerEmail)}</p>}
           <div className="flex flex-wrap items-end gap-2">
-            <div className="w-72"><Input type="email" label={text.externalEmail} value={email} onChange={(e) => setEmail(e.target.value)} data-testid={`document-review-email-${item.documentId}`} /></div>
+            <div className="w-72"><Input type="email" autoComplete="off" label={text.externalEmail} value={email} onChange={(e) => setEmail(e.target.value)} data-testid={`document-review-email-${item.documentId}`} /></div>
             <Button size="sm" disabled={busy || !email.trim()} onClick={() => void invite()} data-testid={`document-review-invite-${item.documentId}`}>
               {item.reviewerEmail ? text.resendLink : text.sendLink}
             </Button>

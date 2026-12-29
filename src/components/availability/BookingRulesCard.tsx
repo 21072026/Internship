@@ -122,7 +122,7 @@ export function BookingRulesCard({ mentorId }: { mentorId?: string } = {}) {
       {loadFailed
         ? <LoadErrorLine onRetry={() => void load()} testId="booking-rules-load-error" />
         : <p className="mb-4 text-sm text-gray-800 dark:text-gray-200" data-testid="booking-rules-summary">{summary}</p>}
-      {error && <div className="mb-3 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>}
+      {error && <div role="alert" className="mb-3 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>}
       <form onSubmit={save} className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
         {field('slot', r.slotMinutes, POLICY_LIMITS.defaultSlotMinutes, 5)}
         {field('notice', r.minNoticeHours, { min: 0, max: POLICY_LIMITS.minNoticeMinutes.max / 60 }, 0.5)}

@@ -101,7 +101,7 @@ export default function CompanyProfilePage() {
             <Input id="cp-industry" label={p.fields.industry} maxLength={191} value={form.industry} onChange={set('industry')} />
             <Input id="cp-size" label={p.fields.size} maxLength={191} value={form.size} onChange={set('size')} />
             <Input id="cp-address" label={p.fields.address} maxLength={191} value={form.address} onChange={set('address')} />
-            <Input id="cp-email" type="email" label={p.fields.contactEmail} maxLength={191} value={form.contactEmail} onChange={set('contactEmail')} />
+            <Input id="cp-email" type="email" autoComplete="email" label={p.fields.contactEmail} maxLength={191} value={form.contactEmail} onChange={set('contactEmail')} />
 
             <fieldset className="space-y-4 border-t border-gray-200 pt-4">
               <legend className="text-sm font-semibold text-gray-900">{p.publicPage.title}</legend>

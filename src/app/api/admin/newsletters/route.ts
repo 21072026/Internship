@@ -12,6 +12,7 @@ import {
   imageAltField,
   ANNOUNCEMENT_IMAGE_MAX_BYTES,
   CONTENT_MISMATCH_ERROR,
+  imageRefusal,
 } from '@/lib/announcementImage';
 import {
   canonicalNewsletterContent,
@@ -23,6 +24,7 @@ import { dispatchNewsletter, newsletterQuotaHold } from '@/lib/newsletterDispatc
 import { mailQueueNotice } from '@/lib/mailOutbox';
 import { broadcastQuotaError } from '@/lib/broadcastQuota';
 import { requirePermission } from '@/lib/authz';
+import { safeJson } from '@/lib/multipartJson';
 
 /**
  * Newsletter issues: the history, and creating one (#1469).
@@ -55,15 +57,6 @@ const IMAGE_ERROR: Record<string, string> = {
   tooLarge: `Image too large (max ${ANNOUNCEMENT_IMAGE_MAX_BYTES / (1024 * 1024)} MB)`,
   unreadable: CONTENT_MISMATCH_ERROR,
 };
-
-function safeJson(value: FormDataEntryValue | null): unknown {
-  if (typeof value !== 'string') return undefined;
-  try {
-    return JSON.parse(value);
-  } catch {
-    return undefined;
-  }
-}
 
 /**
  * JSON when there is no image, multipart when there is — normalised here so the
@@ -121,7 +114,7 @@ export async function GET(request: Request) {
       where: withinTenant({}, tenant),
       // Newest activity first, whichever kind it was: a draft touched today
       // belongs above an issue sent last month.
-      orderBy: [{ createdAt: 'desc' }],
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       skip: (page - 1) * pageSize,
       take: pageSize,
       select: {
@@ -218,7 +211,7 @@ export async function POST(request: Request) {
   // e-mail rather than a short one.
   if (!canonical) {
     return NextResponse.json(
-      { error: 'Validation failed', details: { formErrors: ['At least one language needs a subject, an intro and one tip'] } },
+      { error: 'Validation failed', code: 'newsletter_empty', details: { formErrors: ['At least one language needs a subject, an intro and one tip'] } },
       { status: 400 }
     );
   }
@@ -228,7 +221,7 @@ export async function POST(request: Request) {
   let scheduledAt: Date | null = null;
   if (action === 'schedule') {
     if (!parsed.data.scheduledAt) {
-      return NextResponse.json({ error: 'Validation failed', details: { formErrors: ['scheduledAt is required to schedule'] } }, { status: 400 });
+      return NextResponse.json({ error: 'Validation failed', code: 'schedule_time_required', details: { formErrors: ['scheduledAt is required to schedule'] } }, { status: 400 });
     }
     scheduledAt = new Date(parsed.data.scheduledAt);
   } else if (action === 'send') {
@@ -242,7 +235,7 @@ export async function POST(request: Request) {
   let imageData: Buffer | null = null;
   if (image) {
     const invalid = await validateAnnouncementImage(image);
-    if (invalid) return NextResponse.json({ error: IMAGE_ERROR[invalid] }, { status: 400 });
+    if (invalid) return NextResponse.json({ error: IMAGE_ERROR[invalid], ...imageRefusal(invalid) }, { status: 400 });
     imageData = Buffer.from(await image.arrayBuffer());
   }
 

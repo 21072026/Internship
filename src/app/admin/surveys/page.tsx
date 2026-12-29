@@ -7,6 +7,7 @@ import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { useLocale, useT } from '@/i18n/client';
 import { pickLocalized } from '@/lib/surveySchema';
+import { SurveyCampaigns } from '@/components/admin/SurveyCampaigns';
 import { SurveyFromInstrument, type Instrument } from '@/components/admin/SurveyFromInstrument';
 
 // The programme's surveys (#1910): how many have answered each one, and the
@@ -52,6 +53,7 @@ export default function AdminSurveysPage() {
         <p className="text-gray-500 mt-1 max-w-3xl">{s.listSubtitle}</p>
       </div>
       {instruments.length > 0 && <SurveyFromInstrument instruments={instruments} onCreated={() => setReload((n) => n + 1)} />}
+      <SurveyCampaigns reload={reload} />
       {error && <p className="text-red-600" role="alert">{error}</p>}
       {!rows && !error && <p className="text-gray-500">{t.common.loading}</p>}
       {rows && rows.length === 0 && <Card><p className="text-gray-500">{s.empty}</p></Card>}

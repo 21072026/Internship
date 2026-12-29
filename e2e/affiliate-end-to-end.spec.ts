@@ -53,6 +53,7 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   for (const ctx of contexts) await ctx.dispose();
   if (orgId) {
+    await prisma.notificationDelivery.deleteMany({ where: { orgId } }).catch(() => {});
     await prisma.affiliateCommission.deleteMany({ where: { orgId } }).catch(() => {});
     await prisma.affiliatePayout.deleteMany({ where: { orgId } }).catch(() => {});
     await prisma.affiliatePayment.deleteMany({ where: { orgId } }).catch(() => {});
@@ -92,6 +93,7 @@ test('partner → customer → payment → commission → payout, seen by the pa
   const partner = await context(playwright, baseURL);
   expect((await signInViaApi(partner, partnerEmail, PW, { host: MARKETING_HOST })).ok).toBe(true);
   expect((await partner.get('/api/affiliate/me', { headers: host })).status()).toBe(409); // contract first
+  expect((await partner.get('/api/affiliate/export/commissions', { headers: host })).status()).toBe(409);
   expect((await partner.post('/api/affiliate/contract', { headers: host, data: { version: 1 } })).status()).toBe(200);
   expect((await partner.get('/api/affiliate/me', { headers: host })).status()).toBe(200);
 
@@ -112,6 +114,14 @@ test('partner → customer → payment → commission → payout, seen by the pa
   const theirPayout = (await (await call('POST', '/api/admin/affiliate/payouts', { partnerId: theirs, commissionIds: [other.id], paidOn: '2026-09-20', reference: 'E2E-TRX-2' })).json()).payoutId;
   expect((await prisma.affiliateCommission.findUniqueOrThrow({ where: { id: commission.id } })).status).toBe('PAID');
 
+  // The partner hears about its payout once (#4286); the partner without an account cannot be told.
+  const notices = () => prisma.notificationDelivery.findMany({ where: { orgId, eventKey: 'affiliate.payoutRecorded' }, select: { channel: true, userId: true } });
+  await expect.poll(async () => (await notices()).length).toBe(2);
+  const { userId } = await prisma.affiliatePartner.findUniqueOrThrow({ where: { id: mine }, select: { userId: true } });
+  // Once in the portal's bell and once by e-mail, to this partner alone.
+  const told = (await notices()).sort((a, b) => a.channel.localeCompare(b.channel));
+  expect(told).toEqual([{ channel: 'email', userId }, { channel: 'inApp', userId }]);
+
   // The partner's portal: its own payout, never the other one.
   const own = await partner.get(`/affiliate/payouts/${myPayout}`, { headers: host });
   expect(own.status()).toBe(200);
@@ -125,6 +135,24 @@ test('partner → customer → payment → commission → payout, seen by the pa
   const customers = await (await partner.get('/affiliate/customers', { headers: host })).text();
   expect(customers).toContain('E2E-CUST-1');
   expect(customers).not.toContain('E2E-CUST-2');
+
+  // The CSV files hold the partner's own rows only, and follow the status filter.
+  const csv = async (path: string) => {
+    const res = await partner.get(`/api/affiliate/export/${path}`, { headers: { ...host, 'accept-language': 'en' } });
+    expect(res.status(), path).toBe(200);
+    expect(res.headers()['content-type']).toContain('text/csv');
+    return res.text();
+  };
+  const commissionFile = await csv('commissions');
+  expect(commissionFile).toContain('E2E-CUST-1');
+  expect(commissionFile).toContain('"25.00"');
+  expect(commissionFile).not.toContain('E2E-CUST-2');
+  expect(await csv('commissions?status=PENDING')).not.toContain('E2E-CUST-1');
+  const payoutFile = await csv('payouts');
+  expect(payoutFile).toContain('E2E-TRX-1');
+  expect(payoutFile).not.toContain('E2E-TRX-2');
+  expect((await partner.get('/api/affiliate/export/customers', { headers: host })).status()).toBe(404);
+  expect((await admin.get('/api/affiliate/export/payouts', { headers: host })).status()).toBe(403);
 
   // And none of the admin API answers the partner.
   expect((await partner.get('/api/admin/affiliate/payouts', { headers: host })).status()).toBe(403);

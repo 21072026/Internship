@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { pageMetadata } from '@/lib/pageMetadata';
-import Link from 'next/link';
+import { PublicLink as Link } from '@/components/landing/PublicLink';
 import { ShieldCheck, Server, Users, Globe, FileText, AlertTriangle } from 'lucide-react';
 import { getServerDictionary } from '@/i18n/server';
 import { PublicShell } from '@/components/landing/PublicShell';
@@ -139,7 +139,7 @@ export default async function TrustPage() {
           {/* The table is the widest thing on the page by far, so it scrolls
               inside its own box. Without this the whole document scrolls
               sideways on a phone. */}
-          <div className="overflow-x-auto rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900">
+          <div tabIndex={0} role="region" aria-label={p.subprocessorsTitle} className="overflow-x-auto rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900">
             <table className="min-w-[52rem] w-full text-left text-sm" data-testid="subprocessor-table">
               <thead className="bg-gray-50 dark:bg-gray-800/60">
                 <tr className="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">

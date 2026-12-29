@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
-import { actorFromSession, can } from '@/lib/authz';
+import { sessionCan } from '@/lib/authz';
 import { DEFAULT_TERMS_KEY, acceptTerms, acceptanceHistory, getActiveTerms, hasAcceptedContributorTerms } from '@/lib/contributorTerms';
 import { prisma } from '@/lib/prisma';
 import { isProjectMember } from '@/lib/projectTeam';
@@ -74,8 +74,7 @@ export async function POST(request: Request) {
     }
     if (!(await isProjectMember(parsed.data.projectId, session.user.id))) {
       // A non-member passes only as an admin — the permission layer's answer (#1571).
-      const actor = await actorFromSession(session);
-      if (!actor || !(await can(actor, 'program.write', undefined, session))) {
+      if (!(await sessionCan(session, 'program.write'))) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
       }
     }

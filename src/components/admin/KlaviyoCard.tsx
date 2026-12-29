@@ -8,9 +8,11 @@ import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { fillTemplate } from '@/components/ui/fillTemplate';
+import { importReasonText } from '@/lib/importReasonText';
 import { interpolate } from '@/lib/interpolate';
 import { useT } from '@/i18n/client';
 import { KLAVIYO_REQUIRED_SCOPES } from '@/lib/klaviyoRule';
+import { sendRequest } from '@/lib/sendRequest';
 
 // The Klaviyo connector's console on /admin/integrations, MARKETING only
 // (docs/integrations/klaviyo.md): paste a read-only key, test it, save it,
@@ -100,7 +102,7 @@ export function KlaviyoCard() {
   );
 
   const load = useCallback(async () => {
-    const res = await fetch('/api/admin/integrations/klaviyo');
+    const res = await sendRequest('/api/admin/integrations/klaviyo');
     if (res.ok) setView(await res.json());
   }, []);
 
@@ -112,7 +114,7 @@ export function KlaviyoCard() {
     setBusy(name);
     setMessage(null);
     try {
-      const res = await fetch(path, { ...init, headers: { 'Content-Type': 'application/json' } });
+      const res = await sendRequest(path, { ...init, headers: { 'Content-Type': 'application/json' } });
       const data = await res.json().catch(() => ({}));
       return { res, data };
     } finally {
@@ -181,7 +183,7 @@ export function KlaviyoCard() {
     setBusy('resetPreview');
     setMessage(null);
     try {
-      const res = await fetch('/api/admin/integrations/klaviyo/reset');
+      const res = await sendRequest('/api/admin/integrations/klaviyo/reset');
       if (res.ok) {
         setReset(await res.json());
         setResetConfirm('');
@@ -461,7 +463,7 @@ export function KlaviyoCard() {
               </thead>
               <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
                 {preview.map((r) => (
-                  <tr key={r.row} title={r.reason ?? undefined}>
+                  <tr key={r.row} title={r.reason ? importReasonText(r.reason, t.importReasons) : undefined}>
                     <td className="py-1 pr-3">{k.statuses[r.status]}</td>
                     <td className="py-1 pr-3">{r.accountName}</td>
                     <td className="py-1 pr-3">{r.contactName}</td>

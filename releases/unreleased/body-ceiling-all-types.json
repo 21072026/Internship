@@ -1,0 +1,4 @@
+{
+  "bump": "patch",
+  "changelog": "- **Body ceiling for every `/api` write** — forms, uploads and unusual content types are judged by their declared length too (`src/lib/bodyLimitRule.ts`; uploads 110 MiB, everything else as JSON) (#4328)."
+}

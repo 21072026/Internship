@@ -2,7 +2,7 @@
 // name, so the arithmetic has to happen in the zone — and stay right across a
 // DST change, which a same-zone test never notices. Pure node, no browser.
 import { test, expect } from '@playwright/test';
-import { graphDateTime, graphEventBody } from '@/lib/calendar/microsoftEvent';
+import { graphDateTime, graphEventBody, graphSeriesBody } from '@/lib/calendar/microsoftEvent';
 
 test.describe('graph event body', { tag: '@smoke' }, () => {
   test('a Berlin meeting is written as Berlin wall clock, both sides of DST', () => {
@@ -31,6 +31,20 @@ test.describe('graph event body', { tag: '@smoke' }, () => {
       expect(body.start).toEqual({ dateTime: '2026-12-01T15:45:00', timeZone: 'UTC' });
       expect(body.end).toEqual({ dateTime: '2026-12-01T16:15:00', timeZone: 'UTC' });
     }
+  });
+
+  test('a recurring meeting repeats on its own clock, weeks starting on Monday', () => {
+    // 23:30 UTC on Sunday is already Monday in Berlin: the range starts on the Berlin date.
+    const series = { title: 'Weekly', first: new Date('2027-01-10T23:30:00Z'), durationMinutes: 30, timeZone: 'Europe/Berlin', link: null, days: [1, 4], intervalWeeks: 2, lastDay: null };
+    const body = graphSeriesBody(series, 'P');
+    expect(body.start).toEqual({ dateTime: '2027-01-11T00:30:00', timeZone: 'Europe/Berlin' });
+    expect(body.recurrence).toEqual({
+      pattern: { type: 'weekly', interval: 2, daysOfWeek: ['monday', 'thursday'], firstDayOfWeek: 'monday' },
+      range: { type: 'noEnd', startDate: '2027-01-11' },
+    });
+    expect(body.location).toEqual({ displayName: '' });
+    const lastDay = Date.UTC(2027, 2, 1) / 86_400_000;
+    expect(graphSeriesBody({ ...series, lastDay }, 'P').recurrence.range).toEqual({ type: 'endDate', startDate: '2027-01-11', endDate: '2027-03-01' });
   });
 
   test('the join link is escaped into the HTML body and becomes the location', () => {

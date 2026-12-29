@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/Badge';
 import { PersonPicker } from '@/components/ui/PersonPicker';
 import { PICKER_ROLES } from '@/lib/userPickerQuery';
 import { formatDate } from '@/lib/relativeTime';
+import { sendRequest } from '@/lib/sendRequest';
 
 interface Participant {
   id: string | null;
@@ -37,7 +38,7 @@ export function RelationParticipantsPanel({ relationId, active }: { relationId: 
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/admin/relations/${relationId}/participants`);
+    const res = await sendRequest(`/api/admin/relations/${relationId}/participants`);
     if (res.ok) setRows((await res.json()).participants);
   }, [relationId]);
 
@@ -61,7 +62,7 @@ export function RelationParticipantsPanel({ relationId, active }: { relationId: 
     setError('');
     setBusy(true);
     try {
-      await answer(await fetch(`/api/admin/relations/${relationId}/participants`, {
+      await answer(await sendRequest(`/api/admin/relations/${relationId}/participants`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ userId, role }),
@@ -75,7 +76,7 @@ export function RelationParticipantsPanel({ relationId, active }: { relationId: 
     setError('');
     setBusy(true);
     try {
-      await answer(await fetch(`/api/admin/relations/${relationId}/participants?userId=${encodeURIComponent(id)}`, { method: 'DELETE' }));
+      await answer(await sendRequest(`/api/admin/relations/${relationId}/participants?userId=${encodeURIComponent(id)}`, { method: 'DELETE' }));
     } finally {
       setBusy(false);
     }
@@ -85,7 +86,7 @@ export function RelationParticipantsPanel({ relationId, active }: { relationId: 
 
   return (
     <div className="mt-3">
-      <button type="button" className="text-sm font-medium text-blue-700 hover:underline" aria-expanded={open} data-testid={`group-members-toggle-${relationId}`} onClick={() => setOpen((o) => !o)}>
+      <button type="button" className="text-sm font-medium text-blue-700 hover:underline dark:text-blue-400" aria-expanded={open} data-testid={`group-members-toggle-${relationId}`} onClick={() => setOpen((o) => !o)}>
         {open ? g.hideMembers : g.showMembers}
       </button>
       {open && (

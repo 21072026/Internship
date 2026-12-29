@@ -3,12 +3,11 @@
 import type { Session } from 'next-auth';
 import { NextResponse } from 'next/server';
 import { requireCapability } from '@/lib/capabilityGate';
-import { actorFromSession, can } from '@/lib/authz';
+import { sessionCan } from '@/lib/authz';
 import { prisma } from '@/lib/prisma';
 import { z } from 'zod';
 import { randomBytes } from 'crypto';
 import { notify } from '@/lib/notify';
-import { emailGroupAllowedForCategory } from '@/lib/emailGroups';
 import { sendMeetingRequestDecisionEmail } from '@/services/emailService';
 import { meetingLinkRefusal, resolveMeetingLink } from '@/lib/meetingRoom';
 import { withTenantScope } from '@/lib/orgContext';
@@ -20,6 +19,8 @@ import { meetingEnd } from '@/lib/meetingDuration';
 import { bookWithoutConflict, conflictBody } from '@/lib/busyWindows';
 import { findPolicyViolation, loadBookingPolicy, policyBody, policyExempt } from '@/lib/bookingPolicy';
 import { PORTAL_LINKS } from '@/lib/portalLinks';
+import { logger } from '@/lib/logger';
+import { isPastTime } from '@/lib/pastTime';
 
 const schema = z.object({ action: z.enum(['accept', 'decline']) });
 
@@ -28,27 +29,21 @@ const schema = z.object({ action: z.enum(['accept', 'decline']) });
 // failures are logged, never surfaced as a failed decision.
 async function emailDecision(
   requestedById: string,
-  args: { topic: string; accepted: boolean; scheduledAt?: Date | null; meetLink?: string | null; link: string }
+  args: { requestId: string; topic: string; accepted: boolean; scheduledAt?: Date | null; meetLink?: string | null; link: string; calendar?: { uid: string; sequence: number; durationMinutes?: number | null }; organizerName?: string | null }
 ) {
   const user = await prisma.user.findUnique({
     where: { id: requestedById },
-    select: { fullName: true, email: true, orgId: true, emailNotifications: true, notificationPrefs: true, timezone: true },
+    select: { email: true, fullName: true, orgId: true, timezone: true },
   });
-  // The mail is the answer to a request this person filed, so the switch that
-  // may silence it is the one for its own group: 'meeting-request-decision' is
-  // meeting_invites. What stood here was `emailAllowed(user, 'meetingReminders')`,
-  // a key belonging to a *different* group (meeting_reminders) — so an old
-  // opt-out from automated nagging swallowed the reply someone was waiting for
-  // while both preference surfaces kept showing "Meeting invites: ON".
-  // 'meetingReminders' is now in meeting_invites.legacy instead, which keeps that
-  // opt-out honoured and visible and lets an explicit opt-in override it.
-  if (!user?.email || !emailGroupAllowedForCategory(user, 'meeting-request-decision')) return;
+  // The router decides whether it may leave: the switch for this mail's own
+  // group (meeting_invites), the channel matrix and quiet hours.
+  if (!user) return;
   try {
     // `requestedById` is the requester — the one who asked and is owed the
     // answer. The accepting mentor/admin is the actor, not the recipient.
-    await sendMeetingRequestDecisionEmail({ to: user.email, fullName: user.fullName, orgId: user.orgId, timeZone: user.timezone, userId: requestedById, ...args });
+    await sendMeetingRequestDecisionEmail({ attendeeEmail: user.email, fullName: user.fullName, orgId: user.orgId, timeZone: user.timezone, userId: requestedById, ...args });
   } catch (e) {
-    console.error('Meeting request decision email failed:', e);
+    logger.error('Meeting request decision email failed', { error: e });
   }
 }
 
@@ -73,8 +68,7 @@ export async function decideMeetingRequest(session: Session, id: string, input: 
   }
   const rel = req.relation;
   // "Admin" is the permission layer's answer (#1571).
-  const actor = await actorFromSession(session);
-  const isAdmin = !!actor && (await can(actor, 'relation.write', undefined, session));
+  const isAdmin = await sessionCan(session, 'relation.write');
   const allowed = isAdmin || rel.mentorId === session.user.id;
   if (!allowed) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   if (req.status !== 'PENDING') return NextResponse.json({ error: 'Already handled', code: 'already_handled' }, { status: 409 });
@@ -90,8 +84,14 @@ export async function decideMeetingRequest(session: Session, id: string, input: 
   if (parsed.data.action === 'decline') {
     await prisma.meetingRequest.update({ where: { id }, data: { status: 'DECLINED' } });
     await notify(req.requestedById, 'meeting_request.declined', {}, requesterLink);
-    await emailDecision(req.requestedById, { topic: req.topic, accepted: false, link: requesterLink });
+    await emailDecision(req.requestedById, { requestId: req.id, topic: req.topic, accepted: false, link: requesterLink });
     return NextResponse.json({ ok: true, status: 'DECLINED' });
+  }
+
+  // The hour asked for went by while the request waited (#4280): a "yes" to it
+  // would book a meeting nobody can attend. Declining stays possible.
+  if (isPastTime(req.proposedAt)) {
+    return NextResponse.json({ error: 'The proposed time has already passed', code: 'slot_in_past' }, { status: 409 });
   }
 
   // A counter-proposal (#1982) is accepted by MOVING the meeting it counters —
@@ -111,6 +111,7 @@ export async function decideMeetingRequest(session: Session, id: string, input: 
     await prisma.meetingRequest.update({ where: { id }, data: { status: 'ACCEPTED' } });
     await notify(req.requestedById, 'meeting_request.accepted', { topic: req.topic }, requesterLink);
     await emailDecision(req.requestedById, {
+      requestId: req.id,
       topic: req.topic,
       accepted: true,
       scheduledAt: countered.scheduledAt,
@@ -185,11 +186,16 @@ export async function decideMeetingRequest(session: Session, id: string, input: 
   await prisma.meetingRequest.update({ where: { id }, data: { status: 'ACCEPTED' } });
   await notify(req.requestedById, 'meeting_request.accepted', { topic: req.topic }, `/messages/${rel.id}`);
   await emailDecision(req.requestedById, {
+    requestId: req.id,
     topic: req.topic,
     accepted: true,
     scheduledAt: meeting.scheduledAt,
     meetLink: meeting.meetLink,
     link: `/messages/${rel.id}`,
+    // The requester gets no invite mail, so this is where the booked time
+    // reaches their calendar app (#4281). A later move or cancel names the same UID.
+    calendar: { uid: meeting.id, sequence: 0, durationMinutes },
+    organizerName: session.user.name ?? null,
   });
   return NextResponse.json({ ok: true, status: 'ACCEPTED', meetingId: meeting.id });
   });

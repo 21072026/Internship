@@ -20,6 +20,7 @@ import { useT } from '@/i18n/client';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { fillTemplate } from '@/components/ui/fillTemplate';
 import { sendRequest } from '@/lib/sendRequest';
+import { useNumberFormat } from '@/lib/useNumberFormat';
 
 interface EvaluationsAnswer {
   evaluations?: Evaluation[];
@@ -56,6 +57,7 @@ export function EvaluationPanel({
   audience?: 'MENTEE' | 'MENTOR';
 }) {
   const t = useT();
+  const nf = useNumberFormat();
   const [items, setItems] = useState<Evaluation[]>([]);
   // The criteria of every rubric these evaluations were written against —
   // retired ones included, so an old record keeps its own labels (#822).
@@ -228,6 +230,7 @@ export function EvaluationPanel({
             onChange={(e) => setComment(e.target.value)}
             rows={2}
             maxLength={2000}
+            aria-label={t.evaluation.comment}
             placeholder={t.evaluation.comment}
             showCounter
           />
@@ -257,11 +260,15 @@ export function EvaluationPanel({
               <div className="rounded-lg bg-gray-50 border border-gray-100 p-3">
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-xs font-medium text-gray-600">{t.evaluation.averageScore}</span>
-                  <span className="text-sm font-semibold text-gray-900">{latest.toFixed(1)}/5</span>
+                  <span className="text-sm font-semibold text-gray-900">{nf.score(latest)}/5</span>
                 </div>
-                <div className="flex items-end gap-1 h-10">
+                <div
+                  className="flex items-end gap-1 h-10"
+                  role="img"
+                  aria-label={`${t.evaluation.averageScore}: ${series.map((v) => v.toFixed(1)).join(', ')}`}
+                >
                   {series.map((v, i) => (
-                    <div key={i} className="flex-1 bg-blue-400 rounded-t" style={{ height: `${(v / 5) * 100}%` }} title={`${v.toFixed(1)}/5`} />
+                    <div key={i} className="flex-1 bg-blue-400 rounded-t" style={{ height: `${(v / 5) * 100}%` }} title={`${nf.score(v)}/5`} />
                   ))}
                 </div>
               </div>
@@ -283,7 +290,7 @@ export function EvaluationPanel({
                       aria-label={t.evaluation.edit}
                       title={t.evaluation.edit}
                       data-testid="evaluation-edit"
-                      className="ml-auto text-gray-300 hover:text-blue-600 dark:text-gray-600 dark:hover:text-blue-400"
+                      className="-m-1 p-1.5 ml-auto text-gray-400 hover:text-blue-600 dark:hover:text-blue-400"
                     >
                       <Pencil className="h-4 w-4" />
                     </button>
@@ -295,7 +302,7 @@ export function EvaluationPanel({
                       aria-label={t.evaluation.delete}
                       title={t.evaluation.delete}
                       data-testid="evaluation-delete"
-                      className={`${ev.canEdit && editId !== ev.id ? '' : 'ml-auto '}text-gray-300 hover:text-red-600 dark:text-gray-600 dark:hover:text-red-400`}
+                      className={`-m-1 p-1.5 ${ev.canEdit && editId !== ev.id ? '' : 'ml-auto '}text-gray-400 hover:text-red-600 dark:hover:text-red-400`}
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -326,6 +333,7 @@ export function EvaluationPanel({
                       onChange={(e) => setEditComment(e.target.value)}
                       rows={2}
                       maxLength={2000}
+                      aria-label={t.evaluation.comment}
                       placeholder={t.evaluation.comment}
                       showCounter
                     />

@@ -15,6 +15,7 @@ import { formatDate } from '@/lib/relativeTime';
 import { interpolate } from '@/lib/interpolate';
 import { AffiliateTabs } from '../AffiliateTabs';
 import { CustomerName } from '@/components/affiliate/CustomerName';
+import { AffiliateExportLink } from '@/components/affiliate/AffiliateExportLink';
 import { AffiliateListToolbar, SortHeader, useAffiliateListQuery } from '@/components/affiliate/AffiliateListControls';
 import { COMMISSION_LIST, hasListFilter, listQueryParams } from '@/lib/affiliateListQueryRule';
 import { useLatestRequest } from '@/lib/useLatestRequest';
@@ -231,7 +232,7 @@ function AffiliateCommissions() {
             {L[`status${s}`]}
             {/* The amount, then what it counts in brackets (#4009) — no bare number beside an amount. */}
             {data && (
-              <span className="ml-2 opacity-80" data-testid={`affiliate-commissions-${s}-total`}>
+              <span className="ml-2" data-testid={`affiliate-commissions-${s}-total`}>
                 {`${money(data.totals[s].amountMinor)} (${data.totals[s].count === 1 ? L.countOne : interpolate(L.count, { n: new Intl.NumberFormat(locale).format(data.totals[s].count) })})`}
               </span>
             )}
@@ -248,6 +249,12 @@ function AffiliateCommissions() {
         kindOptions={COMMISSION_LIST.kinds.map((k) => ({ value: k, label: L[`kind${k}`] }))}
         resultCount={data?.total ?? null}
       />
+      {/* Exporting needs `audit.export`, which only the tier that may also write holds. */}
+      {data?.canWrite && data.rows.length > 0 && (
+        <div className="flex justify-end">
+          <AffiliateExportLink dataset="affiliate-commissions" qs={qs} />
+        </div>
+      )}
 
       {!data ? (
         <SkeletonRows rows={5} />

@@ -10,7 +10,8 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useT, useLocale } from '@/i18n/client';
 import { formatDateTime } from '@/lib/relativeTime';
 import { StartMeetingButton } from '@/components/meeting/StartMeetingButton';
-import { browserTimeZone, wallClockToInstantISO } from '@/lib/timezone';
+import { browserTimeZone, viewerWallClock, wallClockToInstantISO } from '@/lib/timezone';
+import { listedMeetingClosed, splitMeetings } from '@/lib/meetingClosed';
 import { AttendeeTimes } from '@/components/meeting/AttendeeTimes';
 import { useSearchParams } from 'next/navigation';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -39,17 +40,22 @@ interface Meeting {
   id: string;
   title: string;
   scheduledAt: string | null;
+  durationMinutes?: number | null;
   meetLink?: string | null;
   rsvp: 'PENDING' | 'ACCEPTED' | 'DECLINED';
   relation: { mentee: { id: string; fullName: string } };
   // A called-off or held meeting is a record, not a plan: no controls (#1982).
   status?: 'SCHEDULED' | 'CANCELLED';
+  cancelReason?: string | null;
   endedAt?: string | null;
   // Present only on the row a bulk schedule attached its guests to (#1446) —
   // every other row of the batch has an empty list, which is correct: the
   // outsider was invited once, to the shared room.
   guests?: MeetingGuest[];
 }
+
+// One array, so a row without guests is not "new" on every render.
+const NO_GUESTS: MeetingGuest[] = [];
 
 const RSVP_VARIANT = { PENDING: 'warning', ACCEPTED: 'success', DECLINED: 'danger' } as const;
 
@@ -91,6 +97,7 @@ export function MeetingsManager() {
   const scheduledAt = date ? wallClockToInstantISO(date, time || '00:00') : '';
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<string | null>(null);
+  const [scheduleError, setScheduleError] = useState<string | null>(null);
   const [conflict, setConflict] = useState<MeetingConflict | null>(null);
   const conflictText = useConflictText();
   const [refusal, setRefusal] = useState<MeetingPolicyRefusal | null>(null);
@@ -107,6 +114,11 @@ export function MeetingsManager() {
   const [cancelReason, setCancelReason] = useState('');
   const [changing, setChanging] = useState(false);
   const [changeError, setChangeError] = useState<string | null>(null);
+  // What stood in the way of a MOVE, kept apart from the scheduler's own
+  // notices: "anyway" has to move this meeting, not book the form above (#4284).
+  const [moveConflict, setMoveConflict] = useState<MeetingConflict | null>(null);
+  const [moveRefusal, setMoveRefusal] = useState<MeetingPolicyRefusal | null>(null);
+  const clearMoveNotices = () => { setMoveConflict(null); setMoveRefusal(null); setChangeError(null); };
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -140,11 +152,13 @@ export function MeetingsManager() {
       });
       // A new time can collide (#1995) or break a booking rule (#2003): the
       // same notices the scheduler above shows.
-      const payload = res.status === 409 ? await res.json().catch(() => null) : null;
-      setConflict(readConflict(payload));
-      setRefusal(readPolicy(payload));
+      const payload = res.ok ? null : await res.json().catch(() => null);
+      const taken = readConflict(payload);
+      const ruled = readPolicy(payload);
+      setMoveConflict(taken);
+      setMoveRefusal(ruled);
       if (!res.ok) {
-        if (!payload) setChangeError(t.meetings.changeFailed);
+        if (!taken && !ruled) setChangeError(apiFailure(res, payload, t, { fallback: t.meetings.changeFailed }));
         return false;
       }
       await load();
@@ -154,11 +168,11 @@ export function MeetingsManager() {
     }
   };
 
-  const saveMove = async (id: string) => {
+  const saveMove = async (id: string, force = false) => {
     const [d = '', tm = ''] = moveAt.split('T');
     if (!d || !tm) return;
     // The wall clock read on the browser's clock, sent as an instant (#1061).
-    if (await changeMeeting(id, { scheduledAt: wallClockToInstantISO(d, tm), timeZone: browserTimeZone() ?? undefined })) {
+    if (await changeMeeting(id, { scheduledAt: wallClockToInstantISO(d, tm), timeZone: browserTimeZone() ?? undefined, ...(force ? { force: true } : {}) })) {
       setMovingId(null);
       setMoveAt('');
     }
@@ -204,6 +218,7 @@ export function MeetingsManager() {
   const schedule = async (force = false) => {
     setBusy(true);
     setResult(null);
+    setScheduleError(null);
     setConflict(null);
     setRefusal(null);
     try {
@@ -224,7 +239,7 @@ export function MeetingsManager() {
           ...(force ? { force: true } : {}),
         }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       setLinkRefusal(readLinkRefusal(data));
       if (res.ok) {
         // Two counts, not one: "3 mentees" and "2 outsiders" are different
@@ -257,12 +272,102 @@ export function MeetingsManager() {
         setConflict(readConflict(data));
       } else if (readPolicy(data)) {
         setRefusal(readPolicy(data));
-      } else {
-        setResult(apiFailure(res, data, t));
+      } else if (!readLinkRefusal(data)) {
+        setScheduleError(apiFailure(res, data, t));
       }
     } finally {
       setBusy(false);
     }
+  };
+
+  // Still to come first, what is over or called off apart (#4284).
+  const { open, past } = splitMeetings(meetings);
+
+  const renderMeeting = (m: Meeting) => {
+    const closed = listedMeetingClosed(m) !== null;
+    return (
+      <div key={m.id} id={`meeting-${m.id}`} className={`flex flex-wrap items-center justify-between gap-3 py-3${m.id === linkedMeetingId ? ' rounded-lg bg-blue-50 px-2 dark:bg-blue-950/40' : ''}`}>
+        <div className="min-w-0">
+          <p className={`text-sm font-medium truncate ${closed ? 'text-gray-500 dark:text-gray-400' : 'text-gray-900 dark:text-gray-100'}`}>{m.title}</p>
+          <p className="text-xs text-gray-500 truncate">
+            <PersonHoverCard personId={m.relation.mentee.id} name={m.relation.mentee.fullName} role="MENTEE" />
+            {m.scheduledAt ? ` · ${formatDateTime(m.scheduledAt, locale)}` : ` · ${t.meetings.noTime}`}
+          </p>
+          {m.status === 'CANCELLED' && m.cancelReason && (
+            <p className="text-xs text-gray-500 dark:text-gray-400 break-words">{m.cancelReason}</p>
+          )}
+          {m.meetLink && !closed && (
+            <a
+              href={m.meetLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-xs text-blue-600 dark:text-blue-400 hover:underline truncate block max-w-[16rem]"
+            >
+              {m.meetLink}
+            </a>
+          )}
+          <MeetingGuestList meetingId={m.id} guests={m.guests ?? NO_GUESTS} editable={!closed} />
+        </div>
+        {/* Wraps: copy + RSVP + reschedule + cancel is ~410px in German,
+            wider than a phone's card (#3059). */}
+        <div className="flex flex-wrap items-center gap-2">
+          {m.meetLink && !closed && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => copyLink(m)}
+              aria-label={t.meetings.copyLink}
+            >
+              {copiedId === m.id ? <Check className="h-3.5 w-3.5 text-green-600" /> : <Copy className="h-3.5 w-3.5" />}
+              {copiedId === m.id ? t.meetings.linkCopied : t.meetings.copyLink}
+            </Button>
+          )}
+          {m.status === 'CANCELLED'
+            ? <Badge variant="danger" data-testid={`meeting-cancelled-${m.id}`}>{t.meetings.cancelledBadge}</Badge>
+            : m.scheduledAt && <Badge variant={RSVP_VARIANT[m.rsvp]}>{t.meetings[m.rsvp.toLowerCase() as 'pending' | 'accepted' | 'declined']}</Badge>}
+          {m.scheduledAt && !closed && (
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                data-testid={`meeting-reschedule-${m.id}`}
+                onClick={() => { clearMoveNotices(); setMovingId(movingId === m.id ? null : m.id); setMoveAt(viewerWallClock(m.scheduledAt!)); }}
+              >
+                <CalendarClock className="h-3.5 w-3.5" /> {t.meetings.reschedule}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                data-testid={`meeting-cancel-${m.id}`}
+                onClick={() => { clearMoveNotices(); setCancelId(m.id); setCancelReason(''); }}
+              >
+                <XCircle className="h-3.5 w-3.5" /> {t.meetings.cancelMeeting}
+              </Button>
+            </>
+          )}
+        </div>
+        {movingId === m.id && (
+          <div className="flex w-full flex-wrap items-end gap-2" data-testid={`meeting-move-form-${m.id}`}>
+            <Input
+              label={t.meetings.reschedule}
+              type="datetime-local"
+              value={moveAt}
+              onChange={(e) => setMoveAt(e.target.value)}
+              data-testid={`meeting-move-at-${m.id}`}
+            />
+            <Button size="sm" loading={changing} disabled={!moveAt || moveAt === viewerWallClock(m.scheduledAt!)} onClick={() => saveMove(m.id)} data-testid={`meeting-move-save-${m.id}`}>
+              {t.meetings.rescheduleSave}
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => { clearMoveNotices(); setMovingId(null); }}>{t.meetings.rescheduleCancel}</Button>
+            <div className="w-full space-y-2">
+              <PastTimeNotice at={moveAt} />
+              {moveConflict && <ConflictNotice conflict={moveConflict} busy={changing} onForce={() => saveMove(m.id, true)} forceLabel={t.meetings.moveAnyway} />}
+              {moveRefusal && <PolicyNotice refusal={moveRefusal} busy={changing} onForce={() => saveMove(m.id, true)} forceLabel={t.meetings.moveAnyway} />}
+            </div>
+          </div>
+        )}
+      </div>
+    );
   };
 
   return (
@@ -301,8 +406,10 @@ export function MeetingsManager() {
       )}
 
       {result && (
-        <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm">{result}</div>
+        <div role="status" className="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm">{result}</div>
       )}
+
+      {scheduleError && <p role="alert" data-testid="meetings-schedule-error" className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{scheduleError}</p>}
 
       {loadError && (
         <Card className="mb-4" data-testid="meetings-load-error">
@@ -426,7 +533,7 @@ export function MeetingsManager() {
         {/* First on a phone, where the form alone is a screen and a half. */}
         <Card className="max-lg:order-first" data-testid="meetings-list-card">
           <CardHeader>
-            <CardTitle>{t.meetings.upcoming}{!loading && !loadError ? ` (${meetings.length})` : ''}</CardTitle>
+            <CardTitle>{t.meetings.upcoming}{!loading && !loadError ? ` (${open.length})` : ''}</CardTitle>
           </CardHeader>
           <AsyncSection
             loading={loading}
@@ -436,86 +543,19 @@ export function MeetingsManager() {
             emptyText={<EmptyState testId="meetings" size="sm" icon={CalendarClock} title={t.meetings.none} />}
             testIdPrefix="meetings-list"
           >
-            <div className="divide-y divide-gray-50 dark:divide-gray-800">
-              {meetings.map((m) => (
-                <div key={m.id} id={`meeting-${m.id}`} className={`flex flex-wrap items-center justify-between gap-3 py-3${m.id === linkedMeetingId ? ' rounded-lg bg-blue-50 px-2 dark:bg-blue-950/40' : ''}`}>
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">{m.title}</p>
-                    <p className="text-xs text-gray-500 truncate">
-                      <PersonHoverCard personId={m.relation.mentee.id} name={m.relation.mentee.fullName} role="MENTEE" />
-                      {m.scheduledAt ? ` · ${formatDateTime(m.scheduledAt, locale)}` : ` · ${t.meetings.noTime}`}
-                    </p>
-                    {m.meetLink && (
-                      <a
-                        href={m.meetLink}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-xs text-blue-600 dark:text-blue-400 hover:underline truncate block max-w-[16rem]"
-                      >
-                        {m.meetLink}
-                      </a>
-                    )}
-                    <MeetingGuestList guests={m.guests ?? []} />
-                  </div>
-                  {/* Wraps: copy + RSVP + reschedule + cancel is ~410px in German,
-                      wider than a phone's card (#3059). */}
-                  <div className="flex flex-wrap items-center gap-2">
-                    {m.meetLink && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => copyLink(m)}
-                        aria-label={t.meetings.copyLink}
-                      >
-                        {copiedId === m.id ? <Check className="h-3.5 w-3.5 text-green-600" /> : <Copy className="h-3.5 w-3.5" />}
-                        {copiedId === m.id ? t.meetings.linkCopied : t.meetings.copyLink}
-                      </Button>
-                    )}
-                    {m.scheduledAt && <Badge variant={RSVP_VARIANT[m.rsvp]}>{t.meetings[m.rsvp.toLowerCase() as 'pending' | 'accepted' | 'declined']}</Badge>}
-                    {m.scheduledAt && m.status !== 'CANCELLED' && !m.endedAt && (
-                      <>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          data-testid={`meeting-reschedule-${m.id}`}
-                          onClick={() => { setMovingId(movingId === m.id ? null : m.id); setMoveAt(''); }}
-                        >
-                          <CalendarClock className="h-3.5 w-3.5" /> {t.meetings.reschedule}
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          data-testid={`meeting-cancel-${m.id}`}
-                          onClick={() => { setCancelId(m.id); setCancelReason(''); }}
-                        >
-                          <XCircle className="h-3.5 w-3.5" /> {t.meetings.cancelMeeting}
-                        </Button>
-                      </>
-                    )}
-                  </div>
-                  {movingId === m.id && (
-                    <div className="flex w-full flex-wrap items-end gap-2" data-testid={`meeting-move-form-${m.id}`}>
-                      <Input
-                        label={t.meetings.reschedule}
-                        type="datetime-local"
-                        value={moveAt}
-                        onChange={(e) => setMoveAt(e.target.value)}
-                        data-testid={`meeting-move-at-${m.id}`}
-                      />
-                      <Button size="sm" loading={changing} disabled={!moveAt} onClick={() => saveMove(m.id)} data-testid={`meeting-move-save-${m.id}`}>
-                        {t.meetings.rescheduleSave}
-                      </Button>
-                      <Button size="sm" variant="outline" onClick={() => setMovingId(null)}>{t.meetings.rescheduleCancel}</Button>
-                      <div className="w-full"><PastTimeNotice at={moveAt} /></div>
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
+            {open.length === 0 && <p className="text-sm text-gray-500 dark:text-gray-400" data-testid="meetings-none-upcoming">{t.meetings.noneUpcoming}</p>}
+            <div className="divide-y divide-gray-50 dark:divide-gray-800" data-testid="meetings-open">{open.map(renderMeeting)}</div>
+            {past.length > 0 && (
+              // The one an interview request links to must be visible when it is over.
+              <details className="mt-3 border-t border-gray-100 pt-3 dark:border-gray-800" data-testid="meetings-past" open={past.some((m) => m.id === linkedMeetingId) || undefined}>
+                <summary className="cursor-pointer text-sm font-medium text-gray-700 dark:text-gray-300">{`${t.meetings.past} (${past.length})`}</summary>
+                <div className="divide-y divide-gray-50 dark:divide-gray-800">{past.map(renderMeeting)}</div>
+              </details>
+            )}
           </AsyncSection>
         </Card>
       </div>
-      {changeError && <p className="mt-3 text-sm text-red-600" role="alert">{changeError}</p>}
+      {changeError && !cancelId && <p className="mt-3 text-sm text-red-600" role="alert">{changeError}</p>}
       <ConfirmDialog
         open={cancelId !== null}
         message={
@@ -531,6 +571,7 @@ export function MeetingsManager() {
               className="mt-1 block w-full rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-900 px-3 py-2 text-sm"
               rows={3}
             />
+            {changeError && <span className="mt-2 block text-sm text-red-600" role="alert">{changeError}</span>}
           </>
         }
         cancelLabel={t.meetings.keepMeeting}

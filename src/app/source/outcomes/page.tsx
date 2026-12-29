@@ -10,6 +10,7 @@ import { useLocale, useT } from '@/i18n/client';
 import { formatDate } from '@/lib/relativeTime';
 import { exportXlsx } from '@/lib/excel';
 import { sendRequest } from '@/lib/sendRequest';
+import { useNumberFormat } from '@/lib/useNumberFormat';
 
 // The SOURCE outcome panel (#1914): the referral partner's own referrals, what
 // they became. Every number is computed by GET /api/source/outcomes
@@ -57,6 +58,7 @@ function Stat({ label, value, note, testId }: { label: string; value: string | n
 
 export default function SourceOutcomesPage() {
   const t = useT();
+  const nf = useNumberFormat();
   const s = t.sourceOutcomes;
   const locale = useLocale();
   const [data, setData] = useState<Outcomes | null>(null);
@@ -124,7 +126,7 @@ export default function SourceOutcomesPage() {
         </Button>
       </form>
 
-      {error && <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm" data-testid="outcomes-error">{error}</div>}
+      {error && <div role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm" data-testid="outcomes-error">{error}</div>}
 
       {loading && !data ? (
         <SkeletonRows rows={6} />
@@ -136,7 +138,7 @@ export default function SourceOutcomesPage() {
             <Stat label={s.placed} value={data.placed} testId="outcomes-placed" />
             <Stat
               label={s.conversion}
-              value={data.conversion === null ? '—' : `${data.conversion}%`}
+              value={data.conversion === null ? '—' : nf.rate(data.conversion)}
               note={
                 data.suppressed
                   ? fill(s.suppressed, { n: data.minCohort })
@@ -186,14 +188,14 @@ export default function SourceOutcomesPage() {
 
           <Card>
             <CardHeader><CardTitle>{s.trend}</CardTitle></CardHeader>
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={s.trend}>
               <table className="w-full text-sm" data-testid="outcomes-trend">
                 <thead>
                   <tr className="text-left text-gray-500">
                     <th className="py-1 pr-3 font-medium">{s.month}</th>
                     <th className="py-1 pr-3 font-medium">{s.referred}</th>
                     <th className="py-1 pr-3 font-medium">{s.placed}</th>
-                    <th className="py-1 w-1/2" />
+                    <td className="py-1 w-1/2" />
                   </tr>
                 </thead>
                 <tbody>
@@ -217,7 +219,7 @@ export default function SourceOutcomesPage() {
             {data.rows.length === 0 ? (
               <p className="text-center py-8 text-gray-400">{s.empty}</p>
             ) : (
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={s.rows}>
                 <table className="w-full text-sm" data-testid="outcomes-rows">
                   <thead>
                     <tr className="text-left text-gray-500">

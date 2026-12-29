@@ -17,6 +17,8 @@ export type SkipReason =
   // The person switched this channel off for this category (#1714).
   | 'channel_off'
   | 'no_address'
+  // Somebody switched the account off (#4498): no reminder or digest leaves for it.
+  | 'account_off'
   | 'no_adapter'
   | 'unknown_event'
   | 'invalid_payload'
@@ -103,6 +105,11 @@ export interface PrerenderedEmail {
    * (`expired`) instead of arriving after the fact; sendEmail() gets it too.
    */
   notAfter?: string | null;
+  /**
+   * Small TEXT files only (a calendar entry): the content rides sealed in the
+   * job payload, so a binary or a large file does not belong here.
+   */
+  attachments?: { filename: string; content: string; contentType?: string }[];
 }
 
 export type ChannelOutcome =

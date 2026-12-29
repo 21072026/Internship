@@ -83,7 +83,7 @@ export function FollowUpNotifyFields({ state, idPrefix, testIdPrefix, disabled }
             rows={2}
             maxLength={LEAD_NOTE_MAX + 20}
             placeholder={t.followUp.notifyPlaceholder}
-            className="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+            className="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
             data-testid={`${testIdPrefix}-notify-note`}
           />
           <p className="text-xs text-gray-500 dark:text-gray-400">{t.followUp.notifyHint}</p>

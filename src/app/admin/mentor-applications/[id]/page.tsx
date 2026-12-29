@@ -16,6 +16,9 @@ import { formatDate } from '@/lib/relativeTime';
 import { isRejectReasonAmbiguous } from '@/lib/mentorApplicationRejectReason';
 import { MentorScreeningPanel, type ScreeningFields } from '@/components/admin/MentorScreeningPanel';
 import type { ScreeningItem } from '@/lib/mentorScreeningRule';
+import { adminFailure } from '@/lib/adminFailure';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
 
 type Status = 'PENDING' | 'UNDER_REVIEW' | 'APPROVED' | 'REJECTED';
 
@@ -61,6 +64,7 @@ export default function MentorApplicationDetailPage() {
   const a = t.mentorApplicationsAdmin;
   const toast = useToast();
   const [app, setApp] = useState<ApplicationDetail | null>(null);
+  const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
@@ -73,9 +77,10 @@ export default function MentorApplicationDetailPage() {
   const [promotionChoice, setPromotionChoice] = useState<PromotionChoice | null>(null);
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/mentor-applications/${id}`);
-    if (res.ok) {
-      const d = await res.json();
+    const got = await loadJson<{ application?: ApplicationDetail; screeningRequired?: ScreeningItem[]; openRelations?: OpenRelationSummary[] }>(`/api/mentor-applications/${id}`);
+    setFailed(got.state === 'failed');
+    if (got.state === 'ok') {
+      const d = got.data;
       setApp(d.application ?? null);
       setScreeningRequired(d.screeningRequired ?? []);
       setOpenRelations(Array.isArray(d.openRelations) ? d.openRelations : []);
@@ -106,7 +111,7 @@ export default function MentorApplicationDetailPage() {
         else if (d.code === 'promotion_choice_required') toast(t.promotionRelations.title, 'error');
         else if (d.code === 'screening_incomplete')
           toast(a.screening.incomplete.replace('{items}', (d.missing as ScreeningItem[]).map((i) => a.screening.items[i]).join(', ')), 'error');
-        else toast(d.error || a.actionError, 'error');
+        else toast(adminFailure(res, d, t, { fallback: a.actionError }), 'error');
         await load();
         return;
       }
@@ -141,6 +146,7 @@ export default function MentorApplicationDetailPage() {
   };
 
   if (loading) return <p className="text-gray-400 py-12 text-center">…</p>;
+  if (failed && !app) return <LoadErrorCard onRetry={() => void load()} />;
   if (!app) return <p className="text-gray-400 py-12 text-center">{a.notFound}</p>;
 
   const decidable = app.status === 'PENDING' || app.status === 'UNDER_REVIEW';
@@ -276,6 +282,7 @@ export default function MentorApplicationDetailPage() {
                   value={rejectReasonText}
                   onChange={(e) => setRejectReasonText(e.target.value)}
                   disabled={!decidable}
+                  aria-label={a.rejectReasonHint}
                   placeholder={a.rejectReasonHint}
                   data-testid="mentor-application-reject-reason"
                 />
@@ -308,7 +315,7 @@ export default function MentorApplicationDetailPage() {
               </CardTitle>
             </CardHeader>
             <p className="text-xs text-gray-500 mb-2">{a.noteHint}</p>
-            <Textarea rows={4} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} data-testid="mentor-application-note" />
+            <Textarea aria-label={a.noteLabel} rows={4} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} data-testid="mentor-application-note" />
             <Button variant="outline" size="sm" className="mt-2" loading={savingNote} onClick={saveNote}>
               {a.saveNote}
             </Button>

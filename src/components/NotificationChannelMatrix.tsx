@@ -100,7 +100,7 @@ export function NotificationChannelMatrix() {
 
   return (
     <section className="mt-4 pt-4 border-t border-gray-100" data-testid="channel-matrix-section">
-      <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300">{m.title}</h4>
+      <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300">{m.title}</h3>
       <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">{m.hint}</p>
       {error && (
         <p className="text-xs text-red-600 mt-2" role="status" data-testid="channel-matrix-error">{error}</p>
@@ -141,7 +141,7 @@ export function NotificationChannelMatrix() {
 
       {view && (
         <div className="mt-4" data-testid="quiet-hours">
-          <h5 className="text-sm font-medium text-gray-700 dark:text-gray-300">{m.quietTitle}</h5>
+          <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300">{m.quietTitle}</h4>
           <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">{m.quietHint}</p>
           <label className="mt-2 flex items-center gap-2 text-sm text-gray-600">
             <input

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Gauge } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { useT } from '@/i18n/client';
+import { useNumberFormat } from '@/lib/useNumberFormat';
 
 interface Benchmark {
   you: { conversion: number; dropRate: number; total: number; hired: number } | null;
@@ -25,6 +26,7 @@ interface Benchmark {
 // longer discovers the gate by reading a 403 of its own (#1442).
 export function ProgramBenchmark() {
   const t = useT();
+  const nf = useNumberFormat();
   const c = t.analytics;
   const [data, setData] = useState<Benchmark | null>(null);
 
@@ -51,8 +53,8 @@ export function ProgramBenchmark() {
       <div className="rounded-lg border border-gray-100 dark:border-gray-800 p-3">
         <p className="text-xs text-gray-500 dark:text-gray-400">{label}</p>
         <div className="flex items-baseline gap-2 mt-1">
-          <span className="text-2xl font-bold text-gray-900 dark:text-gray-100">{y != null ? `${y}%` : '—'}</span>
-          <span className="text-xs text-gray-400">{c.benchmarkVsAvg} {avg != null ? `${avg}%` : '—'}</span>
+          <span className="text-2xl font-bold text-gray-900 dark:text-gray-100">{y != null ? nf.rate(y) : '—'}</span>
+          <span className="text-xs text-gray-400">{c.benchmarkVsAvg} {avg != null ? nf.rate(avg) : '—'}</span>
         </div>
         {delta != null && (
           <p className={`text-xs mt-1 ${delta >= 0 ? 'text-green-600' : 'text-amber-600'}`}>

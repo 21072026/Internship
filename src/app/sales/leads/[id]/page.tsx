@@ -4,7 +4,7 @@ import { AffiliateSourceBadge } from '@/components/AffiliateSourceBadge';
 import { affiliatePartnerNames, affiliatePartnerNameFor } from '@/lib/affiliateLeadSource';
 import { notFound } from 'next/navigation';
 import { getServerSession } from 'next-auth';
-import { ArrowLeft } from 'lucide-react';
+import { LeadTrailNav } from '@/components/sales/LeadTrail';
 import { authOptions } from '@/lib/auth';
 import { closeDayText } from '@/lib/dealForecast';
 import { prisma } from '@/lib/prisma';
@@ -343,10 +343,7 @@ export default async function SalesLeadPage({ params }: { params: Promise<{ id: 
   return (
     <div data-testid="sales-lead">
       {justSeen && <RefreshRouterCache />}
-      <Link href="/sales" className="mb-4 inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-800">
-        <ArrowLeft className="h-4 w-4" />
-        {s.back}
-      </Link>
+      <LeadTrailNav userId={session.user.id} leadId={relation.id} back={s.back} />
 
       {successor && (
         <p

@@ -8,6 +8,7 @@ import {
   type NavAudience,
   type NavLink,
 } from '@/lib/navLinks';
+import { isPartnerRole } from '@/lib/partnerNavLinks';
 import { hasSalesSurface } from '@/lib/salesSurface';
 import type { VerticalCapability } from '@/lib/verticals';
 
@@ -23,13 +24,15 @@ import type { VerticalCapability } from '@/lib/verticals';
  * The shell choice mirrors the layouts: ADMIN → admin sidebar; MENTOR → the
  * mentor sidebar, or the sales one where the vertical has no mentorship
  * (src/lib/salesSurface.ts); AFFILIATE → the partner menu, never the portal
- * (#3115); everyone else → the portal. Pure.
+ * (#3115); COMPANY and SOURCE have their own list (src/lib/partnerNavLinks.ts) and
+ * get nothing from this one; everyone else → the portal. Pure.
  */
 export function appNavLinks(
   role: string | null | undefined,
   capabilities: readonly VerticalCapability[],
   opts: NavAudience = {},
 ): NavLink[] {
+  if (isPartnerRole(role)) return [];
   const links =
     role === 'ADMIN'
       ? ADMIN_NAV_LINKS

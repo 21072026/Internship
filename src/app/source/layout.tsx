@@ -7,11 +7,12 @@ import { is2faRequiredFor } from '@/lib/twoFactorPolicy';
 import { settingsOrgOf } from '@/lib/settingsOrg';
 import { shellCapabilities } from '@/lib/shellCapabilities';
 import { I18nScope } from '@/i18n/scope';
+import { signInHere } from '@/lib/signInHere';
 
 async function SourceLayout({ children }: { children: React.ReactNode }) {
   const session = await getServerSession(authOptions);
 
-  if (!session) redirect('/auth/signin');
+  if (!session) redirect(await signInHere());
   if (session.user.role !== 'SOURCE' && session.user.role !== 'ADMIN') redirect('/');
   // The referral-partner portal is the `sourcing` module; a vertical without it
   // (MARKETING) has no portal, so the URL answers 404 like a gated admin page.

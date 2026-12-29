@@ -111,7 +111,7 @@ export default function InterviewsPage() {
               <CardTitle>{t.interviewPanel.newPanel}</CardTitle>
             </div>
           </CardHeader>
-          {error && <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>}
+          {error && <div role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>}
           {peopleFailed && <LoadErrorLine onRetry={() => void loadPeople()} testId="interview-people-load-error" />}
           <div className="space-y-4">
             <div>
@@ -140,7 +140,7 @@ export default function InterviewsPage() {
                   <label key={u.id} className="flex min-h-9 cursor-pointer items-center gap-3 rounded-md px-2 text-sm hover:bg-gray-50 dark:hover:bg-gray-800">
                     <input
                       type="checkbox"
-                      className="h-4 w-4 shrink-0"
+                      className="h-6 w-6 shrink-0"
                       checked={!!chosen[u.id]}
                       onChange={(e) => setChosen((p) => ({ ...p, [u.id]: e.target.checked }))}
                     />

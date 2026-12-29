@@ -7,6 +7,7 @@ import { pushConfigured } from '@/lib/webPush';
 import { enforceRateLimit } from '@/lib/rateLimit';
 import { listPushDevices, revokePushDevice } from '@/lib/pushDevices';
 import { logActivity } from '@/lib/activity';
+import { assertPublicHttpsUrl, SsrfBlockedError, SsrfUnresolvedError } from '@/lib/ssrfGuard';
 
 // A push endpoint is a URL issued by the browser's push service. Only https, and
 // bounded by the column width — an endpoint is never user-authored text, so
@@ -68,12 +69,26 @@ export async function POST(request: Request) {
   if (limited) return limited;
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  // The browser is the admin's: registered here, it would show the other
+  // person's messages long after the impersonation ended.
+  if (session.user.impersonatorId) {
+    return NextResponse.json({ error: 'Cannot turn on push while impersonating', code: 'impersonating' }, { status: 400 });
+  }
   if (!pushConfigured()) return NextResponse.json({ error: 'Push not configured' }, { status: 503 });
 
   const parsed = subscribeSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: 'Validation failed' }, { status: 400 });
 
   const { endpoint, keys } = parsed.data;
+  // The server calls this URL on every push, so it must be a public address. A
+  // name that does not resolve right now is kept: delivery asks again
+  // (src/lib/webPush.ts) and drops the row after repeated failures.
+  try {
+    await assertPublicHttpsUrl(endpoint);
+  } catch (e) {
+    if (!(e instanceof SsrfBlockedError)) throw e;
+    if (!(e instanceof SsrfUnresolvedError)) return NextResponse.json({ error: 'Validation failed' }, { status: 400 });
+  }
   // Truncated rather than rejected: a long UA string is cosmetic metadata for the
   // device list, never a reason to refuse a valid subscription.
   const userAgent = (request.headers.get('user-agent') || '').slice(0, 255) || null;

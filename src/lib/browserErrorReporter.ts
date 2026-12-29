@@ -7,8 +7,9 @@
 // CSP needs no new `connect-src` host, and an ad blocker that drops tracker
 // hosts drops nothing.
 //
-// OFF unless the build was made with NEXT_PUBLIC_ERROR_TRACKING=1 (inlined at
-// build time): no listener, no request. Signed-out visitors are not reported —
+// ON unless the build was made with NEXT_PUBLIC_ERROR_TRACKING=0 (inlined at
+// build time), which leaves no listener and no request. The relay counts the
+// error in the in-app ledger, so it is useful without an external tracker. Signed-out visitors are not reported —
 // the relay requires a session, and the landing page is not worth an
 // anonymous write endpoint.
 
@@ -18,7 +19,7 @@ const MAX_PER_PAGE = 10;
 const sent = new Set<string>();
 
 export function browserErrorTrackingEnabled(): boolean {
-  return process.env.NEXT_PUBLIC_ERROR_TRACKING === '1';
+  return process.env.NEXT_PUBLIC_ERROR_TRACKING !== '0';
 }
 
 export function reportBrowserError(error: unknown, context: { scope: string; digest?: string } = { scope: 'window' }) {

@@ -5,9 +5,10 @@ import { enforceRateLimit } from '@/lib/rateLimit';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { orgWhere } from '@/lib/tenantFilter';
 import { requestHostHeader, resolvePublicInquiryTarget } from '@/lib/publicHostOrg';
-import { checkSignupEmail, looksAutomated } from '@/lib/companySignup';
+import { checkSignupEmail } from '@/lib/companySignup';
 import { provisionSelfSignupCompany } from '@/lib/companyProvisioning';
 import { notifyEvent } from '@/lib/notifications/router';
+import { looksAutomated } from '@/lib/formTiming';
 
 // POST /api/public/signup/company (#1865, docs/company-verification.md) — an
 // employer registers itself, unauthenticated.
@@ -38,6 +39,8 @@ const schema = z.object({
   locale: z.string().max(5).optional(),
   // Honeypot: any string validates, a filled one is dropped silently.
   website: z.string().max(500).optional(),
+  // Milliseconds the form was open; `renderedAt` is the same signal from an older page (@/lib/formTiming).
+  elapsedMs: z.number().optional(),
   renderedAt: z.number().int().optional(),
 });
 
@@ -57,7 +60,7 @@ export async function POST(request: Request) {
   if (!parsed.success) return NextResponse.json({ error: 'Invalid request', code: 'validation_failed' }, { status: 400 });
   const data = parsed.data;
   if (!data.consent) return NextResponse.json({ error: 'Consent is required', code: 'consent_required' }, { status: 400 });
-  if (looksAutomated({ honeypot: data.website, renderedAt: data.renderedAt, now: Date.now() })) {
+  if (looksAutomated({ ...data, honeypot: data.website })) {
     return NextResponse.json(ACCEPTED, { status: 202 });
   }
   const address = checkSignupEmail(data.email);

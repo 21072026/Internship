@@ -1,13 +1,8 @@
 'use client';
 
 import { HTMLAttributes } from 'react';
-import { clsx } from 'clsx';
-import { twMerge } from 'tailwind-merge';
 import { useT } from '@/i18n/client';
-
-function cn(...inputs: Parameters<typeof clsx>) {
-  return twMerge(clsx(inputs));
-}
+import { cn } from './cn';
 
 interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
   variant?: 'default' | 'success' | 'warning' | 'danger' | 'info' | 'purple';
@@ -51,7 +46,7 @@ const ROLE_VARIANT: Record<string, BadgeProps['variant']> = {
 
 export function RoleBadge({ role }: { role: string }) {
   const t = useT();
-  const label = (t.usersAdmin as Record<string, string>)[role.toLowerCase()] ?? role;
+  const label = (t.roleNames as Record<string, string>)[role.toLowerCase()] ?? role;
 
   return <Badge variant={ROLE_VARIANT[role] ?? 'default'}>{label}</Badge>;
 }

@@ -40,6 +40,7 @@ import { sendRequest } from '@/lib/sendRequest';
 import { loadJson, type LoadState } from '@/lib/loadJson';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { LoadErrorCard, LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { matchesSearch } from '@/lib/searchText';
 
 interface Attachment {
   id: string;
@@ -328,9 +329,9 @@ export function MessageThreadView({ target }: { target: ThreadTarget }) {
     );
   };
 
-  const cannedQ = cannedQuery.trim().toLowerCase();
+  const cannedQ = cannedQuery.trim();
   const cannedList = (canned ?? []).filter(
-    (tpl) => !cannedQ || resolveMessageTemplateText(tpl, locale).toLowerCase().includes(cannedQ)
+    (tpl) => matchesSearch(cannedQ, [resolveMessageTemplateText(tpl, locale)])
   );
   // WCAG 4.1.3 (#2864): the list is rewritten in place without moving focus,
   // so the new result count is spoken (debounced) while a filter is active.
@@ -850,6 +851,9 @@ export function MessageThreadView({ target }: { target: ThreadTarget }) {
           <div
             ref={scrollerRef}
             onScroll={onScrollerScroll}
+            tabIndex={0}
+            role="region"
+            aria-label={t.messages.title}
             data-testid="thread-messages"
             className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain lg:max-h-[55vh] lg:flex-none"
           >
@@ -1108,6 +1112,7 @@ export function MessageThreadView({ target }: { target: ThreadTarget }) {
               type="search"
               value={cannedQuery}
               onChange={(e) => setCannedQuery(e.target.value)}
+              aria-label={t.messages.cannedSearch}
               placeholder={t.messages.cannedSearch}
               className="min-w-0 flex-1 rounded-md border border-gray-200 bg-white px-2 py-1 text-xs text-gray-900 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
               data-testid="canned-search"

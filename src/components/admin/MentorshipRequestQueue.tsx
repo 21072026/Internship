@@ -288,7 +288,7 @@ export function MentorshipRequestQueue({ mentors, onApproved }: {
           )}
         </p>
       )}
-      {err && <p className="text-sm text-red-600 mb-2">{err}</p>}
+      {err && <p role="alert" className="text-sm text-red-600 mb-2">{err}</p>}
       {gate && <UpgradePrompt gate={gate} viewer="admin" className="mb-3" />}
       <div className="divide-y divide-gray-50 dark:divide-gray-800">
         {visible.map((r) => {

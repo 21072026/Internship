@@ -211,7 +211,7 @@ export function OnboardingForm() {
       </div>
 
       {error && (
-        <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
+        <div role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
           {error}
         </div>
       )}
@@ -226,6 +226,7 @@ export function OnboardingForm() {
           <Input
             label={t.onboarding.fullName}
             required
+            autoComplete="name"
             {...step1Form.register('fullName')}
             error={step1Form.formState.errors.fullName?.message}
           />
@@ -233,6 +234,7 @@ export function OnboardingForm() {
             label={t.onboarding.phone}
             type="tel"
             placeholder={t.onboarding.phonePlaceholder}
+            autoComplete="tel"
             {...step1Form.register('phone')}
             error={step1Form.formState.errors.phone?.message}
           />

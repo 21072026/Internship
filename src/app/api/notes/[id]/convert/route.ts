@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { actorFromSession, can } from '@/lib/authz';
+import { sessionCan } from '@/lib/authz';
 import { z } from 'zod';
 import { withTenantScope } from '@/lib/orgContext';
 import { requireCapability } from '@/lib/capabilityGate';
@@ -70,8 +70,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       });
       if (!relation) return NextResponse.json({ error: 'Not found' }, { status: 404 });
       // Admin reach from the permission rule, not the role string (#1571).
-      const actor = await actorFromSession(session);
-      const isAdmin = !!actor && (await can(actor, 'relation.write', undefined, session));
+      const isAdmin = await sessionCan(session, 'relation.write');
       if (!isAdmin && relation.mentorId !== session.user.id) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
       }
@@ -102,8 +101,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       select: { id: true },
     });
     // Admin reach from the permission rule, not the role string (#1571).
-    const actor = await actorFromSession(session);
-    const isAdmin = !!actor && (await can(actor, 'program.write', undefined, session));
+    const isAdmin = await sessionCan(session, 'program.write');
     if (!isAdmin && !member) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { actorFromSession, can } from '@/lib/authz';
+import { sessionCan } from '@/lib/authz';
 import { z } from 'zod';
 import { canManageProject, isProjectMember, isProjectOwner } from '@/lib/projectAccess';
 import { notify } from '@/lib/notify';
@@ -13,6 +13,7 @@ import { withTenantScope } from '@/lib/orgContext';
 import { resolveOrgId } from '@/lib/orgScope';
 import { inCallerTenant } from '@/lib/tenantFilter';
 import { reflectTaskInMinutes } from '@/lib/minutesSync';
+import { mayReachTodosOf } from '@/lib/todoAccess';
 import { canReadGoal } from '@/lib/goalVisibilityRule';
 
 // One to-do: tick it off, put it away, reword it, hand it over.
@@ -112,8 +113,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ ta
   // no project above it — whoever put it on the list. A to-do you wrote yourself
   // makes you both, which is why your own lines stay fully yours.
   // Admin reach from the permission rule, not the role string (#1571).
-  const actor = await actorFromSession(session);
-  const isAdmin = !!actor && (await can(actor, 'program.write', undefined, session));
+  const isAdmin = await sessionCan(session, 'program.write');
   const lead = task.projectId
     ? await isProjectOwner(session.user, task.projectId)
     : task.createdById === session.user.id || isAdmin;
@@ -160,6 +160,22 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ ta
           });
       if (!member && !legacy) {
         return NextResponse.json({ error: 'The assignee must be a project member' }, { status: 400 });
+      }
+    } else if (target && target !== task.assigneeId) {
+      if (task.goalId) {
+        // A goal's step stays inside the pair, as when it is added
+        // (POST /api/goals/[id]/subtasks).
+        const goal = await prisma.goal.findUnique({
+          where: { id: task.goalId },
+          select: { relation: { select: { mentorId: true, menteeId: true } } },
+        });
+        if (target !== goal?.relation.mentorId && target !== goal?.relation.menteeId) {
+          return NextResponse.json({ error: 'A step is assigned to one of the pair', code: 'invalid_assignee' }, { status: 400 });
+        }
+      } else if (!(await mayReachTodosOf(session.user, target, resolveOrgId(session)))) {
+        // Handing a line over puts it on somebody's list, so it answers to the
+        // same rule as writing one there (POST /api/todos).
+        return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
       }
     }
     assigneeId = target;
@@ -228,8 +244,7 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
   }
 
   // Admin reach from the permission rule, not the role string (#1571).
-  const actor = await actorFromSession(session);
-  const isAdmin = !!actor && (await can(actor, 'program.write', undefined, session));
+  const isAdmin = await sessionCan(session, 'program.write');
   const lead = task.projectId
     ? await isProjectOwner(session.user, task.projectId)
     : task.createdById === session.user.id || isAdmin;

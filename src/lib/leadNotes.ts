@@ -31,6 +31,7 @@ import { settingsOrgOfRow } from '@/lib/settingsOrg';
 import { shellCapabilities } from '@/lib/shellCapabilities';
 import { effectiveSalesDispatcher } from '@/lib/salesDispatcher';
 import { canReadSalesTeamBook, parseSalesTeamBookSetting } from '@/lib/salesBookRule';
+import { logger } from '@/lib/logger';
 
 const MAX_HOPS = 20;
 
@@ -174,7 +175,7 @@ export async function addLeadNote(opts: {
         locale: person.preferredLanguage,
         dedupeKey: `lead-note:${relation.id}:${person.id}:${dedupeKey}`,
         followUp: opts.followUp ?? null,
-      }).catch(() => {});
+      }).catch((e) => logger.error('Lead note mail could not be handed over', { relationId: relation.id, error: e }));
     }
   }
   return { ok: true, notified: ring.length > 0 };

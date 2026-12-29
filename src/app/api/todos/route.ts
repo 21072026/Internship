@@ -3,16 +3,18 @@ import { getServerSession } from 'next-auth';
 import { z } from 'zod';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { actorFromSession, can } from '@/lib/authz';
+import { sessionCan } from '@/lib/authz';
 import { withTenantScope } from '@/lib/orgContext';
 import { resolveOrgId } from '@/lib/orgScope';
-import { inCallerTenant, tenantWhere, withinTenant, type TenantWhere } from '@/lib/tenantFilter';
+import { tenantWhere, withinTenant, type TenantWhere } from '@/lib/tenantFilter';
 import { notify } from '@/lib/notify';
 import { resolveTemplateTitle, serializeTaskTemplate, taskTemplateSelect } from '@/lib/goalTemplates';
+import { mayReachTodosOf } from '@/lib/todoAccess';
 import { visibleToViewer } from '@/lib/todoVisibility';
 import { defaultLocale } from '@/i18n/config';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import type { Prisma } from '@prisma/client';
+import { logger } from '@/lib/logger';
 
 // One person's to-do list, whole (#1113).
 //
@@ -35,7 +37,7 @@ import type { Prisma } from '@prisma/client';
 //
 // ?scope=team answers the same question for everyone at once (#2440): an admin's
 // whole organisation, a mentor's own mentees (plus themselves). It is the same
-// authorisation rule `mayReach` applies one person at a time, and the same
+// authorisation rule `mayReachTodosOf` applies one person at a time, and the same
 // privacy rule — a line somebody wrote for themselves is left out of it.
 
 const listSelect = {
@@ -130,7 +132,7 @@ function serialize(row: Row, viewer: { id: string; role: string }, ownerId: stri
 
 /**
  * Everyone whose to-dos `viewer` may read at once (?scope=team) — the set
- * version of `mayReach`: an admin's whole organisation, a mentor's own mentees.
+ * version of `mayReachTodosOf`: an admin's whole organisation, a mentor's own mentees.
  * The viewer is always in it: their own work is part of the team's.
  *
  * Both queries run inside `withTenantScope`, and both models are registered in
@@ -158,31 +160,6 @@ async function teamMemberIds(viewer: { id: string; role: string }, tenant: Tenan
   return [...new Set([viewer.id, ...relations.map((r) => r.menteeId)])];
 }
 
-/** Whether `viewer` may read/write `targetId`'s list. */
-async function mayReach(
-  viewer: { id: string; role: string },
-  targetId: string,
-  viewerOrgId: string | null
-): Promise<boolean> {
-  if (viewer.id === targetId) return true;
-  if (viewer.role === 'ADMIN') {
-    // An admin reaches the people of their own tenant, not everyone's (#2542).
-    // ProjectTask has no orgId — a personal to-do's tenant is its person's —
-    // so the target is resolved here and a person of another tenant is refused.
-    // An id that matches nobody is refused for an org-bound admin — with the
-    // flag on, the scoped lookup reads another tenant's person as nobody — and
-    // keeps today's answer for an org-less one.
-    const target = await prisma.user.findUnique({ where: { id: targetId }, select: { orgId: true } });
-    if (!target) return viewerOrgId === null;
-    return await inCallerTenant(target.orgId, viewerOrgId);
-  }
-  const mentorship = await prisma.mentorshipRelation.findFirst({
-    where: { mentorId: viewer.id, menteeId: targetId },
-    select: { id: true },
-  });
-  return Boolean(mentorship);
-}
-
 // GET — my to-dos, or (for an admin / their mentor) someone else's.
 // ?archived=1 returns the ones that have been put away instead of the active list.
 export async function GET(request: Request) {
@@ -201,8 +178,7 @@ export async function GET(request: Request) {
     // team — a mentee's "team" is their own list, which is what they already get.
     if (team) {
       // Admin reach from the permission rule, not the role string (#1571).
-      const actor = await actorFromSession(session);
-      const isAdmin = !!actor && (await can(actor, 'user.read', undefined, session));
+      const isAdmin = await sessionCan(session, 'user.read');
       if (!isAdmin && session.user.role !== 'MENTOR') {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
       }
@@ -230,7 +206,7 @@ export async function GET(request: Request) {
       });
     }
 
-    if (!(await mayReach(session.user, ownerId, resolveOrgId(session)))) {
+    if (!(await mayReachTodosOf(session.user, ownerId, resolveOrgId(session)))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
@@ -324,7 +300,7 @@ export async function POST(request: Request) {
 
       const viewerId = session.user.id;
       const assigneeId = parsed.data.assigneeId ?? viewerId;
-      if (!(await mayReach(session.user, assigneeId, resolveOrgId(session)))) {
+      if (!(await mayReachTodosOf(session.user, assigneeId, resolveOrgId(session)))) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
       }
 
@@ -391,7 +367,7 @@ export async function POST(request: Request) {
       );
     });
   } catch (error) {
-    console.error('Create to-do error:', error);
+    logger.error('Create to-do error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

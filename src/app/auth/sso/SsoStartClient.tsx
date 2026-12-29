@@ -26,11 +26,12 @@ export function SsoStartClient() {
         </p>
         <input
           data-testid="sso-slug-input"
+          aria-label={t.auth.ssoCode}
           value={slug}
           onChange={(e) => setSlug(e.target.value)}
           placeholder="organization-code"
           autoFocus
-          className="block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 px-3.5 py-2.5 text-sm focus:border-blue-400 focus:ring-2 focus:ring-blue-100 focus:outline-none"
+          className="block w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none"
         />
         <button
           type="submit"

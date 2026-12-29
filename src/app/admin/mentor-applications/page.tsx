@@ -11,6 +11,9 @@ import { isRejectReasonAmbiguous } from '@/lib/mentorApplicationRejectReason';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { MentorScreeningPolicyCard } from '@/components/admin/MentorScreeningPolicyCard';
 import { parseChecklist, screeningProgress, type ScreeningItem } from '@/lib/mentorScreeningRule';
+import { matchesSearch } from '@/lib/searchText';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
 
 interface ApplicationRow {
   id: string;
@@ -44,19 +47,20 @@ export default function MentorApplicationsPage() {
   const [statusFilter, setStatusFilter] = useState<(typeof STATUS_TABS)[number]>('PENDING');
   const [rows, setRows] = useState<ApplicationRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [search, setSearch] = useState('');
   const [screeningRequired, setScreeningRequired] = useState<ScreeningItem[]>([]);
 
-  const load = useCallback(() => {
+  const load = useCallback(async () => {
     setLoading(true);
     const qs = statusFilter === 'ALL' ? '' : `?status=${statusFilter}`;
-    fetch(`/api/mentor-applications${qs}`)
-      .then((res) => (res.ok ? res.json() : { items: [] }))
-      .then((d) => {
-        setRows(d.items ?? []);
-        setScreeningRequired(d.screeningRequired ?? []);
-      })
-      .finally(() => setLoading(false));
+    const got = await loadJson<{ items?: ApplicationRow[]; screeningRequired?: ScreeningItem[] }>(`/api/mentor-applications${qs}`);
+    setFailed(got.state !== 'ok');
+    if (got.state === 'ok') {
+      setRows(got.data.items ?? []);
+      setScreeningRequired(got.data.screeningRequired ?? []);
+    }
+    setLoading(false);
   }, [statusFilter]);
 
   useEffect(() => { load(); }, [load]);
@@ -64,13 +68,11 @@ export default function MentorApplicationsPage() {
   const statusLabel = (s: string) =>
     ({ PENDING: a.statusPending, UNDER_REVIEW: a.statusUnderReview, APPROVED: a.statusApproved, REJECTED: a.statusRejected, ALL: a.statusAll } as Record<string, string>)[s] ?? s;
 
-  const q = search.trim().toLowerCase();
+  const q = search.trim();
   const shown = rows.filter(
     (r) =>
       !q ||
-      r.fullName.toLowerCase().includes(q) ||
-      r.email.toLowerCase().includes(q) ||
-      (r.expertise ?? []).some((s) => s.toLowerCase().includes(q))
+      matchesSearch(q, [r.fullName, r.email, ...(r.expertise ?? [])])
   );
 
   // WCAG 4.1.3 (#2864): the list is rewritten in place without moving focus,
@@ -89,8 +91,9 @@ export default function MentorApplicationsPage() {
         data-testid="mentor-applications-search"
         value={search}
         onChange={(e) => setSearch(e.target.value)}
+        aria-label={a.searchPlaceholder}
         placeholder={a.searchPlaceholder}
-        className="mb-4 w-full sm:w-80 rounded-lg border border-gray-300 dark:border-gray-700 dark:bg-gray-900 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400"
+        className="mb-4 w-full sm:w-80 rounded-lg border border-gray-300 dark:border-gray-700 dark:bg-gray-900 px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
       />
 
       <MentorScreeningPolicyCard onSaved={setScreeningRequired} />
@@ -120,8 +123,10 @@ export default function MentorApplicationsPage() {
 
         {loading ? (
           <SkeletonRows rows={6} />
+        ) : failed ? (
+          <LoadErrorLine onRetry={() => void load()} />
         ) : shown.length === 0 ? (
-          <p className="text-center py-12 text-gray-400">{a.none}</p>
+          <p className="text-center py-12 text-gray-400">{q ? t.common.noMatches : a.none}</p>
         ) : (
           <div className="divide-y divide-gray-50 dark:divide-gray-800">
             {shown.map((r) => (

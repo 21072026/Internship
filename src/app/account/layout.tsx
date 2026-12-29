@@ -4,6 +4,7 @@ import { authOptions } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import { SharedPageShell } from '@/components/SharedPageShell';
 import { I18nScope } from '@/i18n/scope';
+import { signInHere } from '@/lib/signInHere';
 
 // Signed-in area: never in a search result (#1376).
 export const metadata = NO_INDEX;
@@ -13,7 +14,7 @@ async function AccountLayout({ children }: { children: React.ReactNode }) {
   const session = await getServerSession(authOptions);
   // Back here after sign-in: /delete-account sends signed-out visitors to
   // this page, and landing on the role dashboard instead loses their way.
-  if (!session) redirect('/auth/signin?callbackUrl=/account');
+  if (!session) redirect(await signInHere());
 
   return (
     <SharedPageShell session={session} width="max-w-5xl">

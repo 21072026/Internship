@@ -15,6 +15,8 @@ import { Plus, Trash2 } from 'lucide-react';
 import { useT } from '@/i18n/client';
 import { locales, type Locale } from '@/i18n/config';
 import { EVALUATION_SCOPES, type EvaluationScope } from '@/lib/evaluation';
+import { adminFailure } from '@/lib/adminFailure';
+import { ShownError, shownMessage } from '@/lib/apiFailure';
 
 interface Row {
   key: string;
@@ -99,11 +101,11 @@ export function EvaluationFrameworkEditor() {
         body: JSON.stringify({ scope, criteria }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.details?.formErrors?.[0] || data.error || 'Failed');
+      if (!res.ok) throw new ShownError(adminFailure(res, data, t));
       setFlash(t.settings.saved);
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed');
+      setError(shownMessage(e, t.common.error));
     } finally {
       setSaving(null);
     }
@@ -115,8 +117,8 @@ export function EvaluationFrameworkEditor() {
         <CardTitle>{t.evaluationFramework.title}</CardTitle>
       </CardHeader>
       <p className="text-sm text-gray-500 mb-4">{t.evaluationFramework.subtitle}</p>
-      {flash && <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm">{flash}</div>}
-      {error && <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>}
+      {flash && <div role="status" className="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm">{flash}</div>}
+      {error && <div role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>}
 
       <div className="space-y-8">
         {EVALUATION_SCOPES.map((scope) => (
@@ -146,7 +148,7 @@ export function EvaluationFrameworkEditor() {
                       onClick={() => removeRow(scope, i)}
                       aria-label={t.evaluationFramework.remove}
                       title={t.evaluationFramework.remove}
-                      className="ml-auto text-gray-300 hover:text-red-600"
+                      className="-m-1 p-1.5 ml-auto text-gray-400 hover:text-red-600"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>

@@ -29,6 +29,7 @@ import { UserActivityPanel } from '@/components/UserActivityPanel';
 import { CandidateEraseDangerZone } from '@/components/CandidateEraseDangerZone';
 import { AddInteractionForm } from '@/components/AddInteractionForm';
 import { ContactActions } from '@/components/ContactActions';
+import { SectionNav } from '@/components/ui/SectionNav';
 import { useVertical } from '@/lib/verticalClient';
 import { MenteeActivationPanel } from '@/components/MenteeActivationPanel';
 import { DropoffReasonDialog } from '@/components/DropoffReasonDialog';
@@ -49,6 +50,7 @@ import { PersonHoverCard } from '@/components/PersonHoverCard';
 import { FollowUpPanel } from '@/components/FollowUpPanel';
 import { useHasCapability } from '@/lib/capabilitiesClient';
 import { RelationCadencePanel } from '@/components/RelationCadencePanel';
+import { RelationHealthHistory } from '@/components/admin/RelationHealthHistory';
 import { RelationHealthBadge, useRelationHealth } from '@/components/HealthBadge';
 import { TrialEndPanel } from '@/components/TrialEndPanel';
 import { ContractEndPanel } from '@/components/ContractEndPanel';
@@ -56,6 +58,10 @@ import { DealValuePanel } from '@/components/DealValuePanel';
 import { RelationLifecycleBadge } from '@/components/ui/RelationLifecycleBadge';
 import { stageGateFrom, useStageGateDialog } from '@/components/StageGateDialog';
 import { contentLang } from '@/lib/contentLanguage';
+import { useAdminWrite } from '@/hooks/useAdminWrite';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
+import { sendRequest } from '@/lib/sendRequest';
 
 interface Interaction { id: string; date: string; notes: string; type: string; autoLogged?: boolean; callDirection?: string | null; callMinutes?: number | null }
 interface StatusChange { id: string; fromStatus: string; toStatus: string; createdAt: string; changedBy: { fullName: string } | null }
@@ -122,6 +128,9 @@ interface MenteeDetail {
   menteeRelations: Relation[];
 }
 
+// A section the row of links jumps to; the inner grid keeps the card as tall as its row.
+const SECTION = 'grid min-w-0 scroll-mt-20 [&>*]:min-w-0';
+
 // `personal` (#3938): the value is painted over in a feedback screenshot.
 function Field({ label, value, personal = false }: { label: string; value?: string | number | null; personal?: boolean }) {
   if (value === undefined || value === null || value === '') return null;
@@ -136,6 +145,7 @@ function Field({ label, value, personal = false }: { label: string; value?: stri
 export default function AdminMenteeDetailPage() {
   const id = useParams().id as string;
   const t = useT();
+  const write = useAdminWrite();
   const vertical = useVertical();
   const locale = useLocale();
   const label = useStageLabel();
@@ -146,9 +156,11 @@ export default function AdminMenteeDetailPage() {
   const hasMentorship = useHasCapability('mentorship');
   const hasPlacements = useHasCapability('placements');
   const hasEvaluations = useHasCapability('evaluations');
+  const hasProjects = useHasCapability('projects');
   const toast = useToast();
   const { show: showGate, dialog: gateDialog } = useStageGateDialog();
   const [user, setUser] = useState<MenteeDetail | null>(null);
+  const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [resetting, setResetting] = useState(false);
@@ -159,9 +171,10 @@ export default function AdminMenteeDetailPage() {
   const [cohorts, setCohorts] = useState<{ id: string; name: string }[]>([]);
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/users/${id}`);
-    const data = await res.json();
-    setUser(data.user ?? null);
+    const got = await loadJson<{ user?: MenteeDetail }>(`/api/users/${id}`);
+    setFailed(got.state === 'failed');
+    // A refresh that fails after a save keeps the record on screen.
+    if (got.state !== 'failed') setUser((got.state === 'ok' && got.data.user) || null);
     setLoading(false);
   }, [id]);
 
@@ -229,13 +242,12 @@ export default function AdminMenteeDetailPage() {
   const resetPassword = useCallback(async () => {
     setResetting(true);
     try {
-      const res = await fetch(`/api/admin/users/${id}/reset-password`, { method: 'POST' });
-      const data = await res.json();
-      if (res.ok) setResetSent(data.emailSent !== false);
+      const res = await write(`/api/admin/users/${id}/reset-password`, { method: 'POST' });
+      if (res.ok) setResetSent((await res.json()).emailSent !== false);
     } finally {
       setResetting(false);
     }
-  }, [id]);
+  }, [id, write]);
 
   // Manual stage-history corrections (S9.4): add or remove audit entries.
   const [histFrom, setHistFrom] = useState(stages[0]?.key ?? '');
@@ -247,7 +259,7 @@ export default function AdminMenteeDetailPage() {
     async (relationId: string, reasonCode?: string, reasonNote?: string) => {
       setHistBusy(true);
       try {
-        const res = await fetch('/api/status-changes', {
+        const res = await sendRequest('/api/status-changes', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -370,15 +382,15 @@ export default function AdminMenteeDetailPage() {
   }, [loading]);
 
   useEffect(() => {
-    fetch('/api/projects')
+    if (hasProjects) fetch('/api/projects')
       .then((r) => (r.ok ? r.json() : { projects: [] }))
       .then((d) => setProjects(d.projects ?? []))
       .catch((e) => console.error('[candidate] projects load failed', e));
-    fetch('/api/cohorts')
+    if (hasMentorship) fetch('/api/cohorts')
       .then((r) => (r.ok ? r.json() : { cohorts: [] }))
       .then((d) => setCohorts(d.cohorts ?? []))
       .catch((e) => console.error('[candidate] cohorts load failed', e));
-  }, [id]);
+  }, [id, hasProjects, hasMentorship]);
 
   // One field, one write (#1296): whichever kind was picked is set and the other
   // is cleared, so a candidate never carries both a referring person and a
@@ -423,9 +435,10 @@ export default function AdminMenteeDetailPage() {
 
   // The active pair's health (#1904), next to its stage.
   const activeRelationId = user?.menteeRelations.find((r) => r.status === 'ACTIVE')?.id;
-  const health = useRelationHealth(activeRelationId ? [activeRelationId] : []);
+  const health = useRelationHealth(activeRelationId && hasMentorship ? [activeRelationId] : []);
 
   if (loading) return <div className="text-center py-12 text-gray-400" data-testid="page-loading">{t.common.loading}</div>;
+  if (failed && !user) return <LoadErrorCard onRetry={() => void load()} />;
   if (!user) return <div className="text-center py-12 text-gray-400">{t.common.notFound}</div>;
 
   const rel = user.menteeRelations[0];
@@ -450,7 +463,7 @@ export default function AdminMenteeDetailPage() {
               <Badge variant="default" data-testid="relation-kind-coaching">{t.relationKind.coachingBadge}</Badge>
             )}
             {rel && rel.kind !== 'COACHING' && <Badge variant="info">{label(rel.pipelineStatus)}</Badge>}
-            {activeRelationId && <RelationHealthBadge health={health[activeRelationId]} testId="relation-health" />}
+            {activeRelationId && hasMentorship && <RelationHealthBadge health={health[activeRelationId]} testId="relation-health" />}
             {/* Message / view-as shortcuts, right where the profile is read (#51). */}
             <UserQuickActions userId={user.id} role={user.role} />
             {/* Convert right where the person is looked at (#1252). */}
@@ -486,6 +499,23 @@ export default function AdminMenteeDetailPage() {
           </p>
         </div>
       )}
+
+      {/* Ten cards, eight phone screens: the same row of links the mentor's
+          page has (#4175). */}
+      <SectionNav
+        testId="candidate-sections"
+        label={t.common.onThisPage}
+        sections={[
+          { id: 'relation-stage', label: t.candidateDetail.mentorship },
+          ...(rel ? [{ id: 'timeline', label: t.relationTimeline.title }] : []),
+          ...(rel && hasPlacements ? [{ id: 'offers', label: t.offers.title }] : []),
+          ...(rel ? [{ id: 'meeting', label: t.meetings.schedule }] : []),
+          ...(rel && hasEvaluations ? [{ id: 'evaluations', label: t.evaluation.title }] : []),
+          ...(rel && hasMentorship ? [{ id: 'goals', label: t.goals.title }] : []),
+          { id: 'todos', label: t.todos.personTitle },
+          { id: 'documents', label: t.documents.title },
+        ]}
+      />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <Card>
@@ -583,24 +613,25 @@ export default function AdminMenteeDetailPage() {
                     onChange={(e) => requestStageChange(rel.id, e.target.value, rel.kind)}
                   />
                 )}
-                <Select
+                {hasProjects && <Select
                   label={t.candidateDetail.project}
                   options={[{ value: '', label: t.candidateDetail.noProject }, ...projects.map((p) => ({ value: p.id, label: p.name }))]}
                   value={rel.project?.id ?? ''}
                   disabled={saving}
                   onChange={(e) => changeProject(rel.id, e.target.value)}
-                />
-                <Select
+                />}
+                {hasMentorship && <Select
                   label={t.candidateDetail.cohort}
                   options={[{ value: '', label: t.candidateDetail.noCohort }, ...cohorts.map((c) => ({ value: c.id, label: c.name }))]}
                   value={rel.cohort?.id ?? ''}
                   disabled={saving}
                   onChange={(e) => changeRelField(rel.id, { cohortId: e.target.value || null })}
-                />
+                />}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1.5">{t.candidateDetail.stageDeadline}</label>
                   <input
                     type="date"
+                    aria-label={t.candidateDetail.stageDeadline}
                     value={rel.stageDeadline ? rel.stageDeadline.slice(0, 10) : ''}
                     disabled={saving}
                     onChange={(e) => changeRelField(rel.id, { stageDeadline: e.target.value || null })}
@@ -623,6 +654,9 @@ export default function AdminMenteeDetailPage() {
 
               {/* The pair's meeting rhythm (#2014). */}
               {hasMentorship && <RelationCadencePanel relationId={rel.id} />}
+
+              {/* The badge's 30 days, and the months before them (#1901). */}
+              {hasMentorship && <RelationHealthHistory key={rel.id} relationId={rel.id} />}
 
               {/* The trial end (#2553): shown for a record in a trial stage or
                   one that carries a trial date; renders nothing otherwise. */}
@@ -676,7 +710,7 @@ export default function AdminMenteeDetailPage() {
                         <button
                           onClick={() => deleteHistory(sc.id)}
                           title={t.candidateDetail.deleteEntry}
-                          className="text-gray-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition"
+                          className="-m-1 p-1.5 text-gray-400 hover:text-red-500 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
@@ -694,8 +728,8 @@ export default function AdminMenteeDetailPage() {
                     <Select label={t.candidateDetail.to} options={stages.map((s) => ({ value: s.key, label: s.label }))} value={histTo} onChange={(e) => setHistTo(e.target.value)} />
                   </div>
                   <div>
-                    <label className="block text-xs text-gray-500 mb-1">{t.candidateDetail.date}</label>
-                    <input
+                    <label htmlFor="history-date" className="block text-xs text-gray-500 mb-1">{t.candidateDetail.date}</label>
+                    <input id="history-date"
                       type="date"
                       value={histDate}
                       onChange={(e) => setHistDate(e.target.value)}
@@ -736,11 +770,11 @@ export default function AdminMenteeDetailPage() {
         </Card>
         {/* The merged history (#1702) sits directly under the relation card: the
             stage-history list above stays, this adds everything around it. */}
-        {rel && <RelationTimeline relationId={rel.id} />}
+        {rel && <div id="timeline" className={SECTION}><RelationTimeline relationId={rel.id} /></div>}
         {/* The pairing's audit record (#1789); draws nothing for a reader without audit.read. */}
-        {rel && <MatchDecisionPanel relationId={rel.id} />}
+        {rel && hasMentorship && <MatchDecisionPanel relationId={rel.id} />}
         {rel && hasPlacements && (
-          <OfferManagementPanel
+          <div id="offers" className={SECTION}><OfferManagementPanel
             relationId={rel.id}
             menteeName={user.fullName}
             companyId={rel.company?.id ?? null}
@@ -748,17 +782,17 @@ export default function AdminMenteeDetailPage() {
             pipelineStatus={rel.pipelineStatus}
             stages={stages}
             onMoveToStage={(stageKey) => requestStageChange(rel.id, stageKey, rel.kind)}
-          />
+          /></div>
         )}
         {/* The hiring side (#1398): companies, roles, applications and interview
             requests — independent of a relation, so a candidate without one shows it too. */}
-        <CandidateHiringPanel candidateId={id} />
+        {hasPlacements && <CandidateHiringPanel candidateId={id} />}
         {/* Answers to the org's own questions (#1803); nothing when none is asked. */}
         <FormAnswersPanel userId={id} />
-        {rel && <MeetingSchedulerPanel relationId={rel.id} menteeName={user.fullName} menteeTimezone={user.timezone ?? null} />}
-        {rel && hasEvaluations && <EvaluationPanel relationId={rel.id} />}
-        {rel && hasMentorship && <GoalsPanel relationId={rel.id} />}
-        <PersonTodos userId={id} fullName={user?.fullName} />
+        {rel && <div id="meeting" className={`${SECTION} lg:col-span-2`}><MeetingSchedulerPanel relationId={rel.id} menteeName={user.fullName} menteeTimezone={user.timezone ?? null} /></div>}
+        {rel && hasEvaluations && <div id="evaluations" className={SECTION}><EvaluationPanel relationId={rel.id} /></div>}
+        {rel && hasMentorship && <div id="goals" className={SECTION}><GoalsPanel relationId={rel.id} /></div>}
+        <div id="todos" className={SECTION}><PersonTodos userId={id} fullName={user?.fullName} /></div>
         {rel && hasMentorship && canIssueCertificate(rel, stages) && (
           <Card data-testid="certificate-card">
             <CardHeader><CardTitle>{t.certificate.title}</CardTitle></CardHeader>
@@ -775,7 +809,7 @@ export default function AdminMenteeDetailPage() {
           </Card>
         )}
         {/* The anchor a blocked stage move links to (#1590). */}
-        <div id="documents" className="scroll-mt-20">
+        <div id="documents" className={SECTION}>
           <DocumentsManager targetUserId={id} />
         </div>
         <UserActivityPanel userId={id} />

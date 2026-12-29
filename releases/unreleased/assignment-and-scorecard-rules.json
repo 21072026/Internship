@@ -1,0 +1,4 @@
+{
+  "bump": "patch",
+  "changelog": "- **Assignment and scorecard rules aligned** — `PATCH /api/project-tasks/[taskId]` uses the same reach rule as `POST /api/todos` (`src/lib/todoAccess.ts`) and keeps a goal's step inside the pair; `DELETE /api/evaluations/[id]` treats a submitted interview scorecard as final for its author, like the edit route (#4298)."
+}

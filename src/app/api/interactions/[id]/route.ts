@@ -1,22 +1,16 @@
 import { NextResponse } from 'next/server';
 import { callDetailsAllowed } from '@/lib/callDetails';
 import { outcomeAllowed } from '@/lib/interactionOutcome';
-import { getServerSession, type Session } from 'next-auth';
+import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { actorFromSession, can, type Permission } from '@/lib/authz';
+import { sessionCan } from '@/lib/authz';
 import { resolveOrgId } from '@/lib/orgScope';
 import { interactionAccess, updateInteraction } from '@/lib/interactionWrite';
 import { updateInteractionSchema } from '@/lib/interactionSchema';
 import { isFutureLog } from '@/lib/futureLogRule';
 import { z } from 'zod';
-
-
-/** Does the caller act as an admin here? The permission rule answers, not the role string (#1571). */
-async function actsAsAdmin(session: Session, perm: Permission): Promise<boolean> {
-  const actor = await actorFromSession(session);
-  return !!actor && (await can(actor, perm, undefined, session));
-}
+import { logger } from '@/lib/logger';
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -30,7 +24,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     const { interaction, authorized } = await interactionAccess(
       id,
       session.user.id,
-      await actsAsAdmin(session, 'program.read'),
+      await sessionCan(session, 'program.read'),
       resolveOrgId(session)
     );
 
@@ -44,34 +38,32 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
 
     return NextResponse.json({ interaction });
   } catch (error) {
-    console.error('Get interaction error:', error);
+    logger.error('Get interaction error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
+}
+
+/** The log when the caller may change it (its mentor or an admin of its tenant), else the answer to give. */
+async function writableInteraction(id: string) {
+  const session = await getServerSession(authOptions);
+  if (!session) return { refusal: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }) };
+  const { interaction, authorized } = await interactionAccess(
+    id,
+    session.user.id,
+    await sessionCan(session, 'relation.write'),
+    resolveOrgId(session)
+  );
+  if (!interaction) return { refusal: NextResponse.json({ error: 'Interaction not found' }, { status: 404 }) };
+  if (!authorized) return { refusal: NextResponse.json({ error: 'Forbidden' }, { status: 403 }) };
+  return { interaction };
 }
 
 export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
-    const session = await getServerSession(authOptions);
-
-    if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const { interaction, authorized } = await interactionAccess(
-      id,
-      session.user.id,
-      await actsAsAdmin(session, 'relation.write'),
-      resolveOrgId(session)
-    );
-
-    if (!interaction) {
-      return NextResponse.json({ error: 'Interaction not found' }, { status: 404 });
-    }
-
-    if (!authorized) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-    }
+    const access = await writableInteraction(id);
+    if ('refusal' in access) return access.refusal;
+    const { interaction } = access;
 
     const body = await request.json();
     const parsed = updateInteractionSchema.safeParse(body);
@@ -103,7 +95,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
 
     return NextResponse.json({ interaction: updated });
   } catch (error) {
-    console.error('Update interaction error:', error);
+    logger.error('Update interaction error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
@@ -111,32 +103,14 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
 export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
-    const session = await getServerSession(authOptions);
-
-    if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const { interaction, authorized } = await interactionAccess(
-      id,
-      session.user.id,
-      await actsAsAdmin(session, 'relation.write'),
-      resolveOrgId(session)
-    );
-
-    if (!interaction) {
-      return NextResponse.json({ error: 'Interaction not found' }, { status: 404 });
-    }
-
-    if (!authorized) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-    }
+    const access = await writableInteraction(id);
+    if ('refusal' in access) return access.refusal;
 
     await prisma.interactionLog.delete({ where: { id } });
 
     return NextResponse.json({ message: 'Interaction deleted successfully' });
   } catch (error) {
-    console.error('Delete interaction error:', error);
+    logger.error('Delete interaction error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

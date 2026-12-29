@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "**One entry for imports, meetings and calendar as two tabs.** The people / account import moved from the end of `/admin/settings?tab=data` to its own page `/admin/import`; it shares one sidebar row (`NAV_FAMILIES.imports`) with the programme migration and the roster feeds, and links to the bulk invitation. The settings tab keeps a link to the new page. Meetings and Calendar are one sidebar row with two tabs. No URL was removed.",
+  "notes": {
+    "en": ["Admins: importing people and accounts has its own page, Import, next to the programme migration and the roster feeds. Meetings and Calendar are now two tabs of one menu row."],
+    "tr": ["Yöneticiler: kişi ve hesap içe aktarma artık kendi sayfasında; İçe aktarma satırında program taşıma ve kişi listesi beslemeleriyle yan yana. Toplantılar ve Takvim tek menü satırında iki sekme oldu."],
+    "de": ["Admins: Der Import von Personen und Konten hat eine eigene Seite, direkt neben Programmübernahme und Personen-Feeds. Meetings und Kalender sind jetzt zwei Tabs einer Menüzeile."]
+  }
+}

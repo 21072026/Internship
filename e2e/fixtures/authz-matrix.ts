@@ -349,6 +349,8 @@ export const MAIL_QUEUE_OPERATOR_ONLY: Array<{ method: 'GET' | 'POST'; path: str
   { method: 'GET', path: '/api/admin/mail-queue', why: 'the deployment-wide mail queue view' },
   { method: 'GET', path: '/api/admin/mail-queue?probe=1', why: 'the Queue tab probe' },
   { method: 'GET', path: '/api/admin/operations', why: 'the operations console (#1607), same operator rule' },
+  { method: 'GET', path: '/api/admin/operations/errors', why: 'the application errors of the whole deployment' },
+  { method: 'POST', path: '/api/admin/operations/errors/0000', why: 'resolve an application error' },
   { method: 'POST', path: `/api/admin/mail-queue/${MAIL_JOB_ID_PARAM}/retry`, why: 'retry a dead mail' },
   { method: 'POST', path: `/api/admin/mail-queue/${MAIL_JOB_ID_PARAM}/cancel`, why: 'cancel a waiting mail' },
 ];

@@ -277,6 +277,18 @@ no header buys a way around it. The e2e webServer runs at `1` like production:
 its helpers send the `X-Forwarded-For` a one-hop proxy would
 (`e2e/helpers/rateLimit.ts`).
 
+### A variable in the env file is not yet in the container (#4401)
+
+`deploy-prod.sh` passes on only the variables it lists (`app_env_args()` and
+`OPTIONAL_APP_ENV`). One that is set in the env file, known to `.env.example` and
+missing from both has no effect; the deploy says so with a warning that names it.
+Add it to the list, or remove it from the file.
+
+Operator alerts are on in production: `deploy-prod.yml` passes `ALERT_EMAIL_TO`
+(the GitHub secret) and `ERROR_ALERT_ENABLED=1` into the script. A deploy or a
+`--rollback` started by hand on the server has neither unless the env file does,
+and the app then sends no alerts until the next deploy.
+
 ### Where the rate-limit counters live (`RATE_LIMIT_REDIS_URL`, #1696)
 
 Counts are per-process unless `RATE_LIMIT_REDIS_URL` is set. That is fine while
@@ -297,10 +309,10 @@ the limits are per-process right now.
 
 ### Request body limit (#3210)
 
-The app refuses a JSON/text write to `/api/*` whose **declared**
+The app refuses a write to `/api/*` whose **declared**
 `Content-Length` exceeds 1 MiB (32 MiB under `/api/admin/`, where the importers
 take a whole CSV as a JSON string) with `413 payload_too_large`
-(`src/lib/bodyLimitRule.ts`, tunable with `JSON_BODY_MAX_BYTES` /
+(a multipart upload: 110 MiB; `src/lib/bodyLimitRule.ts`, tunable with `JSON_BODY_MAX_BYTES` /
 `JSON_BODY_MAX_BYTES_ADMIN`). Middleware only sees headers, so a **chunked**
 body with no length still reaches `request.json()` unbounded — that half
 belongs here, at the proxy, which counts real bytes.
@@ -507,8 +519,8 @@ GitHub-hosted runner** and pushed to ghcr; only the container swap + routing run
 on the server:
 
 - **PR opened / pushed to / reopened** → `build-image.yml` builds and pushes
-  `ghcr.io/21072026/internship:topic-pr<N>` on `ubuntu-latest`, then (on the
-  self-hosted runner) `infra/server/topic-deploy.sh` pulls it, starts
+  `ghcr.io/21072026/internship:topic-pr<N>` for arm64 on `ubuntu-24.04-arm`, then (on
+  the self-hosted runner) `infra/server/topic-deploy.sh` pulls it, starts
   `internship-crm-pr<N>` on its derived port (3400–3499, `3400 + N%100`) and
   **routes it through the reverse proxy** at `pr<N>.interncrm.com` (see below). A bot
   comment on the PR carries the URL (updated on every push).
@@ -712,12 +724,17 @@ cron entry gives push-to-deploy with no inbound port and no listener:
 | `deploy-prod.yml` | https://interncrm.com | `internship-crm` | 3200 | `…:prod-<sha>` | push to `main`, every 6h (`:53`), manual |
 
 Each runs three jobs — **gate** (self-hosted, one curl + one `ls-remote`) → **build**
-(`ubuntu-latest`, via `build-image.yml`) → **deploy** (self-hosted,
+(one hosted arm64 job, `build-image.yml`) → **deploy** (self-hosted,
 `deploy-prod.sh --no-pull --pull-image`). Both wrap the same `deploy-prod.sh`;
 preview just overrides `CONTAINER`/`PORT`/`ENV_FILE` and sets `NETWORK=bridge` (its
 DB user is granted from the docker gateway, not localhost). Prod builds with
 `NEXT_PUBLIC_APP_ENV=production`, preview and topics with `preview` (green accent +
 "preview" badge, `src/lib/appEnv.ts`).
+
+A successful deploy starts `post-deploy.yml`: it adds the amd64 half to the image tag, for
+outside installations, and closes an open deploy alert. It is separate so that it never holds
+the next deploy (#4403); a failed amd64 build opens its own `ci-alert` issue. Until it has run,
+the tag resolves on arm64 only.
 
 Everything downstream of the gate is pinned to the **one sha the gate resolved**, so
 the image, its baked `GIT_SHA`, the deployed checkout and the forward-only state file

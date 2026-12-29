@@ -127,7 +127,9 @@ export const EMAIL_GROUPS: readonly EmailGroupDef[] = [
     id: 'pipeline_updates',
     essential: false,
     bulk: false,
-    categories: ['stage-update', 'offer', 'outcome', 'document-review'],
+    // 'affiliate-payout': a partner told that its commissions were transferred —
+    // news about the reader's own record like an offer, never a bulk nudge.
+    categories: ['stage-update', 'offer', 'outcome', 'document-review', 'affiliate-payout'],
     // 'mentorship' as well as 'stageUpdates': both offer mails (offerNotify.ts)
     // were gated on the coarse 'mentorship' key long before this taxonomy.
     legacy: ['stageUpdates', 'mentorship'],
@@ -380,6 +382,11 @@ export function emailGroupAllowed(user: EmailPrefUser, id: EmailGroupId): boolea
 export function emailGroupAllowedForCategory(user: EmailPrefUser, category?: string | null): boolean {
   const g = groupForCategory(category);
   return g ? emailGroupAllowed(user, g) : true;
+}
+
+/** The person switched this group ON by hand — not merely "never switched it off". */
+export function emailGroupOptedIn(user: EmailPrefUser, id: EmailGroupId): boolean {
+  return prefsOf(user)[emailGroupPrefKey(id)] === true;
 }
 
 /**

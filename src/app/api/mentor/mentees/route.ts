@@ -26,6 +26,7 @@ import {
   AlreadyMentoredError,
 } from '@/lib/activeMentorship';
 import { requireCapability } from '@/lib/capabilityGate';
+import { logger } from '@/lib/logger';
 
 const schema = z.object({
   fullName: z.string().min(1),
@@ -236,14 +237,14 @@ export async function POST(request: Request) {
             locale: creator?.preferredLanguage,
           });
         } catch (e) {
-          console.error('Mentee set-password email failed:', e);
+          logger.error('Mentee set-password email failed', { error: e });
         }
       }
 
       return NextResponse.json({ menteeId: mentee.id, setPasswordUrl }, { status: 201 });
     });
   } catch (error) {
-    console.error('Create mentee error:', error);
+    logger.error('Create mentee error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

@@ -8,7 +8,7 @@ import { requestHostHeader, resolvePublicInquiryTarget } from '@/lib/publicHostO
 import { readInquiryAttribution } from '@/lib/inquiryAttribution';
 import { resolveDefaultLeadOwner } from '@/lib/leadOwner';
 import { convertInquiryToMarketingLead } from '@/lib/inquiryLead';
-import { inquiryPlan, inquirySubjectLine } from '@/lib/inquiryPlan';
+import { INQUIRY_REACH, inquiryPlan, inquirySubjectLine } from '@/lib/inquiryPlan';
 import { enforceRateLimit } from '@/lib/rateLimit';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { notify } from '@/lib/notify';
@@ -16,6 +16,8 @@ import { orgWhere } from '@/lib/tenantFilter';
 import { sendCompanyInquiryEmail } from '@/services/emailService';
 import { sendDoiConfirmation } from '@/lib/contactPermissionDoi';
 import { requestOrigin } from '@/lib/servedHosts';
+import { logger } from '@/lib/logger';
+import { looksAutomated } from '@/lib/formTiming';
 
 // A company asking for a look at the product — from the public /for-companies
 // page on an internship host, or the demo form on the MARKETING landing (#2569).
@@ -46,6 +48,8 @@ const schema = z.object({
   // the enquiry.
   topic: z.enum(['program']).optional(),
   plan: z.string().max(40).optional(),
+  // How they want to hear back. A call without a number is read as "by e-mail".
+  reach: z.enum(INQUIRY_REACH).optional(),
   // Consent to the privacy notice. Checked server-side too — a UI-only check is
   // not a consent record (GDPR Art. 7).
   consent: z.boolean(),
@@ -65,7 +69,8 @@ const schema = z.object({
   // Honeypot — accept any string so a filled value validates and is dropped
   // silently by the handler (a 400 here would leak the trap to bots).
   website: z.string().max(500).optional(),
-  // Client-stamped render time (ms epoch) to reject instant/bot submits.
+  // Milliseconds the form was open; `renderedAt` is the same signal from an older page (@/lib/formTiming).
+  elapsedMs: z.number().optional(),
   renderedAt: z.number().int().optional(),
 });
 
@@ -100,15 +105,20 @@ export async function POST(request: Request) {
   const isMarketing = target.vertical === 'MARKETING';
 
   const parsed = schema.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
-  const { companyName, contactName, email, phone, consent, locale, website, renderedAt } = parsed.data;
+  if (!parsed.success) {
+    // A browser accepts `name@company`, we do not: say which field, so the form
+    // can, instead of blaming our side.
+    const code = parsed.error.issues.some((i) => i.path[0] === 'email') ? 'invalid_email' : undefined;
+    return NextResponse.json({ error: 'Invalid request', code }, { status: 400 });
+  }
+  const { companyName, contactName, email, phone, consent, locale, website } = parsed.data;
   // Each vertical keeps only the field its own form shows.
   const openRoles = isMarketing ? null : parsed.data.openRoles || null;
   // Kept as the first line of the message, so the admin list and the
   // notification mail both show it without a column of its own.
   const isProgram = !isMarketing && parsed.data.topic === 'program';
   const audience = isMarketing ? 'MARKETING' : isProgram ? 'PROGRAM' : 'EMPLOYER';
-  const subject = inquirySubjectLine(isProgram, inquiryPlan(parsed.data.plan, audience));
+  const subject = inquirySubjectLine(isProgram, inquiryPlan(parsed.data.plan, audience), phone?.trim() ? parsed.data.reach : 'email');
   const message = [subject, parsed.data.message?.trim()].filter(Boolean).join('\n\n');
   const marketplaces = isMarketing ? parsed.data.marketplaces?.trim() || null : null;
 
@@ -116,8 +126,7 @@ export async function POST(request: Request) {
 
   // Honeypot filled, or submitted implausibly fast (<3s) → silently accept
   // (200) so bots get no signal, but drop the enquiry.
-  const tooFast = typeof renderedAt === 'number' && Date.now() - renderedAt < 3000;
-  if (website || tooFast) return NextResponse.json({ ok: true });
+  if (looksAutomated({ ...parsed.data, honeypot: website })) return NextResponse.json({ ok: true });
 
   // Deliberately never NULL as a super-admin triage queue: the admin list
   // (/api/admin/company-inquiries) filters by the caller's tenant, so a NULL-org
@@ -171,7 +180,7 @@ export async function POST(request: Request) {
         await convertInquiryToMarketingLead({ inquiryId: inquiry.id, orgId, owner, actor: null });
       }
     } catch (e) {
-      console.error('Company inquiry lead placement failed:', e);
+      logger.error('Company inquiry lead placement failed', { error: e });
     }
   }
 
@@ -194,7 +203,7 @@ export async function POST(request: Request) {
         origin: requestOrigin((name) => request.headers.get(name)),
       });
     } catch (e) {
-      console.error('Company inquiry confirmation mail failed:', e);
+      logger.error('Company inquiry confirmation mail failed', { error: e });
     }
   }
 
@@ -245,7 +254,7 @@ export async function POST(request: Request) {
     } catch (e) {
       // A mail failure must not turn a captured enquiry into a 500 for the
       // sender — the row and the in-app notification already exist.
-      console.error('Company inquiry email failed:', e);
+      logger.error('Company inquiry email failed', { error: e });
     }
   }
 

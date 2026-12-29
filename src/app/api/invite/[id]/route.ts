@@ -1,13 +1,14 @@
 import { NextResponse } from 'next/server';
 import { getServerSession, type Session } from 'next-auth';
 import { authOptions } from '@/lib/auth';
-import { actorFromSession, can } from '@/lib/authz';
+import { sessionCan } from '@/lib/authz';
 import { prisma } from '@/lib/prisma';
 import { sendInvitationEmail } from '@/services/emailService';
 import { withTenantScope } from '@/lib/orgContext';
 import { resolveOrgId } from '@/lib/orgScope';
 import { appOriginForOrg } from '@/lib/orgLinkOrigin';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
+import { logger } from '@/lib/logger';
 
 // Admins manage every invitation; everyone else only the ones they sent — the
 // same split the GET list uses, now that mentors can invite from their own page
@@ -24,8 +25,7 @@ import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 // invitation the caller did not send.
 const mayManage = async (session: Session, invite: { invitedById: string | null }) => {
   if (invite.invitedById === session.user.id) return true;
-  const actor = await actorFromSession(session);
-  return !!actor && (await can(actor, 'org.invite', undefined, session));
+  return await sessionCan(session, 'org.invite');
 };
 
 // POST — resend an invitation. Re-emails the link; if the token has expired it
@@ -75,7 +75,7 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
           locale: invite.locale,
         })) !== 'SKIPPED';
       } catch (e) {
-        console.error('Resend invitation email failed (token still valid):', e);
+        logger.error('Resend invitation email failed (token still valid)', { error: e });
       }
     }
     return NextResponse.json({ ok: true, registerUrl, emailSent });

@@ -65,10 +65,6 @@ export function registerChatAction(actionId: string, handler: ChatActionHandler)
   registry.set(actionId, handler);
 }
 
-export function registeredChatActions(): string[] {
-  return [...registry.keys()].sort();
-}
-
 export type DispatchOutcome =
   | { kind: 'handled'; actionId: string; reply: ChatReply }
   | { kind: 'unlinked'; reply: ChatReply }

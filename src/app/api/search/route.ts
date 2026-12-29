@@ -7,10 +7,32 @@ import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { shellCapabilities } from '@/lib/shellCapabilities';
 import { hasSalesSurface, salesLeadHref } from '@/lib/salesSurface';
 import { salesBookScope, salesTeamReadAllowed } from '@/lib/salesBook';
+import { likeLiteral, searchRank, searchSpellings, searchWhere, searchWords } from '@/lib/searchText';
+import { shownEmail } from '@/lib/leadEmail';
 import type { Prisma } from '@prisma/client';
 
 const USER_LIMIT = 8;
 const COMPANY_LIMIT = 5;
+/** Rows read before ranking, per limit shown. */
+const POOL = 3;
+
+/**
+ * Titles that BEGIN with the query's first word, or hold a word that does. Read
+ * next to the plain search, whose rows come back in alphabetical order: without
+ * it "ali" fills the box with Alina, Natalia and Rosalie before it reaches Ali.
+ */
+const titleStarts = (q: string) =>
+  searchSpellings(searchWords(q)[0] ?? '').flatMap((s) => [{ startsWith: likeLiteral(s) }, { contains: ` ${likeLiteral(s)}` }]);
+
+/** The two reads as one list: no row twice, the best title first, then by name. */
+function ranked<T extends { id: string }>(q: string, rows: T[], title: (row: T) => string, limit: number): T[] {
+  const unique = [...new Map(rows.map((r) => [r.id, r])).values()];
+  return unique
+    .map((row) => ({ row, rank: searchRank(q, title(row)) }))
+    .sort((a, b) => a.rank - b.rank || title(a.row).localeCompare(title(b.row)))
+    .slice(0, limit)
+    .map((r) => r.row);
+}
 
 /** One person in the results. `href` is the page the CALLER may open for them. */
 interface UserHit {
@@ -24,7 +46,9 @@ interface UserHit {
   href: string;
 }
 
-// GET ?q= — global search over users (by name/email) and companies (by name).
+// GET ?q= — global search over people and companies, by the one search rule
+// (src/lib/searchText.ts), the best title first. An admin also finds a person by
+// phone number, account or the account's contact address.
 // Admins search everyone; mentors search their own mentees; a sales rep searches
 // the leads and accounts they may open (#4143). `?surface=sales` asks for that
 // last form as an ADMIN who also sells: it only ever narrows, and it is honoured
@@ -46,9 +70,11 @@ export async function GET(request: Request) {
       return NextResponse.json(await searchSalesBook(session, q));
     }
 
-    const userWhere: Prisma.UserWhereInput = {
-      OR: [{ fullName: { contains: q } }, { email: { contains: q } }],
-    };
+    const userWhere: Prisma.UserWhereInput = searchWhere<Prisma.UserWhereInput>(q, (text) => [
+      { fullName: text },
+      { email: text },
+      ...(admin ? [{ phone: text }, { company: { name: text } }, { company: { contactEmail: text } }] : []),
+    ]);
     if (isMentor) {
       userWhere.role = 'MENTEE';
       userWhere.menteeRelations = { some: { mentorId: session.user.id } };
@@ -64,30 +90,50 @@ export async function GET(request: Request) {
     // single-tenant deployment (every row is the default org's).
     const tenant = await tenantWhere(session);
 
-    const [users, companies] = await Promise.all([
-      prisma.user.findMany({
-        where: withinTenant(userWhere, tenant),
-        select: {
-          id: true, fullName: true, email: true, role: true,
-          menteeRelations: isMentor ? { where: { mentorId: session.user.id }, select: { id: true }, take: 1 } : false,
-        },
-        take: USER_LIMIT,
-        orderBy: { fullName: 'asc' },
-      }),
+    const starts = titleStarts(q);
+    const userSelect = {
+      id: true, fullName: true, email: true, role: true, isActive: true,
+      company: { select: { contactEmail: true } },
+      menteeRelations: isMentor ? { where: { mentorId: session.user.id }, select: { id: true }, take: 1 } : false,
+    } satisfies Prisma.UserSelect;
+    const companyWhere = searchWhere<Prisma.CompanyWhereInput>(q, (text) => [{ name: text }, { contactEmail: text }]);
+    const [userRows, companyRows] = await Promise.all([
+      Promise.all([
+        prisma.user.findMany({
+          where: withinTenant<Prisma.UserWhereInput>({ AND: [userWhere, { OR: starts.map((fullName) => ({ fullName })) }] }, tenant),
+          select: userSelect,
+          take: USER_LIMIT * POOL,
+          orderBy: { fullName: 'asc' },
+        }),
+        prisma.user.findMany({ where: withinTenant(userWhere, tenant), select: userSelect, take: USER_LIMIT * POOL, orderBy: { fullName: 'asc' } }),
+      ]),
       admin
-        ? prisma.company.findMany({ where: withinTenant({ name: { contains: q } }, tenant), select: { id: true, name: true }, take: COMPANY_LIMIT })
+        ? Promise.all([
+            prisma.company.findMany({
+              where: withinTenant<Prisma.CompanyWhereInput>({ AND: [companyWhere, { OR: starts.map((name) => ({ name })) }] }, tenant),
+              select: { id: true, name: true },
+              take: COMPANY_LIMIT * POOL,
+              orderBy: { name: 'asc' },
+            }),
+            prisma.company.findMany({ where: withinTenant(companyWhere, tenant), select: { id: true, name: true }, take: COMPANY_LIMIT * POOL, orderBy: { name: 'asc' } }),
+          ])
         : Promise.resolve([]),
     ]);
+    const users = ranked(q, userRows.flat(), (u) => u.fullName, USER_LIMIT);
+    const companies = ranked(q, companyRows.flat(), (c) => c.name, COMPANY_LIMIT);
 
     const usersOut: UserHit[] = users.map((u) => {
       const relationId = isMentor ? ((u as { menteeRelations?: { id: string }[] }).menteeRelations?.[0]?.id ?? null) : null;
       return {
         id: u.id,
         fullName: u.fullName,
-        email: u.email,
+        // A marketing lead's own row holds a stand-in address; show the real one.
+        email: shownEmail(u.email, u.company?.contactEmail),
         role: u.role,
         relationId,
-        href: relationId ? `/mentor/mentees/${relationId}` : u.role === 'MENTEE' ? `/admin/candidates/${u.id}` : '/admin/users',
+        href: relationId
+          ? `/mentor/mentees/${relationId}`
+          : u.role === 'MENTEE' ? `/admin/candidates/${u.id}` : u.role === 'MENTOR' ? `/admin/mentors/${u.id}` : `/admin/users?search=${encodeURIComponent(u.email)}${u.isActive ? '' : '&view=ARCHIVED'}`,
       };
     });
 
@@ -114,13 +160,11 @@ async function searchSalesBook(session: Session, q: string) {
         {
           AND: [
             readable,
-            {
-              OR: [
-                { mentee: { fullName: { contains: q } } },
-                { company: { name: { contains: q } } },
-                { AND: [own, { OR: [{ mentee: { email: { contains: q } } }, { mentee: { phone: { contains: q } } }, { company: { contactEmail: { contains: q } } }] }] },
-              ],
-            },
+            searchWhere<Prisma.MentorshipRelationWhereInput>(q, (text) => [
+              { mentee: { fullName: text } },
+              { company: { name: text } },
+              { AND: [own, { OR: [{ mentee: { email: text } }, { mentee: { phone: text } }, { company: { contactEmail: text } }] }] },
+            ]),
           ],
         },
         tenant,
@@ -128,7 +172,7 @@ async function searchSalesBook(session: Session, q: string) {
       // Open records first ('ACTIVE' sorts before every closed state), then the newest.
       orderBy: [{ status: 'asc' }, { startDate: 'desc' }],
       // A lead handed on has one record per owner; keep the first (open) one below.
-      take: USER_LIMIT * 3,
+      take: USER_LIMIT * POOL * 2,
       select: {
         id: true,
         mentee: { select: { id: true, fullName: true, role: true } },
@@ -136,15 +180,18 @@ async function searchSalesBook(session: Session, q: string) {
       },
     }),
     prisma.company.findMany({
-      where: withinTenant({ name: { contains: q }, mentorships: { some: withinTenant(readable, tenant) } }, tenant),
+      where: withinTenant<Prisma.CompanyWhereInput>(
+        { AND: [searchWhere<Prisma.CompanyWhereInput>(q, (text) => [{ name: text }]), { mentorships: { some: withinTenant(readable, tenant) } }] },
+        tenant,
+      ),
       select: { id: true, name: true },
       orderBy: { name: 'asc' },
-      take: COMPANY_LIMIT,
+      take: COMPANY_LIMIT * POOL,
     }),
   ]);
   const byLead = new Map<string, UserHit>();
   for (const r of relations) {
-    if (byLead.has(r.mentee.id) || byLead.size === USER_LIMIT) continue;
+    if (byLead.has(r.mentee.id)) continue;
     byLead.set(r.mentee.id, {
       id: r.mentee.id,
       fullName: r.mentee.fullName,
@@ -155,5 +202,8 @@ async function searchSalesBook(session: Session, q: string) {
       href: salesLeadHref(r.id),
     });
   }
-  return { users: [...byLead.values()], companies: companies.map((c) => ({ ...c, href: `/sales/accounts/${c.id}` })) };
+  // The best title first — the lead's name or its account's; equal ones keep "open first, then newest".
+  const rank = (u: UserHit) => Math.min(searchRank(q, u.fullName), u.company ? searchRank(q, u.company) : 4);
+  const users = [...byLead.values()].sort((a, b) => rank(a) - rank(b)).slice(0, USER_LIMIT);
+  return { users, companies: ranked(q, companies, (c) => c.name, COMPANY_LIMIT).map((c) => ({ ...c, href: `/sales/accounts/${c.id}` })) };
 }

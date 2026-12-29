@@ -1,11 +1,12 @@
 // The error tracker's one sender (#1600). Every server-side capture — the
 // `onRequestError` hook in `src/instrumentation.ts`, the job worker's failure
-// hook and the browser relay `/api/telemetry/errors` — ends in
+// hook, every `logger.error()` line and the browser relay `/api/telemetry/errors` — ends in
 // `captureError()` here; nothing else may POST to the tracker.
 //
-// OFF UNLESS `ERROR_TRACKING_DSN` PARSES. With no DSN this module does nothing
-// at all: no fetch, no timer, no console line (the e2e suite and every topic
-// environment run that way). The rules — what an event may carry, how it is
+// TWO DESTINATIONS. Every capture is counted in the in-app error ledger
+// (`errorLedgerRule.ts`): an in-memory buffer here, flushed to `ErrorGroup` by
+// the job worker's tick. The external tracker is OFF UNLESS `ERROR_TRACKING_DSN`
+// PARSES: without one there is no fetch, no timer, no console line. The rules — what an event may carry, how it is
 // masked — are in `errorTrackingRule.ts`; this file only stamps the release and
 // the ambient ids and sends.
 //
@@ -27,12 +28,15 @@ import {
   authHeader,
   buildEvent,
   envelopeBody,
+  logErrorInput,
   newEventId,
   parseDsn,
   throttleKey,
   type ErrorInput,
   type ParsedDsn,
 } from './errorTrackingRule';
+import type { ErrorLogSink } from './logger';
+import { LedgerBuffer, isNoise, ledgerEntry } from './errorLedgerRule';
 
 const SEND_TIMEOUT_MS = 3000;
 
@@ -43,7 +47,28 @@ function dsn(): ParsedDsn | null {
   return cached.dsn;
 }
 
-/** Whether a DSN is configured — the browser relay answers 204 without one. */
+// One buffer per process, on globalThis: Next bundles the instrumentation hook
+// and the route handlers separately, so a module-level value would be two.
+const shared = globalThis as unknown as {
+  __errorLedger?: LedgerBuffer;
+  __errorLogSink?: ErrorLogSink;
+  __errorSeen?: WeakMap<object, string>;
+};
+export function errorLedgerBuffer(): LedgerBuffer {
+  return (shared.__errorLedger ??= new LedgerBuffer());
+}
+
+// A caught error is often logged and then thrown on, so it arrives twice: once
+// from the log line and once from the uncaught-error hook. The first one counts.
+const seenBy = (shared.__errorSeen ??= new WeakMap());
+function countedElsewhere(error: unknown, source: string): boolean {
+  if (!(error instanceof Error)) return false;
+  const first = seenBy.get(error);
+  if (!first) seenBy.set(error, source);
+  return first !== undefined && first !== source;
+}
+
+/** Whether a DSN is configured, i.e. events also leave for an external tracker. */
 export function errorTrackingEnabled(): boolean {
   return dsn() !== null;
 }
@@ -53,12 +78,13 @@ let warnedSendFailure = false;
 
 /**
  * Report one error. Resolves to the event id when an event was sent, `null`
- * when the tracker is off, throttled or unreachable. Never rejects.
+ * when the tracker is off, throttled or unreachable. Never rejects. The in-app
+ * ledger counts the error in every one of those cases.
  */
 export async function captureError(input: ErrorInput): Promise<string | null> {
   const target = dsn();
-  if (!target) return null;
   try {
+    if (countedElsewhere(input.error, String(input.tags?.source ?? 'server'))) return null;
     const tags = { ...input.tags };
     if (!tags.requestId) tags.requestId = ambientRequestId();
     if (!tags.orgId) tags.orgId = ambientOrgId() ?? undefined;
@@ -69,6 +95,9 @@ export async function captureError(input: ErrorInput): Promise<string | null> {
       newEventId(),
       now,
     );
+    if (isNoise(event)) return null;
+    errorLedgerBuffer().add(ledgerEntry(event));
+    if (!target) return null;
     if (!throttle.allow(throttleKey(event), now.getTime())) return null;
     const res = await fetch(target.envelopeUrl, {
       method: 'POST',
@@ -88,3 +117,8 @@ export async function captureError(input: ErrorInput): Promise<string | null> {
     return null;
   }
 }
+
+shared.__errorLogSink = (message, context) => {
+  if (countedElsewhere(context?.error, 'log')) return;
+  void captureError(logErrorInput(message, context));
+};

@@ -1,5 +1,6 @@
 'use client';
 
+import { tabKeys } from '@/components/ui/rovingKeys';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Sparkles } from 'lucide-react';
@@ -13,6 +14,7 @@ import { ArtifactMeta, type ArtifactInfo } from '@/components/ai/ArtifactMeta';
 import { useLocale, useT } from '@/i18n/client';
 import { formatDate } from '@/lib/relativeTime';
 import { useLatestRequest } from '@/lib/useLatestRequest';
+import { sendRequest } from '@/lib/sendRequest';
 
 // /admin/insights (#2046) — the themes behind evaluation comments and the
 // weekly-report digest. Every number is drawn from GET /api/admin/insights/*
@@ -91,7 +93,7 @@ function InsightPanel({ kind }: { kind: Kind }) {
   const run = async (regenerate = false) => {
     setRunning(true);
     try {
-      const res = await fetch(`/api/admin/insights/${kind}`, {
+      const res = await sendRequest(`/api/admin/insights/${kind}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...query(range), regenerate }),
@@ -215,7 +217,7 @@ function InsightPanel({ kind }: { kind: Kind }) {
                           <p className="whitespace-pre-line">{src.text}</p>
                           <p className="mt-1 text-[11px] text-gray-500 dark:text-gray-400">
                             {src.menteeName} · {src.mentorName} · {formatDate(src.date, locale)} ·{' '}
-                            <Link href={`/admin/candidates/${src.menteeId}`} className="text-blue-700 hover:underline dark:text-blue-300">{s.openRecord}</Link>
+                            <Link href={`/admin/candidates/${src.menteeId}`} className="text-blue-700 underline dark:text-blue-300">{s.openRecord}</Link>
                           </p>
                         </li>
                       );
@@ -269,13 +271,14 @@ export default function AdminInsightsPage() {
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{s.title}</h1>
         <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">{s.intro}</p>
       </div>
-      <div role="tablist" className="flex gap-2">
+      <div role="tablist" onKeyDown={tabKeys} className="flex gap-2">
         {(['evaluations', 'weekly-reports'] as const).map((k) => (
           <button
             key={k}
             type="button"
             role="tab"
             aria-selected={kind === k}
+            tabIndex={kind === k ? 0 : -1}
             onClick={() => setKind(k)}
             data-testid={`insights-tab-${k}`}
             className={`rounded-full px-3 py-1 text-sm ${kind === k ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-800 hover:bg-gray-200'}`}

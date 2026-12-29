@@ -6,10 +6,13 @@ import { ArrowLeft, Printer } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
 import { PremiumAnalyticsLocked } from '@/components/admin/PremiumAnalyticsLocked';
+import { ProgramCostPanel } from '@/components/admin/ProgramCostPanel';
 import { useT, useLocale } from '@/i18n/client';
 import { useAdvancedAnalytics } from '@/lib/analyticsEntitlementsClient';
 import { formatMinor, type RoiAssumptions, type RoiResult, type RoiStep } from '@/lib/roi';
+import { currencyDigits } from '@/lib/programCostForm';
 import { useLatestRequest } from '@/lib/useLatestRequest';
+import { useNumberFormat } from '@/lib/useNumberFormat';
 
 // Programme ROI (#1895): the number, then every step that produced it, then
 // every assumption with its value and why it is there — editable, as query
@@ -26,6 +29,7 @@ interface RoiResponse {
   mentorHours: number;
   defaults: RoiAssumptions;
   cohorts: { id: string; name: string }[];
+  canEditCosts: boolean;
   result: RoiResult;
   costsByCategory: { category: string; amountMinor: number; lines: number }[];
   costCurrencies: string[];
@@ -40,19 +44,11 @@ const ASSUMPTIONS: { key: keyof Omit<RoiAssumptions, 'currency'>; label: 'unfill
   { key: 'mentorHourValueMinor', label: 'mentorHourValue', money: true },
 ];
 
-/** How many minor units make one major unit of `currency` (Intl knows JPY has none). */
-function minorDigits(currency: string): number {
-  try {
-    return new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits ?? 2;
-  } catch {
-    return 2;
-  }
-}
-
 const isoDay = (d: Date) => d.toISOString().slice(0, 10);
 
 export default function RoiPage() {
   const t = useT();
+  const nf = useNumberFormat();
   const locale = useLocale();
   const r = t.roi;
   const s = r.screen;
@@ -72,7 +68,7 @@ export default function RoiPage() {
   const [mentorHours, setMentorHours] = useState('0');
 
   const resultCurrency = data?.result.ok ? data.result.currency : data?.currency ?? data?.defaults.currency ?? 'EUR';
-  const digits = minorDigits(resultCurrency);
+  const digits = currencyDigits(resultCurrency);
 
   const query = useMemo(() => {
     const params = new URLSearchParams({ from, to });
@@ -98,16 +94,19 @@ export default function RoiPage() {
     try {
       const res = await fetch(`/api/admin/analytics/roi?${query}`);
       if (!res.ok) throw new Error(String(res.status));
-      const body = await res.json();
+      const body: RoiResponse = await res.json();
       if (!isLatest()) return;
       setData(body);
+      // The picker is only offered for several currencies: a filter on one that
+      // is no longer in the window could not be taken off again.
+      if (currency && !body.costCurrencies.includes(currency)) setCurrency('');
     } catch {
       if (!isLatest()) return;
       setError(t.common.error);
     } finally {
       if (isLatest()) setLoading(false);
     }
-  }, [query, t.common.error, beginRequest]);
+  }, [query, currency, t.common.error, beginRequest]);
 
   useEffect(() => {
     if (premium !== true) return;
@@ -131,7 +130,7 @@ export default function RoiPage() {
   const money = (minor: number | null) => (minor === null ? '—' : formatMinor(minor, resultCurrency, locale));
   const stepValue = (step: RoiStep) =>
     step.key === 'roiPercent'
-      ? step.percent === null || step.percent === undefined ? '—' : `${step.percent}%`
+      ? step.percent === null || step.percent === undefined ? '—' : nf.rate(step.percent)
       : step.key === 'placements'
         ? String(step.count ?? 0)
         : money(step.valueMinor);
@@ -184,7 +183,7 @@ export default function RoiPage() {
         )}
       </div>
 
-      {error && <p className="mb-4 text-sm text-red-600">{error}</p>}
+      {error && <p role="alert" className="mb-4 text-sm text-red-600">{error}</p>}
       {loading && !data && <p className="text-center py-12 text-gray-400" data-testid="page-loading">{t.common.loading}</p>}
 
       {result && !result.ok && (
@@ -199,7 +198,7 @@ export default function RoiPage() {
             <div className="col-span-2 lg:col-span-1 rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-4">
               <p className="text-xs text-gray-500">{s.headline}</p>
               <p className="text-3xl font-bold text-gray-900 dark:text-gray-100" data-testid="roi-percent">
-                {result.roiPercent === null ? '—' : `${result.roiPercent}%`}
+                {result.roiPercent === null ? '—' : nf.rate(result.roiPercent)}
               </p>
               {result.roiPercent === null && <p className="text-xs text-gray-500 mt-1">{s.noRoi}</p>}
             </div>
@@ -265,6 +264,18 @@ export default function RoiPage() {
             </section>
           </div>
         </>
+      )}
+
+      {data && (
+        <ProgramCostPanel
+          from={data.window.from}
+          to={data.window.to}
+          cohortId={data.cohortId ?? ''}
+          cohorts={data.cohorts}
+          currency={resultCurrency}
+          canEdit={data.canEditCosts}
+          onChanged={load}
+        />
       )}
 
       {data && (

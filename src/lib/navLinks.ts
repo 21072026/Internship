@@ -6,7 +6,7 @@ import {
   CalendarRange, ClipboardCheck, ClipboardList, Columns3, FileSignature, FileText, FolderGit2,
   FolderKanban, GitMerge, GraduationCap, HeartHandshake, Inbox, Layers, LayoutDashboard, LifeBuoy, List, ListChecks, Lock,
   BellRing, Handshake, HeartPulse, Mail, MailCheck, MailOpen, Megaphone, MessageSquare, MessageSquareQuote, MessageSquareText, Network, Quote, Radio,
-  ScrollText, Settings, ShieldCheck, Smile, Tag as TagIcon, User, UserCheck, UserCog, UserPlus, Users, Video,
+  ScrollText, Settings, ShieldCheck, Smile, Tag as TagIcon, User, UserCheck, Upload, UserCog, UserPlus, Users, Video,
   Webhook,
   Receipt,
   Wallet,
@@ -129,6 +129,8 @@ export function isNavGroup(value: unknown): value is NavGroup {
  * `t.navFamilies[<family>]`. All members sit in the same NavGroup (or in none).
  */
 export const NAV_FAMILIES = {
+  // The same records as a list and as a calendar.
+  meetings: ['meetings', 'calendar'],
   people: ['candidates', 'duplicates', 'reEngagement'],
   automation: ['automations', 'nudges', 'slaQueue'],
   hiring: ['hiring', 'requisitions', 'interviewRequests', 'interviewPanels', 'offers', 'placements'],
@@ -145,7 +147,8 @@ export const NAV_FAMILIES = {
   fields: ['tags', 'orgAttributes', 'skills', 'forms'],
   compliance: ['retention', 'safeguarding', 'agreements', 'contributorTerms'],
   usage: ['billing', 'aiConsole'],
-  integrations: ['integrations', 'rosterFeeds', 'migrate', 'apiExplorer'],
+  imports: ['importPeople', 'migrate', 'rosterFeeds'],
+  integrations: ['integrations', 'apiExplorer'],
 } as const satisfies Record<string, readonly string[]>;
 export type NavFamily = keyof typeof NAV_FAMILIES;
 
@@ -338,6 +341,9 @@ export const ADMIN_NAV_LINKS: NavLink[] = [
   // Open-text insights (#2046): themes over evaluation comments and weekly-
   // report blockers — both internship records, hence `mentorship`.
   { href: '/admin/insights', icon: Lightbulb, key: 'insights', capability: 'mentorship', group: 'reports' },
+  // One entry for bringing lists in: people and accounts here, a whole programme
+  // and the scheduled feed as its tabs.
+  { href: '/admin/import', icon: Upload, key: 'importPeople', permission: 'user.write', group: 'settings' },
   // Mid-programme migration (#2073): people, pairs, stage history and notes
   // from another platform — internship records, hence `mentorship`.
   { href: '/admin/migrate', icon: ArrowRightLeft, key: 'migrate', capability: 'mentorship', group: 'settings' },

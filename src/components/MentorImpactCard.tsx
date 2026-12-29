@@ -2,16 +2,13 @@ import { Lock, Sprout } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import type { Dictionary } from '@/i18n/dictionaries';
 import type { MentorImpactSummary } from '@/lib/mentorImpact';
+import { interpolate } from '@/lib/interpolate';
 
 // The mentor's private "your impact" card (light gamification, 2026-10). Four
 // true counts from src/lib/mentorImpactRule.ts — no points, no badges, no rank.
 // The caller renders nothing when getMentorImpact() returns null (no relations
 // yet, or a vertical without mentorship): an empty card full of zeros would be
 // motivation copy, not a fact.
-
-function fill(template: string, values: Record<string, string | number>): string {
-  return template.replace(/\{(\w+)\}/g, (m, k: string) => (k in values ? String(values[k]) : m));
-}
 
 function Stat({ testId, value, label }: { testId: string; value: number; label: string }) {
   return (
@@ -38,7 +35,7 @@ function Reached({
   ofTotal: string;
 }) {
   const pct = total > 0 ? Math.round((value / total) * 100) : 0;
-  const text = fill(ofTotal, { n: value, total });
+  const text = interpolate(ofTotal, { n: value, total });
   return (
     <div data-testid={testId}>
       <div className="flex items-baseline justify-between gap-3 text-sm">
@@ -67,7 +64,7 @@ export function MentorImpactCard({ impact, t }: { impact: MentorImpactSummary; t
   // A tenant that named its finished stage gets its own word; the built-in
   // catalogue keeps our translated "Hired" (same split as OutcomeStageKeys).
   const outcomeLabel = impact.finishedLabelIsCustom
-    ? fill(L.reachedOutcomeCustom, { stage: impact.finishedLabel })
+    ? interpolate(L.reachedOutcomeCustom, { stage: impact.finishedLabel })
     : L.reachedOutcome;
 
   return (

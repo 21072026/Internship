@@ -11,6 +11,9 @@ import { RoleConvertButton } from '@/components/RoleConvertButton';
 import { UserQuickActions } from '@/components/UserQuickActions';
 import { useT } from '@/i18n/client';
 import { FormAnswersPanel } from '@/components/forms/FormAnswersPanel';
+import { useNumberFormat } from '@/lib/useNumberFormat';
+import { loadJson } from '@/lib/loadJson';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 
 interface MentorRelation {
   id: string;
@@ -34,19 +37,22 @@ interface MentorDetail {
 export default function AdminMentorDetailPage() {
   const id = useParams().id as string;
   const t = useT();
+  const nf = useNumberFormat();
   const label = useStageLabel();
   const [user, setUser] = useState<MentorDetail | null>(null);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/users/${id}`);
-    const data = await res.json();
-    setUser(data.user ?? null);
+    const got = await loadJson<{ user?: MentorDetail }>(`/api/users/${id}`);
+    setFailed(got.state === 'failed');
+    if (got.state === 'ok') setUser(got.data.user ?? null);
     setLoading(false);
   }, [id]);
   useEffect(() => { load(); }, [load]);
 
   if (loading) return <div className="text-center py-12 text-gray-400" data-testid="page-loading">{t.common.loading}</div>;
+  if (failed) return <LoadErrorCard onRetry={() => void load()} />;
   if (!user) return <div className="text-center py-12 text-gray-400">{t.common.notFound}</div>;
 
   const relations = user.mentorRelations ?? [];
@@ -109,7 +115,7 @@ export default function AdminMentorDetailPage() {
             </div>
             <div>
               <p className="text-xs text-gray-500 flex items-center gap-1"><Star className="h-3 w-3" /> {t.mentorDetail.avgRating}</p>
-              <p className="text-sm text-gray-900 dark:text-gray-100">{avg != null ? `${avg.toFixed(1)} / 5` : t.mentorDetail.noRatings}</p>
+              <p className="text-sm text-gray-900 dark:text-gray-100">{avg != null ? `${nf.score(avg)} / 5` : t.mentorDetail.noRatings}</p>
             </div>
           </div>
         </Card>

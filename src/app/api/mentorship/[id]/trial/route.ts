@@ -9,10 +9,10 @@ import { withRequestScope } from '@/lib/requestContext';
 import { requireCapability } from '@/lib/capabilityGate';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { logActivity } from '@/lib/activity';
-import { emitStageChange } from '@/lib/stageChangeEffects';
-import { statusChangeData } from '@/lib/stageChange';
+import { commitStageMove, recordStageMove } from '@/lib/stageMove';
 import { trialActiveStageKey } from '@/lib/trialReminders';
 import { parseTrialEndDate, planTrialEndChange } from '@/lib/trialReminderRule';
+import { logger } from '@/lib/logger';
 
 // PATCH /api/mentorship/<id>/trial — set or extend a funnel record's trial end
 // (#2553, story #2392).
@@ -31,8 +31,8 @@ import { parseTrialEndDate, planTrialEndChange } from '@/lib/trialReminderRule';
 //   * `trialEndsAt`, as the UTC day typed (planTrialEndChange() decides what is
 //     allowed: a trial stage, today or later, and a real change);
 //   * for a record in TRIAL_EXPIRED, the stage back to TRIAL_ACTIVE — a HUMAN
-//     move, so it gets its StatusChange row and emitStageChange() like any board
-//     move (#2451's never-move-back rule binds the machine writers only);
+//     move, so it gets its StatusChange row, its event and the effects like any
+//     board move (#2451's never-move-back rule binds the machine writers only);
 //   * NOT the `TrialReminder` claim rows. They are kept on purpose, so a mark
 //     that was mailed is never mailed again, and the marks the new window still
 //     has ahead of it fire on their day (see the rule's header);
@@ -123,11 +123,16 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         // Conditional on the stage AND the end date we planned against, so a
         // sweep, a board move or a second concurrent PATCH in between cannot be
         // overwritten with a stale plan (and the audit's "old" day stays true).
-        const written = await prisma.mentorshipRelation.updateMany({
-          where: { id: relation.id, pipelineStatus: relation.pipelineStatus, trialEndsAt: relation.trialEndsAt },
-          data: { trialEndsAt: plan.trialEndsAt, ...(reopenTo ? { pipelineStatus: reopenTo } : {}) },
+        const mover = { id: session.user.id, email: session.user.email };
+        const written = await prisma.$transaction(async (tx) => {
+          const { count } = await tx.mentorshipRelation.updateMany({
+            where: { id: relation.id, pipelineStatus: relation.pipelineStatus, trialEndsAt: relation.trialEndsAt },
+            data: { trialEndsAt: plan.trialEndsAt, ...(reopenTo ? { pipelineStatus: reopenTo } : {}) },
+          });
+          if (count > 0 && reopenTo) await commitStageMove(tx, { relation, toStatus: reopenTo, actor: mover });
+          return count;
         });
-        if (written.count === 0) {
+        if (written === 0) {
           return NextResponse.json({ error: 'The record changed meanwhile, reload it', code: 'conflict' }, { status: 409 });
         }
 
@@ -141,33 +146,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
           request,
         });
 
-        const auditRow = reopenTo
-          ? statusChangeData({
-              relationId: relation.id,
-              fromStatus: relation.pipelineStatus,
-              toStatus: reopenTo,
-              changedById: session.user.id,
-            })
-          : null;
-        if (reopenTo && auditRow) {
-          await prisma.statusChange.create({ data: auditRow });
-          await logActivity({
-            action: 'pipeline.stage_change',
-            actorId: session.user.id,
-            actorEmail: session.user.email ?? null,
-            targetType: 'relation',
-            targetId: relation.id,
-            detail: `${relation.pipelineStatus} → ${reopenTo}`,
-            request,
-          });
-          await emitStageChange({
-            relationId: relation.id,
-            menteeId: relation.menteeId,
-            orgId: relation.orgId,
-            from: relation.pipelineStatus,
-            to: reopenTo,
-          });
-        }
+        if (reopenTo) await recordStageMove({ relation, toStatus: reopenTo, actor: mover, request });
 
         return NextResponse.json({
           relation: {
@@ -180,7 +159,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         });
       });
     } catch (error) {
-      console.error('Trial end update error:', error);
+      logger.error('Trial end update error', { error });
       return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
     }
   });

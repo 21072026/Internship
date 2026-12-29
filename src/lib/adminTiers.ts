@@ -26,6 +26,7 @@ import { orgWhere } from '@/lib/tenantFilter';
 import { defaultOrgId } from '@/lib/defaultOrg';
 import { adminTierFor, type AdminTier } from '@/lib/authzRule';
 import { grantRefusal, tierChangeRefusal, type GrantRefusal, type TierRefusal } from '@/lib/adminTierRule';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 
 /** ACTIVE ORG_ADMINs of an org other than `excludeUserId` (an empty column on an ADMIN is ORG_ADMIN). */
 export async function countOtherActiveOrgAdmins(orgId: string | null, excludeUserId: string): Promise<number> {
@@ -119,7 +120,7 @@ export async function addScopeGrant(
     await logActivity({ action: 'user.admin_scope_granted', level: 'warning', actorId: actor.id, actorEmail: actor.email ?? null, targetType: 'user', targetId: target.id, detail, request });
     return { ok: true, changed: true, grantId: row.id };
   } catch (e) {
-    if ((e as { code?: string }).code === 'P2002') return { ok: false, status: 409, code: 'duplicate_grant' };
+    if (isUniqueViolation(e)) return { ok: false, status: 409, code: 'duplicate_grant' };
     throw e;
   }
 }

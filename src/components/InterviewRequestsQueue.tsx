@@ -107,8 +107,8 @@ function ScheduleForm({ item, slots, zone, locale, text, onDone }: {
           <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{text.scheduleGuestsHint}</p>
         </div>
       </div>
-      {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
-      {notice && <p className="text-sm text-amber-700 dark:text-amber-300">{notice}</p>}
+      {error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>}
+      {notice && <p role="status" className="text-sm text-amber-700 dark:text-amber-300">{notice}</p>}
       <Button size="sm" loading={busy} onClick={() => void submit()} data-testid="interview-schedule">{text.scheduleConfirm}</Button>
     </div>
   );
@@ -141,8 +141,8 @@ function CancelForm({ item, text, onDone }: { item: Item; text: Text; onDone: ()
   }
   return (
     <div className="mt-2 w-full space-y-2" data-testid="interview-cancel-form">
-      <Textarea value={reason} onChange={(e) => setReason(e.target.value)} placeholder={text.cancelReason} data-testid="interview-cancel-reason" />
-      {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
+      <Textarea value={reason} onChange={(e) => setReason(e.target.value)} aria-label={text.cancelReason} placeholder={text.cancelReason} data-testid="interview-cancel-reason" />
+      {error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>}
       <div className="flex gap-2">
         <Button size="sm" variant="danger" loading={busy} onClick={() => void submit()} data-testid="interview-cancel-confirm">{text.cancelConfirm}</Button>
         <Button size="sm" variant="outline" disabled={busy} onClick={() => setOpen(false)}>{text.declineCancel}</Button>
@@ -203,7 +203,7 @@ export function InterviewRequestsQueue({ mentor = false }: { mentor?: boolean })
     <div data-testid={mentor ? 'mentor-interview-requests' : 'admin-interview-requests'}>
       <h1 className="mb-1 text-2xl font-bold text-gray-900 dark:text-gray-100">{text.title}</h1>
       <p className="mb-6 text-gray-500 dark:text-gray-400">{text.subtitle}</p>
-      {error && <p className="mb-3 text-sm text-red-600 dark:text-red-400">{error}</p>}
+      {error && <p role="alert" className="mb-3 text-sm text-red-600 dark:text-red-400">{error}</p>}
       {items.length === 0 ? (
         <Card>
           <EmptyState

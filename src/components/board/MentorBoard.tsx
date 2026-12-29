@@ -25,7 +25,7 @@ import { useBoardWipLimits } from '@/components/board/useBoardWipLimits';
 import { DropoffReasonDialog } from '@/components/DropoffReasonDialog';
 import { StageClockChip } from '@/components/StageClockChip';
 import { useFilterAnnouncement } from '@/hooks/useFilterAnnouncement';
-import { foldSearchText, matchesMenteeQuery } from '@/lib/menteeFilter';
+import { matchesMenteeQuery } from '@/lib/menteeFilter';
 import { FollowUpChip } from '@/components/FollowUpPanel';
 import { TrialEndChip } from '@/components/TrialEndPanel';
 import { LostTrialOpenChip } from '@/components/LostTrialOpen';
@@ -377,7 +377,7 @@ export function MentorBoard({
 
   // WCAG 4.1.3, same as the admin board: the box re-filters every column in
   // place and moves no focus, so the outcome is announced once typing settles.
-  const q = foldSearchText(search);
+  const q = search.trim();
   // Counted over the stage keys the columns actually walk, not over `relations`.
   // A row can carry a key the org's resolved catalogue no longer holds (stages
   // are per-tenant since #747 — an admin renamed or removed one after the row
@@ -399,7 +399,7 @@ export function MentorBoard({
       : null,
   );
 
-  if (loading) return <PageLoading label={t.common.loading} />;
+  if (loading || !leadHandoff.settled) return <PageLoading label={t.common.loading} />;
   if (loadError && relations.length === 0) {
     return <LoadErrorCard onRetry={() => { setLoading(true); fetchRelations(); }} testId="board-load-error" />;
   }
@@ -592,7 +592,7 @@ export function MentorBoard({
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder={t.mentor.menteeBoardSearchPlaceholder}
-                  className="min-h-11 w-full rounded-lg border border-gray-300 pl-9 pr-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400"
+                  className="min-h-11 w-full rounded-lg border border-gray-300 pl-9 pr-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
                 />
               </div>
             </div>

@@ -13,6 +13,8 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  # merge-queue.yml runs the same checks on the code a merge would produce.
+  workflow_call:
 
 # A new push to a PR supersedes its old head, so that run is cancelled. A push
 # to main is never superseded: each merge is its own commit, and its run is
@@ -40,12 +42,18 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
       - run: npm ci
       - run: npx prisma validate
       - run: npm run lint
+      # Writes `.next/types/validator.ts`, where Next checks the handlers and
+      # props of every page and route; tsconfig.json includes it, so tsc comes
+      # second. It does not refuse an extra export, hence the check after it.
+      - run: npx next typegen
       - run: npx tsc --noEmit
+      - name: route files export only what Next knows (#4349)
+        run: npm run check:route-exports
       - name: AI prompt contracts (offline, synthetic only)
         env:
           AI_EVAL_LIVE: '0'
@@ -321,7 +329,7 @@ jobs:
           # The base commit GitHub itself resolved for this PR, so the check
           # never has to guess which ref to diff against (empty on a push to
           # main, where it falls back to origin/main and finds no diff).
-          SCHEMA_PUSH_SAFETY_BASE: ${{ github.event.pull_request.base.sha }}
+          SCHEMA_PUSH_SAFETY_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
         run: npm run check:schema-push
       # A zod cap wider than the column behind it is a Prisma P2000 that no
       # route handles, i.e. a 500 for text the form had just accepted (#1433,
@@ -509,11 +517,11 @@ jobs:
       # log.
       - name: unit tests + per-module coverage floor (#1599)
         run: npm run test:unit:coverage
-      - run: npm run build
-        # Node 22 exhausts its default ~2 GiB heap during Next.js type checking;
-        # 4 GiB stopped being enough on 2026-10-30.
-        env:
-          NODE_OPTIONS: --max-old-space-size=7168
+      # No `npm run build` here (#4349). It linted and type-checked the commit a
+      # second time, and the production build itself is made by e2e.yml's `Build
+      # app for E2E`, on which the REQUIRED `Playwright smoke` check depends. That
+      # job is skipped only for a PR of docs, *.md and release fragments; the one
+      # part of those a build reads, the fragments, is checked above.
 
   # The demo seed is the only data most people ever see: the public demo, every
   # per-PR topic environment, and every new contributor's local box. When a
@@ -556,7 +564,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
       - run: npm ci
       - name: Apply DB schema
@@ -567,3 +575,30 @@ jobs:
         run: npm run seed:demo
       - name: Every differentiating screen has demo data behind it (#2063)
         run: npm run check:demo-fidelity
+
+  # `checks` is not a required check, so auto-merge does not wait for it and a
+  # red one can land. This run on main is then the only place it shows: record
+  # it as the same `ci-alert` issue every other net uses, closed by the next
+  # green push.
+  main-alert:
+    name: Record a red main as an issue
+    needs: [checks, demo-fidelity]
+    if: ${{ !cancelled() && github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Record the result as an issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ALERT_KEY: ci-main
+          ALERT_SIGNATURE: ${{ github.sha }}
+          ALERT_TITLE: '🚨 CI on main is red'
+          ALERT_SUMMARY: |
+            Commit `${{ github.sha }}`. Lint, types, checks and unit tests: **${{ needs.checks.result }}**, demo seed fidelity: **${{ needs.demo-fidelity.result }}**. The failing step is in the run log.
+        run: node scripts/ci-alert-issue.mjs ${{ (needs.checks.result == 'success' && needs.demo-fidelity.result == 'success') && 'green' || 'red' }}

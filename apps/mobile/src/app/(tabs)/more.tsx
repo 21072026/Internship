@@ -1,12 +1,15 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { apiGet } from '../../lib/api';
+import { router } from 'expo-router';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useBrand } from '../../lib/brand';
 import { strings } from '../../lib/i18n';
-import { menuIcon, menuItems, type MenuItem } from '../../lib/menu';
+import { menuIcon } from '../../lib/menu';
 import { useSession } from '../../lib/session';
 import { useAppTheme } from '../../lib/theme';
+import { useMenu } from '../../lib/useMenu';
+
+// A crash stays on this screen; the rest of the app keeps running.
+export { CrashScreen as ErrorBoundary } from '../../components/CrashScreen';
 
 // "More" (#2775): the person's web sidebar as a native list — the site hides
 // its own drawer inside the app, so this is where its menu lives — followed by
@@ -15,22 +18,14 @@ export default function MoreTab() {
   const { user, product, origin, signOut, clearProduct, canSwitchProduct } = useSession();
   const { c } = useAppTheme();
   const t = strings();
-  const tint = product?.color ?? '#1D4ED8';
-  const [menu, setMenu] = useState<MenuItem[]>([]);
-
-  useFocusEffect(
-    useCallback(() => {
-      if (!origin) return;
-      apiGet<{ items: MenuItem[] }>(origin, '/api/app/navigation')
-        .then((r) => setMenu(menuItems(r.items)))
-        .catch(() => {});
-    }, [origin]),
-  );
+  const { accent: tint } = useBrand();
+  const { menu, failed, reload } = useMenu();
 
   const open = (path: string, title: string) => router.push({ pathname: '/web', params: { path, title } });
 
   const account: { label: string; icon: string; onPress: () => void; danger?: boolean }[] = [
     { label: t.account, icon: 'settings', onPress: () => open('/account', t.account) },
+    { label: t.help, icon: 'help-circle', onPress: () => open('/help', t.help) },
     { label: t.deleteAccount, icon: 'trash', onPress: () => open('/delete-account', t.deleteAccount) },
     // Keeps this product signed in; only "Sign out" ends a session.
     ...(canSwitchProduct ? [{ label: t.switchProduct, icon: 'swap-horizontal', onPress: () => void clearProduct() }] : []),
@@ -40,7 +35,7 @@ export default function MoreTab() {
       danger: true,
       onPress: () =>
         Alert.alert(t.signOut, undefined, [
-          { text: '✕', style: 'cancel' },
+          { text: t.cancel, style: 'cancel' },
           { text: t.signOut, style: 'destructive', onPress: () => void signOut() },
         ]),
     },
@@ -63,7 +58,16 @@ export default function MoreTab() {
       <Text style={[styles.product, { color: c.text }]}>{product?.name}</Text>
       {!!user?.email && <Text style={[styles.muted, { color: c.muted }]}>{t.signedInAs.replace('{email}', user.email)}</Text>}
 
-      {menu.length > 0 && (
+      {menu === null &&
+        (failed ? (
+          <View style={styles.section}>
+            <Text style={{ color: c.muted }}>{t.offline}</Text>
+            <Row icon="refresh" label={t.retry} color={tint} onPress={reload} />
+          </View>
+        ) : (
+          <ActivityIndicator style={styles.section} />
+        ))}
+      {!!menu?.length && (
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, { color: c.muted }]}>{t.menu}</Text>
           {menu.map((item) => (

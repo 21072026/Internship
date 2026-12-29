@@ -105,6 +105,11 @@ const LEAK_WORDS: Record<string, RegExp> = {
 };
 
 const LEAK_EXEMPT: Record<string, string> = {
+  helpMentor: 'The mentor guide of /help (#4287): guidesFor() in src/lib/helpGuides.ts hands it out only to an org with the `mentorship` capability, and scripts/test/help-guides.test.mjs pins that no role of MARKETING gets it.',
+  helpMentee: 'The mentee guide of /help (#4287) — handed out by the same rule and pinned by the same test as `helpMentor`.',
+  helpCompany: 'The company guide of /help (#4287) — same rule, same test as `helpMentor`; /company does not exist in MARKETING.',
+  helpSource: 'The referral-source guide of /help (#4287) — same rule, same test as `helpMentor`; /source does not exist in MARKETING.',
+  helpAdmin: 'The programme administrator\'s guide of /help (#4287) — same rule, same test as `helpMentor`; a MARKETING admin gets helpCenter.guides.salesAdmin.',
   sourceIntegrations: 'The referring source\'s own API keys and webhooks (#2006), rendered only under /source, whose layout answers 404 for an org without the `sourcing` capability (MARKETING has none), and its routes serve SOURCE accounts only.',
   relationGroups: 'Group mentoring relations (#1804): rendered only on /admin/mentorship, closed for an org without the `mentorship` capability by its segment layout (gatePage), and both group routes refuse such an org with requireCapability, so MARKETING never renders a word of it.',
   eligibility: 'Programme eligibility rules (#1945/#3423): rendered only under /admin/cohorts, closed for an org without the `mentorship` capability by its segment layout (gatePage, navLinks capability mentorship), and every /api/admin/eligibility route refuses such an org with requireCapability, so MARKETING never renders a word of it.',
@@ -149,6 +154,7 @@ const LEAK_EXEMPT: Record<string, string> = {
   cohorts: '/admin/cohorts — gatePage closes it, and /api/cohorts refuses (requireCapability), for an org without `mentorship`; /admin/candidates/[id] only reads `d.cohorts` from that API\'s JSON, never the namespace.',
   dormantCheckIn: 'Sent only by sendDormantCheckIns (src/services/emailService.ts), whose sweep skips every org without `mentorship` (dormantCheckInApplies, src/lib/salesSurface.ts, #2970) before anything is claimed — a MARKETING lead is never mailed.',
   emailTemplates: 'Read by TargetedEmailComposer, mounted only on /admin/email (gatePage, `mentorship`) and /mentor/email (mentor shell), and by emitOutcomeComms (src/lib/outcomeComms.server.ts), which returns before the auto-send for an org without `placements`.',
+  mentorshipMail: 'Application, request, decision and interaction-reminder mails: POST /api/apply and POST /api/mentorship-requests refuse an org without `mentorship` (requireCapability), and checkMentorInteractionReminders skips one (interactionReminderApplies).',
   mentorApplicationEmail: 'Sent only by sendMentorApplication*Email (src/services/emailService.ts), called only from POST /api/mentor-applications (404 unless the request vertical carries `mentorship`) and PATCH /api/mentor-applications/[id] (requireCapability `mentorship`).',
   mentorApplications: 'Read only by /mentor/applications — the mentor layout sends a MARKETING MENTOR to /sales.',
   mentorApplicationsAdmin: '/admin/mentor-applications — gatePage closes it, and its APIs refuse (requireCapability), for an org without `mentorship`; AdminNav\'s pending badge hangs on the `mentorship`-tagged link, which visibleNavLinks() drops for MARKETING.',

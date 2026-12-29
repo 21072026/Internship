@@ -14,12 +14,17 @@ Expo (React Native) app for iOS and Android. It is one app that can serve every 
   - after sign-in: `POST /api/auth/remember`;
   - on launch: `/api/auth/remember/refresh`, then `callback/remember` (the `/auth/resume` flow);
   - sign-out: `DELETE /api/auth/remember` first, then `/api/auth/signout`. This is the same order as `signOutEverywhere()`.
+- **An expired session is not a sign-out.** The session lasts 12 hours and the app stays in memory for days. On a 401, `requestJson` (`src/lib/http.ts`) asks `restoreSession` for a live session or the one the remembered device re-opens, then sends the request once more. Only a server that answers "signed out" leads to the sign-in form (`sessionEnded()`, which revokes nothing); `signOut()` is for the person's own tap.
+- **No answer is not "signed out" either.** When the host cannot be reached at launch the app is `unreachable` and offers a retry (`src/components/Unreachable.tsx`).
 - **Hybrid.** `src/components/WebScreen.tsx` shows any page of the product's web app, already signed in:
   - It uses the same cookie jar: on Android always; on iOS through `sharedCookiesEnabled`.
   - It never leaves the product's origin. Any other URL opens in the system browser.
+  - `decideLoad` (`src/lib/webLoad.ts`) judges every address: load, open a native screen, hand to the phone, or block. A frame inside a page (the video call) belongs to the page and stays.
+  - A failed load, a 502/503/504 or a web view the phone killed returns to the page the person was on.
+  - Video calls run in it, so `app.config.ts` declares camera and microphone. Changing those needs a new build.
   - If the page lands on `/auth/signin`, the session is gone and the native sign-in takes over.
   - It is used for every surface that is not native yet, and for the admin, pipeline and analytics screens, which stay on the web on purpose.
-- **A way into messages opens the native screen.** `/messages/c/<id>` opens the native thread; `/messages` and `/notifications` open their tabs (`src/lib/nativeRoutes.ts`, the one rule). This holds however a page gets there:
+- **A way into messages opens the native screen.** `/messages/c/<id>` opens the native thread; `/messages`, `/notifications` and a bare `/todos` open their tabs (`src/lib/nativeRoutes.ts`, the one rule). This holds however a page gets there:
   - a link tap is stopped before the site's router sees it;
   - a `router.push()` after a fetch (the "send message" buttons) and a redirect's `replaceState` (the legacy `/messages/<relationId>` URL) are let through, reported and undone with `history.back()`;
   - a full load is refused in `onShouldStartLoadWithRequest`;
@@ -41,7 +46,9 @@ New messages arrive as native notifications, also while the app is closed, and a
 - **The site's own chrome steps aside.** Anything marked `data-app-chrome` is hidden by `src/app/globals.css`: the mobile top bar and drawer (`ResponsiveShell`), the messages header (`MessagesShell`) and the install prompt.
   - **When you add web chrome that duplicates something the app draws natively, mark it the same way.**
 - **The page reports its title and colours** (`src/lib/webMeta.ts`, `useWebHeader`). The native header shows the page's own title, without the ` · <product>` suffix, on the page's own background. A dark page never sits under a white bar, whatever theme the person picked on the site.
-- **The menu is native.** The More tab lists the person's web sidebar from `GET /api/app/navigation`, which is built from the same `navLinks.ts`, capability filter and labels as the web (`src/lib/appNavigation.ts`). Every nav key needs an Ionicons glyph in `src/lib/menu.ts`; a unit test reads `navLinks.ts` and fails on a missing one.
+- **The menu is native.** The More tab lists the person's web sidebar from `GET /api/app/navigation`, which is built from the same `navLinks.ts`, capability filter and labels as the web (`src/lib/appNavigation.ts`). Every nav key needs an Ionicons glyph in `src/lib/menu.ts`; a unit test reads `navLinks.ts` and fails on a missing one. A company or a referral partner gets the menu of their own portal (`src/lib/partnerNavLinks.ts`, shared with the web's `PartnerShell`).
+- **Files in a chat** (`src/lib/attachments.ts`, `attachmentDevice.ts`): photos and documents go to `POST /api/messages` as the web sends them, within the same types and limits (a test compares them); a received file opens in the phone's viewer. On iOS a page of the web view that answers with a file (an offer letter, an export) opens there too; Android's download manager takes those by itself. A file a page builds in the browser (`blob:`) is not covered. The multipart body is written by hand because Expo's `FormData` percent-encodes file names. Both pickers are the system's own and ask for no permission. `expo-file-system` and `expo-image-picker` are native modules: this needs a new app build.
+- **A screen that throws stays one screen.** Every route exports `CrashScreen` as its `ErrorBoundary`; a new route does the same, otherwise the error replaces the whole app.
 - **Native screens follow the phone's light/dark setting.** The palettes in `src/lib/theme.ts` use the web's Tailwind grays.
 
 ## Develop

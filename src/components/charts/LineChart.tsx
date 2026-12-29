@@ -5,7 +5,8 @@ import { scaleLinear, scalePoint } from '@visx/scale';
 import { Group } from '@visx/group';
 import { AreaClosed, LinePath } from '@visx/shape';
 import { DEFAULT_CHART_HEIGHT, type LineChartProps } from './types';
-import { LABEL_STYLE, MARGIN, labelStep, defaultFormat, valueMax } from './layout';
+import { LABEL_STYLE, MARGIN, labelStep, valueMax } from './layout';
+import { useNumberFormat } from '@/lib/useNumberFormat';
 
 interface Props extends LineChartProps {
   /** Fill under each line (the AreaChart). */
@@ -24,10 +25,12 @@ export default function LineChart({
   height = DEFAULT_CHART_HEIGHT,
   ariaLabel,
   yMax,
-  formatValue = defaultFormat,
+  formatValue: ownFormat,
   showValues = false,
   area = false,
 }: Props) {
+  const nf = useNumberFormat();
+  const formatValue = ownFormat ?? ((value: number) => nf.decimal(value));
   const { parentRef, width } = useParentSize({ debounceTime: 50 });
   const innerWidth = Math.max(0, width - MARGIN.left - MARGIN.right);
   const innerHeight = Math.max(0, height - MARGIN.top - MARGIN.bottom);

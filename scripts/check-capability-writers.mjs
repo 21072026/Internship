@@ -90,6 +90,10 @@ const EXEMPT = {
     'home. Its only callers are the handlers under src/app/api/companies/[id]/contacts, each of which passes ' +
     "adminCompany() (src/lib/companyContactsAccess.ts) — ADMIN + requireCapability(..., 'companies') + the tenant " +
     'lookup — before calling in. It opens no request path of its own.',
+  'src/lib/mergeCompanies.ts':
+    'mergeCompanies() (#4352) keeps the second primary contact of two merged accounts as a CompanyContact. Its only ' +
+    "caller is POST /api/admin/duplicates/companies/merge, which passes company.write and requireCapability(..., 'companies') " +
+    'before the call. It opens no request path of its own.',
   'src/lib/accountErasure.ts':
     'Erasure (#2434/#2559, DSGVO Art. 17) deletes the address-book rows that carry an erased address. It runs from ' +
     'the account-erasure paths and the retention sweep, which have no vertical to gate on: a right to erasure is ' +

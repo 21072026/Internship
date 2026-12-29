@@ -164,7 +164,7 @@ test('the page shows each queue with its rows and links, and an empty tenant get
   await signInAsFreshUser(page, emails.admin, PW, '/admin');
   await gotoSettled(page, '/admin/hiring');
   await expect(page.getByTestId('hiring-header-openRoles')).toHaveText('3');
-  await expect(page.getByTestId('hiring-header-acceptanceRate')).toHaveText('50 %');
+  await expect(page.getByTestId('hiring-header-acceptanceRate')).toHaveText('50%');
   for (const [queue, id] of [
     ['awaitingDecision', ids.irPending], ['stalledApplications', ids.stalled], ['offersExpiring', ids.offerSoon], ['emptyRoles', ids.reqEmpty],
   ] as const) {

@@ -1,0 +1,18 @@
+{
+  "bump": "patch",
+  "changelog": "- **Recurring meetings follow their people** (#4347): the Google Calendar mirror of a series is reconciled when a mentorship ends, pauses or changes mentor (`series-calendar` event subscriber) and when a project's members change, not only when the series is saved. Emptying the link field on an edit removes the link, and \"ends on\" needs its date.",
+  "notes": {
+    "en": [
+      "A recurring meeting leaves your Google Calendar when the mentorship ends or you leave the project, and appears when you join one.",
+      "Removing the link of a recurring meeting now really removes it."
+    ],
+    "tr": [
+      "Tekrarlayan bir toplantı, mentorluk bittiğinde veya projeden ayrıldığında Google Takvim'den kalkıyor; projeye katıldığında ekleniyor.",
+      "Tekrarlayan toplantının bağlantısını silmek artık gerçekten siliyor."
+    ],
+    "de": [
+      "Ein wiederkehrendes Meeting verschwindet aus dem Google Kalender, wenn das Mentoring endet oder jemand das Projekt verlässt, und erscheint beim Beitritt.",
+      "Wird der Link eines wiederkehrenden Meetings gelöscht, bleibt er jetzt gelöscht."
+    ]
+  }
+}

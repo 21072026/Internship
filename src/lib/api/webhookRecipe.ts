@@ -9,4 +9,11 @@ function verifyWebhook(secret, rawBody, signatureHeader) {
   const expected = Buffer.from(createHmac('sha256', secret).update(rawBody).digest('hex'), 'hex');
   const given = Buffer.from(String(signatureHeader || ''), 'hex');
   return given.length === expected.length && timingSafeEqual(given, expected);
+}
+
+// For 24 hours after the secret is rotated, X-Signature-Previous carries the
+// signature under the old secret: accept either header, then switch your secret.
+function verifyDelivery(secret, rawBody, headers) {
+  return verifyWebhook(secret, rawBody, headers['x-signature'])
+    || verifyWebhook(secret, rawBody, headers['x-signature-previous']);
 }`;

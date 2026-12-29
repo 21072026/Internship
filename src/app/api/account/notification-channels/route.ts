@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { withTenantScope } from '@/lib/orgContext';
+import { lockUserPrefs, prefsBlob } from '@/lib/notificationPrefsStore';
 import { logActivity } from '@/lib/activity';
 import { NOTIFICATION_CATEGORIES, type NotificationCategory } from '@/lib/notificationPrefs';
 import { NOTIFICATION_EVENTS } from '@/lib/notifications/catalog';
@@ -37,10 +38,6 @@ function categoryDefaults(): Record<NotificationCategory, Record<MatrixChannel, 
     for (const ch of MATRIX_CHANNELS) if ((e.defaultChannels as readonly string[]).includes(ch)) out[e.category][ch] = true;
   }
   return out;
-}
-
-function prefsObject(value: unknown): Record<string, unknown> {
-  return value && typeof value === 'object' && !Array.isArray(value) ? { ...(value as Record<string, unknown>) } : {};
 }
 
 function view(prefs: unknown, timezone: string | null) {
@@ -124,12 +121,13 @@ export async function PUT(request: Request) {
 
   return await withTenantScope(session, async () => {
     const result = await prisma.$transaction(async (tx) => {
+      await lockUserPrefs(tx, session.user.id);
       const user = await tx.user.findUnique({
         where: { id: session.user.id },
         select: { notificationPrefs: true, timezone: true },
       });
       if (!user) return null;
-      const prefs = prefsObject(user.notificationPrefs);
+      const prefs = prefsBlob(user.notificationPrefs);
       if (body.channels) {
         const map = readChannelMap(prefs, NOTIFICATION_CATEGORIES) as Record<string, Partial<Record<MatrixChannel, boolean>>>;
         for (const [cat, row] of Object.entries(body.channels)) {

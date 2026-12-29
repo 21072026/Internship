@@ -62,15 +62,6 @@ export async function participantsOf(relation: RelationPair, db: Db = prisma) {
   ];
 }
 
-/** Current mentors (the pair's mentor plus any MENTOR/FACILITATOR seat). */
-export async function mentorsOf(relation: RelationPair, db: Db = prisma): Promise<string[]> {
-  const seats = await db.relationParticipant.findMany({
-    where: { relationId: relation.id, leftAt: null, isPrimaryPair: false, role: { in: ['MENTOR', 'FACILITATOR'] } },
-    select: { userId: true },
-  });
-  return [...new Set([relation.mentorId, ...seats.map((s) => s.userId)])];
-}
-
 /** Current mentees (the pair's mentee plus every MENTEE seat). */
 export async function menteesOf(relation: RelationPair, db: Db = prisma): Promise<string[]> {
   const seats = await db.relationParticipant.findMany({

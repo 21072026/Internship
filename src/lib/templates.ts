@@ -417,7 +417,3 @@ export function templatesFor(vertical: VerticalKey | string | null | undefined):
 export function getTemplate(id: string, vertical: VerticalKey | string | null | undefined): DocTemplate | undefined {
   return templatesFor(vertical).find((t) => t.id === id);
 }
-
-export function isTemplateLocale(v: string): v is TemplateLocale {
-  return v === 'en' || v === 'tr' || v === 'de';
-}

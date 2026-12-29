@@ -1,12 +1,10 @@
 // The public employer page (#1867) — the Prisma half: the slug assignment and
 // the one read the page and its API share. Server-only.
 
-import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { EMPLOYER_SLUG_MAX, employerSlugBase, employerSlugCandidate, isEmployerSlug, isPublicEmployer } from '@/lib/employerPage';
 import { kebabSlug } from '@/lib/transliterate';
-
-const isUniqueViolation = (e: unknown) => e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 
 /**
  * Give a company its slug the first time its profile is published. A company

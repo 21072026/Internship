@@ -305,6 +305,7 @@ model Organization {
   slaBreaches             SlaBreach[]
   notificationTemplates   NotificationTemplate[]
   tags                    Tag[]
+  duplicateDismissals     DuplicateDismissal[]
   skills                  Skill[]
   skillAliases            SkillAlias[]
   skillEdges              SkillEdge[]
@@ -413,6 +414,24 @@ model Organization {
   requisitionFits         RequisitionFit[]
 
   @@index([archivedAt])
+}
+
+// "These two are not the same" (#4331): a pair an admin looked at and ruled out,
+// so the duplicate scan stops offering it. `aId` < `bId`, always, so one pair is
+// one row whichever way round it was seen. No foreign key: `kind` says which
+// table the ids belong to, and a row about a deleted record matches nothing.
+model DuplicateDismissal {
+  id            String        @id @default(cuid())
+  orgId         String?
+  org           Organization? @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  kind          String        @db.VarChar(16)
+  aId           String
+  bId           String
+  dismissedById String
+  createdAt     DateTime      @default(now())
+
+  @@unique([kind, aId, bId])
+  @@index([orgId, kind])
 }
 
 // Per-tenant customizable pipeline stages (#747, part of white-label #546).
@@ -3515,6 +3534,11 @@ model Webhook {
   org                 Organization?     @relation(fields: [orgId], references: [id], onDelete: Cascade)
   url                 String
   secret              String
+  // The secret the last rotation replaced and when it stops signing (#4440):
+  // until then a delivery also carries `X-Signature-Previous`. Read only through
+  // livePreviousSecret() (src/lib/webhookDeliveryRule.ts); null = never rotated.
+  previousSecret      String?
+  previousSecretUntil DateTime?
   events              Json              @default("[]")
   active              Boolean           @default(true)
   createdAt           DateTime          @default(now())
@@ -3595,6 +3619,12 @@ enum WebhookDeliveryStatus {
   DEAD
 }
 
+enum OutboxStatus {
+  PENDING
+  RELAYED
+  FAILED
+}
+
 // THE event table (#1691): one append-only row per domain event the product
 // raised. The vocabulary — which names exist, at which version, with which
 // payload — is src/lib/events/catalog.ts and nowhere else; `name` + `version`
@@ -3620,8 +3650,16 @@ model DomainEvent {
   subjectId         String?
   correlationId     String?
   createdAt         DateTime          @default(now())
+  // The outbox half (#1680): PENDING until every interested subscriber has its
+  // `event.deliver` job, then RELAYED. The default is RELAYED on purpose, so
+  // the rows that predate the column are not delivered a second time; `emit()`
+  // writes PENDING itself. src/lib/events/emitCore.ts.
+  status            OutboxStatus      @default(RELAYED)
+  relayedAt         DateTime?
+  attempts          Int               @default(0)
   webhookDeliveries WebhookDelivery[]
 
+  @@index([status, createdAt])
   @@index([orgId, createdAt])
   @@index([name, createdAt])
   @@index([subjectType, subjectId, createdAt])
@@ -6426,7 +6464,7 @@ model ActivityLog {
   actorEmail String?
   targetType String?
   targetId   String?
-  detail     String?
+  detail     String?  @db.Text
   // Where the action came from (#881). Both optional: existing rows predate the
   // columns, and plenty of call sites (cron jobs, NextAuth event callbacks) have
   // no Request to read them from. An incident review can't answer "was this
@@ -8646,7 +8684,7 @@ model NotificationDelivery {
 
   status     NotificationDeliveryStatus @default(QUEUED)
   /// Why a SKIPPED row was skipped: 'category_off', 'group_off', 'email_off',
-  /// 'no_address', 'no_adapter', 'unknown_event', 'invalid_payload'.
+  /// 'no_address', 'account_off', 'no_adapter', 'unknown_event', 'invalid_payload'.
   skipReason String?                    @db.VarChar(64)
   /// What rendered it — the dictionary key for in-app, the mail template id for
   /// e-mail. Nullable: a SKIPPED row never reached a template.
@@ -10184,4 +10222,38 @@ model Subscriber {
 
   @@unique([orgId, email])
   @@index([createdAt])
+}
+
+// ── Error ledger ─────────────────────────────────────────────────────────────
+// One row per DISTINCT application error, with a count: an uncaught server
+// error, a failed job attempt or a browser error (src/lib/errorLedgerRule.ts).
+// Written only by src/lib/errorLedger.ts from an in-memory buffer, never on the
+// failing request. Deployment-wide on purpose (no orgId): an error belongs to
+// the code. Every text went through the tracker's allowlist and masking first.
+model ErrorGroup {
+  /// The first 32 hex characters of sha256(source|type|message pattern|route|job).
+  id            String    @id @db.VarChar(32)
+  /// server | browser | job | log
+  source        String    @db.VarChar(16)
+  level         String    @db.VarChar(16)
+  type          String    @db.VarChar(128)
+  /// The latest occurrence's message: first line, masked, 300 characters at most.
+  message       String    @db.VarChar(300)
+  route         String?   @db.VarChar(191)
+  job           String?   @db.VarChar(128)
+  stack         String?   @db.Text
+  count         Int       @default(1)
+  firstSeenAt   DateTime
+  lastSeenAt    DateTime
+  firstVersion  String?   @db.VarChar(128)
+  lastVersion   String?   @db.VarChar(128)
+  lastRequestId String?   @db.VarChar(128)
+  /// Set by the operator; cleared when the error is seen again.
+  resolvedAt    DateTime?
+  /// When the operator was mailed about it (`errorAlert.ts`); cleared together with
+  /// `resolvedAt`, so an error that comes back is announced again.
+  alertedAt     DateTime?
+
+  @@index([resolvedAt, lastSeenAt])
+  @@index([lastSeenAt])
 }

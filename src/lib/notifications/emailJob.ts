@@ -10,8 +10,12 @@
 // The handler claims it QUEUED → SENT with one guarded updateMany BEFORE it
 // sends, so a rerun of a job whose mail already left finds the row taken and
 // does nothing. A send that throws puts the row back to QUEUED and rethrows, so
-// the worker's retry may try again; a crash between the claim and the send
-// loses that one mail, the same trade the dormant check-in makes.
+// the worker's retry may try again (see settleFailedSend() for when it does
+// not); a crash between the claim and the send loses that one mail, the same
+// trade the dormant check-in makes.
+//
+// SENT means "handed over". When the mail then waits on the mail queue and does
+// not arrive, the queue corrects the row through its ref (mailRefHooks.ts).
 //
 // WHAT IT DOES NOT SEND
 //   * `batched` events: their mail belongs in a digest, which does not exist
@@ -25,6 +29,8 @@ import { prisma } from '@/lib/prisma';
 import { logger } from '@/lib/logger';
 import { sendEmail } from '@/services/emailService';
 import { isEmailGroupId } from '@/lib/emailGroups';
+import { classifySmtpError } from '@/lib/mailDeliveryRule';
+import { HELD_FOR_APPROVAL, notificationMailRef } from '@/lib/mailRefHooks';
 import { renderNotificationEmail } from '@/lib/notifications/emailRender';
 import { EVENT_MAIL_CATEGORY } from '@/lib/notifications/eventMailRule';
 import { openEmail } from '@/lib/notifications/sealedEmail';
@@ -35,19 +41,41 @@ import { ledgerKeyOfJob, notificationMailKey } from '@/lib/notifications/keys';
 export const STALE_AFTER_MS = 24 * 60 * 60 * 1000;
 
 type Payload = JobPayloadMap['notification.email'];
-export type NotificationEmailOutcome = 'sent' | 'claimed_elsewhere' | 'batched_deferred' | 'stale' | 'expired' | 'no_user' | 'skipped_by_send' | 'unreadable';
+export type NotificationEmailOutcome = 'sent' | 'claimed_elsewhere' | 'batched_deferred' | 'stale' | 'expired' | 'no_user' | 'skipped_by_send' | 'held' | 'unreadable' | 'failed';
 
 function ledgerKey(job: Pick<JobRecord, 'idempotencyKey'>): string | null {
   return ledgerKeyOfJob(job.idempotencyKey);
 }
 
-async function settle(dedupeKey: string | null, from: 'QUEUED' | 'SENT', to: 'SENT' | 'SKIPPED' | 'QUEUED' | 'FAILED', extra: { skipReason?: string; error?: string } = {}): Promise<number> {
+type SettledFrom = 'QUEUED' | 'SENT' | readonly ('QUEUED' | 'FAILED')[];
+
+async function settle(dedupeKey: string | null, from: SettledFrom, to: 'SENT' | 'SKIPPED' | 'QUEUED' | 'FAILED', extra: { skipReason?: string; error?: string } = {}): Promise<number> {
   if (!dedupeKey) return 1;
   const res = await prisma.notificationDelivery.updateMany({
-    where: { dedupeKey, channel: 'email', status: from },
+    where: { dedupeKey, channel: 'email', status: typeof from === 'string' ? from : { in: [...from] } },
     data: { status: to, ...(extra.skipReason ? { skipReason: extra.skipReason } : {}), ...(extra.error ? { error: extra.error.slice(0, 2000) } : {}) },
   });
   return res.count;
+}
+
+/** A FAILED row is claimable too: an operator who puts a dead job back wants the mail sent. */
+const CLAIMABLE = ['QUEUED', 'FAILED'] as const;
+
+/**
+ * A send that threw. A refusal that is final (the mailbox does not exist, the
+ * message is not acceptable) ends here: trying the same address again gets the
+ * same answer, and repeated hard bounces cost the sending domain its reputation.
+ * Anything else goes back to QUEUED for the worker's retry — except on the last
+ * attempt, after which nothing would ever move the row again.
+ */
+async function settleFailedSend(key: string | null, eventKey: string, job: JobRecord, e: unknown): Promise<'failed'> {
+  const error = e instanceof Error ? e.message : String(e);
+  const final = classifySmtpError(e).kind === 'permanent';
+  const lastAttempt = job.attempts + 1 >= job.maxAttempts;
+  logger.error('notification_email.failed', { eventKey, error, final });
+  await settle(key, 'SENT', final || lastAttempt ? 'FAILED' : 'QUEUED', { error });
+  if (final) return 'failed';
+  throw e;
 }
 
 export async function runNotificationEmail(payload: Payload, job: JobRecord, now: Date = new Date()): Promise<NotificationEmailOutcome> {
@@ -72,7 +100,7 @@ export async function runNotificationEmail(payload: Payload, job: JobRecord, now
     return 'no_user';
   }
   // The claim: the one guarded transition that makes a rerun harmless.
-  if ((await settle(key, 'QUEUED', 'SENT')) === 0) return 'claimed_elsewhere';
+  if ((await settle(key, CLAIMABLE, 'SENT')) === 0) return 'claimed_elsewhere';
 
   const orgId = job.orgId ?? user.orgId;
   try {
@@ -97,20 +125,28 @@ export async function runNotificationEmail(payload: Payload, job: JobRecord, now
       category: EVENT_MAIL_CATEGORY[group],
       group,
       locale: mail.locale,
-      ...(key ? { dedupeKey: notificationMailKey(key) } : {}),
+      ...(key ? { dedupeKey: notificationMailKey(key), ref: notificationMailRef(key) } : {}),
     });
-    if (result === 'SKIPPED' || result === 'BLOCKED') {
-      // BLOCKED (#3771): the org blocks automated mail to leads; final, no retry.
-      await settle(key, 'SENT', 'SKIPPED', { skipReason: result === 'BLOCKED' ? 'outbound_blocked' : 'send_skipped' });
-      return 'skipped_by_send';
-    }
-    return 'sent';
+    return await settleSendResult(key, result);
   } catch (e) {
-    const error = e instanceof Error ? e.message : String(e);
-    logger.error('notification_email.failed', { eventKey: payload.eventKey, error });
-    await settle(key, 'SENT', 'QUEUED', { error });
-    throw e;
+    return settleFailedSend(key, payload.eventKey, job, e);
   }
+}
+
+/** Write what sendEmail() answered onto the claimed ledger row. */
+async function settleSendResult(key: string | null, result: Awaited<ReturnType<typeof sendEmail>>): Promise<NotificationEmailOutcome> {
+  if (result === 'SKIPPED' || result === 'BLOCKED') {
+    // BLOCKED (#3771): the org blocks automated mail to leads; final, no retry.
+    await settle(key, 'SENT', 'SKIPPED', { skipReason: result === 'BLOCKED' ? 'outbound_blocked' : 'send_skipped' });
+    return 'skipped_by_send';
+  }
+  if (result === 'HELD') {
+    // Waiting for an approval (#2960): nobody was told yet. The draft carries
+    // the ref, so its delivery turns the row into SENT (mailRefHooks.ts).
+    await settle(key, 'SENT', 'SKIPPED', { skipReason: HELD_FOR_APPROVAL });
+    return 'held';
+  }
+  return 'sent';
 }
 
 /**
@@ -141,7 +177,7 @@ async function sendPrerendered(payload: Payload, sealed: string, key: string | n
     await settle(key, 'QUEUED', 'SKIPPED', { skipReason: 'no_address' });
     return 'no_user';
   }
-  if ((await settle(key, 'QUEUED', 'SENT')) === 0) return 'claimed_elsewhere';
+  if ((await settle(key, CLAIMABLE, 'SENT')) === 0) return 'claimed_elsewhere';
   try {
     const result = await sendEmail({
       to: user.email,
@@ -153,19 +189,12 @@ async function sendPrerendered(payload: Payload, sealed: string, key: string | n
       ...(mail.fromName !== undefined ? { fromName: mail.fromName } : {}),
       ...(mail.replyTo ? { replyTo: mail.replyTo } : {}),
       ...(mail.locale !== undefined ? { locale: mail.locale } : {}),
+      ...(mail.attachments?.length ? { attachments: mail.attachments.map((f) => ({ ...f, content: Buffer.from(f.content, 'utf-8') })) } : {}),
       ...(notAfter && !Number.isNaN(notAfter.getTime()) ? { notAfter } : {}),
-      ...(key ? { dedupeKey: notificationMailKey(key) } : {}),
+      ...(key ? { dedupeKey: notificationMailKey(key), ref: notificationMailRef(key) } : {}),
     });
-    if (result === 'SKIPPED' || result === 'BLOCKED') {
-      // BLOCKED (#3771): the org blocks automated mail to leads; final, no retry.
-      await settle(key, 'SENT', 'SKIPPED', { skipReason: result === 'BLOCKED' ? 'outbound_blocked' : 'send_skipped' });
-      return 'skipped_by_send';
-    }
-    return 'sent';
+    return await settleSendResult(key, result);
   } catch (e) {
-    const error = e instanceof Error ? e.message : String(e);
-    logger.error('notification_email.failed', { eventKey: payload.eventKey, error });
-    await settle(key, 'SENT', 'QUEUED', { error });
-    throw e;
+    return settleFailedSend(key, payload.eventKey, job, e);
   }
 }

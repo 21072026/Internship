@@ -4,23 +4,31 @@ import { ActivityIndicator, View } from 'react-native';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { PushBridge } from '../components/PushBridge';
+import { Unreachable } from '../components/Unreachable';
+import { useBrand } from '../lib/brand';
 import { SessionProvider, useSession } from '../lib/session';
 import { navigationTheme, useAppTheme } from '../lib/theme';
 
+// Expo Router renders this in place of a screen that threw.
+export { CrashScreen as ErrorBoundary } from '../components/CrashScreen';
+
 function RootStack() {
-  const { status, product } = useSession();
+  const { status } = useSession();
+  const { accent } = useBrand();
   const { dark, c } = useAppTheme();
 
   return (
     // Headers, tab bar and screen backgrounds follow the phone's light/dark
     // setting and carry the product's colour as the accent.
-    <ThemeProvider value={navigationTheme(dark, product?.color ?? '#1D4ED8')}>
+    <ThemeProvider value={navigationTheme(dark, accent)}>
       <StatusBar style="auto" />
       <PushBridge />
       {status === 'loading' ? (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: c.bg }}>
           <ActivityIndicator />
         </View>
+      ) : status === 'unreachable' ? (
+        <Unreachable />
       ) : (
         // Exactly one group is reachable at a time; when the status changes,
         // Expo Router moves to the first screen of the group that became available.

@@ -1,6 +1,10 @@
 import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { signInAndSettle } from './helpers/auth';
+import { freshIp } from './helpers/rateLimit';
+
+// Scheduling is limited to 20 a minute per address: this file spends its own.
+test.use({ extraHTTPHeaders: freshIp('meeting-duration') });
 
 // A meeting's length is one stored number (#1984). It used to be three guesses:
 // the banner and the Google mirror assumed 60 minutes, every .ics we emitted 30.

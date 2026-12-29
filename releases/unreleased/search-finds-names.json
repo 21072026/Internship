@@ -1,0 +1,18 @@
+{
+  "bump": "minor",
+  "changelog": "- **One search rule** — `src/lib/searchText.ts` (#4300, docs/search.md) decides what a typed text matches, for loaded rows (`matchesSearch`) and for a Prisma `where` (`searchWhere`): every word, in any order and any field, with the spellings `utf8mb4_unicode_ci` tells apart (ı/i, ß/ss, ue/ü) and typed `%`/`_` taken literally. The global search ranks the best title first, also finds a person by phone, account or account address for an admin, shows a lead's real address instead of the import stand-in, and opens the first result on Enter.",
+  "notes": {
+    "en": [
+      "Search finds a name however you type it: \"yilmaz\" finds Yılmaz, \"mueller\" finds Müller, \"gross\" finds Groß, and first and last name work in any order.",
+      "The search box at the top shows the best match first, and Enter opens it. Admins can also search by phone number or by the company a person belongs to."
+    ],
+    "tr": [
+      "Arama, adı nasıl yazarsanız yazın bulur: \"yilmaz\" Yılmaz'ı, \"mueller\" Müller'i, \"gross\" Groß'u getirir; ad ve soyadın sırası da önemli değil.",
+      "Üstteki arama kutusu en iyi eşleşmeyi en başta gösterir, Enter onu açar. Yöneticiler telefon numarasıyla veya kişinin bağlı olduğu firmayla da arayabilir."
+    ],
+    "de": [
+      "Die Suche findet einen Namen, egal wie Sie ihn schreiben: \"yilmaz\" findet Yılmaz, \"mueller\" findet Müller, \"gross\" findet Groß, und Vor- und Nachname gehen in jeder Reihenfolge.",
+      "Das Suchfeld oben zeigt den besten Treffer zuerst, Enter öffnet ihn. Admins können auch nach Telefonnummer oder nach der Firma einer Person suchen."
+    ]
+  }
+}

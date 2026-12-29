@@ -37,6 +37,7 @@ import { resolvePipelineStages, outcomeStageKeysFrom, type ResolvedStage } from 
 import { callTotals, type CallTotals } from '@/lib/callDetails';
 import { forecastByMonth, type CurrencyForecast } from '@/lib/dealForecast';
 import { currentPeriod, periodRange } from '@/lib/meteringRules';
+import { FIRST_LINK_WHERE } from '@/lib/dealChainWhere';
 import { loadWinCounts } from '@/lib/salesTarget';
 import { canSeeRepOverdue, teamBookCounts, type TeamBookCounts, type TeamBookSlice } from '@/lib/salesTeamRule';
 import { isSalesDispatcher } from '@/lib/salesDispatcher';
@@ -60,6 +61,8 @@ export interface StageCount {
   label: string;
   color: string | null;
   count: number;
+  /** Still in play: neither a won stage nor an off-path one. */
+  open: boolean;
 }
 
 export interface WindowCounts {
@@ -77,8 +80,9 @@ export interface PipelineValue {
 export interface RepRow {
   userId: string;
   name: string;
+  /** Records still in play: active, and neither won nor lost — the rep's own dashboard says the same number. */
   open: number;
-  /** Open records per stage, in the tenant's stage order; stages with 0 left out. */
+  /** Those per stage, in the tenant's stage order; stages with 0 left out. */
   stages: StageCount[];
   wonWeek: number;
   wonMonth: number;
@@ -138,14 +142,14 @@ export async function loadSalesTeamView(session: Session, locale: Locale = 'en',
   const closedKeys = [...outcome.finished, ...outcome.offPath];
 
   const [counts, newMonth, newWeek, values, wins, lostDeals] = await Promise.all([
-    loadTeamBookCounts(book, tenant, now),
-    // A new lead is a new record — a transfer successor is the same deal, so
-    // it carries a `previousRelationId` and is not counted again.
+    loadTeamBookCounts(book, tenant, closedKeys, now),
+    // A new lead is a new deal: a transfer successor is not counted again, a
+    // won-back customer is (src/lib/dealChainWhere.ts).
     prisma.mentorshipRelation.count({
-      where: withinTenant({ previousRelationId: null, startDate: { gte: month.gte, lt: month.lt } }, tenant),
+      where: withinTenant({ ...FIRST_LINK_WHERE, startDate: { gte: month.gte, lt: month.lt } }, tenant),
     }),
     prisma.mentorshipRelation.count({
-      where: withinTenant({ previousRelationId: null, startDate: { gte: week.gte, lt: week.lt } }, tenant),
+      where: withinTenant({ ...FIRST_LINK_WHERE, startDate: { gte: week.gte, lt: week.lt } }, tenant),
     }),
     // The open pipeline: active records not yet won or lost, by currency.
     prisma.relationValue.findMany({
@@ -178,7 +182,7 @@ export async function loadSalesTeamView(session: Session, locale: Locale = 'en',
 
   const stageMeta = (key: string, count: number): StageCount => {
     const s = ordered.find((x) => x.key === key);
-    return { key, label: s?.label ?? key, color: s?.color ?? null, count };
+    return { key, label: s?.label ?? key, color: s?.color ?? null, count, open: !!s && !closedKeys.includes(key) };
   };
   const stageCount = counts.byStage;
   // Every configured stage, in order; a key no stage carries any more (a
@@ -191,13 +195,13 @@ export async function loadSalesTeamView(session: Session, locale: Locale = 'en',
 
   const reps: RepRow[] = counts.people.map((p) => {
     const mine = p.byStage;
-    const repStageList = counts.splitKnown ? stages.map((s) => ({ ...s, count: mine.get(s.key) ?? 0 })).filter((s) => s.count > 0) : [];
-    let open = 0;
-    for (const n of mine.values()) open += n;
+    const repStageList = counts.splitKnown
+      ? stages.filter((s) => !closedKeys.includes(s.key)).map((s) => ({ ...s, count: mine.get(s.key) ?? 0 })).filter((s) => s.count > 0)
+      : [];
     return {
       userId: p.id,
       name: p.fullName,
-      open,
+      open: counts.openByRep.get(p.id) ?? 0,
       stages: repStageList,
       wonWeek: wins.week.get(p.id) ?? 0,
       wonMonth: wins.month.get(p.id) ?? 0,
@@ -253,14 +257,21 @@ async function loadCallTotals(tenant: Awaited<ReturnType<typeof tenantWhere>>, r
 async function loadTeamBookCounts(
   book: TeamBookSlice,
   tenant: Awaited<ReturnType<typeof tenantWhere>>,
+  closedKeys: string[],
   now: Date,
-): Promise<TeamBookCounts> {
-  const [overdueByRep, people] = await Promise.all([
+): Promise<TeamBookCounts & { openByRep: Map<string, number> }> {
+  const [overdueByRep, openByRep, people] = await Promise.all([
     // Overdue follow-ups: a COUNT per owner only — the team book deliberately
     // carries no next-action field, and nothing about the follow-up leaves here.
     prisma.mentorshipRelation.groupBy({
       by: ['mentorId'],
       where: withinTenant({ status: 'ACTIVE' as const, nextActionAt: { lt: startOfUtcDay(now) } }, tenant),
+      _count: { _all: true },
+    }),
+    // Won and lost records stay ACTIVE, so "open" is read off the stage.
+    prisma.mentorshipRelation.groupBy({
+      by: ['mentorId'],
+      where: withinTenant({ status: 'ACTIVE' as const, pipelineStatus: { notIn: closedKeys } }, tenant),
       _count: { _all: true },
     }),
     prisma.user.findMany({
@@ -270,5 +281,8 @@ async function loadTeamBookCounts(
       take: REP_LIMIT,
     }),
   ]);
-  return teamBookCounts(book, people, new Map(overdueByRep.map((g) => [g.mentorId, g._count._all])));
+  return {
+    ...teamBookCounts(book, people, new Map(overdueByRep.map((g) => [g.mentorId, g._count._all]))),
+    openByRep: new Map(openByRep.map((g) => [g.mentorId, g._count._all])),
+  };
 }

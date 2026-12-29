@@ -1,9 +1,8 @@
 name: Build image (reusable)
 
-# Builds the app's Docker image ON GITHUB-HOSTED RUNNERS and pushes a
-# MULTI-ARCH manifest (linux/amd64 + linux/arm64) to ghcr.io. Every deploy
-# workflow (prod / preview / topic) calls this instead of running
-# `docker build` on the server.
+# Builds the app's Docker image ON A GITHUB-HOSTED RUNNER, for ONE architecture,
+# and pushes it to ghcr.io. Every deploy workflow (prod / preview / topic) calls
+# this instead of running `docker build` on the server.
 #
 # WHY (2026-07-29): while this repo was private the hosted Actions quota ran out,
 # so the deploys were moved onto a self-hosted runner *on the server itself*
@@ -13,21 +12,17 @@ name: Build image (reusable)
 # and the server is left with `docker pull` + container swap. (It was private
 # and metered 2026-10-08..14; public again since 2026-10-14, #2949.)
 #
-# WHY MULTI-ARCH (2026-09-05, #2166): the project is moving to an Oracle Cloud
-# Ampere instance, which is **arm64**. An amd64-only image does not fail at
-# `docker pull` — it fails later, at `docker run`, with "exec format error", so
-# the failure would land in the deploy step of a green pipeline. Both arches are
-# published during the migration because the old (amd64) box and the new (arm64)
-# box are live at the same time. Once the old server is retired, the amd64 half
-# of the matrix can be dropped.
+# ONE JOB, ONE ARCHITECTURE (#4403). The organization has 20 hosted jobs at a time,
+# so on a busy day a job waits 10 to 20 minutes before it starts. This used to be
+# prepare -> build x2 -> publish, and a prod deploy that needed 15 minutes of work
+# took 76. The server is arm64 and needs nothing else, so the deploy workflows
+# build that alone, in a single job. The amd64 half of the public prod and preview
+# images is built AFTER the deploy by post-deploy.yml (`join: true` adds it to the
+# tag). An image of the wrong architecture does not fail at `docker pull` but at
+# `docker run`, with "exec format error", so the last step reads the manifest back.
 #
-# WHY A MATRIX INSTEAD OF `platforms: linux/amd64,linux/arm64`: that one-liner
-# builds the foreign arch under QEMU emulation, and `npm ci` + `next build`
-# emulated takes tens of minutes. This repo merges ~78 PRs a week and every one
-# of them builds a topic image. So each arch builds on its OWN NATIVE RUNNER
-# (`ubuntu-24.04-arm` is free for public repos) and the two results are stitched
-# into one manifest list afterwards. The two builds run in parallel, so
-# wall-clock is roughly unchanged from the single-arch build.
+# Each architecture builds on its own native runner: under QEMU emulation
+# `npm ci` + `next build` takes tens of minutes.
 #
 # The image is the ONLY artifact that crosses over. Secrets still never leave the
 # server (deploy-prod.sh reads /etc/internship-crm/*.env there) and no build-time
@@ -51,23 +46,32 @@ on:
         required: false
         default: preview
         type: string
+      arch:
+        description: "'arm64' (what our server runs) or 'amd64'"
+        required: false
+        default: arm64
+        type: string
+      join:
+        description: 'Add this architecture to an image that is already published under `tag`, instead of publishing the tag'
+        required: false
+        default: false
+        type: boolean
+      skip_build_checks:
+        description: 'true skips lint and tsc inside `next build`. Topic images only: ci.yml runs both on the same commit, but it is not a required check, so for prod and preview the image build is the last thing between a type error and a deploy'
+        required: false
+        default: false
+        type: boolean
     outputs:
       image:
-        description: 'Fully-qualified, multi-arch image reference that was pushed'
-        value: ${{ jobs.merge.outputs.image }}
+        description: 'Fully-qualified image reference that was pushed'
+        value: ${{ jobs.build.outputs.image }}
 
 jobs:
-  # Resolve everything that must be IDENTICAL across the two architecture
-  # builds exactly once. Computing the release stamps inside each matrix leg
-  # would risk the two legs disagreeing (they read git history, and a race with
-  # a concurrent merge would bake different versions into the same manifest).
-  prep:
-    name: Resolve build inputs
-    runs-on: ubuntu-latest
+  build:
+    name: Build ${{ inputs.tag }} (${{ inputs.arch }})
+    runs-on: ${{ inputs.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
     outputs:
       image: ${{ steps.meta.outputs.image }}
-      repo: ${{ steps.meta.outputs.repo }}
-      stamps: ${{ steps.stamps.outputs.json }}
     steps:
       - name: Checkout ${{ inputs.ref }}
         uses: actions/checkout@v7
@@ -76,6 +80,42 @@ jobs:
           # Full history: the release stamps below are read from the commit that
           # added each pending fragment (#1457).
           fetch-depth: 0
+
+      - name: Resolve image reference
+        id: meta
+        env:
+          REPOSITORY: ${{ github.repository }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          # Docker image names must be lower-case; the repo is "21072026/Internship".
+          REPO="$(printf '%s' "$REPOSITORY" | tr '[:upper:]' '[:lower:]')"
+          echo "repo=ghcr.io/${REPO}" >> "$GITHUB_OUTPUT"
+          echo "image=ghcr.io/${REPO}:${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      # A re-run, or a second deploy of the same commit, must not add the same
+      # architecture twice: a manifest with two amd64 entries is ambiguous.
+      - name: Is this architecture already published?
+        id: published
+        if: inputs.join
+        env:
+          IMAGE: ${{ steps.meta.outputs.image }}
+          ARCH: ${{ inputs.arch }}
+        run: |
+          docker buildx imagetools inspect --raw "$IMAGE" > /tmp/manifest.json
+          if jq -e --arg a "$ARCH" 'any(.manifests[]?.platform; .architecture == $a)' /tmp/manifest.json >/dev/null; then
+            echo "done=true" >> "$GITHUB_OUTPUT"
+            echo "$ARCH is already in $IMAGE" >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       # .dockerignore excludes .git, so `next build` inside the image cannot ask
       # git when each pending change shipped. Resolve it here and hand the answer
@@ -91,10 +131,8 @@ jobs:
           echo "json=$STAMPS" >> "$GITHUB_OUTPUT"
 
       # CycloneDX SBOM for the production dependency tree (#2059). Generated
-      # ONCE here (both arches install the same lockfile) and handed to each
-      # build leg as an artifact, which drops it into public/sbom.cdx.json
-      # *before* the docker build, so `COPY . .` picks it up and the image
-      # serves it at /sbom.cdx.json — unauthenticated, and always describing the
+      # into public/ *before* the docker build, so `COPY . .` picks it up and the
+      # image serves it at /sbom.cdx.json — unauthenticated, and always describing the
       # tree that same image installed from the lockfile.
       # Procurement asks for this and will not create an account to get it.
       #
@@ -117,6 +155,7 @@ jobs:
         run: node scripts/generate-sbom.mjs --commit "$REF" --require-stamps
 
       - name: Upload SBOM
+        if: ${{ !inputs.join }}
         uses: actions/upload-artifact@v7
         with:
           name: sbom-${{ inputs.tag }}
@@ -124,58 +163,9 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
-      - name: Resolve image reference
-        id: meta
-        env:
-          REPOSITORY: ${{ github.repository }}
-          TAG: ${{ inputs.tag }}
-        run: |
-          # Docker image names must be lower-case; the repo is "21072026/Internship".
-          REPO="$(printf '%s' "$REPOSITORY" | tr '[:upper:]' '[:lower:]')"
-          echo "repo=ghcr.io/${REPO}" >> "$GITHUB_OUTPUT"
-          echo "image=ghcr.io/${REPO}:${TAG}" >> "$GITHUB_OUTPUT"
-
-  build:
-    name: Build ${{ inputs.tag }} (${{ matrix.arch }})
-    needs: prep
-    runs-on: ${{ matrix.runner }}
-    strategy:
-      # Both arches are reported even when one fails; a red arm64 leg with a
-      # green amd64 leg is the exact signal that something is arch-specific.
-      fail-fast: false
-      matrix:
-        include:
-          - arch: amd64
-            platform: linux/amd64
-            runner: ubuntu-latest
-          - arch: arm64
-            platform: linux/arm64
-            runner: ubuntu-24.04-arm
-    steps:
-      - name: Checkout ${{ inputs.ref }}
-        uses: actions/checkout@v7
-        with:
-          ref: ${{ inputs.ref }}
-
-      # The SBOM the prep job generated, into the build context (see there).
-      - name: Fetch SBOM
-        uses: actions/download-artifact@v8
-        with:
-          name: sbom-${{ inputs.tag }}
-          path: public
-
-      - name: Log in to GitHub Container Registry
-        uses: docker/login-action@v4.8.0
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
-
-      - name: Build and push by digest
+      - name: Build and push
         id: build
+        if: steps.published.outputs.done != 'true'
         uses: docker/build-push-action@v7
         env:
           # No build record artifact (`*.dockerbuild`). The action uploads one
@@ -185,87 +175,37 @@ jobs:
           DOCKER_BUILD_RECORD_UPLOAD: false
         with:
           context: .
-          platforms: ${{ matrix.platform }}
+          platforms: linux/${{ inputs.arch }}
           build-args: |
             GIT_SHA=${{ inputs.ref }}
             NEXT_PUBLIC_APP_ENV=${{ inputs.app_env }}
-            RELEASE_STAMPS=${{ needs.prep.outputs.stamps }}
+            RELEASE_STAMPS=${{ steps.stamps.outputs.json }}
+            NEXT_SKIP_BUILD_CHECKS=${{ inputs.skip_build_checks && '1' || '' }}
             NEXT_PUBLIC_ERROR_TRACKING=${{ vars.NEXT_PUBLIC_ERROR_TRACKING }}
             NEXT_PUBLIC_WEB_VITALS_SAMPLE_RATE=${{ vars.NEXT_PUBLIC_WEB_VITALS_SAMPLE_RATE }}
-          # No tag here: each leg pushes an untagged, digest-addressed image and
-          # the merge job below binds the tag to the manifest list. Tagging both
-          # legs would make them overwrite each other, and whichever finished
-          # last would be the only arch the tag resolved to.
-          outputs: type=image,name=${{ needs.prep.outputs.repo }},push-by-digest=true,name-canonical=true,push=true
+          # `join` pushes by digest only: tagging would replace the published
+          # image with this one architecture. The next step binds the tag.
+          outputs: ${{ inputs.join && format('type=image,name={0},push-by-digest=true,name-canonical=true,push=true', steps.meta.outputs.repo) || format('type=image,name={0},push=true', steps.meta.outputs.image) }}
           # Layer cache lives in the Actions cache, so repeat builds of the same
           # dependency set skip the expensive `npm ci` layer. Scoped per arch —
-          # a shared scope would have the two legs evicting each other's layers
-          # on every run.
-          cache-from: type=gha,scope=${{ inputs.app_env }}-${{ matrix.arch }}
-          cache-to: type=gha,mode=max,scope=${{ inputs.app_env }}-${{ matrix.arch }}
+          # a shared scope would have the two builds evicting each other's layers.
+          cache-from: type=gha,scope=${{ inputs.app_env }}-${{ inputs.arch }}
+          cache-to: type=gha,mode=max,scope=${{ inputs.app_env }}-${{ inputs.arch }}
 
-      - name: Export digest
+      - name: Add to the published image
+        if: inputs.join && steps.published.outputs.done != 'true'
         env:
+          IMAGE: ${{ steps.meta.outputs.image }}
+          REPO: ${{ steps.meta.outputs.repo }}
           DIGEST: ${{ steps.build.outputs.digest }}
         run: |
           test -n "$DIGEST" || { echo "::error::build produced no digest"; exit 1; }
-          mkdir -p /tmp/digests
-          touch "/tmp/digests/${DIGEST#sha256:}"
+          docker buildx imagetools create -t "$IMAGE" "$IMAGE" "${REPO}@${DIGEST}"
 
-      - name: Upload digest
-        uses: actions/upload-artifact@v7
-        with:
-          name: digest-${{ inputs.tag }}-${{ matrix.arch }}
-          path: /tmp/digests/*
-          if-no-files-found: error
-          retention-days: 1
-
-  merge:
-    name: Publish ${{ inputs.tag }} manifest
-    needs: [prep, build]
-    runs-on: ubuntu-latest
-    outputs:
-      image: ${{ needs.prep.outputs.image }}
-    steps:
-      - name: Download digests
-        uses: actions/download-artifact@v8
-        with:
-          path: /tmp/digests
-          pattern: digest-${{ inputs.tag }}-*
-          merge-multiple: true
-
-      - name: Log in to GitHub Container Registry
-        uses: docker/login-action@v4.8.0
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
-
-      - name: Create manifest list and push
-        working-directory: /tmp/digests
+      - name: Verify every expected architecture resolves
         env:
-          IMAGE: ${{ needs.prep.outputs.image }}
-          REPO: ${{ needs.prep.outputs.repo }}
-        run: |
-          # One file per arch, each named after its digest. Two is the expected
-          # count; anything else means a matrix leg silently produced nothing,
-          # and publishing a single-arch manifest under the shared tag is
-          # exactly the failure this workflow exists to prevent.
-          COUNT="$(find . -type f | wc -l)"
-          if [ "$COUNT" -ne 2 ]; then
-            echo "::error::expected 2 architecture digests, found $COUNT"
-            exit 1
-          fi
-          # shellcheck disable=SC2046
-          docker buildx imagetools create -t "$IMAGE" \
-            $(printf "${REPO}@sha256:%s " $(find . -type f -printf '%f '))
-
-      - name: Verify both architectures resolve
-        env:
-          IMAGE: ${{ needs.prep.outputs.image }}
+          WANT: ${{ inputs.join && 'amd64 arm64' || inputs.arch }}
+          IMAGE: ${{ steps.meta.outputs.image }}
         run: |
           docker buildx imagetools inspect --raw "$IMAGE" > manifest.json
           # Parsed, not grepped. The first version of this step looked for the
@@ -277,23 +217,16 @@ jobs:
           # than counted as an architecture.
           ARCHES="$(jq -r '[.manifests[]?.platform | select(.os != "unknown") | .architecture] | sort | join(",")' manifest.json)"
           echo "manifest platforms: $ARCHES"
-          for want in amd64 arm64; do
+          for want in $WANT; do
             case ",$ARCHES," in
               *",$want,"*) ;;
               *) echo "::error::$want missing from $IMAGE manifest (found: $ARCHES)"; exit 1 ;;
             esac
           done
-          echo "amd64 + arm64 both present"
+          echo "present: $WANT"
 
       - name: Summary
         env:
-          IMAGE: ${{ needs.prep.outputs.image }}
-          TAG: ${{ inputs.tag }}
-        run: |
-          {
-            echo "### Pushed \`$IMAGE\`"
-            echo
-            echo "Platforms: \`linux/amd64\`, \`linux/arm64\`"
-            echo
-            echo "CycloneDX SBOM attached as \`sbom-$TAG\`, and served by this image at \`/sbom.cdx.json\`."
-          } >> "$GITHUB_STEP_SUMMARY"
+          IMAGE: ${{ steps.meta.outputs.image }}
+          ARCH: ${{ inputs.arch }}
+        run: echo "### Pushed \`$IMAGE\` (\`linux/$ARCH\`), SBOM served at \`/sbom.cdx.json\`" >> "$GITHUB_STEP_SUMMARY"

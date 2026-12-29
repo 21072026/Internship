@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cssColorToHex, isDarkColor, pageTitle, parsePageMeta } from './webMeta.ts';
-import { menuIcon, menuItems } from './menu.ts';
+import { homeShortcuts, menuIcon, menuItems } from './menu.ts';
+import { contrast, readableOn } from './contrast.ts';
+import { isToday, upcoming, type Meeting } from './meetings.ts';
 
 test('page title loses the product suffix the site template adds', () => {
   assert.equal(pageTitle('Calendar · Internship CRM', 'Internship CRM'), 'Calendar');
@@ -42,9 +44,41 @@ test('the native menu skips what is already a tab and anything that is not a pat
 
 test('every web sidebar key has an icon in the app', async () => {
   const { readFileSync } = await import('node:fs');
-  const web = readFileSync(new URL('../../../../src/lib/navLinks.ts', import.meta.url), 'utf8');
+  const web = ['navLinks', 'partnerNavLinks']
+    .map((f) => readFileSync(new URL(`../../../../src/lib/${f}.ts`, import.meta.url), 'utf8'))
+    .join('\n');
   const keys = [...web.matchAll(/key: '([a-zA-Z]+)'/g)].map((m) => m[1]);
   assert.ok(keys.length > 20);
   const missing = keys.filter((k) => menuIcon(k) === 'ellipse-outline');
   assert.deepEqual(missing, [], `add an Ionicons glyph in src/lib/menu.ts for: ${missing.join(', ')}`);
+});
+
+test('home shortcuts lead with the dashboard and the calendar of the person\'s own product', () => {
+  const item = (key: string) => ({ key, href: `/sales/${key}`, label: key });
+  const keys = homeShortcuts(['board', 'dashboard', 'salesLeads', 'calendar', 'a', 'b', 'c'].map(item), { href: '/mentor', label: 'x' }).map((s) => s.key);
+  assert.deepEqual(keys, ['dashboard', 'calendar', 'board', 'salesLeads', 'a', 'b']);
+  assert.deepEqual(homeShortcuts([], { href: '/source', label: 'All' }), [{ key: 'dashboard', href: '/source', label: 'All' }]);
+});
+
+test('a brand colour is readable as text in light and dark', () => {
+  for (const color of ['#1D4ED8', '#0F766E', '#FDE047', '#000000']) {
+    for (const bg of ['#ffffff', '#111827']) assert.ok(contrast(readableOn(color, bg), bg) >= 4.5, `${color} on ${bg}`);
+  }
+  // One that already reads is left as the brand has it.
+  assert.equal(readableOn('#1D4ED8', '#ffffff').toUpperCase(), '#1D4ED8');
+});
+
+test('upcoming meetings: soonest first, a running one counts, cancelled, past and undated ones do not', () => {
+  const now = Date.parse('2026-12-29T12:00:00Z');
+  const m = (id: string, scheduledAt: string | null, status: Meeting['status'] = 'SCHEDULED'): Meeting => ({
+    id, title: id, scheduledAt, meetLink: null, rsvp: 'PENDING', status, relation: null,
+  });
+  const list = [
+    m('later', '2026-12-30T09:00:00Z'), m('running', '2026-12-29T11:30:00Z'), m('past', '2026-12-29T10:30:00Z'),
+    m('off', '2026-12-29T13:00:00Z', 'CANCELLED'), m('soon', '2026-12-29T13:00:00Z'), m('link', null),
+  ];
+  assert.deepEqual(upcoming(list, now).map((x) => x.id), ['running', 'soon', 'later']);
+  assert.deepEqual(upcoming(list, now, 1).map((x) => x.id), ['running']);
+  assert.equal(isToday('2026-12-29T12:00:00Z', new Date(now)), true);
+  assert.equal(isToday('2026-12-31T12:00:00Z', new Date(now)), false);
 });

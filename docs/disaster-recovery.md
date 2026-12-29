@@ -4,7 +4,7 @@
 > postmortem are in [`docs/incident-response.md`](incident-response.md) (#1605).
 
 > Status: **runbook + automation**. The backup half is automated
-> (`infra/backup-db.sh`, wired into every prod/preview deploy plus a daily cron
+> (`infra/backup-db.sh`, wired into every prod/preview deploy plus a daily systemd timer
 > — see [`infra/README.md`](../infra/README.md#5-database-backups--the-destructive-schema-gate)).
 > That it is still *running* is checked daily by
 > [`.github/workflows/backup-verify.yml`](../.github/workflows/backup-verify.yml)
@@ -130,14 +130,21 @@ set -a; . /etc/internship-crm/prod.env; set +a
 gzip -dc /var/backups/internship-crm/prod-<stamp>.sql.gz \
   | mysql -h <host> -P <port> -u <user> -p <database>
 
-# 4. Bring the schema up to the deployed code (additive only — the guard in
-#    infra/schema-guard.sh still applies).
-cd /path/to/Internship && ./infra/deploy-prod.sh --no-pull --skip-build
+# 4. Bring the schema up to the deployed code and start the app (additive only:
+#    the guard in infra/schema-guard.sh still applies). The image is the one the
+#    stopped container ran. Without IMAGE the script looks for a local build,
+#    `internship-crm:local`, which does not exist on this server.
+cd <the runner's checkout of the repository>
+IMAGE="$(docker inspect --format '{{.Config.Image}}' internship-crm)" \
+  ./infra/deploy-prod.sh --no-pull --skip-build
 
-# 5. Start and verify.
-docker start internship-crm
-curl -sf http://127.0.0.1:3200/api/health | jq
+# 5. Verify.
+curl -sf 'http://127.0.0.1:3200/api/health?db=1' | jq
 ```
+
+If GitHub is reachable, step 4 can also be a manual run of *Deploy prod* (*Run workflow* always
+deploys, whatever is live). It pulls the image itself and needs no checkout. The container that
+was stopped in step 1 is replaced either way.
 
 Verify beyond the health check: sign in, open a mentee with a long interaction
 history, and confirm the stage history and evaluations are there. `/api/health`
@@ -159,7 +166,7 @@ answering 200 only proves the app booted.
 
 ## Is the backup still alive?
 
-A backup does not fail loudly. It stops — a cron entry lost in a server
+A backup does not fail loudly. It stops — a timer lost in a server
 rebuild, a deploy hook failing before the backup step, a full disk — and
 everything looks normal until the day it matters.
 
@@ -198,7 +205,7 @@ they are fine — a false alarm costs the same trust as a missed one.
 
 | Report says | What it means | First move |
 |---|---|---|
-| `no dump found` | backups never ran here, or the directory moved | check `crontab -l` and `BACKUP_DIR` |
+| `no dump found` | backups never ran here, or the directory moved | `systemctl list-timers 'internship-backup*'` (both timers must be listed) and check `BACKUP_DIR` |
 | `stale: Nh old` | the daily timer stopped (or, on a box bootstrapped before #3166, preview has no timer and nothing was deployed for that long) | `systemctl list-timers 'internship-backup*'`, `journalctl -u internship-backup -u internship-backup-preview`; a missing preview timer → infra/README.md → Daily backup |
 | `too small` / `not a valid gzip stream` | the dump is being truncated — disk full, or mysqldump dying mid-stream | `df -h`, then run `infra/backup-db.sh` by hand and read the error |
 | `unreadable by <user> (owner root, mode 600)` | the dump exists but the check's user cannot read it — the daily timer ran a `/opt/internship-crm/bin/backup-db.sh` fetched before #2989, which leaves its dumps root-owned (#3166) | re-fetch the script (infra/README.md → Daily backup), then `sudo chown --reference=/var/backups/internship-crm /var/backups/internship-crm/*.sql.gz` |
@@ -218,10 +225,10 @@ set -a; . /etc/internship-crm/preview.env; set +a
 ./infra/restore-drill.sh --env preview --target internship_restore_test
 ```
 
-The app user is usually not allowed to `CREATE DATABASE` — on the Plesk box it
-is not — so the scratch database is created through the same admin route the
-topic deploys use (`plesk db`, then the root socket) and then granted to the app
-user, which is who runs the restore. Without that the drill fails on its first
+The app user is not allowed to `CREATE DATABASE`, so the scratch database is
+created through the same admin route the topic deploys use (the root socket; `plesk db`
+is tried first only where Plesk is installed) and then granted to the app user, which is
+who runs the restore. Without that the drill fails on its first
 statement, having exercised nothing.
 
 Three guards, none optional: the target name must contain `restore` **and**
@@ -308,6 +315,7 @@ The point of a drill is to measure two numbers and keep them honest:
 
 | Date | Environment | Dump used | RPO | RTO | Notes |
 |---|---|---|---|---|---|
+| 2026-11-01 | **preview** (240 tables, 191 users, 181 relations, 208 stage changes) | `preview-20261031T081332Z.sql.gz` | **29 h** | **18 s** | The monthly run of `backup-verify.yml`, source `local`, first row from the current server. The newest dump was from the previous morning: there was none from that night's 02:50 timer, which the freshness check (36 h) does not report. |
 | 2026-08-24 | **preview** (77 tables, 67 users, 56 relations, 90 stage changes) | `preview-…T190500Z.sql.gz` (~7 MB) | **4 min** | **1 s** | First real drill, run from `backup-verify.yml` on the server. The scratch database had to be created by an admin — the app user cannot `CREATE DATABASE` — and was dropped at the end. |
 | 2026-08-24 | dev container (77 tables, 25 users) | `prod-20260824T175256Z.sql.gz` (76 KB) | 0 min | 1 s | Script validation only, kept for comparison. |
 
@@ -324,5 +332,10 @@ is instant; the day prod is a gigabyte, re-measure rather than quoting this row.
 
 **RPO is not a property of the restore.** The 4 minutes above is simply how old
 the newest dump happened to be — a deploy had just taken one. The number that
-matters is the worst case: backups run daily at 03:15 plus before every deploy,
-so a quiet day means **up to 24 hours** of writes at risk.
+matters is the worst case: backups run daily (prod 02:40 UTC, preview 02:50 UTC) plus
+before every deploy, so a quiet day means **up to 24 hours** of writes at risk, and more
+when a timer run is missed. `backup-verify.yml` complains only after 36 hours.
+
+**What has not been measured.** Every drill in this log restored a *preview* dump from the
+*local* directory. A prod dump and the off-site copy have never been drilled (*Run
+workflow* → drill ✓, environment `prod`, or source `offsite` once its secrets exist).

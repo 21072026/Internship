@@ -1,4 +1,6 @@
-import { NextResponse } from 'next/server';
+import { after, NextResponse } from 'next/server';
+import { withTenantScope } from '@/lib/orgContext';
+import { fillCalendar } from '@/lib/calendar/connectionEvents';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { isGoogleCalendarEnabled } from '@/lib/googleCalendar';
@@ -6,6 +8,7 @@ import { verifyState } from '@/lib/googleOAuthState';
 import { emailFromIdToken, exchangeCode, saveConnection } from '@/lib/googleCalendarClient';
 import { logActivity } from '@/lib/activity';
 import { requestOrigin, servedOrigin } from '@/lib/servedHosts';
+import { logger } from '@/lib/logger';
 
 // GET — Google redirects the user back here with `code` and `state` (#709).
 export async function GET(request: Request) {
@@ -56,7 +59,12 @@ export async function GET(request: Request) {
   try {
     const tokens = await exchangeCode(code);
     const email = emailFromIdToken(tokens.id_token) ?? session.user.email ?? 'unknown';
+    const connectedAt = new Date();
     await saveConnection(session.user.id, tokens, email);
+    // After the redirect: what is already planned (#4378).
+    after(() =>
+      withTenantScope(session, () => fillCalendar(session.user.id, 'GOOGLE', connectedAt)).catch((e) => logger.error('Calendar fill failed', { error: e })),
+    );
     await logActivity({
       action: 'google_calendar.connected',
       actorId: session.user.id,
@@ -68,7 +76,7 @@ export async function GET(request: Request) {
     });
     return back('connected');
   } catch (e) {
-    console.error('Google Calendar connect failed:', e);
+    logger.error('Google Calendar connect failed', { error: e });
     return back('failed');
   }
 }

@@ -20,12 +20,13 @@
 //     be entitled to the API. A revoked key's exports die with it;
 //   - one export, one tenant: every read and write of `ApiExport` names `orgId`
 //     or `apiKeyId` explicitly, never left to MT_ENFORCE_ISOLATION.
-import { createHmac, timingSafeEqual } from 'crypto';
+import { createHmac } from 'crypto';
 import { gzipSync } from 'zlib';
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { runWithOrg } from '@/lib/orgContext';
 import { requireServerSecret } from '@/lib/serverSecret';
+import { safeEqual } from '@/lib/secretBox';
 import { entitled } from '@/lib/entitlements';
 import { apiKeyStatus, effectiveScopes, parseScopes, type ApiScope } from '@/lib/apiScopes';
 import { shellCapabilities } from '@/lib/shellCapabilities';
@@ -159,9 +160,7 @@ export function verifyDownload(id: string, expires: string | null, sig: string |
   if (!expires || !sig || !/^\d{1,15}$/.test(expires)) return false;
   const expiresMs = Number(expires);
   if (expiresMs <= now) return false;
-  const expected = Buffer.from(signature(id, expiresMs));
-  const given = Buffer.from(sig);
-  return given.length === expected.length && timingSafeEqual(given, expected);
+  return safeEqual(sig, signature(id, expiresMs));
 }
 
 // ── The API object ───────────────────────────────────────────────────────────

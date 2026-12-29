@@ -2,7 +2,7 @@
 // Run: node --test scripts/test/tenant-queries.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sitesInSource, tenantModels } from '../check-tenant-queries.mjs';
+import { sitesInSource, tenantModels, wideSitesInSource } from '../check-tenant-queries.mjs';
 
 const MODELS = ['Offer', 'User', 'Cohort'];
 const sites = (src) => sitesInSource(src, 'x.ts', MODELS).map((s) => `${s.model}.${s.op}`);
@@ -49,4 +49,25 @@ test('assertSameOrg counts as a guard (it enforces with the flag off since #3588
 test('the model list is read from the TENANT_MODELS registry', () => {
   const models = tenantModels();
   assert.ok(models.includes('Offer') && models.includes('User') && models.includes('MentorshipRelation'));
+});
+
+const wide = (src) => wideSitesInSource(src, 'x.ts', MODELS).map((s) => `${s.model}.${s.op}`);
+
+test('library code: a query over a whole tenant table is a site, whatever it selects', () => {
+  assert.deepEqual(wide(`await prisma.user.findMany({ where: { role: { in: ROLES } }, select: { id: true, orgId: true } });`), ['User.findMany']);
+  assert.deepEqual(wide(`await prisma.user.count();`), ['User.count']);
+  assert.deepEqual(wide(`await tx.offer.deleteMany({ where: { createdAt: { lt: cutoff } } });`), ['Offer.deleteMany']);
+});
+
+test('library code: a query that names a tenant, a row or a parent is not', () => {
+  assert.deepEqual(wide(`await prisma.user.findMany({ select: { id: true }, where: withinTenant({ role: 'ADMIN' }, tenant) });`), []);
+  assert.deepEqual(wide(`await prisma.offer.findMany({ where: { relationId: { in: ids } } });`), []);
+  assert.deepEqual(wide(`await prisma.offer.findUnique({ where: { slug } });`), []);
+  assert.deepEqual(wide(`const base = { orgId, status };\nawait prisma.offer.count({ where: { ...base, paid: true } });`), []);
+});
+
+test('importing a scoping helper scopes nothing by itself', () => {
+  const src = `import { orgWhere } from '@/lib/tenantFilter';\n\nawait prisma.offer.findMany({ where: { active: true, ...notBenched() } });`;
+  assert.deepEqual(wide(src), ['Offer.findMany']);
+  assert.deepEqual(sites(`import { orgWhere } from '@/lib/tenantFilter';\nconst rows = (where) => prisma.offer.findMany({ where });`), ['Offer.findMany']);
 });

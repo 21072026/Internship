@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { actorFromSession, can } from '@/lib/authz';
+import { syncProjectSeriesInBackground } from '@/lib/googleCalendarSeriesSync';
+import { sessionCan } from '@/lib/authz';
 import { z } from 'zod';
 import { canViewProject, resolveOwner, isProjectOwner, isProjectMember, projectInCallerTenant } from '@/lib/projectAccess';
 import { logActivity } from '@/lib/activity';
@@ -10,6 +11,7 @@ import { withTenantScope } from '@/lib/orgContext';
 import { requireCapability } from '@/lib/capabilityGate';
 import { createOrGetProjectConversation } from '@/lib/conversations';
 import { mergeTeam, internCount } from '@/lib/projectTeam';
+import { httpUrl } from '@/lib/httpUrl';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 
 const include = {
@@ -67,9 +69,9 @@ const schema = z.object({
   name: z.string().min(1).max(TEXT_LIMITS.projectName).optional(),
   description: z.string().max(TEXT_LIMITS.projectDescription).nullable().optional(),
   technologies: z.array(z.string()).max(50).optional(),
-  repoUrl: z.url().max(TEXT_LIMITS.projectUrl).optional().or(z.literal('')),
-  demoUrl: z.url().max(TEXT_LIMITS.projectUrl).optional().or(z.literal('')),
-  boardUrl: z.url().max(TEXT_LIMITS.projectUrl).optional().or(z.literal('')),
+  repoUrl: httpUrl().max(TEXT_LIMITS.projectUrl).optional().or(z.literal('')),
+  demoUrl: httpUrl().max(TEXT_LIMITS.projectUrl).optional().or(z.literal('')),
+  boardUrl: httpUrl().max(TEXT_LIMITS.projectUrl).optional().or(z.literal('')),
   status: z.enum(['DRAFT', 'ACTIVE', 'COMPLETED', 'ARCHIVED', 'CANCELLED']).optional(),
   isPublic: z.boolean().optional(),
   goals: z.string().max(TEXT_LIMITS.projectGoals).nullable().optional(),
@@ -156,8 +158,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     // Transfer (admin only): change the owner, preserving the invariant.
     let transferred: string | null = null;
     // Admin reach from the permission rule, not the role string (#1571).
-    const actor = d.ownerType ? await actorFromSession(session) : null;
-    const isAdmin = !!actor && (await can(actor, 'program.write', undefined, session));
+    const isAdmin = !!d.ownerType && (await sessionCan(session, 'program.write'));
     if (d.ownerType && isAdmin) {
       // For ADMIN ownership default to the acting admin when no specific user is
       // given (the UI has no admin picker), so a transfer to "Admin (me)" works
@@ -180,6 +181,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
         create: { projectId: id, userId: data.ownerUserId, role: 'OWNER' },
       });
       await createOrGetProjectConversation(id);
+      syncProjectSeriesInBackground(id);
     }
     if (transferred) {
       await logActivity({ action: 'project.transfer', level: 'warning', actorId: session.user.id, actorEmail: session.user.email ?? null, targetType: 'project', targetId: id, detail: transferred });

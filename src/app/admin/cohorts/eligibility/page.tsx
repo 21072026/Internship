@@ -9,6 +9,9 @@ import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { useLocale, useT } from '@/i18n/client';
 import { attributeLabel } from '@/lib/orgAttributesRule';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
+import { sendRequest } from '@/lib/sendRequest';
 
 // The programme eligibility builder (#1945): one scope at a time — the whole
 // organisation, or one programme (a Cohort row). Every rule is server-side
@@ -61,6 +64,7 @@ function EligibilityPage() {
   const params = useSearchParams();
   const programId = params.get('programId');
   const [scope, setScope] = useState<Scope | null>(null);
+  const [failed, setFailed] = useState(false);
   const [mode, setMode] = useState('OPEN');
   const [preview, setPreview] = useState<{ total: number; admitted: number; mentors?: { total: number; admitted: number } } | null>(null);
   const [error, setError] = useState('');
@@ -69,9 +73,10 @@ function EligibilityPage() {
 
   const api = `/api/admin/eligibility${programId ? `?programId=${encodeURIComponent(programId)}` : ''}`;
   const load = useCallback(async () => {
-    const res = await fetch(api);
-    if (!res.ok) return;
-    const data: Scope = await res.json();
+    setFailed(false);
+    const got = await loadJson<Scope>(api);
+    if (got.state !== 'ok') { setFailed(true); return; }
+    const data = got.data;
     setScope(data);
     setMode(programId ? data.program?.eligibilityMode ?? 'OPEN' : data.orgMode);
   }, [api, programId]);
@@ -96,7 +101,7 @@ function EligibilityPage() {
       ...(draftValid ? [{ ...draft, value: draftValue }] : []),
     ];
     const handle = setTimeout(async () => {
-      const res = await fetch('/api/admin/eligibility/preview', {
+      const res = await sendRequest('/api/admin/eligibility/preview', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ programId, mode, rules }),
@@ -120,7 +125,7 @@ function EligibilityPage() {
     setBusy(true);
     setError('');
     try {
-      const res = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...init });
+      const res = await sendRequest(url, { headers: { 'Content-Type': 'application/json' }, ...init });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
         setError((e.errors as Record<string, string>)[body.code] ?? e.errors.generic);
@@ -180,7 +185,7 @@ function EligibilityPage() {
           <th className="py-1 pr-3">{e.value}</th>
           <th className="py-1 pr-3">{e.priority}</th>
           <th className="py-1 pr-3">{e.active}</th>
-          <th />
+          <td />
         </tr>
       </thead>
       <tbody>{rules.map((r) => ruleRow(r, editable))}</tbody>
@@ -214,6 +219,8 @@ function EligibilityPage() {
         </label>
       </Card>
 
+      {/* Without the saved rules the form would start from a guess. */}
+      {failed ? <LoadErrorCard onRetry={() => void load()} /> : <>
       <Card>
         <CardHeader><CardTitle>{e.modeTitle}</CardTitle></CardHeader>
         <div className="space-y-2 text-sm">
@@ -320,6 +327,7 @@ function EligibilityPage() {
         )}
         <p className="mt-1 text-xs text-gray-500">{e.mentorRulesHint}</p>
       </Card>
+      </>}
     </div>
   );
 }

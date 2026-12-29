@@ -32,7 +32,7 @@ const TAG_VALUE_MAX = 128;
 
 /** The only tags an event may carry. Anything else a caller passes is dropped. */
 export const TAG_KEYS = [
-  'source', // server | browser | job
+  'source', // server | browser | job | log
   'route', // a route TEMPLATE (/api/users/[id]) or a masked path, never a query
   'method',
   'role',
@@ -110,6 +110,11 @@ export interface StackFrame {
 const V8_FRAME = /^\s*at (?:(.+?) \()?(.+?):(\d+):(\d+)\)?\s*$/;
 const GECKO_FRAME = /^\s*(.*?)@(.+?):(\d+):(\d+)\s*$/;
 
+// Code a browser extension injected. Named here, because masking drops the scheme
+// that gives it away and with it the only way to tell it from our own.
+const EXTENSION_URL = /^(chrome|moz|safari-web|safari)-extension:/;
+export const EXTENSION_FILE = 'browser-extension';
+
 /** Stack frames, caller first (the order the protocol wants), masked and capped. */
 export function parseStack(stack: string | undefined): StackFrame[] {
   if (!stack) return [];
@@ -117,22 +122,26 @@ export function parseStack(stack: string | undefined): StackFrame[] {
   for (const line of stack.split('\n')) {
     const m = V8_FRAME.exec(line) || GECKO_FRAME.exec(line);
     if (!m) continue;
-    const filename = maskUrl(m[2]).slice(0, 256) || '?';
+    const filename = EXTENSION_URL.test(m[2]) ? EXTENSION_FILE : maskUrl(m[2]).slice(0, 256) || '?';
     frames.push({
       filename,
       function: maskText(m[1] || '?', 128),
       lineno: Number(m[3]),
       colno: Number(m[4]),
-      in_app: !/node_modules|^node:|\/_next\/static\/chunks\/(framework|main|webpack)/.test(filename),
+      in_app: filename !== EXTENSION_FILE && !/node_modules|^node:|\/_next\/static\/chunks\/(framework|main|webpack)/.test(filename),
     });
   }
   return frames.slice(0, ERROR_FRAMES_MAX).reverse();
 }
 
-/** The first line of a message, masked and bounded. */
+/**
+ * The first line of a message that says anything, masked and bounded. Prisma
+ * opens every message with an empty line, so taking line one literally reported
+ * each database error with no message at all.
+ */
 export function scrubMessage(raw: unknown): string {
   const s = typeof raw === 'string' ? raw : raw == null ? '' : String(raw);
-  const first = s.split('\n', 1)[0].trim();
+  const first = s.trimStart().split('\n', 1)[0].trim();
   return maskText(first, ERROR_MESSAGE_MAX);
 }
 
@@ -185,8 +194,17 @@ export interface TrackerEvent {
   fingerprint?: string[];
 }
 
+// A machine code (`P2002`, `ECONNREFUSED`) says what the first line often does
+// not. Only that shape: a `code` can hold anything on someone else's error.
+const ERROR_CODE = /^[A-Z][A-Z0-9_]{2,39}$/;
+function withCode(error: object, message: string): string {
+  const code = (error as { code?: unknown }).code;
+  if (typeof code !== 'string' || !ERROR_CODE.test(code) || message.includes(code)) return message;
+  return `${code}: ${message.trimStart()}`;
+}
+
 function errorParts(error: unknown): { type: string; message: string; stack?: string } {
-  if (error instanceof Error) return { type: error.name || 'Error', message: error.message, stack: error.stack };
+  if (error instanceof Error) return { type: error.name || 'Error', message: withCode(error, error.message), stack: error.stack };
   if (error && typeof error === 'object') {
     const o = error as Record<string, unknown>;
     return {
@@ -196,6 +214,54 @@ function errorParts(error: unknown): { type: string; message: string; stack?: st
     };
   }
   return { type: 'Error', message: typeof error === 'string' ? error : String(error) };
+}
+
+const STRING_ERROR = /^([A-Z][A-Za-z0-9]*(?:Error|Exception))(?::\s*|$)([\s\S]*)$/;
+
+/**
+ * What a `logger.error(message, context)` line becomes: the message we wrote,
+ * then the caught error's own first line. Only `context.error` is read. Every
+ * other field is a detail of the one occurrence (a user id, a recipient, a
+ * subject) and stays in the log line.
+ */
+export function logErrorInput(message: string, context?: Record<string, unknown>): ErrorInput {
+  const caught = context?.error;
+  const parts =
+    typeof caught === 'string'
+      ? { type: STRING_ERROR.exec(caught)?.[1] ?? 'Error', message: STRING_ERROR.exec(caught)?.[2] ?? caught, stack: undefined }
+      : caught
+        ? errorParts(caught)
+        : { type: 'Error', message: '', stack: undefined };
+  const detail = parts.message.trim();
+  return {
+    error: { name: parts.type, message: detail ? `${message}: ${detail}` : message, stack: parts.stack },
+    tags: {
+      source: 'log',
+      // `requestId`/`orgId` of the line win over the ambient ones, as in the log.
+      requestId: typeof context?.requestId === 'string' ? context.requestId : undefined,
+      orgId: typeof context?.orgId === 'string' ? context.orgId : undefined,
+    },
+  };
+}
+
+const LOG_FRAMES = 8;
+/**
+ * An Error as a log line may carry it. `JSON.stringify(error)` is `{}`, and
+ * printing the object is worse: a Prisma error's message contains the arguments
+ * of the failed call, i.e. the person's data. So: name, code, the first and the
+ * last line of the message (Prisma puts the reason last) without quoted values,
+ * and the frames.
+ */
+export function describeError(error: Error): Record<string, string> {
+  const lines = error.message.split('\n').map((l) => l.trim()).filter(Boolean);
+  const last = lines.length > 1 ? lines[lines.length - 1] : '';
+  const frames = parseStack(error.stack).reverse().slice(0, LOG_FRAMES);
+  return {
+    name: safeValue(error.name) ?? 'Error',
+    message: scrubMessage(withCode(error, lines[0] ?? '')),
+    ...(last ? { reason: scrubMessage(last.replace(/"[^"]*"|'[^']*'/g, '"…"')) } : {}),
+    ...(frames.length ? { stack: frames.map((f) => `${f.function} (${f.filename}:${f.lineno}:${f.colno})`).join(' < ') } : {}),
+  };
 }
 
 /** Builds the one event that leaves the process. Everything in it went through a scrubber. */
@@ -257,10 +323,13 @@ export function newEventId(): string {
  */
 export class EventThrottle {
   private seen = new Map<string, { count: number; since: number }>();
-  constructor(
-    private readonly limit = 10,
-    private readonly windowMs = 60_000,
-  ) {}
+  private readonly limit: number;
+  private readonly windowMs: number;
+  // Written out: the node unit tests strip types and refuse a parameter property.
+  constructor(limit = 10, windowMs = 60_000) {
+    this.limit = limit;
+    this.windowMs = windowMs;
+  }
   allow(key: string, nowMs: number): boolean {
     const e = this.seen.get(key);
     if (!e || nowMs - e.since >= this.windowMs) {

@@ -39,11 +39,14 @@ export async function listCommissions(
     to?: string | null;
     sort?: ListQuery['sort'];
     dir?: ListQuery['dir'];
+    /** Rows per page; only the file export asks for more than a screen. */
+    perPage?: number;
   } = {},
 ): Promise<{ rows: CommissionRow[]; total: number; page: number; perPage: number; totals: Record<CommissionStatus, { count: number; amountMinor: number }> }> {
   // Bounded: a huge or non-finite page would overflow Prisma's `skip`.
   const raw = Math.floor(opts.page ?? 1);
   const page = Number.isFinite(raw) ? Math.min(10_000, Math.max(1, raw)) : 1;
+  const perPage = opts.perPage ?? COMMISSIONS_PER_PAGE;
   const dueAt = listDateRange({ from: opts.from ?? null, to: opts.to ?? null });
   // Every filter but the status: the totals per status are those of the filtered list.
   const scope = {
@@ -59,8 +62,8 @@ export async function listCommissions(
       // Default: oldest due first, the order a payer works through them.
       // Built from the rule's constant table; the cast only names Prisma's type.
       orderBy: commissionOrderBy({ sort: opts.sort ?? 'due', dir: opts.dir ?? 'asc' }) as Prisma.AffiliateCommissionOrderByWithRelationInput[],
-      skip: (page - 1) * COMMISSIONS_PER_PAGE,
-      take: COMMISSIONS_PER_PAGE,
+      skip: (page - 1) * perPage,
+      take: perPage,
       select: {
         id: true,
         kind: true,
@@ -103,7 +106,7 @@ export async function listCommissions(
     })),
     total,
     page,
-    perPage: COMMISSIONS_PER_PAGE,
+    perPage,
     totals,
   };
 }

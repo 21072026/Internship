@@ -1,9 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { z } from 'zod';
-import { Prisma } from '@prisma/client';
 import { authOptions } from '@/lib/auth';
-import { prisma } from '@/lib/prisma';
 import { logActivity } from '@/lib/activity';
 // The SEND decides with the group predicate, so the state this reports must use
 // the same one. `emailAllowed(x, 'newsletter')` reads only the legacy key, which
@@ -12,6 +10,7 @@ import { logActivity } from '@/lib/activity';
 // about mail that is still going out.
 import { emailGroupAllowedForCategory } from '@/lib/emailGroups';
 import { withNewsletterPref } from '@/lib/newsletter';
+import { updateNotificationPrefs } from '@/lib/notificationPrefsStore';
 
 /**
  * PUT — turn the newsletter on or off for the signed-in reader (#1469).
@@ -19,10 +18,8 @@ import { withNewsletterPref } from '@/lib/newsletter';
  * The session-authenticated twin of `/api/newsletter/unsubscribe`, which takes
  * a signed token because it is pressed from an e-mail with no login. This one
  * exists so the archive page can offer "send it to me again" without minting a
- * token for someone who is already signed in — and so neither surface has to
- * read, merge and re-write the whole `notificationPrefs` object the way
- * `PUT /api/profile` requires (that route replaces the column wholesale, which
- * is right for the account settings form and wrong for a single switch).
+ * token for someone who is already signed in. The write goes through
+ * `updateNotificationPrefs()`, which changes this one key under the row's lock.
  */
 
 const schema = z.object({ subscribed: z.boolean() });
@@ -34,24 +31,15 @@ export async function PUT(request: Request) {
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
 
-  const me = await prisma.user.findUnique({
-    where: { id: session.user.id },
-    select: { id: true, email: true, emailNotifications: true, notificationPrefs: true },
-  });
-  if (!me) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-
-  const updated = await prisma.user.update({
-    where: { id: me.id },
-    data: { notificationPrefs: withNewsletterPref(me.notificationPrefs, parsed.data.subscribed) as Prisma.InputJsonValue },
-    select: { emailNotifications: true, notificationPrefs: true },
-  });
+  const updated = await updateNotificationPrefs(session.user.id, (prefs) => withNewsletterPref(prefs, parsed.data.subscribed));
+  if (!updated) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   await logActivity({
     action: parsed.data.subscribed ? 'newsletter.resubscribed' : 'newsletter.unsubscribed',
-    actorId: me.id,
-    actorEmail: me.email,
+    actorId: session.user.id,
+    actorEmail: updated.email,
     targetType: 'user',
-    targetId: me.id,
+    targetId: session.user.id,
     detail: 'from the archive',
     request,
   });

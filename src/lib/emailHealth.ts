@@ -34,10 +34,6 @@ export interface EmailHealth {
   firstDeferredSinceOkAt: string | null;
 }
 
-// Kept as an alias: the address rule this used to own now lives in the shared
-// sanitizer, which every connector's error text goes through (#2008).
-export const sanitizeEmailError = sanitizeError;
-
 export async function getEmailHealth(): Promise<EmailHealth> {
   const dayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
   const [lastOk, lastFail, attempts24h, deferred24h] = await Promise.all([

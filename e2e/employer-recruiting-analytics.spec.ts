@@ -163,7 +163,7 @@ test('the company screen shows the report, with print, and export when the plan 
   await expect(page.getByTestId('recruiting-time-to-fill')).toContainText('25');
   await expect(page.getByTestId('recruiting-print')).toBeVisible();
   await expect(page.getByTestId('recruiting-export')).toBeVisible();
-  await expect(page.getByTestId('recruiting-benchmark')).toContainText('7 %');
+  await expect(page.getByTestId('recruiting-benchmark')).toContainText('7%');
   const download = page.waitForEvent('download');
   await page.getByTestId('recruiting-export').click();
   expect((await download).suggestedFilename()).toMatch(/^recruiting-.*\.xlsx$/);

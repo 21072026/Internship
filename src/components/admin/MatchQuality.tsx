@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Target } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { useT } from '@/i18n/client';
+import { useNumberFormat } from '@/lib/useNumberFormat';
 
 interface RankRow {
   position: number;
@@ -46,6 +47,7 @@ function Stat({ label, value }: { label: string; value: string | number }) {
 // stays hidden only while the request is in flight or if it failed.
 export function MatchQuality() {
   const t = useT();
+  const nf = useNumberFormat();
   const f = t.matchFeedback;
   const [data, setData] = useState<MatchQualityData | null>(null);
 
@@ -62,7 +64,7 @@ export function MatchQuality() {
 
   const reasonLabel = (code: string) =>
     (f.reasons as Record<string, string>)[code] ?? code;
-  const rate = (v: number | null) => (v === null ? f.noData : `${v}%`);
+  const rate = (v: number | null) => (v === null ? f.noData : nf.rate(v));
   const maxTrend = Math.max(1, ...data.trend.map((m) => m.batches));
 
   return (

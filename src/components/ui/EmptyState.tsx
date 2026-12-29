@@ -1,12 +1,7 @@
 import Link from 'next/link';
 import type { LucideIcon } from 'lucide-react';
 import { Inbox } from 'lucide-react';
-import { clsx } from 'clsx';
-import { twMerge } from 'tailwind-merge';
-
-function cn(...inputs: Parameters<typeof clsx>) {
-  return twMerge(clsx(inputs));
-}
+import { cn } from './cn';
 
 export type EmptyStateRole = 'ADMIN' | 'MENTOR' | 'MENTEE' | 'COMPANY';
 
@@ -23,6 +18,8 @@ export interface EmptyStateRoleCopy {
   body?: string;
   /** Omit to give this role the explanation without an action. */
   action?: EmptyStateAction;
+  /** A quieter second way in ("import a list"), drawn only next to `action`. */
+  secondary?: { label: string; href: string };
 }
 
 interface EmptyStateProps {
@@ -103,6 +100,11 @@ export function EmptyState({
         <button type="button" onClick={cta.onClick} className={ctaClass}>
           {cta.label}
         </button>
+      )}
+      {cta && roleCopy?.secondary && (
+        <Link href={roleCopy.secondary.href} className="mt-3 block text-sm font-medium text-blue-600 hover:underline">
+          {roleCopy.secondary.label}
+        </Link>
       )}
     </div>
   );

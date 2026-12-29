@@ -17,6 +17,7 @@ import { partnerLeadsByStage } from '@/lib/affiliateLeadSource';
 import { resolvePipelineStages, stageLabel } from '@/lib/pipelineStages';
 import { HelpTip } from '@/components/guidance/HelpTip';
 import { affiliatePartnerGuideHref } from '@/lib/affiliatePartnerGuide';
+import { I18nScope } from '@/i18n/scope';
 
 // The partner portal's home (docs/affiliate-module.md, #3117): the referral link
 // (the click-counting /r/<code> link with the direct one beside it, #3541),
@@ -26,7 +27,7 @@ import { affiliatePartnerGuideHref } from '@/lib/affiliatePartnerGuide';
 // followed by the earnings per click, the campaign tags and the 12-month trend (#3545). A
 // warning names how many customers' commission ends within the programme's
 // notice lead time (#3557), with a link to the list that shows the dates.
-export default async function AffiliateHomePage({ searchParams }: { searchParams: Promise<{ period?: string }> }) {
+async function AffiliateHomePage({ searchParams }: { searchParams: Promise<{ period?: string }> }) {
   const { locale, t } = await getServerDictionary();
   const L = t.affiliatePortal;
   const portal = await requirePortalPartner();
@@ -73,6 +74,15 @@ export default async function AffiliateHomePage({ searchParams }: { searchParams
         </p>
       )}
 
+      {summary.needsPayoutDetails && (
+        <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800" role="status" data-testid="affiliate-needs-payout-details">
+          {L.needsPayoutDetails}{' '}
+          <Link href="/affiliate/payout-details" className="font-medium underline">
+            {L.needsPayoutDetailsLink}
+          </Link>
+        </p>
+      )}
+
       {endingSoon.count > 0 && (
         <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800" role="status" data-testid="affiliate-window-ending-soon">
           {interpolate(L.windowEndingSoon, { n: String(endingSoon.count), days: String(endingSoon.leadDays) })}{' '}
@@ -116,6 +126,11 @@ export default async function AffiliateHomePage({ searchParams }: { searchParams
             <Card key={key} data-testid={`affiliate-total-${key}`}>
               <p className="text-sm text-gray-500">{label}</p>
               <p className="mt-1 text-xl font-semibold text-gray-900 dark:text-gray-100">{value}</p>
+              {key === 'APPROVED' && summary.nextDueAt && (
+                <p className="mt-1 text-xs text-gray-500" data-testid="affiliate-next-due">
+                  {interpolate(L.nextDue, { date: formatDate(summary.nextDueAt, locale, { timeZone: 'UTC' }) })}
+                </p>
+              )}
             </Card>
           ))}
         </div>
@@ -125,9 +140,11 @@ export default async function AffiliateHomePage({ searchParams }: { searchParams
         <CardHeader>
           <CardTitle>{L.leadsTitle}</CardTitle>
         </CardHeader>
-        <p className="text-sm text-gray-700 dark:text-gray-300" data-testid="affiliate-leads-count">
-          {interpolate(L.leadsCount, { n: String(leads.leads) })}
-        </p>
+        {leads.leads > 0 && (
+          <p className="text-sm text-gray-700 dark:text-gray-300" data-testid="affiliate-leads-count">
+            {interpolate(L.leadsCount, { n: String(leads.leads) })}
+          </p>
+        )}
         {leadStages.length > 0 ? (
           <ul className="mt-3 divide-y divide-gray-100 text-sm dark:divide-gray-800" data-testid="affiliate-leads-stages" aria-label={L.leadsByStage}>
             {leadStages.map((st) => (
@@ -137,9 +154,9 @@ export default async function AffiliateHomePage({ searchParams }: { searchParams
               </li>
             ))}
           </ul>
-        ) : (
-          <p className="mt-2 text-sm text-gray-500" data-testid="affiliate-leads-empty">{L.leadsEmpty}</p>
-        )}
+        ) : leads.leads === 0 ? (
+          <p className="text-sm text-gray-500" data-testid="affiliate-leads-empty">{L.leadsEmpty}</p>
+        ) : null}
         <p className="mt-3 text-xs text-gray-500">{L.leadsPrivacy}</p>
       </Card>
 
@@ -169,5 +186,15 @@ export default async function AffiliateHomePage({ searchParams }: { searchParams
         </Link>
       )}
     </div>
+  );
+}
+
+// The home screen's own dictionary namespaces (#4445): the affiliate layout ships
+// only its chrome, and this page has no directory of its own to put a layout in.
+export default function ScopedAffiliateHomePage(props: { searchParams: Promise<{ period?: string }> }) {
+  return (
+    <I18nScope scope="affiliate/index">
+      <AffiliateHomePage {...props} />
+    </I18nScope>
   );
 }

@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { UserPlus, Search } from 'lucide-react';
 import { useT } from '@/i18n/client';
+import { matchesSearch } from '@/lib/searchText';
 
 export interface MessageableUser {
   id: string;
@@ -29,9 +30,9 @@ export function StartConversationPicker({ candidates, salesTeam = false }: { can
   const [error, setError] = useState('');
 
   const shown = useMemo(() => {
-    const q = filter.trim().toLowerCase();
+    const q = filter.trim();
     if (!q) return candidates;
-    return candidates.filter((c) => c.fullName.toLowerCase().includes(q) || c.projectName.toLowerCase().includes(q));
+    return candidates.filter((c) => matchesSearch(q, [c.fullName, c.projectName]));
   }, [candidates, filter]);
   // WCAG 4.1.3 (#2864): the list is rewritten in place without moving focus,
   // so the new result count is spoken (debounced) while a filter is active.
@@ -84,13 +85,14 @@ export function StartConversationPicker({ candidates, salesTeam = false }: { can
                 type="search"
                 value={filter}
                 onChange={(e) => setFilter(e.target.value)}
+                aria-label={t.messages.newChatSearch}
                 placeholder={t.messages.newChatSearch}
                 data-testid="new-chat-search"
-                className="w-full rounded-lg border border-gray-300 pl-7 pr-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 dark:bg-gray-900 dark:border-gray-700"
+                className="w-full rounded-lg border border-gray-300 pl-7 pr-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-900 dark:border-gray-700"
               />
             </div>
           )}
-          {error && <p className="text-xs text-red-600 mb-2">{error}</p>}
+          {error && <p role="alert" className="text-xs text-red-600 mb-2">{error}</p>}
           <div className="divide-y divide-gray-50 dark:divide-gray-800 max-h-64 overflow-y-auto">
             {shown.length === 0 ? (
               <p className="text-xs text-gray-400 py-3">{t.messages.newChatNoMatch}</p>

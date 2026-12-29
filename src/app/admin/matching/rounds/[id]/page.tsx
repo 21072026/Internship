@@ -14,6 +14,11 @@ import { useT } from '@/i18n/client';
 import { resultCountMessage, useFilterAnnouncement } from '@/hooks/useFilterAnnouncement';
 import type { MatchScore } from '@/lib/matching/types';
 import type { RoundDiagnostics } from '@/lib/matching/roundDiagnostics';
+import { matchesSearch } from '@/lib/searchText';
+import { SkeletonRows } from '@/components/ui/Skeleton';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
+import { sendRequest } from '@/lib/sendRequest';
 
 // /admin/matching/rounds/[id] (#1796): the round board. Every proposal with
 // its score and reasons; swap a mentor (scored on the server — the browser
@@ -69,6 +74,8 @@ export default function MatchRoundBoardPage() {
   const { id } = useParams<{ id: string }>();
 
   const [round, setRound] = useState<Round | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [missing, setMissing] = useState(false);
   const [people, setPeople] = useState<Record<string, string>>({});
   const [pool, setPool] = useState<{ id: string; fullName: string }[]>([]);
   const [diag, setDiag] = useState<RoundDiagnostics | null>(null);
@@ -82,14 +89,19 @@ export default function MatchRoundBoardPage() {
   const [confirm, setConfirm] = useState<'publish' | 'discard' | null>(null);
 
   const load = useCallback(async () => {
-    const [res, d] = await Promise.all([fetch(`/api/admin/match-rounds/${id}`), fetch(`/api/admin/match-rounds/${id}/diagnostics`)]);
-    if (res.ok) {
-      const body = await res.json();
+    const [res, d] = await Promise.all([
+      loadJson<{ round: Round; people?: Record<string, string>; pool?: { id: string; fullName: string }[] }>(`/api/admin/match-rounds/${id}`),
+      loadJson<{ diagnostics: RoundDiagnostics }>(`/api/admin/match-rounds/${id}/diagnostics`),
+    ]);
+    setFailed(res.state === 'failed');
+    setMissing(res.state === 'closed');
+    if (res.state === 'ok') {
+      const body = res.data;
       setRound(body.round);
       setPeople(body.people ?? {});
       setPool(body.pool ?? []);
     }
-    if (d.ok) setDiag((await d.json()).diagnostics);
+    if (d.state === 'ok') setDiag(d.data.diagnostics);
   }, [id]);
   useEffect(() => { void load(); }, [load]);
 
@@ -104,7 +116,7 @@ export default function MatchRoundBoardPage() {
   const call = async (url: string, init: RequestInit, after?: (body: Record<string, unknown>) => void) => {
     setBusy(true);
     setMsg('');
-    const res = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...init });
+    const res = await sendRequest(url, { headers: { 'Content-Type': 'application/json' }, ...init });
     const body = await res.json().catch(() => null);
     setBusy(false);
     if (!res.ok) {
@@ -125,7 +137,7 @@ export default function MatchRoundBoardPage() {
   }, [round, filter]);
   const lockedCount = (round?.proposals ?? []).filter((p) => p.state === 'LOCKED').length;
   const searchHits = useMemo(
-    () => (search.trim() ? pool.filter((m) => m.fullName.toLowerCase().includes(search.trim().toLowerCase())).slice(0, 10) : []),
+    () => (search.trim() ? pool.filter((m) => matchesSearch(search, [m.fullName])).slice(0, 10) : []),
     [pool, search],
   );
   // The mentor search speaks its result count, like every filter box (VPAT 4.1.3).
@@ -143,13 +155,15 @@ export default function MatchRoundBoardPage() {
       setSearch('');
     });
 
-  if (!round) return null;
+  if (failed && !round) return <LoadErrorCard onRetry={() => void load()} />;
+  if (missing) return <p className="py-12 text-center text-gray-500">{t.common.notFound}</p>;
+  if (!round) return <SkeletonRows rows={5} />;
   const stats = round.stats ?? {};
   const unmatchedTotal = Object.values(stats.unmatched ?? {}).reduce((a, n) => a + (n ?? 0), 0);
 
   return (
     <div className="space-y-6">
-      <Link href="/admin/matching/rounds" className="inline-flex items-center gap-1 text-sm font-medium text-blue-700 hover:underline">
+      <Link href="/admin/matching/rounds" className="inline-flex items-center gap-1 text-sm font-medium text-blue-700 hover:underline dark:text-blue-400">
         <ArrowLeft className="h-4 w-4" aria-hidden />
         {L.back}
       </Link>

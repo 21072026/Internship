@@ -24,9 +24,6 @@ export const LOCALE_HEADER = 'x-locale';
 /** The page's path WITHOUT a language prefix — what metadata builds URLs from. */
 export const LOCALE_PATH_HEADER = 'x-locale-path';
 
-/** The languages that carry a prefix: every one but the default. */
-export const PREFIXED_LOCALES = locales.filter((l) => l !== defaultLocale);
-
 /**
  * Split a request path into its language prefix (if any) and the rest.
  * `/tr` → { locale: 'tr', rest: '/' }; `/tr/features` → { locale: 'tr', rest: '/features' };
@@ -47,9 +44,17 @@ export function splitLocalePrefix(pathname: string): { locale: Locale | null; re
 // of it into an index is the consent question publicRoutes.ts already defers.
 const STATIC_PREFIXABLE = new Set<string>([...PUBLIC_ROUTES.map((r) => r.path), '/stories', '/demo']);
 
-/** Whether a (prefix-less) path is a public page that exists in every language. */
+/** The last segment of a page's share card route (src/lib/ogCard.tsx). */
+const CARD_SEGMENT = '/opengraph-image';
+
+/**
+ * Whether a (prefix-less) path is a public page that exists in every language —
+ * or that page's share card: a scraper sends no cookie, so the card's own URL is
+ * the only thing that can tell it which language the shared page was in.
+ */
 export function isPrefixablePath(rest: string): boolean {
-  const path = rest.length > 1 ? rest.replace(/\/+$/, '') : rest;
+  const page = rest.endsWith(CARD_SEGMENT) ? rest.slice(0, -CARD_SEGMENT.length) || '/' : rest;
+  const path = page.length > 1 ? page.replace(/\/+$/, '') : page;
   if (STATIC_PREFIXABLE.has(path)) return true;
   return /^\/projects\/[A-Za-z0-9_-]+$/.test(path);
 }

@@ -12,7 +12,6 @@
 
 export const AI_TEXT_MAX_CHARS = 8_000;
 
-// eslint-disable-next-line no-control-regex
 const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/g;
 const BIDI = /[‪-‮⁦-⁩]/g;
 

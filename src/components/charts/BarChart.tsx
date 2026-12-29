@@ -5,7 +5,8 @@ import { scaleBand, scaleLinear } from '@visx/scale';
 import { Group } from '@visx/group';
 import { Bar } from '@visx/shape';
 import { DEFAULT_CHART_HEIGHT, type BarChartProps } from './types';
-import { LABEL_STYLE, MARGIN, labelStep, MAX_BAR_WIDTH, defaultFormat, valueMax } from './layout';
+import { LABEL_STYLE, MARGIN, labelStep, MAX_BAR_WIDTH, valueMax } from './layout';
+import { useNumberFormat } from '@/lib/useNumberFormat';
 
 /**
  * Grouped bars, one group per category (#1890). Loaded through `index.tsx`.
@@ -23,9 +24,11 @@ export default function BarChart({
   height = DEFAULT_CHART_HEIGHT,
   ariaLabel,
   yMax,
-  formatValue = defaultFormat,
+  formatValue: ownFormat,
   showValues = false,
 }: BarChartProps) {
+  const nf = useNumberFormat();
+  const formatValue = ownFormat ?? ((value: number) => nf.decimal(value));
   const { parentRef, width } = useParentSize({ debounceTime: 50 });
   const innerWidth = Math.max(0, width - MARGIN.left - MARGIN.right);
   const innerHeight = Math.max(0, height - MARGIN.top - MARGIN.bottom);

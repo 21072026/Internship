@@ -194,22 +194,22 @@ export function CompanyDetailView({
             <Field label={d.fields.contactName} value={company.contactName} testId="company-detail-contact-name" />
             <Field label={d.fields.contactEmail} value={
               company.contactEmail && (
-                <a href={`mailto:${company.contactEmail}`} className={linkClass}>{company.contactEmail}</a>
+                <>
+                  <a href={`mailto:${company.contactEmail}`} className={linkClass}>{company.contactEmail}</a>
+                  <p
+                    data-testid="company-detail-email-permission"
+                    data-permitted={emailPermitted ? 'true' : 'false'}
+                    className={
+                      emailPermitted
+                        ? 'mt-4 rounded-lg bg-green-50 px-3 py-2 text-xs text-green-800'
+                        : 'mt-4 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800'
+                    }
+                  >
+                    {emailPermitted ? p.emailAllowed : p.emailWarning}
+                  </p>
+                </>
               )
             } />
-            {company.contactEmail && (
-              <p
-                data-testid="company-detail-email-permission"
-                data-permitted={emailPermitted ? 'true' : 'false'}
-                className={
-                  emailPermitted
-                    ? 'rounded-lg bg-green-50 px-3 py-2 text-xs text-green-800'
-                    : 'rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800'
-                }
-              >
-                {emailPermitted ? p.emailAllowed : p.emailWarning}
-              </p>
-            )}
             <Field label={d.fields.contactPhone} testId="company-detail-contact-phone" value={
               company.contactPhone && telHref(company.contactPhone) ? (
                 <a href={telHref(company.contactPhone)} className={linkClass}>{company.contactPhone}</a>

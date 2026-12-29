@@ -348,12 +348,12 @@ export function ProfileForm({ role }: { role: 'MENTOR' | 'MENTEE' }) {
         </CardHeader>
 
         {success && (
-          <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm">
+          <div role="status" className="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm">
             ✓ {t.profileForm.updated}
           </div>
         )}
         {error && (
-          <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
+          <div role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
             {error}
           </div>
         )}
@@ -362,25 +362,25 @@ export function ProfileForm({ role }: { role: 'MENTOR' | 'MENTEE' }) {
           <Input
             label={t.profileForm.fullName}
             required
-            {...register('fullName')}
+            autoComplete="name" {...register('fullName')}
             error={errors.fullName?.message}
           />
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input
               label={t.profileForm.phone}
               type="tel"
-              {...register('phone')}
+              autoComplete="tel" {...register('phone')}
               error={errors.phone?.message}
             />
             <Input
               label={t.profileForm.whatsapp}
               type="tel"
               placeholder="+49..."
-              {...register('whatsapp')}
+              autoComplete="tel" {...register('whatsapp')}
               error={errors.whatsapp?.message}
             />
-            <div id={profileFieldAnchor('city')} className="scroll-mt-24"><Input label={t.profileForm.city} placeholder={t.profileForm.cityHint} maxLength={TEXT_LIMITS.profileShortText} {...register('city')} error={errors.city?.message} /></div>
-            <Input label={t.profileForm.birthDate} type="date" {...register('birthDate')} error={errors.birthDate?.message} />
+            <div id={profileFieldAnchor('city')} className="scroll-mt-24"><Input label={t.profileForm.city} placeholder={t.profileForm.cityHint} maxLength={TEXT_LIMITS.profileShortText} autoComplete="address-level2" {...register('city')} error={errors.city?.message} /></div>
+            <Input label={t.profileForm.birthDate} type="date" autoComplete="bday" {...register('birthDate')} error={errors.birthDate?.message} />
           </div>
 
           <div className="border-t border-gray-100 pt-4">
@@ -415,7 +415,7 @@ export function ProfileForm({ role }: { role: 'MENTOR' | 'MENTEE' }) {
                 />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Input label={t.profileForm.country} {...register('country')} error={errors.country?.message} />
+                <Input label={t.profileForm.country} autoComplete="country-name" {...register('country')} error={errors.country?.message} />
                 <Select label={t.profileForm.timezone} options={timeZoneOptions(watch('timezone'))} {...register('timezone')} error={errors.timezone?.message} />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

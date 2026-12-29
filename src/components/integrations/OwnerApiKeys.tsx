@@ -123,7 +123,7 @@ export function OwnerApiKeys({
 
       {blocked === 'admin' && (
         <Card className="p-4 text-sm" data-testid="company-integrations-admin">
-          <Link href="/admin/integrations" className="text-blue-600 underline">
+          <Link href="/admin/integrations?tab=api" className="text-blue-600 underline">
             {c.adminHint}
           </Link>
         </Card>

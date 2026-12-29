@@ -11,7 +11,8 @@ import { emit } from '@/lib/events/emit';
 import { canManageMeeting, type MeetingUser } from '@/lib/meetingAccess';
 import { isValidTimeZone, parseUserDateTime } from '@/lib/timezone';
 import { pushMeetingInBackground, pushableSelect, withdrawMeetings } from '@/lib/googleCalendarSync';
-import { durationMinutesField, meetingEnd } from '@/lib/meetingDuration';
+import { meetingEnd } from '@/lib/meetingDuration';
+import { durationMinutesField } from '@/lib/meetingDurationField';
 import { reminderLeadField } from '@/lib/meetingReminderLeadField';
 import { conflictBody, findConflictFor, lockParticipants, recordForcedBooking, EXTERNAL_PAD_MS, type ExternalBusy } from '@/lib/busyWindows';
 import { providerBusy } from '@/lib/calendarFreeBusy';
@@ -434,6 +435,11 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
     }
     const targets = await resolveTargets(row, scopeParam === 'batch' ? 'batch' : 'one', { scheduledOnly: false });
     const ids = targets.map((t) => t.id);
+
+    // A meeting that was still to come must not vanish without a word (#4283).
+    // Read before the rows are gone.
+    const ahead = targets.filter((t) => t.status === 'SCHEDULED' && (!t.scheduledAt || t.scheduledAt.getTime() > Date.now()));
+    await noticeMeetingsCancelled(ahead.map((t) => t.id), session.user.id, null, { inAppOnly: true });
 
     // Before the delete, not after: the link rows cascade away with the meeting,
     // and a withdrawal with nothing left to read leaves a ghost event behind.

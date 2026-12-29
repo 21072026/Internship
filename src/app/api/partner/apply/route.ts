@@ -5,6 +5,7 @@ import { affiliateProgrammeForHost } from '@/lib/affiliatePublicPage';
 import { parseAffiliateApplication } from '@/lib/affiliateApplicationRule';
 import { submitAffiliateApplication } from '@/lib/affiliateApplications';
 import { isLocale } from '@/i18n/config';
+import { looksAutomated } from '@/lib/formTiming';
 
 // POST — a partner application from the public form on /partner/apply
 // (docs/affiliate-module.md, #3361). Sessionless by design: nobody gets an
@@ -38,10 +39,9 @@ export async function POST(request: Request) {
   const limited = enforceRateLimit(request, 'affiliate-application', { limit: 3, windowMs: 60 * 60 * 1000 });
   if (limited) return limited;
 
-  const extra = body as { website?: unknown; renderedAt?: unknown; locale?: unknown };
+  const extra = body as { website?: unknown; elapsedMs?: unknown; renderedAt?: unknown; locale?: unknown };
   // Honeypot filled, or submitted implausibly fast (<3s): accepted silently and dropped.
-  const tooFast = typeof extra.renderedAt === 'number' && Date.now() - extra.renderedAt < 3000;
-  if ((typeof extra.website === 'string' && extra.website !== '') || tooFast) return NextResponse.json({ ok: true });
+  if (looksAutomated({ ...extra, honeypot: extra.website })) return NextResponse.json({ ok: true });
 
   const locale = typeof extra.locale === 'string' && isLocale(extra.locale) ? extra.locale : null;
   const { followUp } = await submitAffiliateApplication({

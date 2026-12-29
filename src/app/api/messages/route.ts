@@ -28,8 +28,10 @@ import { conversationReplyAddress, replyAddress } from '@/lib/replyToken';
 import { reactionLinksHtml, markReadUrl } from '@/lib/emailActionToken';
 import { sendEmail, appUrlFor } from '@/services/emailService';
 import { getOrgBranding } from '@/lib/orgBranding';
-import { verticalFor } from '@/lib/verticalContext';
-import { DEFAULT_VERTICAL } from '@/lib/verticals';
+import { dictionaryFor, emailDictionary } from '@/i18n/emailDictionary';
+import { defaultLocale, isLocale, type Locale } from '@/i18n/config';
+import { interpolate } from '@/lib/interpolate';
+import { mailHtml } from '@/lib/mailText';
 import { logger } from '@/lib/logger';
 import { emailAllowed, notificationCategoryAllowed } from '@/lib/notificationPrefs';
 import { emailGroupAllowedForCategory } from '@/lib/emailGroups';
@@ -442,7 +444,7 @@ async function handlePost(request: Request) {
       // who turned the category off still got the bell filling up.
       const rcpt = await prisma.user.findUnique({
         where: { id: recipient },
-        select: { email: true, emailNotifications: true, notificationPrefs: true, orgId: true },
+        select: { email: true, emailNotifications: true, notificationPrefs: true, orgId: true, preferredLanguage: true },
       });
       // Fail OPEN on a missing row: `!rcpt || allowed`, never `rcpt && allowed`.
       // A notification that vanishes because a lookup came back empty is worse
@@ -465,13 +467,10 @@ async function handlePost(request: Request) {
           appUrlFor(rcpt.orgId).catch(() => undefined),
           getOrgBranding(rcpt.orgId).catch(() => null),
         ]);
-        // Unreachable in practice (User.fullName is required); the org read
-        // runs only then, and INTERNSHIP keeps the fallback it always had.
-        const sender =
-          session.user.name ??
-          (rcpt.orgId && (await verticalFor(rcpt.orgId).catch(() => DEFAULT_VERTICAL)) !== DEFAULT_VERTICAL
-            ? 'Someone'
-            : 'Your mentor');
+        const loc: Locale = isLocale(rcpt.preferredLanguage ?? undefined) ? (rcpt.preferredLanguage as Locale) : defaultLocale;
+        const M = (await emailDictionary(loc, rcpt.orgId).catch(() => dictionaryFor(loc, null))).personMail.message;
+        // Unreachable in practice: User.fullName is required.
+        const sender = session.user.name ?? M.someone;
         const safe = body.replace(/[<>&]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c] as string));
         const attachCount = fileBufs.length;
         // One-click actions straight from the inbox (#1204). Someone who reads
@@ -482,7 +481,7 @@ async function handlePost(request: Request) {
         // is the same condition reply-by-email already has.
         const actions = replyRelationId
           ? `${reactionLinksHtml(message.id, recipient, origin)}<p style="font-size:13px;color:#6b7280;">${
-              `<a href="${markReadUrl(replyRelationId, recipient, origin)}" style="color:#6b7280;">Mark this conversation as read</a>`
+              `<a href="${markReadUrl(replyRelationId, recipient, origin)}" style="color:#6b7280;">${mailHtml(M.markRead)}</a>`
             }</p>`
           : '';
         // Only invite a reply by e-mail when a reply address exists (#2217). A
@@ -500,13 +499,12 @@ async function handlePost(request: Request) {
           // participants minus the sender), which is exactly whose preferences
           // and unsubscribe token this mail must carry — passing the sender's id
           // here would mint a token that lets one user switch off another's mail.
-          // No `locale`: the body below is hard-coded English, and a translated
-          // footer under an English message reads as a bug rather than a courtesy.
           userId: recipient,
+          locale: loc,
           orgId: rcpt.orgId ?? null,
           fromName: brand?.name,
-          subject: `New message from ${sender}`,
-          html: `<p>${sender} sent you a message:</p>${safe.trim() ? `<blockquote style="border-left:3px solid #ccc;padding-left:12px;color:#444">${safe.replace(/\n/g, '<br>')}</blockquote>` : ''}${attachCount ? `<p>📎 ${attachCount} attachment(s) included.</p>` : ''}<p>${replyTo ? 'Reply to this email or open the conversation in the app.' : 'Open the conversation in the app to reply.'}</p>${actions}`,
+          subject: interpolate(M.subject, { name: sender }),
+          html: `<p>${mailHtml(M.intro, { name: sender })}</p>${safe.trim() ? `<blockquote style="border-left:3px solid #ccc;padding-left:12px;color:#444">${safe.replace(/\n/g, '<br>')}</blockquote>` : ''}${attachCount ? `<p>📎 ${mailHtml(M.attachments, { n: String(attachCount) })}</p>` : ''}<p>${mailHtml(replyTo ? M.replyByMail : M.replyInApp)}</p>${actions}`,
           ...(replyTo ? { replyTo } : {}),
           // Mirror the attachments (incl. pasted images) into the email too.
           attachments: fileBufs.map((fb) => ({ filename: fb.filename, content: fb.data, contentType: fb.contentType })),

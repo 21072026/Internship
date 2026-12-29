@@ -11,6 +11,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useLocale, useT } from '@/i18n/client';
 import { formatUsd, recentPeriods, successRate, type TaskUsage, type UsageTotals } from '@/lib/ai/consoleRules';
 import { useLatestRequest } from '@/lib/useLatestRequest';
+import { useNumberFormat } from '@/lib/useNumberFormat';
 
 // /admin/ai (#2030) — what AI costs this organisation. Reads
 // GET /api/admin/ai/usage (the month and the one before, aggregated in SQL)
@@ -44,6 +45,7 @@ const numIn = (locale: string) => (n: number) => n.toLocaleString(locale);
 
 function UsageTable({ usage, labels, testId }: { usage: MonthUsage; labels: Record<string, string>; testId: string }) {
   const a = useT().adminAi;
+  const nf = useNumberFormat();
   const num = numIn(useLocale());
   const ms = (n: number | null) => (n === null ? '—' : `${num(n)} ms`);
   if (usage.tasks.length === 0) return <p className="text-sm text-gray-500 dark:text-gray-400" data-testid={`${testId}-empty`}>{a.empty}</p>;
@@ -53,7 +55,7 @@ function UsageTable({ usage, labels, testId }: { usage: MonthUsage; labels: Reco
       <tr key={key} className={strong ? 'font-semibold border-t-2 border-gray-200 dark:border-gray-700' : 'border-t border-gray-100 dark:border-gray-800'} data-testid={`${testId}-row-${key}`}>
         <td className="py-2 pr-3">{name}</td>
         <td className="py-2 pr-3 text-right tabular-nums" data-testid={`${testId}-calls-${key}`}>{num(r.calls)}</td>
-        <td className="py-2 pr-3 text-right tabular-nums">{rate === null ? '—' : `${rate}%`}</td>
+        <td className="py-2 pr-3 text-right tabular-nums">{rate === null ? '—' : nf.rate(rate)}</td>
         <td className="py-2 pr-3 text-right tabular-nums" data-testid={`${testId}-parse-${key}`}>{num(r.parseErrors)}</td>
         <td className="py-2 pr-3 text-right tabular-nums" data-testid={`${testId}-provider-${key}`}>{num(r.providerErrors)}</td>
         <td className="py-2 pr-3 text-right tabular-nums">{num(r.inputTokens)} / {num(r.outputTokens)}</td>
@@ -164,7 +166,8 @@ export default function AdminAiPage() {
       }
       const pol = body as PolicyBody;
       setPolicy(pol);
-      setQuotaDrafts(Object.fromEntries(pol.tasks.map((x) => [x.id, x.monthlyQuota === null ? '' : String(x.monthlyQuota)])));
+      // Flipping a switch must not throw away allowances typed but not saved yet.
+      if (key === 'quotas') setQuotaDrafts(Object.fromEntries(pol.tasks.map((x) => [x.id, x.monthlyQuota === null ? '' : String(x.monthlyQuota)])));
       setStatus((s) => (s ? { ...s, enabled: pol.enabled } : s));
       setPolicyMsg({ ok: true, text: a.switchesSaved });
     } catch {
@@ -173,16 +176,21 @@ export default function AdminAiPage() {
       setPolicyBusy('');
     }
   };
-  const saveTaskQuota = (id: string) => {
-    const raw = quotaDrafts[id]?.trim() ?? '';
-    if (raw !== '' && !/^\d{1,6}$/.test(raw)) {
+  // One save for the whole column: only the allowances that differ are sent.
+  const changedQuotas = (policy?.tasks ?? []).filter((x) => (quotaDrafts[x.id] ?? '').trim() !== (x.monthlyQuota === null ? '' : String(x.monthlyQuota)));
+  const saveTaskQuotas = () => {
+    const tasks = changedQuotas.map((x) => ({ id: x.id, raw: (quotaDrafts[x.id] ?? '').trim() }));
+    if (tasks.some((x) => x.raw !== '' && !/^\d{1,6}$/.test(x.raw))) {
       setPolicyMsg({ ok: false, text: a.quotaInvalid });
       return;
     }
-    void savePolicy(`quota-${id}`, { tasks: [{ id, monthlyQuota: raw === '' ? null : parseInt(raw, 10) }] });
+    void savePolicy('quotas', { tasks: tasks.map((x) => ({ id: x.id, monthlyQuota: x.raw === '' ? null : parseInt(x.raw, 10) })) });
   };
 
-  const labels = Object.fromEntries((status?.tasks ?? []).map((x) => [x.id, x.label]));
+  // The registry's label is the fallback for a task this dictionary does not name yet.
+  const taskName = (x: { id: string; label: string }) => (a.taskNames as Record<string, string>)[x.id] ?? x.label;
+  const labels = Object.fromEntries((status?.tasks ?? []).map((x) => [x.id, taskName(x)]));
+  const models = Object.fromEntries((status?.tasks ?? []).map((x) => [x.id, x.model]));
   const quota = usage?.quota;
   const pct = quota && quota.quota > 0 ? Math.min(100, Math.round((quota.used / quota.quota) * 100)) : 0;
   const breakerText = status ? { closed: a.breakerClosed, open: a.breakerOpen, 'half-open': a.breakerHalfOpen }[status.breaker] : '';
@@ -234,7 +242,7 @@ export default function AdminAiPage() {
                   <p className="mt-2 text-sm text-gray-700 dark:text-gray-300" data-testid="ai-console-quota-used">
                     {a.quotaUsed.replace('{used}', num(quota.used)).replace('{quota}', num(quota.quota))}
                   </p>
-                  <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
+                  <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800" role="progressbar" aria-label={a.quotaUsed.replace('{used}', num(quota.used)).replace('{quota}', num(quota.quota))} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
                     <div className={`h-full ${pct >= 90 ? 'bg-red-500' : pct >= 70 ? 'bg-amber-500' : 'bg-indigo-500'}`} style={{ width: `${pct}%` }} />
                   </div>
                 </>
@@ -308,7 +316,7 @@ export default function AdminAiPage() {
                 <table className="w-full min-w-[560px] text-sm text-gray-800 dark:text-gray-200" data-testid="ai-console-switch-table">
                   <thead>
                     <tr className="text-left text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">
-                      <th className="py-2 pr-3 font-medium">{a.colTask}</th>
+                      <th className="py-2 pr-3 font-medium">{a.colTask} / {a.colModel}</th>
                       <th className="py-2 pr-3 font-medium">{a.colAudience}</th>
                       <th className="py-2 pr-3 font-medium">{a.colEnabled}</th>
                       <th className="py-2 font-medium">{a.colTaskQuota}</th>
@@ -317,7 +325,10 @@ export default function AdminAiPage() {
                   <tbody>
                     {policy.tasks.map((x) => (
                       <tr key={x.id} className={`border-t border-gray-100 dark:border-gray-800 ${!policy.enabled || !x.enabled ? 'text-gray-400 dark:text-gray-500' : ''}`} data-testid={`ai-switch-row-${x.id}`}>
-                        <td className="py-2 pr-3">{x.label}</td>
+                        <td className="py-2 pr-3">
+                          {taskName(x)}
+                          <span className="block font-mono text-xs text-gray-500 dark:text-gray-400" data-testid={`ai-model-${x.id}`}>{models[x.id]}</span>
+                        </td>
                         <td className="py-2 pr-3">{x.audience === 'participant' ? a.audienceParticipant : a.audienceOperator}</td>
                         <td className="py-2 pr-3">
                           <label className="inline-flex items-center gap-2">
@@ -325,7 +336,7 @@ export default function AdminAiPage() {
                               type="checkbox"
                               role="switch"
                               aria-checked={x.enabled}
-                              aria-label={`${x.label}: ${a.colEnabled}`}
+                              aria-label={`${taskName(x)}: ${a.colEnabled}`}
                               checked={x.enabled}
                               disabled={policyBusy !== ''}
                               onChange={(e) => void savePolicy(`task-${x.id}`, { tasks: [{ id: x.id, enabled: e.target.checked }] })}
@@ -336,31 +347,31 @@ export default function AdminAiPage() {
                           </label>
                         </td>
                         <td className="py-2">
-                          <div className="flex items-center gap-2">
-                            <input
-                              type="number"
-                              min={0}
-                              max={999999}
-                              step={1}
-                              inputMode="numeric"
-                              aria-label={`${x.label}: ${a.colTaskQuota}`}
-                              placeholder={a.taskQuotaInherit}
-                              value={quotaDrafts[x.id] ?? ''}
-                              onChange={(e) => setQuotaDrafts((d) => ({ ...d, [x.id]: e.target.value }))}
-                              className="w-28 rounded-lg border border-gray-300 bg-white px-2 py-1 text-sm dark:border-gray-600 dark:bg-gray-800"
-                              data-testid={`ai-quota-${x.id}`}
-                            />
-                            <Button type="button" size="sm" variant="outline" loading={policyBusy === `quota-${x.id}`} disabled={policyBusy !== ''} onClick={() => saveTaskQuota(x.id)} data-testid={`ai-quota-save-${x.id}`}>
-                              {a.quotaSave}
-                            </Button>
-                          </div>
+                          <input
+                            type="number"
+                            min={0}
+                            max={999999}
+                            step={1}
+                            inputMode="numeric"
+                            aria-label={`${taskName(x)}: ${a.colTaskQuota}`}
+                            placeholder={a.taskQuotaInherit}
+                            value={quotaDrafts[x.id] ?? ''}
+                            onChange={(e) => setQuotaDrafts((d) => ({ ...d, [x.id]: e.target.value }))}
+                            className="w-28 rounded-lg border border-gray-300 bg-white px-2 py-1 text-sm dark:border-gray-600 dark:bg-gray-800"
+                            data-testid={`ai-quota-${x.id}`}
+                          />
                         </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
-              <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">{a.switchesHint}</p>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                <p className="min-w-0 flex-1 basis-64 text-xs text-gray-500 dark:text-gray-400">{a.switchesHint}</p>
+                <Button type="button" size="sm" loading={policyBusy === 'quotas'} disabled={policyBusy !== '' || changedQuotas.length === 0} onClick={saveTaskQuotas} data-testid="ai-quota-save">
+                  {a.taskQuotasSave}
+                </Button>
+              </div>
               {policyMsg && (
                 <p role={policyMsg.ok ? 'status' : 'alert'} className={`mt-2 text-sm ${policyMsg.ok ? 'text-green-700 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`} data-testid="ai-console-switches-msg">
                   {policyMsg.text}
@@ -391,30 +402,6 @@ export default function AdminAiPage() {
           <Card className="p-5">
             <h2 className="mb-3 text-lg font-semibold text-gray-900 dark:text-gray-100">{a.previousTitle.replace('{month}', usage.previous.period)}</h2>
             <UsageTable usage={usage.previous} labels={labels} testId="ai-usage-previous" />
-          </Card>
-
-          <Card className="p-5">
-            <h2 className="mb-3 text-lg font-semibold text-gray-900 dark:text-gray-100">{a.modelsTitle}</h2>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm text-gray-800 dark:text-gray-200" data-testid="ai-console-models">
-                <thead>
-                  <tr className="text-left text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">
-                    <th className="py-2 pr-3 font-medium">{a.colTask}</th>
-                    <th className="py-2 pr-3 font-medium">{a.colAudience}</th>
-                    <th className="py-2 font-medium">{a.colModel}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {status.tasks.map((x) => (
-                    <tr key={x.id} className="border-t border-gray-100 dark:border-gray-800">
-                      <td className="py-2 pr-3">{x.label}</td>
-                      <td className="py-2 pr-3 text-gray-600 dark:text-gray-400">{x.audience === 'participant' ? a.audienceParticipant : a.audienceOperator}</td>
-                      <td className="py-2 font-mono text-xs">{x.model}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
           </Card>
         </div>
       )}

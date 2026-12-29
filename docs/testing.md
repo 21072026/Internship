@@ -360,6 +360,12 @@ on a schedule — **02:30 UTC every Monday** — and can also be triggered manua
 the Actions tab (with an optional target-URL override). It targets the URL in the
 `STRESS_TARGET_URL` secret, falling back to production.
 
+Before it measures, the job waits for running deploys
+([`scripts/wait-for-deploys.mjs`](../scripts/wait-for-deploys.mjs), #4265): prod, preview and
+the topic environments share one server, and a run during an image pull measures the pull. The
+wait ends after 45 minutes at most; then the test runs anyway and the job summary says that it
+may overlap a deploy.
+
 If any threshold is breached, the job fails and the **"Email alert on failure"** step
 sends a notification via [`scripts/send-alert-email.mjs`](../scripts/send-alert-email.mjs),
 reusing the app's existing `SMTP_*` secrets. The recipient defaults to the maintainer
@@ -611,7 +617,7 @@ emulated, so a clean baseline said nothing at all about any of this.
 
 | Media feature | What the app does | Where |
 |---------------|-------------------|-------|
-| `prefers-reduced-motion: reduce` | Blanket `animation-duration`/`transition-duration` collapse on `*, *::before, *::after`, plus `scroll-behavior: auto`. Behaviour is untouched: the mobile drawer still opens and closes, it just arrives instantly. Skeleton placeholders (whose only affordance is the pulse) switch to a static fill + inset ring. The two *scripted* scrolls (message thread → newest bubble, project editor → its form) ask in JS, because an explicit `ScrollOptions.behavior` beats any CSS `scroll-behavior`. | `src/app/globals.css` (media-preference block at the end of the file), `src/components/ui/Skeleton.tsx`, `src/lib/reducedMotion.ts` |
+| `prefers-reduced-motion: reduce` | Blanket `animation-duration`/`transition-duration` collapse on `*, *::before, *::after`, plus `scroll-behavior: auto`. Behaviour is untouched: the mobile drawer still opens and closes, it just arrives instantly. Skeleton placeholders (whose only affordance is the pulse) switch to a static fill + inset ring. The two *scripted* scrolls (message thread → newest bubble, project editor → its form) ask in JS, because an explicit `ScrollOptions.behavior` beats any CSS `scroll-behavior`. | `src/app/globals.css` (media-preference block at the end of the file), `src/components/ui/Skeleton.tsx`, `src/lib/motion.ts` |
 | `prefers-contrast: more` | Hairline borders (`border-gray-100/200`, `divide-gray-50/100`) and secondary text (`text-gray-400/500`) are re-tinted through the same flat-utility remap the dark-mode layer uses — every rule duplicated for `html.dark`, because the dark layer scores (0,2,0) and would otherwise swallow a bare utility selector. | `src/app/globals.css` |
 | `forced-colors: active` (Windows High Contrast) | The focus ring names the system `Highlight` colour instead of a hardcoded `#2563eb`; `forced-color-adjust: none` is applied **only** to the `/account` accent swatches, where the fill *is* the content; badges get an inset outline and board drop targets a `Highlight` outline, so no state is carried by background colour alone. | `src/app/globals.css`, `src/components/ui/Badge.tsx`, `src/components/AccountSettings.tsx`, `src/app/{admin,mentor}/board/page.tsx` |
 
@@ -650,13 +656,30 @@ By hand, in Chrome DevTools: **Rendering** panel → *Emulate CSS media feature
 prefers-reduced-motion / prefers-contrast / forced-colors*.
 
 Two things the spec deliberately does **not** cover, so nobody goes looking for them:
-the JS side (`prefersReducedMotion()` / `scrollBehavior()` in `src/lib/reducedMotion.ts`)
+the JS side (`prefersReducedMotion()` / `scrollBehavior()` in `src/lib/motion.ts`)
 would need a seeded conversation and a thread long enough to scroll to assert anything
 real, and the *visual* result of `prefers-contrast: more` is a colour judgement, not a
 threshold — the spec only proves the layout survives it.
 
 VPAT rows (#2037) can cite this section for WCAG 2.3.3 (Animation from Interactions),
 1.4.11 (Non-text Contrast) and 2.4.7 (Focus Visible) under forced colors.
+
+## Affected specs on a PR (#4312)
+
+A PR runs the core `@smoke` files. That subset cannot see a change that breaks the spec of the
+very screen it changes, so such a change merged green and went red on `main`: #4251 added a help
+button to a card whose spec says "no button here", and #4264 added a second select to a form that
+two specs addressed by role. `scripts/affected-specs.mjs` closes that gap. It reduces the diff to
+what a spec can name (test ids, URLs, imported modules, removed copy), ranks the specs that name
+it, and the two smoke shards run the best 80 files, all tests of each file.
+Replayed on those two PRs it picks all three specs that broke.
+
+- `node scripts/affected-specs.mjs --base origin/main` prints the list; the reasons go to stderr.
+- A token that more than 40 specs name (a shell id) and a module that more than 15 files import
+  (a UI primitive) pick nothing on their own. A changed text file (`src/i18n/messages/`) counts as the
+  dictionary, and copy that only moved to another file is not "removed copy". What went over the cap is printed in the job log.
+- It is a heuristic on top of the gate. The push to `main` still runs all of `@smoke`, and the
+  scheduled suite still runs everything.
 
 ## Flaky tests: quarantine, history, fix-or-delete (#1610)
 
@@ -688,6 +711,14 @@ used to be "re-run it", which teaches everybody to read red as noise. Instead:
   rate per test over the last 40 runs, least reliable first. The top 10 go into the job summary,
   the `ci-alert` issue and the failure e-mail. Locally:
   `git fetch origin test-history && git show origin/test-history:history.jsonl > /tmp/h.jsonl && npm run test:e2e:reliability -- --history /tmp/h.jsonl`.
+  Each failed or flaky entry keeps the start of its error, and the report shows the latest one per test, so
+  a flake can still be read after its run and artifacts are gone.
+- **The two usual causes are handled for every spec** (#4311). `e2e/support/test.ts`, which
+  `e2e/tsconfig.json` puts behind the name `@playwright/test`, makes each navigation wait for
+  React's streamed second copy to go and for the page's buttons to be hydrated, and closes the
+  contexts a test left open. `e2e/navigation-settle.spec.ts` fails if that mapping is lost.
+  `scripts/test/e2e-async-predicate.test.mjs` refuses `waitForFunction(async …)`, which resolves
+  at once instead of waiting.
 
 ## Scheduled full E2E summary email
 
@@ -720,6 +751,8 @@ depends on SMTP:
 | Net | `ALERT_KEY` | Signature (one comment per change) | Closed by |
 |---|---|---|---|
 | `e2e-full.yml` | `e2e-full` | commit sha | the next green run |
+| `e2e.yml` (push to `main` only) | `e2e-main` | commit sha | the next green push |
+| `ci.yml` (push to `main` only) | `ci-main` | commit sha | the next green push |
 | `k6-load.yml` | `k6-load` | UTC day | the next green night |
 | `k6-auth-load.yml` | `k6-auth-load` | UTC day | the next green night |
 | `stress.yml` | `stress` | UTC day | the next green run |
@@ -735,7 +768,7 @@ depends on SMTP:
   refreshes it in place. It comments only when `ALERT_SIGNATURE` moves, so a broken commit
   re-tested 4×/day pings once. A new issue `cc`s the maintainer, which makes its creation a
   notification.
-- The e2e-full issue **names the failing tests** (`file:line — title`, after retries; at
+- The e2e-full and e2e-main issues **name the failing tests** (`scripts/e2e-failing-list.mjs`: `file:line — title`, after retries; at
   most 30). They are read from the shards' JSON reports, so the reader doesn't have to dig
   through four artifacts. If no report holds a failure, the issue says a shard probably
   crashed first.
@@ -755,6 +788,16 @@ For the real thing, run `stress.yml` by hand (`workflow_dispatch`) with a `base_
 that cannot answer, e.g. `https://127.0.0.1:9`. That run must open a `ci-alert` issue
 keyed `stress`, and the next normal run must close it. The e2e-full path has already been
 exercised by real red runs (e.g. #2972).
+
+## Merge queue: two green PRs that break `main` together
+
+A PR's checks run against `main` as it was at the push. `.github/workflows/merge-queue.yml` runs
+lint, types, every static check, the unit tests and the demo seed once more on the code the merge
+produces, and answers the two required checks (`Playwright smoke`, `Forbidden terms (PR)`) for the
+queue. It does nothing until branch protection on `main` has **Require merge queue**; that switch is the
+maintainer's. With it on, auto-merge puts a green PR into the queue instead of merging it, and a red
+combination takes the PR out of the queue and leaves `main` as it was. A new required check needs a job
+of the same name in that file, or every merge waits for it.
 
 ## Demo-seed fidelity gate (#2063)
 
@@ -941,7 +984,7 @@ do not add an `aria-live` container of your own. Three rules that keep it usable
   de-duplicates; a threshold (the `Textarea` character counter) announces on the
   crossing, not on the value;
 - every announced string needs EN/TR/DE keys, under the `a11y:` block of
-  `src/i18n/dictionaries.ts`. `npm run check:i18n` enforces the parity.
+  `src/i18n/messages/<locale>/shell.ts`. `npm run check:i18n` enforces the parity.
 
 **Measuring reflow.** 320 CSS pixels is the criterion's floor, and 400% zoom on a
 1280×1024 desktop lays out in a quarter of each dimension — so a 320×256 viewport *is*

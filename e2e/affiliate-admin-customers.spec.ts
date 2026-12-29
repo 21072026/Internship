@@ -166,6 +166,42 @@ test('the tabs come in two groups; the open group shows its screens', async ({ p
   await expect(page.getByTestId('affiliate-group-partners')).toHaveAttribute('aria-current', 'true');
 });
 
+test('the list narrows by partner and by name or reference, in the URL', async ({ page }) => {
+  test.slow();
+  const refs = async (qs: string) => (await (await list('admin', qs)).json()).rows.map((r: { ref: string }) => r.ref);
+  expect(await refs('?q=synthetic')).toEqual(['CUST-BETA']); // the label, whatever the case
+  expect(await refs(`?q=${encodeURIComponent('gmbh synthetıc')}`)).toEqual(['CUST-BETA']); // the shared rule: any order, ı as i (docs/search.md)
+  expect(await refs('?q=%25')).toEqual([]); // a typed wildcard is text
+  expect(await refs('?q=CUST-ALP')).toEqual(['CUST-ALPHA']);
+  expect(await refs('?q=CUST-FOREIGN')).toEqual([]); // another org's customer matches nothing
+  expect(await refs(`?q=CUST&partnerId=${partners.beta}`)).toEqual(['CUST-BETA']);
+  expect((await list('admin', `?q=${'x'.repeat(101)}`)).status()).toBe(400);
+
+  await page.context().setExtraHTTPHeaders(host);
+  await signInAndSettle(page, emails.admin, PW, '/admin');
+  await gotoSettled(page, '/admin/affiliates/customers');
+  const rows = page.getByTestId('affiliate-customer-row');
+  await expect(rows).toHaveCount(2);
+  await page.getByTestId('affiliate-filter-q').fill('synthetic');
+  await expect(page).toHaveURL(/[?&]q=synthetic/);
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText('Acme Synthetic GmbH');
+  await page.getByTestId('affiliate-filter-q').fill('no such customer');
+  await expect(rows).toHaveCount(0);
+  await page.getByTestId('affiliate-filter-clear').click();
+  await expect(rows).toHaveCount(2);
+
+  // A link to a partner opens narrowed; one naming an unknown partner drops only that filter.
+  await gotoSettled(page, `/admin/affiliates/customers?partnerId=${partners.alpha}`);
+  await expect(rows).toHaveCount(1);
+  await gotoSettled(page, '/admin/affiliates/customers?partnerId=does-not-exist');
+  await expect(rows).toHaveCount(2);
+
+  // On a phone the table scrolls inside its card; the page does not.
+  await page.setViewportSize({ width: 390, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
 test('a customer without payments is deleted, one with payments only archived (#4013)', { tag: '@smoke' }, async ({ page }) => {
   test.slow();
   const del = (who: string, id: string) => api[who].delete(`/api/admin/affiliate/customers/${id}`, { headers: host });

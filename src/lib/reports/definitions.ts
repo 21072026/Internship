@@ -56,6 +56,13 @@ export interface ReportDefinition {
   capability?: VerticalCapability;
   /** Sliceable by an org attribute of this person (`?segmentBy=`); see segmentRule.ts. */
   segmentSubject?: SegmentSubject;
+  /**
+   * Accepts a `from`/`to` day range (#4326): the records that ARRIVED in it —
+   * a relation by its start, a person by their sign-up, an invitation or an
+   * announcement by when it was sent, a placement by its date. Absent on a
+   * report whose period is part of its meaning ("the last 7 days", "this term").
+   */
+  dateRange?: true;
 }
 
 /** The privacy floor when a definition does not raise it. */
@@ -64,6 +71,7 @@ export const DEFAULT_MIN_COHORT = 5;
 export const REPORT_DEFINITIONS: readonly ReportDefinition[] = [
   {
     key: 'pipeline-funnel',
+    dateRange: true,
     segmentSubject: 'mentee',
     titleKey: 'pipelineFunnel.title',
     descriptionKey: 'pipelineFunnel.description',
@@ -109,6 +117,7 @@ export const REPORT_DEFINITIONS: readonly ReportDefinition[] = [
   },
   {
     key: 'source-conversion',
+    dateRange: true,
     segmentSubject: 'mentee',
     titleKey: 'sourceConversion.title',
     descriptionKey: 'sourceConversion.description',
@@ -138,6 +147,7 @@ export const REPORT_DEFINITIONS: readonly ReportDefinition[] = [
   },
   {
     key: 'placement-outcomes',
+    dateRange: true,
     segmentSubject: 'mentee',
     titleKey: 'placementOutcomes.title',
     descriptionKey: 'placementOutcomes.description',
@@ -175,6 +185,7 @@ export const REPORT_DEFINITIONS: readonly ReportDefinition[] = [
   // most invitees have no account, so no attribute to slice by.
   {
     key: 'invitation-funnel',
+    dateRange: true,
     titleKey: 'invitationFunnel.title',
     descriptionKey: 'invitationFunnel.description',
     aggregate: true,
@@ -196,6 +207,7 @@ export const REPORT_DEFINITIONS: readonly ReportDefinition[] = [
   // the rule is src/lib/announcementReachRule.ts, the same the history shows.
   {
     key: 'announcement-reach',
+    dateRange: true,
     titleKey: 'announcementReach.title',
     descriptionKey: 'announcementReach.description',
     aggregate: false,
@@ -213,4 +225,9 @@ export const REPORT_DEFINITIONS: readonly ReportDefinition[] = [
 
 export function getReportDefinition(key: string): ReportDefinition | null {
   return REPORT_DEFINITIONS.find((d) => d.key === key) ?? null;
+}
+
+/** The reports an organization with these modules can open; the rest would answer 404. */
+export function availableReports(capabilities: readonly VerticalCapability[]): readonly ReportDefinition[] {
+  return REPORT_DEFINITIONS.filter((d) => !d.capability || capabilities.includes(d.capability));
 }

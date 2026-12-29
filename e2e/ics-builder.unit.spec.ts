@@ -6,7 +6,12 @@
 // meeting in everyone's calendar for ever, and reading the string by hand is the
 // only way to catch it before a real client does.
 import { test, expect } from '@playwright/test';
-import { buildMeetingIcs, buildFeedIcs, feedFilename } from '@/lib/ics';
+import { buildMeetingIcs as meetingFile, buildFeedIcs as feedFile, changeSequence, feedFilename } from '@/lib/ics';
+
+// Read as a client does: a folded line is one line again (RFC 5545 §3.1).
+const unfold = (ics: string) => ics.replace(/\r\n /g, '');
+const buildMeetingIcs = (o: Parameters<typeof meetingFile>[0]) => unfold(meetingFile(o));
+const buildFeedIcs = (...a: Parameters<typeof feedFile>) => unfold(feedFile(...a));
 
 const START = new Date('2026-09-10T09:00:00Z');
 const P = 'Internship CRM';
@@ -136,4 +141,38 @@ test('the producer and the feed name follow the product; the UID domain does not
   const invite = buildMeetingIcs({ product: 'Northwind', uid: 'm1', title: 'Demo', start: START, method: 'REQUEST' });
   expect(invite).toContain('PRODID:-//Northwind//EN');
   expect(invite).not.toContain('Internship');
+});
+
+// ── The file itself (#4281) ────────────────────────────────────────────────
+
+test('no line is over 75 octets, a letter is never split, and the file ends with CRLF', () => {
+  const title = 'Görüşme öncesi değerlendirme — Müşteri çalışması, şirket içi eğitim ve çığır açan üç yıllık büyüme planı 🚀🚀🚀';
+  const raw = meetingFile({ product: P, uid: 'm1', title, start: START, description: `Join: https://meet.example.test/${'x'.repeat(200)}` });
+  expect(raw.endsWith('END:VCALENDAR\r\n')).toBe(true);
+  const lines = raw.split('\r\n');
+  for (const line of lines) expect(Buffer.byteLength(line, 'utf8')).toBeLessThanOrEqual(75);
+  expect(raw).not.toContain('\uFFFD');
+  expect(unfold(raw)).toContain(`SUMMARY:${title.replace(/[\\,]/g, '\\$&')}`);
+});
+
+test('a Windows line break in a title is one escaped break', () => {
+  expect(buildMeetingIcs({ product: P, uid: 'm1', title: 'One\r\nTwo', start: START })).toContain('SUMMARY:One\\nTwo\r\n');
+});
+
+test('a day is an all-day entry that blocks nothing', () => {
+  const ics = buildFeedIcs(P, [{ uid: 'followup-r1', title: 'Follow-up', start: new Date('2026-12-31T00:00:00Z'), day: '2026-12-31' }]);
+  expect(ics).toContain('DTSTART;VALUE=DATE:20261231');
+  expect(ics).toContain('DTEND;VALUE=DATE:20270101');
+  expect(ics).toContain('TRANSP:TRANSPARENT');
+  expect(ics).not.toContain('T000000Z');
+});
+
+test('every later change outranks the one before it, and the invitation', () => {
+  const created = new Date('2026-09-01T09:00:00Z');
+  const first = changeSequence(created, created.getTime());
+  const second = changeSequence(created, created.getTime() + 60_000);
+  expect(first).toBeGreaterThan(0);
+  expect(second).toBeGreaterThan(first);
+  // Ten years on it still fits the integer calendar apps store.
+  expect(changeSequence(created, created.getTime() + 10 * 366 * 86_400_000)).toBeLessThan(2 ** 31);
 });

@@ -1,5 +1,6 @@
 'use client';
 
+import { tabKeys } from '@/components/ui/rovingKeys';
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -47,7 +48,7 @@ import { RelativeTime } from '@/components/ui/RelativeTime';
 import { Textarea } from '@/components/ui/Textarea';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { cvViewHref } from '@/lib/cvLink';
-import { localDateTimeValue } from '@/components/AddInteractionForm';
+import { localDateTimeValue } from '@/components/InteractionFields';
 import { apiErrorMessage } from '@/lib/apiErrorMessage';
 import { RelationHealthBadge, useRelationHealth } from '@/components/HealthBadge';
 import { AutoLoggedBadge } from '@/components/AutoLoggedBadge';
@@ -487,15 +488,15 @@ export default function MenteeDetailPage() {
               {isStageOverdue({ stageDeadline: relation.stageDeadline, pipelineStatus: relation.pipelineStatus }, stages) && (
                 <p className="text-xs text-red-600 mt-1" data-testid="stage-deadline-overdue">{t.candidateDetail.overdue}</p>
               )}
-              {stageError && <p className="text-xs text-red-600 mt-1">{stageError}</p>}
+              {stageError && <p role="alert" className="text-xs text-red-600 mt-1">{stageError}</p>}
             </div>
           </div>
         </div>
       </div>
 
-      <div className="mb-6 flex gap-2 border-b border-gray-200 dark:border-gray-700" role="tablist">
+      <div className="mb-6 flex gap-2 border-b border-gray-200 dark:border-gray-700" role="tablist" onKeyDown={tabKeys}>
         {(['overview', 'reports'] as const).map((tab) => (
-          <button key={tab} role="tab" aria-selected={activeTab === tab} onClick={() => setActiveTab(tab)} className={`border-b-2 px-3 py-2 text-sm font-medium ${activeTab === tab ? 'border-blue-600 text-blue-700 dark:text-blue-300' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'}`}>
+          <button key={tab} role="tab" aria-selected={activeTab === tab} tabIndex={activeTab === tab ? 0 : -1} onClick={() => setActiveTab(tab)} className={`border-b-2 px-3 py-2 text-sm font-medium ${activeTab === tab ? 'border-blue-600 text-blue-700 dark:text-blue-300' : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'}`}>
             {tab === 'overview' ? t.weeklyReports.overviewTab : t.weeklyReports.reportsTab}
           </button>
         ))}
@@ -572,7 +573,7 @@ export default function MenteeDetailPage() {
             none !important } }`) — without it this content sidebar would vanish
             from a printed / saved-as-PDF mentee page, which the two cards used to
             survive as plain grid children. */}
-        <aside className="space-y-6 print:!block lg:col-start-3 lg:row-start-1" data-testid="mentee-detail-sidebar">
+        <div className="space-y-6 print:!block lg:col-start-3 lg:row-start-1" data-testid="mentee-detail-sidebar">
           {/* Mentee info */}
           <Card>
             <CardHeader>
@@ -661,7 +662,7 @@ export default function MenteeDetailPage() {
               )}
               {relation.company && (
                 <div className="mt-4 p-3 bg-blue-50 dark:bg-blue-950/40 rounded-lg">
-                  <p className="text-xs text-blue-500 dark:text-blue-400 font-medium mb-1">{t.candidateDetail.company}</p>
+                  <p className="text-xs text-blue-700 dark:text-blue-400 font-medium mb-1">{t.candidateDetail.company}</p>
                   <p className="text-sm font-medium text-blue-900 dark:text-blue-100">{relation.company.name}</p>
                   {relation.company.industry && (
                     <p className="text-xs text-blue-700 dark:text-blue-300">{relation.company.industry}</p>
@@ -705,7 +706,7 @@ export default function MenteeDetailPage() {
               </ol>
             )}
           </Card>
-        </aside>
+        </div>
 
         {/* The working panels: two of the three columns, stacked in reading
             order. `space-y-6` replaces the grid gap they used to inherit. */}
@@ -728,7 +729,7 @@ export default function MenteeDetailPage() {
               <div data-testid="interaction-log-form" data-mode={editing ? 'edit' : 'add'} className="mb-6 p-4 bg-gray-50 rounded-xl space-y-3">
                 {editing && <p className="text-sm font-medium text-gray-700">{t.mentor.editLog}</p>}
                 {formError && (
-                  <p className="text-sm text-red-600">{formError}</p>
+                  <p role="alert" className="text-sm text-red-600">{formError}</p>
                 )}
                 <div className="grid grid-cols-2 gap-3">
                   <Input
@@ -816,7 +817,7 @@ export default function MenteeDetailPage() {
                     onClick={() => startEditInteraction(interaction)}
                     aria-label={t.common.edit}
                     data-testid={`interaction-edit-${interaction.id}`}
-                    className="text-gray-300 hover:text-blue-600 transition-colors flex-shrink-0"
+                    className="-m-1 p-1.5 text-gray-400 hover:text-blue-600 transition-colors flex-shrink-0"
                   >
                     <Pencil className="h-4 w-4" />
                   </button>
@@ -824,7 +825,7 @@ export default function MenteeDetailPage() {
                     onClick={() => handleDeleteInteraction(interaction.id)}
                     aria-label={t.common.delete}
                     data-testid={`interaction-delete-${interaction.id}`}
-                    className="text-gray-300 hover:text-red-500 transition-colors flex-shrink-0"
+                    className="-m-1 p-1.5 text-gray-400 hover:text-red-500 transition-colors flex-shrink-0"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
@@ -879,7 +880,7 @@ export default function MenteeDetailPage() {
             in the column that used to end under the stage history while the page
             went on for several screens (#4175). After the working panels in the
             DOM, so a phone still reaches the log first. `print:!block`: see above. */}
-        <aside className="space-y-6 print:!block lg:col-start-3 lg:row-start-2" data-testid="mentee-detail-pair">
+        <div className="space-y-6 print:!block lg:col-start-3 lg:row-start-2" data-testid="mentee-detail-pair">
           {/* Pause, resume or end this pairing with a reason, and its history (#1770). */}
           <Card id="pairing" className="scroll-mt-20" data-testid="mentee-lifecycle-card">
             <CardHeader>
@@ -929,7 +930,7 @@ export default function MenteeDetailPage() {
 
           {/* Activity feed sits last — it's the least frequently acted-on panel. */}
           <UserActivityPanel userId={relation.mentee.id} flagInactive />
-        </aside>
+        </div>
       </div>
       </>}
     </div>

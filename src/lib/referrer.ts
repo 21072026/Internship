@@ -17,8 +17,6 @@ export const REFERRER_NONE = '';
 /** Sentinel option value: "create a new source right here". */
 export const REFERRER_NEW_SOURCE = '__new_source__';
 
-export type ReferrerKind = 'user' | 'source';
-
 export type ReferrerFields = {
   referredById?: string | null;
   sourceId?: string | null;
@@ -60,13 +58,6 @@ export function decodeReferrer(value: string): { referredById: string | null; so
   if (value.startsWith('user:')) return { referredById: value.slice(5) || null, sourceId: null };
   if (value.startsWith('source:')) return { referredById: null, sourceId: value.slice(7) || null };
   return { referredById: null, sourceId: null };
-}
-
-/** 'user' | 'source' | null — what kind of referrer an encoded value points at. */
-export function referrerKind(value: string): ReferrerKind | null {
-  if (value.startsWith('user:')) return 'user';
-  if (value.startsWith('source:')) return 'source';
-  return null;
 }
 
 /**

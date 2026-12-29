@@ -59,3 +59,15 @@ test('a sub-page carries a two-step BreadcrumbList named after its heading', asy
   // The Organization rides on every public page, not only the landing.
   expect(byType(blocks, 'Organization')).toHaveLength(1);
 });
+
+test('the price list is published as offers, the same prices the page shows', async ({ page }) => {
+  const blocks = await ldBlocks(page, '/pricing');
+  const [app] = byType(blocks, 'SoftwareApplication');
+  const offers = app.offers as { name: string; price: number; priceCurrency: string }[];
+  expect(offers.map((o) => o.name)).toEqual(['Community', 'Program', 'Program Plus', 'Enterprise']);
+  expect(offers[0].price).toBe(0);
+  expect(offers.every((o) => o.priceCurrency === 'EUR')).toBe(true);
+  expect(JSON.stringify(app)).not.toContain('aggregateRating');
+  const questions = byType(blocks, 'FAQPage')[0].mainEntity as { name: string }[];
+  await expect(page.getByTestId('pricing-faq')).toContainText(questions[0].name);
+});

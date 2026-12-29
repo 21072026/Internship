@@ -1,4 +1,6 @@
-import { NextResponse } from 'next/server';
+import { after, NextResponse } from 'next/server';
+import { withTenantScope } from '@/lib/orgContext';
+import { fillCalendar } from '@/lib/calendar/connectionEvents';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { isMicrosoftCalendarEnabled } from '@/lib/microsoftCalendar';
@@ -6,6 +8,7 @@ import { verifyState } from '@/lib/googleOAuthState';
 import { exchangeMicrosoftCode, microsoftAccountEmail, saveMicrosoftConnection } from '@/lib/microsoftCalendarClient';
 import { logActivity } from '@/lib/activity';
 import { requestOrigin, servedOrigin } from '@/lib/servedHosts';
+import { logger } from '@/lib/logger';
 
 // GET — Microsoft redirects the user back here with `code` and `state` (#1991).
 // Every rule of the Google callback holds here, for the same reasons (see
@@ -40,7 +43,12 @@ export async function GET(request: Request) {
   try {
     const tokens = await exchangeMicrosoftCode(code);
     const email = (await microsoftAccountEmail(tokens.access_token)) ?? session.user.email ?? 'unknown';
+    const connectedAt = new Date();
     await saveMicrosoftConnection(session.user.id, tokens, email);
+    // After the redirect: what is already planned (#4378).
+    after(() =>
+      withTenantScope(session, () => fillCalendar(session.user.id, 'MICROSOFT', connectedAt)).catch((e) => logger.error('Calendar fill failed', { error: e })),
+    );
     await logActivity({
       action: 'microsoft_calendar.connected',
       actorId: session.user.id,
@@ -52,7 +60,7 @@ export async function GET(request: Request) {
     });
     return back('connected');
   } catch (e) {
-    console.error('Microsoft Calendar connect failed:', e);
+    logger.error('Microsoft Calendar connect failed', { error: e });
     return back('failed');
   }
 }

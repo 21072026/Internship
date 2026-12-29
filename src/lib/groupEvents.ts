@@ -27,6 +27,7 @@ import {
   type RegistrationRefusal,
   type RegistrationState,
 } from '@/lib/groupEventRule';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 
 type Tx = Prisma.TransactionClient;
 
@@ -134,7 +135,7 @@ export async function registerForEvent(eventId: string, userId: string, now = ne
     // Two requests of the same person racing past the lock-free read: the
     // loser's insert hits @@unique and its whole transaction (seat included)
     // rolls back. The winner's row is the answer.
-    if ((e as { code?: string }).code === 'P2002') {
+    if (isUniqueViolation(e)) {
       const row = await prisma.eventRegistration.findUnique({ where: { eventId_userId: { eventId, userId } }, select: { state: true } });
       if (row && row.state !== 'CANCELLED') return { ok: true, state: row.state as RegistrationState, alreadyRegistered: true };
     }
@@ -169,6 +170,46 @@ export async function cancelRegistration(eventId: string, userId: string, now = 
   });
   if (result.ok && result.promoted.length) await noticePromoted(eventId, result.promoted);
   return result;
+}
+
+/**
+ * Two records of one person become one (#4285): each registration of `fromId`
+ * moves to `toId`. Where both are on the same event the stronger one stays
+ * (a seat, then the waitlist, then a cancellation), and a seat held twice is
+ * given back — to the waitlist, while the event is still ahead. Runs inside the
+ * caller's transaction; the caller tells `promoted` after it commits.
+ */
+export async function mergeRegistrations(
+  tx: Tx,
+  fromId: string,
+  toId: string,
+  now = new Date(),
+): Promise<{ moved: number; promoted: { eventId: string; userIds: string[] }[] }> {
+  const rank = ['CANCELLED', 'WAITLISTED', 'REGISTERED'];
+  const promoted: { eventId: string; userIds: string[] }[] = [];
+  const rows = await tx.eventRegistration.findMany({
+    where: { userId: fromId },
+    select: { id: true, eventId: true, state: true, event: { select: { startsAt: true, cancelledAt: true } } },
+    orderBy: { eventId: 'asc' },
+  });
+  for (const row of rows) {
+    await lockEvent(tx, row.eventId);
+    const own = await tx.eventRegistration.findUnique({
+      where: { eventId_userId: { eventId: row.eventId, userId: toId } },
+      select: { id: true, state: true },
+    });
+    const keepOwn = !!own && rank.indexOf(own.state) >= rank.indexOf(row.state);
+    if (own) await tx.eventRegistration.delete({ where: { id: keepOwn ? row.id : own.id } });
+    if (!keepOwn) await tx.eventRegistration.update({ where: { id: row.id }, data: { userId: toId } });
+    if (own?.state === 'REGISTERED' && row.state === 'REGISTERED') {
+      await releaseSeat(tx, row.eventId);
+      if (!row.event.cancelledAt && now < row.event.startsAt) {
+        const userIds = await fillFromWaitlist(tx, row.eventId, now);
+        if (userIds.length) promoted.push({ eventId: row.eventId, userIds });
+      }
+    }
+  }
+  return { moved: rows.length, promoted };
 }
 
 /** Change the cap. Lowering below the seats given away is refused; raising promotes the waitlist. */
@@ -296,7 +337,7 @@ export async function noticeEvent(eventId: string, userIds: string[], kind: Even
     if (!event) return;
     const people = await prisma.user.findMany({
       where: { id: { in: userIds } },
-      select: { id: true, role: true, email: true, fullName: true, timezone: true, preferredLanguage: true, orgId: true },
+      select: { id: true, role: true, fullName: true, timezone: true, preferredLanguage: true, orgId: true },
     });
     const mailKind = kind === 'event.promoted' ? 'promoted' : kind === 'event.cancelled' ? 'cancelled' : null;
     for (const p of people) {
@@ -306,7 +347,6 @@ export async function noticeEvent(eventId: string, userIds: string[], kind: Even
       if (!mailKind) continue;
       try {
         await sendGroupEventEmail({
-          to: p.email,
           fullName: p.fullName,
           kind: mailKind,
           title: event.title,
@@ -326,7 +366,7 @@ export async function noticeEvent(eventId: string, userIds: string[], kind: Even
   }
 }
 
-const noticePromoted = (eventId: string, userIds: string[]) => noticeEvent(eventId, userIds, 'event.promoted');
+export const noticePromoted = (eventId: string, userIds: string[]) => noticeEvent(eventId, userIds, 'event.promoted');
 
 // ── What a viewer is shown ───────────────────────────────────────────────────
 

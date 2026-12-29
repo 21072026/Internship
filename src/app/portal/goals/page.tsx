@@ -18,13 +18,14 @@ import { ArchivedNotice } from '@/components/ArchivedNotice';
 import { SkillProgressCard } from '@/components/SkillProgressCard';
 import { skillProgressOf } from '@/lib/skillLevels';
 import { menteeRelationWhere, pickMenteeRelation } from '@/lib/menteeRelation';
+import { signInHere } from '@/lib/signInHere';
 
 export default async function PortalGoalsPage() {
   const session = await getServerSession(authOptions);
   // The layout gates unauthenticated users, but the session can be revoked
   // between the layout check and this render (e.g. "sign out of all devices"),
   // in which case session is null here — redirect instead of crashing.
-  if (!session?.user?.id) redirect('/auth/signin');
+  if (!session?.user?.id) redirect(await signInHere());
   const { t, locale } = await getServerDictionary();
 
   const [user, relations] = await Promise.all([

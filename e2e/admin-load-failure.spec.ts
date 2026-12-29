@@ -1,0 +1,117 @@
+import { test, expect, type Page } from '@playwright/test';
+import { signInAndSettle } from './helpers/auth';
+import { cleanupByEmail, prisma, seedUser, uniqueEmail } from './helpers/db';
+
+const PASSWORD = 'AdminLoadFail123!';
+
+// #4493: when a read fails, an admin list says so and offers a retry. It used to
+// read "no records", which sends an admin looking for data that is still there.
+const LISTS: { url: string; api: string }[] = [
+  { url: '/admin/activity', api: '/api/admin/activity' },
+  { url: '/admin/agenda-templates', api: '/api/admin/agenda-templates' },
+  { url: '/admin/attributes', api: '/api/admin/attributes' },
+  { url: '/admin/availability', api: '/api/users' },
+  { url: '/admin/board', api: '/api/mentorship' },
+  { url: '/admin/cohorts', api: '/api/cohorts' },
+  { url: '/admin/companies', api: '/api/companies' },
+  { url: '/admin/company-inquiries', api: '/api/admin/company-inquiries' },
+  { url: '/admin/forms', api: '/api/admin/forms' },
+  { url: '/admin/matching/rounds', api: '/api/admin/match-rounds' },
+  { url: '/admin/mentors', api: '/api/users' },
+  { url: '/admin/mentorship', api: '/api/mentorship' },
+  { url: '/admin/notification-templates', api: '/api/admin/notification-templates' },
+  { url: '/admin/nudges', api: '/api/admin/nudges' },
+  { url: '/admin/organizations', api: '/api/admin/organizations' },
+  { url: '/admin/roster-feeds', api: '/api/admin/roster-feeds' },
+  { url: '/admin/skills', api: '/api/admin/skills' },
+  { url: '/admin/sources', api: '/api/admin/sources' },
+  { url: '/admin/support', api: '/api/admin/support' },
+  { url: '/admin/tags', api: '/api/tags' },
+  { url: '/admin/testimonials', api: '/api/admin/testimonials' },
+  { url: '/admin/users', api: '/api/users' },
+  // Record pages (#4493): with an id nobody has, the retry ends in "not found", not in the error card.
+  { url: '/admin/acquisition/no-such-id', api: '/api/admin/post-campaigns/no-such-id' },
+  { url: '/admin/candidates/no-such-id', api: '/api/users/no-such-id' },
+  { url: '/admin/forms/no-such-id', api: '/api/admin/forms/no-such-id' },
+  { url: '/admin/matching/rounds/no-such-id', api: '/api/admin/match-rounds/no-such-id' },
+  { url: '/admin/mentor-applications/no-such-id', api: '/api/mentor-applications/no-such-id' },
+  { url: '/admin/programs/no-such-id/journey', api: '/api/admin/programs/no-such-id/journey' },
+  { url: '/admin/support/reports/no-such-id', api: '/api/admin/support/reports/no-such-id' },
+];
+
+async function signIn(page: Page, email: string) {
+  const org = await prisma.organization.findFirstOrThrow({ where: { slug: 'default' } });
+  await seedUser(email, PASSWORD, 'ADMIN', 'Load Failure Admin', org.id);
+  await signInAndSettle(page, email, PASSWORD, '/admin');
+}
+
+test.describe('Admin screens say when something failed', () => {
+  // A service worker answers its page's requests itself, past page.route().
+  test.use({ serviceWorkers: 'block' });
+
+  test('a list that cannot be loaded offers a retry instead of "none"', async ({ page }) => {
+    test.setTimeout(240_000);
+    const email = uniqueEmail('load-failure');
+    try {
+      await signIn(page, email);
+      for (const { url, api } of LISTS) {
+        await test.step(url, async () => {
+          let down = true;
+          const handler = (route: import('@playwright/test').Route) =>
+            down && route.request().method() === 'GET' && new URL(route.request().url()).pathname === api
+              ? route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"down"}' })
+              : route.fallback();
+          await page.route('**/api/**', handler);
+          await page.goto(url);
+          const failed = page.locator('main').getByTestId('load-error').first();
+          await expect(failed).toBeVisible();
+          down = false;
+          await failed.getByTestId('load-error-retry').click();
+          await expect(page.locator('main').getByTestId('load-error')).toHaveCount(0);
+          await page.unroute('**/api/**', handler);
+        });
+      }
+    } finally {
+      await cleanupByEmail(email);
+    }
+  });
+
+  test('a save whose connection drops gives the button back and says so', async ({ page }) => {
+    const email = uniqueEmail('save-offline');
+    try {
+      await signIn(page, email);
+      const org = await prisma.organization.findFirstOrThrow({ where: { slug: 'default' } });
+      await page.route('**/pipeline-stages', (route) => (route.request().method() === 'GET' ? route.fallback() : route.abort('connectionfailed')));
+      await page.goto(`/admin/organizations/${org.id}/pipeline`);
+      const save = page.getByTestId('pipeline-stages-editor').getByTestId('pipeline-stages-save');
+      await save.click();
+      await expect(page.getByTestId('pipeline-stages-editor').getByRole('alert')).toBeVisible();
+      await expect(save).toBeEnabled();
+    } finally {
+      await cleanupByEmail(email);
+    }
+  });
+
+  test('a refused save keeps what was typed and says why', async ({ page }) => {
+    const email = uniqueEmail('save-failure');
+    const mentorEmail = uniqueEmail('save-failure-mentor');
+    try {
+      await signIn(page, email);
+      const org = await prisma.organization.findFirstOrThrow({ where: { slug: 'default' } });
+      const mentor = await seedUser(mentorEmail, PASSWORD, 'MENTOR', `Refused Mentor ${Date.now()}`, org.id);
+      await page.route(`**/api/users/${mentor.id}`, (route) =>
+        route.request().method() === 'PATCH' ? route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }) : route.fallback(),
+      );
+      await page.goto(`/admin/mentors?search=${encodeURIComponent(mentor.fullName)}`);
+      await page.locator('main').getByRole('button', { name: 'Edit' }).first().click();
+      const dialog = page.getByRole('dialog');
+      await dialog.locator('input[type="number"]').fill('7');
+      await dialog.getByRole('button', { name: 'Save' }).click();
+      await expect(page.getByTestId('toast-stack')).not.toBeEmpty();
+      await expect(dialog.locator('input[type="number"]')).toHaveValue('7');
+    } finally {
+      await cleanupByEmail(mentorEmail);
+      await cleanupByEmail(email);
+    }
+  });
+});

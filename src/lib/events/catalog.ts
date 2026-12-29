@@ -616,10 +616,6 @@ export const WEBHOOK_EVENTS = [
 /** Every distinct event name, in catalogue order. */
 export const DOMAIN_EVENT_NAMES: readonly DomainEventName[] = [...new Set(EVENT_CATALOG.map((e) => e.name))];
 
-export function isDomainEventName(name: string): name is DomainEventName {
-  return (DOMAIN_EVENT_NAMES as readonly string[]).includes(name);
-}
-
 /** The highest version the catalogue declares for `name`, or null for an unknown name. */
 export function latestEventVersion(name: string): number | null {
   let best: number | null = null;

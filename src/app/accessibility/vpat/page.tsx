@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import { PublicLink as Link } from '@/components/landing/PublicLink';
 import { pageMetadata } from '@/lib/pageMetadata';
 import { getServerDictionary } from '@/i18n/server';
 import { PublicShell } from '@/components/landing/PublicShell';
@@ -32,15 +32,15 @@ function Evidence({ entry }: { entry: string }) {
   if (!link) return <span className="font-mono text-[11px]">{entry.replace(/^check:\s*/, 'check: ')}</span>;
   const label = link[1].replace(/`/g, '');
   return (
-    <a href={link[2]} target="_blank" rel="noopener noreferrer" className="font-mono text-[11px] text-blue-600 underline underline-offset-2 break-all">
+    <a href={link[2]} target="_blank" rel="noopener noreferrer" className="font-mono text-[11px] inline-block min-h-6 leading-6 text-blue-600 underline underline-offset-2 break-all">
       {label}
     </a>
   );
 }
 
-function RowsTable({ rows, columns, withLevel, testId }: { rows: VpatRow[]; columns: { criteria: string; level: string; conformance: string; remarks: string; evidence: string }; withLevel: boolean; testId: string }) {
+function RowsTable({ label, rows, columns, withLevel, testId }: { label: string; rows: VpatRow[]; columns: { criteria: string; level: string; conformance: string; remarks: string; evidence: string }; withLevel: boolean; testId: string }) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-800">
+    <div tabIndex={0} role="region" aria-label={label} className="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-800">
       <table className="w-full text-xs" data-testid={testId}>
         <thead>
           <tr className="bg-gray-50 dark:bg-gray-800/60 text-left text-gray-600 dark:text-gray-300">
@@ -99,7 +99,7 @@ export default async function VpatPage() {
     <section key={`${standard}-${s.id}`} className="space-y-2">
       <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">{s.id}: {s.title}</h3>
       {s.note && <p className="text-xs text-gray-600 dark:text-gray-300">{s.note}</p>}
-      <RowsTable rows={[...extra, ...s.rows]} columns={columns} withLevel={false} testId={`vpat-table-${standard}-${s.id.replace(/\s+/g, '-').toLowerCase()}`} />
+      <RowsTable label={`${s.id}: ${s.title}`} rows={[...extra, ...s.rows]} columns={columns} withLevel={false} testId={`vpat-table-${standard}-${s.id.replace(/\s+/g, '-').toLowerCase()}`} />
     </section>
   );
 
@@ -171,16 +171,16 @@ export default async function VpatPage() {
             <h2 className="text-base font-semibold text-gray-900 dark:text-gray-100">{v.tables.wcag}</h2>
             <div className="space-y-2">
               <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">{v.tables.wcagA}</h3>
-              <RowsTable rows={a} columns={columns} withLevel={false} testId="vpat-table-wcag-a" />
+              <RowsTable label={v.tables.wcagA} rows={a} columns={columns} withLevel={false} testId="vpat-table-wcag-a" />
             </div>
             <div className="space-y-2">
               <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">{v.tables.wcagAA}</h3>
-              <RowsTable rows={aa} columns={columns} withLevel={false} testId="vpat-table-wcag-aa" />
+              <RowsTable label={v.tables.wcagAA} rows={aa} columns={columns} withLevel={false} testId="vpat-table-wcag-aa" />
             </div>
             <div className="space-y-2">
               <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">{v.tables.wcagAAA}</h3>
               <p className="text-xs text-gray-600 dark:text-gray-300">{doc.aaaNote}</p>
-              <RowsTable rows={aaa} columns={columns} withLevel={false} testId="vpat-table-wcag-aaa" />
+              <RowsTable label={v.tables.wcagAAA} rows={aaa} columns={columns} withLevel={false} testId="vpat-table-wcag-aaa" />
             </div>
           </section>
 
@@ -197,7 +197,7 @@ export default async function VpatPage() {
           <section className="space-y-2">
             <h2 className="text-base font-semibold text-gray-900 dark:text-gray-100">{v.evidenceTitle}</h2>
             <p className="text-sm text-gray-700 dark:text-gray-300">{v.evidenceIntro}</p>
-            <div className="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-800">
+            <div tabIndex={0} role="region" aria-label={v.evidenceTitle} className="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-800">
               <table className="w-full text-xs" data-testid="vpat-evidence-table">
                 <thead>
                   <tr className="bg-gray-50 dark:bg-gray-800/60 text-left text-gray-600 dark:text-gray-300">

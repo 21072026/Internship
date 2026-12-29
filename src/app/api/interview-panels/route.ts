@@ -7,7 +7,7 @@ import { prisma } from '@/lib/prisma';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { withTenantScope } from '@/lib/orgContext';
 import { resolveOrgId } from '@/lib/orgScope';
-import { actorFromSession, can, requireRoleOrPermission } from '@/lib/authz';
+import { requireRoleOrPermission, sessionCan } from '@/lib/authz';
 import { z } from 'zod';
 import { logActivity } from '@/lib/activity';
 import { notifyIfAllowed } from '@/lib/notify';
@@ -109,8 +109,7 @@ export async function POST(request: Request) {
 export async function GET(request: Request) {
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  const actor = await actorFromSession(session);
-  const isAdmin = !!actor && (await can(actor, 'company.read', undefined, session));
+  const isAdmin = await sessionCan(session, 'company.read');
 
   return await withTenantScope(session, async () => {
     const subjectId = new URL(request.url).searchParams.get('subjectId');

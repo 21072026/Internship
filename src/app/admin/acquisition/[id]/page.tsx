@@ -15,6 +15,10 @@ import { useLocale, useT } from '@/i18n/client';
 import { formatDate } from '@/lib/relativeTime';
 import { useResolvedStages, useStageLabel } from '@/lib/pipelineStagesClient';
 import { SALES_CHANNELS } from '@/lib/salesChannels';
+import { useConfirm } from '@/components/ui/ConfirmProvider';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
+import { sendRequest } from '@/lib/sendRequest';
 
 // One postal campaign (#2697): its texts while it is a draft, the account
 // picker with each account's eligibility, the recipients, the print view and
@@ -53,6 +57,7 @@ const textarea =
 export default function PostCampaignPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const t = useT();
+  const confirm = useConfirm();
   const c = t.postCampaigns;
   const locale = useLocale();
   const router = useRouter();
@@ -60,6 +65,7 @@ export default function PostCampaignPage({ params }: { params: Promise<{ id: str
   const stageLabel = useStageLabel();
 
   const [campaign, setCampaign] = useState<Campaign | null>(null);
+  const [failed, setFailed] = useState(false);
   const [recipients, setRecipients] = useState<Recipient[]>([]);
   const [results, setResults] = useState({ inquiries: 0, converted: 0 });
   const [shortLink, setShortLink] = useState('');
@@ -76,12 +82,13 @@ export default function PostCampaignPage({ params }: { params: Promise<{ id: str
   const [refusedReasons, setRefusedReasons] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/admin/post-campaigns/${id}`);
-    if (!res.ok) {
-      setMissing(true);
+    const got = await loadJson<{ campaign: Campaign; recipients: Recipient[]; results: { inquiries: number; converted: number }; shortLink: string }>(`/api/admin/post-campaigns/${id}`);
+    setFailed(got.state === 'failed');
+    if (got.state !== 'ok') {
+      setMissing(got.state === 'closed');
       return;
     }
-    const data = await res.json();
+    const data = got.data;
     setCampaign(data.campaign);
     setRecipients(data.recipients);
     setResults(data.results);
@@ -99,7 +106,7 @@ export default function PostCampaignPage({ params }: { params: Promise<{ id: str
     if (q.trim()) qs.set('q', q.trim());
     if (stage) qs.set('stage', stage);
     if (channel) qs.set('channel', channel);
-    const res = await fetch(`/api/admin/post-campaigns/${id}/candidates?${qs}`);
+    const res = await sendRequest(`/api/admin/post-campaigns/${id}/candidates?${qs}`);
     setCandidates(res.ok ? (await res.json()).candidates : []);
   }, [id, q, stage, channel]);
 
@@ -137,7 +144,7 @@ export default function PostCampaignPage({ params }: { params: Promise<{ id: str
   };
 
   const remove = async () => {
-    if (!window.confirm(c.deleteConfirm)) return;
+    if (!(await confirm({ message: c.deleteConfirm, confirmLabel: c.delete, danger: true }))) return;
     const { ok } = await call(`/api/admin/post-campaigns/${id}`, { method: 'DELETE' });
     if (ok) router.push('/admin/acquisition');
     else setNotice(c.failed);
@@ -161,11 +168,12 @@ export default function PostCampaignPage({ params }: { params: Promise<{ id: str
 
   const takeOff = async (companyId: string) => {
     const { ok } = await call(`/api/admin/post-campaigns/${id}/recipients?companyId=${encodeURIComponent(companyId)}`, { method: 'DELETE' });
-    if (ok) await Promise.all([load(), loadCandidates()]);
+    if (!ok) { setNotice(c.failed); return; }
+    await Promise.all([load(), loadCandidates()]);
   };
 
   const markSent = async () => {
-    if (!window.confirm(c.markSentConfirm)) return;
+    if (!(await confirm({ message: c.markSentConfirm, confirmLabel: c.markSent }))) return;
     const { ok, data } = await call(`/api/admin/post-campaigns/${id}/send`, { method: 'POST' });
     if (!ok) {
       setNotice(data?.code === 'operator_missing' ? t.postCampaignOperator.sendRefused : c.failed);
@@ -183,6 +191,7 @@ export default function PostCampaignPage({ params }: { params: Promise<{ id: str
       </div>
     );
   }
+  if (failed && !campaign) return <LoadErrorCard onRetry={() => void load()} />;
   if (!campaign) return <SkeletonRows />;
 
   const date = (value: string) => formatDate(new Date(value), locale);

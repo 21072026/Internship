@@ -11,6 +11,7 @@ import { emailTakenInOrgWorld } from '@/lib/userWorld';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { requirePermission } from '@/lib/authz';
 import { requireCapability } from '@/lib/capabilityGate';
+import { logger } from '@/lib/logger';
 
 const schema = z.object({
   sourceId: z.string().min(1),
@@ -45,7 +46,7 @@ export async function POST(request: Request) {
   // /api/admin/company-users: an account under the same address in the other
   // product is a different person-record, not a conflict.
   if (await emailTakenInOrgWorld(email, orgId)) {
-    return NextResponse.json({ error: 'An account with this email already exists' }, { status: 409 });
+    return NextResponse.json({ error: 'An account with this email already exists', code: 'email_taken' }, { status: 409 });
   }
 
   const user = await createUser(prisma, {
@@ -81,7 +82,7 @@ export async function POST(request: Request) {
         locale: creator?.preferredLanguage,
       })) !== 'SKIPPED';
   } catch (e) {
-    console.error('Source-user set-password email failed:', e);
+    logger.error('Source-user set-password email failed', { error: e });
     emailSent = false;
   }
 

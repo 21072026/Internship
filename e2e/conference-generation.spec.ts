@@ -2,6 +2,10 @@ import { test, expect, type Page } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { signInAndSettle } from './helpers/auth';
 import { E2E_GOOGLE_MOCK_PORT, E2E_MICROSOFT_MOCK_PORT } from '../playwright.config';
+import { freshIp } from './helpers/rateLimit';
+
+// Scheduling is limited to 20 a minute per address: this file spends its own.
+test.use({ extraHTTPHeaders: freshIp('conference-generation') });
 
 /**
  * A generated Google Meet room (#2009). Under the org policy GENERATE_PROVIDER,

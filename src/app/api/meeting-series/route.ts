@@ -21,7 +21,8 @@ import { checkPastedMeetingLink, meetingLinkRefusal, resolveMeetingLink } from '
 import { requireCapability } from '@/lib/capabilityGate';
 import { withdrawMeetings } from '@/lib/googleCalendarSync';
 import { syncSeriesBounded, syncSeriesInBackground } from '@/lib/googleCalendarSeriesSync';
-import { durationMinutesField } from '@/lib/meetingDuration';
+import { durationMinutesField } from '@/lib/meetingDurationField';
+import { logger } from '@/lib/logger';
 
 // A recurring project meeting is a *rule*, not a pile of rows (#1110).
 //
@@ -285,7 +286,7 @@ async function announceNextOccurrence(
     mailed.add(rel.mentee.email);
     try {
       await sendMeetingInviteEmail({
-        to: rel.mentee.email,
+        attendeeEmail: rel.mentee.email,
         fullName: rel.mentee.fullName,
         title: series.title,
         scheduledAt: next,
@@ -309,7 +310,7 @@ async function announceNextOccurrence(
       });
       invited++;
     } catch (e) {
-      console.error('Meeting series invite email failed:', e);
+      logger.error('Meeting series invite email failed', { error: e });
     }
   }
 

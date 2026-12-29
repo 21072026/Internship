@@ -3,6 +3,7 @@ import { enforceRateLimit } from '@/lib/rateLimit';
 import { z } from 'zod';
 import bcrypt from 'bcryptjs';
 import { prisma } from '@/lib/prisma';
+import { findByMailedToken } from '@/lib/mailedToken';
 import { checkPassword, passwordRefusal, passwordSchema } from '@/lib/password';
 import { revokeAllTrustedDevices } from '@/lib/trustedDevice';
 import { sendSecurityNotice } from '@/lib/securityNotices';
@@ -12,6 +13,7 @@ import {
   SSO_REQUIRED_MESSAGE,
 } from '@/lib/ssoEnforcement';
 import { logActivity } from '@/lib/activity';
+import { logger } from '@/lib/logger';
 
 const schema = z.object({
   token: z.string().min(1),
@@ -22,7 +24,7 @@ const schema = z.object({
 // can show "this link is invalid or expired" before the user types anything.
 export async function GET(request: Request) {
   const token = new URL(request.url).searchParams.get('token') || '';
-  const record = await prisma.passwordResetToken.findUnique({ where: { token } });
+  const record = await findByMailedToken(token, (stored) => prisma.passwordResetToken.findUnique({ where: { token: stored } }));
   const valid = !!record && !record.used && record.expiresAt > new Date();
   // Enforced SSO (#1950): a link that will be refused on submit should say so
   // on arrival, not after the user has picked a password. `valid: false` alone
@@ -47,7 +49,7 @@ export async function POST(request: Request) {
     }
 
     const { token, password } = parsed.data;
-    const record = await prisma.passwordResetToken.findUnique({ where: { token } });
+    const record = await findByMailedToken(token, (stored) => prisma.passwordResetToken.findUnique({ where: { token: stored } }));
 
     if (!record || record.used || record.expiresAt < new Date()) {
       return NextResponse.json({ error: 'This link is invalid or has expired', code: 'link_invalid' }, { status: 400 });
@@ -122,7 +124,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ ok: true });
   } catch (error) {
-    console.error('Reset password error:', error);
+    logger.error('Reset password error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "**Public forms no longer drop people whose device clock runs ahead** — the spam filter compared the server's clock with the visitor's, so a clock a few seconds ahead read as a bot: the visitor saw \"thank you\" and nothing was stored. The browser now measures the time the form was open (`useFormTimer`), and all six public forms share one rule (`src/lib/formTiming.ts`).",
+  "notes": {
+    "en": [
+      "Enquiries and applications sent from a device with a wrong clock now always arrive."
+    ],
+    "tr": [
+      "Saati yanlış bir cihazdan gönderilen talep ve başvurular artık her zaman ulaşıyor."
+    ],
+    "de": [
+      "Anfragen und Bewerbungen von einem Gerät mit falscher Uhrzeit kommen jetzt immer an."
+    ]
+  }
+}

@@ -1,4 +1,4 @@
-import { test, expect, type Browser, type APIRequestContext, type BrowserContext } from '@playwright/test';
+import { test, expect, type APIRequestContext, type BrowserContext } from '@playwright/test';
 import { prisma, setOrgFeature } from '../helpers/db';
 import { seedTwoTenants, signInAsTenantActor, type SeededTenant, type TwoTenants } from '../helpers/tenants';
 import { seedLeakRows, cleanupLeakRows, type LeakRows, type LeakTenants } from '../helpers/leakSeed';
@@ -67,7 +67,6 @@ const MATRIX: Case[] = [
   // reports carry the tenant's own stage labels (seeded "Iso A · …").
   { name: 'GET /api/admin/analytics/aging', actor: 'admin', path: () => '/api/admin/analytics/aging', markers: (t) => [t.mentee.id, t.relation.id] },
   { name: 'GET /api/admin/analytics/funnel', actor: 'admin', path: () => '/api/admin/analytics/funnel', markers: (t) => [t.mentor.id] },
-  { name: 'GET /api/admin/analytics/cohorts', actor: 'admin', path: () => '/api/admin/analytics/cohorts', markers: (_t, r) => [r.cohort.id, r.cohort.name] },
   { name: 'GET /api/admin/analytics/programs', actor: 'admin', path: () => '/api/admin/analytics/programs', markers: (_t, r) => [r.cohort.id, r.cohort.name] },
   { name: 'GET /api/admin/analytics/executive', actor: 'admin', path: () => '/api/admin/analytics/executive', markers: (_t, r) => [r.cohort.id, r.cohort.name] },
   { name: 'GET /api/admin/analytics/roi', actor: 'admin', path: () => '/api/admin/analytics/roi', markers: (_t, r) => [r.cohort.id, r.cohort.name] },
@@ -134,28 +133,35 @@ let tenants: TwoTenants;
 let rows: LeakTenants;
 const contexts = new Map<string, BrowserContext>();
 
-/** One signed-in context per tenant × actor, shared by every case that needs it. */
-async function requestAs(browser: Browser, tenant: 'A' | 'B', actor: ActorKey): Promise<APIRequestContext> {
-  const key = `${tenant}:${actor}`;
-  let ctx = contexts.get(key);
-  if (!ctx) {
-    ctx = await browser.newContext();
-    const page = await ctx.newPage();
-    await signInAsTenantActor(page, (tenant === 'A' ? tenants.orgA : tenants.orgB)[actor]);
-    await page.close();
-    contexts.set(key, ctx);
-  }
-  return ctx.request;
+const ACTORS: ActorKey[] = ['admin', 'mentor', 'companyUser'];
+
+/**
+ * One signed-in context per tenant × actor, shared by every case that needs it.
+ * They are opened in beforeAll and not by the first test that asks: a context a
+ * test opened itself is closed when that test ends (e2e/support/test.ts), and
+ * the next test would find it gone.
+ */
+function requestAs(tenant: 'A' | 'B', actor: ActorKey): APIRequestContext {
+  return contexts.get(`${tenant}:${actor}`)!.request;
 }
 
-
-test.beforeAll(async () => {
+test.beforeAll(async ({ browser }) => {
+  test.setTimeout(120_000);
   tenants = await seedTwoTenants();
   rows = await seedLeakRows(tenants);
   // The premium analytics reports answer 403 feature_locked without the tier;
   // both tenants get it so the probe and the control read real bodies. The
   // rows cascade with the organizations.
   for (const t of [tenants.orgA, tenants.orgB]) await setOrgFeature(t.org.id, 'ADVANCED_ANALYTICS', true);
+  for (const [key, tenant] of [['A', tenants.orgA], ['B', tenants.orgB]] as const) {
+    for (const actor of ACTORS) {
+      const context = await browser.newContext();
+      contexts.set(`${key}:${actor}`, context);
+      const page = await context.newPage();
+      await signInAsTenantActor(page, tenant[actor]);
+      await page.close();
+    }
+  }
 });
 
 test.afterAll(async () => {
@@ -176,16 +182,16 @@ function absent(body: string, markers: string[], where: string): void {
 for (const c of MATRIX) {
   const label = `${c.name} as ${c.actor}`;
 
-  test(`${label}: tenant B sees none of tenant A's rows`, async ({ browser }) => {
-    const request = await requestAs(browser, 'B', c.actor);
+  test(`${label}: tenant B sees none of tenant A's rows`, async () => {
+    const request = requestAs('B', c.actor);
     const res = await request.get(c.path(tenants.orgB, tenants.orgA));
     const body = await res.text();
     absent(body, c.markers(tenants.orgA, rows.A), `${label} (B → A)`);
     if (c.control === 'denied') expect(res.status(), `${label}: a tenant ${c.actor} must be refused`).toBeGreaterThanOrEqual(400);
   });
 
-  test(`${label}: tenant A finds its own rows (negative control)`, async ({ browser }) => {
-    const request = await requestAs(browser, 'A', c.actor);
+  test(`${label}: tenant A finds its own rows (negative control)`, async () => {
+    const request = requestAs('A', c.actor);
     const res = await request.get(c.path(tenants.orgA, tenants.orgA));
     const body = await res.text();
     if (c.control === 'denied') {
@@ -203,9 +209,9 @@ for (const c of MATRIX) {
 
 // ── Cross-tenant writes (#1562) ────────────────────────────────────────────────
 
-test("PUT /api/mentorship/<A's relation> as B's admin: 404 and the row is untouched", async ({ browser }) => {
+test("PUT /api/mentorship/<A's relation> as B's admin: 404 and the row is untouched", async () => {
   const before = await prisma.mentorshipRelation.findUniqueOrThrow({ where: { id: tenants.orgA.relation.id } });
-  const request = await requestAs(browser, 'B', 'admin');
+  const request = requestAs('B', 'admin');
   const res = await request.put(`/api/mentorship/${tenants.orgA.relation.id}`, {
     data: { expectedMeetingIntervalWeeks: 7, nextActionNote: 'iso cross-tenant write' },
   });
@@ -216,28 +222,28 @@ test("PUT /api/mentorship/<A's relation> as B's admin: 404 and the row is untouc
   expect(after.nextActionNote).toBe(before.nextActionNote);
 });
 
-test("GET /api/admin/companies/<A's company>/entitlements as B's admin: 404 (#3588)", async ({ browser }) => {
-  const request = await requestAs(browser, 'B', 'admin');
+test("GET /api/admin/companies/<A's company>/entitlements as B's admin: 404 (#3588)", async () => {
+  const request = requestAs('B', 'admin');
   const res = await request.get(`/api/admin/companies/${tenants.orgA.company.id}/entitlements`);
   expect(res.status(), 'a cross-tenant read must read as not found').toBe(404);
 });
 
-test("POST /api/mentorship pairing A's people as B's admin: refused, nothing created (#3588)", async ({ browser }) => {
+test("POST /api/mentorship pairing A's people as B's admin: refused, nothing created (#3588)", async () => {
   const before = await prisma.mentorshipRelation.count({ where: { menteeId: tenants.orgA.mentee.id } });
-  const request = await requestAs(browser, 'B', 'admin');
+  const request = requestAs('B', 'admin');
   const res = await request.post('/api/mentorship', { data: { mentorId: tenants.orgA.mentor.id, menteeId: tenants.orgA.mentee.id } });
   expect(res.status(), 'another tenant\'s people must read as invalid').toBe(400);
   expect(await prisma.mentorshipRelation.count({ where: { menteeId: tenants.orgA.mentee.id } })).toBe(before);
 });
 
-test("GET /api/weekly-reports?relationId=<A's relation> as B's admin: 404 (#3588)", async ({ browser }) => {
-  const request = await requestAs(browser, 'B', 'admin');
+test("GET /api/weekly-reports?relationId=<A's relation> as B's admin: 404 (#3588)", async () => {
+  const request = requestAs('B', 'admin');
   const res = await request.get(`/api/weekly-reports?relationId=${tenants.orgA.relation.id}`);
   expect(res.status(), 'a cross-tenant read must read as not found').toBe(404);
 });
 
-test("GET, PATCH and close /api/interview-panels/<A's panel> as B's admin: 404 and the row is untouched (#3588)", async ({ browser }) => {
-  const request = await requestAs(browser, 'B', 'admin');
+test("GET, PATCH and close /api/interview-panels/<A's panel> as B's admin: 404 and the row is untouched (#3588)", async () => {
+  const request = requestAs('B', 'admin');
   expect((await request.get(`/api/interview-panels/${rows.A.panel.id}`)).status(), 'a cross-tenant read must read as not found').toBe(404);
   const patch = await request.patch(`/api/interview-panels/${rows.A.panel.id}`, { data: { title: 'iso cross-tenant panel' } });
   expect(patch.status(), 'a cross-tenant write must read as not found').toBe(404);
@@ -247,8 +253,8 @@ test("GET, PATCH and close /api/interview-panels/<A's panel> as B's admin: 404 a
   expect(after.closedAt).toBeNull();
 });
 
-test("GET and PATCH /api/offers/<A's offer> as B's admin: 404 and the row is untouched (#3588)", async ({ browser }) => {
-  const request = await requestAs(browser, 'B', 'admin');
+test("GET and PATCH /api/offers/<A's offer> as B's admin: 404 and the row is untouched (#3588)", async () => {
+  const request = requestAs('B', 'admin');
   expect((await request.get(`/api/offers/${tenants.orgA.offer.id}`)).status(), 'a cross-tenant read must read as not found').toBe(404);
   const patch = await request.patch(`/api/offers/${tenants.orgA.offer.id}`, { data: { position: 'iso cross-tenant offer' } });
   expect(patch.status(), 'a cross-tenant write must read as not found').toBe(404);
@@ -256,22 +262,22 @@ test("GET and PATCH /api/offers/<A's offer> as B's admin: 404 and the row is unt
   expect(after.position).toBe(tenants.orgA.offer.position);
 });
 
-test("GET /api/messages?relationId=<A's relation> as B's admin: refused, no message body (#3602)", async ({ browser }) => {
-  const request = await requestAs(browser, 'B', 'admin');
+test("GET /api/messages?relationId=<A's relation> as B's admin: refused, no message body (#3602)", async () => {
+  const request = requestAs('B', 'admin');
   const res = await request.get(`/api/messages?relationId=${tenants.orgA.relation.id}`);
   expect(res.status(), 'another tenant\'s thread must not open').not.toBe(200);
   expect(await res.text()).not.toContain(rows.A.message.body);
 });
 
-test("GET /api/mentorship/<A's relation> as B's admin: 404", async ({ browser }) => {
-  const request = await requestAs(browser, 'B', 'admin');
+test("GET /api/mentorship/<A's relation> as B's admin: 404", async () => {
+  const request = requestAs('B', 'admin');
   const res = await request.get(`/api/mentorship/${tenants.orgA.relation.id}`);
   expect(res.status()).toBe(404);
   absent(await res.text(), [tenants.orgA.mentee.email, tenants.orgA.mentee.fullName], "GET /api/mentorship/<A's id> (B → A)");
 });
 
-test("DELETE /api/status-changes/<A's entry> as B's admin: 404 and the row survives", async ({ browser }) => {
-  const request = await requestAs(browser, 'B', 'admin');
+test("DELETE /api/status-changes/<A's entry> as B's admin: 404 and the row survives", async () => {
+  const request = requestAs('B', 'admin');
   const res = await request.delete(`/api/status-changes/${rows.A.statusChange.id}`);
   expect(res.status(), 'a cross-tenant delete must read as not found').toBe(404);
   expect(await prisma.statusChange.findUnique({ where: { id: rows.A.statusChange.id } })).not.toBeNull();
@@ -282,7 +288,7 @@ test("DELETE /api/status-changes/<A's entry> as B's admin: 404 and the row survi
 // are unchanged (src/lib/duplicateScanCache.ts). Each tenant gets a twin of its
 // own mentee, both admins scan twice (the second call is the cached one), and a
 // result may only ever carry the caller's own pair.
-test('GET /api/admin/duplicates as each admin, twice: own pair only, cached or not', async ({ browser }) => {
+test('GET /api/admin/duplicates as each admin, twice: own pair only, cached or not', async () => {
   const twins = await Promise.all(
     [tenants.orgA, tenants.orgB].map((t) =>
       prisma.user.create({
@@ -303,7 +309,7 @@ test('GET /api/admin/duplicates as each admin, twice: own pair only, cached or n
       ['A', tenants.orgB, twins[0], twins[1]],
       ['B', tenants.orgA, twins[1], twins[0]],
     ] as const) {
-      const request = await requestAs(browser, self, 'admin');
+      const request = requestAs(self, 'admin');
       for (const round of ['scan', 'cached']) {
         const res = await request.get('/api/admin/duplicates');
         expect(res.status(), `${self} ${round}`).toBe(200);
@@ -317,9 +323,9 @@ test('GET /api/admin/duplicates as each admin, twice: own pair only, cached or n
   }
 });
 
-test("PATCH and DELETE /api/cohorts/<A's cohort> as B's admin: 404 and the cohort is untouched (#3576)", async ({ browser }) => {
+test("PATCH and DELETE /api/cohorts/<A's cohort> as B's admin: 404 and the cohort is untouched (#3576)", async () => {
   const before = await prisma.cohort.findUniqueOrThrow({ where: { id: rows.A.cohort.id } });
-  const request = await requestAs(browser, 'B', 'admin');
+  const request = requestAs('B', 'admin');
   const patch = await request.patch(`/api/cohorts/${rows.A.cohort.id}`, { data: { name: 'iso cross-tenant rename' } });
   expect(patch.status(), 'a cross-tenant write must read as not found').toBe(404);
   const del = await request.delete(`/api/cohorts/${rows.A.cohort.id}`);
@@ -330,8 +336,8 @@ test("PATCH and DELETE /api/cohorts/<A's cohort> as B's admin: 404 and the cohor
   expect(after?.name).toBe(before.name);
 });
 
-test("POST /api/agendas with A's guide on B's own relation as B's mentor: 404 and nothing is created (#3592)", async ({ browser }) => {
-  const request = await requestAs(browser, 'B', 'mentor');
+test("POST /api/agendas with A's guide on B's own relation as B's mentor: 404 and nothing is created (#3592)", async () => {
+  const request = requestAs('B', 'mentor');
   const res = await request.post('/api/agendas', {
     data: { relationId: tenants.orgB.relation.id, templateId: rows.A.agendaTemplate.id },
   });
@@ -343,30 +349,30 @@ test("POST /api/agendas with A's guide on B's own relation as B's mentor: 404 an
 // The analytics routes that take an id (#1577): another tenant's id reads as
 // missing, never as an empty report that echoes it back.
 for (const path of ['executive', 'roi', 'skills-gap']) {
-  test(`GET /api/admin/analytics/${path}?cohortId=<A's cohort> as B's admin: 404 (#1577)`, async ({ browser }) => {
-    const request = await requestAs(browser, 'B', 'admin');
+  test(`GET /api/admin/analytics/${path}?cohortId=<A's cohort> as B's admin: 404 (#1577)`, async () => {
+    const request = requestAs('B', 'admin');
     const res = await request.get(`/api/admin/analytics/${path}?cohortId=${rows.A.cohort.id}`);
     expect(res.status(), 'a cross-tenant cohort must read as not found').toBe(404);
     absent(await res.text(), [rows.A.cohort.name], `${path} (B → A)`);
     // The control: A's own cohort is a filter, not a refusal.
-    const own = await (await requestAs(browser, 'A', 'admin')).get(`/api/admin/analytics/${path}?cohortId=${rows.A.cohort.id}`);
+    const own = await (requestAs('A', 'admin')).get(`/api/admin/analytics/${path}?cohortId=${rows.A.cohort.id}`);
     expect(own.status()).toBe(200);
   });
 }
 
 for (const path of ['aging', 'funnel', 'narrative']) {
-  test(`GET /api/admin/analytics/${path}?program=<A's cohort> as B's admin: 404 (#1577)`, async ({ browser }) => {
-    const request = await requestAs(browser, 'B', 'admin');
+  test(`GET /api/admin/analytics/${path}?program=<A's cohort> as B's admin: 404 (#1577)`, async () => {
+    const request = requestAs('B', 'admin');
     const res = await request.get(`/api/admin/analytics/${path}?program=${rows.A.cohort.id}`);
     expect(res.status(), 'a cross-tenant programme must read as not found').toBe(404);
   });
 }
 
-test("DELETE /api/admin/analytics/outcomes?userId=<A's mentee> as B's admin: 404 (#1577)", async ({ browser }) => {
-  const request = await requestAs(browser, 'B', 'admin');
+test("DELETE /api/admin/analytics/outcomes?userId=<A's mentee> as B's admin: 404 (#1577)", async () => {
+  const request = requestAs('B', 'admin');
   const res = await request.delete(`/api/admin/analytics/outcomes?userId=${tenants.orgA.mentee.id}`);
   expect(res.status(), 'a cross-tenant person must read as not found').toBe(404);
   // The control: A's own mentee is a valid (empty) withdrawal.
-  const own = await (await requestAs(browser, 'A', 'admin')).delete(`/api/admin/analytics/outcomes?userId=${tenants.orgA.mentee.id}`);
+  const own = await (requestAs('A', 'admin')).delete(`/api/admin/analytics/outcomes?userId=${tenants.orgA.mentee.id}`);
   expect(own.status()).toBe(200);
 });

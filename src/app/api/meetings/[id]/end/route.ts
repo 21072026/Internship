@@ -7,6 +7,7 @@ import { prisma } from '@/lib/prisma';
 import { loadAccessibleMeeting, meetingInCallerTenant, type MeetingUser } from '@/lib/meetingAccess';
 import { logEndedMeetingInteractions } from '@/lib/meetingAutoLog';
 import { ruleOccurrences, SERIES_RULE_SELECT } from '@/lib/meetingSeriesOccurrences';
+import { logger } from '@/lib/logger';
 
 // POST — a participant says "this meeting is over" and the dashboard banner
 // disappears for everyone, instead of sitting on "in progress" until the
@@ -94,7 +95,7 @@ async function endMeetingRow(user: MeetingUser, meetingId: string, now: Date) {
     try {
       await logEndedMeetingInteractions(meetingId);
     } catch (e) {
-      console.error('[Meetings] Auto-log after end failed:', e);
+      logger.error('[Meetings] Auto-log after end failed', { error: e });
     }
   }
   return NextResponse.json({ ok: true });

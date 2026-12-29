@@ -14,6 +14,7 @@ import { clearRememberCookies } from '@/lib/rememberCookie';
 import { isPasswordLoginBlocked, SSO_REQUIRED_CODE, SSO_REQUIRED_MESSAGE } from '@/lib/ssoEnforcement';
 import { emailTakenInOrgWorld } from '@/lib/userWorld';
 import { sendSecurityNotice } from '@/lib/securityNotices';
+import { logger } from '@/lib/logger';
 
 const schema = z.object({
   email: z.email().optional(),
@@ -127,7 +128,7 @@ export async function PUT(request: Request) {
     return res;
     });
   } catch (error) {
-    console.error('Account update error:', error);
+    logger.error('Account update error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
@@ -186,7 +187,7 @@ export async function DELETE(request: Request) {
     return res;
     });
   } catch (error) {
-    console.error('Account delete error:', error);
+    logger.error('Account delete error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

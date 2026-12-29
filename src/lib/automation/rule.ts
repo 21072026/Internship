@@ -40,7 +40,6 @@
 import { z } from 'zod';
 
 export const AUTOMATION_TRIGGERS = ['STAGE_ENTRY', 'STAGE_EXIT'] as const;
-export type AutomationTrigger = (typeof AUTOMATION_TRIGGERS)[number];
 
 /** AutomationRun.status. PENDING = waiting for its delay; RUNNING = claimed. */
 export const AUTOMATION_RUN_STATUSES = ['PENDING', 'RUNNING', 'SUCCESS', 'PARTIAL', 'FAILED', 'SKIPPED'] as const;
@@ -130,7 +129,6 @@ export function evaluateConditions(conditions: readonly AutomationCondition[], f
 
 /** Who an action addresses — always relative to the relation, never an address. */
 export const NOTIFY_ROLES = ['mentor', 'mentee', 'company', 'admins'] as const;
-export type NotifyRole = (typeof NOTIFY_ROLES)[number];
 
 /**
  * The catalogued automation mails. Each names its ONE recipient role; the copy

@@ -16,7 +16,7 @@ import { createMemoryQueueStore, enqueue, setQueueLogger } from '@/lib/jobs/queu
 import { createJobRegistry } from '@/lib/jobs/registry';
 import { createWorker } from '@/lib/jobs/worker';
 import { WEBHOOK_EVENTS } from '@/lib/events/catalog';
-import { createEmitter, deliverEvent, InvalidDomainEventError, type NewDomainEvent, type StoredDomainEvent } from '@/lib/events/emitCore';
+import { createEmitter, deliverEvent, InvalidDomainEventError, RELAY_MAX_ATTEMPTS, relayPendingEvents, type NewDomainEvent, type PendingEvent, type StoredDomainEvent } from '@/lib/events/emitCore';
 import { createSubscriberRegistry, deliveryKey, type DeliveredEvent, type SubscriberRegistry } from '@/lib/events/subscribers';
 import { createWebhookSubscriber } from '@/lib/events/subscribers/webhook';
 
@@ -38,7 +38,7 @@ function mysqlJson(value: unknown): unknown {
 }
 
 function harness(opts: { production?: boolean; registry?: SubscriberRegistry; ambientOrgId?: string | null; failInsert?: boolean; failEnqueue?: boolean } = {}) {
-  const rows: (StoredDomainEvent & { id: string })[] = [];
+  const rows: (StoredDomainEvent & { id: string; status: string })[] = [];
   const store = createMemoryQueueStore();
   const registry = opts.registry ?? createSubscriberRegistry();
   const logs: string[] = [];
@@ -59,6 +59,9 @@ function harness(opts: { production?: boolean; registry?: SubscriberRegistry; am
     enqueueDelivery: async ({ eventId, subscriber, orgId, idempotencyKey }) => {
       if (opts.failEnqueue) throw new Error('queue down');
       return enqueue('event.deliver', { eventId, subscriber }, { store, orgId, idempotencyKey, trigger: 'event' });
+    },
+    markRelayed: async (id) => {
+      rows.find((r) => r.id === id)!.status = 'RELAYED';
     },
   });
   const jobs = createJobRegistry();
@@ -146,7 +149,59 @@ test.describe('emit() and the subscriber registry', { tag: '@smoke' }, () => {
       const q = harness({ production, registry: sub, failEnqueue: true });
       expect(await q.emit('evaluation.added', ok)).toBe('evt_1');
       expect(q.logs.some((l) => l.includes('could not be queued'))).toBe(true);
+      // Owed, not lost: the relay finds it (#1680).
+      expect(q.rows[0].status).toBe('PENDING');
     }
+  });
+
+  test('a row is RELAYED once its deliveries exist, and at once when nobody subscribes', async () => {
+    const registry = createSubscriberRegistry();
+    registry.register({ name: 'test-sub', events: ['evaluation.added'], handle: () => {} });
+    const h = harness({ registry });
+    await h.emit('evaluation.added', { relationId: 'r1', type: 'INTERIM', authorId: 'u1' });
+    await h.emit('mentorship.created', { relationId: 'r1', mentorId: 'u1', menteeId: 'u2', companyId: null });
+    expect(h.rows.map((r) => r.status)).toEqual(['RELAYED', 'RELAYED']);
+    expect(h.store.jobs).toHaveLength(1);
+  });
+
+  test('the relay finishes a half-queued event without a second job, and holds later events of a failed subject', async () => {
+    const registry = createSubscriberRegistry();
+    registry.register({ name: 'sub-a', events: ['evaluation.added'], handle: () => {} });
+    registry.register({ name: 'sub-b', events: ['evaluation.added'], handle: () => {} });
+    const store = createMemoryQueueStore();
+    const event = (id: string, subjectId: string, attempts = 0): PendingEvent => ({ id, name: 'evaluation.added', orgId: 'org-a', subjectType: 'MentorshipRelation', subjectId, attempts });
+    const relay = async (pending: PendingEvent[], broken: string[] = []) => {
+      const relayed: string[] = [];
+      const failures: [string, boolean][] = [];
+      const result = await relayPendingEvents({
+        registry,
+        logger: silent,
+        loadPending: async () => pending,
+        enqueueDelivery: async ({ eventId, subscriber, orgId, idempotencyKey }) => {
+          if (broken.includes(eventId)) throw new Error('queue down');
+          return enqueue('event.deliver', { eventId, subscriber }, { store, orgId, idempotencyKey, trigger: 'event' });
+        },
+        markRelayed: async (id) => void relayed.push(id),
+        recordFailure: async (id, giveUp) => void failures.push([id, giveUp]),
+      });
+      return { result, relayed, failures };
+    };
+
+    // The process died after sub-a's job: only sub-b's is added, and a rerun adds none.
+    await enqueue('event.deliver', { eventId: 'e1', subscriber: 'sub-a' }, { store, idempotencyKey: deliveryKey('e1', 'sub-a') });
+    expect((await relay([event('e1', 'r1')])).relayed).toEqual(['e1']);
+    await relay([event('e1', 'r1')]);
+    expect(store.jobs.map((j) => j.idempotencyKey)).toEqual(['e1:sub-a', 'e1:sub-b']);
+
+    const run = await relay([event('e2', 'r1'), event('e3', 'r1'), event('e4', 'r2')], ['e2']);
+    expect(run.result).toEqual({ relayed: 1, failed: 1, held: 1 });
+    expect(run.relayed).toEqual(['e4']);
+    expect(run.failures).toEqual([['e2', false]]);
+
+    // The last attempt gives the row up and no longer blocks its subject.
+    const last = await relay([event('e5', 'r3', RELAY_MAX_ATTEMPTS - 1), event('e6', 'r3')], ['e5']);
+    expect(last.failures).toEqual([['e5', true]]);
+    expect(last.relayed).toEqual(['e6']);
   });
 
   test('orgId: an explicit value (null included) wins; omitted, the ambient org is used', async () => {

@@ -1,3 +1,4 @@
+// i18n-scopes: no-dictionary — `template.documentRequirements` is a template's own field; the picker copy is in programTemplateCopy.ts.
 import { defaultPipelineStages, localizeStageLabels, type ResolvedStage } from './pipeline';
 import type { Locale } from '@/i18n/config';
 import { TRIAL_ACTIVE_STAGE_KEY, TRIAL_EXPIRED_STAGE_KEY } from './trialReminderRule';
@@ -888,11 +889,6 @@ export function staleSlaKeys(template: ProgramTemplate, configuredSlaKeys: strin
   return configuredSlaKeys.filter((k) => !keys.has(k));
 }
 
-/** Convenience for a caller that only needs the yes/no. */
-export function canApplyTemplate(template: ProgramTemplate, target: ProgramApplyTarget): boolean {
-  return templateApplyBlockers(template, target).length === 0;
-}
-
 // ── Validation ───────────────────────────────────────────────────────────────
 
 /**
@@ -1007,33 +1003,4 @@ export function validateProgramTemplates(templates: ProgramTemplate[] = PROGRAM_
   const duplicates = keys.filter((k, i) => keys.indexOf(k) !== i);
   for (const key of new Set(duplicates)) problems.push(`duplicate template key "${key}"`);
   return problems;
-}
-
-// ── Names and descriptions ───────────────────────────────────────────────────
-
-/** The localized name/description pair a picker shows for one template. */
-export interface ProgramTemplateCopy {
-  name: string;
-  desc: string;
-}
-
-/**
- * A template's name and description in the reader's language. Kept out of this
- * module on purpose: names and descriptions are UI copy and live in the
- * dictionary (`programTemplates.items`, EN/TR/DE, parity enforced by
- * `npm run check:i18n`), exactly like `featureCatalog`. Structurally typed so
- * both the server `Dictionary` and the client one satisfy it.
- */
-export function programTemplateCopy(
-  dict: { programTemplates: { items: Record<string, ProgramTemplateCopy> } },
-  key: string
-): ProgramTemplateCopy | null {
-  // Resolve the template first, so this helper and `programTemplate()` can
-  // never disagree — and so a prototype member name ("constructor",
-  // "toString") cannot index its way out of the plain dictionary object and
-  // return an inherited function where the signature promises null.
-  if (!programTemplate(key)) return null;
-  return Object.prototype.hasOwnProperty.call(dict.programTemplates.items, key)
-    ? dict.programTemplates.items[key] ?? null
-    : null;
 }

@@ -56,7 +56,7 @@ const EXEMPT = {
     'A won customer\'s notice period (#2841): writes only contractEndsAt and its bell claim, never the stage — `pipelineStatus` is the conditional where of the updateMany.',
   'src/lib/contractEnd.ts':
     'The end-day bell (#2841): writes only the contractEndRemindedAt claim; `pipelineStatus` is a where filter on DEAL_WON records.',
-  'src/services/emailService.ts':
+  'src/services/email/relationSweeps.ts':
     'Reminder sweeps write only their own *SentAt claim stamps; `pipelineStatus` appears as a where filter and in a mail payload, never in a relation data block.',
   'src/lib/jobs/trialReminders.ts':
     'expireTrials() moves elapsed records OUT of TRIAL_ACTIVE into TRIAL_EXPIRED; the window it reads is the one that must stay. Its `pipelineStatus` key in the where is a filter.',
@@ -162,7 +162,10 @@ test('the known stage writers are recognised, and every one of them stamps', () 
     ['src/lib/marketingImportStore.ts', /\bfunnelRelationUpdateData\(/],
     ['src/lib/mentorTransfer.ts', /\.\.\.carriedOverFields\(relation\)/],
     ['src/app/api/mentorship/[id]/route.ts', /\bstageMoveData\(relation, pipelineStatus!\)/],
-    ['src/lib/offerAutoAdvance.ts', /data: await stageMoveData\(relation, decision\.to\)/],
+    // The one guarded move (#1680) builds its columns itself; its callers only
+    // name the stage.
+    ['src/lib/stageMove.ts', /const data = await stageMoveData\(relation, toStatus\)/],
+    ['src/lib/offerAutoAdvance.ts', /\bmoveStage\(\{ relation, toStatus: decision\.to\b/],
     // Bulk advance goes through the shared stage write path since #1637.
     ['src/app/api/admin/candidates/bulk/route.ts', /\bstageMoveData\(rel, nextStatus\)/],
   ]) {

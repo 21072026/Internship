@@ -2,6 +2,8 @@ import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { notifyEvent, runDeferredDelivery, type DeferredDelivery } from '@/lib/notifications/router';
 import { runNotificationEmail } from '@/lib/notifications/emailJob';
+import { eventDef } from '@/lib/notifications/catalog';
+import { inAppAdapter } from '@/lib/notifications/adapters/inApp';
 import type { JobRecord } from '@/lib/jobs/queue';
 
 /**
@@ -172,10 +174,21 @@ test.describe('notification router', () => {
         expect(row.skipReason).toBe('category_off');
       }
 
+      // A mail group switched ON by hand still mails: the settings page shows
+      // that switch as on, whatever the older category says.
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { notificationPrefs: { deadlines: false, 'email:task_reminders': true } },
+      });
+      expect(
+        await notifyEvent(user.id, 'deadline.stagePassed', { menteeName: 'Aylin', relationId: 'rel-1' }, { dedupeKey: 'opted-in-mail' }),
+      ).toMatchObject({ sent: 0, queued: 1, skipped: 1 });
+      await prisma.job.deleteMany({ where: { id: { in: (await mailJobsFor(user.id)).map((j) => j.id) } } });
+      await prisma.notificationDelivery.deleteMany({ where: { userId: user.id, status: 'QUEUED' } });
+
       // THE POINT: the suppressed attempt did not burn the identity. Turn the
       // category back on and the same call — same dedupe key — still delivers.
       await prisma.user.update({ where: { id: user.id }, data: { notificationPrefs: {} } });
-      await prisma.notificationDelivery.deleteMany({ where: { userId: user.id } });
 
       const delivered = await notifyEvent(
         user.id,
@@ -185,9 +198,26 @@ test.describe('notification router', () => {
       );
       expect(delivered).toMatchObject({ sent: 1, skipped: 0 });
       expect(await prisma.notification.count({ where: { userId: user.id } })).toBe(1);
+      // The same ledger row, now SENT — and from here on it is a send like any other.
+      expect((await ledgerFor(user.id)).find((r) => r.channel === 'inApp')).toMatchObject({ status: 'SENT', skipReason: null });
+      const again = await notifyEvent(
+        user.id,
+        'deadline.stagePassed',
+        { menteeName: 'Aylin', relationId: 'rel-1' },
+        { dedupeKey: 'relation-1-2026-09-07', channels: ['inApp'] }
+      );
+      expect(again).toMatchObject({ sent: 0, deduped: 1 });
     } finally {
       await cleanup(email);
     }
+  });
+
+  test('a bell row that could not be written is a failure, not a send', async () => {
+    const def = eventDef('impersonation.accessed')!;
+    const outcome = await inAppAdapter.deliver({
+      deliveryId: 'none', def, userId: 'no-such-user', orgId: null, locale: 'en', params: {}, link: '/account', dedupeKey: 'none', card: null, email: null,
+    });
+    expect(outcome.status).toBe('FAILED');
   });
 
   test('a security disclosure ignores every switch', async () => {
@@ -311,18 +341,19 @@ test.describe('notification router', () => {
     }
   });
 
-  test('a recipient with no address gets the in-app row and no mail, and nothing throws', async () => {
+  test('an id that is nobody gets no mail and no bell row, says so, and nothing throws', async () => {
     // The contract every existing call site depends on: notify() has always
     // swallowed its own failures so a notification cannot break the action that
     // triggered it, and the router keeps that promise. An id that resolves to no
     // user is the degenerate case — it has no address, so the e-mail channel is
-    // recorded as skipped for the honest reason rather than attempted.
+    // recorded as skipped for the honest reason rather than attempted, and the
+    // bell row cannot be written, which the ledger says too.
     const orphanId = `notify-orphan-${Date.now()}`;
     try {
       const result = await notifyEvent(orphanId, 'evaluation.added', {});
-      expect(result.queued).toBe(0);
-      expect(result.failed).toBe(0);
+      expect(result).toMatchObject({ sent: 0, queued: 0, failed: 1 });
       const ledger = await ledgerFor(orphanId);
+      expect(ledger.find((r) => r.channel === 'inApp')).toMatchObject({ status: 'FAILED' });
       expect(ledger.find((r) => r.channel === 'email')).toMatchObject({
         status: 'SKIPPED',
         skipReason: 'no_address',

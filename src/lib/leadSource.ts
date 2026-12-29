@@ -23,11 +23,10 @@
 //
 // SERVER-ONLY (Prisma).
 
-import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { orgWhere, withinTenant } from '@/lib/tenantFilter';
-import { leadSourceName, type LeadSourceInput } from '@/lib/leadSourceName';
 import type { Db } from '@/lib/dbHandle';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 
 export interface SourceRef {
   id: string;
@@ -67,22 +66,10 @@ export async function findOrCreateSource(
     });
     return { ...row, created: true };
   } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+    if (isUniqueViolation(error)) {
       const winner = await findSourceByName(orgId, name, db);
       if (winner) return { ...winner, created: false };
     }
     throw error;
   }
-}
-
-/**
- * The `sourceId` a new lead of `orgId` gets from what it arrived with, or null
- * when nothing is known (the lead is then counted in the report's explicit
- * `unsourced` bucket — see leadSourceName.ts for why unknown is not a row).
- * The one function the web form and a machine ingest (#2450) call.
- */
-export async function sourceIdForLead(orgId: string, input: LeadSourceInput): Promise<string | null> {
-  const result = leadSourceName(input);
-  if (result.kind === 'unknown') return null;
-  return (await findOrCreateSource(orgId, result.name)).id;
 }

@@ -18,6 +18,7 @@
 
 import { prisma } from '@/lib/prisma';
 import { logger } from '@/lib/logger';
+import { changeSequence } from '@/lib/ics';
 import { notifyEvent } from '@/lib/notifications/router';
 import { meetingChatCard } from '@/lib/meetingChatCard';
 import { formatInTimeZone } from '@/lib/timezone';
@@ -57,11 +58,14 @@ async function loadRows(ids: string[]) {
       title: true,
       scheduledAt: true,
       previousScheduledAt: true,
+      rescheduledAt: true,
       meetLink: true,
       batchKey: true,
       timeZone: true,
       rsvpToken: true,
       createdById: true,
+      createdAt: true,
+      durationMinutes: true,
       relation: { select: { mentor: { select: personSelect }, mentee: { select: personSelect } } },
       guests: { select: { email: true, name: true, rsvpToken: true } },
     },
@@ -107,6 +111,9 @@ async function organizerOf(row: Row) {
   };
 }
 
+/** The change as the calendar file of the row's invitation learns it (#4281). */
+const calendarOf = (row: Row) => ({ uid: row.id, sequence: changeSequence(row.createdAt), durationMinutes: row.durationMinutes });
+
 const readOn = (at: Date, p: Person) => formatInTimeZone(at, p.timezone, undefined, intlLocaleFor(p.preferredLanguage));
 
 /** Run one notice and log, never throw: a failed mail must not fail the change. */
@@ -127,6 +134,9 @@ export async function noticeMeetingsRescheduled(ids: string[], actorId: string) 
 
   for (const { person, row, invitee } of peopleOf(rows, actorId)) {
     const to = row.scheduledAt as Date;
+    // `rescheduledAt` names this move: a meeting moved back and then to the same
+    // hour again is a new move, and must be told again.
+    const dedupeKey = `meeting-moved:${row.id}:${(row.rescheduledAt ?? to).toISOString()}`;
     // The bell, and chat for a person who linked it (#1942): the move rewrites
     // their earlier invite/reminder card for this meeting, join button kept.
     await attempt('inApp', () =>
@@ -134,12 +144,13 @@ export async function noticeMeetingsRescheduled(ids: string[], actorId: string) 
         person.id,
         'meeting.rescheduled',
         { title: row.title, from: row.previousScheduledAt ? readOn(row.previousScheduledAt, person) : '—', to: readOn(to, person) },
-        { dedupeKey: `meeting-moved:${row.id}:${to.toISOString()}`, chatCard: meetingChatCard(row, 'moved') },
+        { dedupeKey, chatCard: meetingChatCard(row, 'moved') },
       ),
     );
     await attempt('mail', () =>
       sendMeetingRescheduledEmail({
-        to: person.email,
+        changeKey: dedupeKey,
+        attendeeEmail: person.email,
         fullName: person.fullName,
         title: row.title,
         previousAt: row.previousScheduledAt,
@@ -152,6 +163,8 @@ export async function noticeMeetingsRescheduled(ids: string[], actorId: string) 
         userId: person.id,
         locale: person.preferredLanguage,
         orgId: person.orgId,
+        calendar: invitee ? calendarOf(row) : null,
+        durationMinutes: row.durationMinutes,
       }),
     );
   }
@@ -169,20 +182,24 @@ export async function noticeMeetingsRescheduled(ids: string[], actorId: string) 
         organizerName: organizer.name,
         locale: organizer.locale,
         orgId: organizer.orgId,
+        calendar: calendarOf(guest.row),
       }),
     );
   }
 }
 
-/** Rows that were just called off, with the reason the canceller gave. */
-export async function noticeMeetingsCancelled(ids: string[], actorId: string, reason: string | null) {
+/**
+ * Rows that were just called off, with the reason the canceller gave.
+ * `inAppOnly` is the outright delete (#4283): it rings the bell and sends no mail.
+ */
+export async function noticeMeetingsCancelled(ids: string[], actorId: string, reason: string | null, { inAppOnly = false } = {}) {
   if (ids.length === 0) return;
   const rows = await loadRows(ids);
   if (rows.length === 0) return;
   const organizer = await organizerOf(rows[0]);
   const why = reason?.trim() || null;
 
-  for (const { person, row } of peopleOf(rows, actorId)) {
+  for (const { person, row, invitee } of peopleOf(rows, actorId)) {
     const when = row.scheduledAt ? readOn(row.scheduledAt, person) : '—';
     // The bell, and chat (#1942): the cancel rewrites the earlier cards for
     // this meeting WITHOUT the join button, so none still says "join".
@@ -193,9 +210,11 @@ export async function noticeMeetingsCancelled(ids: string[], actorId: string, re
         ? notifyEvent(person.id, 'meeting.cancelledReason', { title: row.title, when, reason: why }, { dedupeKey, chatCard: card })
         : notifyEvent(person.id, 'meeting.cancelled', { title: row.title, when }, { dedupeKey, chatCard: card }),
     );
+    if (inAppOnly) continue;
     await attempt('mail', () =>
       sendMeetingCancelledEmail({
-        to: person.email,
+        changeKey: dedupeKey,
+        attendeeEmail: person.email,
         fullName: person.fullName,
         title: row.title,
         scheduledAt: row.scheduledAt,
@@ -206,9 +225,11 @@ export async function noticeMeetingsCancelled(ids: string[], actorId: string, re
         userId: person.id,
         locale: person.preferredLanguage,
         orgId: person.orgId,
+        calendar: invitee ? calendarOf(row) : null,
       }),
     );
   }
+  if (inAppOnly) return;
   for (const guest of guestsOf(rows)) {
     await attempt('guestMail', () =>
       sendMeetingGuestCancelledEmail({
@@ -221,6 +242,7 @@ export async function noticeMeetingsCancelled(ids: string[], actorId: string, re
         organizerName: organizer.name,
         locale: organizer.locale,
         orgId: organizer.orgId,
+        calendar: calendarOf(guest.row),
       }),
     );
   }

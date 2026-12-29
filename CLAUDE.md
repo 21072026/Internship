@@ -46,7 +46,7 @@ check, enforced by branch protection on `main` together with `Forbidden terms (P
 `gh pr merge --auto` waits for both. (Protection was unenforceable while the repo was private,
 2026-10-08..14 — public again since 2026-10-14, #2949.) The workflow has **no `paths-ignore`**
 (#2719): a path-filtered workflow reports nothing and left every docs-only PR `BLOCKED`
-forever. Instead its `changes` job reads the PR's
+forever. Instead the first step of its `build` job reads the PR's
 file list and the smoke job is *skipped* — which branch protection counts as passing — only
 when every path is `docs/**`, `releases/unreleased/**`, `*.md` or a root `.HANDOFF-*`; any
 other path (a rename counts by both names) runs it, and a failed detection runs it too.
@@ -64,7 +64,7 @@ role scoping, tenant isolation, session revocation, API-key/upload/mail enforcem
 browserless `*.unit.spec.ts` checks, which cost ~nothing. Feature specs do **not** get the tag:
 the scheduled full suite covers them. It had drifted to 213 tests and was pruned to ~107 in
 #2811 — when you add a spec for a *critical* flow or a security boundary, tag it `@smoke`;
-anything else stays untagged. **On a PR the gate runs only a CORE subset of @smoke** (`E2E_SCOPE` in `e2e.yml`: smoke/auth/health/authz-matrix/role-scoping/invite/pipeline/free-core-regression + every `*.unit.spec.ts`, 2026-11-13) — 25 browser tests instead of ~384; push to `main` and dispatches still run all of @smoke. Repo variable `E2E_SMOKE_SCOPE=full` restores the whole set on PRs without a code change. Locally `test:e2e`
+anything else stays untagged. **On a PR the gate runs only a CORE subset of @smoke** (`E2E_SCOPE` in `e2e.yml`: smoke/auth/health/authz-matrix/role-scoping/invite/pipeline/free-core-regression/web-vitals-budget + every `*.unit.spec.ts`, 2026-11-13) — 25 browser tests instead of ~384; push to `main` and dispatches still run all of @smoke. Repo variable `E2E_SMOKE_SCOPE=full` restores the whole set on PRs without a code change. **Next to it the PR runs the specs its own diff touches** (#4312, `scripts/affected-specs.mjs`, a step of the smoke shards): the ≤ 80 files that name a changed `data-testid`, URL, module or removed copy, tagged `@smoke` or not; the required check waits for them. `node scripts/affected-specs.mjs --base origin/main` prints the list locally — run it before pushing a UI change. Locally `test:e2e`
 boots the dev server; set `BASE_URL=https://preview.interncrm.com` to run against a
 deployed env instead.
 After switching branches, run `npx prisma generate` so the client matches the schema —
@@ -146,7 +146,7 @@ src/
   components/ui/    # Button, Card, Input, Select, Badge, ...
   components/forms/ # OnboardingForm, ...
   lib/              # auth.ts (NextAuth config), prisma.ts (client singleton)
-  services/         # emailService.ts (SMTP + cron reminders)
+  services/         # emailService.ts (the mail door) re-exporting email/*.ts (send, mails, sweeps by subject)
 prisma/
   schema.prisma     # source of truth for the DB
   seed.mjs          # first-admin seeder
@@ -203,8 +203,10 @@ marketing names redirect there, and their apex now serves **mail only**.
 
 - `deploy-prod.yml` / `deploy-preview.yml` — **both follow `main` automatically**. Every merge
   lands on preview and prod. Three jobs: **gate** (self-hosted; resolves the target sha and
-  reads the live container's `/api/health` `sha`) → **build** (`ubuntu-latest`) → **deploy**
-  (self-hosted). The *drift gate* skips the build when the live sha already matches
+  reads the live container's `/api/health` `sha`) → **build** (one hosted arm64 job) → **deploy**
+  (self-hosted). Keep it at **one hosted job before the swap** (#4403): every further one waits in the
+  20-job queue again. What the server does not need runs afterwards, in `post-deploy.yml`: the
+  amd64 half of the public image and closing the deploy alert. The *drift gate* skips the build when the live sha already matches
   `origin/main`, so the 6-hourly scheduled run is a no-op unless a push was missed (the
   runner can be offline — see `runner-watchdog.yml`). A manual `workflow_dispatch` always
   deploys, and takes any branch/tag/SHA. Prod additionally runs with `FORWARD_ONLY=1` so it
@@ -217,15 +219,23 @@ marketing names redirect there, and their apex now serves **mail only**.
   The switch is documented in the header of `deploy-prod.yml` (drop `push:`, uncomment the
   weekly `schedule:`).
 - `topic-preview.yml` — per-PR isolated environment, torn down when the PR closes (#583).
+  **A PR that changes nothing in the image gets none** (only docs, `*.md`, `e2e/`, `scripts/test/`,
+  `k6/`, `apps/`, `.claude/`, `.github/`: the `paths:` filter in the workflow; this check is not required, so
+  the filter cannot block a PR), and topic images are built for arm64 only.
   **Fork PRs get none** (their `GITHUB_TOKEN` can't push to ghcr, and unreviewed fork code
   shouldn't run on the production host). A run whose PR **became conflicted while it was
-  building** (another PR landed on `main`) skips the server deploy — its `mergeable` job asks
-  GitHub between build and deploy, fails open, and the PR comment says why; the push that
+  building** (another PR landed on `main`) skips the server deploy — the deploy's first step asks
+  GitHub once the image is built, fails open, and the PR comment says why; the push that
   resolves the conflict deploys again.
 - The Plesk-era `deploy.yml` ("Deploy to Plesk Server": hosted build + SSH into the old box)
   was **removed on 2026-09-15** — dead since 2026-07-17, superseded by the three workflows
   above, and its SSH target no longer exists. Don't reintroduce a GitHub→SSH deploy; the
   self-hosted runner is the deploy path.
+- **Hosted jobs are limited to 20 at a time for the whole organization** (GitHub Free), and one PR
+  push costs roughly 50 runner minutes, so CI time is a queue shared by every open PR. Push finished
+  work, not intermediate steps; do not merge `main` into a branch that has no conflict; do not cancel
+  and restart a waiting run. In a workflow, every extra job waits in that queue again: a step in an
+  existing job is cheaper than a job of its own.
 - `infra/autodeploy.sh` is a break-glass poller that **builds on the server** — don't put it
   on a cron (see `infra/README.md`).
 - Each **topic env has its own database** (`internship_pr<N>`, #1185), created on first
@@ -236,6 +246,14 @@ marketing names redirect there, and their apex now serves **mail only**.
 
 ## Conventions & gotchas for agents
 
+- **One search rule** ([`docs/search.md`](docs/search.md)): what a typed text matches is `src/lib/searchText.ts` —
+  `matchesSearch()` for loaded rows, `searchWhere()` for a Prisma `where`. Never a bare
+  `{ contains: q }` or `toLowerCase().includes(q)` for a search box: the column collation does not
+  read ı as i or ß as ss.
+- **A list keeps its state in the address** ([`docs/lists.md`](docs/lists.md)): filters, order and page
+  of a list page come from `useListState()` (`src/lib/useListState.ts`), not from `useState`, so Back,
+  a reload and a shared link return to the same rows. A value read from it is checked
+  (`knownValue()`); a filter change goes to page 1 by itself.
 - **Schema first**: change `prisma/schema.prisma`, run `prisma format && prisma validate &&
   prisma generate`. This project uses **`db push`**, there is **no `migrations/` folder** — do
   not author SQL migrations. Expand/contract, rollback, a half-applied push and the
@@ -331,7 +349,12 @@ marketing names redirect there, and their apex now serves **mail only**.
   so walk every create path, and remember that sessionless ones (register, invite
   acceptance, the public company-inquiry form, crons, deploy backfills) bind no context at
   all and must keep passing their own `orgId`.
-- **Landing page copy** lives in the three `landing:` blocks of `src/i18n/dictionaries.ts`
+- **The texts are one file per area and locale**: `src/i18n/messages/{en,tr,de}/<area>.ts`, merged by the
+  `index.ts` beside them; `src/i18n/dictionaries.ts` stays the only import path (`getDictionary()`). Find a
+  namespace with `grep -rn "^  <ns>: {" src/i18n/messages/`; a new one goes into the same, best-fitting area
+  of every locale. `scripts/test/dictionary-structure.test.mjs` fails on a namespace in two areas or an area
+  file no index merges. Imports inside `messages/` keep their `.ts` extension (plain Node loads them).
+- **Landing page copy** lives in the `landing:` block of `src/i18n/messages/<locale>/landing.ts`
   (EN/TR/DE — key parity is enforced by `npm run check:i18n` and CI). Several e2e specs
   assert exact landing strings (e.g. "Companies that want experience", "Everything you need",
   "Pipeline tracking", TR "ve arada duran mentorlar." in `e2e/landing-i18n.spec.ts`) — keep them or
@@ -350,7 +373,7 @@ marketing names redirect there, and their apex now serves **mail only**.
   `'en' | 'tr' | 'de'` — a hand copy (a `z.enum` on a route above all) silently refuses the next
   language. `npm run check:locale-list` (CI) fails on a new copy; the older ones are pinned in
   `scripts/locale-list-baseline.json` (only shrinks, `-- --shrink`). Translators work through
-  `npm run i18n:export` / `i18n:import` (a new locale: `--create`), never in `dictionaries.ts`.
+  `npm run i18n:export` / `i18n:import` (a new locale: `--create`), never in `messages/`.
 - **The browser gets the dictionary per segment** (#2987): the root layout ships only
   `SHELL_NAMESPACES`; every top-level directory of `src/app` (route groups too) mounts
   `<I18nScope scope="<dir>">` (`src/i18n/scope.tsx`) around its WHOLE layout, and the root page
@@ -359,7 +382,7 @@ marketing names redirect there, and their apex now serves **mail only**.
   `.ns` / `'ns…'`) on `npm install` (postinstall), `npm run dev` and `npm run build` — it is
   **gitignored, never committed**, so parallel PRs cannot conflict on it or leave it stale.
   `npm run check:i18n-scopes` (CI) fails on an unmounted scope. A new
-  top-level directory therefore needs a layout with its `<I18nScope>`. `admin` is split one level deeper (#3599, `NESTED` in the script): `scope="admin"` is only its chrome (layout/error/loading), every `src/app/admin/<section>/layout.tsx` mounts `scope="admin/<section>"` and the dashboard page mounts `admin/index` — so a new admin section needs that layout too (the check names it). `auth` is split the same way (#4069): every `src/app/auth/<page>/layout.tsx` mounts `scope="auth/<page>"` — the shared scope had put `notifications` (32 KB) on /auth/signin, and on a production build the dictionary JSON was ~35 % of that page's server time. `mentor` and `portal` follow the same rule (#4116): every `src/app/<area>/<section>/layout.tsx` mounts `scope="<area>/<section>"` and the dashboard page mounts `<area>/index` (the dashboards had carried 265 / 212 KB of dictionary). A file whose namespace-looking strings are something else (nav keys, permission names) may say `// i18n-scopes: no-dictionary`; the scan refuses that line on a file that reads the dictionary. Never trim by path in the
+  top-level directory therefore needs a layout with its `<I18nScope>`. `admin` is split one level deeper (#3599, `NESTED` in the script): `scope="admin"` is only its chrome (layout/error/loading), every `src/app/admin/<section>/layout.tsx` mounts `scope="admin/<section>"` and the dashboard page mounts `admin/index` — so a new admin section needs that layout too (the check names it). `auth` is split the same way (#4069): every `src/app/auth/<page>/layout.tsx` mounts `scope="auth/<page>"` — the shared scope had put `notifications` (32 KB) on /auth/signin, and on a production build the dictionary JSON was ~35 % of that page's server time. A section whose record page is much heavier than its list is split once more (#4470, `SPLIT_SECTIONS`): the section layout carries the list's part and each sub-directory with a page mounts `scope="<area>/<section>/<dir>"` for the rest. `mentor`, `portal` (#4116), `sales` and `affiliate` (#4445) follow the same rule: every `src/app/<area>/<section>/layout.tsx` mounts `scope="<area>/<section>"` and the dashboard page mounts `<area>/index` (the dashboards had carried 265 / 212 KB of dictionary). A file whose namespace-looking strings are something else (nav keys, permission names) may say `// i18n-scopes: no-dictionary`; the scan refuses that line on a file that reads the dictionary. Never trim by path in the
   root layout — it survives client navigations, so a trimmed root dict outlives its page. Server
   components are unaffected (`getServerDictionary()` is still the whole dictionary). A bare quoted `'ns'` does not count as a use (only `t.ns` and `'ns.key'` do, #4116): capabilities, e-mail groups and route keys share namespace names. The bell's sentences come from the server (`/api/notifications?view=bell&display=1`, #4116) so the
   shell does not carry `notifications`; `{placeholder}` substitution is `src/lib/interpolate.ts`, not
@@ -515,7 +538,7 @@ marketing names redirect there, and their apex now serves **mail only**.
   `code: 'too_long' | 'too_many'` ile **reddeder**; bir beceri alanı yüzünden düşmemesi
   gerekenler (herkese açık başvuru, mentor başvurusu, SOURCE girişi, kayıt birleştirme, AI
   çıkarımı) kayıplı `capSkills`'i kullanır. `prisma/skill-split.mjs` kuralın düz ESM
-  aynasıdır (backfill sunucuda Node 20 ile çalışır, TS import edemez) ve
+  aynasıdır (backfill, içinde `src/` olmayan imajda çalışır, TS import edemez) ve
   `scripts/test/skills.test.mjs` bir korpusla ikisini karşılaştırır — birini değiştiren
   aynı commit'te diğerini de değiştirir.
 - **Bir mentee, en fazla bir aktif mentor** ([`docs/one-active-mentor.md`](docs/one-active-mentor.md),
@@ -707,7 +730,7 @@ marketing names redirect there, and their apex now serves **mail only**.
   authorization rule — every flag it takes (owning company, own application, active mentor) is derived
   from the database, never from a request body. `CompanyInterest` stays as the company's flat flag;
   `applicationFromInterest()` is the only bridge and `scripts/applications-backfill-lib.mjs` its plain-ESM
-  mirror (Node 20 on the server cannot import TS) — the unit test compares the two, change both in one
+  mirror (the image has no `src/`, so a backfill cannot import TS) — the unit test compares the two, change both in one
   commit. `npm run backfill:applications` (also on deploy) only ever adds rows; re-keying or deleting
   `CompanyInterest` is a drop-and-recreate under `db push` and is out of scope by design.
   **`Application.stage` has ONE writer** (#1836): `moveApplicationStage()` in `src/lib/applicationStage.ts`,
@@ -876,10 +899,15 @@ marketing names redirect there, and their apex now serves **mail only**.
   hydration renders the content in place first, the document holds both for that window.
   Strict mode counts hidden elements, so the first assertion after `page.goto` throws
   `resolved to 2 elements` instead of polling (a strict-mode violation is raised on the first
-  query and is never retried — which is why it fails on the retry too). **Navigate with
-  `gotoSettled` from `e2e/helpers/auth.ts`**, which waits the container out; it is a wait, not
-  a mask, so a duplicate that persists still fails. Nine specs across the scheduled suite hit
-  this before the wait existed. Deleting a `loading.tsx` that buys nothing (a `'use client'`
+  query and is never retried — which is why it fails on the retry too). **Every navigation in
+  `e2e/` waits this out by itself since #4311**: `e2e/tsconfig.json` maps `@playwright/test` to
+  `e2e/support/test.ts`, whose `goto`/`reload`/`goBack`/`goForward`/`waitForURL` also wait until the page's
+  buttons are hydrated (a click before that succeeds and does nothing). Keep importing from
+  `@playwright/test`; a new spec does not need `gotoSettled`. It is a wait, not a mask: bounded,
+  it never throws, and a duplicate that persists still fails. The same file closes a
+  `browser.newContext()` the test left open. A client-side navigation (a click on a link) is
+  not covered. Never pass an `async` predicate to `page.waitForFunction()`: its promise is
+  truthy, so it returns at once; use `page.evaluate(async …)` or `expect.poll`. Deleting a `loading.tsx` that buys nothing (a `'use client'`
   page with no server data, e.g. `/account`) removes the window at the source — verified: that
   route's served HTML no longer carries an `S:` container at all.
 - **Flaky tests are quarantined, not re-run** ([`docs/testing.md` § Flaky tests](docs/testing.md), #1610):
@@ -894,6 +922,10 @@ marketing names redirect there, and their apex now serves **mail only**.
   calling a failure "flaky". The two specs this paragraph used to list
   (`account-self-service`, `sign-out-all`) were hardened since, and the scheduled run of
   2026-10-27 shows neither flaky nor the `reading 'user'` warning.
+- **The bundled React carries one patch** (#4460): the App Router renders with `next/dist/compiled/react-dom`,
+  and the build in Next 15.5 can drop a finished `router.refresh()` / navigation. `next.config.js` runs
+  `scripts/react-dom-ping-loader.cjs` (facebook/react#36134) over it in the client bundle; it fails the
+  build when a Next upgrade changes that code. Then check for the upstream fix and delete the loader.
 - **zsh gotcha**: `for f in $(cmd)` does **not** split on newlines in zsh (unlike bash), so
   iterating multi-line command output silently processes it as one word. Use
   `cmd | while IFS= read -r f; do ...; done` instead.

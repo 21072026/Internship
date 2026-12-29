@@ -21,6 +21,7 @@ export function OnboardingChecklist() {
   const [role, setRole] = useState('');
   const [dismissed, setDismissed] = useState(true);
   const [openGuide, setOpenGuide] = useState<string | null>(null);
+  const [showDone, setShowDone] = useState(false);
 
   useEffect(() => {
     fetch('/api/onboarding')
@@ -75,8 +76,10 @@ export function OnboardingChecklist() {
       <div className="mt-3 h-1.5 bg-blue-100 dark:bg-blue-900/60 rounded-full overflow-hidden">
         <div className="h-full bg-blue-500 transition-all" style={{ width: `${pct}%` }} />
       </div>
-      <ul className="mt-3 space-y-1.5">
-        {steps.map((s) => {
+      <ul id="onboarding-steps" className="mt-3 space-y-1.5">
+        {/* Only what is left to do: nine rows pushed the dashboard's own numbers
+            below the fold, most of them already struck through. */}
+        {steps.filter((s) => showDone || !s.done).map((s) => {
           const guideKey = s.guideKey ?? s.key;
           const guide = guides[guideKey];
           const guideOpen = openGuide === s.key;
@@ -98,7 +101,7 @@ export function OnboardingChecklist() {
                   {s.done ? (
                     <CheckCircle2 className="h-4 w-4 text-green-500 flex-shrink-0" />
                   ) : (
-                    <Circle className="h-4 w-4 text-gray-300 dark:text-gray-600 flex-shrink-0" />
+                    <Circle className="h-4 w-4 text-gray-400 flex-shrink-0" />
                   )}
                   <span className={s.done ? 'line-through' : ''}>{labels[s.key] ?? s.key}</span>
                   {s.optional && (
@@ -134,6 +137,19 @@ export function OnboardingChecklist() {
           );
         })}
       </ul>
+      {doneCount > 0 && (
+        <button
+          type="button"
+          onClick={() => setShowDone((v) => !v)}
+          aria-expanded={showDone}
+          aria-controls="onboarding-steps"
+          data-testid="onboarding-toggle-done"
+          className="mt-1 inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-medium text-blue-700 hover:underline dark:text-blue-300"
+        >
+          <CheckCircle2 className="h-4 w-4 flex-shrink-0 text-green-500" aria-hidden="true" />
+          {(showDone ? t.checklist.hideDone : t.checklist.showDone).replace('{n}', String(doneCount))}
+        </button>
+      )}
     </div>
   );
 }

@@ -2,14 +2,16 @@ import { NextResponse } from 'next/server';
 import { randomUUID } from 'crypto';
 import { z } from 'zod';
 import { locales } from '@/i18n/config';
-import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 import { enforceRateLimit } from '@/lib/rateLimit';
 import { requestHostHeader, resolvePublicInquiryTarget } from '@/lib/publicHostOrg';
 import { readInquiryAttribution } from '@/lib/inquiryAttribution';
 import { PRIVACY_POLICY_VERSION } from '@/lib/privacy';
 import { subscriberToken, subscriberTokenHash } from '@/lib/subscriberTokens';
 import { sendSubscriberMail } from '@/lib/subscriberMail';
+import { logger } from '@/lib/logger';
+import { looksAutomated } from '@/lib/formTiming';
 
 const value = z.string().max(300).optional();
 const schema = z.object({
@@ -18,7 +20,9 @@ const schema = z.object({
   locale: z.enum(locales),
   consent: z.literal(true),
   website: z.string().max(500).optional(),
-  renderedAt: z.number().int(),
+  // Milliseconds the form was open; `renderedAt` is the same signal from an older page (@/lib/formTiming).
+  elapsedMs: z.number().optional(),
+  renderedAt: z.number().int().optional(),
   utm: z.object({ source: value, medium: value, campaign: value, term: value, content: value }).optional(),
   referrer: z.string().max(2000).optional(),
 });
@@ -29,7 +33,7 @@ export async function POST(request: Request) {
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
   const input = parsed.data;
-  if (input.website || Date.now() - input.renderedAt < 3000) return NextResponse.json({ ok: true });
+  if (looksAutomated({ ...input, honeypot: input.website })) return NextResponse.json({ ok: true });
   const target = await resolvePublicInquiryTarget(requestHostHeader(request.headers));
   if (!target.open || !target.orgId) return NextResponse.json({ error: 'Form unavailable' }, { status: 503 });
   const id = randomUUID();
@@ -45,12 +49,12 @@ export async function POST(request: Request) {
   } catch (error) {
     // The unique index also handles concurrent submissions. No resend, no
     // reactivation, no replacement of somebody else's consent evidence.
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') return NextResponse.json({ ok: true });
+    if (isUniqueViolation(error)) return NextResponse.json({ ok: true });
     throw error;
   }
   try { await sendSubscriberMail(id, true); } catch {
     // No address/token/error payload in logs; receipt does not reveal delivery.
-    console.error('Interest confirmation delivery failed');
+    logger.error('Interest confirmation delivery failed');
   }
   return NextResponse.json({ ok: true });
 }

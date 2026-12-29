@@ -107,8 +107,11 @@ jobs:
           if [ "$FETCH_DEPTH" = "0" ]; then
             # Full history: the forward-only guard in deploy-prod.sh asks
             # `git merge-base --is-ancestor` whether this commit predates the live
-            # one, and a shallow clone cannot answer that.
-            git -c credential.helper="$HELPER" fetch --no-tags --prune origin \
+            # one, and a shallow clone cannot answer that. The gate's --depth=1
+            # leaves this shared clone shallow, and only --unshallow undoes it (#4444).
+            UNSHALLOW=''
+            [ "$(git rev-parse --is-shallow-repository)" = "true" ] && UNSHALLOW='--unshallow'
+            git -c credential.helper="$HELPER" fetch --no-tags --prune $UNSHALLOW origin \
               "+refs/heads/*:refs/remotes/origin/*"
             git -c credential.helper="$HELPER" fetch --no-tags origin "$FETCH_REF"
           else
@@ -205,6 +208,8 @@ jobs:
     permissions:
       contents: read
       packages: read
+      # For the dispatch in the last step.
+      actions: write
     steps:
       # #1239 — NO `uses:` in a self-hosted job. Downloading an action archive
       # from codeload.github.com answers 429 from this box's IP (the GitHub-hosted
@@ -233,8 +238,11 @@ jobs:
           if [ "$FETCH_DEPTH" = "0" ]; then
             # Full history: the forward-only guard in deploy-prod.sh asks
             # `git merge-base --is-ancestor` whether this commit predates the live
-            # one, and a shallow clone cannot answer that.
-            git -c credential.helper="$HELPER" fetch --no-tags --prune origin \
+            # one, and a shallow clone cannot answer that. The gate's --depth=1
+            # leaves this shared clone shallow, and only --unshallow undoes it (#4444).
+            UNSHALLOW=''
+            [ "$(git rev-parse --is-shallow-repository)" = "true" ] && UNSHALLOW='--unshallow'
+            git -c credential.helper="$HELPER" fetch --no-tags --prune $UNSHALLOW origin \
               "+refs/heads/*:refs/remotes/origin/*"
             git -c credential.helper="$HELPER" fetch --no-tags origin "$FETCH_REF"
           else
@@ -250,6 +258,10 @@ jobs:
           GHCR_USER: ${{ github.actor }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           MARKETING_PROBE_HOST: ${{ secrets.MARKETING_PROBE_HOST_PROD }}
+          # The app's operator alerts, production only (#4401). The same recipient
+          # as this workflow's own alert below; a value in the env file wins.
+          ALERT_EMAIL_TO: ${{ secrets.ALERT_EMAIL_TO || 'mehmetersahin@gmail.com' }}
+          ERROR_ALERT_ENABLED: '1'
         run: |
           chmod +x infra/deploy-prod.sh
           # --pull-image: the image was built on the hosted runner, so this box
@@ -266,15 +278,29 @@ jobs:
           ENV_FILE="${ENV_FILE:-/etc/internship-crm/prod.env}" \
           ./infra/deploy-prod.sh --no-pull --pull-image
 
+      # The amd64 half of this image and closing an open deploy alert (#4403). In a
+      # workflow of its own, so that neither holds this one's concurrency group
+      # and the next deploy starts at once. Best effort: the deploy is done.
+      - name: Hand over to post-deploy.yml
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DEPLOY_SHA: ${{ needs.gate.outputs.sha }}
+        run: |
+          curl -fsS --max-time 20 --retry 3 -o /dev/null -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' \
+            "${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/actions/workflows/post-deploy.yml/dispatches" \
+            -d "{\"ref\":\"main\",\"inputs\":{\"environment\":\"prod\",\"sha\":\"${DEPLOY_SHA}\"}}" \
+            || echo "::warning::post-deploy.yml was not started: no amd64 image for ${DEPLOY_SHA}, and an open deploy alert stays open"
+
   # ── The SMTP-free trail (#2322) ─────────────────────────────────────────────
   # The e-mail below cannot leave a GitHub-hosted runner (ETIMEDOUT on CONN), so
   # a failed deploy also opens — or refreshes — one `ci-alert` issue, and the
-  # next deploy that actually ran green closes it. A run the drift gate turned
-  # into a no-op (nothing to deploy) touches nothing. Never fails the run.
+  # next deploy that actually ran green closes it (post-deploy.yml). A run the
+  # drift gate turned into a no-op (nothing to deploy) touches nothing. Never fails the run.
   alert:
     name: Record the result as an issue (no SMTP)
     needs: [gate, build, deploy]
-    if: ${{ !cancelled() && (failure() || needs.deploy.result == 'success') }}
+    if: ${{ !cancelled() && failure() }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -284,7 +310,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - name: Open, refresh or close the deploy alert
+      - name: Open or refresh the deploy alert
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
@@ -294,7 +320,7 @@ jobs:
           ALERT_SUMMARY: |
             The production deploy of `${{ needs.gate.outputs.sha || github.ref_name }}` failed (event: ${{ github.event_name }}; gate **${{ needs.gate.result }}**, build **${{ needs.build.result }}**, deploy **${{ needs.deploy.result }}**).
             The production container may be down or serving an older build — check `/api/health` before assuming a merge is live.
-        run: node scripts/ci-alert-issue.mjs ${{ needs.deploy.result == 'success' && 'green' || 'red' }}
+        run: node scripts/ci-alert-issue.mjs red
 
   # ── 4. Alert ────────────────────────────────────────────────────────────────
   # A failed deploy leaves the container swapped out (docker stop precedes

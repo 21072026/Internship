@@ -210,7 +210,7 @@ export function ConvertInquiryModal({
 
             {gate && <UpgradePrompt gate={gate} viewer="admin" className="mb-3" />}
             {error && (
-              <p data-testid="convert-inquiry-error" className="mt-4 bg-red-50 text-red-700 rounded-lg p-3 text-sm">
+              <p role="alert" data-testid="convert-inquiry-error" className="mt-4 bg-red-50 text-red-700 rounded-lg p-3 text-sm">
                 {error}
               </p>
             )}

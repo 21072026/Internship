@@ -13,6 +13,7 @@ import { formatDate } from '@/lib/relativeTime';
 import { KNOWN_GRANTABLE_FEATURES } from '@/lib/plans';
 import { useOrgBilling } from '@/components/billing/OrgBillingContext';
 import { sendRequest } from '@/lib/sendRequest';
+import { adminFailure } from '@/lib/adminFailure';
 
 // The "included features" tab of /admin/billing (#1734): what the plan
 // includes and what was granted on top, each marked with its source. Reads the
@@ -142,7 +143,7 @@ function GrantForm({ onDone }: { onDone: () => void }) {
         setMessage(action === 'grant' ? f.granted : f.revoked);
         onDone();
       } else {
-        setMessage(d.code === 'expiry_in_past' ? f.expiryInPast : (d.error ?? t.common.error));
+        setMessage(d.code === 'expiry_in_past' ? f.expiryInPast : adminFailure(res, d, t));
       }
     } finally {
       setBusy(false);

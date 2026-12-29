@@ -5,6 +5,8 @@ import { Button } from '@/components/ui/Button';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useT, useLocale } from '@/i18n/client';
 import { attributeLabel } from '@/lib/orgAttributesRule';
+import { useAdminWrite } from '@/hooks/useAdminWrite';
+import { sendRequest } from '@/lib/sendRequest';
 
 // The tenant's SSO directory sync (#1943), inside the Enterprise SSO card next
 // to the role mapping. Reads and writes
@@ -35,6 +37,7 @@ interface SyncError {
 
 export function SsoAttributeMappings({ orgId, locked }: { orgId: string; locked: boolean }) {
   const t = useT();
+  const write = useAdminWrite();
   const locale = useLocale();
   const o = t.organizations;
   const [mappings, setMappings] = useState<Mapping[]>([]);
@@ -69,7 +72,7 @@ export function SsoAttributeMappings({ orgId, locked }: { orgId: string; locked:
   };
 
   const load = useCallback(async () => {
-    const res = await fetch(base);
+    const res = await sendRequest(base);
     if (!res.ok) return;
     const data = await res.json();
     setMappings(data.mappings ?? []);
@@ -92,7 +95,7 @@ export function SsoAttributeMappings({ orgId, locked }: { orgId: string; locked:
     setBusy(true);
     setError('');
     try {
-      const res = await fetch(base, {
+      const res = await sendRequest(base, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ claim, target: selected }),
@@ -111,7 +114,7 @@ export function SsoAttributeMappings({ orgId, locked }: { orgId: string; locked:
   const remove = async (id: string) => {
     setBusy(true);
     try {
-      await fetch(`${base}?mappingId=${encodeURIComponent(id)}`, { method: 'DELETE' });
+      await write(`${base}?mappingId=${encodeURIComponent(id)}`, { method: 'DELETE' });
       await load();
     } finally {
       setBusy(false);
@@ -121,7 +124,7 @@ export function SsoAttributeMappings({ orgId, locked }: { orgId: string; locked:
   const toggleAuthoritative = async (next: boolean) => {
     setBusy(true);
     try {
-      const res = await fetch(base, {
+      const res = await write(base, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ authoritative: next }),
@@ -149,7 +152,7 @@ export function SsoAttributeMappings({ orgId, locked }: { orgId: string; locked:
             <tr className="text-left text-xs text-gray-500">
               <th className="py-1">{o.ssoRoleClaim}</th>
               <th className="py-1">{o.ssoSyncTarget}</th>
-              <th />
+              <td />
             </tr>
           </thead>
           <tbody>

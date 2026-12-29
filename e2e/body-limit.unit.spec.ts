@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
-import { bodyLimitVerdict, jsonBodyLimitFor, DEFAULT_JSON_BODY_MAX_BYTES, DEFAULT_ADMIN_JSON_BODY_MAX_BYTES } from '@/lib/bodyLimitRule';
+import { bodyLimitVerdict, jsonBodyLimitFor, DEFAULT_JSON_BODY_MAX_BYTES, DEFAULT_ADMIN_JSON_BODY_MAX_BYTES, MULTIPART_BODY_MAX_BYTES } from '@/lib/bodyLimitRule';
+import { SUPPORT_ATTACHMENT_MAX_BYTES, SUPPORT_ATTACHMENT_MAX_COUNT } from '@/lib/supportAttachments';
 
 // The /api JSON body ceiling (#3210) — the rule alone, no browser. A security
 // boundary (an unbounded body is a memory-exhaustion door), so @smoke.
@@ -31,5 +32,22 @@ test('a chunked body passes (the proxy owns that half); env tunes but cannot dis
   expect(jsonBodyLimitFor('/api/apply', { JSON_BODY_MAX_BYTES: '2048' })).toBe(2048);
   for (const bad of ['0', '-1', 'lots', '']) {
     expect(jsonBodyLimitFor('/api/apply', { JSON_BODY_MAX_BYTES: bad })).toBe(DEFAULT_JSON_BODY_MAX_BYTES);
+  }
+});
+
+test('every other write has a ceiling too: forms, unknown types and uploads', { tag: '@smoke' }, async () => {
+  const over = String(DEFAULT_JSON_BODY_MAX_BYTES + 1);
+  // `request.json()` parses whatever type it is sent, so an unusual one is no way round.
+  for (const contentType of ['application/x-www-form-urlencoded', 'application/octet-stream', 'application/xml', 'x']) {
+    expect(bodyLimitVerdict({ ...base, contentType, contentLength: over }).ok, contentType).toBe(false);
+  }
+  const multipart = 'multipart/form-data; boundary=x';
+  // Ten 10 MB attachments fit; nothing the app accepts is larger.
+  expect(bodyLimitVerdict({ ...base, pathname: '/api/messages', contentType: multipart, contentLength: String(MULTIPART_BODY_MAX_BYTES) }).ok).toBe(true);
+  expect(MULTIPART_BODY_MAX_BYTES).toBeGreaterThan(SUPPORT_ATTACHMENT_MAX_BYTES * SUPPORT_ATTACHMENT_MAX_COUNT);
+  expect(bodyLimitVerdict({ ...base, pathname: '/api/messages', contentType: multipart, contentLength: String(MULTIPART_BODY_MAX_BYTES + 1) }).ok).toBe(false);
+  // Routes a visitor reaches without a session take no uploads.
+  for (const pathname of ['/api/auth/sso/acme/acs', '/api/public/demo-request']) {
+    expect(bodyLimitVerdict({ ...base, pathname, contentType: multipart, contentLength: over }).ok, pathname).toBe(false);
   }
 });

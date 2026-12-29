@@ -1,8 +1,9 @@
 'use client';
 
+import { tabKeys } from '@/components/ui/rovingKeys';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, FlaskConical, Pencil, Plus, Trash2 } from 'lucide-react';
-import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card';
+import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Badge } from '@/components/ui/Badge';
@@ -25,6 +26,8 @@ import {
   type ConditionField,
 } from '@/lib/automation/rule';
 import type { SimulationResult } from '@/lib/automation/simulate';
+import { interpolate } from '@/lib/interpolate';
+import { sendRequest } from '@/lib/sendRequest';
 
 // Stage automation (#1704): the org's rules, an editor built from the action
 // allowlist, a dry run against real stage history and the run log. Everything
@@ -69,10 +72,6 @@ interface Draft {
 
 const selectCls = 'w-full rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-2 py-1.5 text-sm';
 
-function fill(text: string, values: Record<string, string | number>): string {
-  return text.replace(/\{(\w+)\}/g, (m, k: string) => (k in values ? String(values[k]) : m));
-}
-
 export default function AdminAutomationsPage() {
   const t = useT();
   const A = t.automations;
@@ -91,7 +90,7 @@ export default function AdminAutomationsPage() {
   const stageLabel = useCallback((key: string) => stages.find((s) => s.key === key)?.label || key, [stages]);
 
   const load = useCallback(async () => {
-    const res = await fetch('/api/admin/automations');
+    const res = await sendRequest('/api/admin/automations');
     if (res.ok) {
       const data = await res.json();
       setRules(data.rules ?? []);
@@ -111,7 +110,7 @@ export default function AdminAutomationsPage() {
     setError('');
     setNotice('');
     try {
-      const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
+      const res = await sendRequest(url, { method, headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setError(errorFor(data.code));
@@ -198,9 +197,9 @@ export default function AdminAutomationsPage() {
     ops: CONDITION_FIELDS[f].ops.map((o) => ({ value: o, label: A.ops[o] })),
   }));
 
-  const stageMulti = (value: string[], onChange: (v: string[]) => void) => (
+  const stageMulti = (label: string, value: string[], onChange: (v: string[]) => void) => (
     <>
-      <select multiple className={selectCls} value={value} onChange={(e) => onChange([...e.target.selectedOptions].map((o) => o.value))} size={Math.min(5, Math.max(2, stages.length))}>
+      <select multiple aria-label={label} className={selectCls} value={value} onChange={(e) => onChange([...e.target.selectedOptions].map((o) => o.value))} size={Math.min(5, Math.max(2, stages.length))}>
         {stages.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
       </select>
       <p className="mt-1 text-xs text-gray-500">{A.stagesHint}</p>
@@ -210,7 +209,7 @@ export default function AdminAutomationsPage() {
   const valueEditor = (c: AutomationCondition, set: (c: AutomationCondition) => void) => {
     if (c.field === 'kind') {
       return (
-        <select className={selectCls} value={c.value} onChange={(e) => set({ ...c, value: e.target.value as 'PLACEMENT' | 'COACHING' })}>
+        <select aria-label={A.fields.kind} className={selectCls} value={c.value} onChange={(e) => set({ ...c, value: e.target.value as 'PLACEMENT' | 'COACHING' })}>
           <option value="PLACEMENT">{A.kinds.PLACEMENT}</option>
           <option value="COACHING">{A.kinds.COACHING}</option>
         </select>
@@ -218,18 +217,18 @@ export default function AdminAutomationsPage() {
     }
     if (c.field === 'hasCompany') {
       return (
-        <select className={selectCls} value={c.value ? 'yes' : 'no'} onChange={(e) => set({ ...c, value: e.target.value === 'yes' })}>
+        <select aria-label={A.fields.hasCompany} className={selectCls} value={c.value ? 'yes' : 'no'} onChange={(e) => set({ ...c, value: e.target.value === 'yes' })}>
           <option value="yes">{A.yes}</option>
           <option value="no">{A.no}</option>
         </select>
       );
     }
-    if (c.field === 'fromStage' || c.field === 'toStage') return stageMulti(c.value, (v) => set({ ...c, value: v }));
-    return <Input type="number" min={0} max={3650} value={c.value} onChange={(e) => set({ ...c, value: Math.max(0, Number(e.target.value) || 0) })} />;
+    if (c.field === 'fromStage' || c.field === 'toStage') return stageMulti(A.fields[c.field], c.value, (v) => set({ ...c, value: v }));
+    return <Input type="number" aria-label={A.fields[c.field]} min={0} max={3650} value={c.value} onChange={(e) => set({ ...c, value: Math.max(0, Number(e.target.value) || 0) })} />;
   };
 
-  const optionSelect = (value: string, options: Option[], onChange: (v: string) => void) => (
-    <select className={selectCls} value={value} onChange={(e) => onChange(e.target.value)}>
+  const optionSelect = (label: string, value: string, options: Option[], onChange: (v: string) => void) => (
+    <select aria-label={label} className={selectCls} value={value} onChange={(e) => onChange(e.target.value)}>
       {!value && <option value="">{A.choose}</option>}
       {options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
     </select>
@@ -252,11 +251,11 @@ export default function AdminAutomationsPage() {
       case 'setStageDeadline':
         return <Input type="number" aria-label={A.params.days} min={1} max={365} value={a.days} onChange={(e) => set({ ...a, days: Math.min(365, Math.max(1, Number(e.target.value) || 1)) })} />;
       case 'assignGoalFromTemplate':
-        return optionSelect(a.templateId, refs.goalTemplates, (v) => set({ ...a, templateId: v }));
+        return optionSelect(actionLabel(a.type), a.templateId, refs.goalTemplates, (v) => set({ ...a, templateId: v }));
       case 'requireDocument':
-        return optionSelect(a.requirementId, refs.documentRequirements, (v) => set({ ...a, requirementId: v }));
+        return optionSelect(actionLabel(a.type), a.requirementId, refs.documentRequirements, (v) => set({ ...a, requirementId: v }));
       default:
-        return optionSelect(a.tagId, refs.tags, (v) => set({ ...a, tagId: v }));
+        return optionSelect(actionLabel(a.type), a.tagId, refs.tags, (v) => set({ ...a, tagId: v }));
     }
   };
 
@@ -359,19 +358,20 @@ export default function AdminAutomationsPage() {
 
   return (
     <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{A.title}</h1>
+        <p className="mt-1 text-gray-500">{A.subtitle}</p>
+        <FirstContactAdvanceNote />
+      </div>
       <Card>
-        <CardHeader>
-          <CardTitle>{A.title}</CardTitle>
-          <CardDescription>{A.subtitle}</CardDescription>
-          <FirstContactAdvanceNote />
-        </CardHeader>
-        <div className="flex gap-2" role="tablist">
+        <div className="flex gap-2" role="tablist" onKeyDown={tabKeys}>
           {(['rules', 'runs'] as const).map((k) => (
             <button
               key={k}
               type="button"
               role="tab"
               aria-selected={tab === k}
+              tabIndex={tab === k ? 0 : -1}
               data-testid={`automation-tab-${k}`}
               onClick={() => setTab(k)}
               className={`rounded-md px-3 py-1.5 text-sm font-medium ${tab === k ? 'bg-blue-600 text-white' : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200'}`}
@@ -415,8 +415,8 @@ export default function AdminAutomationsPage() {
                             <Badge variant={r.enabled ? 'success' : 'default'} data-testid={`automation-state-${r.id}`}>{r.enabled ? A.on : A.off}</Badge>
                           </div>
                           <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">
-                            {fill(r.trigger === 'STAGE_ENTRY' ? A.summaryEntry : A.summaryExit, { stage: stageLabel(r.stageKey) })}
-                            {r.delayMinutes > 0 && ` · ${fill(A.delayNote, { n: r.delayMinutes })}`}
+                            {interpolate(r.trigger === 'STAGE_ENTRY' ? A.summaryEntry : A.summaryExit, { stage: stageLabel(r.stageKey) })}
+                            {r.delayMinutes > 0 && ` · ${interpolate(A.delayNote, { n: r.delayMinutes })}`}
                             {' → '}
                             {r.actions.map((a) => actionLabel(a.type)).join(', ')}
                           </p>
@@ -464,7 +464,7 @@ export default function AdminAutomationsPage() {
       <ConfirmDialog
         open={pendingDelete !== null}
         title={A.deleteTitle}
-        message={fill(A.deleteMessage, { name: pendingDelete?.name ?? '' })}
+        message={interpolate(A.deleteMessage, { name: pendingDelete?.name ?? '' })}
         confirmLabel={A.delete}
         cancelLabel={A.cancel}
         variant="danger"
@@ -483,7 +483,7 @@ function SimulationPanel({ result, stageLabel, actionLabel }: { result: Simulati
       <h4 className="text-sm font-semibold">{A.dryRunTitle}</h4>
       <p className="text-xs text-gray-500">{A.dryRunHint}</p>
       <p className="mt-2 text-sm" data-testid="automation-simulate-summary">
-        {fill(A.dryRunSummary, { considered: result.considered, matched: result.matched, fire: result.wouldFire })}
+        {interpolate(A.dryRunSummary, { considered: result.considered, matched: result.matched, fire: result.wouldFire })}
       </p>
       {result.moves.length === 0 ? (
         <p className="mt-2 text-sm text-gray-500">{A.dryRunNone}</p>
@@ -498,7 +498,7 @@ function SimulationPanel({ result, stageLabel, actionLabel }: { result: Simulati
                 <span className="text-xs text-gray-500"><RelativeTime date={m.at} /></span>
               </div>
               {m.verdict === 'skip' ? (
-                <p className="text-xs text-gray-500">{fill(A.didNotHold, { fields: m.failed.map((f) => A.fields[f]).join(', ') })}</p>
+                <p className="text-xs text-gray-500">{interpolate(A.didNotHold, { fields: m.failed.map((f) => A.fields[f]).join(', ') })}</p>
               ) : (
                 <p className="text-xs text-gray-500">
                   {m.actions.map((a) => `${actionLabel(a.type)} — ${a.outcome === 'would_run' ? A.wouldRun : A.skippedOutcome}`).join(' · ')}
@@ -523,7 +523,7 @@ function RunLog({ rules, stageLabel, actionLabel }: { rules: Rule[]; stageLabel:
     const qs = new URLSearchParams();
     if (ruleId) qs.set('ruleId', ruleId);
     if (before) qs.set('before', before);
-    const res = await fetch(`/api/admin/automations/runs?${qs}`);
+    const res = await sendRequest(`/api/admin/automations/runs?${qs}`);
     const data = res.ok ? await res.json() : { runs: [], nextBefore: null };
     setRuns((list) => (before ? [...list, ...data.runs] : data.runs));
     setNext(data.nextBefore);

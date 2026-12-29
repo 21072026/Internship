@@ -1,11 +1,15 @@
 'use client';
 
+import { tabKeys } from '@/components/ui/rovingKeys';
 import { useCallback, useEffect, useState } from 'react';
 import { Quote, Send, Upload, Undo2 } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
 import { RelativeTime } from '@/components/ui/RelativeTime';
+import { adminFailure } from '@/lib/adminFailure';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { sendRequest } from '@/lib/sendRequest';
 
 // Testimonial moderation (#1098). Only consented-on-both-sides evaluations
 // ever reach this screen (the API enforces it — moderation never overrides
@@ -29,16 +33,18 @@ type Tab = 'candidates' | 'review' | 'published';
 export default function AdminTestimonialsPage() {
   const t = useT();
   const [rows, setRows] = useState<Row[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const [tab, setTab] = useState<Tab>('candidates');
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
 
   const load = useCallback(() => {
+    setFailed(false);
     fetch('/api/admin/testimonials')
-      .then((r) => (r.ok ? r.json() : { testimonials: [] }))
+      .then((r) => { if (!r.ok) throw new Error('load'); return r.json(); })
       .then((d) => setRows(d.testimonials ?? []))
-      .catch(() => setRows([]));
+      .catch(() => setFailed(true));
   }, []);
   useEffect(() => {
     load();
@@ -48,7 +54,7 @@ export default function AdminTestimonialsPage() {
     setBusy(evaluationId);
     setFlash(null);
     try {
-      const res = await fetch('/api/admin/testimonials', {
+      const res = await sendRequest('/api/admin/testimonials', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ evaluationId, action, excerpt }),
@@ -58,7 +64,7 @@ export default function AdminTestimonialsPage() {
         load();
       } else {
         const d = await res.json().catch(() => ({}));
-        setFlash(d.error ?? t.common.error);
+        setFlash(adminFailure(res, d, t));
       }
     } finally {
       setBusy(null);
@@ -79,15 +85,16 @@ export default function AdminTestimonialsPage() {
         <p className="text-gray-500 mt-1">{t.testimonials.admin.subtitle}</p>
       </div>
 
-      {flash && <div className="mb-4 rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-700">{flash}</div>}
+      {flash && <div role="status" className="mb-4 rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-700">{flash}</div>}
 
-      <div className="mb-4 flex gap-1 rounded-lg bg-gray-100 dark:bg-gray-800 p-1 max-w-xl" role="tablist">
+      <div className="mb-4 flex gap-1 rounded-lg bg-gray-100 dark:bg-gray-800 p-1 max-w-xl" role="tablist" onKeyDown={tabKeys}>
         {TABS.map((k) => (
           <button
             key={k}
             type="button"
             role="tab"
             aria-selected={tab === k}
+            tabIndex={tab === k ? 0 : -1}
             onClick={() => setTab(k)}
             data-testid={`testimonials-tab-${k}`}
             className={`flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition ${
@@ -107,7 +114,9 @@ export default function AdminTestimonialsPage() {
           </div>
         </CardHeader>
         <p className="mb-4 text-xs text-gray-500 dark:text-gray-400">{t.testimonials.admin.consentNote}</p>
-        {rows === null ? (
+        {failed ? (
+          <LoadErrorLine onRetry={load} />
+        ) : rows === null ? (
           <p className="py-4 text-sm text-gray-400" data-testid="page-loading">{t.common.loading}</p>
         ) : buckets[tab].length === 0 ? (
           <p className="py-4 text-sm text-gray-500" data-testid="testimonials-empty">{t.testimonials.admin.empty}</p>
@@ -133,6 +142,7 @@ export default function AdminTestimonialsPage() {
                     {t.testimonials.admin.excerptLabel}
                   </label>
                   <textarea
+                    aria-label={t.testimonials.admin.excerptLabel}
                     rows={2}
                     defaultValue={r.publicExcerpt ?? ''}
                     onChange={(e) => setDrafts((d) => ({ ...d, [r.id]: e.target.value }))}

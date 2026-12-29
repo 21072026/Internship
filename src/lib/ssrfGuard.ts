@@ -16,24 +16,51 @@ const BLOCKED_SUFFIXES = ['.localhost', '.local', '.internal', '.home.arpa'];
 const BLOCKED_NAMES = ['localhost'];
 
 function isPrivateV4(ip: string): boolean {
-  const [a, b] = ip.split('.').map(Number);
+  const [a, b, c] = ip.split('.').map(Number);
   if (a === 10 || a === 127 || a === 0) return true;
   if (a === 172 && b >= 16 && b <= 31) return true;
   if (a === 192 && b === 168) return true;
   if (a === 169 && b === 254) return true; // link-local, incl. cloud metadata
   if (a === 100 && b >= 64 && b <= 127) return true; // CGNAT
+  if (a === 192 && b === 0 && (c === 0 || c === 2)) return true; // IETF protocol, TEST-NET-1
+  if (a === 198 && (b === 18 || b === 19)) return true; // benchmarking
+  if (a === 198 && b === 51 && c === 100) return true; // TEST-NET-2
+  if (a === 203 && b === 0 && c === 113) return true; // TEST-NET-3
   if (a >= 224) return true; // multicast + reserved
   return false;
 }
 
+/** The eight 16-bit groups of a valid IPv6 address, whatever way it is spelled. */
+function v6Groups(ip: string): number[] {
+  const parse = (part: string) =>
+    part === ''
+      ? []
+      : part.split(':').flatMap((g) => {
+          if (!g.includes('.')) return [parseInt(g, 16)];
+          const [a, b, c, d] = g.split('.').map(Number);
+          return [(a << 8) | b, (c << 8) | d];
+        });
+  const [head, tail] = ip.split('%')[0].split('::');
+  const left = parse(head);
+  if (tail === undefined) return left;
+  const right = parse(tail);
+  return [...left, ...Array<number>(8 - left.length - right.length).fill(0), ...right];
+}
+
+const embeddedV4 = (hi: number, lo: number) => `${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`;
+
 function isPrivateV6(ip: string): boolean {
-  const v = ip.toLowerCase().replace(/^\[|\]$/g, '');
-  if (v === '::' || v === '::1') return true;
-  if (v.startsWith('fe80')) return true; // link-local
-  if (/^f[cd]/.test(v)) return true; // unique local fc00::/7
-  // IPv4-mapped (::ffff:127.0.0.1) — judge by the embedded address.
-  const mapped = v.match(/::ffff:(\d+\.\d+\.\d+\.\d+)$/);
-  if (mapped) return isPrivateV4(mapped[1]);
+  const g = v6Groups(ip);
+  // IPv4 carried in IPv6 is judged by the address it carries: mapped
+  // (::ffff:0:0/96), NAT64 (64:ff9b::/96) and 6to4 (2002::/16).
+  if (g.slice(0, 5).every((x) => x === 0) && g[5] === 0xffff) return isPrivateV4(embeddedV4(g[6], g[7]));
+  if (g[0] === 0x64 && g[1] === 0xff9b && g.slice(2, 6).every((x) => x === 0)) return isPrivateV4(embeddedV4(g[6], g[7]));
+  if (g[0] === 0x2002) return isPrivateV4(embeddedV4(g[1], g[2]));
+  // Only 2000::/3 is global unicast: this refuses ::, ::1, IPv4-compatible,
+  // unique-local, link-local, site-local and multicast in one rule.
+  if ((g[0] & 0xe000) !== 0x2000) return true;
+  if (g[0] === 0x2001 && g[1] < 0x200) return true; // IETF protocol, incl. Teredo
+  if (g[0] === 0x2001 && g[1] === 0xdb8) return true; // documentation
   return false;
 }
 
@@ -80,7 +107,8 @@ export async function assertPublicHttpsUrl(raw: string): Promise<URL> {
     throw new SsrfBlockedError('Credentials in the URL are not allowed');
   }
 
-  const host = url.hostname.toLowerCase().replace(/\.$/, '');
+  // `hostname` keeps the brackets of an IPv6 literal; `isIP` wants it without.
+  const host = url.hostname.toLowerCase().replace(/\.$/, '').replace(/^\[|\]$/g, '');
   if (BLOCKED_NAMES.includes(host) || BLOCKED_SUFFIXES.some((s) => host.endsWith(s))) {
     throw new SsrfBlockedError('That host is not a permitted target');
   }

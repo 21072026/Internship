@@ -18,6 +18,7 @@ import {
   protectedFields, requisitionInputSchema, validateRequisitionOwner,
 } from '@/lib/requisitions';
 import { z } from 'zod';
+import { searchWhere } from '@/lib/searchText';
 
 async function authScope(
   request: Request,
@@ -63,7 +64,7 @@ export async function GET(request: Request) {
         ? { companyId: scope.session.user.companyId! }
         : requestedCompanyId ? { companyId: requestedCompanyId } : {}),
       ...(status ? { status } : {}),
-      ...(search ? { OR: [{ title: { contains: search } }, { company: { name: { contains: search } } }] } : {}),
+      ...searchWhere<Prisma.RequisitionWhereInput>(search ?? '', (text) => [{ title: text }, { company: { name: text } }]),
     };
     const [items, total, companies, owners] = await prisma.$transaction([
       prisma.requisition.findMany({

@@ -32,6 +32,7 @@ import { defaultOrgId } from '@/lib/defaultOrg';
 import { sendInvitationEmail } from '@/services/emailService';
 import type { MailLane } from '@/lib/mailDeliveryRule';
 import { appOriginForOrg } from '@/lib/orgLinkOrigin';
+import { logger } from '@/lib/logger';
 
 export const INVITATION_TTL_DAYS = 7;
 
@@ -236,7 +237,7 @@ export async function deliverInvitation(
     // means nobody will receive it.
     return { emailSent: result !== 'SKIPPED', emailQueued: result === 'QUEUED', mailError: null };
   } catch (err) {
-    console.error('Invitation email failed (token still valid):', err);
+    logger.error('Invitation email failed (token still valid)', { error: err });
     return { emailSent: false, emailQueued: false, mailError: err };
   }
 }
@@ -262,5 +263,5 @@ export async function createInvitation(input: CreateInvitationInput): Promise<Cr
  * scatter of tokens nobody was told about.
  */
 export async function discardInvitation(invitationId: string): Promise<void> {
-  await prisma.invitationToken.delete({ where: { id: invitationId } }).catch(() => {});
+  await prisma.invitationToken.delete({ where: { id: invitationId } }).catch((e) => logger.error('Undelivered invitation could not be withdrawn', { invitationId, error: e }));
 }

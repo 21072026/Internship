@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { prisma, seedUser, uniqueEmail, cleanupByEmail } from './helpers/db';
 import { signInAndSettle, gotoSettled, asHost, MARKETING_HOST } from './helpers/auth';
+import { contactSinceWhere, getLastContacts } from '../src/lib/lastContact';
 import { defaultTemplateForVertical, templateStagePayload } from '../src/lib/programTemplates';
 
 // #4153: the sales lead list. What the URL may ask for is unit-tested
@@ -102,6 +103,25 @@ test('views, sorting and search on the own book', async ({ page }) => {
   expect(await rows(page)).toEqual(['later']);
 });
 
+test('a saved view opens the list as it was saved', async ({ page }) => {
+  await signIn(page);
+  // Two words, one from the account and one from the person.
+  await gotoSettled(page, '/sales/leads?view=all&sort=name&q=beta+orbit');
+  expect(await rows(page)).toEqual(['later']);
+  await page.getByTestId('saved-views-save').click();
+  await page.getByTestId('saved-views-name').fill('Orbit');
+  await expect(page.getByTestId('saved-views-share')).toHaveCount(0);
+  await page.getByTestId('saved-views-confirm').click();
+  await expect(page.getByRole('button', { name: 'Orbit', exact: true })).toBeVisible();
+
+  await gotoSettled(page, '/sales/leads');
+  await page.getByRole('button', { name: 'Orbit', exact: true }).click();
+  await page.waitForURL(/view=all/);
+  await expect(page).toHaveURL(/q=beta/);
+  await expect(page.locator('[data-testid^="sales-leads-row-"]')).toHaveCount(1);
+  expect(await rows(page)).toEqual(['later']);
+});
+
 test("the team list names a colleague's lead, not their follow-up or value", async ({ page }) => {
   await signIn(page);
   await gotoSettled(page, '/sales/leads?scope=team&sort=name');
@@ -126,10 +146,70 @@ test("the team list names a colleague's lead, not their follow-up or value", asy
   }
 });
 
+test('leads without contact for 14 days: the list and the shared rule agree (#4273)', async ({ page }) => {
+  const old = new Date(Date.now() - 40 * DAY);
+  const mine = [ids.late, ids.later, ids.none];
+  await prisma.mentorshipRelation.updateMany({ where: { id: { in: mine } }, data: { startDate: old } });
+  const log = (relationId: string, days: number, outcome: 'REACHED' | 'NOT_REACHED' = 'REACHED') =>
+    prisma.interactionLog.create({ data: { relationId, date: new Date(Date.now() - days * DAY), type: 'Call', notes: 'x', outcome } });
+  await log(ids.late, 20);
+  await log(ids.late, 2, 'NOT_REACHED'); // nobody answered: no contact
+  await log(ids.later, 2);
+  await signIn(page);
+  await gotoSettled(page, '/sales/leads?view=quiet&sort=name');
+  expect(await rows(page)).toEqual(['late', 'none']);
+  await expect(page.getByTestId(`sales-leads-contact-${ids.none}`)).toHaveText('Not yet');
+
+  const relations = await prisma.mentorshipRelation.findMany({ where: { id: { in: mine } }, select: { id: true, menteeId: true } });
+  const since = new Date(Date.now() - 14 * DAY);
+  const contacts = await getLastContacts(relations);
+  const spoken = await prisma.mentorshipRelation.findMany({ where: { id: { in: mine }, ...(await contactSinceWhere(since)) }, select: { id: true } });
+  expect(spoken.map((r) => r.id).sort()).toEqual(mine.filter((id) => (contacts.get(id)?.at ?? old) >= since).sort());
+});
+
+test("a colleague's lead is found by name, never by its e-mail; the owner filter narrows the team list", async ({ page }) => {
+  await signIn(page);
+  await gotoSettled(page, `/sales/leads?scope=team&q=${encodeURIComponent(leadEmails[4])}`);
+  await expect(page.getByTestId('sales-leads-empty')).toBeVisible();
+  await gotoSettled(page, `/sales/leads?q=${encodeURIComponent(leadEmails[1])}`);
+  expect(await rows(page)).toEqual(['later']);
+  await gotoSettled(page, '/sales/leads?scope=team');
+  await page.getByTestId('sales-leads-owner').selectOption({ label: `List Colleague ${STAMP}` });
+  await page.getByTestId('sales-leads-apply').click();
+  await page.waitForURL(/owner=/);
+  await expect(page.locator('[data-testid^="sales-leads-row-"]')).toHaveCount(1);
+  expect(await rows(page)).toEqual(['theirs']);
+});
+
 test('the list fits a 320 px phone', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 });
   await signIn(page);
   await gotoSettled(page, '/sales/leads');
   await expect(page.getByTestId('sales-leads-table')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});
+
+test('a lead opened from the list steps through it and goes back to the same filters (#4273)', async ({ page }) => {
+  await signIn(page);
+  const list = '/sales/leads?q=a&sort=name';
+  await gotoSettled(page, list);
+  const order = await rows(page);
+  expect(order.length).toBeGreaterThan(2);
+  await page.getByTestId(`sales-leads-row-${ids[order[0]]}`).getByRole('link').first().click();
+  await page.waitForURL(new RegExp(`/sales/leads/${ids[order[0]]}`));
+  const trail = page.getByTestId('sales-lead-trail');
+  await expect(trail).toContainText(`1 of ${order.length}`);
+  await expect(page.getByTestId('sales-lead-previous')).toHaveCount(0);
+  await page.getByTestId('sales-lead-next').click();
+  await page.waitForURL(new RegExp(`/sales/leads/${ids[order[1]]}`));
+  await expect(trail).toContainText(`2 of ${order.length}`);
+  await page.getByTestId('sales-lead-back').click();
+  await page.waitForURL(/\/sales\/leads\?/);
+  expect(await rows(page)).toEqual(order);
+
+  // A tab that never showed the list keeps the plain way back.
+  await page.evaluate(() => sessionStorage.removeItem('sales-lead-trail'));
+  await gotoSettled(page, `/sales/leads/${ids.late}`);
+  await expect(page.getByTestId('sales-lead-back')).toHaveAttribute('href', '/sales');
+  await expect(trail).toHaveCount(0);
 });

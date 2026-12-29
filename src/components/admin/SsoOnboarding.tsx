@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { useT } from '@/i18n/client';
+import { adminFailure } from '@/lib/adminFailure';
+import { sendRequest } from '@/lib/sendRequest';
 
 // Self-service SSO onboarding inside the Enterprise SSO card (#1933): the
 // stored certificate's expiry badge, the IdP-metadata import and "Test
@@ -84,14 +86,14 @@ export function SsoMetadataImport({ orgId, onApply }: { orgId: string; onApply: 
     setPreview(null);
     setApplied(false);
     try {
-      const res = await fetch(`/api/admin/organizations/${encodeURIComponent(orgId)}/sso/metadata`, {
+      const res = await sendRequest(`/api/admin/organizations/${encodeURIComponent(orgId)}/sso/metadata`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok) setPreview(data.preview);
-      else setError((o.ssoImportErrors as Record<string, string>)[data.code] ?? data.error ?? t.common.error);
+      else setError(adminFailure(res, data, t, { codes: o.ssoImportErrors as Record<string, string> }));
     } finally {
       setBusy(false);
     }
@@ -135,7 +137,7 @@ export function SsoMetadataImport({ orgId, onApply }: { orgId: string; onApply: 
           {o.ssoImportRead}
         </Button>
       </div>
-      {error && <p className="text-sm text-red-700" data-testid="sso-metadata-error">{error}</p>}
+      {error && <p role="alert" className="text-sm text-red-700" data-testid="sso-metadata-error">{error}</p>}
       {preview && (
         <div data-testid="sso-metadata-preview" className="rounded-lg bg-gray-50 p-3 text-sm space-y-1">
           <p className="font-medium text-gray-700">{o.ssoImportPreview}</p>
@@ -186,7 +188,7 @@ export function SsoTestConnection({ orgId }: { orgId: string }) {
     setError('');
     setResult(null);
     try {
-      const res = await fetch(`/api/admin/organizations/${encodeURIComponent(orgId)}/sso/test`, { method: 'POST' });
+      const res = await sendRequest(`/api/admin/organizations/${encodeURIComponent(orgId)}/sso/test`, { method: 'POST' });
       if (res.ok) setResult(await res.json());
       else setError(t.common.error);
     } finally {
@@ -203,7 +205,7 @@ export function SsoTestConnection({ orgId }: { orgId: string }) {
         </Button>
         <span className="text-xs text-gray-500">{o.ssoTestHint}</span>
       </div>
-      {error && <p className="text-sm text-red-700">{error}</p>}
+      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       {result && (
         <div data-testid="sso-test-result" data-ok={String(result.ok)} className="text-sm">
           <p className={result.ok ? 'text-green-700' : 'text-red-700'}>{result.ok ? o.ssoTestPassed : o.ssoTestFailed}</p>

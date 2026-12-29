@@ -12,6 +12,7 @@ import {
   matchWatchKeywords,
   parseWatchKeywords,
 } from '@/lib/safeguarding';
+import { searchWhere } from '@/lib/searchText';
 
 // GET /api/admin/safeguarding — the review queue (#2056).
 //
@@ -49,7 +50,7 @@ export async function GET(request: Request) {
     const nameMatches = q
       ? (
           await prisma.user.findMany({
-            where: { orgId, fullName: { contains: q } },
+            where: { orgId, ...searchWhere<Prisma.UserWhereInput>(q, (text) => [{ fullName: text }]) },
             select: { id: true },
             take: 200,
           })
@@ -72,7 +73,7 @@ export async function GET(request: Request) {
       prisma.safeguardingFlag.count({ where: { ...base, reviewedAt: { not: null } } }),
       prisma.safeguardingFlag.findMany({
         where,
-        orderBy: { createdAt: 'desc' },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         skip: (page - 1) * pageSize,
         take: pageSize,
         select: {

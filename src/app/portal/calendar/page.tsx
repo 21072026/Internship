@@ -4,6 +4,7 @@ import { getServerDictionary } from '@/i18n/server';
 import { authOptions } from '@/lib/auth';
 import { CalendarView } from '@/components/CalendarView';
 import { IcsFeedCard } from '@/components/IcsFeedCard';
+import { signInHere } from '@/lib/signInHere';
 
 // The mentee's own calendar (#915): the same CalendarView the mentor and admin
 // use — /api/calendar-events already scopes MENTEE to their own relations —
@@ -13,7 +14,7 @@ export default async function PortalCalendarPage() {
   // The layout gates unauthenticated users, but the session can be revoked
   // between the layout check and this render (e.g. "sign out of all devices"),
   // in which case session is null here — redirect instead of crashing.
-  if (!session?.user?.id) redirect('/auth/signin');
+  if (!session?.user?.id) redirect(await signInHere());
   const { t } = await getServerDictionary();
 
   return (

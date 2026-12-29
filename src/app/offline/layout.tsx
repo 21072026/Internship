@@ -4,5 +4,5 @@ import { I18nScope } from '@/i18n/scope';
 // layout carries only the shell, see src/i18n/scope.tsx and
 // scripts/i18n-scopes.mjs.
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return <I18nScope scope="offline">{children}</I18nScope>;
+  return <I18nScope scope="offline"><main id="main-content">{children}</main></I18nScope>;
 }

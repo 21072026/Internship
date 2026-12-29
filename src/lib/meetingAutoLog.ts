@@ -1,9 +1,11 @@
 import { prisma } from '@/lib/prisma';
+import { meetingDurationMinutes } from '@/lib/meetingDuration';
 import { emit } from '@/lib/events/emit';
 import { isLocale, defaultLocale, type Locale } from '@/i18n/config';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { offerMeetingLogInChat } from '@/lib/chat/meetingLogInChat';
 import { advanceOnFirstContact } from '@/lib/firstContactAdvance';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 
 // "The meeting we held should already be in the interaction log" (#1489).
 //
@@ -31,10 +33,24 @@ import { advanceOnFirstContact } from '@/lib/firstContactAdvance';
 // interaction" about something nobody did is noise, not news.
 
 // How long after the start time an un-ended meeting is assumed to have
-// happened. One hour is the window the dashboard banner already treats a
-// meeting as in progress for (src/lib/upcomingMeeting.ts); two hours leaves
-// room for one that ran long before the log claims it is over.
+// happened: an hour past its own end, which leaves room for one that ran long,
+// and never less than two hours after the start. Counted from the start alone, a
+// three-hour workshop was logged as held while it was still running (#4337).
 export const MEETING_AUTOLOG_GRACE_MINUTES = 120;
+const OVERRUN_MINUTES = 60;
+
+/** Whether a meeting is old enough to be written down as held. */
+export function meetingWasHeld(
+  m: { scheduledAt: Date | null; durationMinutes?: number | null; endedAt?: Date | null },
+  now: Date = new Date(),
+): boolean {
+  if (!m.scheduledAt) return false;
+  // Someone who was there said it is over; its planned length no longer matters.
+  const wait = m.endedAt
+    ? MEETING_AUTOLOG_GRACE_MINUTES
+    : Math.max(MEETING_AUTOLOG_GRACE_MINUTES, meetingDurationMinutes(m) + OVERRUN_MINUTES);
+  return m.scheduledAt.getTime() + wait * 60_000 <= now.getTime();
+}
 
 // How many meetings one sweep tick may log; the rest wait for the next tick.
 // Kept small because each log dispatches a webhook, and a registered endpoint
@@ -145,7 +161,7 @@ export async function logMeetingInteraction(meeting: LoggableMeeting): Promise<b
     // P2002 on the unique meetingId — the other path (click vs. sweep, or two
     // overlapping cron ticks) logged it first. That is the guard working, not
     // a failure.
-    if (error && typeof error === 'object' && (error as { code?: string }).code === 'P2002') return false;
+    if (error && typeof error === 'object' && isUniqueViolation(error)) return false;
     throw error;
   }
 }
@@ -189,7 +205,7 @@ export async function logEndedMeetingInteractions(meetingId: string): Promise<nu
 
 /**
  * Catch meetings nobody marked as ended: anything inside the lookback window
- * that started more than the grace period ago and has no log yet.
+ * that is over by `meetingWasHeld()` and has no log yet.
  *
  * Declined invitations are skipped — an RSVP that says "I can't make it" is the
  * one signal available that the meeting did not happen for that pair, and a
@@ -212,7 +228,7 @@ export async function sweepMeetingInteractionLogs(now: Date = new Date()) {
       // sweep only when that write failed, which is exactly what a second
       // chance is for. Either way the meeting has to be old enough to be over.
     },
-    select: loggableSelect,
+    select: { ...loggableSelect, durationMinutes: true, endedAt: true },
     orderBy: { scheduledAt: 'desc' },
     take: SWEEP_BATCH,
   });
@@ -223,6 +239,9 @@ export async function sweepMeetingInteractionLogs(now: Date = new Date()) {
   // the mail layer.
   const loggedIds: string[] = [];
   for (const meeting of meetings) {
+    // The query cannot compare a start with a length; a long one still running
+    // waits for a later tick.
+    if (!meetingWasHeld(meeting, now)) continue;
     if (await logMeetingInteraction(meeting)) loggedIds.push(meeting.id);
   }
   return { scanned: meetings.length, logged: loggedIds.length, loggedIds };

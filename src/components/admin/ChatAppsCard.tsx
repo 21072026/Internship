@@ -10,6 +10,7 @@ import { fillTemplate } from '@/components/ui/fillTemplate';
 import { useT } from '@/i18n/client';
 import { interpolate } from '@/lib/interpolate';
 import type { ChatDeliveryView, ChatStatusView, ChatWorkspaceView } from '@/lib/chat/workspaces';
+import { sendRequest } from '@/lib/sendRequest';
 
 // The chat apps' install console on /admin/integrations (#1958): what is
 // installed, by whom, with which scopes; the per-workspace kill switch; and the
@@ -32,7 +33,7 @@ function DeliveryLedger({ workspaceId }: { workspaceId: string }) {
   const [busy, setBusy] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/admin/integrations/chat/deliveries?workspaceId=${encodeURIComponent(workspaceId)}&limit=50`, { cache: 'no-store' });
+    const res = await sendRequest(`/api/admin/integrations/chat/deliveries?workspaceId=${encodeURIComponent(workspaceId)}&limit=50`, { cache: 'no-store' });
     setItems(res.ok ? ((await res.json()).items as ChatDeliveryView[]) : []);
   }, [workspaceId]);
   useEffect(() => {
@@ -41,7 +42,7 @@ function DeliveryLedger({ workspaceId }: { workspaceId: string }) {
 
   const retry = async (id: string) => {
     setBusy(id);
-    const res = await fetch(`/api/admin/integrations/chat/deliveries/${id}/retry`, { method: 'POST' });
+    const res = await sendRequest(`/api/admin/integrations/chat/deliveries/${id}/retry`, { method: 'POST' });
     const body = await res.json().catch(() => ({}));
     setBusy(null);
     const code = (res.ok ? `retry_${String(body.status ?? '').toLowerCase()}` : String(body.code ?? 'retry_error')) as keyof typeof c.retryResult;
@@ -114,7 +115,7 @@ export function ChatAppsCard() {
   }, [banners]);
 
   const load = useCallback(async () => {
-    const res = await fetch('/api/admin/integrations/chat/status', { cache: 'no-store' });
+    const res = await sendRequest('/api/admin/integrations/chat/status', { cache: 'no-store' });
     if (!res.ok) {
       setError(c.loadError);
       return;
@@ -128,7 +129,7 @@ export function ChatAppsCard() {
 
   const toggle = async (ws: ChatWorkspaceView) => {
     setBusy(ws.id);
-    const res = await fetch(`/api/admin/integrations/chat/${ws.id}`, {
+    const res = await sendRequest(`/api/admin/integrations/chat/${ws.id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ enabled: !ws.enabled }),
@@ -142,7 +143,7 @@ export function ChatAppsCard() {
   const [proposal, setProposal] = useState<string | null>(null);
   const propose = async (ws: ChatWorkspaceView) => {
     setBusy(ws.id);
-    const res = await fetch(`/api/admin/integrations/chat/${ws.id}/propose`, { method: 'POST' });
+    const res = await sendRequest(`/api/admin/integrations/chat/${ws.id}/propose`, { method: 'POST' });
     const body = await res.json().catch(() => ({}));
     setBusy(null);
     setProposal(
@@ -158,7 +159,7 @@ export function ChatAppsCard() {
   const uninstall = async () => {
     if (!confirm) return;
     setBusy(confirm.id);
-    const res = await fetch(`/api/admin/integrations/chat/${confirm.id}`, { method: 'DELETE' });
+    const res = await sendRequest(`/api/admin/integrations/chat/${confirm.id}`, { method: 'DELETE' });
     setBusy(null);
     setConfirm(null);
     if (!res.ok) setError(res.status === 403 ? c.forbidden : c.actionError);

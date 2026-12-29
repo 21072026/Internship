@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import Link from 'next/link';
+import { PublicClientLink as Link } from '@/components/landing/PublicClientLink';
 import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -171,10 +171,17 @@ export function RoiCalculator() {
             {view.annualEur > 0
               ? fillTemplate(c.planFit, { plan: plan.name, price: money(view.annualEur * 100) })
               : fillTemplate(c.planFree, { plan: plan.name })}{' '}
-            <Link href="/pricing" className="text-blue-600 dark:text-blue-400 hover:underline" data-testid="roi-calc-pricing-link">
+            <Link href="/pricing" className="text-blue-600 dark:text-blue-400 underline" data-testid="roi-calc-pricing-link">
               {c.seePricing}
             </Link>
           </p>
+          <Link
+            href={`/signup?plan=${plan.key}`}
+            className="mt-4 inline-flex min-h-[44px] items-center rounded-lg bg-blue-600 px-5 text-sm font-medium text-white hover:bg-blue-700"
+            data-testid="roi-calc-talk"
+          >
+            {c.talkToUs}
+          </Link>
 
           {prospect.missing.length > 0 && (
             <div className="mt-4" data-testid="roi-calc-missing">

@@ -28,7 +28,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'targetUserId is required' }, { status: 400 });
   }
   if (parsed.data.targetUserId === session.user.id) {
-    return NextResponse.json({ error: 'You cannot impersonate yourself' }, { status: 400 });
+    return NextResponse.json({ error: 'You cannot impersonate yourself', code: 'self_target' }, { status: 400 });
   }
 
   // The caller's own tenant, by hand (#2542 — src/lib/tenantFilter.ts): the
@@ -62,7 +62,7 @@ export async function POST(request: Request) {
   // Impersonating another admin would grant elevated destructive access while
   // masked as a different session — never allowed, regardless of reason.
   if (target.role === 'ADMIN') {
-    return NextResponse.json({ error: 'Cannot impersonate an admin account' }, { status: 400 });
+    return NextResponse.json({ error: 'Cannot impersonate an admin account', code: 'impersonate_admin' }, { status: 400 });
   }
 
   // The TARGET's organization decides (#1586) — its works council or data

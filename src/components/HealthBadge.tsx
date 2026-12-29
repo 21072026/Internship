@@ -30,21 +30,27 @@ export interface HealthBadgeProps {
 export type RelationHealth = ({ excluded?: false } & { score: number | null; band: HealthBand; reasons: HealthReason[]; series: TrendPoint[]; trend30: number | null }) | { excluded: true };
 
 const BAND_VARIANT: Record<HealthBand, 'success' | 'warning' | 'danger'> = { HEALTHY: 'success', WATCH: 'warning', AT_RISK: 'danger' };
-const BAND_BAR: Record<HealthBand, string> = { HEALTHY: 'bg-green-500', WATCH: 'bg-amber-500', AT_RISK: 'bg-red-500' };
+export const BAND_BAR: Record<HealthBand, string> = { HEALTHY: 'bg-green-500', WATCH: 'bg-amber-500', AT_RISK: 'bg-red-500' };
 const TRACK_PX = 20;
 
-export function HealthBadge({ score, band, reasons, trend, testId = 'health-badge' }: HealthBadgeProps) {
+/** The reasons in the reader's language: the attention queue's own strings. */
+export function useHealthReasonLabels(): Record<HealthReason, string> {
   const t = useT();
-  const h = t.adminHealth;
-  const reasonLabel: Record<HealthReason, string> = {
+  return {
     inactive: t.mentor.attention.inactive,
     overdue: t.mentor.attention.overdue,
     unanswered_question: t.mentor.attention.unansweredQuestion,
     pending_meeting: t.mentor.attention.pendingMeeting,
     no_open_goal: t.mentor.attention.noOpenGoal,
     missing_weekly_reports: t.weeklyReports.missingAttention,
-    stage_stalled: h.stageStalled,
+    stage_stalled: t.adminHealth.stageStalled,
   };
+}
+
+export function HealthBadge({ score, band, reasons, trend, testId = 'health-badge' }: HealthBadgeProps) {
+  const t = useT();
+  const h = t.adminHealth;
+  const reasonLabel = useHealthReasonLabels();
   const bandLabel = band === 'AT_RISK' ? h.atRisk : band === 'WATCH' ? h.watch : h.healthy;
   const reasonText = reasons.map((r) => reasonLabel[r]).join(' · ');
 
@@ -55,7 +61,7 @@ export function HealthBadge({ score, band, reasons, trend, testId = 'health-badg
         className="inline-flex items-center gap-2 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
         aria-label={`${h.title}: ${bandLabel}${score !== null ? ` ${score}` : ''}${reasonText ? ` — ${reasonText}` : ''}`}
       >
-        <Badge variant={BAND_VARIANT[band]} data-testid={`${testId}-band`}>{bandLabel}</Badge>
+        <Badge variant={BAND_VARIANT[band]} data-testid={`${testId}-band`}>{bandLabel}</Badge>{' '}
         <span className="text-sm font-semibold text-gray-900 dark:text-gray-100" data-testid={`${testId}-score`}>{score ?? h.noScore}</span>
         {trend.length > 0 && (
           <span className="flex w-16 items-end gap-px" style={{ height: TRACK_PX }} aria-hidden="true" data-testid={`${testId}-spark`}>

@@ -55,7 +55,11 @@ Stored in `User.notificationPrefs` (JSON, no migration):
   "quietHours": { "start": "21:00", "end": "08:00", "tz": "Europe/Berlin" } }
 ```
 
-- The **category switch** (`"deadlines": false`) silences every channel — unchanged.
+- An account somebody **switched off** gets no reminder or digest (#4498): mail, push and chat of the
+  bulk e-mail groups are recorded `SKIPPED account_off`; the bell row is still written. The rule is
+  `src/lib/switchedOffAccount.ts`, and `sendEmail()` asks it too. An account waiting for approval or
+  for its address to be confirmed is not "switched off", and the re-engagement mail is exempt.
+- The **category switch** (`"deadlines": false`) silences every channel. One exception: a mail group the person switched **on** by hand (`"email:<group>": true`) still sends its mail, because that is what the settings page shows.
 - `channels` is **sparse**: an absent category or channel follows the catalogue's
   `defaultChannels`. So every account that never opened the matrix behaves as before.
 - A channel set to `false` is still *attempted* and recorded in the ledger as
@@ -98,6 +102,11 @@ channel, the catalogue default, the stored override (`null` = default) and
 whether it is settable, plus the quiet hours. `PUT` takes
 `{ channels?: { <category>: { inApp?|email?|push?: boolean | null } }, quietHours?: {…} | null }`,
 **merges** into the JSON (never touching the category booleans) and is refused
-inside an impersonation session. `PUT /api/profile` — which replaces the column —
-carries `channels` and `quietHours` over from the stored row and ignores them in
-the body.
+inside an impersonation session. `PUT /api/profile` merges too: it changes only the
+switches in the body and ignores `channels` and `quietHours` there.
+
+The column has several writers (both routes, the footer link, a mail client's
+one-click POST, the newsletter link). Each locks the row before it reads the JSON
+(`src/lib/notificationPrefsStore.ts`); a new writer goes through
+`updateNotificationPrefs()` or takes `lockUserPrefs()` first, otherwise two
+opt-outs pressed at the same moment lose one of them.

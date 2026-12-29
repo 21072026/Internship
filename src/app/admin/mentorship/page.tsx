@@ -1,4 +1,5 @@
 'use client';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { useT, useLocale } from "@/i18n/client";
 import { UNASSIGNED_PROGRAM } from '@/lib/programFilterRule';
 import { mentorshipAssignmentError } from "@/lib/mentorshipAssignmentError";
@@ -19,6 +20,9 @@ import { RelationParticipantsPanel } from '@/components/admin/RelationParticipan
 import { PersonPicker, type PickedPerson } from '@/components/ui/PersonPicker';
 import { PICKER_ROLES } from '@/lib/userPickerQuery';
 import { Select } from '@/components/ui/Select';
+import { ListSortSelect } from '@/components/ListSortSelect';
+import { parseListSort } from '@/lib/listSort';
+import { PhoneFilters } from '@/components/ui/PhoneFilters';
 import { SavedViews } from '@/components/SavedViews';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { BookOpen, Plus } from 'lucide-react';
@@ -35,6 +39,11 @@ const STATUS_FILTERS = ['ALL', 'ACTIVE', 'PAUSED', 'COMPLETED', 'ENDED'] as cons
 type StatusFilter = (typeof STATUS_FILTERS)[number];
 import { CADENCE_PRESETS_WEEKS, DURATION_PRESETS_MONTHS, cadenceLabel, monthsLabel } from '@/lib/relationSchedule';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
+import { useListState, useListScroll } from '@/lib/useListState';
+import { knownValue } from '@/lib/listUrlState';
+import { useLatestRequest } from '@/lib/useLatestRequest';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { useAdminWrite } from '@/hooks/useAdminWrite';
 
 // The assign dropdowns show a name plus capacity/availability (#942), so this
 // asks the API for the `mentorAvailability` field set — still no email/phone/
@@ -100,6 +109,7 @@ function sortForPicker(users: User[], expected: string): User[] {
 
 export default function MentorshipPage() {
   const t = useT();
+  const write = useAdminWrite();
   const locale = useLocale();
   const [relations, setRelations] = useState<MentorshipRelation[]>([]);
   const [total, setTotal] = useState(0);
@@ -111,9 +121,16 @@ export default function MentorshipPage() {
   // Empty when the caller may not list them (a PROGRAM_ADMIN today) — then
   // neither control renders, and the server scope still decides what is seen.
   const [programs, setPrograms] = useState<{ id: string; name: string }[]>([]);
-  const [programFilter, setProgramFilter] = useState('');
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [showForm, setShowForm] = useState(false);
+  const openAssign = () => {
+    // A stale refusal from the last attempt must not greet the next one.
+    setFormError('');
+    setFormGate(null);
+    setAssignBlocked(null);
+    setShowForm(true);
+  };
   const assignDialogRef = useModalFocus<HTMLDivElement>(showForm, () => setShowForm(false));
   const [formData, setFormData] = useState({ mentorId: '', menteeId: '', companyId: '', cohortId: '', durationMonths: '', cadenceWeeks: '' });
   const [submitting, setSubmitting] = useState(false);
@@ -121,12 +138,14 @@ export default function MentorshipPage() {
   const [formError, setFormError] = useState('');
   // The plan's active-mentorship cap renders the upgrade prompt (#1745).
   const [formGate, setFormGate] = useState<GateInfo | null>(null);
-  const [search, setSearch] = useState('');
+  // Filters and page live in the address (docs/lists.md).
+  const { values, set, page, setPage } = useListState({ status: 'ALL', agreement: '', program: '', search: '', sort: 'newest', page: '1' });
+  const { search, program: programFilter } = values;
+  const sort = parseListSort(values.sort);
   // ACTIVE is the coarse live status (paused included); COMPLETED, PAUSED and
   // ENDED are lifecycle states (#1774) — a completion is never an early end.
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
-  const [agreementFilter, setAgreementFilter] = useState<AgreementStatus | ''>('');
-  const [page, setPage] = useState(1);
+  const statusFilter = knownValue<StatusFilter>(values.status, STATUS_FILTERS, 'ALL');
+  const agreementFilter = knownValue<AgreementStatus | ''>(values.agreement, AGREEMENT_STATUSES, '');
   const PAGE_SIZE = 20;
   // Confirmation held for a picked mentor whose server-reported
   // availability.status is at_capacity/not_accepting (#942) — read straight
@@ -149,10 +168,14 @@ export default function MentorshipPage() {
   // offer the change instead of only reporting the wall (#2289).
   const [assignBlocked, setAssignBlocked] = useState<{ relationId: string; mentorName: string | null } | null>(null);
 
+  useListScroll(!loading);
+
   // Health of the active pairs on this page (#1904) — one batched read.
   const health = useRelationHealth(relations.filter((r) => r.status === 'ACTIVE').map((r) => r.id));
 
+  const beginRequest = useLatestRequest();
   const fetchRelations = useCallback(async () => {
+    const isLatest = beginRequest();
     setLoading(true);
     try {
       const params = new URLSearchParams();
@@ -161,18 +184,22 @@ export default function MentorshipPage() {
       if (search) params.set('search', search);
       if (agreementFilter) params.set('agreement', agreementFilter);
       if (programFilter) params.set('program', programFilter);
+      params.set('sort', sort);
       params.set('page', String(page));
       params.set('pageSize', String(PAGE_SIZE));
       const res = await fetch(`/api/mentorship?${params}`);
+      if (!res.ok) throw new Error('load');
       const data = await res.json();
+      if (!isLatest()) return;
+      setFailed(false);
       setRelations(data.relations || []);
       setTotal(typeof data.total === 'number' ? data.total : (data.relations?.length ?? 0));
     } catch {
-      setError(t.mentorships.loadFailed);
+      if (isLatest()) setFailed(true);
     } finally {
-      setLoading(false);
+      if (isLatest()) setLoading(false);
     }
-  }, [statusFilter, search, agreementFilter, programFilter, page, t.mentorships.loadFailed]);
+  }, [beginRequest, statusFilter, search, agreementFilter, programFilter, sort, page]);
 
   const fetchPickers = async () => {
     try {
@@ -225,18 +252,13 @@ export default function MentorshipPage() {
         });
       })
       .catch(() => {});
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on arrival
+    // Once, on arrival.
   }, []);
 
   useEffect(() => {
     const timeout = setTimeout(fetchRelations, 300);
     return () => clearTimeout(timeout);
   }, [fetchRelations]);
-
-  // Any filter change returns to the first page.
-  useEffect(() => {
-    setPage(1);
-  }, [search, statusFilter, agreementFilter, programFilter]);
 
   const handleCreate = async () => {
     if (!formData.mentorId || !formData.menteeId) {
@@ -317,7 +339,7 @@ export default function MentorshipPage() {
   // Reassign (or clear) the company on an existing mentorship. The backend PUT
   // already accepts companyId; this just exposes it in the UI.
   const handleChangeCompany = async (id: string, companyId: string) => {
-    await fetch(`/api/mentorship/${id}`, {
+    await write(`/api/mentorship/${id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ companyId: companyId || null }),
@@ -447,13 +469,7 @@ export default function MentorshipPage() {
         <div className="flex flex-wrap gap-2">
         <GroupRelationDialog mentors={mentors} onCreated={fetchRelations} />
         <Button
-          onClick={() => {
-            // A stale refusal from the last attempt must not greet the next one.
-            setFormError('');
-            setFormGate(null);
-            setAssignBlocked(null);
-            setShowForm(true);
-          }}
+          onClick={openAssign}
         >
           <Plus className="h-4 w-4" />
           {t.mentorships.assign}
@@ -462,11 +478,11 @@ export default function MentorshipPage() {
       </div>
 
       {error && (
-        <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>
+        <div role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>
       )}
 
       {notice && (
-        <div
+        <div role="status"
           data-testid="mentorship-notice"
           className="mb-4 flex items-start justify-between gap-3 p-3 bg-green-50 border border-green-200 rounded-lg text-green-800 text-sm"
         >
@@ -492,7 +508,7 @@ export default function MentorshipPage() {
           >
             <h2 id="mentorship-assign-title" className="text-xl font-bold text-gray-900 mb-6">{t.mentorships.assign}</h2>
             {formError && (
-              <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{formError}</div>
+              <div role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{formError}</div>
             )}
             {formGate && <UpgradePrompt gate={formGate} viewer="admin" className="mb-4" />}
             {assignBlocked && (
@@ -630,7 +646,7 @@ export default function MentorshipPage() {
               {t.changeMentor.hint}
             </p>
             {transferError && (
-              <div
+              <div role="alert"
                 data-testid="change-mentor-error"
                 className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm"
               >
@@ -667,7 +683,7 @@ export default function MentorshipPage() {
                   value={transferData.reasonNote}
                   onChange={(e) => setTransferData((p) => ({ ...p, reasonNote: e.target.value }))}
                   placeholder={t.changeMentor.notePlaceholder}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400"
+                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
                 />
               </div>
               <p className="text-xs text-gray-500">{t.changeMentor.privacy}</p>
@@ -700,13 +716,13 @@ export default function MentorshipPage() {
           <button
             key={sf}
             data-testid={`mentorship-filter-${sf.toLowerCase()}`}
-            onClick={() => setStatusFilter(sf)}
+            onClick={() => set({ status: sf })}
             className={`min-h-11 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
               statusFilter === sf ? 'bg-blue-600 text-white' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
             }`}
           >
             {sf === 'ALL'
-              ? t.usersAdmin.all
+              ? t.common.all
               : sf === 'ACTIVE'
                 ? t.mentorships.active
                 : sf === 'COMPLETED'
@@ -716,12 +732,13 @@ export default function MentorshipPage() {
                     : t.relationLifecycle.endedFilter}
           </button>
         ))}
+        <PhoneFilters label={t.candidates.filters} active={[agreementFilter, programFilter].filter(Boolean).length}>
         {/* Filter by agreement status (#1792). A report, not a gate. */}
         <select
           aria-label={t.agreementCard.column}
           data-testid="mentorship-agreement-filter"
           value={agreementFilter}
-          onChange={(e) => setAgreementFilter(e.target.value as AgreementStatus | '')}
+          onChange={(e) => set({ agreement: e.target.value })}
           className="min-h-11 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm"
         >
           <option value="">{t.agreementCard.column}: {t.agreementCard.filterAll}</option>
@@ -734,7 +751,7 @@ export default function MentorshipPage() {
             aria-label={t.mentorships.programFilter}
             data-testid="program-filter"
             value={programFilter}
-            onChange={(e) => setProgramFilter(e.target.value)}
+            onChange={(e) => set({ program: e.target.value })}
             className="min-h-11 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm"
           >
             <option value="">{t.mentorships.programFilter}: {t.mentorships.allPrograms}</option>
@@ -742,34 +759,55 @@ export default function MentorshipPage() {
             <option value={UNASSIGNED_PROGRAM}>{t.mentorships.noProgram}</option>
           </select>
         )}
+        </PhoneFilters>
         <input
           type="search"
           data-testid="mentorship-search"
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => set({ search: e.target.value })}
+          aria-label={t.mentorships.searchPlaceholder}
           placeholder={t.mentorships.searchPlaceholder}
-          className="ml-auto min-h-11 w-full sm:w-64 rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400"
+          className="ml-auto min-h-11 w-full sm:w-64 rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
         />
+        <ListSortSelect value={sort} onChange={(v) => set({ sort: v })} testId="mentorship-sort" />
       </div>
       <div className="mb-4">
         <SavedViews
           storageKey="mentorship-views"
-            surface="mentorship"
-          current={{ search, statusFilter }}
-          onApply={(f) => {
-            setSearch(f.search || '');
-            setStatusFilter(STATUS_FILTERS.find((sf) => sf === f.statusFilter) ?? 'ALL');
-          }}
+          surface="mentorship"
+          current={{ search, statusFilter, agreementFilter, programFilter, sort }}
+          onApply={(f) =>
+            set({
+              search: f.search || '',
+              status: knownValue(f.statusFilter, STATUS_FILTERS, 'ALL'),
+              agreement: f.agreementFilter || '',
+              program: f.programFilter || '',
+              sort: parseListSort(f.sort),
+            })
+          }
         />
       </div>
 
       {/* Relations */}
       {loading ? (
         <Card><SkeletonRows rows={6} /></Card>
+      ) : failed ? (
+        <LoadErrorCard onRetry={() => void fetchRelations()} />
       ) : relations.length === 0 ? (
-        <Card className="text-center py-12">
-          <BookOpen className="h-12 w-12 text-gray-300 mx-auto mb-4" />
-          <p className="text-gray-500">{t.mentorships.none}</p>
+        <Card>
+          {/* The explanation is for an empty programme; a filter that matches
+              nothing only says so. */}
+          <EmptyState
+            testId="admin-mentorship"
+            icon={BookOpen}
+            role="ADMIN"
+            title={search || statusFilter !== 'ALL' || agreementFilter || programFilter ? t.common.noMatches : t.mentorships.none}
+            byRole={
+              search || statusFilter !== 'ALL' || agreementFilter || programFilter
+                ? {}
+                : { ADMIN: { body: t.emptyStates.mentorship.adminBody, action: { label: t.mentorships.assign, onClick: openAssign } } }
+            }
+          />
         </Card>
       ) : (() => {
         const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -817,38 +855,18 @@ export default function MentorshipPage() {
                     />
                   )}
                 </div>
-                <div className="flex flex-col gap-2 w-full sm:w-auto sm:items-end sm:shrink-0">
-                  <Select
-                    aria-label={t.mentorships.changeCompany}
-                    options={companyOptions}
-                    value={rel.company?.id ?? ''}
-                    onChange={(e) => handleChangeCompany(rel.id, e.target.value)}
-                    className="w-full sm:w-44"
-                  />
-                  {rel.status === 'ACTIVE' && (
-                    <div className="flex flex-col gap-2 w-full sm:w-auto sm:flex-row">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="w-full sm:w-auto"
-                        data-testid={`change-mentor-${rel.id}`}
-                        onClick={() =>
-                          openTransfer({
-                            relationId: rel.id,
-                            menteeId: rel.mentee.id,
-                            menteeName: rel.mentee.fullName,
-                            mentorId: rel.mentor.id,
-                            mentorName: rel.mentor.fullName,
-                          })
-                        }
-                      >
-                        {t.changeMentor.action}
-                      </Button>
-                    </div>
-                  )}
-                  {/* Pause / resume / end with a reason / reopen (#1770) —
-                      replaces the bare "mark complete", which recorded every
-                      ending as a success. */}
+                {/* The company is the everyday edit; changing the mentor and the
+                    lifecycle moves (#1770) are rare and sit in the menu. */}
+                <div className="flex w-full items-center gap-2 sm:w-auto sm:shrink-0">
+                  <div className="min-w-0 flex-1">
+                    <Select
+                      aria-label={t.mentorships.changeCompany}
+                      options={companyOptions}
+                      value={rel.company?.id ?? ''}
+                      onChange={(e) => handleChangeCompany(rel.id, e.target.value)}
+                      className="w-full sm:w-44"
+                    />
+                  </div>
                   <RelationLifecycleControls
                     relationId={rel.id}
                     state={effectiveLifecycleState(rel)}
@@ -856,6 +874,28 @@ export default function MentorshipPage() {
                     menteeName={rel.mentee.fullName}
                     mentorName={rel.mentor.fullName}
                     onChanged={fetchRelations}
+                    menu={{
+                      label: t.usersAdmin.moreActions.replace('{name}', rel.mentee.fullName),
+                      testId: `mentorship-actions-${rel.id}`,
+                      extra: rel.status === 'ACTIVE' && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          data-testid={`change-mentor-${rel.id}`}
+                          onClick={() =>
+                            openTransfer({
+                              relationId: rel.id,
+                              menteeId: rel.mentee.id,
+                              menteeName: rel.mentee.fullName,
+                              mentorId: rel.mentor.id,
+                              mentorName: rel.mentor.fullName,
+                            })
+                          }
+                        >
+                          {t.changeMentor.action}
+                        </Button>
+                      ),
+                    }}
                   />
                 </div>
               </div>

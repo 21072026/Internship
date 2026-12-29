@@ -155,7 +155,7 @@ test('the console: the master switch asks first, a task switch and a quota overr
     await expect(prepSwitch).not.toBeChecked({ timeout: 10_000 });
     await expect(page.getByTestId('ai-switch-row-interview_prep')).toContainText('off');
     await page.getByTestId('ai-quota-cv_feedback').fill('5');
-    await page.getByTestId('ai-quota-save-cv_feedback').click();
+    await page.getByTestId('ai-quota-save').click();
     await expect(page.getByTestId('ai-console-switches-msg')).toContainText('Saved', { timeout: 10_000 });
     await expect(page.locator('body')).not.toContainText(/upgrade/i);
 

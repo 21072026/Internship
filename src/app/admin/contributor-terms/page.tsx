@@ -3,9 +3,11 @@ import { redirect } from 'next/navigation';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { getServerDictionary } from '@/i18n/server';
+import { tenantWhere } from '@/lib/tenantFilter';
 import { programGrantsFor } from '@/lib/authzScope';
 import { buildAcceptanceReport } from '@/lib/contributorTermsReport';
 import { ContributorTermsReport } from '@/components/admin/ContributorTermsReport';
+import { signInHere } from '@/lib/signInHere';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,7 +17,7 @@ export const dynamic = 'force-dynamic';
 // that leaks that must not depend on a layout staying the way it is today.
 export default async function AdminContributorTermsPage() {
   const session = await getServerSession(authOptions);
-  if (!session) redirect('/auth/signin');
+  if (!session) redirect(await signInHere());
   if (session.user.role !== 'ADMIN') redirect('/');
   // An org-wide report with no programme to narrow by: a PROGRAM_ADMIN gets
   // nothing rather than everything (#1577).
@@ -24,7 +26,7 @@ export default async function AdminContributorTermsPage() {
   const { t, locale } = await getServerDictionary();
   const c = t.contributorTerms;
   const a = t.contributorTermsAdmin;
-  const { rows, versions } = await buildAcceptanceReport();
+  const { rows, versions } = await buildAcceptanceReport(await tenantWhere(session));
 
   const keyList = Object.entries(versions);
 
@@ -40,7 +42,7 @@ export default async function AdminContributorTermsPage() {
             <>
               {a.inForce}: {keyList.map(([k, v]) => `${k} v${v}`).join(' · ')}
               {' · '}
-              <Link href="/contributor-terms" className="text-blue-600 hover:underline">{a.readText}</Link>
+              <Link href="/contributor-terms" className="text-blue-600 underline">{a.readText}</Link>
             </>
           )}
         </p>
@@ -50,6 +52,7 @@ export default async function AdminContributorTermsPage() {
         locale={locale}
         rows={rows.map((r) => ({ ...r, acceptedAt: r.acceptedAt ? r.acceptedAt.toISOString() : null }))}
         labels={{
+          title: a.title,
           none: a.none,
           export: a.export,
           exportLocked: t.common.exportLocked,

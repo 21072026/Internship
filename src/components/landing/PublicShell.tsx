@@ -3,6 +3,7 @@ import { demoFormOpen } from '@/lib/demoForm';
 import { selfServeSignupEnabled } from '@/lib/selfServeSignup';
 import { authOptions } from '@/lib/auth';
 import { hasSessionCookie } from '@/lib/sessionCookie';
+import { requestSession } from '@/lib/requestSession';
 import { roleHome } from '@/lib/roleHome';
 import { PublicHeader } from './PublicHeader';
 import { PublicFooter } from './PublicFooter';
@@ -11,9 +12,27 @@ import { AnalyticsScripts } from '@/components/AnalyticsScripts';
 import { JsonLd } from '@/components/JsonLd';
 import { getServerDictionary, urlLocale } from '@/i18n/server';
 import { requestSiteUrl } from '@/lib/siteUrl';
+import { UrlLocaleProvider } from '@/components/landing/PublicClientLink';
+import { localizeHref } from '@/lib/localePath';
 import { hostBrand, requestProductName } from '@/lib/hostBrand';
 import { brandAssetPath } from '@/lib/brandRule';
 import { GITHUB_URL, FOUNDER_NAME, FOUNDER_URL } from './links';
+
+/**
+ * The header's request-bound props, for the 404 screen (src/app/not-found.tsx),
+ * which wears the same header without this shell. The shell below resolves the
+ * same three from the values it already has.
+ */
+export async function publicHeaderFacts() {
+  const session = (await hasSessionCookie()) ? await requestSession() : null;
+  const isMarketing = (await resolveRequestVertical()) === 'MARKETING';
+  return {
+    showRegister: !isMarketing,
+    showDemo: !session && (await demoFormOpen()),
+    showSignup: !session && !isMarketing && selfServeSignupEnabled(),
+    dashboardHref: session ? roleHome(session.user.role) : undefined,
+  };
+}
 
 /**
  * Frame for every public page (#1197): same header, same background, same
@@ -67,6 +86,8 @@ export async function PublicShell({
   // (#2488) — a crawler resolves nothing relative.
   const origin = await requestSiteUrl();
   const { t } = await getServerDictionary();
+  // A trail on a language URL names that language's addresses, like the canonical (#1386).
+  const lang = await urlLocale();
   const organization = {
     '@context': 'https://schema.org',
     '@type': 'Organization',
@@ -84,16 +105,17 @@ export async function PublicShell({
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: [
-      { '@type': 'ListItem', position: 1, name: t.publicNav.home, item: `${origin}/` },
-      { '@type': 'ListItem', position: 2, name: breadcrumb.name, item: `${origin}${breadcrumb.path}` },
+      { '@type': 'ListItem', position: 1, name: t.publicNav.home, item: `${origin}${localizeHref('/', lang)}` },
+      { '@type': 'ListItem', position: 2, name: breadcrumb.name, item: `${origin}${localizeHref(breadcrumb.path, lang)}` },
     ],
   };
 
   return (
+    <UrlLocaleProvider value={lang}>
     <div className="min-h-screen flex flex-col bg-gradient-to-br from-blue-50 via-white to-indigo-50 dark:from-gray-950 dark:via-gray-900 dark:to-gray-950">
       {/* A marketing host is invitation-only (#2501): no self-serve Register
           button — token-less sign-up would mint a MENTEE in the internship org. */}
-      <PublicHeader showRegister={showRegister && !isMarketing} showDemo={!session && (await demoFormOpen())} showSignup={!session && !isMarketing && selfServeSignupEnabled()} dashboardHref={dashboardHref} hideInternshipLinks={isMarketing} urlLocale={await urlLocale()} />
+      <PublicHeader showRegister={showRegister && !isMarketing} showDemo={!session && (await demoFormOpen())} showSignup={!session && !isMarketing && selfServeSignupEnabled()} dashboardHref={dashboardHref} hideInternshipLinks={isMarketing} urlLocale={lang} />
       <main id="main-content" className="flex-1">
         {children}
       </main>
@@ -104,5 +126,6 @@ export async function PublicShell({
           would carry a mentee's name in the URL to a third party. */}
       <AnalyticsScripts />
     </div>
+    </UrlLocaleProvider>
   );
 }

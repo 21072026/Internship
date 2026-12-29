@@ -71,8 +71,11 @@ export function PersonHoverCard({
   const cardId = useId();
   const [open, setOpen] = useState(false);
   const [data, setData] = useState<PersonCardData | null | undefined>(cache.get(personId));
-  const [position, setPosition] = useState<{ top: number; left: number } | null>(null);
+  const [position, setPosition] = useState<{ top?: number; bottom?: number; left: number } | null>(null);
   const triggerRef = useRef<HTMLSpanElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+  // Set while Escape hands focus back to the name, so that focus does not reopen it.
+  const returning = useRef(false);
   const openTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -96,8 +99,13 @@ export function PersonHoverCard({
     // `overflow-y-auto` panels several of these lists live inside, which would
     // otherwise clip it.
     const width = 288; // w-72
+    // Above the name when there is no room below it: the card takes keyboard
+    // focus, and focus must not land off screen. Anchored by its bottom edge, so
+    // it grows upwards when the details arrive.
+    const roomBelow = window.innerHeight - rect.bottom;
+    const above = roomBelow < 220 && rect.top > roomBelow;
     setPosition({
-      top: rect.bottom + 6,
+      ...(above ? { bottom: window.innerHeight - rect.top + 6 } : { top: rect.bottom + 6 }),
       // Keep it on screen when the name sits near the right edge.
       left: Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)),
     });
@@ -155,10 +163,26 @@ export function PersonHoverCard({
     show();
   };
 
+  // Space and Enter open it again after Escape: a <span> with role="button" gets
+  // no click from the keyboard by itself.
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault();
+    e.stopPropagation();
+    clearTimers();
+    show();
+  };
+
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') hide();
+      if (e.key !== 'Escape') return;
+      if (cardRef.current?.contains(document.activeElement)) {
+        returning.current = true;
+        triggerRef.current?.focus();
+        returning.current = false;
+      }
+      hide();
     };
     // A scroll invalidates the fixed position we measured, and re-measuring on
     // every frame is not worth it for a hover affordance.
@@ -234,15 +258,20 @@ export function PersonHoverCard({
         role="button"
         onMouseEnter={onEnter}
         onMouseLeave={onLeave}
-        onFocus={show}
+        onFocus={() => {
+          if (returning.current) return;
+          clearTimers();
+          show();
+        }}
         onBlur={onLeave}
         onClick={onClick}
+        onKeyDown={onKeyDown}
         // `inline-flex` + `min-h-6`: this is a role="button", and wherever it
         // renders as a flex item it stops being an inline target and loses SC
         // 2.5.8's Inline exception — at which point a 20px-tall name next to a
         // form control is an undersized target (#2403). 24px is the criterion's
         // minimum; the width already exceeds it for any real name.
-        className={`inline-flex min-h-6 items-center cursor-pointer underline decoration-dotted underline-offset-2 hover:decoration-solid focus:outline-none focus:ring-2 focus:ring-blue-300 rounded ${className}`}
+        className={`inline-flex min-h-6 items-center cursor-pointer underline decoration-dotted underline-offset-2 hover:decoration-solid focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded ${className}`}
       >
         {children ?? label}
       </span>
@@ -250,11 +279,17 @@ export function PersonHoverCard({
       {open && position && (
         <div
           id={cardId}
+          ref={cardRef}
           role="dialog"
+          aria-label={label || t.personCard.openProfile}
           data-testid="person-card"
           onMouseEnter={clearTimers}
           onMouseLeave={onLeave}
-          style={{ top: position.top, left: position.left }}
+          // Tab moves from the name into the card: without these the name's blur
+          // closed the card under the keyboard before its links could be used.
+          onFocus={clearTimers}
+          onBlur={onLeave}
+          style={position}
           className="fixed z-50 w-72 rounded-xl border border-gray-200 bg-white p-3 shadow-lg dark:border-gray-700 dark:bg-gray-900"
         >
           {data === undefined ? (

@@ -9,6 +9,7 @@ import { resolveSettings } from '@/lib/settingsResolver';
 import { revertSetting, writeSetting } from '@/lib/settingsWrite';
 import { isValidTimeZone } from '@/lib/timezone';
 import { parseWorkingDays } from '@/lib/businessDays';
+import { settingsProgram } from '@/lib/settingsProgram';
 
 // How a stage SLA counts days (#1638): calendar (the default, today's
 // behaviour) or business days with working days, a zone and a holiday
@@ -17,20 +18,13 @@ import { parseWorkingDays } from '@/lib/businessDays';
 
 const KEYS = ['slaDayMode', 'slaWorkingDays', 'slaTimeZone', 'slaHolidayCalendarId'] as const;
 
-async function programOf(orgId: string, programId: string | null): Promise<{ programId: string | null } | null> {
-  if (!programId) return { programId: null };
-  const program = await prisma.cohort.findFirst({ where: { id: programId, orgId }, select: { id: true } });
-  // Another tenant's programme reads as missing, never as forbidden.
-  return program ? { programId: program.id } : null;
-}
-
 export async function GET(request: Request) {
   const gate = await requirePermission('org.settings.write', { request });
   if ('error' in gate) return gate.error;
   const orgId = await settingsOrgOf(gate.session);
   const requested = new URL(request.url).searchParams.get('programId');
   return withTenantScope(gate.session, async () => {
-    const scope = await programOf(orgId, requested);
+    const scope = await settingsProgram(orgId, requested);
     if (!scope) return NextResponse.json({ error: 'Not found' }, { status: 404 });
     const at = { orgId, programId: scope.programId };
     const [resolved, calendars, programs] = await Promise.all([
@@ -77,7 +71,7 @@ export async function PUT(request: Request) {
   if (!parsed.success) return NextResponse.json({ error: 'Validation failed', details: z.flattenError(parsed.error) }, { status: 400 });
   const body = parsed.data;
   return withTenantScope(session, async () => {
-    const scope = await programOf(orgId, body.programId ?? null);
+    const scope = await settingsProgram(orgId, body.programId ?? null);
     if (!scope) return NextResponse.json({ error: 'Not found' }, { status: 404 });
     // A calendar id must be one of this org's; anything else is refused, not stored.
     if (body.calendarId && !(await prisma.holidayCalendar.count({ where: { id: body.calendarId, orgId } }))) {
@@ -112,7 +106,7 @@ export async function DELETE(request: Request) {
   const requested = new URL(request.url).searchParams.get('programId');
   if (!requested) return NextResponse.json({ error: 'programId required' }, { status: 400 });
   return withTenantScope(session, async () => {
-    const scope = await programOf(orgId, requested);
+    const scope = await settingsProgram(orgId, requested);
     if (!scope?.programId) return NextResponse.json({ error: 'Not found' }, { status: 404 });
     const opts = { programId: scope.programId, actor: { id: session.user.id, email: session.user.email ?? null } };
     for (const key of KEYS) await revertSetting(key, orgId, opts);
