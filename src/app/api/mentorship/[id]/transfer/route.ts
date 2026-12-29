@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { withTenantScope } from '@/lib/orgContext';
 import { transferMentorship } from '@/lib/mentorTransfer';
 import { isAdminEndReasonCode, REASON_NOTE_REQUIRED_FOR } from '@/lib/relationLifecycle';
+import { logger } from '@/lib/logger';
 
 // POST /api/mentorship/<id>/transfer — change this mentee's mentor (#2289).
 //
@@ -67,7 +68,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       return NextResponse.json(result.body, { status: result.status });
     });
   } catch (error) {
-    console.error('Mentor transfer error:', error);
+    logger.error('Mentor transfer error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

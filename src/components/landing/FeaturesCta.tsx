@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { PublicLink as Link } from '@/components/landing/PublicLink';
 import { getServerDictionary } from '@/i18n/server';
 import { demoFormOpen } from '@/lib/demoForm';
 

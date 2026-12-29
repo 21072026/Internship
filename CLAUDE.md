@@ -203,8 +203,10 @@ marketing names redirect there, and their apex now serves **mail only**.
 
 - `deploy-prod.yml` / `deploy-preview.yml` — **both follow `main` automatically**. Every merge
   lands on preview and prod. Three jobs: **gate** (self-hosted; resolves the target sha and
-  reads the live container's `/api/health` `sha`) → **build** (`ubuntu-latest`) → **deploy**
-  (self-hosted). The *drift gate* skips the build when the live sha already matches
+  reads the live container's `/api/health` `sha`) → **build** (one hosted arm64 job) → **deploy**
+  (self-hosted). Keep it at **one hosted job before the swap** (#4403): every further one waits in the
+  20-job queue again. What the server does not need runs afterwards, in `post-deploy.yml`: the
+  amd64 half of the public image and closing the deploy alert. The *drift gate* skips the build when the live sha already matches
   `origin/main`, so the 6-hourly scheduled run is a no-op unless a push was missed (the
   runner can be offline — see `runner-watchdog.yml`). A manual `workflow_dispatch` always
   deploys, and takes any branch/tag/SHA. Prod additionally runs with `FORWARD_ONLY=1` so it

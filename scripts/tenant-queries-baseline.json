@@ -801,6 +801,10 @@
       "count": 8,
       "reason": "The queue view ANDs queueScopeWhere(scope) into `base`; the health counts are for the deployment's operator only (mailQueueNotice() keeps volumes from tenant admins)."
     },
+    "src/lib/mailRefHooks.ts": {
+      "count": 2,
+      "reason": "NotificationDelivery.updateMany by dedupeKey, a globally unique SHA-256 over the event, recipient id, channel and send key: it matches at most the one ledger row the mail was built from. The key comes from the server-written queue payload, never from a request, and an operator reaches it only through a job their queueScopeWhere() already admitted (mailQueueAdmin.ts)."
+    },
     "src/lib/mentorAttention.ts": {
       "count": 1,
       "reason": "`ownerWhere` is keyed on the mentorId whose queue is read; a caller's extra filter is ANDed onto it."
@@ -842,10 +846,6 @@
       "reason": "The retention job's age sweeps: they select ids past the cutoff in every org, delete or blank them and return a count."
     },
     "src/lib/rosterFeedRunner.ts": {
-      "count": 1,
-      "reason": "Scheduler: lists the enabled feeds of every org; each run is bound with runWithOrg(feed.orgId, …)."
-    },
-    "src/lib/rosterIngestStore.ts": {
       "count": 1,
       "reason": "Scheduler: lists the enabled feeds of every org; each run is bound with runWithOrg(feed.orgId, …)."
     },

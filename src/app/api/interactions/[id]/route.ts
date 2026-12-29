@@ -10,6 +10,7 @@ import { interactionAccess, updateInteraction } from '@/lib/interactionWrite';
 import { updateInteractionSchema } from '@/lib/interactionSchema';
 import { isFutureLog } from '@/lib/futureLogRule';
 import { z } from 'zod';
+import { logger } from '@/lib/logger';
 
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -38,7 +39,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
 
     return NextResponse.json({ interaction });
   } catch (error) {
-    console.error('Get interaction error:', error);
+    logger.error('Get interaction error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
@@ -97,7 +98,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
 
     return NextResponse.json({ interaction: updated });
   } catch (error) {
-    console.error('Update interaction error:', error);
+    logger.error('Update interaction error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
@@ -130,7 +131,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
 
     return NextResponse.json({ message: 'Interaction deleted successfully' });
   } catch (error) {
-    console.error('Delete interaction error:', error);
+    logger.error('Delete interaction error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

@@ -67,6 +67,11 @@ test.describe('mentoring agreement', () => {
     await expect(page.getByTestId('agreement-version-2')).toBeVisible();
     await expect(page.getByTestId('agreement-version-1')).toBeVisible();
 
+    // How many pairings are complete, and only the ones that are not.
+    await expect(page.getByTestId('agreement-summary')).toContainText('0 of 1');
+    await page.getByTestId('agreement-show').selectOption('incomplete');
+    await expect(page.getByTestId('agreement-report').locator('tbody tr')).toHaveCount(1);
+
     const rows = await prisma.mentoringAgreement.findMany({ where: { orgId }, orderBy: [{ version: 'asc' }, { locale: 'asc' }] });
     expect(new Set(rows.map((r) => r.version))).toEqual(new Set(['1', '2']));
     expect(rows.filter((r) => r.version === '2' && r.isAuthoritative).map((r) => r.locale)).toEqual(['de']);

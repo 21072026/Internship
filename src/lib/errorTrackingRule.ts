@@ -32,7 +32,7 @@ const TAG_VALUE_MAX = 128;
 
 /** The only tags an event may carry. Anything else a caller passes is dropped. */
 export const TAG_KEYS = [
-  'source', // server | browser | job
+  'source', // server | browser | job | log
   'route', // a route TEMPLATE (/api/users/[id]) or a masked path, never a query
   'method',
   'role',
@@ -216,6 +216,54 @@ function errorParts(error: unknown): { type: string; message: string; stack?: st
   return { type: 'Error', message: typeof error === 'string' ? error : String(error) };
 }
 
+const STRING_ERROR = /^([A-Z][A-Za-z0-9]*(?:Error|Exception))(?::\s*|$)([\s\S]*)$/;
+
+/**
+ * What a `logger.error(message, context)` line becomes: the message we wrote,
+ * then the caught error's own first line. Only `context.error` is read. Every
+ * other field is a detail of the one occurrence (a user id, a recipient, a
+ * subject) and stays in the log line.
+ */
+export function logErrorInput(message: string, context?: Record<string, unknown>): ErrorInput {
+  const caught = context?.error;
+  const parts =
+    typeof caught === 'string'
+      ? { type: STRING_ERROR.exec(caught)?.[1] ?? 'Error', message: STRING_ERROR.exec(caught)?.[2] ?? caught, stack: undefined }
+      : caught
+        ? errorParts(caught)
+        : { type: 'Error', message: '', stack: undefined };
+  const detail = parts.message.trim();
+  return {
+    error: { name: parts.type, message: detail ? `${message}: ${detail}` : message, stack: parts.stack },
+    tags: {
+      source: 'log',
+      // `requestId`/`orgId` of the line win over the ambient ones, as in the log.
+      requestId: typeof context?.requestId === 'string' ? context.requestId : undefined,
+      orgId: typeof context?.orgId === 'string' ? context.orgId : undefined,
+    },
+  };
+}
+
+const LOG_FRAMES = 8;
+/**
+ * An Error as a log line may carry it. `JSON.stringify(error)` is `{}`, and
+ * printing the object is worse: a Prisma error's message contains the arguments
+ * of the failed call, i.e. the person's data. So: name, code, the first and the
+ * last line of the message (Prisma puts the reason last) without quoted values,
+ * and the frames.
+ */
+export function describeError(error: Error): Record<string, string> {
+  const lines = error.message.split('\n').map((l) => l.trim()).filter(Boolean);
+  const last = lines.length > 1 ? lines[lines.length - 1] : '';
+  const frames = parseStack(error.stack).reverse().slice(0, LOG_FRAMES);
+  return {
+    name: safeValue(error.name) ?? 'Error',
+    message: scrubMessage(withCode(error, lines[0] ?? '')),
+    ...(last ? { reason: scrubMessage(last.replace(/"[^"]*"|'[^']*'/g, '"…"')) } : {}),
+    ...(frames.length ? { stack: frames.map((f) => `${f.function} (${f.filename}:${f.lineno}:${f.colno})`).join(' < ') } : {}),
+  };
+}
+
 /** Builds the one event that leaves the process. Everything in it went through a scrubber. */
 export function buildEvent(input: ErrorInput, release: ReleaseInfo, eventId: string, now: Date): TrackerEvent {
   const { type, message, stack } = errorParts(input.error);
@@ -275,10 +323,13 @@ export function newEventId(): string {
  */
 export class EventThrottle {
   private seen = new Map<string, { count: number; since: number }>();
-  constructor(
-    private readonly limit = 10,
-    private readonly windowMs = 60_000,
-  ) {}
+  private readonly limit: number;
+  private readonly windowMs: number;
+  // Written out: the node unit tests strip types and refuse a parameter property.
+  constructor(limit = 10, windowMs = 60_000) {
+    this.limit = limit;
+    this.windowMs = windowMs;
+  }
   allow(key: string, nowMs: number): boolean {
     const e = this.seen.get(key);
     if (!e || nowMs - e.since >= this.windowMs) {

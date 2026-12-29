@@ -54,6 +54,21 @@ test.describe('survey from an instrument', () => {
     expect(survey.campaigns[0]).toMatchObject({ trigger: 'MANUAL', active: true });
     await expect(page.getByTestId(`survey-row-${survey.id}`)).toBeVisible();
 
+    // The campaign it made is listed, and can be paused, resumed and renamed there.
+    const campaign = page.getByTestId(`survey-campaign-${survey.campaigns[0].id}`);
+    const inDb = () => prisma.surveyCampaign.findUniqueOrThrow({ where: { id: survey.campaigns[0].id }, select: { active: true, name: true } });
+    await campaign.getByTestId('survey-campaign-toggle').click();
+    await expect.poll(async () => (await inDb()).active).toBe(false);
+    await expect(campaign.getByTestId('survey-campaign-state')).toHaveText('Paused');
+    await campaign.getByTestId('survey-campaign-toggle').click();
+    await expect(campaign.getByTestId('survey-campaign-state')).toHaveText('Active');
+    expect((await inDb()).active).toBe(true);
+    await campaign.getByTestId('survey-campaign-rename').click();
+    await campaign.getByTestId('survey-campaign-name').fill('Winter pulse');
+    await campaign.getByTestId('survey-campaign-name-save').click();
+    await expect(campaign).toContainText('Winter pulse');
+    expect((await inDb()).name).toBe('Winter pulse');
+
     // What the dispatcher would mail; answered with no session.
     const invite = await createSurveyInvitation({ surveyId: survey.id, orgId, email: mentee, userId: menteeId, locale: 'en' });
     await page.context().clearCookies();

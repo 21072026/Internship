@@ -22,6 +22,7 @@ import { emailTakenInOrgWorld } from '@/lib/userWorld';
 import { requireCapability } from '@/lib/capabilityGate';
 import { isEligible } from '@/lib/eligibility';
 import { checkPublicAnswers, publicAnswersSchema, writeStagedAnswers } from '@/lib/forms/publicAnswers';
+import { logger } from '@/lib/logger';
 
 // The binding capacity rule (#1188): the link is CLOSED when the mentor said
 // "not right now" (acceptingMentees=false), or when a set mentorCapacity is
@@ -205,7 +206,7 @@ export async function POST(request: Request) {
     // The mentor's org's admins only (#2542): the applicant lands in that org.
     const adminIds = await tenantAdminIds(mentee.orgId ?? mentor.orgId);
     await Promise.all(adminIds.map((id) => notify(id, 'duplicate.suspected', { name: fullName }, '/admin/duplicates')));
-  })().catch((e) => console.error('Duplicate post-check failed:', e));
+  })().catch((e) => logger.error('Duplicate post-check failed', { error: e }));
 
   // Let the applicant set a password so they can sign in to the portal.
   const token = await createPasswordResetToken(mentee.id, 'SET_INITIAL');
@@ -224,7 +225,7 @@ export async function POST(request: Request) {
       locale: mentor.preferredLanguage,
     });
   } catch (e) {
-    console.error('Applicant set-password email failed:', e);
+    logger.error('Applicant set-password email failed', { error: e });
   }
   // Notify the mentor by mail — through the router (#1711), which applies their
   // e-mail opt-out (#668: this send used to ignore notificationPrefs entirely),

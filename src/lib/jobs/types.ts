@@ -56,6 +56,8 @@ export interface JobPayloadMap {
   /// off its own `cron.schedule` today; giving it a name here is what lets
   /// #1676 move it onto the queue without inventing one.
   'jobs.deadLetterAlert': Record<string, never>;
+  /// One mail about the errors that are new in the ledger (`src/lib/jobs/errorAlert.ts`).
+  'errors.alert': Record<string, never>;
   /// One tick of the audit stream (#2012, `src/lib/auditDrain.ts`): ship the
   /// due drains' next batches. Runs off its own `cron.schedule` today, like
   /// the dead-letter alert; the name is here so #1673's worker can take it
@@ -228,6 +230,7 @@ export type JobPayload<N extends JobName = JobName> = JobPayloadMap[N];
 export const JOB_NAMES: readonly JobName[] = [
   'jobs.pruneRuns',
   'jobs.deadLetterAlert',
+  'errors.alert',
   'audit.drain',
   'roster.sweep',
   'email.send',

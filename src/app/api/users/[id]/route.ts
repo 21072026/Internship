@@ -19,6 +19,7 @@ import { blockingSkillIssue, parseSkills, skillErrorBody } from '@/lib/skills';
 import { syncUserSkills } from '@/lib/skillsResolve';
 import { countExemptAdmins } from '@/lib/ssoEnforcement';
 import { isLastActiveOrgAdmin } from '@/lib/adminTiers';
+import { logger } from '@/lib/logger';
 
 // Tenant (#2542): every lookup by id in this file is narrowed to the caller's
 // own tenant (`tenantWhere`, src/lib/tenantFilter.ts), so a record of another
@@ -149,7 +150,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       });
     });
   } catch (error) {
-    console.error('Get user error:', error);
+    logger.error('Get user error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
@@ -539,14 +540,14 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
             newRole,
             locale: convertedUser.preferredLanguage,
             orgId: convertedUser.orgId,
-          }).catch((e) => console.error('sendRoleChangeEmail failed:', e));
+          }).catch((e) => logger.error('sendRoleChangeEmail failed', { error: e }));
         }
       }
 
       return NextResponse.json({ user });
     });
   } catch (error) {
-    console.error('Update user error:', error);
+    logger.error('Update user error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

@@ -6,6 +6,7 @@ import { verifyState } from '@/lib/googleOAuthState';
 import { emailFromIdToken, exchangeCode, saveConnection } from '@/lib/googleCalendarClient';
 import { logActivity } from '@/lib/activity';
 import { requestOrigin, servedOrigin } from '@/lib/servedHosts';
+import { logger } from '@/lib/logger';
 
 // GET — Google redirects the user back here with `code` and `state` (#709).
 export async function GET(request: Request) {
@@ -68,7 +69,7 @@ export async function GET(request: Request) {
     });
     return back('connected');
   } catch (e) {
-    console.error('Google Calendar connect failed:', e);
+    logger.error('Google Calendar connect failed', { error: e });
     return back('failed');
   }
 }

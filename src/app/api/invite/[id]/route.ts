@@ -8,6 +8,7 @@ import { withTenantScope } from '@/lib/orgContext';
 import { resolveOrgId } from '@/lib/orgScope';
 import { appOriginForOrg } from '@/lib/orgLinkOrigin';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
+import { logger } from '@/lib/logger';
 
 // Admins manage every invitation; everyone else only the ones they sent — the
 // same split the GET list uses, now that mentors can invite from their own page
@@ -74,7 +75,7 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
           locale: invite.locale,
         })) !== 'SKIPPED';
       } catch (e) {
-        console.error('Resend invitation email failed (token still valid):', e);
+        logger.error('Resend invitation email failed (token still valid)', { error: e });
       }
     }
     return NextResponse.json({ ok: true, registerUrl, emailSent });

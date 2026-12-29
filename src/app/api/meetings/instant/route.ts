@@ -13,6 +13,7 @@ import { notify } from '@/lib/notify';
 import { resolveMeetingContext, resolveMeetingLink, type Invitee } from '@/lib/meetingContext';
 import { meetingLinkRefusal } from '@/lib/meetingRoom';
 import { requireCapability } from '@/lib/capabilityGate';
+import { logger } from '@/lib/logger';
 
 // "Start a meeting now" (#1052).
 //
@@ -200,7 +201,7 @@ async function inviteAll(
           orgId,
         });
       } catch (e) {
-        console.error('Instant meeting invite email failed:', e);
+        logger.error('Instant meeting invite email failed', { error: e });
       }
     })
   );

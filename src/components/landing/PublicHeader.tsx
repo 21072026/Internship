@@ -206,7 +206,7 @@ export function PublicHeader({
                 </Link>
                 {showSignup && (
                   <Link
-                    href="/signup"
+                    href={localizeHref('/signup', urlLocale)}
                     data-testid="public-nav-start-free"
                     className="hidden lg:inline text-sm font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400 whitespace-nowrap transition-colors"
                   >
@@ -293,7 +293,7 @@ export function PublicHeader({
                     {n.signIn}
                   </Link>
                   {showSignup && (
-                    <Link href="/signup" className="text-sm font-medium text-blue-600 dark:text-blue-400">
+                    <Link href={localizeHref('/signup', urlLocale)} className="text-sm font-medium text-blue-600 dark:text-blue-400">
                       {n.startFree}
                     </Link>
                   )}

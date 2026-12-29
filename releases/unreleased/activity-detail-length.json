@@ -1,0 +1,4 @@
+{
+  "bump": "patch",
+  "changelog": "- **Activity log entries with a long detail are kept** — `ActivityLog.detail` was `VARCHAR(191)`, so a longer detail (replacing a pipeline's stages, for one) failed the insert and the entry was dropped with only a server log line. It is `TEXT` now, like `AuditLog.detail` (#4358)."
+}

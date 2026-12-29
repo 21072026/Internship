@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
-import { signInAndSettle } from './helpers/auth';
+import { gotoSettled, signInAndSettle } from './helpers/auth';
 
 // Relationship-health snapshots and the at-risk digest (#1901). Its own org,
 // so the sweep (scoped to the caller's org by GET /api/cron) touches nothing
@@ -104,6 +104,28 @@ test.describe('relationship-health snapshots', () => {
     expect(trend.latest).toMatchObject({ band: 'AT_RISK' });
     expect(trend).toHaveProperty('delta7');
     expect(trend).toHaveProperty('delta30');
+  });
+
+  test('the candidate page opens the pair’s history on request', async ({ page }) => {
+    const relation = await prisma.mentorshipRelation.findUniqueOrThrow({ where: { id: relationId }, select: { menteeId: true } });
+    const day = (back: number) => new Date(`${new Date(Date.now() - back * DAY).toISOString().slice(0, 10)}T00:00:00Z`);
+    await prisma.relationHealthSnapshot.deleteMany({ where: { relationId } });
+    await prisma.relationHealthSnapshot.createMany({
+      data: [
+        { orgId, relationId, takenOn: day(60), score: 80, band: 'HEALTHY', reasons: [], rulesVersion: 1 },
+        { orgId, relationId, takenOn: day(8), score: 55, band: 'WATCH', reasons: [], rulesVersion: 1 },
+        { orgId, relationId, takenOn: day(0), score: 30, band: 'AT_RISK', reasons: ['stage_stalled'], rulesVersion: 1 },
+      ],
+    });
+    await signInAndSettle(page, admin, PW, '/admin');
+    await gotoSettled(page, `/admin/candidates/${relation.menteeId}`);
+    const history = page.getByTestId('relation-health-history');
+    await history.locator('summary').click();
+    await expect(history.getByTestId('relation-health-bars').locator('li')).toHaveCount(3);
+    await expect(history.getByTestId('relation-health-delta7')).toContainText('-25');
+    await expect(history).toContainText('Stage stalled');
+    await history.getByTestId('relation-health-range').selectOption('30');
+    await expect(history.getByTestId('relation-health-bars').locator('li')).toHaveCount(2);
   });
 
   test('another tenant cannot read a relationship’s health', async ({ page }) => {

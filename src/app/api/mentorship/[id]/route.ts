@@ -26,6 +26,7 @@ import { handoffActionLabelsByLocale } from '@/lib/handoffLabels';
 import { followUpEventFor } from '@/lib/followUpEventRule';
 import { followUpEventWrite } from '@/lib/followUpEvents';
 import { applyImagePlan, clearCurrentImages, planFollowUpImages } from '@/lib/followUpImages';
+import { logger } from '@/lib/logger';
 
 // No `status` here any more (#1770): a pairing's state moves only through
 // POST /api/mentorship/[id]/lifecycle, which derives `status` from it. A body
@@ -197,7 +198,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       });
     });
   } catch (error) {
-    console.error('Get mentorship error:', error);
+    logger.error('Get mentorship error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
@@ -481,7 +482,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       return NextResponse.json({ relation: updated });
     });
   } catch (error) {
-    console.error('Update mentorship error:', error);
+    logger.error('Update mentorship error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

@@ -7,6 +7,7 @@ import type { Profile } from '@node-saml/node-saml';
 import { samlLogoutForOrg, spEntityId } from '@/lib/ssoSaml';
 import { ensureSpSigningKey } from '@/lib/ssoSpKey';
 import { endAllSessionsForSlo, spInitiatedSloApplies } from '@/lib/ssoLogout';
+import { logger } from '@/lib/logger';
 
 // POST /api/auth/sso/logout — the SP-initiated half of SAML Single Logout
 // (#1952). `signOutEverywhere()` (src/lib/signOutClient.ts) calls it on every
@@ -77,7 +78,7 @@ export async function POST() {
     );
     return NextResponse.json({ redirect });
   } catch (e) {
-    console.error('SSO LogoutRequest could not be built:', e);
+    logger.error('SSO LogoutRequest could not be built', { error: e });
     return NextResponse.json({ redirect: null });
   }
 }

@@ -4835,7 +4835,7 @@ async function checkMentorInteractionRemindersInner() {
       });
       emailed++;
     } catch (e) {
-      console.error('checkMentorInteractionReminders email failed:', { mentorId: relations[0].mentorId, error: e });
+      logger.error('checkMentorInteractionReminders email failed', { mentorId: relations[0].mentorId, error: e });
     }
   }
 
@@ -5001,7 +5001,7 @@ export async function checkStageDeadlineReminders() {
                 },
               },
             )).catch((error) => {
-              console.error('checkStageDeadlineReminders email failed:', { relationId: rel.id, mentorId: rel.mentorId, error });
+              logger.error('checkStageDeadlineReminders email failed', { relationId: rel.id, mentorId: rel.mentorId, error });
             });
           }
           await prisma.mentorshipRelation.update({ where: { id: rel.id }, data: { deadlineReminderSentAt: now } });
@@ -5061,7 +5061,7 @@ export async function checkStageDeadlineReminders() {
           },
         },
       )).catch((error) => {
-        console.error('SLA escalation email failed:', { relationId: rel.id, adminId: admin.id, error });
+        logger.error('SLA escalation email failed', { relationId: rel.id, adminId: admin.id, error });
       });
     }
   }
@@ -5725,7 +5725,7 @@ async function sendMeetingRemindersInner() {
       } catch (e) {
         // Swallowed on purpose: a bad address or an SMTP hiccup must not stop
         // the remaining participants (or meetings) from being reminded.
-        console.error('Meeting reminder email failed:', e);
+        logger.error('Meeting reminder email failed', { error: e });
       }
     }
 
@@ -5756,7 +5756,7 @@ async function sendMeetingRemindersInner() {
         });
         emailed++;
       } catch (e) {
-        console.error('Meeting guest reminder email failed:', e);
+        logger.error('Meeting guest reminder email failed', { error: e });
       }
     }
   }
@@ -6046,7 +6046,7 @@ async function sendProjectMeetingSeriesRemindersInner() {
           emailed += told.queued;
         } catch (e) {
           // One bad address must not cost the rest of the team their reminder.
-          console.error('Project meeting reminder email failed:', e);
+          logger.error('Project meeting reminder email failed', { error: e });
         }
       }
     }
@@ -6158,7 +6158,7 @@ export async function sendWeeklyMentorDigests() {
       });
       sent++;
     } catch (e) {
-      console.error('Mentor digest failed:', e);
+      logger.error('Mentor digest failed', { error: e });
     }
   }
   return { mentors: mentors.length, sent, skipped };
@@ -6446,7 +6446,7 @@ export async function sendDailyActivityDigests() {
         const reach = { assigneeId: { in: leads.map((l) => l.menteeId) } };
         if (await sendSalesDailyMail(m, reach, await origins.urlFor(m.orgId), await brandOf(m.orgId))) sent++;
       } catch (e) {
-        console.error('Sales daily mail failed:', e);
+        logger.error('Sales daily mail failed', { error: e });
       }
       continue;
     }
@@ -6484,7 +6484,7 @@ export async function sendDailyActivityDigests() {
       });
       sent++;
     } catch (e) {
-      console.error('Mentor activity digest failed:', e);
+      logger.error('Mentor activity digest failed', { error: e });
     }
   }
 
@@ -6518,7 +6518,7 @@ export async function sendDailyActivityDigests() {
         try {
           if (await sendOverdueTodoMail(a, { assignee: { is: todoPeople } }, await origins.urlFor(a.orgId), brand)) sent++;
         } catch (e) {
-          console.error('Overdue to-do mail failed:', e);
+          logger.error('Overdue to-do mail failed', { error: e });
         }
       }
       continue;
@@ -6562,7 +6562,7 @@ export async function sendDailyActivityDigests() {
         });
         sent++;
       } catch (e) {
-        console.error('Admin activity digest failed:', e);
+        logger.error('Admin activity digest failed', { error: e });
       }
     }
   }
@@ -6667,7 +6667,7 @@ export async function checkRetentionReminders() {
           </div>`,
       });
     } catch (e) {
-      console.error('checkRetentionReminders email failed:', { userId: u.id, error: e });
+      logger.error('checkRetentionReminders email failed', { userId: u.id, error: e });
     }
     await notify(u.id, 'retention.confirm', {}, `/consent/renew?token=${makeConsentRenewToken(u.id)}`);
     await prisma.user.update({ where: { id: u.id }, data: { retentionReminderSentAt: new Date() } });
@@ -6738,7 +6738,7 @@ ${p.reEngageNote ? `<p><em>${p.reEngageNote}</em></p>` : ''}
 <p>İlgilenmiyorsan tek tıkla çıkabilirsin: <a href="${leaveUrl}">bana bir daha yazmayın</a>.</p>`,
       });
     } catch (e) {
-      console.error('checkReEngagementReminders email failed:', { userId: p.id, error: e });
+      logger.error('checkReEngagementReminders email failed', { userId: p.id, error: e });
     }
     await notify(p.id, 're_engagement.due', {}, '/portal');
     await prisma.user.update({ where: { id: p.id }, data: { reEngageNotifiedAt: new Date() } });
@@ -7009,7 +7009,7 @@ export async function checkRequisitionMatches() {
               <p><a href="${base}${link}">${M.cta}</a></p>
             </div>`,
           })).catch((error) => {
-            console.error('checkRequisitionMatches email failed:', { companyId: company.id, userId: u.id, error });
+            logger.error('checkRequisitionMatches email failed', { companyId: company.id, userId: u.id, error });
           });
         }
       }
@@ -7132,7 +7132,7 @@ export async function sendWeeklyMissingDocumentReminders(now = new Date()) {
               else await notifyEvent(recipient.id, 'missing_document.mentor', { mentee: mentee.fullName, requirement: label, relationId: recipient.relationId ?? undefined }, mail);
               emailed++;
             } catch (error) {
-              console.error('Missing document reminder email failed:', { menteeId: mentee.id, recipientId: recipient.id, requirementId: requirement.id, error });
+              logger.error('Missing document reminder email failed', { menteeId: mentee.id, recipientId: recipient.id, requirementId: requirement.id, error });
             }
           }
         }

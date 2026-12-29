@@ -3,6 +3,7 @@ import { productNameForOrg } from '@/lib/orgBrand';
 import { anyCalendarSyncEnabled, enabledSyncProviders, type CalendarSyncProvider } from '@/lib/calendar/provider';
 import type { PushableMeeting } from '@/lib/calendar/pushable';
 import { CONFERENCE_NOTE_PREFIX } from '@/lib/calendar/conferenceNote';
+import { logger } from '@/lib/logger';
 
 export { pushableSelect, type PushableMeeting } from '@/lib/calendar/pushable';
 
@@ -155,5 +156,5 @@ export async function withdrawMeetings(ids: string[], timeoutMs = CALENDAR_WITHD
  */
 export function pushMeetingInBackground(meeting: PushableMeeting, userIds: string[]): void {
   if (!anyCalendarSyncEnabled()) return;
-  void pushMeeting(meeting, userIds).catch((e) => console.error('Calendar push failed:', e));
+  void pushMeeting(meeting, userIds).catch((e) => logger.error('Calendar push failed', { error: e }));
 }

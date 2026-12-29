@@ -44,7 +44,9 @@ test('the native menu skips what is already a tab and anything that is not a pat
 
 test('every web sidebar key has an icon in the app', async () => {
   const { readFileSync } = await import('node:fs');
-  const web = readFileSync(new URL('../../../../src/lib/navLinks.ts', import.meta.url), 'utf8');
+  const web = ['navLinks', 'partnerNavLinks']
+    .map((f) => readFileSync(new URL(`../../../../src/lib/${f}.ts`, import.meta.url), 'utf8'))
+    .join('\n');
   const keys = [...web.matchAll(/key: '([a-zA-Z]+)'/g)].map((m) => m[1]);
   assert.ok(keys.length > 20);
   const missing = keys.filter((k) => menuIcon(k) === 'ellipse-outline');

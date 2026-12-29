@@ -11,6 +11,7 @@
 // deploy scripts) there is nothing bound and the fields are simply absent.
 import { ambientRequestId } from './requestId';
 import { ambientOrgId } from './tenantAmbient';
+import { describeError } from './errorTrackingRule';
 
 export type LogLevel = 'debug' | 'info' | 'warning' | 'error';
 
@@ -29,17 +30,35 @@ function ambientContext(): Record<string, unknown> {
   return out;
 }
 
+// Every error line is also counted in the error ledger: a failure that was caught
+// and answered with a 500, or swallowed so that a request could go on, is still a
+// failure. `errorTracking.ts` installs the sink on globalThis (Next bundles the
+// instrumentation hook and the routes separately); in a browser and in a script
+// there is none.
+export interface LogOptions {
+  /** `false` for a line that repeats something already counted, or that is itself an alert. */
+  report?: boolean;
+}
+export type ErrorLogSink = (message: string, context?: Record<string, unknown>) => void;
+const shared = globalThis as unknown as { __errorLogSink?: ErrorLogSink };
+
+// Pass the caught value itself as `error`: it is written masked, never raw.
+const writable = (_key: string, value: unknown) => (value instanceof Error ? describeError(value) : value);
+
 function emit(level: LogLevel, message: string, context?: Record<string, unknown>) {
   if (ORDER[level] < threshold) return;
   const line = { level, message, ...ambientContext(), ...(context || {}) };
   const out = level === 'error' ? console.error : level === 'warning' ? console.warn : console.log;
   // Timestamp added by the platform; keep the payload structured and greppable.
-  out(`[${level.toUpperCase()}] ${message}`, JSON.stringify(line));
+  out(`[${level.toUpperCase()}] ${message}`, JSON.stringify(line, writable));
 }
 
 export const logger = {
   debug: (m: string, c?: Record<string, unknown>) => emit('debug', m, c),
   info: (m: string, c?: Record<string, unknown>) => emit('info', m, c),
   warning: (m: string, c?: Record<string, unknown>) => emit('warning', m, c),
-  error: (m: string, c?: Record<string, unknown>) => emit('error', m, c),
+  error: (m: string, c?: Record<string, unknown>, options?: LogOptions) => {
+    emit('error', m, c);
+    if (options?.report !== false) shared.__errorLogSink?.(m, c);
+  },
 };

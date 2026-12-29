@@ -22,6 +22,7 @@ import { requireCapability } from '@/lib/capabilityGate';
 import { withdrawMeetings } from '@/lib/googleCalendarSync';
 import { syncSeriesBounded, syncSeriesInBackground } from '@/lib/googleCalendarSeriesSync';
 import { durationMinutesField } from '@/lib/meetingDuration';
+import { logger } from '@/lib/logger';
 
 // A recurring project meeting is a *rule*, not a pile of rows (#1110).
 //
@@ -309,7 +310,7 @@ async function announceNextOccurrence(
       });
       invited++;
     } catch (e) {
-      console.error('Meeting series invite email failed:', e);
+      logger.error('Meeting series invite email failed', { error: e });
     }
   }
 

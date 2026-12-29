@@ -11,6 +11,7 @@ import { refuseConfirmation, type DoiRefusal } from '@/lib/contactPermissionRule
 import { revokeContactPermission, writeContactPermission } from '@/lib/contactPermission';
 import { contactPermissionUrl, doiMailCapKey as capKey } from '@/lib/contactPermissionTokens';
 import { sendContactPermissionConfirmationEmail } from '@/services/emailService';
+import { logger } from '@/lib/logger';
 
 export type DoiMailOutcome = 'sent' | 'capped' | 'failed';
 
@@ -58,7 +59,7 @@ export async function sendDoiConfirmation(input: {
     });
   } catch (e) {
     delivered = 'FAILED';
-    console.error('Contact permission confirmation mail failed:', e);
+    logger.error('Contact permission confirmation mail failed', { error: e });
   }
   // "Did not throw" is not "was sent" (#1431): with SMTP unconfigured or in
   // demo mode sendEmail returns SKIPPED. Not sent, so not spent — give the
