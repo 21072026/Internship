@@ -11292,6 +11292,8 @@ const en = {
     dismiss: 'Dismiss',
     optional: 'optional',
     whyThisMatters: 'Why this matters',
+    showDone: 'Show completed steps ({n})',
+    hideDone: 'Hide completed steps ({n})',
     steps: {
       profile: 'Complete your profile',
       cv: 'Upload your CV',
@@ -25458,6 +25460,8 @@ const tr: Dict = {
     dismiss: 'Kapat',
     optional: 'isteğe bağlı',
     whyThisMatters: 'Bu neden önemli',
+    showDone: 'Tamamlanan adımları göster ({n})',
+    hideDone: 'Tamamlanan adımları gizle ({n})',
     steps: {
       profile: 'Profilini tamamla',
       cv: 'CV’ni yükle',
@@ -39574,6 +39578,8 @@ const de: Dict = {
     dismiss: 'Ausblenden',
     optional: 'optional',
     whyThisMatters: 'Warum das wichtig ist',
+    showDone: 'Erledigte Schritte anzeigen ({n})',
+    hideDone: 'Erledigte Schritte ausblenden ({n})',
     steps: {
       profile: 'Vervollständige dein Profil',
       cv: 'Lade deinen Lebenslauf hoch',

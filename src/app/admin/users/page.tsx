@@ -504,7 +504,7 @@ export default function AdminUsersPage() {
               <div key={u.id} className="relative py-3">
               <div data-testid={`user-row-${u.id}`} className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
                 <div className="min-w-0 w-full sm:w-auto max-sm:pr-12 flex items-start gap-2">
-                  {u.isActive && ['ADMIN', 'MENTOR', 'MENTEE'].includes(u.role) && (
+                  {u.isActive && ['ADMIN', 'MENTOR', 'MENTEE'].includes(u.role) ? (
                     <input
                       type="checkbox"
                       className="mt-1"
@@ -518,10 +518,13 @@ export default function AdminUsersPage() {
                       }}
                       data-testid={`bench-select-${u.id}`}
                     />
+                  ) : statusView === 'ACTIVE' && (
+                    // Same width as the box, so every name starts on one line.
+                    <span aria-hidden="true" className="w-[13px] shrink-0 max-sm:hidden" />
                   )}
                 <div className="min-w-0">
                   {u.role === 'MENTEE' ? (
-                    <Link href={`/admin/candidates/${u.id}`} className="text-sm font-medium text-gray-900 hover:text-blue-600 truncate block">
+                    <Link href={`/admin/candidates/${u.id}`} className="text-sm font-medium text-gray-900 hover:text-blue-600 truncate block underline decoration-dotted underline-offset-2 hover:decoration-solid">
                       {u.fullName}
                     </Link>
                   ) : (
