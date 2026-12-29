@@ -58,6 +58,14 @@ export const SCHEDULES: readonly Schedule[] = [
     why: 'Five minutes is the audit stream promise (docs/audit-stream.md); after an outage one tick ships the backlog, since the cursor reads forward.',
   }),
   queue({
+    key: 'outbox.relay',
+    cron: '*/5 * * * *',
+    job: 'outbox.relay',
+    payload: {},
+    catchUp: 'latest',
+    why: 'The safety net of the event outbox (#1680): emit() queues its deliveries at once, so this only finds events whose process died or whose queue insert failed; five minutes bounds how late those arrive.',
+  }),
+  queue({
     key: 'roster.sweep',
     cron: '*/5 * * * *',
     job: 'roster.sweep',
