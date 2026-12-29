@@ -75,3 +75,28 @@ export function filterMenteeRows<T extends MenteeFilterRow>(rows: T[], filters: 
 export function hasActiveMenteeFilters(filters: MenteeFilters): boolean {
   return !!filters.search.trim() || filters.status !== 'ALL' || !!filters.stage;
 }
+
+export const MENTEE_SORTS = ['newest', 'name', 'contact', 'next'] as const;
+export type MenteeSort = (typeof MENTEE_SORTS)[number];
+
+export interface MenteeSortRow {
+  mentee: { fullName: string };
+  lastContactAt?: string | null;
+  nextActionAt?: string | null;
+}
+
+/**
+ * The rows in the chosen order; ties keep the server's (newest first).
+ * `contact` puts whoever has waited longest first, so a pair that was never in
+ * contact leads. `next` is the soonest follow-up first, pairs without one last.
+ */
+export function sortMenteeRows<T extends MenteeSortRow>(rows: T[], sort: MenteeSort, locale?: string): T[] {
+  if (sort === 'newest') return rows;
+  const time = (at: string | null | undefined, missing: number) => (at ? Date.parse(at) : missing);
+  const by: Record<Exclude<MenteeSort, 'newest'>, (a: T, b: T) => number> = {
+    name: (a, b) => a.mentee.fullName.localeCompare(b.mentee.fullName, locale, { sensitivity: 'base' }),
+    contact: (a, b) => time(a.lastContactAt, 0) - time(b.lastContactAt, 0),
+    next: (a, b) => time(a.nextActionAt, Number.MAX_SAFE_INTEGER) - time(b.nextActionAt, Number.MAX_SAFE_INTEGER),
+  };
+  return [...rows].sort(by[sort]);
+}

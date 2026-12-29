@@ -11,6 +11,8 @@
 // and never can be one: keys are upper-case (`APPLICATION_100`, a tenant's own
 // `[A-Za-z0-9_]+`), and this value is reserved lower-case.
 
+import { parseListSort, type ListSort } from './listSort';
+
 export const UNASSIGNED_FILTER = 'unassigned';
 
 export function isUnassignedFilter(value: string | null | undefined): boolean {
@@ -23,9 +25,6 @@ export function unassignedMenteeWhere() {
 }
 
 /** List order. The unassigned queue reads oldest-registered first: the longest wait. */
-export type CandidateSort = 'newest' | 'oldest';
-
-export function candidateSort(raw: string | null | undefined, status: string | null | undefined): CandidateSort {
-  if (raw === 'oldest' || raw === 'newest') return raw;
-  return isUnassignedFilter(status) ? 'oldest' : 'newest';
+export function candidateSort(raw: string | null | undefined, status: string | null | undefined): ListSort {
+  return parseListSort(raw, isUnassignedFilter(status) ? 'oldest' : 'newest');
 }

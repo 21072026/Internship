@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "- **Sort candidates, users and mentorships** (#4333): newest, oldest or by name, kept in the address and in saved views (`src/lib/listSort.ts`, `<ListSortSelect>`). Paged reads that sorted only by a timestamp now end in the id, so rows written together no longer repeat or go missing between pages.",
+  "notes": {
+    "en": [
+      "Candidates, users and mentorships can be sorted by newest, oldest or name."
+    ],
+    "tr": [
+      "Adaylar, kullanıcılar ve eşleştirmeler en yeni, en eski ya da ada göre sıralanabiliyor."
+    ],
+    "de": [
+      "Kandidaten, Benutzer und Mentorschaften lassen sich nach neuesten, ältesten oder Namen sortieren."
+    ]
+  }
+}
