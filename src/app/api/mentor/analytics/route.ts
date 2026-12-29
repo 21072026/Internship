@@ -55,7 +55,18 @@ export async function GET(request: Request) {
     // otherwise a mentor's own report drops everything logged today.
     const to = rangeEnd(searchParams.get('to')) ?? now;
     const defaultFrom = new Date(to.getFullYear(), to.getMonth() - 5, 1);
-    let from = rangeStart(searchParams.get('from')) ?? defaultFrom;
+    // `from=all` ("All time"): back to the oldest thing the windowed numbers
+    // count (#4387). A missing or malformed bound stays the six-month default.
+    const first =
+      searchParams.get('from') === 'all'
+        ? await Promise.all([
+            prisma.mentorshipRelation.aggregate({ where: relationWhere, _min: { startDate: true } }),
+            prisma.interactionLog.aggregate({ where: { ...interactionWhere, ...CONTACT_INTERACTION_WHERE }, _min: { date: true } }),
+            prisma.goal.aggregate({ where: { ...interactionWhere, status: 'DONE' }, _min: { completedAt: true } }),
+            prisma.statusChange.aggregate({ where: { ...interactionWhere, ...REAL_STAGE_MOVE }, _min: { createdAt: true } }),
+          ]).then(([r, i, g, c]) => [r._min.startDate, i._min.date, g._min.completedAt, c._min.createdAt].filter((d): d is Date => d !== null))
+        : [];
+    let from = first.length > 0 ? new Date(Math.min(...first.map((d) => d.getTime()))) : rangeStart(searchParams.get('from')) ?? defaultFrom;
     if (from.getTime() > to.getTime()) from = defaultFrom;
     const inRange = { gte: from, lte: to };
 
