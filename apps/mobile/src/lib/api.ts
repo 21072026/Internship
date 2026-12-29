@@ -1,5 +1,5 @@
 import { restoreSession } from './authClient';
-import { requestJson } from './http';
+import { FILE_TIMEOUT_MS, requestJson, requestRenewing } from './http';
 import { deviceLocale } from './i18n';
 
 // JSON calls to the signed-in product's /api/* (#2775). Same cookie jar as the
@@ -37,4 +37,19 @@ export function apiPost<T>(origin: string, path: string, body: unknown): Promise
 
 export function apiPatch<T>(origin: string, path: string, body: unknown): Promise<T> {
   return call<T>(origin, path, { method: 'PATCH', body: JSON.stringify(body) });
+}
+
+/** A multipart body (attachments.ts multipart()). */
+export function apiUpload<T>(origin: string, path: string, body: Uint8Array<ArrayBuffer>, contentType: string): Promise<T> {
+  return requestJson<T>(
+    `${origin}${path}`,
+    { method: 'POST', body, credentials: 'include', headers: { Accept: 'application/json', 'Accept-Language': deviceLocale(), 'Content-Type': contentType } },
+    () => restoreSession(origin),
+    FILE_TIMEOUT_MS,
+  );
+}
+
+export async function apiDownload(origin: string, path: string): Promise<Uint8Array> {
+  const res = await requestRenewing(`${origin}${path}`, { credentials: 'include' }, () => restoreSession(origin), FILE_TIMEOUT_MS);
+  return new Uint8Array(await res.arrayBuffer());
 }

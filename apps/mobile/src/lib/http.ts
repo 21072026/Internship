@@ -34,8 +34,13 @@ export class HttpError extends Error {
   }
 }
 
+type Renew = () => Promise<{ status: 'signed-in' | 'signed-out' | 'unreachable' }>;
+
+/** Files over a phone connection: ten megabytes in twenty seconds is not a given. */
+export const FILE_TIMEOUT_MS = 120_000;
+
 /**
- * A JSON request that survives the end of the 12-hour session. The app stays in
+ * A request that survives the end of the 12-hour session. The app stays in
  * memory for days, so the first 401 after a night is the normal case, not a
  * sign-out: `renew` asks for the session again (authClient.ts restoreSession)
  * and the request is sent once more. A 401 means nothing was done, so sending
@@ -45,17 +50,17 @@ export class HttpError extends Error {
  * be reached, or a 401 that stays although the session is live, is an ordinary
  * error the screen can offer to retry.
  */
-export async function requestJson<T>(
-  url: string,
-  init: RequestInit,
-  renew: () => Promise<{ status: 'signed-in' | 'signed-out' | 'unreachable' }>,
-): Promise<T> {
-  let res = await fetchWithTimeout(url, init);
+export async function requestRenewing(url: string, init: RequestInit, renew: Renew, timeoutMs = REQUEST_TIMEOUT_MS): Promise<Response> {
+  let res = await fetchWithTimeout(url, init, timeoutMs);
   if (res.status === 401) {
     const { status } = await renew();
     if (status === 'signed-out') throw new SessionLostError();
-    if (status === 'signed-in') res = await fetchWithTimeout(url, init);
+    if (status === 'signed-in') res = await fetchWithTimeout(url, init, timeoutMs);
   }
   if (!res.ok) throw new HttpError(res.status);
-  return (await res.json()) as T;
+  return res;
+}
+
+export async function requestJson<T>(url: string, init: RequestInit, renew: Renew, timeoutMs?: number): Promise<T> {
+  return (await (await requestRenewing(url, init, renew, timeoutMs)).json()) as T;
 }

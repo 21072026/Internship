@@ -75,6 +75,7 @@ const config: ExpoConfig = {
     infoPlist: {
       NSCameraUsageDescription: 'Used for video calls and to take a photo you attach.',
       NSMicrophoneUsageDescription: 'Used for video calls.',
+      NSPhotoLibraryUsageDescription: 'Used to attach a photo to a message.',
     },
   },
   android: {
@@ -95,18 +96,30 @@ const config: ExpoConfig = {
       ios: {
         NSCameraUsageDescription: 'Görüntülü görüşmeler ve ekleyeceğin fotoğrafı çekmek için kullanılır.',
         NSMicrophoneUsageDescription: 'Görüntülü görüşmeler için kullanılır.',
+        NSPhotoLibraryUsageDescription: 'Mesaja fotoğraf eklemek için kullanılır.',
       },
     },
     de: {
       ios: {
         NSCameraUsageDescription: 'Für Videoanrufe und um ein Foto aufzunehmen, das Sie anhängen.',
         NSMicrophoneUsageDescription: 'Für Videoanrufe.',
+        NSPhotoLibraryUsageDescription: 'Um einer Nachricht ein Foto anzuhängen.',
       },
     },
   },
   plugins: [
     'expo-router',
     'expo-localization',
+    // The system photo picker asks for nothing; Apple wants the sentence because
+    // the library could. Camera and microphone stay the sentences above.
+    [
+      'expo-image-picker',
+      {
+        photosPermission: 'Used to attach a photo to a message.',
+        cameraPermission: 'Used for video calls and to take a photo you attach.',
+        microphonePermission: 'Used for video calls.',
+      },
+    ],
     [
       'expo-notifications',
       {
