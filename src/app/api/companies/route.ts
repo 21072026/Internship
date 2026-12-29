@@ -131,9 +131,10 @@ export async function GET(request: Request) {
     const permissionFilter = searchParams.get('permission') === 'email' ? marketingEmailPermissionFilter() : undefined;
     // "My accounts" (#2397, #4162): the accounts the CALLER looks after or has
     // records at — the /sales/accounts rule, for an admin who also owns leads.
-    // Any other value is no filter.
+    // `none`: the accounts nobody is named for. Any other value is no filter.
+    const ownerParam = searchParams.get('owner');
     const ownerFilter: Prisma.CompanyWhereInput | undefined =
-      searchParams.get('owner') === 'me' ? myAccountsWhere(session.user.id, {}) : undefined;
+      ownerParam === 'me' ? myAccountsWhere(session.user.id, {}) : ownerParam === 'none' ? { accountOwnerId: null } : undefined;
     // "From Klaviyo": the accounts a pull connector imported or matched — any
     // account with a Klaviyo profile link (docs/integrations/klaviyo.md). Any
     // other value is no filter.

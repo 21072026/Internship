@@ -16,6 +16,8 @@ import { useModalFocus } from '@/components/ui/useModalFocus';
 import { COMPANY_SORT_KEYS, DEFAULT_COMPANY_SORT } from '@/lib/companySort';
 
 
+import { AccountOwnerBar } from '@/components/admin/AccountOwnerBar';
+import { interpolate } from '@/lib/interpolate';
 import { CompanyForm } from '@/components/forms/CompanyForm';
 import { CompanyEntitlements } from '@/components/admin/CompanyEntitlements';
 import { NewMarketingLeadDialog } from '@/components/admin/NewMarketingLeadDialog';
@@ -44,6 +46,8 @@ interface Company {
   contactPermissions?: PermissionRow[];
   // Employer verification (#1865).
   verificationStatus?: string;
+  // Who looks after the account (#4162), MARKETING only.
+  accountOwnerId?: string | null;
   rejectionReason?: string | null;
 }
 
@@ -90,7 +94,16 @@ export default function CompaniesPage() {
   const [loading, setLoading] = useState(true);
   const permission: PermissionFilter = values.permission === 'email' ? 'email' : 'all';
   // "My accounts" (#2397) — MARKETING only, where an admin can own leads too.
-  const owner = values.owner === 'me' ? 'me' : 'all';
+  const owner = knownValue(values.owner, ['me', 'none'] as const, 'all');
+  const [selected, setSelected] = useState<string[]>([]);
+  const [team, setTeam] = useState<{ id: string; fullName: string }[]>([]);
+  useEffect(() => {
+    if (!isMarketing) return;
+    fetch('/api/sales/team')
+      .then((r) => (r.ok ? r.json() : { members: [] }))
+      .then((d) => setTeam(d.members ?? []))
+      .catch(() => {});
+  }, [isMarketing]);
   // "From Klaviyo" (docs/integrations/klaviyo.md) — MARKETING only, server-side
   // like the other filters. Pre-set by the new-leads bell's ?source=klaviyo link.
   const source = values.source === 'klaviyo' ? 'klaviyo' : 'all';
@@ -200,12 +213,14 @@ export default function CompaniesPage() {
       });
       if (search.trim()) params.set('search', search.trim());
       if (permission === 'email') params.set('permission', 'email');
-      if (owner === 'me') params.set('owner', 'me');
+      if (owner !== 'all') params.set('owner', owner);
       if (source === 'klaviyo') params.set('source', 'klaviyo');
       if (verification !== 'all') params.set('verification', verification);
       const res = await fetch(`/api/companies?${params}`);
       const data = await res.json();
       if (!isLatest()) return;
+      // Only what is on screen can be acted on.
+      setSelected([]);
       setCompanies(data.companies || []);
       setTotal(typeof data.total === 'number' ? data.total : (data.companies?.length ?? 0));
     } catch {
@@ -242,6 +257,7 @@ export default function CompaniesPage() {
     return () => clearTimeout(timeout);
   }, [fetchCompanies]);
 
+  const ownerName = (c: Company) => team.find((m) => m.id === c.accountOwnerId)?.fullName ?? '';
   useListScroll(!loading);
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
@@ -610,6 +626,7 @@ export default function CompaniesPage() {
           >
             <option value="all">{t.companiesPage.ownerFilter.all}</option>
             <option value="me">{t.companiesPage.ownerFilter.me}</option>
+            <option value="none">{t.companiesPage.ownerFilter.none}</option>
           </select>
         )}
         {isMarketing && (
@@ -655,6 +672,19 @@ export default function CompaniesPage() {
         />
       </div>
 
+      {isMarketing && !loading && companies.length > 0 && team.length > 0 && (
+        <AccountOwnerBar
+          ids={companies.map((c) => c.id)}
+          selected={selected}
+          onSelect={setSelected}
+          team={team}
+          onDone={() => {
+            setSelected([]);
+            void fetchCompanies();
+          }}
+        />
+      )}
+
       {/* Companies Grid */}
       {loading ? (
         <div className="text-center py-12 text-gray-400" data-testid="page-loading">{t.common.loading}</div>
@@ -681,7 +711,17 @@ export default function CompaniesPage() {
             <Card key={company.id}>
               <CardHeader>
                 <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
+                  {isMarketing && team.length > 0 && (
+                    <input
+                      type="checkbox"
+                      className="mt-1.5 shrink-0"
+                      aria-label={interpolate(t.companiesPage.ownerBulk.select, { name: company.name })}
+                      data-testid={`company-select-${company.id}`}
+                      checked={selected.includes(company.id)}
+                      onChange={() => setSelected((s) => (s.includes(company.id) ? s.filter((x) => x !== company.id) : [...s, company.id]))}
+                    />
+                  )}
+                  <div className="min-w-0 flex-1">
                     {/* The account detail page (#2560). The name is the link: the
                         icon buttons beside it keep their own jobs. */}
                     <CardTitle>
@@ -695,6 +735,11 @@ export default function CompaniesPage() {
                     </CardTitle>
                     {company.industry && (
                       <CardDescription>{company.industry}</CardDescription>
+                    )}
+                    {isMarketing && ownerName(company) && (
+                      <p className="text-xs text-gray-500" data-testid={`company-owner-${company.id}`}>
+                        {interpolate(t.companiesPage.ownerBulk.owner, { name: ownerName(company) })}
+                      </p>
                     )}
                   </div>
                   <div className="flex shrink-0 items-center">

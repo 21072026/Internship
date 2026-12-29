@@ -3188,7 +3188,8 @@ const en = {
       email: 'Provable e-mail permission',
       emailHint: 'Only an account whose badge shows is permitted for its current contact e-mail.',
     },
-    ownerFilter: { label: 'Owner', all: 'All owners', me: 'My accounts' },
+    ownerFilter: { label: 'Owner', all: 'All owners', me: 'My accounts', none: 'Nobody' },
+    ownerBulk: { selectAll: 'Select all on this page', selected: '{count} selected', pick: 'Choose an owner', apply: 'Set owner', clear: 'Clear selection', done: 'Owner changed for {count} accounts.', select: 'Select {name}', owner: 'Owner: {name}' },
     sourceFilter: { label: 'Source', all: 'All sources', klaviyo: 'From Klaviyo' },
     permissionBadge: 'E-mail permission',
     deleteDialog: {
@@ -17019,7 +17020,8 @@ const tr: Dict = {
       email: 'Kanıtlanabilir e-posta izni',
       emailHint: 'Yalnızca rozeti görünen hesap, güncel iletişim e-postası için izinlidir.',
     },
-    ownerFilter: { label: 'Sahip', all: 'Tüm sahipler', me: 'Benim hesaplarım' },
+    ownerFilter: { label: 'Sahip', all: 'Tüm sahipler', me: 'Benim hesaplarım', none: 'Sahibi yok' },
+    ownerBulk: { selectAll: 'Bu sayfadakilerin hepsini seç', selected: '{count} seçili', pick: 'Sahip seçin', apply: 'Sahibi ata', clear: 'Seçimi temizle', done: '{count} hesabın sahibi değişti.', select: 'Seç: {name}', owner: 'Sahip: {name}' },
     sourceFilter: { label: 'Kaynak', all: 'Tüm kaynaklar', klaviyo: 'Klaviyo’dan' },
     permissionBadge: 'E-posta izni',
     deleteDialog: {
@@ -30629,7 +30631,8 @@ const de: Dict = {
       email: 'Nachweisbare E-Mail-Erlaubnis',
       emailHint: 'Nur ein Account mit Abzeichen ist für seine aktuelle Kontakt-E-Mail erlaubt.',
     },
-    ownerFilter: { label: 'Zuständig', all: 'Alle Zuständigen', me: 'Meine Accounts' },
+    ownerFilter: { label: 'Zuständig', all: 'Alle Zuständigen', me: 'Meine Accounts', none: 'Niemand' },
+    ownerBulk: { selectAll: 'Alle auf dieser Seite auswählen', selected: '{count} ausgewählt', pick: 'Zuständige Person wählen', apply: 'Zuweisen', clear: 'Auswahl aufheben', done: 'Zuständigkeit für {count} Accounts geändert.', select: '{name} auswählen', owner: 'Zuständig: {name}' },
     sourceFilter: { label: 'Quelle', all: 'Alle Quellen', klaviyo: 'Aus Klaviyo' },
     permissionBadge: 'E-Mail-Erlaubnis',
     deleteDialog: {
