@@ -216,6 +216,8 @@ const DECISIONS = new Map([
   ['ChatWorkspace.lastError', OPS],
   ['ChatDelivery.error', OPS],
   ['JobRun.error', OPS],
+  // The error ledger's stack: function names and file positions of our own code, masked.
+  ['ErrorGroup.stack', OPS],
   // A failed automation action's message (#1703): codes and driver errors, never text about a person.
   ['AutomationRun.error', OPS],
   // An admin-authored nudge's message (#1684): programme copy written for an

@@ -5,7 +5,7 @@ import { browserErrorTrackingEnabled, reportBrowserError } from '@/lib/browserEr
 
 /**
  * Uncaught errors and unhandled rejections that no error boundary saw (#1600).
- * Renders nothing; with NEXT_PUBLIC_ERROR_TRACKING unset it attaches nothing.
+ * Renders nothing; with NEXT_PUBLIC_ERROR_TRACKING=0 it attaches nothing.
  */
 export function ErrorTrackingListener() {
   useEffect(() => {
