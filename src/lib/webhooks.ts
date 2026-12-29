@@ -2,7 +2,7 @@ import { createHmac } from 'crypto';
 import type { Prisma } from '@prisma/client';
 import { assertPublicHttpsUrl } from '@/lib/ssrfGuard';
 import { WEBHOOK_EVENTS } from '@/lib/events/catalog';
-import { WEBHOOK_TIMEOUT_MS } from '@/lib/webhookDeliveryRule';
+import { livePreviousSecret, WEBHOOK_TIMEOUT_MS } from '@/lib/webhookDeliveryRule';
 
 // The subscribable event names. Derived from the public entries of the
 // versioned domain-event catalogue (#1691), which is where an event is added,
@@ -25,9 +25,13 @@ export const MAX_HOOKS_PER_KEY = 25;
 //
 // The body (`{ event, data, sentAt }`), the `X-Signature` (HMAC-SHA256 of
 // exactly that body) and `X-Event` are a published contract (#1611) and stay
-// byte-for-byte what they were; `X-Delivery-Id` (#1695) is additive.
+// byte-for-byte what they were; `X-Delivery-Id` (#1695) is additive,
+// and so is `X-Signature-Previous` (#4440): the same HMAC under the secret a
+// rotation replaced, sent only while that rotation's overlap lasts. A receiver
+// accepts a delivery when either header matches the ONE secret it holds, so the
+// extra header lets nobody in who could not already sign for that receiver.
 export async function deliverToWebhook(
-  hook: { url: string; secret: string },
+  hook: { url: string; secret: string; previousSecret?: string | null; previousSecretUntil?: Date | null },
   event: WebhookEvent | 'ping',
   data: Record<string, unknown>,
   opts: { deliveryId?: string; bodyLimit?: number } = {}
@@ -36,8 +40,10 @@ export async function deliverToWebhook(
   // Re-checked at delivery, not just at registration (#893): DNS moves, and
   // rows created before the guard existed have never been checked at all.
   await assertPublicHttpsUrl(hook.url);
-  const signature = createHmac('sha256', hook.secret).update(body).digest('hex');
-  const headers: Record<string, string> = { 'Content-Type': 'application/json', 'X-Signature': signature, 'X-Event': event };
+  const sign = (secret: string) => createHmac('sha256', secret).update(body).digest('hex');
+  const headers: Record<string, string> = { 'Content-Type': 'application/json', 'X-Signature': sign(hook.secret), 'X-Event': event };
+  const previous = livePreviousSecret(hook, new Date());
+  if (previous) headers['X-Signature-Previous'] = sign(previous);
   if (opts.deliveryId) headers['X-Delivery-Id'] = opts.deliveryId;
   const startedAt = Date.now();
   const res = await fetch(hook.url, {

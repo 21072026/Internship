@@ -72,6 +72,7 @@ export function webhookOperations(payloads: Record<string, { schema: object }>):
             parameters: [
               header('X-Event', 'The event name.'),
               header('X-Signature', 'Hex HMAC-SHA256 of the exact request body under the hook’s secret.'),
+              { ...header('X-Signature-Previous', 'Only for 24 hours after the hook’s secret was rotated: the same HMAC under the replaced secret.'), required: false },
               header('X-Delivery-Id', 'The same on every attempt of one event: deduplicate on it.'),
             ],
             requestBody: {

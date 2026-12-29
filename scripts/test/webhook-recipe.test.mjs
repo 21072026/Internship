@@ -13,7 +13,7 @@ const require = createRequire(import.meta.url);
 const { deliverToWebhook } = await import('../../src/lib/webhooks.ts');
 const { WEBHOOK_VERIFY_NODE } = await import('../../src/lib/api/webhookRecipe.ts');
 
-const verifyWebhook = new Function('require', `${WEBHOOK_VERIFY_NODE}\nreturn verifyWebhook;`)(require);
+const { verifyWebhook, verifyDelivery } = new Function('require', `${WEBHOOK_VERIFY_NODE}\nreturn { verifyWebhook, verifyDelivery };`)(require);
 
 test('the published recipe verifies a real delivery and refuses a forged one', async () => {
   const sent = [];
@@ -35,6 +35,38 @@ test('the published recipe verifies a real delivery and refuses a forged one', a
     assert.equal(verifyWebhook(secret, body, ''), false);
     assert.equal(verifyWebhook(secret, body, undefined), false);
     assert.equal(verifyWebhook(secret, body, 'zz'), false);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+test('after a rotation both secrets verify until the overlap ends, then only the new one (#4440)', async () => {
+  const sent = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    sent.push(init);
+    return new Response('ok', { status: 200 });
+  };
+  const lower = (headers) => Object.fromEntries(Object.entries(headers).map(([k, v]) => [k.toLowerCase(), v]));
+  const send = async (rotation) => {
+    await deliverToWebhook({ url: 'https://93.184.215.14/hook', secret: 'new', ...rotation }, 'pipeline.stage_change', { relationId: 'r1' });
+    const { body, headers } = sent.at(-1);
+    return { body, headers: lower(headers) };
+  };
+  try {
+    const during = await send({ previousSecret: 'old', previousSecretUntil: new Date(Date.now() + 60_000) });
+    assert.equal(verifyWebhook('new', during.body, during.headers['x-signature']), true, 'X-Signature is the new secret at once');
+    assert.equal(verifyDelivery('new', during.body, during.headers), true);
+    assert.equal(verifyDelivery('old', during.body, during.headers), true);
+    assert.equal(verifyDelivery('other', during.body, during.headers), false);
+
+    const after = await send({ previousSecret: 'old', previousSecretUntil: new Date(Date.now() - 1) });
+    assert.equal('x-signature-previous' in after.headers, false);
+    assert.equal(verifyDelivery('new', after.body, after.headers), true);
+    assert.equal(verifyDelivery('old', after.body, after.headers), false);
+
+    const never = await send({ previousSecret: null, previousSecretUntil: null });
+    assert.equal('x-signature-previous' in never.headers, false, 'a hook that was never rotated sends the headers it always sent');
   } finally {
     globalThis.fetch = realFetch;
   }

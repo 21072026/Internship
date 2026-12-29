@@ -3534,6 +3534,11 @@ model Webhook {
   org                 Organization?     @relation(fields: [orgId], references: [id], onDelete: Cascade)
   url                 String
   secret              String
+  // The secret the last rotation replaced and when it stops signing (#4440):
+  // until then a delivery also carries `X-Signature-Previous`. Read only through
+  // livePreviousSecret() (src/lib/webhookDeliveryRule.ts); null = never rotated.
+  previousSecret      String?
+  previousSecretUntil DateTime?
   events              Json              @default("[]")
   active              Boolean           @default(true)
   createdAt           DateTime          @default(now())
