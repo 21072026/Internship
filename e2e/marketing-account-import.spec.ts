@@ -99,8 +99,8 @@ test('the sample file: preview writes nothing, apply lands it, a second apply is
     expect(await counts(page)).toEqual({ CREATE: 6, UPDATE: 0, UNCHANGED: 0, SKIP: 0, ERROR: 0 });
     // The two soft cases are in the attention list: a stage without a contact
     // (row 3) and a trial without an end date (row 6, #2554's default window).
-    await expect(report.getByTestId('marketing-import-row-3')).toContainText('no primary contact e-mail');
-    await expect(report.getByTestId('marketing-import-row-6')).toContainText('default trial window applies (30 days from the import day)');
+    await expect(report.getByTestId('marketing-import-row-3')).toContainText('the row has no contact email');
+    await expect(report.getByTestId('marketing-import-row-6')).toContainText('it is set to 30 days from the day of the import');
     // The PII-free cutover numbers (#2555).
     await expect(report.getByTestId('marketing-import-metrics')).toHaveText(
       '6 accounts (0 matched) · external id on 5 · 2 trials: end from file 1, kept 0, default window 1, missing 0',

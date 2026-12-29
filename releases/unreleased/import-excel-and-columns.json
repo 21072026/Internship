@@ -7,12 +7,12 @@
       "The preview explains every skipped or refused row in your language."
     ],
     "tr": [
-      "Excel dosyasını doğrudan içe aktarabilirsiniz: sütunlar Türkçe, Almanca ve İngilizce tanınır, eşlemeyi içe aktarmadan önce düzeltebilirsiniz.",
-      "Önizleme, atlanan veya reddedilen her satırın nedenini kendi dilinizde açıklar."
+      "Excel dosyasını doğrudan içe aktarabilirsin: sütunlar Türkçe, Almanca ve İngilizce tanınır, eşlemeyi içe aktarmadan önce düzeltebilirsin.",
+      "Önizleme, atlanan veya reddedilen her satırın nedenini kendi dilinde açıklar."
     ],
     "de": [
-      "Sie können eine Excel-Datei direkt importieren: Die Spalten werden auf Deutsch, Türkisch und Englisch erkannt, und Sie können die Zuordnung vor dem Import korrigieren.",
-      "Die Vorschau erklärt jede übersprungene oder abgelehnte Zeile in Ihrer Sprache."
+      "Du kannst eine Excel-Datei direkt importieren: Die Spalten werden auf Deutsch, Türkisch und Englisch erkannt, und du kannst die Zuordnung vor dem Import korrigieren.",
+      "Die Vorschau erklärt jede übersprungene oder abgelehnte Zeile in deiner Sprache."
     ]
   }
 }
