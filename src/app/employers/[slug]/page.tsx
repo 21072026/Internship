@@ -5,10 +5,10 @@ import Link from 'next/link';
 import { ExternalLink, MapPin } from 'lucide-react';
 import { getServerDictionary } from '@/i18n/server';
 import { PublicShell } from '@/components/landing/PublicShell';
-import { requestHostHeader, resolvePublicInquiryTarget } from '@/lib/publicHostOrg';
-import { loadPublicEmployer } from '@/lib/employerPageStore';
+import { employerOrgId, loadPublicEmployer } from '@/lib/employerPageStore';
 import { socialMetadata } from '@/lib/pageMetadata';
 import { snippet } from '@/lib/snippet';
+import { JsonLd } from '@/components/JsonLd';
 import { JoinHint } from '@/components/landing/JoinHint';
 import { hasSessionCookie } from '@/lib/sessionCookie';
 import { formatDate } from '@/lib/relativeTime';
@@ -21,9 +21,8 @@ type Props = { params: Promise<{ slug: string }> };
 // The employer the HOST's tenant publishes at this slug, or null. The same
 // rule as GET /api/public/employers/[slug]: opted in AND verified, else 404.
 async function employerFor(slug: string) {
-  const target = await resolvePublicInquiryTarget(requestHostHeader(await headers()));
-  if (!target.open || target.vertical !== 'INTERNSHIP' || !target.orgId) return null;
-  return loadPublicEmployer(target.orgId, slug);
+  const orgId = await employerOrgId(await headers());
+  return orgId ? loadPublicEmployer(orgId, slug) : null;
 }
 
 // Its own title and description (#1376 is the site-wide gap; this page does not
@@ -52,6 +51,16 @@ export default async function EmployerPage({ params }: Props) {
 
   return (
     <PublicShell breadcrumb={{ name: employer.name, path: `/employers/${slug}` }}>
+      <JsonLd
+        data={{
+          '@context': 'https://schema.org',
+          '@type': 'Organization',
+          name: employer.name,
+          ...(employer.about ? { description: employer.about } : {}),
+          ...(employer.logoUrl ? { logo: employer.logoUrl } : {}),
+          ...(employer.websiteUrl ? { url: employer.websiteUrl } : {}),
+        }}
+      />
       <div className="mx-auto max-w-3xl px-4 py-12" data-testid="employer-page">
         <div className="flex items-center gap-4">
           {employer.logoUrl && (
