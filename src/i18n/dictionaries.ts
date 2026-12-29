@@ -11095,6 +11095,7 @@ const en = {
     approveEmpty: 'Nothing waiting for your approval.',
     approveYes: 'Approve this wording',
     approveNo: 'Decline',
+    approveChanged: 'The wording was changed while this page was open. Please read the new version.',
     admin: {
       title: 'Testimonials',
       subtitle: 'Pick, shorten, send to the author for approval, publish or withdraw',
@@ -25086,6 +25087,7 @@ const tr: Dict = {
     approveEmpty: 'Onayını bekleyen bir şey yok.',
     approveYes: 'Bu metni onayla',
     approveNo: 'Reddet',
+    approveChanged: 'Bu sayfa açıkken metin değiştirildi. Lütfen yeni halini okuyun.',
     admin: {
       title: 'Referanslar',
       subtitle: 'Seç, kısalt, yazarın onayına gönder, yayınla veya geri çek',
@@ -39027,6 +39029,7 @@ const de: Dict = {
     approveEmpty: 'Nichts wartet auf deine Freigabe.',
     approveYes: 'Diesen Wortlaut freigeben',
     approveNo: 'Ablehnen',
+    approveChanged: 'Der Text wurde geändert, während diese Seite offen war. Bitte lies die neue Fassung.',
     admin: {
       title: 'Testimonials',
       subtitle: 'Auswählen, kürzen, zur Freigabe an die Autorin/den Autor senden, veröffentlichen oder zurückziehen',
