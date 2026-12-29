@@ -190,7 +190,8 @@ export async function GET(request: Request) {
               ),
             },
           },
-          { relationId: { not: null }, relation: { is: relWhere } },
+          // …and only while the mentorship runs, like the banner and the reminders (#4279).
+          { relationId: { not: null }, relation: { is: { ...relWhere, status: 'ACTIVE' } } },
         ],
       },
       select: {
