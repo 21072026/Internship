@@ -128,14 +128,15 @@ test('sendBatches: 250 tokens go out as 100 + 100 + 50 to the send endpoint', as
   assert.deepEqual(out.gone, []);
 });
 
-test('sendBatches: a thrown fetch or a 5xx fails only its own batch, and never throws', async () => {
+test('sendBatches: an outage is not blamed on the tokens, and never throws', async () => {
   const fetch = mockFetch((_url, body, n) => {
     if (n === 1) throw new Error('ECONNRESET');
     if (n === 2) return json({ errors: [{ code: 'INTERNAL' }] }, false);
     return json({ data: body.map(() => ({ status: 'error', details: { error: 'DeviceNotRegistered' } })) });
   });
   const out = await sendBatches(targets(201), payload, { fetch });
-  assert.equal(out.failed.length, 200);
+  assert.deepEqual(out.failed, []);
+  assert.deepEqual(out.delivered, []);
   assert.deepEqual(out.gone, ['row200']);
   assert.equal(fetch.calls[0].init.headers.Authorization, undefined);
 });

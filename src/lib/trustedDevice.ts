@@ -22,6 +22,7 @@ import { createHash, randomBytes } from 'crypto';
 import { cookies } from 'next/headers';
 import { prisma } from '@/lib/prisma';
 import { revokeNativePushTokens } from '@/lib/expoPush';
+import { revokeBrowserPush } from '@/lib/pushDevices';
 import { logActivity } from '@/lib/activity';
 import { clientIp, type HeaderSource } from '@/lib/clientIp';
 import { REMEMBER_COOKIES } from '@/lib/rememberCookie';
@@ -306,6 +307,8 @@ export async function revokeAllTrustedDevices(userId: string): Promise<void> {
   // showing the account's messages. Here rather than at every caller, so the
   // pairing cannot be forgotten by the next place that revokes sessions.
   await revokeNativePushTokens([userId]);
+  // The browsers' subscriptions for the same reason (#4487).
+  await revokeBrowserPush([userId]);
 }
 
 /**
@@ -324,6 +327,7 @@ export async function revokeTrustedDevicesForUsers(userIds: string[]): Promise<v
     data: { revokedAt: new Date() },
   });
   await revokeNativePushTokens(userIds);
+  await revokeBrowserPush(userIds);
 }
 
 export interface TrustedDeviceView {
