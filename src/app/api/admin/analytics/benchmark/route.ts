@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { requirePermission } from '@/lib/authz';
 import { prisma } from '@/lib/prisma';
+import { CURRENT_LINK_WHERE } from '@/lib/dealChainWhere';
 import { entitled } from '@/lib/entitlements';
 import { settingsOrgOf } from '@/lib/settingsOrg';
 import { resolveOrgId } from '@/lib/orgScope';
@@ -73,9 +74,10 @@ export async function GET(request: Request) {
     const world = await worldOfOrg(myOrgId);
     // Placement relations only, and by attribution (#1504): a COACHING pair is
     // in neither side of the rate, and a hire that is not ours is no placement.
+    // One row per deal: a hand-over's closed predecessor is not a second one (#4274).
     const grouped = await prisma.mentorshipRelation.groupBy({
       by: ['orgId', 'pipelineStatus', 'employmentAttribution'],
-      where: { AND: [orgInWorldWhere(world), PLACEMENT_RELATION_WHERE] },
+      where: { AND: [orgInWorldWhere(world), PLACEMENT_RELATION_WHERE, CURRENT_LINK_WHERE] },
       _count: { _all: true },
     });
 
