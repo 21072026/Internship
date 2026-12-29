@@ -103,6 +103,25 @@ test('views, sorting and search on the own book', async ({ page }) => {
   expect(await rows(page)).toEqual(['later']);
 });
 
+test('a saved view opens the list as it was saved', async ({ page }) => {
+  await signIn(page);
+  // Two words, one from the account and one from the person.
+  await gotoSettled(page, '/sales/leads?view=all&sort=name&q=beta+orbit');
+  expect(await rows(page)).toEqual(['later']);
+  await page.getByTestId('saved-views-save').click();
+  await page.getByTestId('saved-views-name').fill('Orbit');
+  await expect(page.getByTestId('saved-views-share')).toHaveCount(0);
+  await page.getByTestId('saved-views-confirm').click();
+  await expect(page.getByRole('button', { name: 'Orbit', exact: true })).toBeVisible();
+
+  await gotoSettled(page, '/sales/leads');
+  await page.getByRole('button', { name: 'Orbit', exact: true }).click();
+  await page.waitForURL(/view=all/);
+  await expect(page).toHaveURL(/q=beta/);
+  await expect(page.locator('[data-testid^="sales-leads-row-"]')).toHaveCount(1);
+  expect(await rows(page)).toEqual(['later']);
+});
+
 test("the team list names a colleague's lead, not their follow-up or value", async ({ page }) => {
   await signIn(page);
   await gotoSettled(page, '/sales/leads?scope=team&sort=name');

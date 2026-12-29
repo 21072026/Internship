@@ -221,7 +221,7 @@ export async function bulkMissingRequirements(options: {
         menteeRelations: { where: { status: 'ACTIVE' }, select: { pipelineStatus: true } },
         documents: { where: { isTemplate: false, requirementId: { not: null } }, select: satisfactionSelect },
       },
-      orderBy: { fullName: 'asc' },
+      orderBy: [{ fullName: 'asc' }, { id: 'asc' }],
       skip: (options.page - 1) * options.pageSize,
       take: options.pageSize,
     }),

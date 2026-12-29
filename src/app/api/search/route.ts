@@ -92,7 +92,7 @@ export async function GET(request: Request) {
 
     const starts = titleStarts(q);
     const userSelect = {
-      id: true, fullName: true, email: true, role: true,
+      id: true, fullName: true, email: true, role: true, isActive: true,
       company: { select: { contactEmail: true } },
       menteeRelations: isMentor ? { where: { mentorId: session.user.id }, select: { id: true }, take: 1 } : false,
     } satisfies Prisma.UserSelect;
@@ -133,7 +133,7 @@ export async function GET(request: Request) {
         relationId,
         href: relationId
           ? `/mentor/mentees/${relationId}`
-          : u.role === 'MENTEE' ? `/admin/candidates/${u.id}` : u.role === 'MENTOR' ? `/admin/mentors/${u.id}` : '/admin/users',
+          : u.role === 'MENTEE' ? `/admin/candidates/${u.id}` : u.role === 'MENTOR' ? `/admin/mentors/${u.id}` : `/admin/users?search=${encodeURIComponent(u.email)}${u.isActive ? '' : '&view=ARCHIVED'}`,
       };
     });
 

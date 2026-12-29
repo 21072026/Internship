@@ -6,6 +6,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { salesBookScope } from '@/lib/salesBook';
 import { actorFromSession, can, requirePermission } from '@/lib/authz';
+import { parseListSort, relationOrderBy } from '@/lib/listSort';
 import { prisma } from '@/lib/prisma';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { z } from 'zod';
@@ -39,6 +40,7 @@ import { getLocale } from '@/i18n/server';
 import { isEligible } from '@/lib/eligibility';
 import { boardPageParams, listIsPaged, recipientPageParams } from '@/lib/boardPage';
 import { searchWhere } from '@/lib/searchText';
+import { getLastContacts } from '@/lib/lastContact';
 import { logger } from '@/lib/logger';
 
 const createRelationSchema = z.object({
@@ -286,6 +288,14 @@ export async function GET(request: Request) {
       return rows.map((r) => ({ ...r, agreementStatus: statuses.get(r.id) ?? null }));
     };
 
+    // `?lastContact=1` — when each pair was last in contact, by the one rule
+    // (src/lib/lastContact.ts). Asked for, not always sent: three aggregates.
+    const withLastContact = async <T extends { id: string; menteeId: string }>(rows: T[]) => {
+      if (!seesPool || searchParams.get('lastContact') !== '1') return rows;
+      const last = await getLastContacts(rows);
+      return rows.map((r) => ({ ...r, lastContactAt: last.get(r.id)?.at ?? null }));
+    };
+
     // The pipeline board (#1438): each column's TRUE count, plus only that
     // column's first page of cards — or, with `stage`, one further page of one
     // column. Same `where` (scope, search, filters) as every other read here,
@@ -337,7 +347,7 @@ export async function GET(request: Request) {
 
     if (!paged) {
       const relations = await prisma.mentorshipRelation.findMany({ where, include, orderBy: { startDate: 'desc' } });
-      return NextResponse.json({ relations: await withAgreement(withAffiliate(withStageClock(relations), relations, await affiliateNamesFor(relations))) });
+      return NextResponse.json({ relations: await withLastContact(await withAgreement(withAffiliate(withStageClock(relations), relations, await affiliateNamesFor(relations)))) });
     }
 
     const [total, relations] = await Promise.all([
@@ -345,7 +355,7 @@ export async function GET(request: Request) {
       prisma.mentorshipRelation.findMany({
         where,
         include,
-        orderBy: { startDate: 'desc' },
+        orderBy: relationOrderBy(parseListSort(searchParams.get('sort'))),
         skip: (page - 1) * pageSize,
         take: pageSize,
       }),

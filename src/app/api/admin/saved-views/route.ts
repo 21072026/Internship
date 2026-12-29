@@ -4,10 +4,12 @@ import { prisma } from '@/lib/prisma';
 import { withTenantScope } from '@/lib/orgContext';
 import { resolveOrgId } from '@/lib/orgScope';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
-import { isSavedViewSurface, MAX_VIEW_NAME, SAVED_VIEW_SURFACES, SAVED_VIEW_VISIBILITIES, sanitizeViewFilters, toSavedViewDto as toDto } from '@/lib/savedViews';
-import { requirePermission } from '@/lib/authz';
+import { isOwnListSurface, isSavedViewSurface, mayUseSurface, MAX_VIEW_NAME, SAVED_VIEW_SURFACES, SAVED_VIEW_VISIBILITIES, sanitizeViewFilters, toSavedViewDto as toDto } from '@/lib/savedViews';
+import { requireRoleOrPermission } from '@/lib/authz';
 
-// Saved views on admin lists (#1900). ADMIN only, the caller's own tenant.
+// Saved views on lists (#1900), the caller's own tenant. An ADMIN on every
+// surface; a MENTOR only on the lists of their own records (OWN_LIST_SURFACES),
+// where a view is always private.
 // GET lists the views of one surface the caller may see: their own, and every
 // view an admin of the org shared (ORG). POST saves one of the caller's own —
 // the same name on the same surface replaces it, as the old localStorage
@@ -23,14 +25,15 @@ const createSchema = z.object({
 const VIEW_SELECT = { id: true, name: true, filters: true, visibility: true, createdById: true, createdBy: { select: { fullName: true } } } as const;
 
 export async function GET(request: Request) {
-  const gate = await requirePermission('content.read', { request });
+  const gate = await requireRoleOrPermission(['MENTOR'], 'content.read', { request });
   if ('error' in gate) return gate.error;
   const { session } = gate;
   const surface = new URL(request.url).searchParams.get('surface');
   if (!isSavedViewSurface(surface)) return NextResponse.json({ error: 'unknown_surface' }, { status: 400 });
+  if (!mayUseSurface(gate.admin, surface)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   return withTenantScope(session, async () => {
     const views = await prisma.savedView.findMany({
-      where: withinTenant({ surface, OR: [{ createdById: session.user.id }, { visibility: 'ORG' }] }, await tenantWhere(session)),
+      where: withinTenant({ surface, OR: [{ createdById: session.user.id }, ...(isOwnListSurface(surface) ? [] : [{ visibility: 'ORG' }])] }, await tenantWhere(session)),
       orderBy: [{ name: 'asc' }],
       select: VIEW_SELECT,
     });
@@ -39,12 +42,14 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const gate = await requirePermission('content.write', { request });
+  const gate = await requireRoleOrPermission(['MENTOR'], 'content.write', { request });
   if ('error' in gate) return gate.error;
   const { session } = gate;
   const parsed = createSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: 'Invalid input', issues: parsed.error.issues }, { status: 400 });
   const { surface, name, visibility } = parsed.data;
+  if (!mayUseSurface(gate.admin, surface)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  if (visibility === 'ORG' && isOwnListSurface(surface)) return NextResponse.json({ error: 'private_surface', code: 'private_surface' }, { status: 400 });
   const filters = sanitizeViewFilters(parsed.data.filters);
   return withTenantScope(session, async () => {
     const orgId = resolveOrgId(session);
