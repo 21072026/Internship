@@ -21,7 +21,7 @@
 
 import { PDFDocument, PDFFont, PDFPage, StandardFonts, rgb, type RGB } from 'pdf-lib';
 import { isHexColor, type ResolvedBranding } from './branding';
-import { assertPublicHttpsUrl } from './ssrfGuard';
+import { fetchPublicBytes } from './ssoFetch';
 import { pdfSafeText } from './pdfText';
 
 export interface CertificatePdfInput {
@@ -44,6 +44,9 @@ export function hexToRgb(hex: string | null): RGB | null {
   return rgb(parseInt(h.slice(0, 2), 16) / 255, parseInt(h.slice(2, 4), 16) / 255, parseInt(h.slice(4, 6), 16) / 255);
 }
 
+/** A logo larger than this is skipped, not buffered. */
+const MAX_LOGO_BYTES = 5 * 1024 * 1024;
+
 export async function tryEmbedImage(doc: PDFDocument, url: string) {
   try {
     let bytes: Uint8Array;
@@ -59,11 +62,9 @@ export async function tryEmbedImage(doc: PDFDocument, url: string) {
       // the bytes only ever become an embedded image — so an unguarded fetch is
       // a *blind* SSRF, still enough to probe internal services by timing and to
       // poke internal HTTP endpoints that act on a bare GET. Same allowlist as
-      // the webhooks: https only, on a publicly-resolving address.
-      const safe = await assertPublicHttpsUrl(url);
-      const res = await fetch(safe, { signal: AbortSignal.timeout(4000) });
-      if (!res.ok) return null;
-      bytes = new Uint8Array(await res.arrayBuffer());
+      // the webhooks: https only, on a publicly-resolving address — asked again
+      // for every redirect target, with a timeout and a byte cap.
+      bytes = await fetchPublicBytes(url, MAX_LOGO_BYTES);
     } else {
       return null;
     }
