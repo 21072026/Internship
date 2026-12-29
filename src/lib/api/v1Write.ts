@@ -39,7 +39,6 @@ import { enforceRateLimit } from '@/lib/rateLimit';
 import { apiError } from '@/lib/api/v1';
 import { logger } from '@/lib/logger';
 import type { ApiKeyContext } from '@/lib/apiKey';
-import { logger } from '@/lib/logger';
 
 /** Per key, per minute — a quarter of the read window (V1_RATE_LIMIT). */
 export const WRITE_RATE_LIMIT = { limit: 30, windowMs: 60 * 1000 };
