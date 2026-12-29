@@ -336,9 +336,10 @@ export function directCounterpartId(
 //
 // No canMessage() check: a mentorship IS permission to message (see
 // hasMentorship above), so re-deriving it here would only cost queries on a page
-// that resolves one of these per mentee. The adoption is a single indexed UPDATE
-// and idempotent — messages already carrying a conversationId are left alone, so
-// this is safe to call on every page load.
+// that resolves one of these per mentee. The adoption is idempotent — messages
+// already carrying a conversationId are left alone, so this is safe to call on
+// every page load. It asks before it writes: an UPDATE that matches nothing still
+// locks every message of the relation while it looks, against the person typing.
 export async function conversationForRelation(relation: { id: string; mentorId: string; menteeId: string }) {
   const key = directKeyFor(relation.mentorId, relation.menteeId);
   let conversation = await prisma.conversation.findUnique({ where: { directKey: key }, include: CONVERSATION_INCLUDE });
@@ -360,11 +361,26 @@ export async function conversationForRelation(relation: { id: string; mentorId: 
     }
   }
   if (!conversation) return null;
-  await prisma.message.updateMany({
-    where: { relationId: relation.id, conversationId: null },
-    data: { conversationId: conversation.id },
-  });
+  const unadopted = { relationId: relation.id, conversationId: null };
+  if (await prisma.message.findFirst({ where: unadopted, select: { id: true } })) {
+    await prisma.message.updateMany({ where: unadopted, data: { conversationId: conversation.id } });
+  }
   return conversation;
+}
+
+// The same for every mentorship of an inbox: two reads tell which pairs still need
+// something, and only those go through conversationForRelation(). After the first
+// visit that is none, where it used to be one UPDATE per mentee on every render (#4457).
+export async function adoptRelationConversations(relations: { id: string; mentorId: string; menteeId: string }[]) {
+  if (relations.length === 0) return;
+  const keyOf = (r: { mentorId: string; menteeId: string }) => directKeyFor(r.mentorId, r.menteeId);
+  const [conversations, unadopted] = await Promise.all([
+    prisma.conversation.findMany({ where: { directKey: { in: relations.map(keyOf) } }, select: { directKey: true } }),
+    prisma.message.groupBy({ by: ['relationId'], where: { relationId: { in: relations.map((r) => r.id) }, conversationId: null } }),
+  ]);
+  const existing = new Set(conversations.map((c) => c.directKey));
+  const waiting = new Set(unadopted.map((m) => m.relationId));
+  await Promise.all(relations.filter((r) => !existing.has(keyOf(r)) || waiting.has(r.id)).map(conversationForRelation));
 }
 
 // Creates the project's single GROUP conversation on first use and reconciles
