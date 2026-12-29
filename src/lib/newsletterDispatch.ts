@@ -230,6 +230,7 @@ export async function renderNewsletterFor(options: {
     subject: content.subject,
     locale,
     html: renderNewsletterHtml({
+      locale,
       content,
       // A tenant that set no brand colour takes its world's mail accent, so a
       // marketing copy takes the marketing accent rather than the internship blue.

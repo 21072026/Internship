@@ -55,7 +55,7 @@ Stored in `User.notificationPrefs` (JSON, no migration):
   "quietHours": { "start": "21:00", "end": "08:00", "tz": "Europe/Berlin" } }
 ```
 
-- The **category switch** (`"deadlines": false`) silences every channel — unchanged.
+- The **category switch** (`"deadlines": false`) silences every channel. One exception: a mail group the person switched **on** by hand (`"email:<group>": true`) still sends its mail, because that is what the settings page shows.
 - `channels` is **sparse**: an absent category or channel follows the catalogue's
   `defaultChannels`. So every account that never opened the matrix behaves as before.
 - A channel set to `false` is still *attempted* and recorded in the ledger as

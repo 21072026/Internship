@@ -1,0 +1,57 @@
+// The document and the plain-text part every mail is sent with (src/lib/mailHtml.ts).
+import { test, expect } from '@playwright/test';
+import { htmlToText, mailDocument } from '@/lib/mailHtml';
+import { ctaBlock } from '@/services/emailService';
+
+test.describe('mailDocument', () => {
+  test('wraps a fragment in a document with a language, a charset and a viewport', () => {
+    const html = mailDocument('<div><p>Hallo</p></div>', { subject: 'A & B "<c>"', locale: 'de' });
+    expect(html).toMatch(/^<!DOCTYPE html>\n<html lang="de">/);
+    expect(html).toContain('<meta charset="utf-8">');
+    expect(html).toContain('name="viewport"');
+    expect(html).toContain('<title>A &amp; B &quot;&lt;c&gt;&quot;</title>');
+    expect(html).toContain('<div><p>Hallo</p></div>');
+  });
+
+  test('claims no language it was not told', () => {
+    expect(mailDocument('<div>x</div>', { subject: 's' })).toContain('<html><head>');
+  });
+
+  test('leaves a body that is already a document alone', () => {
+    const doc = '<!DOCTYPE html>\n<html lang="tr"><body>x</body></html>';
+    expect(mailDocument(doc, { subject: 's', locale: 'en' })).toBe(doc);
+  });
+});
+
+test.describe('htmlToText', () => {
+  test('keeps the address of a link broken across lines', () => {
+    expect(htmlToText('<a href="https://x.example/a" style="\n color:red;\n">\n   Open\n   it\n</a>')).toBe('Open it (https://x.example/a)');
+  });
+
+  test('keeps the address of the shared button', () => {
+    expect(htmlToText(ctaBlock({ accent: '#123456' }, 'https://x.example/go?a=1&amp;b=2', 'Go'))).toBe('Go (https://x.example/go?a=1&b=2)');
+  });
+
+  test('does not print a bare address twice', () => {
+    expect(htmlToText('<a href="https://x.example">https://x.example</a>')).toBe('https://x.example');
+  });
+
+  test('decodes what esc() encoded, once', () => {
+    expect(htmlToText('<p>&quot;R&amp;D&quot; &lt;b&gt; it&#39;s &amp;lt; &#x2192; &unknown;</p>')).toBe('"R&D" <b> it\'s &lt; → &unknown;');
+  });
+
+  test('separates table cells, marks list items and drops the head', () => {
+    expect(htmlToText('<html><head><title>T</title></head><body><table><tr><td>A</td><td>1</td></tr></table><ul><li>x</li><li>y</li></ul></body></html>')).toBe('A 1\n- x\n- y');
+  });
+
+  test('keeps the line breaks somebody typed', () => {
+    expect(htmlToText('<div style="white-space:pre-wrap">one\n\ntwo\nthree</div>')).toBe('one\n\ntwo\nthree');
+  });
+});
+
+test('the shared button is one line and carries the Outlook padding on its cell', () => {
+  const html = ctaBlock({ accent: '#123456' }, 'https://x.example', 'Go');
+  expect(html).not.toContain('\n');
+  expect(html).toContain('bgcolor="#123456"');
+  expect(html).toContain('mso-padding-alt:12px 24px');
+});
