@@ -12,6 +12,8 @@ import { UserQuickActions } from '@/components/UserQuickActions';
 import { useT } from '@/i18n/client';
 import { FormAnswersPanel } from '@/components/forms/FormAnswersPanel';
 import { useNumberFormat } from '@/lib/useNumberFormat';
+import { loadJson } from '@/lib/loadJson';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 
 interface MentorRelation {
   id: string;
@@ -39,16 +41,18 @@ export default function AdminMentorDetailPage() {
   const label = useStageLabel();
   const [user, setUser] = useState<MentorDetail | null>(null);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/users/${id}`);
-    const data = await res.json();
-    setUser(data.user ?? null);
+    const got = await loadJson<{ user?: MentorDetail }>(`/api/users/${id}`);
+    setFailed(got.state === 'failed');
+    if (got.state === 'ok') setUser(got.data.user ?? null);
     setLoading(false);
   }, [id]);
   useEffect(() => { load(); }, [load]);
 
   if (loading) return <div className="text-center py-12 text-gray-400" data-testid="page-loading">{t.common.loading}</div>;
+  if (failed) return <LoadErrorCard onRetry={() => void load()} />;
   if (!user) return <div className="text-center py-12 text-gray-400">{t.common.notFound}</div>;
 
   const relations = user.mentorRelations ?? [];

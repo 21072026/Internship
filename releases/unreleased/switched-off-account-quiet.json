@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **No reminders to a switched-off account** (#4498) — bulk mail, push and chat (deadlines, meeting reminders, unread digests, no-contact reminders) now stop at an account that was deactivated, in the notification router (`account_off`) and in `sendEmail()`. The no-contact and next-action sweeps leave such an owner out without using up the reminder, so whoever takes the record over still gets it. Accounts waiting for approval, essential mail and the re-engagement pool are unaffected.",
+  "notes": {
+    "en": [
+      "People whose account was deactivated no longer get reminder and digest e-mails, and a follow-up reminder now waits for the person who takes the record over."
+    ],
+    "tr": [
+      "Hesabı kapatılan kişilere artık hatırlatma ve özet e-postası gitmiyor; takip hatırlatması da kaydı devralan kişiyi bekliyor."
+    ],
+    "de": [
+      "Wer ein deaktiviertes Konto hat, bekommt keine Erinnerungs- und Übersichtsmails mehr. Eine Wiedervorlage wartet jetzt auf die Person, die den Datensatz übernimmt."
+    ]
+  }
+}

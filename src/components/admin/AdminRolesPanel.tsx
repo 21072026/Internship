@@ -5,6 +5,7 @@ import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useT } from '@/i18n/client';
+import { sendRequest } from '@/lib/sendRequest';
 
 // Admin tiers & scope grants (#1579), on /admin/users. Reads and writes
 // /api/admin/roles, which only an ORG_ADMIN may open (`admin.grant`); for
@@ -28,7 +29,7 @@ export function AdminRolesPanel() {
   const [pick, setPick] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
-    const res = await fetch('/api/admin/roles');
+    const res = await sendRequest('/api/admin/roles');
     setData(res.ok ? await res.json() : null);
   }, []);
   useEffect(() => {
@@ -39,7 +40,7 @@ export function AdminRolesPanel() {
     setBusy(true);
     setError('');
     try {
-      const res = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...init });
+      const res = await sendRequest(url, { headers: { 'Content-Type': 'application/json' }, ...init });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
         setError((r.errors as Record<string, string>)[body.code] ?? r.errors.generic);

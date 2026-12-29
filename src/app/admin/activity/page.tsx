@@ -8,6 +8,8 @@ import { SkeletonRows } from '@/components/ui/Skeleton';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useT } from '@/i18n/client';
 import { useLatestRequest } from '@/lib/useLatestRequest';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
 
 interface Entry {
   id: string;
@@ -35,6 +37,7 @@ export default function AdminActivityPage() {
   const [action, setAction] = useState('');
   const [q, setQ] = useState('');
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);
 
   // Deep links from the audit trail (#1583): `?action=impersonate.start` opens
@@ -58,11 +61,13 @@ export default function AdminActivityPage() {
     if (action) params.set('action', action);
     if (q) params.set('q', q);
     params.set('page', String(page));
-    const res = await fetch(`/api/admin/activity?${params}`);
-    const data = await res.json();
+    const got = await loadJson<{ items?: Entry[]; total?: number }>(`/api/admin/activity?${params}`);
     if (!isLatest()) return;
-    setItems(data.items ?? []);
-    setTotal(data.total ?? 0);
+    setFailed(got.state !== 'ok');
+    if (got.state === 'ok') {
+      setItems(got.data.items ?? []);
+      setTotal(got.data.total ?? 0);
+    }
     setLoading(false);
   }, [level, action, q, page, beginRequest]);
 
@@ -95,6 +100,8 @@ export default function AdminActivityPage() {
         <CardHeader><CardTitle>{t.activity.title} ({total})</CardTitle></CardHeader>
         {loading ? (
           <SkeletonRows rows={8} />
+        ) : failed ? (
+          <LoadErrorLine onRetry={() => void load()} />
         ) : items.length === 0 ? (
           <p className="text-center py-12 text-gray-400">{level || action || q ? t.common.noMatches : t.activity.none}</p>
         ) : (

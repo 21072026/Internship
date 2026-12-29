@@ -10,6 +10,9 @@ import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { useT } from '@/i18n/client';
 import { ROUND_NAME_MAX } from '@/lib/matching/round';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
+import { sendRequest } from '@/lib/sendRequest';
 
 // /admin/matching/rounds (#1796): the tenant's bulk matching rounds and a form
 // to open a new one. A round only proposes; nothing here pairs anybody — the
@@ -31,6 +34,7 @@ export default function MatchRoundsPage() {
   const t = useT();
   const L = t.matchRounds;
   const [rounds, setRounds] = useState<RoundRow[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const [cohorts, setCohorts] = useState<{ id: string; name: string }[]>([]);
   const [name, setName] = useState('');
   const [cohortId, setCohortId] = useState('');
@@ -38,8 +42,10 @@ export default function MatchRoundsPage() {
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
-    const res = await fetch('/api/admin/match-rounds');
-    setRounds(res.ok ? (await res.json()).rounds : []);
+    setFailed(false);
+    const got = await loadJson<{ rounds: RoundRow[] }>('/api/admin/match-rounds');
+    if (got.state === 'ok') setRounds(got.data.rounds);
+    else setFailed(true);
   }, []);
   useEffect(() => { void load(); }, [load]);
   useEffect(() => {
@@ -52,7 +58,7 @@ export default function MatchRoundsPage() {
   const create = async () => {
     setBusy(true);
     setError('');
-    const res = await fetch('/api/admin/match-rounds', {
+    const res = await sendRequest('/api/admin/match-rounds', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name: name.trim(), ...(cohortId ? { cohortId } : {}) }),
@@ -106,7 +112,7 @@ export default function MatchRoundsPage() {
       </Card>
 
       <Card>
-        {rounds === null ? null : rounds.length === 0 ? (
+        {failed ? <LoadErrorLine onRetry={() => void load()} /> : rounds === null ? null : rounds.length === 0 ? (
           <CardDescription className="p-6">{L.empty}</CardDescription>
         ) : (
           <ul className="divide-y divide-gray-100" data-testid="round-list">

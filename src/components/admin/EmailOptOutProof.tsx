@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useLocale, useT } from '@/i18n/client';
 import { formatDateTime } from '@/lib/relativeTime';
+import { sendRequest } from '@/lib/sendRequest';
 
 // "Show me this person's opt-out was honoured" (#2054). Every bulk path now
 // leaves a SKIPPED `Unsubscribed: <group>` row for each recipient it did not
@@ -30,7 +31,7 @@ export function EmailOptOutProof() {
   const load = useCallback(async () => {
     const params = new URLSearchParams({ suppressed: '1', days: String(days), limit: '50' });
     if (query) params.set('to', query);
-    const res = await fetch(`/api/admin/email-log?${params.toString()}`);
+    const res = await sendRequest(`/api/admin/email-log?${params.toString()}`);
     if (res.ok) setBody(await res.json());
   }, [days, query]);
   useEffect(() => { void load(); }, [load]);

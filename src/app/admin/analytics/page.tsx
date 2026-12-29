@@ -31,6 +31,7 @@ import type { VerticalCapability } from '@/lib/verticals';
 import { DEFAULT_MIN_COHORT } from '@/lib/reports/definitions';
 import { useNumberFormat } from '@/lib/useNumberFormat';
 import { rangeQuery, type RangePreset } from '@/lib/rangePreset';
+import { sendRequest } from '@/lib/sendRequest';
 
 interface Analytics {
   funnel: Record<string, number>;
@@ -280,7 +281,7 @@ export default function AdminAnalyticsPage() {
   // #1903), gated by the org's REPORT_EXPORT entitlement (the full report also
   // by ADVANCED_ANALYTICS). This screen only writes the file.
   const exportWorkbook = async (dataset: 'analytics' | 'analytics-full') => {
-    const res = await fetch(`/api/admin/export/${dataset}${analyticsQuery(range, program)}`);
+    const res = await sendRequest(`/api/admin/export/${dataset}${analyticsQuery(range, program)}`);
     if (!res.ok) {
       setError(res.status === 403 ? t.common.exportLocked : t.common.error);
       return;

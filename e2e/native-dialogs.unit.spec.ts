@@ -11,19 +11,6 @@ const STILL_NATIVE = [
   'src/components/ApiExplorer.tsx',
   // By decision: shows a link to copy when the clipboard is blocked.
   'src/components/meeting/MeetingLauncher.tsx',
-  // Not moved yet.
-  'src/app/admin/acquisition/[id]/page.tsx',
-  'src/app/admin/cohorts/page.tsx',
-  'src/app/admin/integrations/page.tsx',
-  'src/app/admin/nudges/[id]/page.tsx',
-  'src/app/admin/organizations/page.tsx',
-  'src/app/admin/placements/page.tsx',
-  'src/app/admin/users/page.tsx',
-  'src/components/admin/AuditDrainsCard.tsx',
-  'src/components/admin/CompanyVerificationControl.tsx',
-  'src/components/admin/ContactPermissionEditor.tsx',
-  'src/components/admin/OrgLifecycleCard.tsx',
-  'src/components/admin/ProspectRetentionPanel.tsx',
 ].sort();
 
 const root = join(__dirname, '..');

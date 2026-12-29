@@ -46,7 +46,7 @@ export async function recordSkipped(row: LedgerRow, reason: SkipReason): Promise
  * they had off, an address they did not have. They can change, and then the
  * same send is owed after all.
  */
-const REVERSIBLE_SKIPS: SkipReason[] = ['category_off', 'channel_off', 'group_off', 'email_off', 'no_address'];
+const REVERSIBLE_SKIPS: SkipReason[] = ['category_off', 'channel_off', 'group_off', 'email_off', 'no_address', 'account_off'];
 
 /**
  * Take over a row that only says "suppressed by a preference". One guarded

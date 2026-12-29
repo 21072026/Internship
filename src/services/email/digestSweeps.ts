@@ -5,6 +5,7 @@ import { logger } from '@/lib/logger';
 import { capabilitiesMemo } from '@/lib/shellCapabilities';
 import { interactionReminderApplies } from '@/lib/salesSurface';
 import { markReadUrl } from '@/lib/emailActionToken';
+import { SWITCHED_OFF_SELECT, accountSwitchedOff } from '@/lib/switchedOffAccount';
 import { notBenched } from '@/lib/participantState';
 import { emailAllowed } from '@/lib/notificationPrefs';
 import { type MenteeActivity, getMentorMenteeActivity, getSystemMenteeActivity } from '@/lib/activityReport';
@@ -576,7 +577,7 @@ export async function sendUnreadMessageDigests() {
   // mail in the app went out in English to everyone. Both sides of a relation
   // are loaded through this select, and the digest is rendered once per
   // recipient, so each half reads its own language.
-  const userSelect = { id: true, orgId: true, fullName: true, email: true, emailNotifications: true, notificationPrefs: true, preferredLanguage: true } as const;
+  const userSelect = { id: true, orgId: true, fullName: true, email: true, emailNotifications: true, notificationPrefs: true, preferredLanguage: true, ...SWITCHED_OFF_SELECT } as const;
   const msgs = await prisma.message.findMany({
     // relationId is nullable since #768; the digest covers mentorship threads
     // only, so conversation-only messages are skipped (and left un-digested for
@@ -625,6 +626,9 @@ export async function sendUnreadMessageDigests() {
     allIds.push(m.id);
     const recipient = m.senderId === rel.mentorId ? rel.mentee : rel.mentor;
     const sender = m.senderId === rel.mentorId ? rel.mentor : rel.mentee;
+    // A switched-off account (#4498): not mailed, and not stamped either — the
+    // line ages out of the lookback, or is digested if the account comes back.
+    if (accountSwitchedOff(recipient)) continue;
     // No address: nobody can ever be mailed this line, so it is settled.
     if (!recipient?.email) {
       stampIds.push(m.id);

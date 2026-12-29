@@ -49,12 +49,12 @@ test('admin force sign-out kills the target\'s existing session', async ({ brows
     await expect(row).toBeVisible({ timeout: 10_000 });
 
     // The control asks for confirmation before revoking anything.
-    adminPage.once('dialog', (d) => d.accept());
     const posted = adminPage.waitForResponse(
       (r) => r.url().includes(`/api/admin/users/${mentor.id}/sign-out-all`) && r.request().method() === 'POST'
     );
     await row.getByTestId(`user-actions-${mentor.id}`).click();
     await row.getByTestId(`force-sign-out-${mentor.id}`).click();
+    await adminPage.getByTestId('confirm-dialog-confirm').click();
     expect((await posted).ok()).toBeTruthy();
 
     // The mentor's existing session is rejected on its next request.
