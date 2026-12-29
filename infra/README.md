@@ -297,10 +297,10 @@ the limits are per-process right now.
 
 ### Request body limit (#3210)
 
-The app refuses a JSON/text write to `/api/*` whose **declared**
+The app refuses a write to `/api/*` whose **declared**
 `Content-Length` exceeds 1 MiB (32 MiB under `/api/admin/`, where the importers
 take a whole CSV as a JSON string) with `413 payload_too_large`
-(`src/lib/bodyLimitRule.ts`, tunable with `JSON_BODY_MAX_BYTES` /
+(a multipart upload: 110 MiB; `src/lib/bodyLimitRule.ts`, tunable with `JSON_BODY_MAX_BYTES` /
 `JSON_BODY_MAX_BYTES_ADMIN`). Middleware only sees headers, so a **chunked**
 body with no length still reaches `request.json()` unbounded — that half
 belongs here, at the proxy, which counts real bytes.

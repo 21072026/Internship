@@ -13,6 +13,7 @@ import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { tenantAdminIds } from '@/lib/tenantAdmins';
 import { requireCapability } from '@/lib/capabilityGate';
 import { requirePermission } from '@/lib/authz';
+import { httpUrl } from '@/lib/httpUrl';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { capSkills } from '@/lib/skills';
 import { emailTakenInOrgWorld } from '@/lib/userWorld';
@@ -39,7 +40,7 @@ const applySchema = z.object({
   experience: z.string().max(TEXT_LIMITS.mentorApplicationExperience).optional(),
   motivation: z.string().max(TEXT_LIMITS.mentorApplicationMotivation).optional(),
   capacity: z.number().int().min(1).optional(),
-  linkedinUrl: z.url().max(TEXT_LIMITS.profileUrl).optional().or(z.literal('')),
+  linkedinUrl: httpUrl().max(TEXT_LIMITS.profileUrl).optional().or(z.literal('')),
   locale: z.enum(locales).optional(),
   // Anti-spam (mirrors the public-contact form, src/app/api/public-contact/[userId]/route.ts):
   // a hidden honeypot field bots fill in, and a client-stamped render time to

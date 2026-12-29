@@ -1,3 +1,4 @@
+import { csvCell } from '@/lib/csvCell';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { seal } from '@/lib/secretBox';
@@ -138,13 +139,6 @@ const LAST_RUN = {
 /** One run of this org's feed, or null — another org's run reads as absent. */
 export async function loadRun(feedId: string, runId: string, orgId: string): Promise<RunSummary | null> {
   return prisma.rosterRun.findFirst({ where: { id: runId, feedId, orgId }, select: RUN_SUMMARY_SELECT });
-}
-
-/** A spreadsheet cell that cannot become a formula (CSV injection). */
-function csvCell(value: unknown): string {
-  let text = String(value ?? '');
-  if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`;
-  return `"${text.replace(/"/g, '""')}"`;
 }
 
 /** RFC 4180, with a BOM so Excel reads UTF-8. */

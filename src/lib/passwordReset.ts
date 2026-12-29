@@ -1,6 +1,6 @@
-import { randomBytes } from 'crypto';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import { newMailedToken } from '@/lib/mailedToken';
 import type { World } from '@/lib/hostWorld';
 import { findUsersInWorld } from '@/lib/userWorld';
 
@@ -26,16 +26,16 @@ export async function createPasswordResetToken(userId: string, purpose: ResetPur
     data: { used: true },
   });
 
-  const token = randomBytes(32).toString('hex');
+  const { raw, stored } = newMailedToken();
   await prisma.passwordResetToken.create({
     data: {
-      token,
+      token: stored,
       userId,
       purpose,
       expiresAt: new Date(Date.now() + RESET_TOKEN_TTL_MS[purpose]),
     },
   });
-  return token;
+  return raw;
 }
 
 /**

@@ -137,15 +137,18 @@ test('the push subscribe endpoint refuses anonymous callers and rejects junk', a
     // A signed-in caller still cannot write a junk row. Without VAPID keys
     // configured the route answers 503 (push disabled) — which is itself the
     // contract: the feature is optional and says so before validating.
-    const status = await page.evaluate(async () => {
-      const res = await fetch('/api/push/subscribe', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ endpoint: 'not-a-url' }),
-      });
-      return res.status;
-    });
-    expect([400, 503]).toContain(status);
+    // An endpoint is called by the server, so a private address is junk too.
+    for (const endpoint of ['not-a-url', 'https://127.0.0.1/push', 'https://[::1]/push', 'https://localhost/push']) {
+      const status = await page.evaluate(async (url) => {
+        const res = await fetch('/api/push/subscribe', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ endpoint: url, keys: { p256dh: 'p', auth: 'a' } }),
+        });
+        return res.status;
+      }, endpoint);
+      expect([400, 503], endpoint).toContain(status);
+    }
     // Scoped to this spec's own user: push-devices.spec.ts seeds subscription
     // rows of its own, and a global count would read them from a parallel
     // worker and fail for a reason that has nothing to do with this assertion.

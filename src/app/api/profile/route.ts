@@ -14,6 +14,7 @@ import { blockingSkillIssue, parseSkills, skillErrorBody } from '@/lib/skills';
 import { syncUserSkillLevels, syncUserSkills } from '@/lib/skillsResolve';
 import { verifiedLevelsByTerm } from '@/lib/skillLevels';
 import { resolveOrgId } from '@/lib/orgScope';
+import { httpUrl } from '@/lib/httpUrl';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { ACCENT_COLORS } from '@/lib/accent';
 import { BRAND_ACCENT } from '@/lib/brandRule';
@@ -72,9 +73,9 @@ const updateProfileSchema = z.object({
     },
     { error: 'Invalid IANA timezone' }
   ),
-  linkedinUrl: z.url().max(TEXT_LIMITS.profileUrl).or(z.literal('')).optional(),
-  githubUrl: z.url().max(TEXT_LIMITS.profileUrl).or(z.literal('')).optional(),
-  portfolioUrl: z.url().max(TEXT_LIMITS.profileUrl).or(z.literal('')).optional(),
+  linkedinUrl: httpUrl().max(TEXT_LIMITS.profileUrl).or(z.literal('')).optional(),
+  githubUrl: httpUrl().max(TEXT_LIMITS.profileUrl).or(z.literal('')).optional(),
+  portfolioUrl: httpUrl().max(TEXT_LIMITS.profileUrl).or(z.literal('')).optional(),
   // The saved personal video room (#2007). Shape here, meaning below: the
   // https / no-credentials / not-our-host rule is checkPastedMeetingLink, the
   // same door every pasted meeting link goes through.
