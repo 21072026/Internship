@@ -1,0 +1,13 @@
+// Unit tests for who may keep a view on which list (src/lib/savedViews.ts).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { OWN_LIST_SURFACES, SAVED_VIEW_SURFACES, isOwnListSurface, mayUseSurface } from '../../src/lib/savedViews.ts';
+
+test('a mentor may use the lists of their own records and no other', () => {
+  for (const surface of SAVED_VIEW_SURFACES) {
+    assert.equal(mayUseSurface(true, surface), true);
+    assert.equal(mayUseSurface(false, surface), isOwnListSurface(surface), surface);
+  }
+  assert.deepEqual([...OWN_LIST_SURFACES], ['mentees']);
+  assert.equal(isOwnListSurface(null), false);
+});

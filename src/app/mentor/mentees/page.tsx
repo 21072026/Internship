@@ -264,6 +264,7 @@ export default function MenteesPage() {
           <div className="mb-4">
             <SavedViews
               storageKey="mentor-mentees-views"
+              surface="mentees"
               current={{ search: filters.search, status: filters.status, stage: filters.stage, sort }}
               onApply={(f) => set({ search: f.search || '', status: f.status || 'ALL', stage: f.stage || '', sort: f.sort || 'newest' })}
             />

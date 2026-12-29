@@ -1,15 +1,15 @@
 # Saved views (#1900)
 
-A saved view is a named filter preset on an admin list. Since #1900 it lives on
-the server (`SavedView`), so it follows an admin to another device and can be
+A saved view is a named filter preset on a list. Since #1900 it lives on
+the server (`SavedView`), so it follows its author to another device and can be
 shared with the team.
 
 - **Surfaces** — a view belongs to one list, named by a key from
   `SAVED_VIEW_SURFACES` (`src/lib/savedViews.ts`): `candidates`, `mentorship`,
-  `board`, `mentors`, `companies`, `requisitions`, `users`, `analytics`. A free
+  `board`, `mentors`, `companies`, `requisitions`, `users`, `analytics`, `mentees`. A free
   string would let a typo orphan a view; a new list adds its key there and
   passes `surface` to `<SavedViews>`. Wired today: candidates, mentorships,
-  board, mentors, companies, users.
+  board, mentors, companies, users, a mentor's own mentees.
 - **Visibility** — `PRIVATE` (the author only) or `ORG` (every admin of the
   org). No per-person sharing lists.
 - **Who may change one** — only its author (or a super admin), whatever its
@@ -18,7 +18,7 @@ shared with the team.
   offering no ✕ is presentation, not authorization.
 - **API** — `GET /api/admin/saved-views?surface=…` (own views + the org's shared
   ones), `POST` (same author + surface + name replaces, as the old presets did),
-  `PATCH`/`DELETE …/[id]`. ADMIN only; `SavedView` is in `TENANT_MODELS`.
+  `PATCH`/`DELETE …/[id]`. `SavedView` is in `TENANT_MODELS`.
 - **Filters** — the list page's own state, stored as string → string
   (`sanitizeViewFilters`: at most 30 keys, values capped). A view is only ever
   applied back to the page it came from, which validates each value as it sets
@@ -26,6 +26,8 @@ shared with the team.
 - **The old presets** — on the first load of a surface with no server views of
   the admin's own, the browser's `localStorage` presets for that list are posted
   as `PRIVATE` once and the key is removed. Nobody loses what they had.
-- **The mentor's own list** (`/mentor/mentees`) keeps browser-only presets: the
-  API is admin-only, and `<SavedViews>` without a `surface` is the original
-  localStorage component.
+- **Lists of the viewer's own records** (`OWN_LIST_SURFACES`: `/mentor/mentees`) —
+  the only surfaces a MENTOR may use, and their views are always private: sharing
+  answers `400 private_surface`, and a mentor asking for any other surface gets 403,
+  for any view that is not theirs 404. A colleague's list holds other people, so a
+  shared preset would mean nothing there.
