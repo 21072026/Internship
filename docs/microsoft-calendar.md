@@ -65,10 +65,16 @@ are separate on purpose, exactly like Google.
   (work accounts) or <https://account.live.com/consent/Manage> (personal).
   Account erasure disconnects Microsoft as it does Google.
 
-## Not in this slice
+## Free/busy
 
-- **Free/busy from Outlook** (Graph `getSchedule`) — bookings consult Google's
-  free/busy and the database; Outlook busy blocks are a follow-up.
+Bookings respect the hours an Outlook calendar says are taken, by the same rules
+as Google's (`docs/google-calendar.md` § Free/busy: degrade, never block; only
+`{ start, end }`; never inside the lock). `microsoftBusy()` in
+`src/lib/calendarFreeBusy.ts` asks `calendarView` with
+`$select=start,end,showAs,isCancelled`, not `getSchedule`, because Graph does not
+offer getSchedule to personal accounts. No new permission is needed. Events shown
+as `busy` or `oof` hold their hour; `tentative` does not, since Outlook marks every
+unanswered invitation that way.
 
 ## Testing
 

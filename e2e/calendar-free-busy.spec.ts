@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { signInAndSettle, signInAsFreshUser } from './helpers/auth';
-import { E2E_GOOGLE_MOCK_PORT } from '../playwright.config';
+import { E2E_GOOGLE_MOCK_PORT, E2E_MICROSOFT_MOCK_PORT } from '../playwright.config';
 
 // Provider free/busy (#1997): a block that exists only in the mentor's real
 // Google calendar refuses a booking, as bare busy time — never its title. A
@@ -96,3 +96,58 @@ test('a block only in the real calendar refuses a booking; no scope or a failing
     await cleanupByEmail(mentorEmail);
   }
 });
+
+// #4425: Outlook counts as well, and a meeting mirrored to a calendar does not
+// stand in its own way when it is moved — with either provider.
+for (const provider of ['google', 'microsoft'] as const) {
+  test(`${provider}: a real appointment refuses a booking, the meeting's own entry does not refuse its move`, async ({ page, request }) => {
+    test.slow();
+    const email = uniqueEmail(`own-${provider}`);
+    const menteeEmail = uniqueEmail(`own-${provider}-mentee`);
+    const mentor = await seedUser(email, PW, 'MENTOR', 'Own Mentor');
+    const mentee = await seedUser(menteeEmail, PW, 'MENTEE', 'Own Mentee');
+    const rel = await prisma.mentorshipRelation.create({ data: { mentorId: mentor.id, menteeId: mentee.id, status: 'ACTIVE' } });
+    const at = nextWeekWednesday(provider === 'google' ? 13 : 16);
+    const plus = (minutes: number) => new Date(at.getTime() + minutes * 60_000);
+    const block = (from: Date, minutes: number) => ({ start: from.toISOString(), end: new Date(from.getTime() + minutes * 60_000).toISOString() });
+    const setBusy = (blocks: object[]) =>
+      provider === 'google'
+        ? request.post(`${MOCK}/__freebusy`, { data: { busy: blocks } })
+        : request.post(`http://127.0.0.1:${E2E_MICROSOFT_MOCK_PORT}/__busy`, { data: { events: blocks } });
+    try {
+      await signInAndSettle(page, email, PW, '/mentor');
+      const consent = await page.request.get(`/api/integrations/${provider}/connect`, { maxRedirects: 0 });
+      const state = new URL(consent.headers()['location']).searchParams.get('state')!;
+      await page.request.get(`/api/integrations/${provider}/callback?code=ok&state=${encodeURIComponent(state)}`, { maxRedirects: 0 });
+
+      // An appointment two hours later that this app never saw; an unanswered invitation at `at`.
+      const dentist = block(plus(120), 60);
+      await setBusy(provider === 'microsoft' ? [dentist, { ...block(at, 60), showAs: 'tentative' }] : [dentist]);
+      const book = (when: Date) => page.request.post('/api/meetings', { data: { relationIds: [rel.id], title: 'One-to-one', scheduledAt: when.toISOString(), durationMinutes: 60 } });
+      const refused = await book(plus(150));
+      expect(refused.status()).toBe(409);
+      expect(await refused.json()).toMatchObject({ code: 'conflict', conflictsWith: { title: '' } });
+      expect((await book(at)).ok()).toBeTruthy();
+      const meeting = await prisma.meeting.findFirstOrThrow({ where: { relationId: rel.id } });
+
+      // Now the calendar holds the meeting too. Half an hour later overlaps its own old slot …
+      await expect.poll(() => prisma.calendarEventLink.count({ where: { meetingId: meeting.id } })).toBe(1);
+      await setBusy([dentist, block(at, 60)]);
+      const move = (when: Date) => page.request.patch(`/api/meetings/${meeting.id}`, { data: { scheduledAt: when.toISOString() } });
+      expect((await move(plus(30))).status()).toBe(200);
+      // … and straight back again: the answer from before the move is not reused.
+      await expect.poll(async () => (await prisma.calendarEventLink.findFirstOrThrow({ where: { meetingId: meeting.id } })).pushedAt.getTime()).toBeGreaterThan(meeting.createdAt.getTime());
+      await setBusy([dentist, block(plus(30), 60)]);
+      expect((await move(at)).status()).toBe(200);
+      // The real appointment still counts.
+      expect((await move(plus(90))).status()).toBe(409);
+    } finally {
+      await setBusy([]);
+      await prisma.meeting.deleteMany({ where: { relationId: rel.id } });
+      await prisma.calendarConnection.deleteMany({ where: { userId: mentor.id } });
+      await prisma.mentorshipRelation.deleteMany({ where: { id: rel.id } });
+      await cleanupByEmail(menteeEmail);
+      await cleanupByEmail(email);
+    }
+  });
+}

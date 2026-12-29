@@ -11,7 +11,7 @@ import { createServer } from 'node:http';
 
 const PORT = Number(process.env.MICROSOFT_MOCK_PORT || 4608);
 
-const state = { events: new Map(), seq: 0, tokenRequests: [], fail: false };
+const state = { events: new Map(), seq: 0, tokenRequests: [], fail: false, busy: { events: [], fail: false } };
 
 function json(res, status, body) {
   const payload = JSON.stringify(body);
@@ -85,6 +85,24 @@ const server = createServer(async (req, res) => {
       res.writeHead(204);
       return res.end();
     }
+  }
+
+  // GET /v1.0/me/calendar/calendarView — events set through /__busy. A subject Graph would
+  // hold back under $select is sent anyway, so the spec can prove it is dropped.
+  if (url.pathname === '/v1.0/me/calendar/calendarView' && req.method === 'GET') {
+    if (state.busy.fail) return json(res, 503, { error: { code: 'ServiceNotAvailable' } });
+    if (!/outlook\.timezone="UTC"/.test(req.headers.prefer ?? '')) return json(res, 400, { error: { code: 'spec: ask for UTC' } });
+    const from = url.searchParams.get('startDateTime');
+    const to = url.searchParams.get('endDateTime');
+    const graph = (iso) => ({ dateTime: iso.replace(/\.\d+Z$/, '.0000000'), timeZone: 'UTC' });
+    const value = state.busy.events
+      .filter((e) => e.start < to && e.end > from)
+      .map((e) => ({ subject: 'Dentist (private)', showAs: e.showAs ?? 'busy', isCancelled: false, start: graph(e.start), end: graph(e.end) }));
+    return json(res, 200, { value });
+  }
+  if (url.pathname === '/__busy' && req.method === 'POST') {
+    state.busy = { events: [], fail: false, ...JSON.parse(body || '{}') };
+    return json(res, 200, { ok: true });
   }
 
   // An outage switch for the spec (POST {"fail": true|false}) — not part of Graph.
