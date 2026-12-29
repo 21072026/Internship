@@ -890,10 +890,15 @@ marketing names redirect there, and their apex now serves **mail only**.
   hydration renders the content in place first, the document holds both for that window.
   Strict mode counts hidden elements, so the first assertion after `page.goto` throws
   `resolved to 2 elements` instead of polling (a strict-mode violation is raised on the first
-  query and is never retried — which is why it fails on the retry too). **Navigate with
-  `gotoSettled` from `e2e/helpers/auth.ts`**, which waits the container out; it is a wait, not
-  a mask, so a duplicate that persists still fails. Nine specs across the scheduled suite hit
-  this before the wait existed. Deleting a `loading.tsx` that buys nothing (a `'use client'`
+  query and is never retried — which is why it fails on the retry too). **Every navigation in
+  `e2e/` waits this out by itself since #4311**: `e2e/tsconfig.json` maps `@playwright/test` to
+  `e2e/support/test.ts`, whose `goto`/`reload`/`goBack`/`goForward`/`waitForURL` also wait until the page's
+  buttons are hydrated (a click before that succeeds and does nothing). Keep importing from
+  `@playwright/test`; a new spec does not need `gotoSettled`. It is a wait, not a mask: bounded,
+  it never throws, and a duplicate that persists still fails. The same file closes a
+  `browser.newContext()` the test left open. A client-side navigation (a click on a link) is
+  not covered. Never pass an `async` predicate to `page.waitForFunction()`: its promise is
+  truthy, so it returns at once; use `page.evaluate(async …)` or `expect.poll`. Deleting a `loading.tsx` that buys nothing (a `'use client'`
   page with no server data, e.g. `/account`) removes the window at the source — verified: that
   route's served HTML no longer carries an `S:` container at all.
 - **Flaky tests are quarantined, not re-run** ([`docs/testing.md` § Flaky tests](docs/testing.md), #1610):
