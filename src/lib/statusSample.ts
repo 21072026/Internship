@@ -8,7 +8,7 @@
 import { prisma } from '@/lib/prisma';
 import { getEmailHealth } from '@/lib/emailHealth';
 import { jobQueueHealth } from '@/lib/jobs/health';
-import { WINDOW_DAYS, buildReport, gradeJobs, gradeMail, slotOf, type StatusReport } from '@/lib/statusRule';
+import { WINDOW_DAYS, buildReport, gradeJobs, gradeMail, schedulerState, slotOf, type SchedulerState, type StatusReport } from '@/lib/statusRule';
 
 const RETAIN_DAYS = WINDOW_DAYS + 10;
 
@@ -30,4 +30,10 @@ export async function statusReport(now: Date = new Date()): Promise<StatusReport
     select: { at: true, mail: true, jobs: true },
   });
   return buildReport(samples, now);
+}
+
+/** Is the scheduler still sampling? One primary-key lookup; throws when the database does. */
+export async function schedulerLiveness(now: Date = new Date()): Promise<SchedulerState> {
+  const newest = await prisma.statusSample.findFirst({ orderBy: { at: 'desc' }, select: { at: true } });
+  return schedulerState(newest?.at ?? null, now);
 }

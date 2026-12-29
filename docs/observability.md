@@ -206,13 +206,16 @@ shares no failure domain with the server (the self-hosted runner and uptime-kuma
 
 | Check | Target | Rule |
 |---|---|---|
-| Liveness | `/api/health` on production, preview, demo and the marketing hosts | non-200 twice, 30 s apart, is down (503 = degraded counts as down) |
-| Readiness | production `/api/health?db=1` with `X-Health-Token` | the body must say `db: "ok"`; needs the `HEALTH_TOKEN` repository secret, skipped with a notice without it |
+| Liveness | `/api/health` on production, preview, demo and the marketing hosts | non-200 three times within two minutes is down (503 = degraded counts as down) |
+| Readiness | production `/api/health?db=1` | 503 when the database does not answer; the status code is public, so no token is needed |
+| Scheduler | production `/api/health?scheduler=1` | 503 when the newest `StatusSample` is older than 20 minutes (`schedulerState()` in `src/lib/statusRule.ts`). A deployment that never sampled (preview, demo, topic) is `idle`, not down |
 | Content | the marketing pages (`MARKETING_PROBE_URLS`) | the right product's name in `<title>` (#2579) |
 
-- **Cadence and its limit:** `*/5`, best effort — GitHub runs scheduled workflows late or not at
-  all under load, so detection is ~5–20 min. Good enough for paging; not an SLA measurement
-  (that is `/status`'s in-app samples, #1604).
+- **Cadence and its limit:** the schedule says `*/5`, but GitHub starts it when it likes: over the
+  100 scheduled runs up to 2026-12-29 the median gap was **6.2 hours** (p90 8.4 h). A check also
+  runs whenever CI or a production deploy finishes (`workflow_run`), so detection is minutes on a
+  working day and hours on a quiet night. For minute-level paging put a dedicated monitor on the
+  same three URLs; this is not an SLA measurement either (that is `/status`'s in-app samples, #1604).
 - **Alert state:** an open `uptime-alert` issue; created on the way down, closed on the way up,
   one notification per transition. Mail is best effort (#2322).
 - **Acknowledgement and escalation:** the `acknowledged` label on the issue; unacknowledged after
