@@ -360,6 +360,12 @@ on a schedule — **02:30 UTC every Monday** — and can also be triggered manua
 the Actions tab (with an optional target-URL override). It targets the URL in the
 `STRESS_TARGET_URL` secret, falling back to production.
 
+Before it measures, the job waits for running deploys
+([`scripts/wait-for-deploys.mjs`](../scripts/wait-for-deploys.mjs), #4265): prod, preview and
+the topic environments share one server, and a run during an image pull measures the pull. The
+wait ends after 45 minutes at most; then the test runs anyway and the job summary says that it
+may overlap a deploy.
+
 If any threshold is breached, the job fails and the **"Email alert on failure"** step
 sends a notification via [`scripts/send-alert-email.mjs`](../scripts/send-alert-email.mjs),
 reusing the app's existing `SMTP_*` secrets. The recipient defaults to the maintainer
