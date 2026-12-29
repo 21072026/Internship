@@ -22,7 +22,13 @@ import {
 // One shared note (#1847). 'missing' is a 404 for another tenant's note too,
 // so the id confirms nothing (#2542); a tenant-mate outside the pairing gets 403.
 
-const patchSchema = z.object({ body: z.string().trim().min(1).max(TEXT_LIMITS.sessionNoteBody) });
+const patchSchema = z.object({
+  body: z.string().trim().min(1).max(TEXT_LIMITS.sessionNoteBody),
+  // The `updatedAt` of the version this text was written on (#4354). Both seats
+  // edit one text; without it the later save silently drops the earlier one.
+  // Optional: a client that does not send it keeps last-write-wins.
+  base: z.iso.datetime().optional(),
+});
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const session = await getServerSession(authOptions);
@@ -58,7 +64,11 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
     // Saving the same text again is not an edit and writes no revision.
     if (parsed.data.body !== note.body) {
-      await prisma.sessionNote.update({ where: { id: note.id }, data: { body: parsed.data.body } });
+      const { count } = await prisma.sessionNote.updateMany({
+        where: { id: note.id, ...(parsed.data.base ? { updatedAt: new Date(parsed.data.base) } : {}) },
+        data: { body: parsed.data.body },
+      });
+      if (count === 0) return NextResponse.json({ error: 'The minutes changed in the meantime', code: 'note_changed' }, { status: 409 });
       await recordRevision(note.id, session.user.id, parsed.data.body);
       // #1849: the meeting's log follows the minutes, and a ticked `- [x]`
       // line ticks the to-do it was promoted to (and vice versa).

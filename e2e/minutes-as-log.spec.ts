@@ -100,8 +100,8 @@ test('minutes become the meeting log (before or after it exists, one row per mee
     await page.request.get('/api/cron?job=meeting-logs');
     expect(await prisma.interactionLog.count({ where: { relationId: p.rel.id } })).toBe(2);
 
-    // A hand-written log is never overwritten by minutes.
-    await prisma.interactionLog.update({ where: { id: replaced.id }, data: { autoLogged: false, notes: 'Typed by the mentor.' } });
+    // A hand-written log is never overwritten by minutes; rewriting the automatic one makes it hand-written (#4354).
+    expect((await asMentor.put(`/api/interactions/${replaced.id}`, { data: { notes: 'Typed by the mentor.' } })).ok()).toBe(true);
     expect((await asMentee.patch(`/api/session-notes/${(await later.json()).note.id}`, { data: { body: 'Edited minutes.' } })).status()).toBe(200);
     expect((await prisma.interactionLog.findUniqueOrThrow({ where: { id: replaced.id } })).notes).toBe('Typed by the mentor.');
 
