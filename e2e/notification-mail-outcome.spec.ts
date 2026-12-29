@@ -7,6 +7,7 @@ import { notifyEvent } from '@/lib/notifications/router';
 import { runNotificationEmail } from '@/lib/notifications/emailJob';
 import { mailDrainDeps, mailMeterIdleForTests, resetMailTransportsForTests, sendMeetingRequestDecisionEmail } from '@/services/emailService';
 import { drainNotificationMail } from './helpers/notificationMail';
+import { applyDraftAction, type OutboxActor } from '@/lib/outboundDrafts';
 import type { JobRecord } from '@/lib/jobs/queue';
 // Loaded with the spec: emailService reaches it lazily (see mail-queue.spec.ts).
 import '@/lib/notifications/emailRender';
@@ -60,9 +61,10 @@ test.describe('notification mail outcome', () => {
   });
 
   /** One routed mail, its job row held far in the future so only the spec runs it. */
-  async function routedMail(label: string) {
+  async function routedMail(label: string, who: { role?: 'MENTOR' | 'MENTEE'; orgId?: string } = {}) {
     const email = uniqueEmail(label);
-    const user = await seedUser(email, 'NotifyOutcome123!', 'MENTOR', 'Notify Outcome');
+    const user = await seedUser(email, 'NotifyOutcome123!', who.role ?? 'MENTOR', 'Notify Outcome');
+    if (who.orgId) await prisma.user.update({ where: { id: user.id }, data: { orgId: who.orgId } });
     await notifyEvent(user.id, 'evaluation.dueInterim', { menteeName: 'Aylin', relationId: 'rel-1' }, {
       channels: ['email'],
       dedupeKey: `${label}-${user.id}`,
@@ -155,6 +157,38 @@ test.describe('notification mail outcome', () => {
       await prisma.notificationDelivery.deleteMany({ where: { userId: user.id } });
       await prisma.emailLog.deleteMany({ where: { to: email } });
       await cleanupByEmail(email);
+    }
+  });
+
+  test('a mail held for approval is not recorded as sent until it is approved', async () => {
+    const stamp = `${Date.now().toString(36)}-held`;
+    const org = await prisma.organization.create({ data: { name: `Acme Sales ${stamp}`, slug: `ob-${stamp}`, vertical: 'MARKETING' } });
+    await prisma.setting.create({ data: { orgId: org.id, key: 'outboundApproval', value: 'lead_mail' } });
+    const admin = await seedUser(uniqueEmail('notif-held-admin'), 'NotifyOutcome123!', 'ADMIN', 'Held Admin');
+    await prisma.user.update({ where: { id: admin.id }, data: { orgId: org.id } });
+    const actor: OutboxActor = { id: admin.id, role: 'ADMIN', orgId: org.id };
+    const held = [await routedMail('notif-held-a', { role: 'MENTEE', orgId: org.id }), await routedMail('notif-held-b', { role: 'MENTEE', orgId: org.id })];
+    try {
+      for (const m of held) {
+        expect(await m.run()).toBe('held');
+        expect(await m.ledger()).toMatchObject({ status: 'SKIPPED', skipReason: 'held_for_approval' });
+      }
+      const draftOf = (m: (typeof held)[number]) => prisma.outboundDraft.findFirstOrThrow({ where: { orgId: org.id, rcpt: recipientHash(m.email) } });
+
+      expect(await applyDraftAction(actor, (await draftOf(held[0])).id, 'send')).toMatchObject({ ok: true });
+      await drainOnce({ maxMs: 5_000, deps: mailDrainDeps() });
+      expect(await held[0].ledger()).toMatchObject({ status: 'SENT', skipReason: null });
+
+      expect(await applyDraftAction(actor, (await draftOf(held[1])).id, 'discard')).toMatchObject({ ok: true });
+      await drainOnce({ maxMs: 5_000, deps: mailDrainDeps() });
+      expect(await held[1].ledger()).toMatchObject({ status: 'SKIPPED', skipReason: 'held_for_approval' });
+    } finally {
+      await prisma.outboundDraft.deleteMany({ where: { orgId: org.id } });
+      for (const m of held) await m.cleanup();
+      await prisma.auditLog.deleteMany({ where: { orgId: org.id } });
+      await prisma.user.deleteMany({ where: { id: admin.id } });
+      await prisma.setting.deleteMany({ where: { orgId: org.id } });
+      await prisma.organization.delete({ where: { id: org.id } });
     }
   });
 });

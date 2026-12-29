@@ -2148,8 +2148,7 @@ export async function sendMeetingInviteEmail({
         ${meetLink ? `<p><strong>${esc(M.link)}</strong> <a href="${meetLink}">${meetLink}</a></p>` : ''}
         ${askRsvp ? `
         <p style="margin-top: 20px;">${esc(M.rsvpAsk)}</p>
-        <a href="${yes}" style="display:inline-block;background:#16a34a;color:#fff;padding:10px 20px;text-decoration:none;border-radius:6px;margin-right:8px;">${esc(M.rsvpYes)}</a>
-        <a href="${no}" style="display:inline-block;background:#dc2626;color:#fff;padding:10px 20px;text-decoration:none;border-radius:6px;">${esc(M.rsvpNo)}</a>
+        ${rsvpButtons(yes, no, M)}
         ` : ''}
         ${when ? timeZoneNote(timeZone, resolved, base) : ''}
       </div>
@@ -2205,7 +2204,7 @@ export async function sendDocumentReviewInviteEmail({
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
         ${brandHeader(brand, esc(M.heading))}
         <p>${esc(M.body.replace('{owner}', ownerName).replace('{title}', documentTitle).replace('{requirement}', requirement))}</p>
-        <a href="${link}" style="display:inline-block;background:${esc(brand.accent)};color:#fff;padding:10px 20px;text-decoration:none;border-radius:6px;">${esc(M.cta)}</a>
+        ${ctaBlock(brand, link, esc(M.cta))}
         <p style="color:#9ca3af;font-size:12px;line-height:1.5;margin-top:20px;">${esc(M.footer)}</p>
       </div>`,
   });
@@ -2254,7 +2253,7 @@ export async function sendAutomationEmail({
         ${brandHeader(brand, esc(fill(T.heading)))}
         ${name ? `<p>${esc(T.greeting.replace('{name}', name))}</p>` : ''}
         <p>${esc(fill(T.body))}</p>
-        <a href="${link}" style="display:inline-block;background:${esc(brand.accent)};color:#fff;padding:10px 20px;text-decoration:none;border-radius:6px;">${esc(T.cta)}</a>
+        ${ctaBlock(brand, link, esc(T.cta))}
       </div>`,
   });
 }
@@ -2352,8 +2351,7 @@ export async function sendMeetingGuestInviteEmail({
         ${meetLink ? `<p><strong>${esc(M.link)}</strong> <a href="${meetLink}">${esc(meetLink)}</a></p>` : ''}
         ${when ? `
         <p style="margin-top: 20px;">${esc(M.rsvpAsk)}</p>
-        <a href="${yes}" style="display:inline-block;background:#16a34a;color:#fff;padding:10px 20px;text-decoration:none;border-radius:6px;margin-right:8px;">${esc(M.rsvpYes)}</a>
-        <a href="${no}" style="display:inline-block;background:#dc2626;color:#fff;padding:10px 20px;text-decoration:none;border-radius:6px;">${esc(M.rsvpNo)}</a>
+        ${rsvpButtons(yes, no, M)}
         <p style="margin-top:16px;"><a href="${url}/rsvp/${rsvpToken}" style="color:${esc(brand.accent)};font-size:14px;">${esc(M.guestOpen)}</a></p>
         ` : ''}
         ${when ? `<p style="color:#9ca3af;font-size:12px;line-height:1.5;margin-top:20px;">
@@ -2453,8 +2451,7 @@ export async function sendMeetingRescheduledEmail({
         ${meetLink ? `<p><strong>${esc(M.link)}</strong> <a href="${meetLink}">${meetLink}</a></p>` : ''}
         ${rsvpToken ? `
         <p style="margin-top: 20px;">${esc(C.rsvpAsk)}</p>
-        <a href="${base}/rsvp/${rsvpToken}?r=yes" style="display:inline-block;background:#16a34a;color:#fff;padding:10px 20px;text-decoration:none;border-radius:6px;margin-right:8px;">${esc(M.rsvpYes)}</a>
-        <a href="${base}/rsvp/${rsvpToken}?r=no" style="display:inline-block;background:#dc2626;color:#fff;padding:10px 20px;text-decoration:none;border-radius:6px;">${esc(M.rsvpNo)}</a>
+        ${rsvpButtons(`${base}/rsvp/${rsvpToken}?r=yes`, `${base}/rsvp/${rsvpToken}?r=no`, M)}
         ` : ''}
         ${timeZoneNote(timeZone, resolved, base)}
       </div>
@@ -2701,8 +2698,7 @@ export async function sendMeetingGuestRescheduledEmail({
         <p><strong>${esc(C.now)}</strong> ${esc(fmt(scheduledAt))}</p>
         ${meetLink ? `<p><strong>${esc(M.link)}</strong> <a href="${meetLink}">${esc(meetLink)}</a></p>` : ''}
         <p style="margin-top: 20px;">${esc(C.rsvpAsk)}</p>
-        <a href="${url}/rsvp/${rsvpToken}?r=yes" style="display:inline-block;background:#16a34a;color:#fff;padding:10px 20px;text-decoration:none;border-radius:6px;margin-right:8px;">${esc(M.rsvpYes)}</a>
-        <a href="${url}/rsvp/${rsvpToken}?r=no" style="display:inline-block;background:#dc2626;color:#fff;padding:10px 20px;text-decoration:none;border-radius:6px;">${esc(M.rsvpNo)}</a>
+        ${rsvpButtons(`${url}/rsvp/${rsvpToken}?r=yes`, `${url}/rsvp/${rsvpToken}?r=no`, M)}
         ${guestZoneLine(zone, organizerName, resolved)}
         <p style="color:#9ca3af;font-size:12px;line-height:1.5;">${esc(M.guestFooter)}</p>
       </div>
@@ -2860,6 +2856,17 @@ export function esc(s: string): string {
 // One line, because a body may be rendered `white-space:pre-wrap`.
 export function ctaBlock(brand: { accent: string }, url: string, label: string): string {
   return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:16px 0;"><tr><td bgcolor="${brand.accent}" style="background-color:${brand.accent};border-radius:6px;mso-padding-alt:12px 24px;"><a href="${url}" style="display:inline-block;color:#fff;padding:12px 24px;text-decoration:none;border-radius:6px;">${label}</a></td></tr></table>`;
+}
+
+/**
+ * Yes and No side by side, in the same Outlook-safe shape as ctaBlock(). The
+ * words of the answer carry it, not only the two colours; the spacer cell also
+ * keeps the two links apart in the text part.
+ */
+function rsvpButtons(yesUrl: string, noUrl: string, labels: { rsvpYes: string; rsvpNo: string }): string {
+  const cell = (color: string, url: string, label: string) =>
+    `<td bgcolor="${color}" style="background-color:${color};border-radius:6px;mso-padding-alt:10px 20px;"><a href="${url}" style="display:inline-block;color:#fff;padding:10px 20px;text-decoration:none;border-radius:6px;">${esc(label)}</a></td>`;
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:16px 0;"><tr>${cell('#16a34a', yesUrl, labels.rsvpYes)}<td width="8">&nbsp;</td>${cell('#dc2626', noUrl, labels.rsvpNo)}</tr></table>`;
 }
 
 // For the builders that predate per-org branding (#546): a default-world reader
@@ -4450,7 +4457,7 @@ export async function sendSupportReportEmail({
         <p>${esc(M.page)}: <code>${esc(path || '/')}</code>${rating ? ` · ${esc(M.rating)}: ${rating}/5` : ''}</p>
         <blockquote style="border-left:3px solid #ccc;padding-left:12px;color:#444;">${esc(description.slice(0, 2000)).replace(/\n/g, '<br>')}</blockquote>
         <p style="color:#6b7280;font-size:14px;">${esc(contactAllowed ? M.contactYes : M.contactNo)}</p>
-        <a href="${link}" style="display:inline-block;background-color:${brand.accent};color:white;padding:12px 24px;text-decoration:none;border-radius:6px;margin:16px 0;">${esc(M.open)}</a>
+        ${ctaBlock(brand, link, esc(M.open))}
       </div>
     `,
   });
@@ -4599,9 +4606,7 @@ export async function sendContactPermissionConfirmationEmail({
         ${brandHeader(brand, M.heading)}
         <p>${esc(M.greeting.replace('{name}', contactName))}</p>
         <p>${esc(M.body.replace('{brand}', brand.name).replace('{company}', companyName))}</p>
-        <p style="margin: 24px 0;">
-          <a href="${esc(confirmUrl)}" style="background:${esc(brand.accent)};color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;display:inline-block;">${esc(M.confirm)}</a>
-        </p>
+        ${ctaBlock(brand, esc(confirmUrl), esc(M.confirm))}
         <p style="color:#6b7280;font-size:14px;">${esc(M.ignore)}</p>
         <p style="color:#6b7280;font-size:14px;"><a href="${esc(optOutUrl)}" style="color:#6b7280;">${esc(M.optOut)}</a></p>
       </div>
@@ -6134,7 +6139,7 @@ export async function sendWeeklyMentorDigests() {
               ${countLine(D.upcoming, upcoming)}
               ${countLine(D.newApplications, newApplications)}
             </ul>
-            <a href="${base}/mentor" style="display:inline-block;background:${worldAccent(brand)};color:#fff;padding:10px 20px;text-decoration:none;border-radius:6px;">${esc(D.cta)}</a>
+            ${ctaBlock({ accent: worldAccent(brand) }, `${base}/mentor`, esc(D.cta))}
           </div>`,
         },
       });
@@ -6302,7 +6307,7 @@ async function sendOverdueTodoMail(
         ${worldHeading(brand, esc(A.todoSubject), `<h2 style="color:#2563eb;">${esc(A.todoSubject)}</h2>`)}
         <p>${esc(A.todoGreeting.replace('{name}', u.fullName))}</p>
         ${block}
-        <p style="margin-top:16px;"><a href="${base}/todos" style="display:inline-block;background:${worldAccent(brand)};color:#fff;padding:10px 20px;text-decoration:none;border-radius:6px;">${esc(A.todoCta)}</a></p>
+        ${ctaBlock({ accent: worldAccent(brand) }, `${base}/todos`, esc(A.todoCta))}
       </div>`,
     },
   });
@@ -6380,7 +6385,7 @@ async function sendSalesDailyMail(
         <p>${esc(A.salesGreeting.replace('{name}', u.fullName))}</p>
         ${attention}
         ${todos}
-        <p style="margin-top:16px;"><a href="${base}/sales" style="display:inline-block;background:${worldAccent(brand)};color:#fff;padding:10px 20px;text-decoration:none;border-radius:6px;">${esc(A.salesCta)}</a></p>
+        ${ctaBlock({ accent: worldAccent(brand) }, `${base}/sales`, esc(A.salesCta))}
       </div>`,
     },
   });
@@ -6459,7 +6464,7 @@ export async function sendDailyActivityDigests() {
             <p>${esc(A.greetingMentor.replace('{name}', m.fullName))}</p>
             ${activityDigestTable(items, mLocale, A)}
             ${overdue}
-            <p style="margin-top:16px;"><a href="${base}/mentor/mentee-activity" style="display:inline-block;background:${worldAccent(brand)};color:#fff;padding:10px 20px;text-decoration:none;border-radius:6px;">${esc(A.cta)}</a></p>
+            ${ctaBlock({ accent: worldAccent(brand) }, `${base}/mentor/mentee-activity`, esc(A.cta))}
             <p style="color:#9ca3af;font-size:12px;">${esc(A.trackingNote)}</p>
           </div>`,
         },
@@ -6538,7 +6543,7 @@ export async function sendDailyActivityDigests() {
               <p>${esc(A.greetingAdmin.replace('{name}', a.fullName))}</p>
               ${activityDigestTable(items, aLocale, A)}
               ${overdue}
-              <p style="margin-top:16px;"><a href="${base}/admin/mentee-activity" style="display:inline-block;background:${worldAccent(brand)};color:#fff;padding:10px 20px;text-decoration:none;border-radius:6px;">${esc(A.cta)}</a></p>
+              ${ctaBlock({ accent: worldAccent(brand) }, `${base}/admin/mentee-activity`, esc(A.cta))}
             </div>`,
           },
         });
@@ -6644,7 +6649,7 @@ export async function checkRetentionReminders() {
             <p>It has been more than ${u.months} months since you agreed to us storing your
             data (${brand.vertical === DEFAULT_VERTICAL ? 'profile, CV and interaction history' : 'profile and activity history'}). To keep it, please confirm below.
             If you don't, an administrator will review your record for deletion.</p>
-            <a href="${renewUrl}" style="display:inline-block;background:${worldAccent(brand)};color:#fff;padding:12px 24px;text-decoration:none;border-radius:6px;margin:16px 0;">Keep my data</a>
+            ${ctaBlock({ accent: worldAccent(brand) }, renewUrl, 'Keep my data')}
             <p style="color:#6b7280;font-size:12px;">You can also download or delete your data anytime from Account settings.</p>
           </div>`,
       });
