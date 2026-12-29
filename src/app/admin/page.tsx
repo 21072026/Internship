@@ -129,12 +129,12 @@ async function AdminDashboard() {
   const stats = await getStats(session);
   const { locale, t } = await getServerDictionary();
   const stages = await resolvePipelineStages(session?.user.orgId, locale);
-  // The first-run panel (#1751) is a mentoring product's guidance: a vertical
-  // without `mentorship` has no pairs to get to.
+  // The first-run panel (#1751): three steps to the first pair, or — in a
+  // vertical without `mentorship` — to the first deal.
   // Never for a PROGRAM_ADMIN (#1577): zero rows in its scope is not a new tenant.
   const capabilities = await shellCapabilities(session?.user.orgId);
   const hasMentorship = capabilities.includes('mentorship');
-  const firstRun = !stats.programScoped && stats.totalRelations === 0 && hasMentorship;
+  const firstRun = !stats.programScoped && stats.totalRelations === 0;
   // Where the people and pairing cards lead (#2348): /admin/mentors and
   // /admin/mentorship are mentorship segments, closed by gatePage in a vertical
   // without the module — a MARKETING admin clicking them got a 404. There the
@@ -147,7 +147,7 @@ async function AdminDashboard() {
   const orgId = session?.user.orgId ?? null;
   const actor = orgId && hasMentorship && (firstRun || stats.sampleCount > 0) ? await actorFromSession(session) : null;
   const sampleOrgId = actor && orgId && (await can(actor, 'org.settings.write', { orgId }, session)) ? orgId : null;
-  const orgPlan = firstRun && session?.user.orgId
+  const orgPlan = firstRun && hasMentorship && session?.user.orgId
     ? (await prisma.organization.findUnique({ where: { id: session.user.orgId }, select: { plan: true } }))?.plan
     : null;
   const community = orgPlan === 'FREE' ? getPlan('community')?.limits ?? null : null;
@@ -225,7 +225,7 @@ async function AdminDashboard() {
         </Link>
       </div>
 
-      {firstRun && <FirstRunPanel t={t.firstRun} community={community} sampleOrgId={stats.sampleCount === 0 ? sampleOrgId : null} />}
+      {firstRun && <FirstRunPanel t={t.firstRun} sales={!hasMentorship} community={community} sampleOrgId={stats.sampleCount === 0 ? sampleOrgId : null} />}
 
       {/* Pipeline distribution, and the lists below: empty on a brand-new
           tenant, where the first-run panel above stands in for them. An org

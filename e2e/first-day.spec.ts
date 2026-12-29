@@ -76,6 +76,13 @@ test('an empty marketing screen offers the lead form and the list import', async
     await seedUser(email, PW, 'ADMIN', 'First Day Sales Admin', org.id);
     await putOnWorld(page, 'MARKETING');
     await signInAsFreshUser(page, email, PW, '/admin');
+    await gotoSettled(page, '/admin');
+    const panel = page.getByTestId('first-run-panel');
+    await expect(panel).toContainText('three steps to your first deal');
+    await expect(page.getByTestId('first-run-step-1')).toHaveAttribute('href', '/admin/settings?tab=data');
+    await expect(page.getByTestId('first-run-step-2')).toHaveAttribute('href', '/admin/companies?new=lead');
+    await expect(page.getByTestId('first-run-list')).toHaveCount(0);
+    await expect(page.getByTestId('first-run-load-sample')).toHaveCount(0);
     for (const [path, id] of [['/admin/board', 'admin-board'], ['/admin/candidates', 'admin-candidates']]) {
       await gotoSettled(page, path);
       const links = page.getByTestId(`empty-${id}`).getByRole('link');

@@ -46,13 +46,12 @@ export const dynamic = 'force-dynamic';
 export async function generateMetadata(): Promise<Metadata> {
   // The product name is the VERTICAL's, not a literal (#2475): a marketing
   // host's tab said "Pricing — InternshipCRM" while every other public page had
-  // already moved to the vertical wordmark (#2498). `heroSubtitle` is overlaid
-  // for MARKETING, so the search snippet says "not published yet" rather than
-  // describing the matched-pair meter.
+  // already moved to the vertical wordmark (#2498). The `seo.pricing*` strings
+  // are overlaid for MARKETING.
   // The root layout's title template appends it since #1376 — naming it here
   // too read "Pricing — InternshipCRM · Internship CRM".
   // pageMetadata() also fills the share card's title and text (#4156).
-  return pageMetadata((t) => ({ title: t.pricing.metaTitle, description: t.pricing.heroSubtitle }));
+  return pageMetadata((t) => ({ title: t.seo.pricingTitle, description: t.seo.pricingDescription }));
 }
 
 /**

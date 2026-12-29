@@ -39,10 +39,10 @@ export async function generateMetadata(): Promise<Metadata> {
   // the page (#2488), never NEXTAUTH_URL.
   metadataBase: new URL(await requestSiteUrl()),
   // Each public page names itself and the template appends the product (#1376);
-  // the default is the home page's. MARKETING keeps its product-level copy —
-  // the marketing content probe (#2579) reads exactly that title.
+  // the default is the home page's. MARKETING's title starts with the
+  // product's name: the marketing content probe (#2579) looks for it there.
   title: {
-    default: isMarketing ? `${productName} — Marketing CRM` : t.seo.homeTitle,
+    default: isMarketing ? t.seo.homeTitle.replace('{product}', productName) : t.seo.homeTitle,
     template: `%s · ${productName}`,
   },
   // MARKETING's description comes from its overlay (verticalOverlays.ts), so a
@@ -60,7 +60,7 @@ export async function generateMetadata(): Promise<Metadata> {
   // The landing's share card (#1378); a page with its own copy replaces it
   // through pageMetadata(). The image is src/app/opengraph-image/route.ts.
   ...(await socialMetadata({
-    title: isMarketing ? `${productName} — Marketing CRM` : t.seo.homeTitle,
+    title: isMarketing ? t.seo.homeTitle.replace('{product}', productName) : t.seo.homeTitle,
     description: t.seo.homeDescription,
   })),
   applicationName: productName,

@@ -4787,6 +4787,7 @@ const en = {
     pickCompanyT: 'I am looking for talent',
     pickCompanyD: 'Meet the candidate through the mentor who worked with them for months.',
     // The page title in search results and shares: under 60 characters.
+    audCompanyMetaDescription: 'Follow your interns from day one and decide on a job offer from months of written record instead of two interviews. Free during the pilot, no contract.',
     audCompanyMetaTitle: 'For companies: hire juniors you have seen at work',
     audCompanyTitle: 'Meet the candidate through the mentor who worked with them for months, not through a CV.',
     audCompanySubtitle: 'Follow your interns from day one and make the hiring decision from a written record spanning months instead of two interviews. We are in a pilot: we open the account, we charge nothing, there is no contract.',
@@ -12371,6 +12372,9 @@ const en = {
   // wherever it has one, so the two cannot drift; these are only the titles
   // and descriptions a page has nowhere else.
   seo: {
+    pricingTitle: 'Pricing: free for small programmes',
+    pricingDescription: 'Free for small programmes. Above that you pay per pair that was active this month; mentors and mentees never cost anything.',
+    featuresDescription: 'Every feature of the internship and mentoring software: applications, matching, pipeline, meetings, documents, reports and the employer view.',
     homeTitle: 'Internship CRM — mentoring from first contact to first job',
     homeDescription: 'Run an internship and mentoring programme in one place: applications, matching, a shared pipeline, meetings and the path to a job.',
     applyAsMentorTitle: 'Become a mentor',
@@ -18583,6 +18587,7 @@ const tr: Dict = {
     pickCompanyT: 'Yetenek arıyorum',
     pickCompanyD: 'Adayı, onunla aylarca çalışmış mentorundan tanı.',
     // The page title in search results and shares: under 60 characters.
+    audCompanyMetaDescription: 'Stajyerlerinizi ilk günden izleyin, işe alım kararını iki mülakata değil aylara yayılan yazılı kayda dayandırın. Pilot dönemde ücretsiz, sözleşmesiz.',
     audCompanyMetaTitle: 'Firmalar için: iş başında gördüğünüz gençleri işe alın',
     audCompanyTitle: 'Adayı CV’sinden değil, onunla aylarca çalışan mentorundan tanıyın.',
     audCompanySubtitle: 'Stajyerlerinizi ilk günden izleyin, işe alım kararını iki mülakata değil aylara yayılmış yazılı bir kayda bakarak verin. Pilot dönemdeyiz: hesabı biz açıyoruz, ücret almıyoruz, sözleşme yok.',
@@ -26029,6 +26034,9 @@ const tr: Dict = {
     tasksCompleted: '{n} görev tamamlandı',
   },
   seo: {
+    pricingTitle: 'Fiyatlar: küçük programlar için ücretsiz',
+    pricingDescription: 'Küçük programlar için ücretsiz. Üzerinde yalnızca o ay aktif olan eşleşmeler için ödersiniz; mentor ve mentee için hiç ücret alınmaz.',
+    featuresDescription: 'Staj ve mentorluk yazılımının tüm özellikleri: başvuru, eşleştirme, süreç hattı, toplantılar, belgeler, raporlar ve işveren görünümü.',
     homeTitle: 'Internship CRM — ilk temastan ilk işe mentorluk',
     homeDescription: 'Staj ve mentorluk programını tek yerden yönetin: başvurular, eşleştirme, ortak bir süreç hattı, toplantılar ve işe giden yol.',
     applyAsMentorTitle: 'Mentor olun',
@@ -32213,6 +32221,7 @@ const de: Dict = {
     pickCompanyT: 'Ich suche Talente',
     pickCompanyD: 'Lernen Sie den Bewerber über den Mentor kennen, der monatelang mit ihm gearbeitet hat.',
     // The page title in search results and shares: under 60 characters.
+    audCompanyMetaDescription: 'Begleiten Sie Praktikanten ab dem ersten Tag und entscheiden Sie auf Basis monatelanger Aufzeichnungen statt zweier Gespräche. Im Pilot kostenlos, ohne Vertrag.',
     audCompanyMetaTitle: 'Für Unternehmen: Nachwuchs einstellen, den Sie kennen',
     audCompanyTitle: 'Lernen Sie den Bewerber nicht über seinen Lebenslauf kennen, sondern über den Mentor, der monatelang mit ihm gearbeitet hat.',
     audCompanySubtitle: 'Begleiten Sie Ihre Praktikanten ab dem ersten Tag und treffen Sie die Einstellungsentscheidung anhand einer über Monate gewachsenen schriftlichen Aufzeichnung statt anhand zweier Gespräche. Wir sind im Pilotbetrieb: Wir legen den Zugang an, wir berechnen nichts, es gibt keinen Vertrag.',
@@ -39661,6 +39670,9 @@ const de: Dict = {
     tasksCompleted: '{n} Aufgaben abgeschlossen',
   },
   seo: {
+    pricingTitle: 'Preise: für kleine Programme kostenlos',
+    pricingDescription: 'Für kleine Programme kostenlos. Darüber zahlen Sie nur für Paare, die im Monat aktiv waren. Mentoren und Mentees kosten nie etwas.',
+    featuresDescription: 'Alle Funktionen der Praktikums- und Mentoring-Software: Bewerbungen, Matching, Pipeline, Termine, Dokumente, Berichte und die Sicht für Unternehmen.',
     homeTitle: 'Internship CRM — Mentoring vom ersten Kontakt bis zum ersten Job',
     homeDescription: 'Praktikums- und Mentoringprogramme an einem Ort: Bewerbungen, Matching, eine gemeinsame Pipeline, Termine und der Weg in den Job.',
     applyAsMentorTitle: 'Mentor werden',
