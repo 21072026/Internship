@@ -14,7 +14,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
 function scope(generated, id) {
-  const block = new RegExp(`'${id.replace('/', '\\/')}': (\\[[^\\]]*\\]|\\[\\])`).exec(generated);
+  const block = new RegExp(`'${id.replace(/[\\^$.*+?()[\]{}|/]/g, '\\$&')}': (\\[[^\\]]*\\]|\\[\\])`).exec(generated);
   assert.ok(block, `the ${id} scope is missing from scopes.generated.ts`);
   return [...block[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
 }
@@ -48,6 +48,19 @@ test('the signed-in chrome carries neither whole-page namespaces nor bare-litera
     const ns = scope(generated, chrome);
     for (const heavy of ['account', 'auth', 'sales', 'notifications']) {
       assert.ok(!ns.includes(heavy), `the ${chrome} chrome ships \`${heavy}\` again — run \`node scripts/i18n-scopes.mjs --why=${heavy} --scope=${chrome}\``);
+    }
+  }
+});
+
+test('a list page does not carry what only its record page renders', () => {
+  execFileSync(process.execPath, ['scripts/i18n-scopes.mjs'], { stdio: 'pipe' });
+  const generated = readFileSync('src/i18n/scopes.generated.ts', 'utf8');
+  // SPLIT_SECTIONS: the mentee list had shipped the mentee record's blocks
+  // (110 KB instead of 24 KB of German dictionary JSON on /mentor/mentees).
+  for (const [list, record] of [['mentor/mentees', 'mentor/mentees/[id]'], ['admin/candidates', 'admin/candidates/[id]']]) {
+    for (const heavy of ['meetings', 'projects']) {
+      assert.ok(!scope(generated, list).includes(heavy), `${list} ships \`${heavy}\` — run \`node scripts/i18n-scopes.mjs --why=${heavy} --scope=${list}\``);
+      assert.ok(scope(generated, record).includes(heavy), `${record} lost \`${heavy}\``);
     }
   }
 });
