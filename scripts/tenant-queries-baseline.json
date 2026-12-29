@@ -634,7 +634,7 @@
       "reason": "Tag.update and Tag.delete key on tag.id, where tag came from findFirst({ id, orgId: resolveOrgId(session) }); the same org-less-admin caveat as the merge route applies."
     },
     "src/app/api/todos/route.ts": {
-      "count": 4,
+      "count": 3,
       "reason": "The MentorshipRelation findMany/findFirst key on mentorId = viewer.id (the caller's own relations); the useCount updateMany keys on ids from a template list filtered withinTenant(..., tenantWhere(session)); the User.findUnique reads only preferredLanguage of an assignee that passed mayReach() (inCallerTenant for admins, own mentee otherwise)."
     },
     "src/app/api/unsubscribe/applyUnsubscribe.ts": {
