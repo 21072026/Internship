@@ -292,6 +292,13 @@ test('the rep works their own record: the follow-up moves it out of the queue', 
   await gotoSettled(page, '/sales');
   const queue = page.getByTestId('attention-queue');
   await expect(queue).toContainText(NAMES.expired);
+  // The follow-up reason is gone; the passed close date (#4273) keeps the deal
+  // listed until that date moves too.
+  await expect(queue).not.toContainText('Follow-up overdue');
+  await expect(queue).toContainText(NAMES.followUp);
+  await prisma.relationValue.update({ where: { relationId: ids.followUpRelationId }, data: { expectedCloseOn: new Date(Date.now() + 30 * DAY) } });
+  await gotoSettled(page, '/sales');
+  await expect(queue).toContainText(NAMES.expired);
   await expect(queue).not.toContainText(NAMES.followUp);
 
   // The trial-end editor is there on the undated trial, and its save clears
