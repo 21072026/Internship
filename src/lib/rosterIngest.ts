@@ -86,9 +86,7 @@ import {
 // `rosterFeed.ts` (#1964) so the admin console can import it without pulling
 // the transport and its DNS-based SSRF guard into a client bundle.
 export {
-  ROSTER_KEY_FIELDS,
   ROSTER_PROFILE_FIELDS,
-  ROSTER_TRANSPORTS,
   type RosterColumnMap,
   type RosterKeyField,
   type RosterProfileField,

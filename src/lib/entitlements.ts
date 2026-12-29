@@ -16,7 +16,7 @@ import { resolveOrgEntitlements } from '@/lib/subscription';
 // unexpired `OrgEntitlement` grants through src/lib/subscription.ts (the one
 // door to billing data). `hasFeature(companyId, …)` survives as a shim over it,
 // so the existing company-side call sites did not have to change.
-export { PREMIUM_FEATURES, isPremiumFeature, type PremiumFeature } from '@/lib/entitlementsCatalog';
+export { PREMIUM_FEATURES, type PremiumFeature } from '@/lib/entitlementsCatalog';
 
 /**
  * May this tenant use a paid feature? Resolution order:

@@ -37,14 +37,6 @@ export const EVENT_LIMITS = {
 /** Attendance may be recorded from this long before the start (a host ticking people in at the door). */
 export const ATTENDANCE_OPENS_BEFORE_MS = 15 * 60 * 1000;
 
-export function isEventAudience(v: unknown): v is EventAudience {
-  return typeof v === 'string' && (EVENT_AUDIENCES as readonly string[]).includes(v);
-}
-
-export function isEventAttendance(v: unknown): v is (typeof EVENT_ATTENDANCE_STATES)[number] {
-  return typeof v === 'string' && (EVENT_ATTENDANCE_STATES as readonly string[]).includes(v);
-}
-
 /** Does the audience include a person of this role? Admins are staff, not audience. */
 export function audienceIncludesRole(audience: string, role: string): boolean {
   if (role === 'MENTEE') return audience === 'MENTEES' || audience === 'ALL';

@@ -37,10 +37,6 @@ export interface ReviewerStep {
   label?: string;
 }
 
-export function isApprovalMode(value: unknown): value is ApprovalMode {
-  return typeof value === 'string' && (APPROVAL_MODES as readonly string[]).includes(value);
-}
-
 export function isReviewerRole(value: unknown): value is ReviewerRole {
   return typeof value === 'string' && (REVIEWER_ROLES as readonly string[]).includes(value);
 }

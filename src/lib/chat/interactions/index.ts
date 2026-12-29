@@ -3,6 +3,6 @@
 // so no request can reach a registry that is still empty.
 import './actions';
 
-export { dispatchInteraction, registeredChatActions } from './dispatch';
+export { dispatchInteraction } from './dispatch';
 export type { DispatchOutcome, ChatReply } from './dispatch';
 export { parseSlackInteraction, parseSlackCommand, parseTeamsInteraction, parseTeamsCommand, isTeamsInteraction, isSlackResponseUrl } from './envelope';

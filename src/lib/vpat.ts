@@ -396,10 +396,6 @@ export function enChapter9Rows(): VpatRow[] {
   }));
 }
 
-export function wcagRows(level: WcagLevel): VpatRow[] {
-  return WCAG_ROWS.filter((r) => r.level === level);
-}
-
 /** Is this evidence entry a repository path (as opposed to an issue or a command)? */
 export function evidencePath(entry: string): string | null {
   if (/^#\d+$/.test(entry) || entry.startsWith('check:')) return null;

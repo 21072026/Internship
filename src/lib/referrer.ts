@@ -62,13 +62,6 @@ export function decodeReferrer(value: string): { referredById: string | null; so
   return { referredById: null, sourceId: null };
 }
 
-/** 'user' | 'source' | null — what kind of referrer an encoded value points at. */
-export function referrerKind(value: string): ReferrerKind | null {
-  if (value.startsWith('user:')) return 'user';
-  if (value.startsWith('source:')) return 'source';
-  return null;
-}
-
 /**
  * The one-line label for a person's referrer, for read-only views. Falls back to
  * the legacy free-text `referralSource` when no structured pointer is set, so a

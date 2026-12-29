@@ -31,9 +31,6 @@ export interface SsoConfig {
   ssoDiscoveryUrl?: string | null;
 }
 
-// Every provider the config *vocabulary* knows about…
-export const SSO_PROVIDERS: SsoProvider[] = ['saml', 'oidc'];
-
 // …and the subset the auth path can complete a login with. A provider is added
 // here only together with its login route branch; until #1929 'oidc' was refused
 // at the write boundary because the login route always built a SAML request.
