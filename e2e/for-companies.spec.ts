@@ -49,6 +49,34 @@ test('an enquiry is captured and shows up for admins', async ({ page }) => {
   }
 });
 
+test('a company that wants a call says when, and has somewhere to go afterwards', async ({ page }) => {
+  const email = `company-call-${Date.now()}@e2e.local`;
+  try {
+    await page.goto('/for-companies');
+    await dismissConsentBanner(page);
+    await page.fill('#company', 'E2E Call GmbH');
+    await page.fill('#your-name', 'Ada Lovelace');
+    await page.fill('#work-email', email);
+    const phone = page.getByTestId('inquiry-phone');
+    await expect(phone).not.toHaveAttribute('required');
+    await page.getByTestId('inquiry-reach').selectOption('morning');
+    // A call needs a number.
+    await expect(phone).toHaveAttribute('required');
+    await phone.fill('+49 30 1234567');
+    await page.getByRole('checkbox').check();
+    await page.waitForTimeout(3200);
+    await page.getByRole('button', { name: /Request a look/i }).click();
+
+    const success = page.getByTestId('company-inquiry-success');
+    await expect(success).toContainText('We call you', { timeout: 15_000 });
+    await expect(success).toBeFocused();
+    await expect(success.getByRole('link', { name: 'Try the live demo' })).toHaveAttribute('href', '/demo');
+    expect((await prisma.companyInquiry.findFirstOrThrow({ where: { email } })).message).toBe('[Please call in the morning]');
+  } finally {
+    await prisma.companyInquiry.deleteMany({ where: { email } });
+  }
+});
+
 test('a honeypot submission is accepted but dropped', async ({ page, request }) => {
   const email = `bot-${Date.now()}@e2e.local`;
   try {

@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "- **Affiliate customer list: partner filter and search** — by name or reference, kept in the URL; the table no longer widens the page on a phone. The partner portal says so when there is nothing to chart yet instead of drawing two empty charts, and the demo partner account now has customers, commissions, a payout and link clicks (#4357).",
+  "notes": {
+    "en": ["The partner programme's customer list can be filtered by partner and searched by customer name or reference."],
+    "tr": ["Partner programının müşteri listesi partnere göre süzülebiliyor, müşteri adı ya da referansıyla aranabiliyor."],
+    "de": ["Die Kundenliste des Partnerprogramms lässt sich nach Partner filtern und nach Kundenname oder Referenz durchsuchen."]
+  }
+}

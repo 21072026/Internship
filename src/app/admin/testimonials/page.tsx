@@ -1,5 +1,6 @@
 'use client';
 
+import { tabKeys } from '@/components/ui/rovingKeys';
 import { useCallback, useEffect, useState } from 'react';
 import { Quote, Send, Upload, Undo2 } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -81,13 +82,14 @@ export default function AdminTestimonialsPage() {
 
       {flash && <div role="status" className="mb-4 rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-700">{flash}</div>}
 
-      <div className="mb-4 flex gap-1 rounded-lg bg-gray-100 dark:bg-gray-800 p-1 max-w-xl" role="tablist">
+      <div className="mb-4 flex gap-1 rounded-lg bg-gray-100 dark:bg-gray-800 p-1 max-w-xl" role="tablist" onKeyDown={tabKeys}>
         {TABS.map((k) => (
           <button
             key={k}
             type="button"
             role="tab"
             aria-selected={tab === k}
+            tabIndex={tab === k ? 0 : -1}
             onClick={() => setTab(k)}
             data-testid={`testimonials-tab-${k}`}
             className={`flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition ${

@@ -26,7 +26,7 @@ import { advanceOnFirstContact } from '@/lib/firstContactAdvance';
 //     the most sensitive text this product writes and the wrong message on the
 //     wrong case cannot be recalled, so automatic sending is an org setting
 //     (`outcomeAutoSend`) that ships off.
-//  2. **One message per event.** This runs from emitStageChange — the single
+//  2. **One message per event.** This runs from runStageChangeEffects — the single
 //     chokepoint every pipelineStatus write goes through — and replaces the
 //     generic "your stage changed" notification for the mentee rather than
 //     adding to it. Two notifications about one event, one of them worded for a
@@ -45,7 +45,7 @@ export async function notifyMenteeOfOutcome(menteeId: string, kind: OutcomeKind)
 
 /**
  * Everything that happens when a relation lands on an outcome stage, minus the
- * mentee's own notification (which emitStageChange does in place of the generic
+ * mentee's own notification (which runStageChangeEffects does in place of the generic
  * one). Best-effort throughout: a stage change must never fail because a
  * message could not be composed.
  */

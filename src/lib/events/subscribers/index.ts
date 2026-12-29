@@ -7,6 +7,7 @@ import { configAuditSubscriber } from './configAudit';
 import { automationSubscriber } from './automation';
 import { nudgeSubscriber } from './nudge';
 import { placementSubscriber } from './placement';
+import { seriesCalendarSubscriber } from './seriesCalendar';
 
 let registered = false;
 
@@ -18,4 +19,5 @@ export function registerAllSubscribers(): void {
   registerSubscriber(automationSubscriber);
   registerSubscriber(nudgeSubscriber);
   registerSubscriber(placementSubscriber);
+  registerSubscriber(seriesCalendarSubscriber);
 }

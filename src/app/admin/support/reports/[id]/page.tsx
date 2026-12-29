@@ -1,5 +1,6 @@
 'use client';
 
+import { tabKeys } from '@/components/ui/rovingKeys';
 import { use, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Bug, FileText, MessageSquareReply, MessageSquareText, Star } from 'lucide-react';
@@ -254,13 +255,14 @@ export default function AdminSupportReportPage({ params }: { params: Promise<{ i
       )}
 
       <Card className="mt-4">
-        <div role="tablist" className="mb-3 flex gap-2 border-b border-gray-200 dark:border-gray-800">
+        <div role="tablist" onKeyDown={tabKeys} className="mb-3 flex gap-2 border-b border-gray-200 dark:border-gray-800">
           {(['console', 'network'] as const).map((k) => (
             <button
               key={k}
               type="button"
               role="tab"
               aria-selected={tab === k}
+              tabIndex={tab === k ? 0 : -1}
               onClick={() => setTab(k)}
               data-testid={`report-tab-${k}`}
               className={`border-b-2 px-3 py-2 text-sm font-medium ${tab === k ? 'border-blue-600 text-blue-700 dark:text-blue-400' : 'border-transparent text-gray-600 dark:text-gray-400'}`}

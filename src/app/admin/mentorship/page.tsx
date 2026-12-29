@@ -1,4 +1,5 @@
 'use client';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { useT, useLocale } from "@/i18n/client";
 import { UNASSIGNED_PROGRAM } from '@/lib/programFilterRule';
 import { mentorshipAssignmentError } from "@/lib/mentorshipAssignmentError";
@@ -114,6 +115,13 @@ export default function MentorshipPage() {
   const [programFilter, setProgramFilter] = useState('');
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
+  const openAssign = () => {
+    // A stale refusal from the last attempt must not greet the next one.
+    setFormError('');
+    setFormGate(null);
+    setAssignBlocked(null);
+    setShowForm(true);
+  };
   const assignDialogRef = useModalFocus<HTMLDivElement>(showForm, () => setShowForm(false));
   const [formData, setFormData] = useState({ mentorId: '', menteeId: '', companyId: '', cohortId: '', durationMonths: '', cadenceWeeks: '' });
   const [submitting, setSubmitting] = useState(false);
@@ -447,13 +455,7 @@ export default function MentorshipPage() {
         <div className="flex flex-wrap gap-2">
         <GroupRelationDialog mentors={mentors} onCreated={fetchRelations} />
         <Button
-          onClick={() => {
-            // A stale refusal from the last attempt must not greet the next one.
-            setFormError('');
-            setFormGate(null);
-            setAssignBlocked(null);
-            setShowForm(true);
-          }}
+          onClick={openAssign}
         >
           <Plus className="h-4 w-4" />
           {t.mentorships.assign}
@@ -667,7 +669,7 @@ export default function MentorshipPage() {
                   value={transferData.reasonNote}
                   onChange={(e) => setTransferData((p) => ({ ...p, reasonNote: e.target.value }))}
                   placeholder={t.changeMentor.notePlaceholder}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400"
+                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
                 />
               </div>
               <p className="text-xs text-gray-500">{t.changeMentor.privacy}</p>
@@ -748,7 +750,7 @@ export default function MentorshipPage() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder={t.mentorships.searchPlaceholder}
-          className="ml-auto min-h-11 w-full sm:w-64 rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400"
+          className="ml-auto min-h-11 w-full sm:w-64 rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
         />
       </div>
       <div className="mb-4">
@@ -767,9 +769,20 @@ export default function MentorshipPage() {
       {loading ? (
         <Card><SkeletonRows rows={6} /></Card>
       ) : relations.length === 0 ? (
-        <Card className="text-center py-12">
-          <BookOpen className="h-12 w-12 text-gray-300 mx-auto mb-4" />
-          <p className="text-gray-500">{t.mentorships.none}</p>
+        <Card>
+          {/* The explanation is for an empty programme; a filter that matches
+              nothing only says so. */}
+          <EmptyState
+            testId="admin-mentorship"
+            icon={BookOpen}
+            role="ADMIN"
+            title={t.mentorships.none}
+            byRole={
+              search || statusFilter !== 'ALL' || agreementFilter || programFilter
+                ? {}
+                : { ADMIN: { body: t.emptyStates.mentorship.adminBody, action: { label: t.mentorships.assign, onClick: openAssign } } }
+            }
+          />
         </Card>
       ) : (() => {
         const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));

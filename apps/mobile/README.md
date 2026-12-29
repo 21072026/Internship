@@ -19,9 +19,12 @@ Expo (React Native) app for iOS and Android. It is one app that can serve every 
 - **Hybrid.** `src/components/WebScreen.tsx` shows any page of the product's web app, already signed in:
   - It uses the same cookie jar: on Android always; on iOS through `sharedCookiesEnabled`.
   - It never leaves the product's origin. Any other URL opens in the system browser.
+  - `decideLoad` (`src/lib/webLoad.ts`) judges every address: load, open a native screen, hand to the phone, or block. A frame inside a page (the video call) belongs to the page and stays.
+  - A failed load, a 502/503/504 or a web view the phone killed returns to the page the person was on.
+  - Video calls run in it, so `app.config.ts` declares camera and microphone. Changing those needs a new build.
   - If the page lands on `/auth/signin`, the session is gone and the native sign-in takes over.
   - It is used for every surface that is not native yet, and for the admin, pipeline and analytics screens, which stay on the web on purpose.
-- **A way into messages opens the native screen.** `/messages/c/<id>` opens the native thread; `/messages` and `/notifications` open their tabs (`src/lib/nativeRoutes.ts`, the one rule). This holds however a page gets there:
+- **A way into messages opens the native screen.** `/messages/c/<id>` opens the native thread; `/messages`, `/notifications` and a bare `/todos` open their tabs (`src/lib/nativeRoutes.ts`, the one rule). This holds however a page gets there:
   - a link tap is stopped before the site's router sees it;
   - a `router.push()` after a fetch (the "send message" buttons) and a redirect's `replaceState` (the legacy `/messages/<relationId>` URL) are let through, reported and undone with `history.back()`;
   - a full load is refused in `onShouldStartLoadWithRequest`;

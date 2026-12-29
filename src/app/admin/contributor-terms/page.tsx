@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { getServerDictionary } from '@/i18n/server';
+import { tenantWhere } from '@/lib/tenantFilter';
 import { programGrantsFor } from '@/lib/authzScope';
 import { buildAcceptanceReport } from '@/lib/contributorTermsReport';
 import { ContributorTermsReport } from '@/components/admin/ContributorTermsReport';
@@ -24,7 +25,7 @@ export default async function AdminContributorTermsPage() {
   const { t, locale } = await getServerDictionary();
   const c = t.contributorTerms;
   const a = t.contributorTermsAdmin;
-  const { rows, versions } = await buildAcceptanceReport();
+  const { rows, versions } = await buildAcceptanceReport(await tenantWhere(session));
 
   const keyList = Object.entries(versions);
 

@@ -8,6 +8,7 @@ import { APP_VERSION } from '@/lib/version';
 import { GITHUB_URL } from './links';
 import { IS_DEMO_MODE, demoUrl } from '@/lib/demoMode';
 import { DemoLink } from './DemoLink';
+import { SOLUTION_LABELS, solutionPath, solutionsFor } from '@/lib/solutions';
 
 /**
  * The one footer every public page wears (#1197). Only the landing had one
@@ -20,7 +21,7 @@ import { DemoLink } from './DemoLink';
  * here can never disagree with the heading it leads to.
  */
 export async function PublicFooter() {
-  const { t } = await getServerDictionary();
+  const { t, locale } = await getServerDictionary();
   // On a language URL (#1386) the footer's own links stay in that language.
   const lang = await urlLocale();
   const n = t.publicNav;
@@ -61,6 +62,11 @@ export async function PublicFooter() {
           ? []
           : [{ href: demoUrl('footer'), label: n.demo, external: true, demoPlacement: 'footer' as const }]),
       ],
+    },
+    {
+      // One page per job a buyer searches for (src/lib/solutions.ts).
+      title: SOLUTION_LABELS[locale].column,
+      links: solutionsFor(isMarketing ? 'marketing' : 'internship').map((s) => ({ href: solutionPath(s.slug), label: s.copy[locale].nav })),
     },
     {
       title: n.colCommunity,
@@ -106,8 +112,8 @@ export async function PublicFooter() {
       className="border-t border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-        <div className="grid grid-cols-2 gap-8 sm:grid-cols-4">
-          <div className="col-span-2 sm:col-span-1">
+        <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:grid-cols-5">
+          <div className="col-span-2 sm:col-span-3 lg:col-span-1">
             <Link href={localizeHref('/', lang)} className="flex items-center gap-2 min-w-0">
               <BrandMark className="h-6 w-6 text-blue-600 flex-shrink-0" />
               <span className="font-bold text-gray-900 dark:text-gray-100 truncate">{productName}</span>

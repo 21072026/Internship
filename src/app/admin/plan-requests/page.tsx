@@ -1,5 +1,6 @@
 'use client';
 
+import { tabKeys } from '@/components/ui/rovingKeys';
 import { useCallback, useEffect, useState } from 'react';
 import { Receipt } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -108,13 +109,14 @@ export default function PlanRequestsPage() {
         </div>
       )}
 
-      <div className="mb-4 flex gap-1 rounded-lg bg-gray-100 dark:bg-gray-800 p-1 max-w-xs" role="tablist" aria-label={p.title}>
+      <div className="mb-4 flex gap-1 rounded-lg bg-gray-100 dark:bg-gray-800 p-1 max-w-xs" role="tablist" onKeyDown={tabKeys} aria-label={p.title}>
         {(['NEW', 'ALL'] as Filter[]).map((k) => (
           <button
             key={k}
             type="button"
             role="tab"
             aria-selected={filter === k}
+            tabIndex={filter === k ? 0 : -1}
             onClick={() => setFilter(k)}
             data-testid={`plan-requests-filter-${k}`}
             className={`flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition ${

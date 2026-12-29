@@ -119,6 +119,31 @@ test('portal card: mentee sees the meeting, RSVPs in-app, downloads the .ics (#9
   expect(body).toContain('Own Sync Meeting');
 });
 
+test('the card goes by the meeting’s own length, and a failed load can be tried again (#4338)', async ({ page }) => {
+  const ago = (min: number) => new Date(Date.now() - min * 60_000);
+  const add = (title: string, over: { scheduledAt: Date; durationMinutes: number; endedAt?: Date }) =>
+    prisma.meeting.create({ data: { relationId, title, rsvpToken: randomBytes(16).toString('hex'), createdById: mentorId, ...over } });
+  const running = await add('Two hour workshop', { scheduledAt: ago(75), durationMinutes: 120 });
+  const over = await add('Half hour call', { scheduledAt: ago(45), durationMinutes: 30 });
+  const ended = await add('Ended early', { scheduledAt: ago(20), durationMinutes: 60, endedAt: ago(5) });
+  try {
+    await signIn(page, menteeEmail, '/portal');
+    await expect(page.getByTestId(`upcoming-meeting-${running.id}`)).toBeVisible();
+    await expect(page.getByTestId(`upcoming-meeting-${over.id}`)).toHaveCount(0);
+    await expect(page.getByTestId(`upcoming-meeting-${ended.id}`)).toHaveCount(0);
+
+    await page.route('**/api/meetings', (route) => route.fulfill({ status: 500, body: '{}' }));
+    await gotoSettled(page, '/portal');
+    await expect(page.getByTestId('upcoming-meetings-error')).toBeVisible();
+    await expect(page.getByTestId('upcoming-meetings-empty')).toHaveCount(0);
+    await page.unroute('**/api/meetings');
+    await page.getByTestId('upcoming-meetings-error-retry').click();
+    await expect(page.getByTestId(`upcoming-meeting-${running.id}`)).toBeVisible();
+  } finally {
+    await prisma.meeting.deleteMany({ where: { id: { in: [running.id, over.id, ended.id] } } });
+  }
+});
+
 test('/portal/calendar renders the mentee calendar (#915)', async ({ page }) => {
   await signIn(page, menteeEmail, '/portal');
   // Streamed Suspense parks a hidden second copy of the page for up to ~300ms;

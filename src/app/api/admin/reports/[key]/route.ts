@@ -6,6 +6,7 @@ import { withTenantScope } from '@/lib/orgContext';
 import { getServerDictionary } from '@/i18n/server';
 import { getReportDefinition } from '@/lib/reports/definitions';
 import { loadReport, ReportUnavailable } from '@/lib/reports/registry';
+import { rangeEnd, rangeStart } from '@/lib/dateRange';
 import { renderReport, reportSheet, toCsv } from '@/lib/reports/render';
 import { segmentFromParams } from '@/lib/reports/segmentRule';
 
@@ -46,6 +47,12 @@ export async function GET(request: Request, { params }: { params: Promise<{ key:
   // (one block of rows per segment); with &segment=<value> only that segment.
   const segment = segmentFromParams({ segmentBy: search.get('segmentBy'), segment: search.get('segment') });
   if (search.get('segmentBy') && !segment) return NextResponse.json({ error: 'Invalid segmentBy' }, { status: 400 });
+  // ?from=YYYY-MM-DD&to=YYYY-MM-DD, whole days, for a report that takes a range.
+  const [from, to] = [search.get('from'), search.get('to')];
+  const range = def.dateRange ? { from: rangeStart(from), to: rangeEnd(to) } : null;
+  if (range && ((from && !range.from) || (to && !range.to) || (range.from && range.to && range.from > range.to))) {
+    return NextResponse.json({ error: 'Invalid date range' }, { status: 400 });
+  }
   if (!['json', 'csv', 'xlsx'].includes(format)) return NextResponse.json({ error: 'format must be json, csv or xlsx' }, { status: 400 });
 
   const orgId = await settingsOrgOf(session);
@@ -60,7 +67,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ key:
   return withTenantScope(session, async () => {
     let loaded;
     try {
-      loaded = await loadReport(def, { orgId, locale, stageOrgId: (session.user as { orgId?: string | null }).orgId ?? null, segment });
+      loaded = await loadReport(def, { orgId, locale, stageOrgId: (session.user as { orgId?: string | null }).orgId ?? null, segment, range });
     } catch (error) {
       if (error instanceof ReportUnavailable) {
         return NextResponse.json({ error: error.status === 403 ? 'feature_locked' : 'Report not available' }, { status: error.status });
@@ -90,7 +97,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ key:
     }
 
     const sheet = reportSheet(view.title, view, loaded);
-    const filename = `${def.key}-${new Date().toISOString().slice(0, 10)}.${format}`;
+    // The file says which days it covers; without a range, the day it was made.
+    const period = range?.from || range?.to ? `${range.from ? from!.slice(0, 10) : 'start'}_${range.to ? to!.slice(0, 10) : new Date().toISOString().slice(0, 10)}` : new Date().toISOString().slice(0, 10);
+    const filename = `${def.key}-${period}.${format}`;
     if (format === 'csv') {
       return new NextResponse(toCsv(sheet), {
         headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="${filename}"` },

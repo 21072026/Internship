@@ -1,6 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MAX_BODY, previewLine, sendableBody, senderName, threadChanged, threadTitle, type InboxThread, type ThreadMessage } from './messages.ts';
+import { readFileSync } from 'node:fs';
+import {
+  bodyParts, clearDrafts, keepDraft, MAX_BODY, mergeNewest, prependOlder, previewLine, REACTIONS, readDraft, sendableBody, senderName,
+  threadChanged, threadTitle, type InboxThread, type ThreadMessage,
+} from './messages.ts';
+import { mergeNewestPage, prependOlderPage } from '../../../../src/lib/messagePage.ts';
 
 const msg = (id: string, body = 'x', deleted = false): ThreadMessage => ({
   id, senderId: 's', body, createdAt: '2026-10-06T00:00:00Z', editedAt: null, deleted, attachments: [],
@@ -41,4 +46,63 @@ test('a thread opened from a link names itself', () => {
   assert.equal(threadTitle({ type: 'DIRECT', participants: people }, 'me'), 'Other Person');
   assert.equal(threadTitle({ type: 'GROUP', participants: people, projectName: 'Website' }, 'me'), 'Website');
   assert.equal(threadTitle({ type: 'GROUP', participants: people, projectName: null }, 'me'), '');
+});
+
+test('an edit or a reaction further up is a change too', () => {
+  const thumbs = { ...msg('a'), reactions: [{ emoji: '👍', count: 1, mine: false }] };
+  assert.equal(threadChanged([msg('a'), msg('b')], [msg('a', 'edited'), msg('b')]), true);
+  assert.equal(threadChanged([msg('a'), msg('b')], [thumbs, msg('b')]), true);
+  assert.equal(threadChanged([thumbs, msg('b')], [structuredClone(thumbs), msg('b')]), false);
+});
+
+const at = (n: number, body = 'x'): ThreadMessage => ({ ...msg(`m${n}`, body), createdAt: new Date(n * 1000).toISOString() });
+const ids = (ms: ThreadMessage[]) => ms.map((m) => m.id).join(' ');
+
+test('a poll keeps the older pages, takes the newest page as it is, and never leaves a hole', () => {
+  const screen = [at(1), at(2), at(3), at(4)];
+  // m3 was edited, m4 is gone, m5 is new.
+  const merged = mergeNewest(screen, [at(3, 'edited'), at(5)], true);
+  assert.equal(ids(merged), 'm1 m2 m3 m5');
+  assert.equal(merged[2].body, 'edited');
+  assert.equal(ids(mergeNewest(screen, [at(8), at(9)], true)), 'm8 m9');
+  assert.equal(ids(mergeNewest(screen, [at(4)], false)), 'm4');
+  assert.equal(ids(prependOlder([at(3), at(4)], [at(1), at(3)])), 'm1 m3 m4');
+});
+
+test('the page rules are the web thread\'s own', () => {
+  const pages = [[], [at(1)], [at(1), at(2), at(3)], [at(3), at(5)], [at(8), at(9)]];
+  for (const a of pages) {
+    for (const b of pages) {
+      assert.deepEqual(prependOlder(a, b), prependOlderPage(a, b));
+      for (const more of [true, false]) assert.deepEqual(mergeNewest(a, b, more), mergeNewestPage(a, b, more));
+    }
+  }
+  const route = readFileSync(new URL('../../../../src/app/api/messages/[id]/reactions/route.ts', import.meta.url), 'utf8');
+  assert.ok(route.includes(`[${REACTIONS.map((r) => `'${r}'`).join(', ')}]`), 'the server\'s reaction set moved');
+});
+
+test('web addresses in a message can be tapped, without the sentence around them', () => {
+  const urls = (body: string) => bodyParts(body).filter((p) => p.url).map((p) => p.url);
+  assert.deepEqual(urls('Join https://meet.example/abc?x=1. See you!'), ['https://meet.example/abc?x=1']);
+  assert.deepEqual(urls('(https://a.example/x), https://b.example/y_(z)'), ['https://a.example/x', 'https://b.example/y_(z)']);
+  assert.deepEqual(urls('javascript:alert(1) and a.example'), []);
+  for (const body of ['', 'plain', 'a https://a.example/x). b\nhttps://b.example', 'https://a.example']) {
+    assert.equal(bodyParts(body).map((p) => p.text).join(''), body);
+  }
+});
+
+test('a draft belongs to one person and one thread, and a sign-out forgets it', () => {
+  keepDraft('u1', 'c1', 'half a sentence');
+  assert.equal(readDraft('u1', 'c1'), 'half a sentence');
+  assert.equal(readDraft('u2', 'c1'), '');
+  assert.equal(readDraft('u1', 'c2'), '');
+  keepDraft('u1', 'c1', '');
+  assert.equal(readDraft('u1', 'c1'), '');
+  keepDraft('u1', 'c1', 'x');
+  clearDrafts();
+  assert.equal(readDraft('u1', 'c1'), '');
+});
+
+test('the sales team room has a name of its own', () => {
+  assert.equal(threadTitle({ type: 'GROUP', teamRoom: true, projectName: null }, 'me', 'Sales team'), 'Sales team');
 });

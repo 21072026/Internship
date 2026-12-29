@@ -4,6 +4,7 @@ import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { z } from 'zod';
 import { canAccessMessage } from '@/lib/conversations';
+import { toggleMessageReaction } from '@/lib/messageReactions';
 
 // Fixed reaction set — keeps input bounded (no arbitrary strings stored).
 const REACTION_EMOJIS = ['👍', '❤️', '😂', '😮', '🎉'] as const;
@@ -31,20 +32,6 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (!allowed) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   if (message.deletedForEveryoneAt) return NextResponse.json({ error: 'Message deleted' }, { status: 409 });
 
-  const newEmoji = parsed.data.emoji;
-  const key = { messageId_userId_emoji: { messageId: id, userId: session.user.id, emoji: newEmoji } };
-  const existing = await prisma.messageReaction.findUnique({ where: key });
-  if (existing) {
-    // Same emoji clicked again → toggle off.
-    await prisma.messageReaction.delete({ where: key });
-    return NextResponse.json({ ok: true, active: false });
-  }
-  // Different emoji (or no prior reaction): replace any existing reaction by this user
-  // on this message atomically, then add the new one. This ensures a user has at most
-  // one active reaction per message and "change" works as expected.
-  await prisma.$transaction([
-    prisma.messageReaction.deleteMany({ where: { messageId: id, userId: session.user.id } }),
-    prisma.messageReaction.create({ data: { messageId: id, userId: session.user.id, emoji: newEmoji } }),
-  ]);
-  return NextResponse.json({ ok: true, active: true });
+  const active = await toggleMessageReaction(id, session.user.id, parsed.data.emoji);
+  return NextResponse.json({ ok: true, active });
 }

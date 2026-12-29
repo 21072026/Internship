@@ -6,8 +6,8 @@ invoiced. `StatusChange` is a log and stays one; the ledger is the record.
 
 ## How a row is stamped
 
-- Every stage write path already ends in `emitStageChange()`, which emits
-  `pipeline.stage_change`. The **`placement` subscriber**
+- Every stage write path goes through `commitStageMove()`, which writes
+  `pipeline.stage_change` in the move's own transaction. The **`placement` subscriber**
   (`src/lib/events/subscribers/placement.ts`) runs on the job worker and calls
   `syncPlacementForRelation()` (`src/lib/placementLedger.ts`) — the only code
   that creates, reverses or reinstates a row.

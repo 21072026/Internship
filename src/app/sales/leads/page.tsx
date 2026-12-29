@@ -190,7 +190,7 @@ export default async function SalesLeadsPage({ searchParams }: { searchParams: P
           defaultValue={state.stage}
           aria-label={s.stageFilter}
           data-testid="sales-leads-stage"
-          className="min-h-11 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100"
+          className="min-h-11 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
         >
           <option value="">{s.allStages}</option>
           {stages.map((st) => (

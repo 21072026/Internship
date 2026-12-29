@@ -48,7 +48,9 @@ export async function signInAndSettle(page: Page, email: string, password: strin
   await form.locator('input[type="password"]').fill(password);
   await form.locator('button[type="submit"]').click();
   await page.waitForURL((u) => u.pathname.startsWith(landing), { timeout: 20_000 });
-  await page.getByTestId('account-menu-button').waitFor({ state: 'visible', timeout: 20_000 });
+  // Attached, not visible: on a phone the button lives in the closed drawer, which
+  // is really hidden there (it used to be only shifted off-screen).
+  await page.getByTestId('account-menu-button').waitFor({ state: 'attached', timeout: 20_000 });
   // The landing page is reached by a redirect, not by `gotoSettled`, so the
   // streamed-Suspense window applies to it too: /portal's segment sat in the
   // document twice and the first testid assertion threw a strict-mode

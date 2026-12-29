@@ -1,5 +1,6 @@
 'use client';
 
+import { tabKeys } from '@/components/ui/rovingKeys';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ANNOUNCEMENT_READ_FLOOR } from '@/lib/announcementReachRule';
 import { ImagePlus, X, Pencil, Trash2 } from 'lucide-react';
@@ -307,7 +308,7 @@ export default function AdminAnnouncementsPage() {
   // box instead — and the dots keep "which have I filled in?" answerable at a
   // glance.
   const languageTabs = (bodies: Bodies, active: Locale, onPick: (l: Locale) => void, idPrefix: string) => (
-    <div className="flex gap-1" role="tablist">
+    <div className="flex gap-1" role="tablist" onKeyDown={tabKeys}>
       {locales.map((l) => {
         const filled = !!bodies[l]?.trim();
         return (
@@ -316,6 +317,7 @@ export default function AdminAnnouncementsPage() {
             type="button"
             role="tab"
             aria-selected={active === l}
+            tabIndex={active === l ? 0 : -1}
             data-testid={`${idPrefix}-tab-${l}`}
             data-filled={filled ? 'true' : 'false'}
             onClick={() => onPick(l)}

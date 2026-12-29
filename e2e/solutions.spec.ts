@@ -1,0 +1,55 @@
+import { test, expect } from '@playwright/test';
+import { E2E_MARKETING_HOST } from './helpers/marketingHost';
+
+// The solution pages (#4293): one page per job a buyer searches for, each in
+// its own product only, in every language, with the figures of the price list.
+test.use({ storageState: { cookies: [], origins: [] } });
+
+const AS_MARKETING = { 'x-forwarded-host': E2E_MARKETING_HOST, 'x-forwarded-proto': 'https' };
+
+test('a solution page has its own title, its FAQ as structured data and a way to start', async ({ page }) => {
+  await page.goto('/solutions/internship-management');
+  await expect(page).toHaveTitle(/^Internship management software/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Know where every intern stands');
+  await expect(page.getByTestId('solution-cta')).toHaveAttribute('href', '/signup');
+  await expect(page.getByTestId('solution-limit')).toBeVisible();
+
+  const faq = page.getByTestId('solution-faq');
+  await faq.locator('summary').first().click();
+  // The figure comes from the price list; a placeholder never reaches the page.
+  await expect(faq).toContainText('up to 25 active');
+  await expect(page.getByTestId('solution-page')).not.toContainText(/\{\w+\}/);
+
+  const blocks = (await page.locator('script[type="application/ld+json"]').allTextContents()).map((r) => JSON.parse(r));
+  const faqLd = blocks.find((b) => b['@type'] === 'FAQPage');
+  expect(faqLd.mainEntity.length).toBe(await faq.locator('summary').count());
+});
+
+test('the German address answers in German and keeps its links there', async ({ page }) => {
+  await page.goto('/de/solutions/internship-management');
+  await expect(page).toHaveTitle(/^Praktikumsverwaltung/);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/de\/solutions\/internship-management$/);
+  await expect(page.locator('link[rel="alternate"][hreflang="tr"]')).toHaveAttribute('href', /\/tr\/solutions\/internship-management$/);
+  await expect(page.getByTestId('solution-cta')).toHaveAttribute('href', '/de/signup');
+  await expect(page.getByTestId('solution-more').getByRole('link').first()).toHaveAttribute('href', /^\/de\/solutions\//);
+  await expect(page.getByTestId('public-footer').getByRole('link', { name: 'Praktikumsverwaltung' })).toBeVisible();
+
+  const blocks = (await page.locator('script[type="application/ld+json"]').allTextContents()).map((r) => JSON.parse(r));
+  const crumbs = blocks.find((b) => b['@type'] === 'BreadcrumbList');
+  expect(new URL(crumbs.itemListElement[1].item).pathname).toBe('/de/solutions/internship-management');
+});
+
+test('each product serves and lists its own solution pages only', async ({ request }) => {
+  const status = async (path: string, headers = {}) => (await request.get(path, { headers })).status();
+  expect(await status('/solutions/sales-pipeline')).toBe(404);
+  expect(await status('/solutions/nope')).toBe(404);
+  expect(await status('/solutions/sales-pipeline', AS_MARKETING)).toBe(200);
+  expect(await status('/solutions/universities', AS_MARKETING)).toBe(404);
+
+  const own = await (await request.get('/sitemap.xml')).text();
+  expect(own).toContain('/tr/solutions/mentoring-software<');
+  expect(own).not.toContain('/solutions/sales-pipeline');
+  const marketing = await (await request.get('/llms.txt', { headers: AS_MARKETING })).text();
+  expect(marketing).toContain('/solutions/spreadsheet-to-crm');
+  expect(marketing).not.toContain('/solutions/universities');
+});

@@ -223,6 +223,7 @@ const PERSONAL: Route[] = standalone(
   '/account',
   '/notifications',
   '/todos',
+  '/help',
   '/messages',
   // The public project showcase, not the mentee's own /portal/projects (#1114).
   '/projects'

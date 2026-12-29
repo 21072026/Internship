@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "- **Programme costs are entered on the ROI report** — `/admin/analytics/roi` lists the cost lines of the selected dates and cohort and lets `org.settings.write` add, edit and delete them; until now `/api/admin/program-costs` had no screen, so the report always read \"no costs\". A currency filter that no longer matches any line is dropped (#4364).",
+  "notes": {
+    "en": [
+      "Programme ROI: add, edit and delete what the programme cost, right on the report."
+    ],
+    "tr": [
+      "Program yatırım getirisi: programın maliyetlerini doğrudan raporun içinde ekleyin, düzenleyin ve silin."
+    ],
+    "de": [
+      "Programm-ROI: Erfassen, bearbeiten und löschen Sie die Kosten des Programms direkt im Bericht."
+    ]
+  }
+}

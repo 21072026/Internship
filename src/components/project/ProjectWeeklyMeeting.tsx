@@ -155,7 +155,8 @@ export function ProjectWeeklyMeeting({
           title: form.title,
           daysOfWeek: form.days,
           timeOfDay: form.timeOfDay,
-          meetLink: form.meetLink || undefined,
+          // Emptying the field on an edit removes the link; undefined would keep it (#4347).
+          meetLink: form.meetLink || (editing ? '' : undefined),
           durationMinutes: form.durationMinutes,
         }),
       });
