@@ -18,8 +18,10 @@ name: Build image (reusable)
 # `docker pull` — it fails later, at `docker run`, with "exec format error", so
 # the failure would land in the deploy step of a green pipeline. Both arches are
 # published during the migration because the old (amd64) box and the new (arm64)
-# box are live at the same time. Once the old server is retired, the amd64 half
-# of the matrix can be dropped.
+# box are live at the same time. That old server is gone, and topic images, which
+# only ever run on the arm64 box, are built for arm64 alone (`amd64: false`,
+# #4349). The prod and preview images keep both: they are public, and an outside
+# installation may pull them on an amd64 host.
 #
 # WHY A MATRIX INSTEAD OF `platforms: linux/amd64,linux/arm64`: that one-liner
 # builds the foreign arch under QEMU emulation, and `npm ci` + `next build`
@@ -51,6 +53,16 @@ on:
         required: false
         default: preview
         type: string
+      amd64:
+        description: 'Also build linux/amd64. false = arm64 only, for images that never leave our own server'
+        required: false
+        default: true
+        type: boolean
+      skip_build_checks:
+        description: 'true skips lint and tsc inside `next build`. Topic images only: ci.yml runs both on the same commit, but it is not a required check, so for prod and preview the image build is the last thing between a type error and a deploy'
+        required: false
+        default: false
+        type: boolean
     outputs:
       image:
         description: 'Fully-qualified, multi-arch image reference that was pushed'
@@ -138,19 +150,13 @@ jobs:
   build:
     name: Build ${{ inputs.tag }} (${{ matrix.arch }})
     needs: prep
-    runs-on: ${{ matrix.runner }}
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
     strategy:
       # Both arches are reported even when one fails; a red arm64 leg with a
       # green amd64 leg is the exact signal that something is arch-specific.
       fail-fast: false
       matrix:
-        include:
-          - arch: amd64
-            platform: linux/amd64
-            runner: ubuntu-latest
-          - arch: arm64
-            platform: linux/arm64
-            runner: ubuntu-24.04-arm
+        arch: ${{ fromJSON(inputs.amd64 && '["amd64","arm64"]' || '["arm64"]') }}
     steps:
       - name: Checkout ${{ inputs.ref }}
         uses: actions/checkout@v7
@@ -185,11 +191,12 @@ jobs:
           DOCKER_BUILD_RECORD_UPLOAD: false
         with:
           context: .
-          platforms: ${{ matrix.platform }}
+          platforms: linux/${{ matrix.arch }}
           build-args: |
             GIT_SHA=${{ inputs.ref }}
             NEXT_PUBLIC_APP_ENV=${{ inputs.app_env }}
             RELEASE_STAMPS=${{ needs.prep.outputs.stamps }}
+            NEXT_SKIP_BUILD_CHECKS=${{ inputs.skip_build_checks && '1' || '' }}
             NEXT_PUBLIC_ERROR_TRACKING=${{ vars.NEXT_PUBLIC_ERROR_TRACKING }}
             NEXT_PUBLIC_WEB_VITALS_SAMPLE_RATE=${{ vars.NEXT_PUBLIC_WEB_VITALS_SAMPLE_RATE }}
           # No tag here: each leg pushes an untagged, digest-addressed image and
@@ -249,22 +256,24 @@ jobs:
         env:
           IMAGE: ${{ needs.prep.outputs.image }}
           REPO: ${{ needs.prep.outputs.repo }}
+          EXPECTED: ${{ inputs.amd64 && '2' || '1' }}
         run: |
-          # One file per arch, each named after its digest. Two is the expected
-          # count; anything else means a matrix leg silently produced nothing,
-          # and publishing a single-arch manifest under the shared tag is
-          # exactly the failure this workflow exists to prevent.
+          # One file per arch, each named after its digest. Any other count than
+          # the requested one means a matrix leg silently produced nothing, and
+          # publishing a manifest that lacks an architecture under the shared
+          # tag is exactly the failure this workflow exists to prevent.
           COUNT="$(find . -type f | wc -l)"
-          if [ "$COUNT" -ne 2 ]; then
-            echo "::error::expected 2 architecture digests, found $COUNT"
+          if [ "$COUNT" -ne "$EXPECTED" ]; then
+            echo "::error::expected $EXPECTED architecture digests, found $COUNT"
             exit 1
           fi
           # shellcheck disable=SC2046
           docker buildx imagetools create -t "$IMAGE" \
             $(printf "${REPO}@sha256:%s " $(find . -type f -printf '%f '))
 
-      - name: Verify both architectures resolve
+      - name: Verify every requested architecture resolves
         env:
+          WANT: ${{ inputs.amd64 && 'amd64 arm64' || 'arm64' }}
           IMAGE: ${{ needs.prep.outputs.image }}
         run: |
           docker buildx imagetools inspect --raw "$IMAGE" > manifest.json
@@ -277,13 +286,13 @@ jobs:
           # than counted as an architecture.
           ARCHES="$(jq -r '[.manifests[]?.platform | select(.os != "unknown") | .architecture] | sort | join(",")' manifest.json)"
           echo "manifest platforms: $ARCHES"
-          for want in amd64 arm64; do
+          for want in $WANT; do
             case ",$ARCHES," in
               *",$want,"*) ;;
               *) echo "::error::$want missing from $IMAGE manifest (found: $ARCHES)"; exit 1 ;;
             esac
           done
-          echo "amd64 + arm64 both present"
+          echo "present: $WANT"
 
       - name: Summary
         env:
@@ -293,7 +302,7 @@ jobs:
           {
             echo "### Pushed \`$IMAGE\`"
             echo
-            echo "Platforms: \`linux/amd64\`, \`linux/arm64\`"
+            echo "Platforms: \`${{ inputs.amd64 && 'linux/amd64, linux/arm64' || 'linux/arm64' }}\`"
             echo
             echo "CycloneDX SBOM attached as \`sbom-$TAG\`, and served by this image at \`/sbom.cdx.json\`."
           } >> "$GITHUB_STEP_SUMMARY"
