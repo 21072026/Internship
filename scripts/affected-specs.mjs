@@ -69,10 +69,22 @@ export function routePatternOf(file) {
   return `/${body}(?=['"\`?#]|$)`;
 }
 
-/** String literals on the removed lines of a unified diff, long enough to be copy. */
-export function removedCopy(diff) {
+/** The module other files import a file by. A text area is only read through the dictionary. */
+export function moduleOf(file) {
+  if (file.startsWith('src/i18n/messages/')) return 'src/i18n/dictionaries';
+  return file.replace(/\.(?:ts|tsx)$/, '').replace(/\/index$/, '');
+}
+
+/** The added lines of a unified diff, as one text. */
+const addedLines = (diff) => diff.split('\n').filter((l) => l.startsWith('+')).join('\n');
+
+/**
+ * String literals on the removed lines of a unified diff, long enough to be copy.
+ * `added` is where the text may have gone: the lines this diff adds, or those of
+ * the whole change, so copy that moved to another file is not removed.
+ */
+export function removedCopy(diff, added = addedLines(diff)) {
   const out = new Set();
-  const added = diff.split('\n').filter((l) => l.startsWith('+')).join('\n');
   for (const line of diff.split('\n')) {
     if (!line.startsWith('-') || line.startsWith('---')) continue;
     for (const m of line.matchAll(/(["'`])((?:\\.|(?!\1).){6,160})\1/g)) {
@@ -121,6 +133,7 @@ export function rankSpecs({ changed, specs, sources, max = MAX_SPECS }) {
     if (route) addToken(`url:${route}`, new RegExp(route, 'm'), weight, `route of ${file}`);
   };
 
+  const added = changed.map((c) => addedLines(c.diff ?? '')).join('\n');
   const imports = new Map([...sources].map(([f, text]) => [f, importsOf(f, text)]));
   for (const { file, before = '', after = '', diff = '' } of changed) {
     if (SPEC.test(file) && specs.has(file)) note(file, Infinity, 'changed');
@@ -128,9 +141,9 @@ export function rankSpecs({ changed, specs, sources, max = MAX_SPECS }) {
     if (helper) addToken(`helper:${helper}`, new RegExp(`['"]\\./helpers/${escapeRe(helper)}['"]`), 1, `imports ${file}`);
     if (!SOURCE.test(file)) continue;
     addFile(file, `${before}\n${after}`, 1);
-    const mod = file.replace(/\.(?:ts|tsx)$/, '').replace(/\/index$/, '');
+    const mod = moduleOf(file);
     addToken(`mod:${mod}`, new RegExp(`['"](?:@/|(?:\\.\\./)+src/)${escapeRe(mod.slice(4))}['"]`), 1, `imports ${mod}`);
-    for (const text of removedCopy(diff)) addToken(`copy:${text}`, new RegExp(escapeRe(text)), 1, `removed copy "${text.slice(0, 40)}"`);
+    for (const text of removedCopy(diff, added)) addToken(`copy:${text}`, new RegExp(escapeRe(text)), 1, `removed copy "${text.slice(0, 40)}"`);
     const importers = [...imports].filter(([, targets]) => targets.has(mod)).map(([f]) => f);
     if (importers.length <= TOO_SHARED) {
       for (const f of importers) addFile(f, sources.get(f), IMPORTER_WEIGHT);

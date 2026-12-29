@@ -6,8 +6,7 @@
 // Run: npm run test:unit
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { DICT_PATH, readDictionary } from '../i18n-dict-lib.mjs';
+import { loadMessages, readDictionary } from '../i18n-dict-lib.mjs';
 import { overlayEntries } from '../../src/i18n/verticalOverlays.ts';
 
 // `except` removes the phrases where the word is right before the search runs.
@@ -43,7 +42,7 @@ const leaves = (node, path = []) =>
 
 for (const locale of Object.keys(BANNED)) {
   test(`${locale}: the dictionary keeps to the glossary`, () => {
-    const { entries } = readDictionary(readFileSync(DICT_PATH, 'utf8')).get(locale);
+    const { entries } = readDictionary(loadMessages()).get(locale);
     const strings = [...entries].map(([k, e]) => [k, typeof e === 'string' ? e : e.value]);
     assert.ok(strings.length > 1000 && strings.every(([, v]) => typeof v === 'string'), 'the dictionary was not read');
     assert.deepEqual(hits(locale, strings), []);

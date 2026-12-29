@@ -144,7 +144,7 @@ for (const [file, count] of Object.entries(current)) {
   const pinned = baseline[file] ?? 0;
   if (count > pinned) {
     problems.push(
-      `${file}  has ${count} hardcoded string(s), ${pinned} pinned. Put new copy in src/i18n/dictionaries.ts (EN/TR/DE):\n` +
+      `${file}  has ${count} hardcoded string(s), ${pinned} pinned. Put new copy in src/i18n/messages/<locale>/ (EN/TR/DE):\n` +
         detail[file].map((f) => `      ${file}:${f.line}  ${JSON.stringify(f.text)}`).join('\n'),
     );
   }

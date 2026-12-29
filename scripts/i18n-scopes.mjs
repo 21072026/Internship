@@ -41,6 +41,7 @@ const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
 const SRC = path.join(ROOT, 'src');
 const APP = path.join(SRC, 'app');
 const DICT = path.join(SRC, 'i18n', 'dictionaries.ts');
+const MESSAGES = path.join(SRC, 'i18n', 'messages') + path.sep;
 const OUT = path.join(SRC, 'i18n', 'scopes.generated.ts');
 const CHECK = process.argv.includes('--check');
 
@@ -50,21 +51,25 @@ const OPAQUE = new Set(
     path.join(SRC, p),
   ),
 );
+const isOpaque = (file) => OPAQUE.has(file) || file.startsWith(MESSAGES);
 
 // ── Namespaces, read from the source (no TS import: see the header) ──────────
 function readNamespaces() {
-  const lines = fs.readFileSync(DICT, 'utf8').split('\n');
-  const start = lines.findIndex((l) => /^const en = \{/.test(l));
-  if (start < 0) throw new Error('i18n-scopes: `const en = {` not found in dictionaries.ts');
   const names = [];
-  for (let i = start + 1; i < lines.length && !/^\};/.test(lines[i]); i++) {
-    const m = /^ {2}([A-Za-z_$][\w$]*): /.exec(lines[i]);
-    if (m) names.push(m[1]);
+  const en = path.join(MESSAGES, 'en');
+  for (const file of fs.readdirSync(en).filter((f) => f !== 'index.ts')) {
+    const lines = fs.readFileSync(path.join(en, file), 'utf8').split('\n');
+    const start = lines.findIndex((l) => /^const messages = \{/.test(l));
+    if (start < 0) throw new Error(`i18n-scopes: \`const messages = {\` not found in messages/en/${file}`);
+    for (let i = start + 1; i < lines.length && !/^\};/.test(lines[i]); i++) {
+      const m = /^ {2}([A-Za-z_$][\w$]*): /.exec(lines[i]);
+      if (m) names.push(m[1]);
+    }
   }
-  const so = /SERVER_ONLY_NAMESPACES = \[([^\]]*)\]/.exec(lines.join('\n'));
+  const so = /SERVER_ONLY_NAMESPACES = \[([^\]]*)\]/.exec(fs.readFileSync(DICT, 'utf8'));
   if (!so) throw new Error('i18n-scopes: SERVER_ONLY_NAMESPACES not found in dictionaries.ts');
   const serverOnly = new Set([...so[1].matchAll(/'([^']+)'/g)].map((m) => m[1]));
-  if (names.length < 50) throw new Error(`i18n-scopes: read only ${names.length} namespaces — has the en block moved?`);
+  if (names.length < 50) throw new Error(`i18n-scopes: read only ${names.length} namespaces — have the messages moved?`);
   return { client: new Set(names.filter((n) => !serverOnly.has(n))), serverOnly };
 }
 
@@ -164,7 +169,7 @@ function scanFile(file) {
   const imports = new Set();
   for (const re of IMPORT_RE) for (const m of text.matchAll(re)) {
     const r = resolveImport(file, m[1]);
-    if (r && !OPAQUE.has(r)) imports.add(r);
+    if (r && !isOpaque(r)) imports.add(r);
   }
   const tokens = new Set();
   if (NO_DICTIONARY.test(text)) {
@@ -202,7 +207,7 @@ function scanFile(file) {
 const USE_CLIENT = /^(?:\s|\/\/[^\n]*\n|\/\*[\s\S]*?\*\/)*['"]use client['"]/;
 function reachableTokens(entries, why) {
   const seen = new Set();
-  const stack = entries.filter((f) => !OPAQUE.has(f)).map((f) => [f, false]);
+  const stack = entries.filter((f) => !isOpaque(f)).map((f) => [f, false]);
   const tokens = new Set();
   while (stack.length) {
     const [f, parentClient] = stack.pop();

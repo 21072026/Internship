@@ -676,7 +676,8 @@ Replayed on those two PRs it picks all three specs that broke.
 
 - `node scripts/affected-specs.mjs --base origin/main` prints the list; the reasons go to stderr.
 - A token that more than 40 specs name (a shell id) and a module that more than 15 files import
-  (the dictionary) pick nothing on their own. What went over the cap is printed in the job log.
+  (a UI primitive) pick nothing on their own. A changed text file (`src/i18n/messages/`) counts as the
+  dictionary, and copy that only moved to another file is not "removed copy". What went over the cap is printed in the job log.
 - It is a heuristic on top of the gate. The push to `main` still runs all of `@smoke`, and the
   scheduled suite still runs everything.
 
@@ -983,7 +984,7 @@ do not add an `aria-live` container of your own. Three rules that keep it usable
   de-duplicates; a threshold (the `Textarea` character counter) announces on the
   crossing, not on the value;
 - every announced string needs EN/TR/DE keys, under the `a11y:` block of
-  `src/i18n/dictionaries.ts`. `npm run check:i18n` enforces the parity.
+  `src/i18n/messages/<locale>/shell.ts`. `npm run check:i18n` enforces the parity.
 
 **Measuring reflow.** 320 CSS pixels is the criterion's floor, and 400% zoom on a
 1280×1024 desktop lays out in a quarter of each dimension — so a 320×256 viewport *is*
