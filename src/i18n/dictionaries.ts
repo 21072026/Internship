@@ -742,6 +742,7 @@ const en = {
     },
   },
   common: {
+    listSort: { label: 'Sort by', newest: 'Newest first', oldest: 'Oldest first', name: 'Name (A–Z)' },
     onThisPage: 'On this page',
     exportLocked: 'Exports (CSV / Excel) are part of the Program plan.',
     // A stage move made by an unattended job, not a person (#2527).
@@ -14602,6 +14603,7 @@ const tr: Dict = {
     },
   },
   common: {
+    listSort: { label: 'Sırala', newest: 'En yeni önce', oldest: 'En eski önce', name: 'Ad (A–Z)' },
     onThisPage: 'Bu sayfada',
     exportLocked: 'Dışa aktarma (CSV / Excel) Program planına dahildir.',
     // A stage move made by an unattended job, not a person (#2527).
@@ -28211,6 +28213,7 @@ const de: Dict = {
     },
   },
   common: {
+    listSort: { label: 'Sortieren', newest: 'Neueste zuerst', oldest: 'Älteste zuerst', name: 'Name (A–Z)' },
     onThisPage: 'Auf dieser Seite',
     exportLocked: 'Exporte (CSV / Excel) sind im Program-Tarif enthalten.',
     // A stage move made by an unattended job, not a person (#2527).

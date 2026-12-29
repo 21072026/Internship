@@ -318,6 +318,10 @@ const FLOORS = new Map([
     },
   ],
   [
+    'src/lib/listSort.ts',
+    { floor: 95, measured: 100.0, why: 'the orders of a people list, each ending in the id so no page repeats a row' },
+  ],
+  [
     'src/lib/menteeFilter.ts',
     {
       floor: 95,

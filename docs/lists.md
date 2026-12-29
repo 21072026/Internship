@@ -16,6 +16,10 @@ const status = knownValue(values.status, STATUSES, 'ALL');
 - `set()` returns to page 1; only `setPage()` moves the page. No reset effect.
 - An address can say anything: check a value with `knownValue()` before using it.
 
+**Order.** People lists offer `<ListSortSelect>` (newest, oldest, name); the orders are in
+`src/lib/listSort.ts`. Any paged read ends its `orderBy` in `id`: rows written together share a
+timestamp, and without a last tiebreaker a row can show on two pages and another on none.
+
 **Scroll.** `useListScroll(!loading)` puts the reader back where they were when they
 return with Back. It does nothing on a normal visit.
 

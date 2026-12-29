@@ -10,6 +10,7 @@ import { resolveOrgId } from '@/lib/orgScope';
 import { searchWhere } from '@/lib/searchText';
 import type { Prisma } from '@prisma/client';
 import { programMenteeWhere, programRelationWhere } from '@/lib/programScopeRule';
+import { userOrderBy } from '@/lib/listSort';
 import { candidateSort, isUnassignedFilter, unassignedMenteeWhere } from '@/lib/unassignedCandidates';
 
 export async function GET(request: Request) {
@@ -181,7 +182,7 @@ export async function GET(request: Request) {
       select,
       // Newest first, except the unassigned queue, which reads longest-waiting
       // first (#1440); `?sort=oldest|newest` overrides either.
-      orderBy: { createdAt: candidateSort(searchParams.get('sort'), pipelineStatus) === 'oldest' ? 'asc' : 'desc' },
+      orderBy: userOrderBy(candidateSort(searchParams.get('sort'), pipelineStatus)),
       ...(all ? {} : { skip: (page - 1) * pageSize, take: pageSize }),
     });
     const candidates = raw.map(normalize);

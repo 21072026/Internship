@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useSession } from 'next-auth/react';
+import { ListSortSelect } from '@/components/ListSortSelect';
 import { SavedViews } from '@/components/SavedViews';
 import { AssignMentorInline } from '@/components/admin/AssignMentorInline';
 import type { MentorAvailability } from '@/lib/mentorAvailability';
@@ -24,7 +25,7 @@ import { clipSkillLabel } from '@/lib/skills';
 import { useAnalyticsEntitlements } from '@/lib/analyticsEntitlementsClient';
 import { shownEmail } from '@/lib/leadEmail';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
-import { UNASSIGNED_FILTER, isUnassignedFilter } from '@/lib/unassignedCandidates';
+import { UNASSIGNED_FILTER, candidateSort, isUnassignedFilter } from '@/lib/unassignedCandidates';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { useListState, useListScroll } from '@/lib/useListState';
 
@@ -82,7 +83,7 @@ export default function CandidatesPage() {
   // `mine` are linked to from the dashboard, the rest is what Back restores.
   const { values: f, set: setFilter, page, setPage } = useListState({
     search: '', skills: '', graduationYear: '', status: '', city: '', project: '', source: '',
-    tags: '', tagMode: 'or', archived: '', orphan: '', mine: '', page: '1',
+    tags: '', tagMode: 'or', archived: '', orphan: '', mine: '', sort: '', page: '1',
   });
   const PAGE_SIZE = 24;
   const [loading, setLoading] = useState(true);
@@ -108,6 +109,9 @@ export default function CandidatesPage() {
   // relation (this repo has no Company owner column), so this resolves
   // server-side to `MentorshipRelation.mentorId = session.user.id`.
   const mine = f.mine === '1';
+  // Until one is picked, the order follows the filter: the unassigned queue
+  // starts with the longest wait.
+  const sort = candidateSort(f.sort, statusFilter);
   const [bulkOwnerId, setBulkOwnerId] = useState('');
 
   // Exports cover ALL matching candidates (every page), not just the page in
@@ -175,6 +179,7 @@ export default function CandidatesPage() {
     setLoading(true);
     try {
       const params = buildFilterParams();
+      params.set('sort', sort);
       params.set('page', String(page));
       params.set('pageSize', String(PAGE_SIZE));
       const res = await fetch(`/api/candidates?${params}`);
@@ -188,7 +193,7 @@ export default function CandidatesPage() {
     } finally {
       if (isLatest()) setLoading(false);
     }
-  }, [buildFilterParams, page, beginRequest]);
+  }, [buildFilterParams, sort, page, beginRequest]);
 
   useEffect(() => {
     fetch('/api/tags')
@@ -455,7 +460,7 @@ export default function CandidatesPage() {
           <SavedViews
             storageKey="candidate-views"
             surface="candidates"
-            current={{ search, skillFilter, yearFilter, statusFilter, cityFilter, projectFilter, sourceFilter, tagFilter: tagFilter.join(','), tagMode, mine: f.mine }}
+            current={{ search, skillFilter, yearFilter, statusFilter, cityFilter, projectFilter, sourceFilter, tagFilter: tagFilter.join(','), tagMode, mine: f.mine, sort: f.sort }}
             // A key the view was saved without applies as "no filter".
             onApply={(v) =>
               setFilter({
@@ -469,6 +474,7 @@ export default function CandidatesPage() {
                 tags: v.tagFilter || '',
                 tagMode: v.tagMode === 'and' ? 'and' : 'or',
                 mine: v.mine === '1' ? '1' : '',
+                sort: v.sort || '',
               })
             }
           />
@@ -543,6 +549,9 @@ export default function CandidatesPage() {
         <Users className="h-4 w-4" aria-hidden />
         {t.candidates.mineFilter}
       </button>
+      <span className="mb-4 ml-0 inline-block sm:ml-3">
+        <ListSortSelect value={sort} onChange={(v) => setFilter({ sort: v })} testId="candidates-sort" />
+      </span>
 
       {/* Results count + bulk selection */}
       <div className="flex flex-wrap items-center justify-between gap-2 mb-4">

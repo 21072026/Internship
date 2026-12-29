@@ -194,7 +194,7 @@ export async function GET(request: Request) {
     const [items, total] = await Promise.all([
       prisma.mentorApplication.findMany({
         where,
-        orderBy: { createdAt: 'desc' },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         skip: (page - 1) * PAGE_SIZE,
         take: PAGE_SIZE,
       }),

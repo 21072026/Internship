@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { programPeopleWhere } from '@/lib/programScopeRule';
 import { requireRoleOrPermission } from '@/lib/authz';
+import { parseListSort, userOrderBy } from '@/lib/listSort';
 import { prisma } from '@/lib/prisma';
 import { withTenantScope } from '@/lib/orgContext';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
@@ -270,7 +271,7 @@ export async function GET(request: Request) {
         prisma.user.findMany({
           where,
           select,
-          orderBy: { createdAt: 'desc' },
+          orderBy: userOrderBy(parseListSort(searchParams.get('sort'))),
           skip: (page - 1) * perPage,
           take: perPage,
         }),

@@ -6,6 +6,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { salesBookScope } from '@/lib/salesBook';
 import { actorFromSession, can, requirePermission } from '@/lib/authz';
+import { parseListSort, relationOrderBy } from '@/lib/listSort';
 import { prisma } from '@/lib/prisma';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { z } from 'zod';
@@ -353,7 +354,7 @@ export async function GET(request: Request) {
       prisma.mentorshipRelation.findMany({
         where,
         include,
-        orderBy: { startDate: 'desc' },
+        orderBy: relationOrderBy(parseListSort(searchParams.get('sort'))),
         skip: (page - 1) * pageSize,
         take: pageSize,
       }),

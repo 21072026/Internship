@@ -17,6 +17,8 @@ import { AdminRolesPanel } from '@/components/admin/AdminRolesPanel';
 import { useT } from '@/i18n/client';
 import type { AccountState } from '@/lib/accountState';
 import { PersonHoverCard } from '@/components/PersonHoverCard';
+import { ListSortSelect } from '@/components/ListSortSelect';
+import { parseListSort } from '@/lib/listSort';
 import { SavedViews } from '@/components/SavedViews';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { useVertical } from '@/lib/verticalClient';
@@ -74,8 +76,9 @@ export default function AdminUsersPage() {
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [loading, setLoading] = useState(true);
   // In the address (docs/lists.md), so Back returns to the same rows.
-  const { values, set, page, setPage } = useListState({ role: 'ALL', view: 'ACTIVE', search: '', page: '1' });
+  const { values, set, page, setPage } = useListState({ role: 'ALL', view: 'ACTIVE', search: '', sort: 'newest', page: '1' });
   const { search } = values;
+  const sort = parseListSort(values.sort);
   const filter = knownValue(values.role, ROLE_FILTERS, 'ALL');
   // Archived = deactivated (isActive=false). Default view hides them so the list
   // stays uncluttered; the "Archived" tab reveals them for reactivation (#570).
@@ -140,6 +143,7 @@ export default function AdminUsersPage() {
       view: 'directory',
       page: String(page),
       perPage: String(PAGE_SIZE),
+      sort,
       status: statusView === 'ACTIVE' ? 'active' : statusView === 'BENCHED' ? 'benched' : 'archived',
     });
     if (filter !== 'ALL') params.set('role', filter);
@@ -169,7 +173,7 @@ export default function AdminUsersPage() {
       // ignored on purpose — see above
     }
     setLoading(false);
-  }, [page, statusView, filter, debouncedSearch, beginRequest]);
+  }, [page, statusView, filter, debouncedSearch, sort, beginRequest]);
 
   useEffect(() => {
     load();
@@ -461,17 +465,19 @@ export default function AdminUsersPage() {
           placeholder={t.usersAdmin.searchPlaceholder}
           className="ml-auto min-h-11 w-full sm:w-64 rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400"
         />
+        <ListSortSelect value={sort} onChange={(v) => set({ sort: v })} testId="users-sort" />
       </div>
       <div className="mb-4">
         <SavedViews
           storageKey="users-views"
           surface="users"
-          current={{ filter, statusView, search }}
+          current={{ filter, statusView, search, sort }}
           onApply={(f) =>
             set({
               role: knownValue(f.filter, ROLE_FILTERS, 'ALL'),
               view: knownValue(f.statusView, STATUS_VIEWS, 'ACTIVE'),
               search: f.search || '',
+              sort: parseListSort(f.sort),
             })
           }
         />

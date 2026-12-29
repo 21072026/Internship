@@ -52,3 +52,41 @@ test('Back from a record returns to the filtered page of the list', async ({ pag
     await cleanupByEmail(adminEmail);
   }
 });
+
+test('a people list is sorted by name, and no row repeats across pages', async ({ page }) => {
+  const stamp = Date.now().toString(36);
+  const adminEmail = uniqueEmail('lsortadm');
+  const prefix = `lsort${stamp}`;
+  await seedUser(adminEmail, 'AdminPass123', 'ADMIN', 'Sort Admin');
+  // One write: every row has the same timestamp.
+  await prisma.user.createMany({
+    data: Array.from({ length: 45 }, (_, i) => ({
+      email: `${prefix}-${i}@example.com`, password: 'x', fullName: `Sorting ${stamp} ${String(45 - i).padStart(2, '0')}`, role: 'MENTEE' as const, skills: [], emailVerified: true, isActive: true, createdAt: new Date('2026-01-01T00:00:00Z'),
+    })),
+  });
+  try {
+    await signInAndSettle(page, adminEmail, 'AdminPass123', '/admin');
+    for (const path of ['/api/users?view=directory&perPage=10', '/api/candidates?pageSize=10']) {
+      const seen: string[] = [];
+      for (let p = 1; p <= 5; p++) {
+        const res = await page.request.get(`${path}&search=${encodeURIComponent(`Sorting ${stamp}`)}&page=${p}`);
+        const data = await res.json();
+        seen.push(...((data.users ?? data.candidates) as { id: string }[]).map((r) => r.id));
+      }
+      expect(new Set(seen).size).toBe(45);
+    }
+
+    await gotoSettled(page, `/admin/candidates?search=${encodeURIComponent(`Sorting ${stamp}`)}`);
+    const cards = page.getByTestId('candidates-desktop-list').locator('[data-testid^="candidate-card-"]');
+    await expect(cards).toHaveCount(24);
+    await page.getByTestId('candidates-sort').selectOption('name');
+    await expect(page).toHaveURL(/sort=name/);
+    await expect(cards.first()).toContainText(`Sorting ${stamp} 01`);
+    await page.reload();
+    await expect(page.getByTestId('candidates-sort')).toHaveValue('name');
+    await expect(cards.first()).toContainText(`Sorting ${stamp} 01`);
+  } finally {
+    await prisma.user.deleteMany({ where: { email: { startsWith: prefix } } });
+    await cleanupByEmail(adminEmail);
+  }
+});

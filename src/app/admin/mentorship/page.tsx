@@ -19,6 +19,8 @@ import { RelationParticipantsPanel } from '@/components/admin/RelationParticipan
 import { PersonPicker, type PickedPerson } from '@/components/ui/PersonPicker';
 import { PICKER_ROLES } from '@/lib/userPickerQuery';
 import { Select } from '@/components/ui/Select';
+import { ListSortSelect } from '@/components/ListSortSelect';
+import { parseListSort } from '@/lib/listSort';
 import { SavedViews } from '@/components/SavedViews';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { BookOpen, Plus } from 'lucide-react';
@@ -124,8 +126,9 @@ export default function MentorshipPage() {
   // The plan's active-mentorship cap renders the upgrade prompt (#1745).
   const [formGate, setFormGate] = useState<GateInfo | null>(null);
   // Filters and page live in the address (docs/lists.md).
-  const { values, set, page, setPage } = useListState({ status: 'ALL', agreement: '', program: '', search: '', page: '1' });
+  const { values, set, page, setPage } = useListState({ status: 'ALL', agreement: '', program: '', search: '', sort: 'newest', page: '1' });
   const { search, program: programFilter } = values;
+  const sort = parseListSort(values.sort);
   // ACTIVE is the coarse live status (paused included); COMPLETED, PAUSED and
   // ENDED are lifecycle states (#1774) — a completion is never an early end.
   const statusFilter = knownValue<StatusFilter>(values.status, STATUS_FILTERS, 'ALL');
@@ -168,6 +171,7 @@ export default function MentorshipPage() {
       if (search) params.set('search', search);
       if (agreementFilter) params.set('agreement', agreementFilter);
       if (programFilter) params.set('program', programFilter);
+      params.set('sort', sort);
       params.set('page', String(page));
       params.set('pageSize', String(PAGE_SIZE));
       const res = await fetch(`/api/mentorship?${params}`);
@@ -180,7 +184,7 @@ export default function MentorshipPage() {
     } finally {
       if (isLatest()) setLoading(false);
     }
-  }, [beginRequest, statusFilter, search, agreementFilter, programFilter, page, t.mentorships.loadFailed]);
+  }, [beginRequest, statusFilter, search, agreementFilter, programFilter, sort, page, t.mentorships.loadFailed]);
 
   const fetchPickers = async () => {
     try {
@@ -753,18 +757,20 @@ export default function MentorshipPage() {
           placeholder={t.mentorships.searchPlaceholder}
           className="ml-auto min-h-11 w-full sm:w-64 rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400"
         />
+        <ListSortSelect value={sort} onChange={(v) => set({ sort: v })} testId="mentorship-sort" />
       </div>
       <div className="mb-4">
         <SavedViews
           storageKey="mentorship-views"
           surface="mentorship"
-          current={{ search, statusFilter, agreementFilter, programFilter }}
+          current={{ search, statusFilter, agreementFilter, programFilter, sort }}
           onApply={(f) =>
             set({
               search: f.search || '',
               status: knownValue(f.statusFilter, STATUS_FILTERS, 'ALL'),
               agreement: f.agreementFilter || '',
               program: f.programFilter || '',
+              sort: parseListSort(f.sort),
             })
           }
         />
