@@ -309,6 +309,7 @@ function NotesWindowBody({
         value={text}
         maxLength={MAX_LENGTH}
         onChange={(e) => onChange(e.target.value)}
+        aria-label={t.meetingRoom.notesWindow.placeholder}
         placeholder={t.meetingRoom.notesWindow.placeholder}
         className="min-h-0 flex-1 resize-none rounded-lg border border-gray-300 bg-white p-2 text-sm text-gray-900 outline-none focus:border-blue-500 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-100"
       />

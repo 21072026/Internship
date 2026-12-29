@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { withApiKey } from '@/lib/apiKey';
 import { apiError, apiOk } from '@/lib/api/v1';
+import { hookSelect, serializeHook } from '@/lib/api/v1Hooks';
 import { apiWrite, writeOk } from '@/lib/api/v1Write';
 import { assertPublicHttpsUrl, SsrfBlockedError } from '@/lib/ssrfGuard';
 import { MAX_HOOKS_PER_KEY, WEBHOOK_EVENTS } from '@/lib/webhooks';
@@ -20,13 +21,6 @@ const subscribeSchema = z.strictObject({
   targetUrl: z.url().max(2048),
   event: z.enum(WEBHOOK_EVENTS),
 });
-
-const hookSelect = { id: true, url: true, events: true, active: true, createdAt: true } as const;
-
-function serializeHook(h: { id: string; url: string; events: unknown; active: boolean; createdAt: Date }) {
-  const events = Array.isArray(h.events) ? (h.events as string[]) : [];
-  return { id: h.id, targetUrl: h.url, event: events[0] ?? null, events, active: h.active, createdAt: h.createdAt.toISOString() };
-}
 
 // GET /api/v1/hooks — the calling key's own subscriptions, never their secrets.
 export async function GET(request: Request) {

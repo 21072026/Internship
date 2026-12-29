@@ -81,21 +81,13 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       },
       // The mentor shell's first-run tour (#2067). A MARKETING MENTOR is a sales
       // rep and is sent to /sales, so this is a safety net, not a screen.
-      guidance: { tours: { 'mentor-first-run': { steps: {
+      guidance: { tours: { 'admin-first-run': { steps: {
+        candidates: { title: 'Leads', body: 'Every lead with its owner and stage. Give the ones nobody looks after to a rep here.' },
+        settings: { body: 'Your sales team, deadlines, e-mails and branding live here. You can come back to them at any time.' },
+      } }, 'mentor-first-run': { steps: {
         mentees: { title: 'Your leads', body: 'The leads you look after, with their stage and when you last spoke.' },
         board: { body: 'Your leads by stage. Move a card on when something changes.' },
-      } },
-          'admin-first-run': {
-            steps: {
-              candidates: {
-                title: 'Leads',
-              },
-              settings: {
-                body: 'Your rules, reminders and branding live here. You can come back to them at any time.',
-              },
-            },
-          },
-      } },
+      } } } },
       // The webhook picker's family heading (#1998), in the sales word.
       integrations: { familyMentorship: 'Customer journeys' },
       // #1745: the plan-wall prompt, in sales words (the active-pair cap is
@@ -429,6 +421,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       auth: {
         signinSubtitle: 'Sign in to your {product} account',
         registerSubtitle: 'Register with your invitation',
+        invitedRoles: { MENTOR: 'a sales rep', MENTEE: 'a lead' },
         tokenHint: 'Paste the invitation token from your e-mail. Accounts on this product are created by invitation.',
         dataSharingTitle: 'How your data is shared',
         dataSharingBody: 'Depending on your role, the details you add may be visible to others: a lead’s details and activity history are seen by the assigned rep and by admins. Reps see only their own leads and accounts. See the privacy notice for details.',
@@ -1416,21 +1409,13 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         scores: { placement: { name: 'Kazanılan anlaşmalar' } },
         forecast: { title: 'Ufka kadar kazanımlar' },
       },
-      guidance: { tours: { 'mentor-first-run': { steps: {
+      guidance: { tours: { 'admin-first-run': { steps: {
+        candidates: { title: 'Müşteri adayları', body: 'Bütün müşteri adayları, sahibi ve aşamasıyla. Kimsenin ilgilenmediklerini buradan bir temsilciye ver.' },
+        settings: { body: 'Satış ekibin, süreler, e-postalar ve marka ayarların burada. İstediğin zaman geri dönebilirsin.' },
+      } }, 'mentor-first-run': { steps: {
         mentees: { title: 'Müşteri adayların', body: 'İlgilendiğin müşteri adayları; hangi aşamada olduklarını ve en son ne zaman konuştuğunuzu burada görürsün.' },
         board: { body: 'Müşteri adayların aşamalarına göre dizili. Bir şey değiştiğinde kartı ilerlet.' },
-      } },
-          'admin-first-run': {
-            steps: {
-              candidates: {
-                title: 'Müşteri adayları',
-              },
-              settings: {
-                body: 'Kuralların, hatırlatmalar ve marka ayarların burada. İstediğin zaman geri dönebilirsin.',
-              },
-            },
-          },
-      } },
+      } } } },
       // The webhook picker's family heading (#1998), in the sales word.
       integrations: { familyMentorship: 'Müşteri yolculukları' },
       upgrade: {
@@ -1734,6 +1719,8 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       auth: {
         signinSubtitle: '{product} hesabına giriş yap',
         registerSubtitle: 'Davetinle kaydol',
+        invitedSubtitle: '{inviter} seni {role} olarak davet etti.',
+        invitedRoles: { MENTOR: 'satış temsilcisi', MENTEE: 'müşteri adayı' },
         tokenHint: 'E-postandaki davet kodunu yapıştır. Bu üründe hesaplar davetle açılır.',
         dataSharingTitle: 'Verilerin nasıl paylaşılır',
         dataSharingBody: 'Rolüne göre eklediğin bilgiler başkalarınca görülebilir: bir müşteri adayının bilgileri ve etkinlik geçmişi atanan temsilci ve yöneticiler tarafından görülür. Temsilciler yalnızca kendi müşteri adaylarını ve hesaplarını görür. Ayrıntılar için gizlilik bildirimine bak.',
@@ -2609,21 +2596,13 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         scores: { placement: { name: 'Gewonnene Deals' } },
         forecast: { title: 'Abschlüsse bis zum Horizont' },
       },
-      guidance: { tours: { 'mentor-first-run': { steps: {
+      guidance: { tours: { 'admin-first-run': { steps: {
+        candidates: { title: 'Leads', body: 'Alle Leads mit Zuständigkeit und Phase. Leads ohne Betreuung gibst du hier an jemanden aus dem Vertrieb.' },
+        settings: { body: 'Hier liegen Vertriebsteam, Fristen, E-Mails und dein Branding. Du kannst jederzeit zurückkommen.' },
+      } }, 'mentor-first-run': { steps: {
         mentees: { title: 'Deine Leads', body: 'Die Leads, die du betreust, mit ihrer Phase und dem letzten Kontakt.' },
         board: { body: 'Deine Leads nach Phase. Schieb eine Karte weiter, wenn sich etwas ändert.' },
-      } },
-          'admin-first-run': {
-            steps: {
-              candidates: {
-                title: 'Leads',
-              },
-              settings: {
-                body: 'Hier liegen eure Regeln, Erinnerungen und euer Branding. Du kannst jederzeit zurückkommen.',
-              },
-            },
-          },
-      } },
+      } } } },
       // The webhook picker's family heading (#1998), in the sales word.
       integrations: { familyMentorship: 'Kundenreisen' },
       upgrade: {
@@ -2957,7 +2936,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         resetInvalid: 'Dieser Link ist ungültig oder abgelaufen. Bitte fordern Sie einen neuen an.',
         resetDone: 'Ihr Passwort wurde aktualisiert. Sie können sich jetzt anmelden.',
         verifiedBody: 'Ihre E-Mail ist bestätigt. Sie haben jetzt vollen Zugriff auf Ihr Konto.',
-        verifyFailBody: 'Dieser Link ist ungültig oder abgelaufen. Melden Sie sich an und fordern Sie einen neuen an.',
+        verifyFailBody: 'Dieser Link ist ungültig oder abgelaufen. Geben Sie Ihre E-Mail-Adresse ein, dann schicken wir Ihnen einen neuen.',
         consentNote: 'Mit der Registrierung akzeptieren Sie unsere',
         consentRequired: 'Sie müssen Datenschutz und Bedingungen akzeptieren, um fortzufahren.',
         haveInvite: 'Haben Sie eine Einladung?',
@@ -2978,6 +2957,8 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         },
         signinSubtitle: 'Melden Sie sich bei Ihrem {product}-Konto an',
         registerSubtitle: 'Mit Ihrer Einladung registrieren',
+        invitedSubtitle: '{inviter} hat Sie als {role} eingeladen.',
+        invitedRoles: { MENTOR: 'Vertriebsmitarbeiter', MENTEE: 'Lead' },
         tokenHint: 'Fügen Sie den Einladungscode aus Ihrer E-Mail ein. Konten in diesem Produkt werden per Einladung angelegt.',
         dataSharingTitle: 'Wie Ihre Daten geteilt werden',
         dataSharingBody: 'Je nach Rolle können die von Ihnen hinzugefügten Angaben für andere sichtbar sein: Angaben und Aktivitätsverlauf eines Leads sehen der zuständige Vertriebsmitarbeiter und Administratoren. Vertriebsmitarbeiter sehen nur ihre eigenen Leads und Accounts. Einzelheiten im Datenschutzhinweis.',

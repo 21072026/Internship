@@ -292,7 +292,7 @@ function Vocabulary() {
                 <th className="px-4 py-3 font-medium">{m.colAliases}</th>
                 <th className="px-4 py-3 font-medium">{m.colNeighbours}</th>
                 <th className="px-4 py-3 font-medium">{m.colUsage}</th>
-                <th className="px-4 py-3" />
+                <td className="px-4 py-3" />
               </tr>
             </thead>
             <tbody>
@@ -668,7 +668,7 @@ function Queue() {
               <tr className="border-b border-gray-200 dark:border-gray-800 text-left text-gray-500 dark:text-gray-400">
                 <th className="px-4 py-3 font-medium">{m.colTerm}</th>
                 <th className="px-4 py-3 font-medium">{m.colOccurrences}</th>
-                <th className="px-4 py-3" />
+                <td className="px-4 py-3" />
               </tr>
             </thead>
             <tbody>

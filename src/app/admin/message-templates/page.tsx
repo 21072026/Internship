@@ -237,6 +237,7 @@ export default function AdminMessageTemplatesPage() {
         <div className="mb-3">
           <Input
             type="search"
+            aria-label={t.messageTemplateAdmin.searchPlaceholder}
             placeholder={t.messageTemplateAdmin.searchPlaceholder}
             value={search}
             onChange={(e) => setSearch(e.target.value)}

@@ -3,6 +3,7 @@
 import { menuKeys } from '@/components/ui/rovingKeys';
 import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { LogOut, Settings, ChevronUp, MessageSquareWarning, Handshake, HelpCircle } from 'lucide-react';
 import { signOutEverywhere } from '@/lib/signOutClient';
 import { SidebarAvatar } from '@/components/SidebarAvatar';
@@ -13,6 +14,7 @@ import { DensityControl } from '@/components/DensityControl';
 import { VersionFooter } from '@/components/VersionFooter';
 import { useT } from '@/i18n/client';
 import type { Locale } from '@/i18n/config';
+import { helpHrefFrom } from '@/lib/helpHref';
 
 // Consolidated sidebar footer: the collapsed row shows just the user's identity
 // (avatar + name + email) and a chevron; clicking opens an upward popover with
@@ -28,7 +30,7 @@ export function AccountMenu({
   locale,
   version,
   partnerPortal = false,
-  helpHref = '/help',
+  helpHref,
 }: {
   name?: string | null;
   email?: string | null;
@@ -40,10 +42,11 @@ export function AccountMenu({
   version: string;
   /** The account is linked to an affiliate partner record (#4015): offer the way into the partner portal. */
   partnerPortal?: boolean;
-  /** The guide for this shell (#4287); the partner portal has its own. */
+  /** A shell with a guide of its own (the partner portal). Left out: /help, opened at the page in view (#4287). */
   helpHref?: string;
 }) {
   const t = useT();
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -90,7 +93,7 @@ export function AccountMenu({
             {t.accountChrome.nav}
           </Link>
           <Link
-            href={helpHref}
+            href={helpHref ?? helpHrefFrom(pathname)}
             role="menuitem"
             onClick={() => setOpen(false)}
             className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
@@ -161,6 +164,7 @@ export function AccountMenu({
         ref={trigger}
         type="button"
         data-testid="account-menu-button"
+        data-tour-id="account-menu"
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="menu"
         aria-expanded={open}

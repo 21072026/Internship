@@ -1001,6 +1001,7 @@ export default function AdminSettingsPage() {
                 <div className="flex flex-col sm:flex-row gap-2">
                   <input
                     type="email"
+                    aria-label={t.settings.testEmailTo}
                     value={testTo}
                     onChange={(e) => setTestTo(e.target.value)}
                     placeholder="check-auth@verifier.port25.com"

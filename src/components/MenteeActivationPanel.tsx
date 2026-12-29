@@ -90,7 +90,7 @@ export function MenteeActivationPanel({
               <Input
                 label={t.menteeActivation.emailLabel}
                 data-testid="mentee-activation-email"
-                type="email"
+                type="email" autoComplete="off"
                 required
                 value={value}
                 onChange={(ev) => setValue(ev.target.value)}

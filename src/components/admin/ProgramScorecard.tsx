@@ -60,7 +60,7 @@ export function ProgramScorecard() {
               <th className="py-2 pr-3 font-medium text-right">{s.colValue}</th>
               <th className="py-2 pr-3 font-medium">{s.colTarget}</th>
               <th className="py-2 pr-3 font-medium">{s.colBand}</th>
-              <th className="py-2 font-medium" />
+              <td className="py-2 font-medium" />
             </tr>
           </thead>
           <tbody>

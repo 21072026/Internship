@@ -55,6 +55,20 @@ export function safeFileName(name: string): string {
   return clean.slice(0, 100 - ext.length) + ext;
 }
 
+/** The name a download carries: `filename*` (the real one) before the ASCII `filename`, else the last part of its address. */
+export function downloadName(disposition: string | null, path: string): string {
+  const extended = /filename\*\s*=\s*utf-8''([^;]+)/i.exec(disposition ?? '')?.[1];
+  if (extended) {
+    try {
+      return decodeURIComponent(extended.trim());
+    } catch {
+      // A broken escape: the plain name is still there.
+    }
+  }
+  const plain = /filename\s*=\s*(?:"([^"]*)"|([^;]+))/i.exec(disposition ?? '');
+  return (plain?.[1] ?? plain?.[2])?.trim() || path.split('?')[0].split('/').filter(Boolean).pop() || 'file';
+}
+
 /**
  * The multipart body, written by hand: Expo's own FormData percent-encodes the
  * file name, and the server would store "%C3%96zge%20CV.pdf".

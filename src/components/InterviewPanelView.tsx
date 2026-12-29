@@ -167,7 +167,7 @@ function OutcomeCard({ panelId, panel, applications, text, dispositionText, onDo
               data-testid="panel-outcome-disposition"
             />
           )}
-          <Textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder={text.outcomeNote} data-testid="panel-outcome-note" />
+          <Textarea value={note} onChange={(e) => setNote(e.target.value)} aria-label={text.outcomeNote} placeholder={text.outcomeNote} data-testid="panel-outcome-note" />
           <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
             <input type="checkbox" checked={advancePipeline} onChange={(e) => setAdvancePipeline(e.target.checked)} disabled={decision === 'REJECT'} data-testid="panel-outcome-advance-pipeline" />
             <span>{text.outcomeAdvancePipeline}</span>
@@ -295,7 +295,7 @@ export function InterviewPanelView({ panelId }: { panelId: string }) {
               {r.submittedAt ? (
                 <CheckCircle2 className="h-4 w-4 text-green-600 flex-shrink-0" />
               ) : (
-                <Circle className="h-4 w-4 text-gray-300 flex-shrink-0" />
+                <Circle className="h-4 w-4 text-gray-400 flex-shrink-0" />
               )}
               <span className={r.submittedAt ? 'text-gray-800 dark:text-gray-200' : 'text-gray-400'}>{r.name}</span>
             </li>
@@ -354,6 +354,7 @@ export function InterviewPanelView({ panelId }: { panelId: string }) {
               rows={3}
               maxLength={2000}
               disabled={submitted || busy}
+              aria-label={t.interviewPanel.comment}
               placeholder={t.interviewPanel.comment}
               showCounter
             />
@@ -408,11 +409,11 @@ export function InterviewPanelView({ panelId }: { panelId: string }) {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="text-left text-xs text-gray-500">
-                    <th className="py-1.5 pr-3"> </th>
+                    <td className="py-1.5 pr-3" />
                     {data.scorecards.map((s) => (
                       <th key={s.authorId} className="py-1.5 pr-3 font-medium">{s.authorName}</th>
                     ))}
-                    <th className="py-1.5"> </th>
+                    <td className="py-1.5" />
                   </tr>
                 </thead>
                 <tbody>

@@ -68,7 +68,7 @@ export async function sendDoiConfirmation(input: {
   // BLOCKED (#3771): the org switched lead mail off entirely — not sent either,
   // so the same: slot back, no evidence stamp, the request stays at NONE.
   if (delivered === 'SKIPPED' || delivered === 'BLOCKED' || delivered === 'FAILED') {
-    await prisma.contactConfirmationMailCap.delete({ where: { key } }).catch(() => {});
+    await prisma.contactConfirmationMailCap.delete({ where: { key } }).catch((e) => logger.error('Confirmation mail slot could not be given back', { error: e }));
     return 'failed';
   }
   // QUEUED (#2944): a temporary refusal put the mail on the queue, which

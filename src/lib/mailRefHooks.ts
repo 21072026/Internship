@@ -29,6 +29,9 @@ const NEWSLETTER_PREFIX = 'nlsend:';
 const NOTIFICATION_PREFIX = 'notif:';
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
 
+/** Ledger `skipReason` of a mail that waits in the outbox for an approval (#2960). */
+export const HELD_FOR_APPROVAL = 'held_for_approval';
+
 /** The ref a routed notification's mail carries: its ledger row's `dedupeKey`. */
 export function notificationMailRef(dedupeKey: string): string {
   return `${NOTIFICATION_PREFIX}${dedupeKey}`;
@@ -43,13 +46,21 @@ function parseNotificationRef(ref: string): string | null {
 /**
  * The ledger row of a notification mail that did not arrive after all. The
  * e-mail job recorded SENT when it handed the mail over; only that is corrected.
+ * A mail held for approval was recorded as skipped and gets its outcome here,
+ * once somebody approved it; discarded or expired, it stays skipped.
  */
 async function settleNotification(dedupeKey: string, outcome: MailRefOutcome, error?: string | null): Promise<boolean> {
-  if (outcome === 'SENT') return false;
+  const held = { status: 'SKIPPED' as const, skipReason: HELD_FOR_APPROVAL };
+  const data =
+    outcome === 'SENT'
+      ? { status: 'SENT' as const, skipReason: null }
+      : outcome === 'SKIPPED'
+        ? { status: 'SKIPPED' as const, skipReason: (error ?? 'send_skipped').slice(0, 64) }
+        : { status: 'FAILED' as const, skipReason: null, error: error?.slice(0, 2000) ?? null };
   try {
     const { count } = await prisma.notificationDelivery.updateMany({
-      where: { dedupeKey, channel: 'email', status: 'SENT' },
-      data: outcome === 'SKIPPED' ? { status: 'SKIPPED', skipReason: (error ?? 'send_skipped').slice(0, 64) } : { status: 'FAILED', error: error?.slice(0, 2000) ?? null },
+      where: { dedupeKey, channel: 'email', ...(outcome === 'SENT' ? held : { OR: [{ status: 'SENT' as const }, held] }) },
+      data,
     });
     return count === 1;
   } catch (e) {

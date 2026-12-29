@@ -378,6 +378,7 @@ export default function AdminAnnouncementsPage() {
                 rows={4}
                 maxLength={TEXT_LIMITS.announcementText}
                 showCounter
+                aria-label={t.announcements.messagePlaceholder}
                 placeholder={t.announcements.messagePlaceholder}
               />
               {machine.includes(tab) && <MachineTranslatedChip label={tab.toUpperCase()} onConfirm={() => setMachine(machine.filter((x) => x !== tab))} testId={`announcement-${tab}-machine`} />}
@@ -501,6 +502,7 @@ export default function AdminAnnouncementsPage() {
                       </div>
                       <Textarea
                         data-testid="announcement-edit-text"
+                        aria-label={t.announcements.message}
                         value={editBodies[editTab] ?? ''}
                         onChange={(e) => {
                           const next = { ...editBodies, [editTab]: e.target.value };
@@ -514,6 +516,7 @@ export default function AdminAnnouncementsPage() {
                       {editMachine.includes(editTab) && <MachineTranslatedChip label={editTab.toUpperCase()} onConfirm={() => setEditMachine(editMachine.filter((x) => x !== editTab))} testId={`announcement-edit-${editTab}-machine`} />}
                       <Input
                         data-testid="announcement-edit-link"
+                        aria-label={t.announcements.link}
                         type="url"
                         placeholder="https://..."
                         maxLength={TEXT_LIMITS.announcementLink}

@@ -225,7 +225,7 @@ async function HomePage() {
               the three cards are the loop, this is its organiser. */}
           <p className="mt-8 text-center text-gray-600" data-testid="program-door">
             {t.signup.landingDoor}{' '}
-            <Link href="/signup" className="font-medium text-blue-600 hover:underline">
+            <Link href="/signup" className="font-medium text-blue-600 underline">
               {t.signup.landingDoorCta} →
             </Link>
           </p>

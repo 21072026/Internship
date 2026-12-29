@@ -626,7 +626,7 @@ export default function AdminAnalyticsPage() {
                       <th className="py-1.5 pr-3">{t.analytics.funnelKpi.mentor}</th>
                       <th className="py-1.5 pr-3">{t.analytics.funnelKpi.activeMentees}</th>
                       <th className="py-1.5 pr-3">{t.analytics.funnelKpi.ceiling}</th>
-                      <th className="py-1.5"> </th>
+                      <td className="py-1.5" />
                     </tr>
                   </thead>
                   <tbody data-testid="capacity-table">

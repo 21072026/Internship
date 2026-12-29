@@ -3,6 +3,7 @@ import { productNameForOrg } from '@/lib/orgBrand';
 import { anyCalendarSyncEnabled, enabledSyncProviders, type CalendarSyncProvider } from '@/lib/calendar/provider';
 import type { PushableMeeting } from '@/lib/calendar/pushable';
 import { CONFERENCE_NOTE_PREFIX } from '@/lib/calendar/conferenceNote';
+import { forgetBusy } from '@/lib/calendarFreeBusy';
 import { logger } from '@/lib/logger';
 
 export { pushableSelect, type PushableMeeting } from '@/lib/calendar/pushable';
@@ -66,6 +67,7 @@ async function pushOne(
     where: { meetingId_connectionId: { meetingId: meeting.id, connectionId: auth.connectionId } },
   });
   const res = await provider.writeEvent(auth, meeting, product, link?.externalEventId ?? null).catch(() => null);
+  forgetBusy(auth.connectionId);
 
   if (!res || !res.ok) {
     await provider.noteError(auth.connectionId, res?.status ? `Calendar write failed (${res.status})` : 'Calendar write failed');
@@ -116,7 +118,10 @@ export async function removeMeeting(meetingId: string): Promise<void> {
     });
     for (const link of links) {
       const auth = await provider.accessTokenFor(link.connection.userId);
-      if (auth) await provider.deleteEvent(auth, link.connection.calendarId, link.externalEventId).catch(() => {});
+      if (auth) {
+        await provider.deleteEvent(auth, link.connection.calendarId, link.externalEventId).catch(() => {});
+        forgetBusy(auth.connectionId);
+      }
       // Drop our record either way: the meeting is gone from this app, and a
       // link pointing at an event we can no longer reach is worse than no link.
       await prisma.calendarEventLink.delete({ where: { id: link.id } }).catch(() => {});

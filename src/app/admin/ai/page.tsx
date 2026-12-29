@@ -242,7 +242,7 @@ export default function AdminAiPage() {
                   <p className="mt-2 text-sm text-gray-700 dark:text-gray-300" data-testid="ai-console-quota-used">
                     {a.quotaUsed.replace('{used}', num(quota.used)).replace('{quota}', num(quota.quota))}
                   </p>
-                  <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
+                  <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800" role="progressbar" aria-label={a.quotaUsed.replace('{used}', num(quota.used)).replace('{quota}', num(quota.quota))} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
                     <div className={`h-full ${pct >= 90 ? 'bg-red-500' : pct >= 70 ? 'bg-amber-500' : 'bg-indigo-500'}`} style={{ width: `${pct}%` }} />
                   </div>
                 </>

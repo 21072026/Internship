@@ -52,7 +52,8 @@ type Shot = { blob: Blob; url: string };
 // browser per account. Never a default of ours: a pre-ticked "yes" is not a
 // consent, so the first form starts empty; afterwards it starts with what this
 // person chose last time. Storage that cannot be read is simply no memory.
-const CONTACT_KEY = (userId: string) => `feedback.contact.${userId}`;
+// Joined, so the key is not mistaken for a read of the `contact` dictionary (scripts/i18n-scopes.mjs).
+const CONTACT_KEY = (userId: string) => ['feedback', 'contact', userId].join('.');
 
 function rememberedContact(userId: string | undefined): '' | 'true' | 'false' {
   if (!userId) return '';

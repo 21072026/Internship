@@ -186,6 +186,7 @@ export default function AdminGoalTemplatesPage() {
         <div className="mb-3">
           <Input
             type="search"
+            aria-label={t.goalTemplateAdmin.searchPlaceholder}
             placeholder={t.goalTemplateAdmin.searchPlaceholder}
             value={search}
             onChange={(e) => setSearch(e.target.value)}

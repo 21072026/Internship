@@ -172,6 +172,6 @@ test('the registration form shows the code, warns about a taken one and keeps th
   await page.locator('input[type="password"]').nth(1).fill(PW);
   await page.locator('input[type="checkbox"]').first().check();
   await page.locator('form button[type="submit"]').click();
-  await page.waitForURL((u) => u.pathname === '/auth/signin', { timeout: 20_000 });
+  await page.waitForURL((u) => u.pathname.startsWith('/affiliate'), { timeout: 20_000 });
   expect((await prisma.affiliatePartner.findUniqueOrThrow({ where: { id: partners.ui.id } })).code).toBe(chosen);
 });

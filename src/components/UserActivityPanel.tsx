@@ -59,7 +59,7 @@ export function UserActivityPanel({ userId, flagInactive = false }: { userId: st
       ) : items.length === 0 ? (
         <p className="text-sm text-gray-400">{t.activityFeed.none}</p>
       ) : (
-        <div className="space-y-2 max-h-72 overflow-y-auto">
+        <div tabIndex={0} role="region" aria-label={t.activityFeed.title} className="space-y-2 max-h-72 overflow-y-auto">
           {items.map((i) => (
             <div key={i.id} className="flex items-center gap-2 text-sm border-b border-gray-50 pb-1.5 last:border-0">
               <Badge variant={i.level === 'WARNING' ? 'warning' : i.level === 'ERROR' ? 'danger' : 'info'} className="text-[10px]">{i.level}</Badge>

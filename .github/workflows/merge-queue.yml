@@ -1,0 +1,73 @@
+name: Merge queue
+
+# The last look before a merge, on the code the merge produces.
+#
+# A PR's checks run against `main` as it was at the push. Two PRs can each be
+# green and break `main` together: on 2026-12-29 one added a lint rule and the
+# other, green 15 minutes earlier, a line that breaks it. Production could not
+# be built until a third PR fixed it.
+#
+# GitHub's merge queue closes that gap: a green PR is first combined with the
+# current `main` and the PRs ahead of it, and only a green combination lands.
+#
+# INERT UNTIL THE QUEUE IS ON. `merge_group` fires only when branch protection
+# on `main` has "Require merge queue". Turning that on before this file is on
+# `main` would leave every merge waiting for checks nobody reports.
+#
+# THE JOB NAMES ARE THE CONTRACT. The queue waits for the same required checks
+# as a PR: `Playwright smoke` and `Forbidden terms (PR)`. They live here, and
+# not as extra jobs in e2e.yml / ci.yml, because a job skipped by its `if:`
+# reports success under its name, so a queue-only job there would answer the
+# required check on every PR.
+#
+# NO BROWSER TESTS. Each PR ran them; what a combination breaks is almost
+# always a rule, a type or a shared list, and ci.yml covers those in about five
+# minutes. The @smoke set still runs on every push to `main`.
+on:
+  merge_group:
+    types: [checks_requested]
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: CI
+    uses: ./.github/workflows/ci.yml
+    # The alert job in ci.yml asks for this and is skipped outside a push; a
+    # called workflow may not ask for more than its caller grants.
+    permissions:
+      contents: read
+      issues: write
+
+  gate:
+    name: Playwright smoke
+    needs: ci
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          RESULT: ${{ needs.ci.result }}
+        run: |
+          echo "Lint, types, checks, unit tests and demo seed on the merged code: $RESULT"
+          [ "$RESULT" = "success" ]
+
+  terms:
+    name: Forbidden terms (PR)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # `--push` reads the commits themselves, so the squash message GitHub
+      # wrote is checked before it reaches `main`, not after.
+      - name: Scan what this merge brings in
+        env:
+          FORBIDDEN_TERMS: ${{ secrets.FORBIDDEN_TERMS }}
+          BASE_SHA: ${{ github.event.merge_group.base_sha }}
+          HEAD_SHA: ${{ github.event.merge_group.head_sha }}
+          REQUIRE_TERMS: '1'
+        run: node scripts/check-forbidden-terms.mjs --push

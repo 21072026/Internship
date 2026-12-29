@@ -202,6 +202,7 @@ export function NotesPanel() {
           onChange={(e) => setBody(e.target.value)}
           rows={2}
           maxLength={3000}
+          aria-label={t.portal.notes.placeholder}
           placeholder={t.portal.notes.placeholder}
           showCounter
         />
@@ -326,15 +327,15 @@ export function NotesPanel() {
                       aria-label={t.portal.notes.convert}
                       title={t.portal.notes.convert}
                       data-testid={`note-convert-toggle-${n.id}`}
-                      className={`flex-shrink-0 ${convertingId === n.id ? 'text-blue-600' : 'text-gray-300 hover:text-blue-600'}`}
+                      className={`-m-1 p-1.5 flex-shrink-0 ${convertingId === n.id ? 'text-blue-600' : 'text-gray-400 hover:text-blue-600'}`}
                     >
                       <ListChecks className="h-4 w-4" />
                     </button>
                   )}
-                  <button type="button" disabled={editSaving} onClick={() => startEdit(n)} aria-label={t.common.edit} className="text-gray-300 hover:text-blue-600 flex-shrink-0 disabled:cursor-not-allowed disabled:opacity-50">
+                  <button type="button" disabled={editSaving} onClick={() => startEdit(n)} aria-label={t.common.edit} className="-m-1 p-1.5 text-gray-400 hover:text-blue-600 flex-shrink-0 disabled:cursor-not-allowed disabled:opacity-50">
                     <Pencil className="h-4 w-4" />
                   </button>
-                  <button type="button" onClick={() => remove(n.id)} aria-label={t.common.delete} className="text-gray-300 hover:text-red-600 flex-shrink-0">
+                  <button type="button" onClick={() => remove(n.id)} aria-label={t.common.delete} className="-m-1 p-1.5 text-gray-400 hover:text-red-600 flex-shrink-0">
                     <Trash2 className="h-4 w-4" />
                   </button>
                 </div>

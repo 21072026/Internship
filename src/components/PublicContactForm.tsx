@@ -56,16 +56,16 @@ export function PublicContactForm({ userId }: { userId: string }) {
       />
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <input
-          required value={name} onChange={(e) => setName(e.target.value)} placeholder={c.name}
+          required value={name} onChange={(e) => setName(e.target.value)} aria-label={c.name} autoComplete="name" placeholder={c.name}
           className="rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm"
         />
         <input
-          required type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={c.email}
+          required type="email" value={email} onChange={(e) => setEmail(e.target.value)} aria-label={c.email} autoComplete="email" placeholder={c.email}
           className="rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm"
         />
       </div>
       <Textarea
-        required value={message} onChange={(e) => setMessage(e.target.value)} placeholder={c.message} rows={4}
+        required value={message} onChange={(e) => setMessage(e.target.value)} aria-label={c.message} placeholder={c.message} rows={4}
         maxLength={TEXT_LIMITS.publicContactMessage} showCounter
       />
       {status === 'error' && <p className="text-xs text-red-600">{c.error}</p>}

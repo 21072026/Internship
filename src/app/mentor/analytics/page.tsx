@@ -269,7 +269,7 @@ export default function MentorAnalyticsPage() {
                   </div>
                   <div className="rounded-lg bg-amber-50 dark:bg-amber-950/30 p-2 sm:p-3">
                     <p className="text-2xl font-bold text-amber-700 dark:text-amber-300">{data.goals.open}</p>
-                    <p className="text-xs text-amber-600 dark:text-amber-400 mt-1 break-words">{ma.goalsOpen}</p>
+                    <p className="text-xs text-amber-700 dark:text-amber-400 mt-1 break-words">{ma.goalsOpen}</p>
                   </div>
                   <div className="rounded-lg bg-green-50 dark:bg-green-950/30 p-2 sm:p-3">
                     {/* Completed is an EVENT, so it follows the selected range;
@@ -277,7 +277,7 @@ export default function MentorAnalyticsPage() {
                         under the stat cards says exactly that, which is why the
                         three tiles are allowed not to add up. */}
                     <p className="text-2xl font-bold text-green-700 dark:text-green-300" data-testid="mentor-goals-done">{data.goals.doneInRange}</p>
-                    <p className="text-xs text-green-600 dark:text-green-400 mt-1 break-words">{ma.goalsDone}</p>
+                    <p className="text-xs text-green-700 dark:text-green-400 mt-1 break-words">{ma.goalsDone}</p>
                   </div>
                 </div>
               </Card>
@@ -293,7 +293,7 @@ export default function MentorAnalyticsPage() {
                 <div className="grid grid-cols-2 gap-3 text-center">
                   <div className="rounded-lg bg-green-50 dark:bg-green-950/30 p-3">
                     <p className="text-2xl font-bold text-green-700 dark:text-green-300">{data.hired}</p>
-                    <p className="text-xs text-green-600 dark:text-green-400 mt-1">{outcomeWord}</p>
+                    <p className="text-xs text-green-700 dark:text-green-400 mt-1">{outcomeWord}</p>
                   </div>
                   <div className="rounded-lg bg-blue-50 dark:bg-blue-950/30 p-3">
                     <p className="text-2xl font-bold text-blue-700 dark:text-blue-300">

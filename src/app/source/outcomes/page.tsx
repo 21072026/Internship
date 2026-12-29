@@ -188,14 +188,14 @@ export default function SourceOutcomesPage() {
 
           <Card>
             <CardHeader><CardTitle>{s.trend}</CardTitle></CardHeader>
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={s.trend}>
               <table className="w-full text-sm" data-testid="outcomes-trend">
                 <thead>
                   <tr className="text-left text-gray-500">
                     <th className="py-1 pr-3 font-medium">{s.month}</th>
                     <th className="py-1 pr-3 font-medium">{s.referred}</th>
                     <th className="py-1 pr-3 font-medium">{s.placed}</th>
-                    <th className="py-1 w-1/2" />
+                    <td className="py-1 w-1/2" />
                   </tr>
                 </thead>
                 <tbody>
@@ -219,7 +219,7 @@ export default function SourceOutcomesPage() {
             {data.rows.length === 0 ? (
               <p className="text-center py-8 text-gray-400">{s.empty}</p>
             ) : (
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={s.rows}>
                 <table className="w-full text-sm" data-testid="outcomes-rows">
                   <thead>
                     <tr className="text-left text-gray-500">

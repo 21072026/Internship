@@ -178,17 +178,7 @@ function accountMail(
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
         ${brandHeader(brand, esc(own ? t.subject : copy.heading))}
         ${own ? t.html : copy.bodyHtml}
-        <a href="${url}" style="
-          display: inline-block;
-          background-color: ${brand.accent};
-          color: white;
-          padding: 12px 24px;
-          text-decoration: none;
-          border-radius: 6px;
-          margin: 16px 0;
-        ">
-          ${esc(copy.cta)}
-        </a>
+        ${ctaBlock(brand, url, esc(copy.cta))}
         <p style="color: #6b7280; font-size: 14px;">
           ${esc(copy.expiry)}
         </p>

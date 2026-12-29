@@ -74,7 +74,7 @@ export function ResponsiveShell({
     <div className={`${mobileChrome ? 'min-h-screen' : 'lg:min-h-screen'} bg-gray-50 dark:bg-gray-950 lg:flex`}>
       {/* Mobile top bar */}
       {mobileChrome && (
-        <div data-app-chrome className="no-print lg:hidden sticky top-0 z-30 flex items-center justify-between bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 h-14 px-2">
+        <header data-app-chrome className="no-print lg:hidden sticky top-0 z-30 flex items-center justify-between bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 h-14 px-2">
           {/* Keep enough room for the one-line wordmark and three 44px actions;
               the secondary environment badge returns at the sm breakpoint. */}
           <div className="flex items-center min-w-0">
@@ -104,7 +104,7 @@ export function ResponsiveShell({
               <Menu className="h-6 w-6" aria-hidden="true" />
             </button>
           </div>
-        </div>
+        </header>
       )}
 
       {mobileChrome && mobileSearch && searchOpen && (

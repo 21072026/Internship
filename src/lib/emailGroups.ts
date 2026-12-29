@@ -382,6 +382,11 @@ export function emailGroupAllowedForCategory(user: EmailPrefUser, category?: str
   return g ? emailGroupAllowed(user, g) : true;
 }
 
+/** The person switched this group ON by hand — not merely "never switched it off". */
+export function emailGroupOptedIn(user: EmailPrefUser, id: EmailGroupId): boolean {
+  return prefsOf(user)[emailGroupPrefKey(id)] === true;
+}
+
 /**
  * Every group's current state for a settings UI — the twelve switches as the
  * user should see them.

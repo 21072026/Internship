@@ -41,7 +41,7 @@ export default async function AdminContributorTermsPage() {
             <>
               {a.inForce}: {keyList.map(([k, v]) => `${k} v${v}`).join(' · ')}
               {' · '}
-              <Link href="/contributor-terms" className="text-blue-600 hover:underline">{a.readText}</Link>
+              <Link href="/contributor-terms" className="text-blue-600 underline">{a.readText}</Link>
             </>
           )}
         </p>
@@ -51,6 +51,7 @@ export default async function AdminContributorTermsPage() {
         locale={locale}
         rows={rows.map((r) => ({ ...r, acceptedAt: r.acceptedAt ? r.acceptedAt.toISOString() : null }))}
         labels={{
+          title: a.title,
           none: a.none,
           export: a.export,
           exportLocked: t.common.exportLocked,

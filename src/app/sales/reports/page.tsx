@@ -150,7 +150,7 @@ export default async function SalesReportsPage({ searchParams }: { searchParams:
               <thead>
                 <tr className="border-b border-gray-200 text-xs text-gray-500">
                   <th scope="col" className="py-2 pr-3 font-medium">{r.columns.reason}</th>
-                  <th scope="col" className="w-1/3 py-2 pr-3" aria-hidden="true" />
+                  <td className="w-1/3 py-2 pr-3" />
                   <th scope="col" className="py-2 pr-3 text-right font-medium">{r.count}</th>
                   <th scope="col" className="py-2 text-right font-medium">{r.share}</th>
                 </tr>
@@ -192,7 +192,7 @@ export default async function SalesReportsPage({ searchParams }: { searchParams:
               <thead>
                 <tr className="border-b border-gray-200 text-xs text-gray-500">
                   <th scope="col" className="py-2 pr-3 font-medium">{r.stage}</th>
-                  <th scope="col" className="w-1/3 py-2 pr-3" aria-hidden="true" />
+                  <td className="w-1/3 py-2 pr-3" />
                   <th scope="col" className="py-2 pr-3 text-right font-medium">{r.reached}</th>
                   <th scope="col" className="py-2 text-right font-medium">{r.movedOn}</th>
                 </tr>

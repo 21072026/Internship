@@ -108,7 +108,7 @@ export function LeadPoolCard() {
               <th scope="col" className="py-2 pr-4 font-medium">{p.columns.phone}</th>
               <th scope="col" className="py-2 pr-4 font-medium">{p.columns.source}</th>
               <th scope="col" className="py-2 pr-4 font-medium">{p.columns.created}</th>
-              <th scope="col" className="py-2 font-medium"><span className="sr-only">{p.take}</span></th>
+              <th scope="col" className="relative py-2 font-medium"><span className="sr-only">{p.take}</span></th>
             </tr>
           </thead>
           <tbody>

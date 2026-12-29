@@ -5,18 +5,19 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { HELP_COMMON_SECTIONS, HELP_GUIDES, guidesFor } from '../../src/lib/helpGuides.ts';
+import { HELP_COMMON_SECTIONS, HELP_GUIDES, guidesFor, sectionForPage } from '../../src/lib/helpGuides.ts';
 import { AFFILIATE_ADMIN_GUIDE_SECTIONS } from '../../src/lib/affiliateGuide.ts';
 import { AFFILIATE_PARTNER_GUIDE_SECTIONS } from '../../src/lib/affiliatePartnerGuide.ts';
 import { verticalCapabilities } from '../../src/lib/verticals.ts';
 import { dictionaries } from '../../src/i18n/dictionaries.ts';
+import { applyVerticalOverlay } from '../../src/i18n/verticalOverlays.ts';
 
 const LOCALES = ['en', 'tr', 'de'];
 const INTERNSHIP = verticalCapabilities('INTERNSHIP');
 const MARKETING = verticalCapabilities('MARKETING');
 
 /** Where a guide's words live — keep in step with guideCopy() in src/app/help/page.tsx. */
-const copyOf = (t, id) => t.helpCenter.guides[id];
+const copyOf = (t, id) => t.helpCenter.guides[id] ?? t[`help${id[0].toUpperCase()}${id.slice(1)}`];
 
 function assertSection(copy, where) {
   assert.ok(copy?.title?.trim(), `${where}: no title`);
@@ -42,24 +43,6 @@ test('every section and question of every guide is worded in every locale, and n
   }
 });
 
-// A guide that quotes a button or heading must quote it as the screen shows it today.
-// Words quoted without being a label: the idea of a "last contact".
-const NOT_A_LABEL = new Set(['last contact', 'son temas']);
-
-test('every label the help quotes is on a screen in the same language', () => {
-  const plain = (s) => s.trim().replace(/’/g, "'").replace(/[.,…:?]+$/, '');
-  const strings = (value) =>
-    typeof value === 'string' ? [value] : value && typeof value === 'object' ? Object.values(value).flatMap(strings) : [];
-  for (const locale of LOCALES) {
-    const { helpCenter, ...screens } = dictionaries[locale];
-    const labels = new Set(strings(screens).map(plain));
-    const missing = strings(helpCenter)
-      .flatMap((text) => [...text.matchAll(/[“„]([^”“„]+)[”“]/g)].map((m) => m[1]))
-      .filter((quoted) => !NOT_A_LABEL.has(quoted) && !labels.has(plain(quoted)));
-    assert.deepEqual(missing, [], `${locale}: the help quotes labels no screen has`);
-  }
-});
-
 test('every screen a guide links to exists', () => {
   const all = [
     ...HELP_COMMON_SECTIONS,
@@ -67,9 +50,10 @@ test('every screen a guide links to exists', () => {
     ...AFFILIATE_ADMIN_GUIDE_SECTIONS,
     ...AFFILIATE_PARTNER_GUIDE_SECTIONS,
   ];
-  for (const { id, screen } of all) {
-    if (!screen) continue;
-    assert.ok(existsSync(`src/app${screen.split('?')[0]}/page.tsx`), `${id}: ${screen} has no page any more — update the guide`);
+  for (const { id, screen, also = [] } of all) {
+    for (const page of screen ? [screen, ...also] : also) {
+      assert.ok(existsSync(`src/app${page.split('?')[0]}/page.tsx`), `${id}: ${page} has no page any more — update the guide`);
+    }
   }
 });
 
@@ -83,10 +67,62 @@ test('anchors are unique on the page a guide renders', () => {
 
 test('each role reads the guide of its own product', () => {
   assert.equal(guidesFor('MENTOR', MARKETING)[0], 'sales');
+  assert.equal(guidesFor('MENTOR', INTERNSHIP)[0], 'mentor');
+  assert.equal(guidesFor('ADMIN', INTERNSHIP)[0], 'admin');
+  assert.deepEqual(guidesFor('ADMIN', MARKETING), ['salesAdmin', 'sales']);
+  assert.deepEqual(guidesFor('MENTOR', MARKETING), ['sales']);
+  assert.deepEqual(guidesFor('MENTEE', INTERNSHIP), ['mentee']);
+  assert.deepEqual(guidesFor('COMPANY', INTERNSHIP), ['company']);
+  assert.deepEqual(guidesFor('SOURCE', INTERNSHIP), ['source']);
   // A lead or a customer of the sales product has no working surface: the common part only.
   assert.deepEqual(guidesFor('MENTEE', MARKETING), []);
   assert.deepEqual(guidesFor('COMPANY', MARKETING), []);
   for (const role of ['ADMIN', 'MENTOR', 'MENTEE', 'COMPANY', 'SOURCE']) {
-    assert.ok(!guidesFor(role, INTERNSHIP).includes('sales'), `${role} in INTERNSHIP`);
+    assert.ok(guidesFor(role, MARKETING).every((g) => ['sales', 'salesAdmin'].includes(g)), `${role} in MARKETING`);
+    assert.ok(!guidesFor(role, INTERNSHIP).some((g) => ['sales', 'salesAdmin'].includes(g)), `${role} in INTERNSHIP`);
   }
+});
+
+test('help opens at the section for the page the reader came from', () => {
+  const at = (guide, from) => sectionForPage([...HELP_GUIDES[guide].sections, ...HELP_COMMON_SECTIONS], from);
+  assert.equal(at('sales', '/sales/leads/42'), 'lead-list');
+  assert.equal(at('sales', '/sales'), 'day');
+  assert.equal(at('admin', '/admin/nudges'), 'automation');
+  assert.equal(at('salesAdmin', '/admin/outbox?status=DRAFT'), 'outbox');
+  assert.equal(at('mentor', '/account/feedback'), 'problem');
+  assert.equal(at('mentor', '/account'), 'account');
+  // A page without a section says nothing, rather than claiming to be the dashboard.
+  assert.equal(at('admin', '/admin/billing'), null);
+  assert.equal(at('admin', '/admin/boards'), null);
+  for (const from of [null, undefined, '', '//evil.example', 'https://evil.example/admin']) assert.equal(at('admin', from), null);
+});
+
+/** Every string under a dictionary block. */
+function strings(node, out = []) {
+  if (typeof node === 'string') out.push(node);
+  else if (node && typeof node === 'object') for (const v of Object.values(node)) strings(v, out);
+  return out;
+}
+
+// A label as it is compared: case, the apostrophe's shape, a trailing arrow, full stop or "({n})"
+// do not matter; a number in the guide stands for the label's {days}.
+const plain = (s) => s.trim().toLowerCase().replaceAll('’', "'").replace(/\d+|\{days\}/g, '#').replace(/\s*(\(\{\w+\}\)|[→:.,])$/, '');
+
+test('every button or page a guide names in quotes is called that on screen', () => {
+  const missing = [];
+  for (const locale of LOCALES) {
+    for (const guide of Object.keys(HELP_GUIDES)) {
+      const vertical = ['sales', 'salesAdmin'].includes(guide) ? 'MARKETING' : 'INTERNSHIP';
+      const t = applyVerticalOverlay(dictionaries[locale], locale, vertical);
+      const ui = Object.entries(t).filter(([ns]) => !/^help[A-Z]/.test(ns)).map(([, block]) => block);
+      const labels = new Set(strings(ui).map(plain));
+      for (const text of [...strings(copyOf(t, guide)), ...strings(t.helpCenter.common)]) {
+        for (const [, quoted] of text.matchAll(/[“„]([^”“]+)[”“]/g)) {
+          // "- [ ]" is something to type, not a label.
+          if (/^\p{L}/u.test(quoted) && !labels.has(plain(quoted))) missing.push(`${locale} ${guide}: “${quoted}”`);
+        }
+      }
+    }
+  }
+  assert.deepEqual([...new Set(missing)], [], 'a label was renamed or removed: say it in the guide the way the screen says it');
 });

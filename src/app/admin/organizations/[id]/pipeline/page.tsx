@@ -198,8 +198,8 @@ export default function PipelineStagesPage({ params }: { params: Promise<{ id: s
             {stages.map((s, i) => (
               <div key={s.uid ?? s.key} className="flex flex-wrap items-center gap-2 border border-gray-100 rounded-lg p-2" data-testid={`stage-row-${s.key}`}>
                 <div className="flex flex-col">
-                  <button type="button" onClick={() => move(i, -1)} disabled={locked || i === 0} className="text-gray-400 hover:text-gray-700 disabled:opacity-30 text-xs leading-none">▲</button>
-                  <button type="button" onClick={() => move(i, 1)} disabled={locked || i === stages.length - 1} className="text-gray-400 hover:text-gray-700 disabled:opacity-30 text-xs leading-none">▼</button>
+                  <button type="button" onClick={() => move(i, -1)} disabled={locked || i === 0} aria-label={t.pipelineStages.moveUp.replace('{key}', s.label)} className="flex h-6 w-6 items-center justify-center text-xs leading-none text-gray-400 hover:text-gray-700 disabled:opacity-30">▲</button>
+                  <button type="button" onClick={() => move(i, 1)} disabled={locked || i === stages.length - 1} aria-label={t.pipelineStages.moveDown.replace('{key}', s.label)} className="flex h-6 w-6 items-center justify-center text-xs leading-none text-gray-400 hover:text-gray-700 disabled:opacity-30">▼</button>
                 </div>
                 <input
                   value={s.label}
@@ -231,12 +231,12 @@ export default function PipelineStagesPage({ params }: { params: Promise<{ id: s
                     <option key={p} value={p}>{t.adminBoard.groups[p]}</option>
                   ))}
                 </select>
-                <label className="flex items-center gap-1 text-xs text-gray-600">
-                  <input type="checkbox" checked={s.isOffPath} disabled={locked} onChange={(e) => update(i, { isOffPath: e.target.checked })} />
+                <label className="flex min-h-6 items-center gap-1.5 text-xs text-gray-600">
+                  <input type="checkbox" className="h-4 w-4" checked={s.isOffPath} disabled={locked} onChange={(e) => update(i, { isOffPath: e.target.checked })} />
                   {t.pipelineStages.offPath}
                 </label>
-                <label className="flex items-center gap-1 text-xs text-gray-600">
-                  <input type="checkbox" checked={s.isTerminal} disabled={locked} onChange={(e) => update(i, { isTerminal: e.target.checked })} />
+                <label className="flex min-h-6 items-center gap-1.5 text-xs text-gray-600">
+                  <input type="checkbox" className="h-4 w-4" checked={s.isTerminal} disabled={locked} onChange={(e) => update(i, { isTerminal: e.target.checked })} />
                   {t.pipelineStages.terminal}
                 </label>
                 {(() => {
@@ -272,7 +272,7 @@ export default function PipelineStagesPage({ params }: { params: Promise<{ id: s
                   <fieldset className="basis-full mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-gray-100 pt-2" data-testid={`stage-gates-${s.key}`}>
                     <legend className="sr-only">{t.pipelineStages.gatesTitle}</legend>
                     <span className="text-xs font-medium text-gray-700">{t.pipelineStages.gatesTitle}</span>
-                    <label className="flex items-center gap-1 text-xs text-gray-600">
+                    <label className="flex min-h-6 items-center gap-1.5 text-xs text-gray-600">
                       {t.pipelineStages.gateCapability}
                       <select
                         value={s.gateCapability ?? ''}
@@ -289,16 +289,16 @@ export default function PipelineStagesPage({ params }: { params: Promise<{ id: s
                         )}
                       </select>
                     </label>
-                    <label className="flex items-center gap-1 text-xs text-gray-600" title={t.pipelineStages.gateDocumentsHint}>
-                      <input type="checkbox" checked={!!s.gateDocuments} onChange={(e) => update(i, { gateDocuments: e.target.checked })} data-testid={`stage-gate-documents-${s.key}`} />
+                    <label className="flex min-h-6 items-center gap-1.5 text-xs text-gray-600" title={t.pipelineStages.gateDocumentsHint}>
+                      <input type="checkbox" className="h-4 w-4" checked={!!s.gateDocuments} onChange={(e) => update(i, { gateDocuments: e.target.checked })} data-testid={`stage-gate-documents-${s.key}`} />
                       {t.pipelineStages.gateDocuments}
                     </label>
-                    <label className="flex items-center gap-1 text-xs text-gray-600">
-                      <input type="checkbox" checked={!!s.gateEvaluation} onChange={(e) => update(i, { gateEvaluation: e.target.checked })} data-testid={`stage-gate-evaluation-${s.key}`} />
+                    <label className="flex min-h-6 items-center gap-1.5 text-xs text-gray-600">
+                      <input type="checkbox" className="h-4 w-4" checked={!!s.gateEvaluation} onChange={(e) => update(i, { gateEvaluation: e.target.checked })} data-testid={`stage-gate-evaluation-${s.key}`} />
                       {t.pipelineStages.gateEvaluation}
                     </label>
-                    <label className="flex items-center gap-1 text-xs text-gray-600">
-                      <input type="checkbox" checked={!!s.gateOffer} onChange={(e) => update(i, { gateOffer: e.target.checked })} data-testid={`stage-gate-offer-${s.key}`} />
+                    <label className="flex min-h-6 items-center gap-1.5 text-xs text-gray-600">
+                      <input type="checkbox" className="h-4 w-4" checked={!!s.gateOffer} onChange={(e) => update(i, { gateOffer: e.target.checked })} data-testid={`stage-gate-offer-${s.key}`} />
                       {t.pipelineStages.gateOffer}
                     </label>
                   </fieldset>

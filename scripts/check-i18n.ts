@@ -105,6 +105,11 @@ const LEAK_WORDS: Record<string, RegExp> = {
 };
 
 const LEAK_EXEMPT: Record<string, string> = {
+  helpMentor: 'The mentor guide of /help (#4287): guidesFor() in src/lib/helpGuides.ts hands it out only to an org with the `mentorship` capability, and scripts/test/help-guides.test.mjs pins that no role of MARKETING gets it.',
+  helpMentee: 'The mentee guide of /help (#4287) — handed out by the same rule and pinned by the same test as `helpMentor`.',
+  helpCompany: 'The company guide of /help (#4287) — same rule, same test as `helpMentor`; /company does not exist in MARKETING.',
+  helpSource: 'The referral-source guide of /help (#4287) — same rule, same test as `helpMentor`; /source does not exist in MARKETING.',
+  helpAdmin: 'The programme administrator\'s guide of /help (#4287) — same rule, same test as `helpMentor`; a MARKETING admin gets helpCenter.guides.salesAdmin.',
   sourceIntegrations: 'The referring source\'s own API keys and webhooks (#2006), rendered only under /source, whose layout answers 404 for an org without the `sourcing` capability (MARKETING has none), and its routes serve SOURCE accounts only.',
   relationGroups: 'Group mentoring relations (#1804): rendered only on /admin/mentorship, closed for an org without the `mentorship` capability by its segment layout (gatePage), and both group routes refuse such an org with requireCapability, so MARKETING never renders a word of it.',
   eligibility: 'Programme eligibility rules (#1945/#3423): rendered only under /admin/cohorts, closed for an org without the `mentorship` capability by its segment layout (gatePage, navLinks capability mentorship), and every /api/admin/eligibility route refuses such an org with requireCapability, so MARKETING never renders a word of it.',

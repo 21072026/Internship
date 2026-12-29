@@ -148,7 +148,7 @@ export function EvaluationFrameworkEditor() {
                       onClick={() => removeRow(scope, i)}
                       aria-label={t.evaluationFramework.remove}
                       title={t.evaluationFramework.remove}
-                      className="ml-auto text-gray-300 hover:text-red-600"
+                      className="-m-1 p-1.5 ml-auto text-gray-400 hover:text-red-600"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>

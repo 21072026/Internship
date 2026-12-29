@@ -73,6 +73,7 @@ import {
   type TransferSection,
   type TransferSections,
 } from '@/lib/affiliateSettingsTransferRule';
+import { logger } from '@/lib/logger';
 
 const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
 
@@ -403,7 +404,7 @@ export async function applySettingsImport(orgId: string, file: TransferFile, sec
           }),
         },
       })
-      .catch(() => {});
+      .catch((e) => logger.error('Affiliate settings import was not audited', { orgId, error: e }));
   }
 }
 

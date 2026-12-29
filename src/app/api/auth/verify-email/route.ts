@@ -16,8 +16,22 @@ export async function POST(request: Request) {
     }
 
     const record = await findByMailedToken(parsed.data.token, (stored) =>
-      prisma.emailVerificationToken.findUnique({ where: { token: stored } })
+      prisma.emailVerificationToken.findUnique({
+        where: { token: stored },
+        include: { user: { select: { isActive: true, emailVerified: true, pendingApproval: true } } },
+      })
     );
+    // The same link opened twice (a second click, a mail app that opens it first)
+    // is spent and refused like any other, but the page can say what is true: the
+    // address IS confirmed. A link that
+    // was merely replaced by a newer one is `used` too, on an account that is
+    // still unverified, and stays refused below.
+    if (record?.used && record.user.emailVerified) {
+      return NextResponse.json(
+        { error: 'This link has already been used', code: 'already_verified', pending: record.user.pendingApproval },
+        { status: 400 },
+      );
+    }
     if (!record || record.used || record.expiresAt < new Date()) {
       return NextResponse.json({ error: 'This link is invalid or has expired' }, { status: 400 });
     }
@@ -28,11 +42,8 @@ export async function POST(request: Request) {
     // an admin (pendingApproval, set when `selfRegistration` is 'manual') or
     // was deactivated by an admin after having been active — neither of which
     // an email click may override.
-    const before = await prisma.user.findUnique({
-      where: { id: record.userId },
-      select: { isActive: true, emailVerified: true, pendingApproval: true },
-    });
-    const admitNow = !!before && !before.isActive && !before.emailVerified && !before.pendingApproval;
+    const before = record.user;
+    const admitNow = !before.isActive && !before.emailVerified && !before.pendingApproval;
 
     const [user] = await prisma.$transaction([
       prisma.user.update({
@@ -68,7 +79,9 @@ export async function POST(request: Request) {
       data: { verifiedAt: new Date() },
     });
 
-    return NextResponse.json({ ok: true });
+    // `pending`: confirmed, but an admin still has to open the account, so the
+    // page must not promise access.
+    return NextResponse.json({ ok: true, pending: before.pendingApproval });
   } catch (error) {
     logger.error('Verify email error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });

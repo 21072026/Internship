@@ -1,7 +1,7 @@
 import { Directory, File, Paths } from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
 import { apiDownload, apiUpload } from './api';
-import { fileType, MAX_FILES, multipart, safeFileName, SENDABLE_TYPES, type PickedFile } from './attachments';
+import { downloadName, fileType, MAX_FILES, multipart, safeFileName, SENDABLE_TYPES, type PickedFile } from './attachments';
 
 // The phone's half of chat attachments (#2775). Both pickers are the system's
 // own: the app sees only what the person chose, so neither asks for a permission.
@@ -45,15 +45,26 @@ const folder = () => new Directory(Paths.cache, 'attachments');
  * at is kept on the phone. False when no app on the phone can show it.
  */
 export async function openAttachment(origin: string, a: { id: string; filename: string; contentType: string }): Promise<boolean> {
-  const bytes = await apiDownload(origin, `/api/messages/attachments/${encodeURIComponent(a.id)}`);
+  const { bytes } = await apiDownload(origin, `/api/messages/attachments/${encodeURIComponent(a.id)}`);
+  return show(bytes, a.filename, a.contentType);
+}
+
+/** The same for a page of the in-app web view that answered with a file (an offer letter, an export). */
+export async function openDownload(origin: string, path: string): Promise<boolean> {
+  const { bytes, contentType, disposition } = await apiDownload(origin, path);
+  return show(bytes, downloadName(disposition, path), contentType);
+}
+
+async function show(bytes: Uint8Array, name: string, contentType: string): Promise<boolean> {
   clearAttachments();
   const dir = folder();
   dir.create({ intermediates: true });
-  const file = new File(dir, safeFileName(a.filename));
+  const file = new File(dir, safeFileName(name));
   file.create({ overwrite: true });
   file.write(bytes);
-  if (!(await file.canPreview({ mimeType: a.contentType }))) return false;
-  await file.preview({ title: a.filename, mimeType: a.contentType });
+  const mimeType = contentType ? { mimeType: contentType } : {};
+  if (!(await file.canPreview(mimeType))) return false;
+  await file.preview({ title: name, ...mimeType });
   return true;
 }
 

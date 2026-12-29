@@ -174,6 +174,7 @@ export default function AdminCohortsPage() {
             data-testid="cohort-search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            aria-label={t.cohorts.searchPlaceholder}
             placeholder={t.cohorts.searchPlaceholder}
             className="w-full sm:w-64 rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
           />
@@ -198,7 +199,7 @@ export default function AdminCohortsPage() {
                   <th className="py-2 pr-4">{t.cohorts.interns}</th>
                   <th className="py-2 pr-4">{t.cohorts.hired}</th>
                   <th className="py-2 pr-4">{t.cohorts.hireRate}</th>
-                  <th className="py-2 text-right"></th>
+                  <td className="py-2 text-right" />
                 </tr>
               </thead>
               <tbody>
