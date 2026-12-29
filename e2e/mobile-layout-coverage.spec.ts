@@ -185,6 +185,7 @@ const OPERATIONS: Route[] = shell(
   '/admin/subscribers',
   // The scheduled roster feeds and the audit log — in the sidebar without an
   // entry here, which turned this gate red on main (#3059).
+  '/admin/import',
   '/admin/roster-feeds',
   '/admin/audit',
   // Billing — in the sidebar without an entry here, the same miss as the

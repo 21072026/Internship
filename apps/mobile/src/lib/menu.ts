@@ -86,6 +86,7 @@ const ICONS: Record<string, string> = {
   meetings: 'videocam',
   messageTemplates: 'chatbox',
   migrate: 'cloud-upload',
+  importPeople: 'push',
   agendaTemplates: 'list-circle',
   safeguarding: 'shield-checkmark',
   aiConsole: 'sparkles',
