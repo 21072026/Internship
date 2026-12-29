@@ -44,6 +44,9 @@ interface Meeting {
 // detail screen (#661). Reuses the role-aware /api/meetings endpoint (admins may
 // schedule for any relation; a video link auto-generates server-side) and lists
 // this relation's meetings with a one-click copyable link.
+// One array, so a row without guests is not "new" on every render.
+const NO_GUESTS: MeetingGuest[] = [];
+
 export function MeetingSchedulerPanel({
   relationId,
   menteeName,
@@ -257,7 +260,7 @@ export function MeetingSchedulerPanel({
                     {m.meetLink}
                   </a>
                 )}
-                <MeetingGuestList guests={m.guests ?? []} />
+                <MeetingGuestList meetingId={m.id} guests={m.guests ?? NO_GUESTS} editable={!closed} />
               </div>
               {m.status === 'CANCELLED' && <Badge variant="danger">{t.meetings.cancelledBadge}</Badge>}
               {m.meetLink && !closed && (

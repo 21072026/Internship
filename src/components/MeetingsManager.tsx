@@ -54,6 +54,9 @@ interface Meeting {
   guests?: MeetingGuest[];
 }
 
+// One array, so a row without guests is not "new" on every render.
+const NO_GUESTS: MeetingGuest[] = [];
+
 const RSVP_VARIANT = { PENDING: 'warning', ACCEPTED: 'success', DECLINED: 'danger' } as const;
 
 // Shared meeting scheduler + list, used by both /mentor/meetings and
@@ -303,7 +306,7 @@ export function MeetingsManager() {
               {m.meetLink}
             </a>
           )}
-          <MeetingGuestList guests={m.guests ?? []} />
+          <MeetingGuestList meetingId={m.id} guests={m.guests ?? NO_GUESTS} editable={!closed} />
         </div>
         {/* Wraps: copy + RSVP + reschedule + cancel is ~410px in German,
             wider than a phone's card (#3059). */}

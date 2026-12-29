@@ -101,21 +101,39 @@ export async function meetingQualityFor(relationId: string, windowDays: number, 
   return aggregate(rows);
 }
 
-/**
- * What a mentor may see: the aggregate of the answers OTHER people gave about
- * the meetings of their relationships, above the floor. No row, no note, no
- * rater ever leaves this function.
- */
-export async function mentorMeetingQuality(mentorId: string, windowDays: number, now = new Date()): Promise<MeetingQuality | null> {
+async function answersAbout(mentorId: string, windowDays: number, until: Date) {
   const rows = await prisma.meetingFeedback.findMany({
     where: {
       raterId: { not: mentorId },
-      createdAt: { gte: new Date(now.getTime() - windowDays * DAY) },
+      createdAt: { gte: new Date(until.getTime() - windowDays * DAY), lt: until },
       meeting: { relation: { mentorId } },
     },
-    select: { happened: true, helpfulness: true },
+    select: { raterId: true, happened: true, helpfulness: true },
   });
-  return aggregate(rows);
+  // The floor counts PEOPLE (#4370): five ratings of one mentee are one opinion.
+  return new Set(rows.map((r) => r.raterId)).size < effectiveMinResponses() ? null : aggregate(rows);
+}
+
+/**
+ * An admin's reading of a mentor: the aggregate of the answers OTHER people gave
+ * about the meetings of their relationships, above the floor. No row, no note,
+ * no rater ever leaves this function.
+ */
+export function mentorMeetingQuality(mentorId: string, windowDays: number, now = new Date()): Promise<MeetingQuality | null> {
+  return answersAbout(mentorId, windowDays, now);
+}
+
+/**
+ * What the mentor reads about themselves (#4370): the average alone, in half
+ * points, as it stood when this month began. They know whom they just met, so a
+ * live, exact average next to an exact count would give the latest answer away
+ * by subtraction — hence no count, no share of meetings that took place, and one
+ * step a month.
+ */
+export async function ownMeetingRating(mentorId: string, windowDays: number, now = new Date()): Promise<{ avgHelpfulness: number } | null> {
+  const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  const quality = await answersAbout(mentorId, windowDays, monthStart);
+  return quality?.avgHelpfulness == null ? null : { avgHelpfulness: Math.round(quality.avgHelpfulness * 2) / 2 };
 }
 
 /**

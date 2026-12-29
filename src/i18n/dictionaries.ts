@@ -5450,6 +5450,9 @@ const en = {
     trend: 'Last 6 months',
     listTitle: 'All feedback',
     none: 'You have not received any feedback yet.',
+    meetingRating: 'How helpful your meetings are',
+    meetingRatingHint: 'Average of the last 90 days in half points, updated once a month. Single answers are never shown.',
+    meetingRatingTooFew: 'Shown once at least {n} different mentees have rated a meeting. Updated once a month, so nobody can be singled out.',
   },
   emailTemplates: {
     welcome: { label: 'Welcome', subject: 'Welcome to the program', body: 'Hi {name},\n\nWelcome aboard! I am your mentor and I am looking forward to working with you. Let me know a good time to connect this week.\n\nBest regards' },
@@ -5544,6 +5547,9 @@ const en = {
       invited: 'Invited {n} outside guest(s).',
       addFailed: 'Could not send the invitation.',
       removeConfirm: 'Withdraw the invitation for {email}? Their link stops working.',
+      addLater: 'Invite an outside guest',
+      send: 'Send invitation',
+      withdraw: 'Withdraw',
     },
   },
   // The meeting room chrome every signed-in page carries (the launcher, the
@@ -19226,6 +19232,9 @@ const tr: Dict = {
     trend: 'Son 6 ay',
     listTitle: 'Tüm değerlendirmeler',
     none: 'Henüz sana gelen bir değerlendirme yok.',
+    meetingRating: 'Toplantıların ne kadar faydalı bulunuyor',
+    meetingRatingHint: 'Son 90 günün yarım puana yuvarlanmış ortalaması, ayda bir güncellenir. Tek tek yanıtlar gösterilmez.',
+    meetingRatingTooFew: 'En az {n} farklı mentee bir toplantıyı değerlendirince görünür. Kimin ne verdiği anlaşılmasın diye ayda bir güncellenir.',
   },
   emailTemplates: {
     welcome: { label: 'Karşılama', subject: 'Programa hoş geldin', body: 'Merhaba {name},\n\nAramıza hoş geldin! Ben mentorunum ve seninle çalışmayı dört gözle bekliyorum. Bu hafta görüşmek için uygun bir zamanını paylaşır mısın?\n\nSevgiler' },
@@ -19320,6 +19329,9 @@ const tr: Dict = {
       invited: '{n} dış katılımcı davet edildi.',
       addFailed: 'Davet gönderilemedi.',
       removeConfirm: '{email} adresinin daveti geri alınsın mı? Bağlantısı çalışmayı bırakır.',
+      addLater: 'Dış katılımcı davet et',
+      send: 'Daveti gönder',
+      withdraw: 'Geri al',
     },
   },
   // The meeting room chrome every signed-in page carries (the launcher, the
@@ -32841,6 +32853,9 @@ const de: Dict = {
     trend: 'Letzte 6 Monate',
     listTitle: 'Gesamtes Feedback',
     none: 'Du hast noch kein Feedback erhalten.',
+    meetingRating: 'Wie hilfreich deine Meetings sind',
+    meetingRatingHint: 'Durchschnitt der letzten 90 Tage in halben Punkten, einmal im Monat aktualisiert. Einzelne Antworten werden nie gezeigt.',
+    meetingRatingTooFew: 'Sichtbar, sobald mindestens {n} verschiedene Mentees ein Meeting bewertet haben. Einmal im Monat aktualisiert, damit niemand erkennbar ist.',
   },
   emailTemplates: {
     welcome: { label: 'Willkommen', subject: 'Willkommen im Programm', body: 'Hallo {name},\n\nherzlich willkommen! Ich bin dein Mentor und freue mich auf die Zusammenarbeit. Sag mir, wann es dir diese Woche passt.\n\nViele Grüße' },
@@ -32935,6 +32950,9 @@ const de: Dict = {
       invited: '{n} externe(r) Gast/Gäste eingeladen.',
       addFailed: 'Die Einladung konnte nicht gesendet werden.',
       removeConfirm: 'Einladung für {email} zurückziehen? Der Link funktioniert dann nicht mehr.',
+      addLater: 'Externen Gast einladen',
+      send: 'Einladung senden',
+      withdraw: 'Zurückziehen',
     },
   },
   // The meeting room chrome every signed-in page carries (the launcher, the
