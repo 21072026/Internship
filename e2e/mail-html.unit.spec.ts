@@ -1,4 +1,6 @@
 // The document and the plain-text part every mail is sent with (src/lib/mailHtml.ts).
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { test, expect } from '@playwright/test';
 import { htmlToText, mailDocument } from '@/lib/mailHtml';
 import { ctaBlock } from '@/services/emailService';
@@ -54,4 +56,19 @@ test('the shared button is one line and carries the Outlook padding on its cell'
   expect(html).not.toContain('\n');
   expect(html).toContain('bgcolor="#123456"');
   expect(html).toContain('mso-padding-alt:12px 24px');
+});
+
+test('no mail draws a button Outlook would show without its padding', () => {
+  const files = ['src/services', 'src/lib'].flatMap((dir) =>
+    readdirSync(dir, { recursive: true, encoding: 'utf8' })
+      .filter((f) => f.endsWith('.ts'))
+      .map((f) => join(dir, f)),
+  );
+  const bare = files.flatMap((file) =>
+    readFileSync(file, 'utf8')
+      .split('\n')
+      .filter((line) => /<a [^>]*display:\s*inline-block/.test(line) && !line.includes('mso-padding-alt'))
+      .map((line) => `${file}: ${line.trim().slice(0, 80)}`),
+  );
+  expect(bare, 'use ctaBlock() from emailService').toEqual([]);
 });
