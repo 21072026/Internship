@@ -110,6 +110,11 @@ export interface StackFrame {
 const V8_FRAME = /^\s*at (?:(.+?) \()?(.+?):(\d+):(\d+)\)?\s*$/;
 const GECKO_FRAME = /^\s*(.*?)@(.+?):(\d+):(\d+)\s*$/;
 
+// Code a browser extension injected. Named here, because masking drops the scheme
+// that gives it away and with it the only way to tell it from our own.
+const EXTENSION_URL = /^(chrome|moz|safari-web|safari)-extension:/;
+export const EXTENSION_FILE = 'browser-extension';
+
 /** Stack frames, caller first (the order the protocol wants), masked and capped. */
 export function parseStack(stack: string | undefined): StackFrame[] {
   if (!stack) return [];
@@ -117,22 +122,26 @@ export function parseStack(stack: string | undefined): StackFrame[] {
   for (const line of stack.split('\n')) {
     const m = V8_FRAME.exec(line) || GECKO_FRAME.exec(line);
     if (!m) continue;
-    const filename = maskUrl(m[2]).slice(0, 256) || '?';
+    const filename = EXTENSION_URL.test(m[2]) ? EXTENSION_FILE : maskUrl(m[2]).slice(0, 256) || '?';
     frames.push({
       filename,
       function: maskText(m[1] || '?', 128),
       lineno: Number(m[3]),
       colno: Number(m[4]),
-      in_app: !/node_modules|^node:|\/_next\/static\/chunks\/(framework|main|webpack)/.test(filename),
+      in_app: filename !== EXTENSION_FILE && !/node_modules|^node:|\/_next\/static\/chunks\/(framework|main|webpack)/.test(filename),
     });
   }
   return frames.slice(0, ERROR_FRAMES_MAX).reverse();
 }
 
-/** The first line of a message, masked and bounded. */
+/**
+ * The first line of a message that says anything, masked and bounded. Prisma
+ * opens every message with an empty line, so taking line one literally reported
+ * each database error with no message at all.
+ */
 export function scrubMessage(raw: unknown): string {
   const s = typeof raw === 'string' ? raw : raw == null ? '' : String(raw);
-  const first = s.split('\n', 1)[0].trim();
+  const first = s.trimStart().split('\n', 1)[0].trim();
   return maskText(first, ERROR_MESSAGE_MAX);
 }
 
@@ -185,8 +194,17 @@ export interface TrackerEvent {
   fingerprint?: string[];
 }
 
+// A machine code (`P2002`, `ECONNREFUSED`) says what the first line often does
+// not. Only that shape: a `code` can hold anything on someone else's error.
+const ERROR_CODE = /^[A-Z][A-Z0-9_]{2,39}$/;
+function withCode(error: object, message: string): string {
+  const code = (error as { code?: unknown }).code;
+  if (typeof code !== 'string' || !ERROR_CODE.test(code) || message.includes(code)) return message;
+  return `${code}: ${message.trimStart()}`;
+}
+
 function errorParts(error: unknown): { type: string; message: string; stack?: string } {
-  if (error instanceof Error) return { type: error.name || 'Error', message: error.message, stack: error.stack };
+  if (error instanceof Error) return { type: error.name || 'Error', message: withCode(error, error.message), stack: error.stack };
   if (error && typeof error === 'object') {
     const o = error as Record<string, unknown>;
     return {

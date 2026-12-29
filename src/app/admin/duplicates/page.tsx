@@ -221,7 +221,7 @@ function DuplicatePairCard({ pair, onMerged }: {
             </div>
           </div>
 
-          {error && <p className="text-xs text-red-600 dark:text-red-400" data-testid="merge-error">{error}</p>}
+          {error && <p role="alert" className="text-xs text-red-600 dark:text-red-400" data-testid="merge-error">{error}</p>}
 
           <div className="flex items-center gap-2">
             <Button
@@ -303,13 +303,13 @@ export default function DuplicatesPage() {
       </div>
 
       {success && (
-        <div data-testid="merge-success" className="mb-4 p-3 bg-green-50 dark:bg-green-950/40 border border-green-200 dark:border-green-900 rounded-lg text-green-700 dark:text-green-300 text-sm">
+        <div role="status" data-testid="merge-success" className="mb-4 p-3 bg-green-50 dark:bg-green-950/40 border border-green-200 dark:border-green-900 rounded-lg text-green-700 dark:text-green-300 text-sm">
           {success}
         </div>
       )}
 
       {error && (
-        <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
+        <div role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
           {error}
         </div>
       )}

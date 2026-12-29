@@ -18,6 +18,7 @@ import { addressBlock, postIneligibility, suppressionKeys, type PostIneligibilit
 import { defaultBalancingNote, resolveLetterBody } from '@/lib/postCampaignTemplates';
 import { resolveSettingRaw } from '@/lib/settingsResolver';
 import { verticalFor } from '@/lib/verticalContext';
+import { searchWhere } from '@/lib/searchText';
 
 /**
  * What a new campaign of this org starts from (#2927): its own saved letter or
@@ -190,7 +191,7 @@ export async function campaignCandidates(input: {
 }): Promise<PostCandidate[]> {
   const where: Prisma.CompanyWhereInput = withinTenant(
     {
-      ...(input.q ? { name: { contains: input.q } } : {}),
+      ...searchWhere<Prisma.CompanyWhereInput>(input.q ?? '', (text) => [{ name: text }]),
       ...(input.stage ? { mentorships: { some: { pipelineStatus: input.stage } } } : {}),
       ...(input.channel ? { channels: { some: { channel: input.channel, status: 'USING' } } } : {}),
       postRecipients: { none: { campaignId: input.campaignId } },

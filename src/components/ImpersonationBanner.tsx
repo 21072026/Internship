@@ -156,7 +156,7 @@ export function ImpersonationBanner() {
             </span>
           )}
         </span>
-        {error && <span className="text-red-700 dark:text-red-300">{error}</span>}
+        {error && <span role="alert" className="text-red-700 dark:text-red-300">{error}</span>}
         <button onClick={stop} disabled={busy} className="font-semibold underline hover:no-underline disabled:opacity-50" data-testid="impersonation-return">
           {t.impersonation.return}
         </button>

@@ -513,14 +513,6 @@
       "count": 2,
       "reason": "MentorshipRelation.findMany keys on the caller's own id (OR mentorId/menteeId = session.user.id via `me`); Project.findUnique keys on the projectId of a GROUP conversation the caller is a participant of and that getConversationIfAllowed() opened."
     },
-    "src/app/api/newsletter/subscription/route.ts": {
-      "count": 1,
-      "reason": "User.update keys on me.id, the caller's own row fetched by session.user.id."
-    },
-    "src/app/api/newsletter/unsubscribe/route.ts": {
-      "count": 2,
-      "reason": "Sessionless token route: the user id comes only from verifyUnsubscribeToken() (an HMAC-signed token), and the update keys on user.id from that same row, so only the token holder's own newsletter flag can change."
-    },
     "src/app/api/offers/[id]/route.ts": {
       "count": 7,
       "reason": "Every flagged read/write runs after loadAuthorized(), which fetches the offer with withinTenant({ id }, tenantWhere(session)) and 404s another org's id; the compensation/letter/accept-record findUniques, the guarded updateMany, the findUniqueOrThrow re-reads and the field-edit update all key on that same tenant-checked id, and the AuditLog findMany filters targetId = that offer id (cuid) with action 'offer.*'."
@@ -634,7 +626,7 @@
       "reason": "Tag.update and Tag.delete key on tag.id, where tag came from findFirst({ id, orgId: resolveOrgId(session) }); the same org-less-admin caveat as the merge route applies."
     },
     "src/app/api/todos/route.ts": {
-      "count": 4,
+      "count": 3,
       "reason": "The MentorshipRelation findMany/findFirst key on mentorId = viewer.id (the caller's own relations); the useCount updateMany keys on ids from a template list filtered withinTenant(..., tenantWhere(session)); the User.findUnique reads only preferredLanguage of an assignee that passed mayReach() (inCallerTenant for admins, own mentee otherwise)."
     },
     "src/app/api/unsubscribe/applyUnsubscribe.ts": {

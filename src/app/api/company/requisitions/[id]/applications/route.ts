@@ -16,6 +16,7 @@ import { getServerDictionary } from '@/i18n/server';
 import { applicantFits } from '@/lib/requisitionFitApplicants';
 import { ruleFitReason } from '@/lib/matching/fitReason';
 import { recordRequisitionFits } from '@/lib/requisitionFitStore';
+import { searchWhere } from '@/lib/searchText';
 
 // GET — one requisition's applicant board (#1838): every application to it,
 // grouped by stage, with a per-stage count and DB-side pagination per column.
@@ -74,8 +75,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
           scope,
           { requisitionId: requisition.id },
           ...(skillIds ? [{ id: { in: skillIds } }] : []),
-          ...(filters.q ? [{ mentee: { fullName: { contains: filters.q } } }] : []),
-          ...(filters.city ? [{ mentee: { city: { contains: filters.city } } }] : []),
+          searchWhere<Prisma.ApplicationWhereInput>(filters.q ?? '', (text) => [{ mentee: { fullName: text } }]),
+          searchWhere<Prisma.ApplicationWhereInput>(filters.city ?? '', (text) => [{ mentee: { city: text } }]),
           ...filters.answers.map((a) => ({ screeningAnswers: { path: answerPath(a.questionId), equals: a.value } })),
         ],
       };

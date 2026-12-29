@@ -11,6 +11,7 @@ import { isRejectReasonAmbiguous } from '@/lib/mentorApplicationRejectReason';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { MentorScreeningPolicyCard } from '@/components/admin/MentorScreeningPolicyCard';
 import { parseChecklist, screeningProgress, type ScreeningItem } from '@/lib/mentorScreeningRule';
+import { matchesSearch } from '@/lib/searchText';
 
 interface ApplicationRow {
   id: string;
@@ -64,13 +65,11 @@ export default function MentorApplicationsPage() {
   const statusLabel = (s: string) =>
     ({ PENDING: a.statusPending, UNDER_REVIEW: a.statusUnderReview, APPROVED: a.statusApproved, REJECTED: a.statusRejected, ALL: a.statusAll } as Record<string, string>)[s] ?? s;
 
-  const q = search.trim().toLowerCase();
+  const q = search.trim();
   const shown = rows.filter(
     (r) =>
       !q ||
-      r.fullName.toLowerCase().includes(q) ||
-      r.email.toLowerCase().includes(q) ||
-      (r.expertise ?? []).some((s) => s.toLowerCase().includes(q))
+      matchesSearch(q, [r.fullName, r.email, ...(r.expertise ?? [])])
   );
 
   // WCAG 4.1.3 (#2864): the list is rewritten in place without moving focus,

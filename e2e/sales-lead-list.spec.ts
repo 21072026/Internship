@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { prisma, seedUser, uniqueEmail, cleanupByEmail } from './helpers/db';
 import { signInAndSettle, gotoSettled, asHost, MARKETING_HOST } from './helpers/auth';
+import { contactSinceWhere, getLastContacts } from '../src/lib/lastContact';
 import { defaultTemplateForVertical, templateStagePayload } from '../src/lib/programTemplates';
 
 // #4153: the sales lead list. What the URL may ask for is unit-tested
@@ -124,6 +125,41 @@ test("the team list names a colleague's lead, not their follow-up or value", asy
   } finally {
     await prisma.setting.updateMany({ where: { orgId: ids.org, key: 'salesTeamBookForReps' }, data: { value: 'true' } });
   }
+});
+
+test('leads without contact for 14 days: the list and the shared rule agree (#4273)', async ({ page }) => {
+  const old = new Date(Date.now() - 40 * DAY);
+  const mine = [ids.late, ids.later, ids.none];
+  await prisma.mentorshipRelation.updateMany({ where: { id: { in: mine } }, data: { startDate: old } });
+  const log = (relationId: string, days: number, outcome: 'REACHED' | 'NOT_REACHED' = 'REACHED') =>
+    prisma.interactionLog.create({ data: { relationId, date: new Date(Date.now() - days * DAY), type: 'Call', notes: 'x', outcome } });
+  await log(ids.late, 20);
+  await log(ids.late, 2, 'NOT_REACHED'); // nobody answered: no contact
+  await log(ids.later, 2);
+  await signIn(page);
+  await gotoSettled(page, '/sales/leads?view=quiet&sort=name');
+  expect(await rows(page)).toEqual(['late', 'none']);
+  await expect(page.getByTestId(`sales-leads-contact-${ids.none}`)).toHaveText('Not yet');
+
+  const relations = await prisma.mentorshipRelation.findMany({ where: { id: { in: mine } }, select: { id: true, menteeId: true } });
+  const since = new Date(Date.now() - 14 * DAY);
+  const contacts = await getLastContacts(relations);
+  const spoken = await prisma.mentorshipRelation.findMany({ where: { id: { in: mine }, ...(await contactSinceWhere(since)) }, select: { id: true } });
+  expect(spoken.map((r) => r.id).sort()).toEqual(mine.filter((id) => (contacts.get(id)?.at ?? old) >= since).sort());
+});
+
+test("a colleague's lead is found by name, never by its e-mail; the owner filter narrows the team list", async ({ page }) => {
+  await signIn(page);
+  await gotoSettled(page, `/sales/leads?scope=team&q=${encodeURIComponent(leadEmails[4])}`);
+  await expect(page.getByTestId('sales-leads-empty')).toBeVisible();
+  await gotoSettled(page, `/sales/leads?q=${encodeURIComponent(leadEmails[1])}`);
+  expect(await rows(page)).toEqual(['later']);
+  await gotoSettled(page, '/sales/leads?scope=team');
+  await page.getByTestId('sales-leads-owner').selectOption({ label: `List Colleague ${STAMP}` });
+  await page.getByTestId('sales-leads-apply').click();
+  await page.waitForURL(/owner=/);
+  await expect(page.locator('[data-testid^="sales-leads-row-"]')).toHaveCount(1);
+  expect(await rows(page)).toEqual(['theirs']);
 });
 
 test('the list fits a 320 px phone', async ({ page }) => {

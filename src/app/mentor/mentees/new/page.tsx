@@ -142,7 +142,7 @@ export default function NewMenteePage() {
 
       <Card className="max-w-2xl">
         <CardHeader><CardTitle>{t.mentor.addMentee}</CardTitle></CardHeader>
-        {error && <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>}
+        {error && <div role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>}
         {gate && <UpgradePrompt gate={gate} viewer="staff" className="mb-4" />}
         {duplicates.length > 0 && (
           <div data-testid="possible-duplicates" className="mb-4 p-3 bg-amber-50 border border-amber-200 rounded-lg text-sm">

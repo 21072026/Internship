@@ -103,7 +103,7 @@ function OutcomeCard({ panelId, panel, applications, text, dispositionText, onDo
         <p className="text-sm font-medium text-gray-900 dark:text-gray-100" data-testid="panel-outcome-recorded">
           {text.outcomeRecorded.replace('{decision}', outcomeLabel(text, panel.outcome))}
         </p>
-        {notice && <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">{notice}</p>}
+        {notice && <p role="status" className="mt-2 text-sm text-gray-600 dark:text-gray-300">{notice}</p>}
       </Card>
     );
   }
@@ -172,7 +172,7 @@ function OutcomeCard({ panelId, panel, applications, text, dispositionText, onDo
             <input type="checkbox" checked={advancePipeline} onChange={(e) => setAdvancePipeline(e.target.checked)} disabled={decision === 'REJECT'} data-testid="panel-outcome-advance-pipeline" />
             <span>{text.outcomeAdvancePipeline}</span>
           </label>
-          {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
+          {error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>}
           <Button size="sm" loading={busy} disabled={!applicationId} onClick={() => void submit()} data-testid="panel-outcome-record">{text.outcomeRecord}</Button>
         </div>
       )}
@@ -327,7 +327,7 @@ export function InterviewPanelView({ panelId }: { panelId: string }) {
           <p className="text-sm text-gray-500 mb-4">
             {submitted ? t.interviewPanel.submittedHint : t.interviewPanel.blindHint}
           </p>
-          {error && <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>}
+          {error && <div role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {criteria.map((c) => (
               <label key={c.key} className="flex items-center justify-between gap-2 text-sm">

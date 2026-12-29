@@ -217,7 +217,7 @@ export function RelationLifecycleControls({
             </p>
             <p className="text-xs text-gray-500 bg-gray-50 border border-gray-200 rounded-lg p-3 mb-4">{hint}</p>
             {error && (
-              <div data-testid="lifecycle-error" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
+              <div role="alert" data-testid="lifecycle-error" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
                 {error}
               </div>
             )}

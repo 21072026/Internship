@@ -58,7 +58,7 @@ export function CvManager({ targetUserId, initialCvUrl, onChange }: { targetUser
   return (
     <div>
       <p className="text-xs text-gray-500 mb-1">{t.cv.title}</p>
-      {error && <p className="text-xs text-red-600 mb-1">{error}</p>}
+      {error && <p role="alert" className="text-xs text-red-600 mb-1">{error}</p>}
       <div className="flex flex-wrap items-center gap-2">
         {cvUrl ? (
           <a

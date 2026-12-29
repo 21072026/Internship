@@ -204,7 +204,7 @@ export function MeetingLauncherProvider({ children }: { children: React.ReactNod
                 if (e.key === 'Enter') confirm();
               }}
             />
-            {error && <p className="mt-2 text-sm text-red-600 dark:text-red-400">{error}</p>}
+            {error && <p role="alert" className="mt-2 text-sm text-red-600 dark:text-red-400">{error}</p>}
             <div className="mt-4 flex justify-end gap-2">
               <Button variant="outline" size="sm" onClick={() => setPending(null)} disabled={busy}>
                 {t.common.cancel}

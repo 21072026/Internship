@@ -77,11 +77,6 @@ export async function outboundApprovalModeFor(orgId: string | null | undefined):
   return parseOutboundApprovalMode(await resolveSettingRaw('outboundApproval', { orgId }));
 }
 
-/** Is approval (the holding mode) switched on for this org right now? */
-export async function outboundApprovalOn(orgId: string | null | undefined): Promise<boolean> {
-  return (await outboundApprovalModeFor(orgId)) === 'lead_mail';
-}
-
 // ── The hook ─────────────────────────────────────────────────────────────────
 
 interface RecipientFacts {

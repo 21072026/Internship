@@ -1,10 +1,9 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma';
 import { enforceRateLimit } from '@/lib/rateLimit';
 import { logActivity } from '@/lib/activity';
 import { withNewsletterPref } from '@/lib/newsletter';
+import { updateNotificationPrefs } from '@/lib/notificationPrefsStore';
 import { verifyUnsubscribeToken } from '@/lib/newsletterTokens';
 
 /**
@@ -44,27 +43,19 @@ export async function POST(request: Request) {
   const userId = verifyUnsubscribeToken(parsed.data.token);
   if (!userId) return NextResponse.json({ error: 'This link is not valid.' }, { status: 400 });
 
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { id: true, email: true, notificationPrefs: true },
-  });
+  const subscribed = !!parsed.data.resubscribe;
+  const user = await updateNotificationPrefs(userId, (prefs) => withNewsletterPref(prefs, subscribed));
   // Already gone, or never there: the same answer either way. Someone pressing
   // "unsubscribe" twice should see that it worked, not an error — and the
   // response must not reveal whether an address is on file.
   if (!user) return NextResponse.json({ ok: true, subscribed: false });
 
-  const subscribed = !!parsed.data.resubscribe;
-  await prisma.user.update({
-    where: { id: user.id },
-    data: { notificationPrefs: withNewsletterPref(user.notificationPrefs, subscribed) as Prisma.InputJsonValue },
-  });
-
   await logActivity({
     action: subscribed ? 'newsletter.resubscribed' : 'newsletter.unsubscribed',
-    actorId: user.id,
+    actorId: userId,
     actorEmail: user.email,
     targetType: 'user',
-    targetId: user.id,
+    targetId: userId,
     detail: 'via one-click link',
     request,
   });

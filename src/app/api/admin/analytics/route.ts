@@ -13,7 +13,7 @@ import { resolveProgramFilter } from '@/lib/programFilter';
 //
 // Time-scoped metrics (trends, engagement counts, RSVP) honour an optional
 // ?from=YYYY-MM-DD&to=YYYY-MM-DD date-range window. Defaults to the last 6
-// calendar months. The funnel / mentor / project distributions are current
+// calendar months; `from=all` is everything since the first record. The funnel / mentor / project distributions are current
 // pipeline state, so they are intentionally NOT date-filtered.
 //
 // An optional ?program=<id>|unassigned narrows every relation-based number to

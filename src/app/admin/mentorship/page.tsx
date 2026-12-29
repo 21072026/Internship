@@ -462,11 +462,11 @@ export default function MentorshipPage() {
       </div>
 
       {error && (
-        <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>
+        <div role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>
       )}
 
       {notice && (
-        <div
+        <div role="status"
           data-testid="mentorship-notice"
           className="mb-4 flex items-start justify-between gap-3 p-3 bg-green-50 border border-green-200 rounded-lg text-green-800 text-sm"
         >
@@ -492,7 +492,7 @@ export default function MentorshipPage() {
           >
             <h2 id="mentorship-assign-title" className="text-xl font-bold text-gray-900 mb-6">{t.mentorships.assign}</h2>
             {formError && (
-              <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{formError}</div>
+              <div role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{formError}</div>
             )}
             {formGate && <UpgradePrompt gate={formGate} viewer="admin" className="mb-4" />}
             {assignBlocked && (
@@ -630,7 +630,7 @@ export default function MentorshipPage() {
               {t.changeMentor.hint}
             </p>
             {transferError && (
-              <div
+              <div role="alert"
                 data-testid="change-mentor-error"
                 className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm"
               >

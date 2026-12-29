@@ -54,6 +54,8 @@ export const API_ERROR_TYPES = [
   // The row changed between the read and the guarded write (#3972: the
   // feedback review's triage while an admin edits the same report).
   'conflict',
+  // An unexpected failure on our side (#4275), with `requestId` in the body.
+  'internal_error',
 ] as const;
 export type ApiErrorType = (typeof API_ERROR_TYPES)[number];
 

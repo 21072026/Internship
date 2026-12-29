@@ -160,8 +160,8 @@ export function StageSlaEditor() {
           {isOverride && <p className="basis-full text-xs text-gray-500">{t.stageSla.overrideHint}</p>}
         </div>
       )}
-      {flash && <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm">{flash}</div>}
-      {error && <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>}
+      {flash && <div role="status" className="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm">{flash}</div>}
+      {error && <div role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>}
 
       {/* Two numbers per stage since #1439 — the waiting rule and the board's
           column depth. Column headings rather than a unit label per input:

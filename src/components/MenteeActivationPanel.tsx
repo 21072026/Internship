@@ -83,7 +83,7 @@ export function MenteeActivationPanel({
             {isPlaceholder ? t.menteeActivation.placeholderNote : t.menteeActivation.noPasswordNote}
           </p>
 
-          {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
+          {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
 
           <form onSubmit={submit} className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-end">
             <div className="w-full sm:max-w-sm">

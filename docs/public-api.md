@@ -43,7 +43,13 @@ Error types: `invalid_api_key` (401 — unknown, expired and revoked look the
 same on purpose), `insufficient_scope`, `org_unbound`, `feature_locked` (403),
 `capability_unavailable` (403, MKT-6b — see below), `rate_limited`,
 `quota_exceeded` (429, with `Retry-After`), `validation_failed` (400, with
-`fields[]`), `not_found` (404).
+`fields[]`), `not_found` (404), `internal_error` (500, with `requestId`).
+
+The door answers an exception too (#4275): `withApiKey()` catches it, logs it, reports it to
+the error tracker and returns `500 internal_error`; the body never says what failed. A path
+that does not exist under `/api/v1` is a `404 not_found` problem document from the catch-all
+`src/app/api/v1/[[...path]]/route.ts`, for every method and without a key (the paths are
+public in the OpenAPI document). A `401` carries `WWW-Authenticate: Bearer`.
 
 ## Scopes follow the product (MKT-6b, `src/lib/apiScopes.ts`)
 

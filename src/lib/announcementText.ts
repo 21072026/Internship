@@ -96,8 +96,3 @@ export function isAnnouncementFallback(
   const reader = isLocale(language) ? language : defaultLocale;
   return !translations[reader];
 }
-
-/** The languages an announcement was actually written in, in a stable order. */
-export function writtenLocales(translations: AnnouncementTranslations): Locale[] {
-  return locales.filter((locale) => !!translations[locale]);
-}

@@ -182,9 +182,9 @@ export default function PipelineStagesPage({ params }: { params: Promise<{ id: s
             {t.pipelineStages.freePlanNotice}
           </div>
         )}
-        {msg && <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm">{msg}</div>}
+        {msg && <div role="status" className="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm">{msg}</div>}
         {err && (
-          <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
+          <div role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
             {err}
             {errDetail && <span className="block mt-1 text-xs font-mono text-red-600">{errDetail}</span>}
           </div>

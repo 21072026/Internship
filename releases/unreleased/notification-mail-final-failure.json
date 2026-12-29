@@ -1,0 +1,4 @@
+{
+  "bump": "patch",
+  "changelog": "- **A notification mail's ledger row now says what happened** — a permanent SMTP refusal is no longer retried against the same address, the last failed attempt settles the `NotificationDelivery` row `FAILED` instead of leaving it `QUEUED`, and a mail that dies, expires or is suppressed on the mail queue corrects the row through its `ref` (`src/lib/mailRefHooks.ts`)."
+}

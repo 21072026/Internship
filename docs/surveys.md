@@ -125,8 +125,7 @@ again updates it.
   until enough different **people** answered, never a rating, a rater or a note.
   An admin reads average, count and share; the mentor (`/mentor/feedback`, #4370)
   reads only the average in half points as of the start of the month — with a
-  live exact figure they could work out the latest answer by subtraction. `meetingQualityFor(relationId, windowDays)` is the health
-  score's input and returns `null` under the floor as well.
+  live exact figure they could work out the latest answer by subtraction.
 - **Free.** No entitlement check anywhere: what is asked is the participant's
   own experience. The mail is category `meeting-feedback` in the
   *task reminders* group, so it can be switched off without silencing the

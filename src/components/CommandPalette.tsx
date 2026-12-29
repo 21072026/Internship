@@ -11,6 +11,7 @@ import type { VerticalCapability } from '@/lib/verticals';
 import { isMacPlatform, isTypingTarget, readSingleKeyShortcutsEnabled, writeSingleKeyShortcutsEnabled } from '@/lib/shortcuts';
 import { THEME_CYCLE, applyTheme, readStoredTheme } from '@/lib/theme';
 import { loadJson } from '@/lib/loadJson';
+import { matchesSearch } from '@/lib/searchText';
 
 interface UserHit { id: string; fullName: string; email: string; role: string; href: string }
 interface CompanyHit { id: string; name: string; href: string }
@@ -197,8 +198,8 @@ export function CommandPalette({
   }, [role, t, cycleTheme]);
 
   const options = useMemo<PaletteOption[]>(() => {
-    const needle = q.trim().toLowerCase();
-    const matches = (label: string) => !needle || label.toLowerCase().includes(needle);
+    const needle = q.trim();
+    const matches = (label: string) => matchesSearch(needle, [label]);
 
     const baseLinks = capabilities
       ? visibleNavLinks(navLinksForRole(role), capabilities, { superAdmin, operator })

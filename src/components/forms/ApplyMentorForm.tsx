@@ -121,7 +121,7 @@ export function ApplyMentorForm() {
             <h1 className="text-2xl font-bold text-gray-900 text-center">{t.applyMentor.title}</h1>
             <p className="text-gray-500 mt-1 mb-6 text-center">{t.applyMentor.subtitle}</p>
             {error && (
-              <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
+              <div role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
                 {error}
               </div>
             )}
@@ -193,7 +193,7 @@ export function ApplyMentorForm() {
                   <Link href="/terms" className="text-blue-600 hover:underline">{t.applyMentor.termsLink}</Link>
                 </span>
               </label>
-              {errors.consent && <p className="text-xs text-red-600">{t.applyMentor.consentRequired}</p>}
+              {errors.consent && <p role="alert" className="text-xs text-red-600">{t.applyMentor.consentRequired}</p>}
               <DynamicFields state={customFields} />
               <Button type="submit" className="w-full" size="lg" loading={loading}>
                 {t.applyMentor.submit}

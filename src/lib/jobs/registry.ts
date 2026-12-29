@@ -78,10 +78,6 @@ export function registerJob<N extends JobName>(
   jobRegistry.register(name, run as JobHandlerFn, opts);
 }
 
-export function getHandler(name: string): RegisteredHandler | undefined {
-  return jobRegistry.get(name);
-}
-
 /**
  * Names that are waiting in the queue but that no handler here — and no
  * separate drain (`ownedElsewhere`, e.g. the mail outbox's 'email.send') — can

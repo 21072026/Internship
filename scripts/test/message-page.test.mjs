@@ -1,19 +1,21 @@
 // Message thread paging (#1609) — cursor, page split, merge, snippet. Pure.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import {
+import { register } from 'node:module';
+
+register(new URL('./ts-extensionless-resolve.mjs', import.meta.url));
+const {
   MESSAGE_PAGE_DEFAULT,
   MESSAGE_PAGE_MAX,
   decodePageCursor,
   encodePageCursor,
-  likeLiteral,
   mergeNewestPage,
   olderThan,
   parsePageLimit,
   prependOlderPage,
   searchSnippet,
   toPage,
-} from '../../src/lib/messagePage.ts';
+} = await import('../../src/lib/messagePage.ts');
 
 const T0 = Date.UTC(2026, 0, 1);
 // A thread of n messages, oldest first, one minute apart; ids sort with time.
@@ -146,9 +148,3 @@ test('snippet: short bodies whole, long ones windowed around the hit', () => {
   assert.ok(searchSnippet(`${'x '.repeat(100)}end`, 'end', 40).endsWith('end'));
 });
 
-test('likeLiteral: LIKE wildcards and the escape itself become text', () => {
-  assert.equal(likeLiteral('50% off'), '50\\% off');
-  assert.equal(likeLiteral('snake_case'), 'snake\\_case');
-  assert.equal(likeLiteral('a\\b'), 'a\\\\b');
-  assert.equal(likeLiteral('plain words'), 'plain words');
-});

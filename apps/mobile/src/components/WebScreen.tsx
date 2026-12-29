@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, BackHandler, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { WebView, type WebViewMessageEvent, type WebViewNavigation } from 'react-native-webview';
+import { restoreSession } from '../lib/authClient';
 import { useSession } from '../lib/session';
 import { strings } from '../lib/i18n';
 import { nativeRouteFor, NAV_HOOK_JS, parseOpenMessage, type NativeRoute } from '../lib/nativeRoutes';
@@ -38,7 +39,7 @@ export function WebScreen({
   onMeta?: (meta: PageMeta) => void;
   replaceable?: boolean;
 }) {
-  const { origin, product, signOut } = useSession();
+  const { origin, product, sessionEnded } = useSession();
   const { c } = useAppTheme();
   const t = strings();
   // react-native-webview 14 declares `WebView<P = undefined>` and types its
@@ -49,6 +50,8 @@ export function WebScreen({
   const canGoBackRef = useRef(false);
   const loadedRef = useRef(false);
   const [failed, setFailed] = useState(false);
+  const renewing = useRef(false);
+  const renewed = useRef(false);
 
   // Android's back button walks the page history before leaving the screen.
   useEffect(() => {
@@ -67,12 +70,27 @@ export function WebScreen({
       setCanGoBack(nav.canGoBack);
       canGoBackRef.current = nav.canGoBack;
       if (origin && isSameOrigin(nav.url, origin) && new URL(nav.url).pathname.startsWith('/auth/signin')) {
-        // The session is gone (expired, signed out elsewhere, revoked): the
-        // native sign-in owns that moment, not the web form.
-        void signOut();
+        // The page found no session. Usually the site has already tried the
+        // remembered device itself (/auth/resume), but a page can also get here
+        // while that is merely unavailable, so ask once before giving up. The
+        // native sign-in owns the real end of a session, not the web form.
+        if (renewing.current) return;
+        renewing.current = true;
+        void restoreSession(origin).then((s) => {
+          if (s.status === 'signed-in' && !renewed.current) {
+            // Once per screen: a page that still asks for a sign-in although
+            // the session is live must not reload forever.
+            renewed.current = true;
+            renewing.current = false;
+            ref.current?.injectJavaScript(`location.replace(${JSON.stringify(`${origin}${path}`)}); true;`);
+          } else if (s.status === 'unreachable') {
+            renewing.current = false;
+            setFailed(true);
+          } else sessionEnded();
+        });
       }
     },
-    [origin, signOut],
+    [origin, path, sessionEnded],
   );
 
   // A way into a native screen: open it there, and leave nothing of it in the

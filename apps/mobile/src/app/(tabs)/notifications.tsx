@@ -23,7 +23,7 @@ import { useUnread } from '../../lib/unread';
 export default function NotificationsTab() {
   const { c } = useAppTheme();
   const styles = useMemo(() => makeStyles(c), [c]);
-  const { origin, product, signOut } = useSession();
+  const { origin, product, sessionEnded } = useSession();
   const { refresh: refreshBadge } = useUnread();
   const t = strings();
   const [items, setItems] = useState<NotificationItem[]>([]);
@@ -43,14 +43,14 @@ export default function NotificationsTab() {
         setMore(hasMore(data));
         setFailed(false);
       } catch (e) {
-        if (e instanceof SessionLostError) void signOut();
+        if (e instanceof SessionLostError) sessionEnded();
         else setFailed(true);
       } finally {
         setLoading(false);
         setRefreshing(false);
       }
     },
-    [origin, signOut],
+    [origin, sessionEnded],
   );
 
   // Fresh on every visit to the tab: a notification is about "now".

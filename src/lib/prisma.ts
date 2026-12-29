@@ -1,5 +1,6 @@
-import { PrismaClient } from '@prisma/client';
+import { Prisma, PrismaClient } from '@prisma/client';
 import { observeQuery } from './dbQueryObserver';
+import { pinDelegates } from './prismaDelegates';
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
@@ -37,6 +38,8 @@ const OBSERVED = Symbol.for('internship.prisma.queryObserver');
 const observable = prisma as PrismaClient & { [OBSERVED]?: true };
 if (typeof window === 'undefined' && !observable[OBSERVED]) {
   observable[OBSERVED] = true;
+  // `prisma.user.findUnique` costs ~0.8 ms of CPU per read otherwise (prismaDelegates.ts).
+  pinDelegates(prisma, Object.values(Prisma.ModelName));
   prisma.$use(async (params, next) => {
     const started = performance.now();
     try {

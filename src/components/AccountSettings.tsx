@@ -135,17 +135,12 @@ export function AccountSettings() {
   // derived from the same JSON blob but flattened through the back-compat rules
   // in resolveEmailGroupPrefs (a legacy `mentorship: false` shows up here as
   // `mentorship_lifecycle: false` even though no `email:` key exists yet). The
-  // blob itself stays the single stored truth and is what we PUT back.
+  // blob itself stays the single stored truth.
   const [groupPrefs, setGroupPrefs] = useState<Record<EmailGroupId, boolean>>(() => resolveEmailGroupPrefs({}));
-  // Has GET /api/profile come back yet? Both switch lists below write the WHOLE
-  // notificationPrefs blob back (PUT /api/profile replaces that column, it does
-  // not merge), and until this is true `notifPrefs` is still the empty initial
-  // object. A click in that window would therefore PUT `{ 'email:digests':
-  // false }` and silently delete every key the user actually had — a legacy
-  // in-app opt-out, another group, all of it. The switches also render
-  // optimistically "on" during that window, so they are not merely unsaveable,
-  // they are showing a default rather than an answer. Both lists stay disabled
-  // until the stored truth has arrived.
+  // Has GET /api/profile come back yet? Until it has, the switches render
+  // optimistically "on": a default, not an answer. Both lists stay disabled until
+  // the stored truth has arrived, so nobody flips a switch that shows the wrong
+  // side.
   const [prefsLoaded, setPrefsLoaded] = useState(false);
   // …and if that request never answers usefully, SAY SO. Both lists below are
   // gated on `prefsLoaded`, so a 500 (or a `{}` body) used to leave twenty-three
@@ -552,8 +547,6 @@ export function AccountSettings() {
   };
 
   const togglePref = async (cat: string, next: boolean) => {
-    const previousPrefs = notifPrefs;
-    const previousGroups = groupPrefs;
     const updated = { ...notifPrefs, [cat]: next };
     setNotifPrefs(updated);
     // Re-resolve the twelve group answers from the new blob, exactly as the load
@@ -564,10 +557,11 @@ export function AccountSettings() {
     setGroupPrefs(resolveEmailGroupPrefs({ notificationPrefs: updated }));
     setSavingPrefs(true);
     try {
-      await putProfile({ notificationPrefs: updated });
+      await putProfile({ notificationPrefs: { [cat]: next } });
     } catch (err) {
-      setNotifPrefs(previousPrefs);
-      setGroupPrefs(previousGroups);
+      const reverted = { ...updated, [cat]: !next };
+      setNotifPrefs(reverted);
+      setGroupPrefs(resolveEmailGroupPrefs({ notificationPrefs: reverted }));
       flash(shownMessage(err, t.common.error), true);
     } finally {
       setSavingPrefs(false);
@@ -577,9 +571,10 @@ export function AccountSettings() {
   // Instant save, same optimistic-with-rollback shape as togglePref and with no
   // success toast, so flipping ten switches in a row does not fire ten toasts.
   //
-  // The PUT sends the WHOLE merged blob on purpose: PUT /api/profile replaces the
-  // notificationPrefs JSON column outright, it does not merge. Posting only the
-  // `email:` keys would silently wipe every legacy in-app opt-out the user has.
+  // Both toggles send the ONE switch that changed; the server merges it into the
+  // stored preferences. Sending the whole blob this page read when it opened put
+  // back whatever had been switched off elsewhere since — a mail's unsubscribe
+  // link, another tab.
   const toggleGroup = async (id: EmailGroupId, next: boolean) => {
     const previousPrefs = notifPrefs;
     const previousGroup = groupPrefs[id];
@@ -588,7 +583,7 @@ export function AccountSettings() {
     setNotifPrefs(updated);
     setSavingPrefs(true);
     try {
-      await putProfile({ notificationPrefs: updated }, t.unsubscribe.saveFailed);
+      await putProfile({ notificationPrefs: { [emailGroupPrefKey(id)]: next } }, t.unsubscribe.saveFailed);
     } catch (err) {
       setNotifPrefs(previousPrefs);
       setGroupPrefs((p) => ({ ...p, [id]: previousGroup }));

@@ -111,7 +111,7 @@ export default function InterviewsPage() {
               <CardTitle>{t.interviewPanel.newPanel}</CardTitle>
             </div>
           </CardHeader>
-          {error && <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>}
+          {error && <div role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>}
           {peopleFailed && <LoadErrorLine onRetry={() => void loadPeople()} testId="interview-people-load-error" />}
           <div className="space-y-4">
             <div>

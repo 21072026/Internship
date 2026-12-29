@@ -12,6 +12,7 @@ import { AutoLoggedBadge } from '@/components/AutoLoggedBadge';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { contentLang } from '@/lib/contentLanguage';
+import { matchesSearch } from '@/lib/searchText';
 
 interface Interaction {
   id: string;
@@ -57,14 +58,12 @@ export default function MentorInteractionsPage() {
     fetchInteractions();
   }, [fetchInteractions]);
 
-  const q = search.trim().toLowerCase();
+  const q = search.trim();
   const filtered = interactions.filter(
     (i) =>
       (typeFilter === 'ALL' || i.type === typeFilter) &&
       (!q ||
-        i.notes.toLowerCase().includes(q) ||
-        (i.subject ?? '').toLowerCase().includes(q) ||
-        i.relation.mentee.fullName.toLowerCase().includes(q))
+        matchesSearch(q, [i.notes, i.subject, i.relation.mentee.fullName]))
   );
 
   // WCAG 4.1.3 (#2864): the list is rewritten in place without moving focus,

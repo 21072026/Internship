@@ -38,6 +38,7 @@ import { MATCH_DECISION_NOTE_MAX } from '@/lib/matching/decisionRule';
 import { getLocale } from '@/i18n/server';
 import { isEligible } from '@/lib/eligibility';
 import { boardPageParams, listIsPaged, recipientPageParams } from '@/lib/boardPage';
+import { searchWhere } from '@/lib/searchText';
 
 const createRelationSchema = z.object({
   mentorId: z.string().min(1),
@@ -176,13 +177,11 @@ export async function GET(request: Request) {
       lifecycleWhere,
       programWhere,
       search
-        ? {
-            OR: [
-              { mentor: { fullName: { contains: search } } },
-              { mentee: { fullName: { contains: search } } },
-              { company: { name: { contains: search } } },
-            ],
-          }
+        ? searchWhere<Prisma.MentorshipRelationWhereInput>(search, (text) => [
+            { mentor: { fullName: text } },
+            { mentee: { fullName: text } },
+            { company: { name: text } },
+          ])
         : undefined,
       activeAgreement && isAgreementStatus(agreementParam) ? agreementStatusWhere(agreementParam, activeAgreement.version, activeAgreement.key) : undefined,
       // The board's rep filter (#3658): only these owners' records. ANDed with

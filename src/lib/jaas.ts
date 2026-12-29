@@ -64,10 +64,6 @@ export function jaasConfig(): JaasConfig | null {
   return { appId, apiKeyId, privateKey };
 }
 
-export function jaasEnabled(): boolean {
-  return jaasConfig() !== null;
-}
-
 /** The shareable room URL — what we store in `Meeting.meetLink` and email out. */
 export function jaasRoomUrl(config: JaasConfig, room: string): string {
   return `https://${JAAS_HOST}/${config.appId}/${room}`;

@@ -13,6 +13,7 @@ import { withTenantScope } from '@/lib/orgContext';
 import { resolveOrgId } from '@/lib/orgScope';
 import { inCallerTenant } from '@/lib/tenantFilter';
 import { reflectTaskInMinutes } from '@/lib/minutesSync';
+import { mayReachTodosOf } from '@/lib/todoAccess';
 import { canReadGoal } from '@/lib/goalVisibilityRule';
 
 // One to-do: tick it off, put it away, reword it, hand it over.
@@ -160,6 +161,22 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ ta
           });
       if (!member && !legacy) {
         return NextResponse.json({ error: 'The assignee must be a project member' }, { status: 400 });
+      }
+    } else if (target && target !== task.assigneeId) {
+      if (task.goalId) {
+        // A goal's step stays inside the pair, as when it is added
+        // (POST /api/goals/[id]/subtasks).
+        const goal = await prisma.goal.findUnique({
+          where: { id: task.goalId },
+          select: { relation: { select: { mentorId: true, menteeId: true } } },
+        });
+        if (target !== goal?.relation.mentorId && target !== goal?.relation.menteeId) {
+          return NextResponse.json({ error: 'A step is assigned to one of the pair', code: 'invalid_assignee' }, { status: 400 });
+        }
+      } else if (!(await mayReachTodosOf(session.user, target, resolveOrgId(session)))) {
+        // Handing a line over puts it on somebody's list, so it answers to the
+        // same rule as writing one there (POST /api/todos).
+        return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
       }
     }
     assigneeId = target;

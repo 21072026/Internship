@@ -4,6 +4,7 @@ import { ActivityIndicator, View } from 'react-native';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { PushBridge } from '../components/PushBridge';
+import { Unreachable } from '../components/Unreachable';
 import { SessionProvider, useSession } from '../lib/session';
 import { navigationTheme, useAppTheme } from '../lib/theme';
 
@@ -21,6 +22,8 @@ function RootStack() {
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: c.bg }}>
           <ActivityIndicator />
         </View>
+      ) : status === 'unreachable' ? (
+        <Unreachable />
       ) : (
         // Exactly one group is reachable at a time; when the status changes,
         // Expo Router moves to the first screen of the group that became available.

@@ -12,13 +12,16 @@
 //     canonical defaults.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import {
+import { register } from 'node:module';
+
+register(new URL('./ts-extensionless-resolve.mjs', import.meta.url));
+const {
   EMPTY_MENTEE_FILTERS,
   filterMenteeRows,
-  foldSearchText,
   hasActiveMenteeFilters,
   matchesMenteeQuery,
-} from '../../src/lib/menteeFilter.ts';
+} = await import('../../src/lib/menteeFilter.ts');
+import { foldSearchText } from '../../src/lib/searchText.ts';
 
 const row = (over = {}) => ({
   status: 'ACTIVE',
@@ -46,10 +49,10 @@ test('accents fold both ways: typing ASCII finds the accented name', () => {
   assert.equal(foldSearchText('Işık'), 'isik');
   assert.equal(foldSearchText('İTÜ'), 'itu');
 
-  // Matching is one plain substring over the folded field, so a full name typed
-  // in ASCII works, but the words cannot be reordered.
+  // Every word has to be there, in any order (docs/search.md).
   assert.equal(filterMenteeRows(ROWS, { ...EMPTY_MENTEE_FILTERS, search: 'sevval isik' }).length, 1);
-  assert.equal(filterMenteeRows(ROWS, { ...EMPTY_MENTEE_FILTERS, search: 'isik sevval' }).length, 0);
+  assert.equal(filterMenteeRows(ROWS, { ...EMPTY_MENTEE_FILTERS, search: 'isik sevval' }).length, 1);
+  assert.equal(filterMenteeRows(ROWS, { ...EMPTY_MENTEE_FILTERS, search: 'isik muller' }).length, 0);
 
   assert.deepEqual(
     filterMenteeRows(ROWS, { ...EMPTY_MENTEE_FILTERS, search: 'Isik' }).map((r) => r.mentee.fullName),

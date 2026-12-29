@@ -328,7 +328,7 @@ export function RelationRecurringMeeting({ relationId, canManage }: { relationId
               className={`w-full min-w-0 ${inputCls}`}
             />
             <p className="text-xs text-gray-400">{S.reminderHint}</p>
-            {error && <p className="text-xs text-red-600">{error}</p>}
+            {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
             <div className="flex gap-2">
               <Button type="button" size="sm" loading={saving} disabled={form.endMode === 'until' && !form.untilDate} onClick={save} data-testid="relation-series-save">{t.common.save}</Button>
               <Button type="button" size="sm" variant="outline" onClick={() => { setForm(null); setEditing(null); }}>{t.common.cancel}</Button>

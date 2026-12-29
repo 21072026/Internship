@@ -23,41 +23,19 @@ import {
   SKILL_SEED,
   buildSkillIndex,
   resolveSeedEntry,
-  resolveSeedKey,
-  seedNeighbours,
   skillSeedLabel,
 } from '@/lib/skillSeed';
 import type { SkillEntry, SkillIndex } from '@/lib/skillSeed';
 
 export type { SkillEntry, SkillCategory, SkillCategoryMeta } from '@/lib/skillSeed';
-export { SKILL_SEED, SKILL_CATEGORIES } from '@/lib/skillSeed';
+export { SKILL_SEED } from '@/lib/skillSeed';
 
 /** The starter vocabulary, indexed by key, by lookup token and by adjacency. */
 export const SKILL_INDEX: SkillIndex = buildSkillIndex(skillKey, SKILL_SEED);
 
-/** The canonical key behind anything a user typed ("ReactJS" → "react"), or `null`. */
-export function resolveSkillKey(raw: string): string | null {
-  return resolveSeedKey(SKILL_INDEX, raw);
-}
-
 /** The vocabulary entry behind anything a user typed, or `null` if it is free text. */
 export function resolveSkill(raw: string): SkillEntry | null {
   return resolveSeedEntry(SKILL_INDEX, raw);
-}
-
-/** One entry by its exact key. */
-export function skillByKey(key: string): SkillEntry | null {
-  return SKILL_INDEX.byKey.get(key) ?? null;
-}
-
-/** The near-neighbours of a skill, as entries; empty for an unknown key. */
-export function skillNeighbours(key: string): readonly SkillEntry[] {
-  const out: SkillEntry[] = [];
-  for (const neighbour of seedNeighbours(SKILL_INDEX, key)) {
-    const entry = SKILL_INDEX.byKey.get(neighbour);
-    if (entry) out.push(entry);
-  }
-  return out;
 }
 
 /** The label to show for an entry in the reader's locale. */

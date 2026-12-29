@@ -10,6 +10,8 @@ import { mailQueueHealth } from '@/lib/mailQueueAdmin';
 import { isSuperAdmin } from '@/lib/superAdmin';
 import { leaseSnapshot, replicaName } from '@/lib/jobs/lease';
 import { rateLimitStoreHealth } from '@/lib/rateLimit';
+import { schedulerLiveness } from '@/lib/statusSample';
+import type { SchedulerState } from '@/lib/statusRule';
 import { APP_VERSION, GIT_SHA } from '@/lib/version';
 import { verifySmtpConnection } from '@/services/emailService';
 import { actorFromSession, can } from '@/lib/authz';
@@ -18,7 +20,8 @@ import { actorFromSession, can } from '@/lib/authz';
 // the nightly stress test. Always cheap by default; pass ?db=1 to additionally
 // verify database connectivity, ?smtp=1 to verify SMTP connectivity (no
 // message sent — see #483, where SMTP silently failing had no visibility
-// outside of a user reporting a missing email), or ?jobs=1 for the job-queue
+// outside of a user reporting a missing email), ?scheduler=1 to verify that the
+// background scheduler is still ticking (503 when it stopped), or ?jobs=1 for the job-queue
 // depth and dead-letter size (#1674 — those need a real HEALTH_TOKEN or an
 // ADMIN session, never the fail-open branch). Never touches or mutates domain
 // data.
@@ -157,7 +160,19 @@ export async function GET(request: Request) {
     smtpError = result.error;
   }
 
-  const healthy = db !== 'error' && smtp !== 'error';
+  // Is the scheduler still running? Public like ?db=1, and for the same caller:
+  // the external monitor (.github/workflows/uptime.yml) acts on the status code.
+  // It tells an anonymous caller nothing the public /status page does not.
+  let scheduler: SchedulerState | 'error' | 'skipped' = 'skipped';
+  if (params.get('scheduler') === '1') {
+    try {
+      scheduler = await schedulerLiveness();
+    } catch {
+      scheduler = 'error';
+    }
+  }
+
+  const healthy = db !== 'error' && smtp !== 'error' && scheduler !== 'stale' && scheduler !== 'error';
   const status = healthy ? 'ok' : 'degraded';
 
   // An anonymous caller learns whether the app is up, and nothing else. The
@@ -177,6 +192,7 @@ export async function GET(request: Request) {
       sha: GIT_SHA,
       db,
       smtp,
+      scheduler,
       ...(smtpError ? { smtpError } : {}),
       // Delivery health (#1190), derived from the EmailLog ledger — recipient
       // addresses are scrubbed in the lib, so nothing here carries PII.

@@ -147,7 +147,7 @@ export function ConnectedCalendarsCard() {
         <p className="text-sm text-gray-600 dark:text-gray-300">{c.description}</p>
 
         {flash && (
-          <p
+          <p role="status"
             data-testid="connected-calendars-flash"
             className="mt-3 rounded-lg bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 px-3 py-2 text-sm text-blue-800 dark:text-blue-200"
           >

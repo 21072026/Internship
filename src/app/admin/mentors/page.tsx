@@ -14,6 +14,7 @@ import { useModalFocus } from '@/components/ui/useModalFocus';
 import { SavedViews } from '@/components/SavedViews';
 import { MentorLimitsImport } from '@/components/MentorLimitsImport';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
+import { matchesSearch } from '@/lib/searchText';
 
 interface MentorUser {
   id: string;
@@ -97,15 +98,13 @@ export default function MentorsPage() {
     }
   };
 
-  const q = search.trim().toLowerCase();
+  const q = search.trim();
   const archivedCount = mentors.filter((m) => !m.isActive).length;
   const shown = mentors.filter(
     (m) =>
       (statusView === 'ACTIVE' ? m.isActive : !m.isActive) &&
       (!q ||
-        m.fullName.toLowerCase().includes(q) ||
-        m.email.toLowerCase().includes(q) ||
-        (m.skills ?? []).some((s) => s.toLowerCase().includes(q)))
+        matchesSearch(q, [m.fullName, m.email, ...(m.skills ?? [])]))
   );
 
   // WCAG 4.1.3 (#2864): the list is rewritten in place without moving focus,

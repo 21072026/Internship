@@ -34,11 +34,6 @@ function keySet(url: string) {
   return jwks.set;
 }
 
-/** Test seam: forget the cached key set. */
-export function clearTeamsSsoKeyCache(): void {
-  jwks = null;
-}
-
 /** The audiences a token for this app may carry on this host. */
 export function teamsSsoAudiences(clientId: string, host: string | null): string[] {
   return host ? [clientId, `api://${host}/${clientId}`] : [clientId];

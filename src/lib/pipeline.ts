@@ -113,10 +113,6 @@ export function pipelineLabel(status: string, locale: Locale = 'en'): string {
   return LABELS[locale]?.[status as PipelineStatus] ?? LABELS.en[status as PipelineStatus] ?? status;
 }
 
-export function pipelineOptions(locale: Locale = 'en') {
-  return PIPELINE_STATUSES.map((value) => ({ value, label: pipelineLabel(value, locale) }));
-}
-
 // Logical groupings of the 13 stages, so the kanban board can collapse the
 // horizontal sprawl into three phases: before the internship, during it, and
 // the outcome. Every PipelineStatus belongs to exactly one group.

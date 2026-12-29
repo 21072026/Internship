@@ -26,6 +26,8 @@
 //   from `useResolvedStages()`, compared as an opaque string; the empty string
 //   means "every stage". No canonical enum member appears in this file.
 
+import { matchesSearch } from './searchText';
+
 export const MENTEE_STATUS_FILTERS = ['ALL', 'ACTIVE', 'COMPLETED'] as const;
 export type MenteeStatusFilter = (typeof MENTEE_STATUS_FILTERS)[number];
 
@@ -43,7 +45,7 @@ export interface MenteeFilterRow {
 }
 
 export interface MenteeFilters {
-  /** Raw text as typed — folded by `foldSearchText` before matching. */
+  /** Raw text as typed — matched by `matchesSearch`. */
   search: string;
   status: MenteeStatusFilter;
   /** A resolved stage key, or '' for every stage. */
@@ -52,37 +54,14 @@ export interface MenteeFilters {
 
 export const EMPTY_MENTEE_FILTERS: MenteeFilters = { search: '', status: 'ALL', stage: '' };
 
-/**
- * Lowercase, and strip the accents this audience does not actually type.
- *
- * Mentors write "Sahin" looking for "Şahin" and "Muller" looking for "Müller";
- * a plain `toLowerCase().includes()` finds neither, and the mentor concludes the
- * search is broken rather than that their keyboard is. NFD decomposition plus
- * dropping the combining marks handles ş/ç/ö/ü/ğ/ä in one step. Turkish dotless
- * ı does not decompose, so it is mapped explicitly — otherwise "Isik" would miss
- * "Işık". (Dotted capital İ needs no special case: `toLowerCase()` turns it into
- * i + U+0307, which the mark-stripping step then reduces to a plain i.)
- */
-export function foldSearchText(value: string): string {
-  return value
-    .replace(/ı/g, 'i')
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .trim();
-}
-
-/** Does one row match an already-folded query? An empty query matches everything. */
-export function matchesMenteeQuery(row: MenteeFilterRow, foldedQuery: string): boolean {
-  if (!foldedQuery) return true;
-  return [row.mentee.fullName, row.mentee.email, row.mentee.university, row.company?.name].some(
-    (field) => !!field && foldSearchText(field).includes(foldedQuery),
-  );
+/** Does one row match the query? An empty query matches everything. */
+export function matchesMenteeQuery(row: MenteeFilterRow, query: string): boolean {
+  return matchesSearch(query, [row.mentee.fullName, row.mentee.email, row.mentee.university, row.company?.name]);
 }
 
 /** Narrow the rows by search ∩ status ∩ stage. Input order is preserved. */
 export function filterMenteeRows<T extends MenteeFilterRow>(rows: T[], filters: MenteeFilters): T[] {
-  const q = foldSearchText(filters.search);
+  const q = filters.search.trim();
   if (!q && filters.status === 'ALL' && !filters.stage) return rows;
   return rows.filter(
     (row) =>
@@ -94,5 +73,5 @@ export function filterMenteeRows<T extends MenteeFilterRow>(rows: T[], filters: 
 
 /** True when anything is narrowing the list — drives the "clear filters" button. */
 export function hasActiveMenteeFilters(filters: MenteeFilters): boolean {
-  return !!foldSearchText(filters.search) || filters.status !== 'ALL' || !!filters.stage;
+  return !!filters.search.trim() || filters.status !== 'ALL' || !!filters.stage;
 }

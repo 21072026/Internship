@@ -14,7 +14,7 @@ import { useUnread } from '../../lib/unread';
 export default function MessagesTab() {
   const { c } = useAppTheme();
   const styles = useMemo(() => makeStyles(c), [c]);
-  const { origin, product, user, signOut } = useSession();
+  const { origin, product, user, sessionEnded } = useSession();
   const { refresh: refreshBadges } = useUnread();
   const t = strings();
   const [inbox, setInbox] = useState<Inbox | null>(null);
@@ -28,12 +28,12 @@ export default function MessagesTab() {
       setFailed(false);
       refreshBadges();
     } catch (e) {
-      if (e instanceof SessionLostError) void signOut();
+      if (e instanceof SessionLostError) sessionEnded();
       else setFailed(true);
     } finally {
       setRefreshing(false);
     }
-  }, [origin, signOut, refreshBadges]);
+  }, [origin, sessionEnded, refreshBadges]);
 
   useFocusEffect(
     useCallback(() => {

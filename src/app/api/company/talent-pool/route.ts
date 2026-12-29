@@ -10,6 +10,7 @@ import type { Prisma } from '@prisma/client';
 import { settingsOrgOf } from '@/lib/settingsOrg';
 import { skillTermWhere } from '@/lib/skillFilter';
 import { resolveOrgId } from '@/lib/orgScope';
+import { searchWhere } from '@/lib/searchText';
 
 // GET — premium talent-pool search for companies (Faz 1, #528). Gated by the
 // TALENT_POOL_SEARCH entitlement. Privacy-safe: only surfaces mentees who have
@@ -49,15 +50,13 @@ export async function GET(request: Request) {
     companyId: session.user.companyId,
     admin,
   });
-  if (q) {
-    where.OR = [
-      { fullName: { contains: q } },
-      { university: { contains: q } },
-      { department: { contains: q } },
-      { targetPosition: { contains: q } },
-      { city: { contains: q } },
-    ];
-  }
+  const searchFilter = searchWhere<Prisma.UserWhereInput>(q ?? '', (text) => [
+    { fullName: text },
+    { university: text },
+    { department: text },
+    { targetPosition: text },
+    { city: text },
+  ]);
 
   const select = TALENT_POOL_SELECT;
   // `id` breaks ties: rows touched by one bulk write share an `updatedAt`, and
@@ -68,7 +67,7 @@ export async function GET(request: Request) {
   // and since #1820 the skill is part of that set's SQL too (`skillTermWhere`:
   // the canonical skill's labels/aliases, or a substring of the free text), so
   // this no longer loads the whole visible pool to filter it in memory.
-  if (skill) where.AND = [await skillTermWhere(resolveOrgId(session), skill)];
+  where.AND = [searchFilter, ...(skill ? [await skillTermWhere(resolveOrgId(session), skill)] : [])];
   const total = await prisma.user.count({ where });
   const candidates = await prisma.user.findMany({
     where,

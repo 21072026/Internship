@@ -317,7 +317,7 @@ export function MentorshipRequestPanel({ rematchRelationId }: { rematchRelationI
               data-testid="rematch-note"
             />
             <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">{rm.staysLive}</p>
-            {err && <p className="text-xs text-red-600 mb-2" data-testid="rematch-error">{err}</p>}
+            {err && <p role="alert" className="text-xs text-red-600 mb-2" data-testid="rematch-error">{err}</p>}
             <div className="flex flex-wrap items-center gap-2">
               <Button type="button" loading={busy} disabled={!reason} onClick={submitRematch} data-testid="rematch-submit">
                 <Send className="h-4 w-4 mr-1" /> {rm.submit}
@@ -439,7 +439,7 @@ export function MentorshipRequestPanel({ rematchRelationId }: { rematchRelationI
           <div className="mb-3">
             <DynamicFields state={customFields} />
           </div>
-          {err && <p className="text-xs text-red-600 mb-2">{err}</p>}
+          {err && <p role="alert" className="text-xs text-red-600 mb-2">{err}</p>}
           {gate && !gate.complete && (
             <div className="mb-2 rounded-lg bg-amber-50 dark:bg-amber-900/10 border border-amber-200 dark:border-amber-800 p-3" data-testid="request-gate">
               <p className="text-xs font-medium text-amber-800 dark:text-amber-300 flex items-center gap-1.5 mb-1">

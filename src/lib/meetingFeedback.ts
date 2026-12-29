@@ -87,20 +87,6 @@ function aggregate(rows: { happened: boolean; helpfulness: number | null }[]): M
   };
 }
 
-/**
- * The health score's sentiment input for one relation (#1898 reads it): every
- * answer about the pair's meetings in the window. Null below the response
- * floor — an average over two answers is one person's opinion with a decimal
- * point, and in a pair it is trivially attributable.
- */
-export async function meetingQualityFor(relationId: string, windowDays: number, now = new Date()): Promise<MeetingQuality | null> {
-  const rows = await prisma.meetingFeedback.findMany({
-    where: { relationId, createdAt: { gte: new Date(now.getTime() - windowDays * DAY) } },
-    select: { happened: true, helpfulness: true },
-  });
-  return aggregate(rows);
-}
-
 async function answersAbout(mentorId: string, windowDays: number, until: Date) {
   const rows = await prisma.meetingFeedback.findMany({
     where: {

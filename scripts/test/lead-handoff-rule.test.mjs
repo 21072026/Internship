@@ -129,3 +129,10 @@ test('the hand-off notice names the step by its CURRENT kind, never the note\'s 
   assert.equal(handoffStepText({ type: null, note: null, at }, tr, LABELS), '2026-12-20');
   assert.equal(handoffStepText({ type: 'meeting', note: null, at: null }, tr, LABELS), 'Randevu yapılacak');
 });
+
+test('several leads in one notice: three names, then a count (#4273)', async () => {
+  const { leadNamesLine } = await import('../../src/lib/leadHandoffRule.ts');
+  assert.equal(leadNamesLine(['Ada']), 'Ada');
+  assert.equal(leadNamesLine(['Ada', 'Bo', 'Cem']), 'Ada, Bo, Cem');
+  assert.equal(leadNamesLine(['Ada', 'Bo', 'Cem', 'Dee', 'Eli']), 'Ada, Bo, Cem +2');
+});

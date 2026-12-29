@@ -317,12 +317,12 @@ export function SignInClient({ demo, tenantSso = null, social = [], offerDemo = 
 
         <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-8">
           {notice && (
-            <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg text-blue-700 text-sm">
+            <div role="status" className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg text-blue-700 text-sm">
               {notice}
             </div>
           )}
           {error && (
-            <div data-testid="signin-error" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
+            <div role="alert" data-testid="signin-error" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
               {error}
               {needsVerify && (
                 <button

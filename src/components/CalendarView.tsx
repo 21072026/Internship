@@ -367,7 +367,7 @@ export function CalendarView({
       </span>
     );
     return (
-      <div title={`${detail(e)} · ${e.who}`} className={`rounded px-1 py-0.5 text-[10px] ${cls}`}>
+      <div title={[detail(e), e.who].filter(Boolean).join(' · ')} className={`rounded px-1 py-0.5 text-[10px] ${cls}`}>
         {e.link ? (
           <a href={e.link} target={e.link.startsWith('http') ? '_blank' : undefined} rel="noopener noreferrer">
             {inner}
