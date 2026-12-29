@@ -2,6 +2,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState, useMemo } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { apiGet, apiPost, SessionLostError } from '../../lib/api';
+import { useBrand } from '../../lib/brand';
 import { deviceLocale, strings } from '../../lib/i18n';
 import {
   hasMore,
@@ -23,7 +24,8 @@ import { useUnread } from '../../lib/unread';
 export default function NotificationsTab() {
   const { c } = useAppTheme();
   const styles = useMemo(() => makeStyles(c), [c]);
-  const { origin, product, sessionEnded } = useSession();
+  const { origin, sessionEnded } = useSession();
+  const { accent: tint } = useBrand();
   const { refresh: refreshBadge } = useUnread();
   const t = strings();
   const [items, setItems] = useState<NotificationItem[]>([]);
@@ -89,7 +91,6 @@ export default function NotificationsTab() {
     );
   }
 
-  const tint = product?.color ?? '#1D4ED8';
   const fmt = new Intl.DateTimeFormat(deviceLocale(), { dateStyle: 'medium', timeStyle: 'short' });
 
   return (

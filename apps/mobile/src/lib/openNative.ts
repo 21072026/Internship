@@ -14,5 +14,5 @@ export function openNative(route: NativeRoute, { replace = false }: { replace?: 
     return;
   }
   if (replace && router.canGoBack()) router.back();
-  router.navigate(route.tab === 'messages' ? '/messages' : '/notifications');
+  router.navigate(`/${route.tab}`);
 }

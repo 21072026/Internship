@@ -34,3 +34,7 @@ export function apiGet<T>(origin: string, path: string): Promise<T> {
 export function apiPost<T>(origin: string, path: string, body: unknown): Promise<T> {
   return call<T>(origin, path, { method: 'POST', body: JSON.stringify(body) });
 }
+
+export function apiPatch<T>(origin: string, path: string, body: unknown): Promise<T> {
+  return call<T>(origin, path, { method: 'PATCH', body: JSON.stringify(body) });
+}

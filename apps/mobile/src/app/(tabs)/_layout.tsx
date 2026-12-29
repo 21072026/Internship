@@ -1,8 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
 import type { ColorValue } from 'react-native';
+import { useBrand } from '../../lib/brand';
 import { strings } from '../../lib/i18n';
-import { useSession } from '../../lib/session';
 import { UnreadProvider, useUnread } from '../../lib/unread';
 
 // React Native 0.88 types the colour a tab bar hands its icon as ColorValue,
@@ -15,12 +15,11 @@ const tabIcon =
 function TabsInner() {
   const { messages, notifications } = useUnread();
   const badge = (n: number) => (n > 0 ? (n > 99 ? '99+' : n) : undefined);
-  const { product } = useSession();
   const t = strings();
-  const tint = product?.color ?? '#1D4ED8';
+  const { accent } = useBrand();
 
   return (
-    <Tabs screenOptions={{ tabBarActiveTintColor: tint }}>
+    <Tabs screenOptions={{ tabBarActiveTintColor: accent }}>
       <Tabs.Screen
         name="index"
         options={{ title: t.tabs.home, tabBarIcon: tabIcon('home') }}
