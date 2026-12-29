@@ -20,6 +20,7 @@ import { companyInterestScopeKey } from '@/lib/companyInterests';
 import { interviewActiveKey } from '@/lib/interviewRequests';
 import { findActiveMentorship } from '@/lib/activeMentorship';
 import { capSkills } from '@/lib/skills';
+import { hasValue, inheritsLogin, type MergeChoiceField } from '@/lib/mergeFieldRule';
 import { moveUserSkills } from '@/lib/skillLevels';
 import { mergeRegistrations, noticePromoted } from '@/lib/groupEvents';
 import {
@@ -218,8 +219,13 @@ const COPY_IF_EMPTY = [
   'consentAt',
 ] as const;
 
-export async function mergeUsers(input: { primaryId: string; duplicateId: string }): Promise<MergeResult> {
-  const { primaryId, duplicateId } = input;
+export async function mergeUsers(input: {
+  primaryId: string;
+  duplicateId: string;
+  /** Fields the admin chose from the absorbed record where both have a value (#4331). */
+  take?: readonly MergeChoiceField[];
+}): Promise<MergeResult> {
+  const { primaryId, duplicateId, take = [] } = input;
   if (primaryId === duplicateId) throw new MergeError('same_user', 'Cannot merge a record into itself');
 
   const [primary, duplicate] = await Promise.all([
@@ -656,6 +662,7 @@ export async function mergeUsers(input: { primaryId: string; duplicateId: string
         const d = duplicate[field as keyof typeof duplicate];
         if ((p === null || p === undefined || p === '') && d !== null && d !== undefined && d !== '') data[field] = d;
       }
+      for (const field of take) if (hasValue(duplicate[field])) data[field] = duplicate[field];
       const union = (a: unknown, b: unknown): string[] => [
         ...new Set([...(Array.isArray(a) ? a : []), ...(Array.isArray(b) ? b : [])].map(String)),
       ];
@@ -688,6 +695,26 @@ export async function mergeUsers(input: { primaryId: string; duplicateId: string
       // is listed, with the reason, in USER_LEFT (src/lib/mergeUserPlan.ts).
       // referralCode is @unique but lives on the deleted row, so no collision.
       await tx.user.delete({ where: { id: duplicateId } });
+      await tx.duplicateDismissal.deleteMany({ where: { kind: 'USER', OR: [{ aId: duplicateId }, { bId: duplicateId }] } });
+
+      // The kept record is one somebody typed in (a stand-in address, no
+      // password), and the absorbed one is the account the person made. Keeping
+      // the stand-in would lock them out, so the login moves over as a whole,
+      // second factor included. After the delete: the address is unique per org.
+      if (inheritsLogin(primary, duplicate)) {
+        await tx.user.update({
+          where: { id: primaryId },
+          data: {
+            email: duplicate.email,
+            password: duplicate.password,
+            emailVerified: duplicate.emailVerified,
+            twoFactorEnabled: duplicate.twoFactorEnabled,
+            twoFactorSecret: duplicate.twoFactorSecret,
+            lastTotpStep: duplicate.lastTotpStep,
+          },
+        });
+        add(counts, 'login', 1);
+      }
     },
     { timeout: 120_000, maxWait: 10_000 },
   );

@@ -384,6 +384,77 @@ test('a merge keeps applications, placements, tags, custom fields, seats and not
   }
 });
 
+// #4331 — the comparison, the choice per field, the login, and ruling a pair out.
+test('compare, choose a field, keep the login; a ruled-out pair leaves the list and comes back', async ({ page }) => {
+  const stamp = Date.now();
+  const org = await prisma.organization.create({ data: { name: 'CompareMerge E2E Org', slug: `comparemerge-e2e-${stamp}` } });
+  try {
+    const admin = await seedUser(trackEmail('comparemerge-admin'), ADMIN_PASSWORD, 'ADMIN', 'CompareMerge Admin');
+    adminIds.push(admin.id);
+    const mentor = await seedUser(trackEmail('comparemerge-mentor'), MENTOR_PASSWORD, 'MENTOR', 'CompareMerge Mentor');
+    // Typed in by the mentor first: no address, no password, but the history.
+    const standIn = `mentee.comparemerge.${stamp.toString(16)}@import.local`;
+    seededEmails.push(standIn);
+    const typed = await prisma.user.create({
+      data: { email: standIn, password: '!created-no-login', role: 'MENTEE', fullName: 'Selin Kaya', orgId: org.id, city: 'Köln', phone: '+49 170 1112233' },
+    });
+    const ownEmail = trackEmail('comparemerge-own');
+    const own = await seedUser(ownEmail, 'MenteePass123!', 'MENTEE', 'Selin Kaya');
+    await prisma.user.updateMany({ where: { id: { in: [admin.id, mentor.id, own.id] } }, data: { orgId: org.id } });
+    await prisma.user.update({ where: { id: own.id }, data: { city: 'Berlin', phone: '0170 1112233', department: 'Informatik' } });
+    await prisma.mentorshipRelation.create({ data: { orgId: org.id, mentorId: mentor.id, menteeId: typed.id } });
+
+    await signIn(page, admin.email, ADMIN_PASSWORD, '/admin');
+    await page.goto('/admin/duplicates');
+    const card = page.getByTestId('duplicate-pair');
+    await expect(card).toHaveCount(1);
+
+    await card.getByTestId('duplicate-dismiss').click();
+    await expect(card).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByTestId('empty-duplicates')).toBeVisible();
+    await page.getByTestId('duplicates-toggle-dismissed').click();
+    await expect(card).toHaveCount(1);
+    await card.getByTestId('duplicate-dismiss').click();
+    await expect(card).toHaveCount(0);
+    await page.getByTestId('duplicates-toggle-dismissed').click();
+    await expect(card).toHaveCount(1);
+
+    await card.getByRole('button').first().click();
+    const form = page.getByTestId('merge-form');
+    await expect(form.getByTestId(`merge-related-${typed.id}`)).toContainText('CompareMerge Mentor');
+    // The account the person signs in to is suggested, although it is newer.
+    const keep = form.locator('input[name^="keep-"]');
+    await expect(keep.nth(1)).toBeChecked();
+    await expect(form.getByTestId('merge-takes-login')).toHaveCount(0);
+    // The admin decides otherwise: the login then has to come along.
+    await keep.nth(0).check();
+    await expect(form.getByTestId('merge-takes-login')).toBeVisible();
+    await expect(form.getByTestId('merge-filled')).toBeVisible();
+    const city = form.getByTestId('merge-field-city');
+    await city.getByText('Berlin').click();
+    await form.getByTestId('merge-confirm-name').fill('Selin Kaya');
+    await form.getByTestId('merge-admin-password').fill(ADMIN_PASSWORD);
+    await form.locator('button').first().click();
+    await expect(page.getByTestId('merge-success')).toBeVisible();
+
+    const kept = await prisma.user.findUniqueOrThrow({ where: { id: typed.id } });
+    expect(kept).toMatchObject({ email: ownEmail, city: 'Berlin', phone: '+49 170 1112233', department: 'Informatik' });
+    expect(kept.password).not.toMatch(/^!/);
+    expect(await prisma.user.findUnique({ where: { id: own.id } })).toBeNull();
+
+    // Another tenant's records are not there.
+    const foreign = await seedUser(trackEmail('comparemerge-foreign'), 'MenteePass123!', 'MENTEE', 'Foreign Person');
+    const peek = await page.request.get(`/api/admin/duplicates/preview?a=${typed.id}&b=${foreign.id}`);
+    expect(peek.status()).toBe(404);
+    const rule = await page.request.post('/api/admin/duplicates/dismiss', { data: { aId: typed.id, bId: foreign.id } });
+    expect(rule.status()).toBe(404);
+  } finally {
+    for (const email of [...seededEmails]) if (email.includes('comparemerge')) await cleanupByEmail(email);
+    await prisma.organization.delete({ where: { id: org.id } }).catch(() => {});
+  }
+});
+
 test('scan page lists the pair and typed-name gate blocks a wrong name', async ({ page }) => {
   const admin = await seedUser(trackEmail('dupscan-admin'), ADMIN_PASSWORD, 'ADMIN', 'DupScan Admin');
   adminIds.push(admin.id);

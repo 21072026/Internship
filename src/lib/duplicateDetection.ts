@@ -393,7 +393,26 @@ export async function findDuplicatePairsYielding(users: CandidateRecord[], cap =
 const scanCache = ((globalThis as { __duplicateScanCache?: ReturnType<typeof makeScanCache<DuplicatePair[]>> })
   .__duplicateScanCache ??= makeScanCache<DuplicatePair[]>());
 
-export async function scanDuplicatePairs(orgId: string | null, cap = 200): Promise<DuplicatePair[]> {
+// Pairs an admin ruled out leave the list AFTER the scan (#4331), so the cached
+// result stays valid when one is dismissed or restored; the scan therefore keeps
+// more than it shows, or 200 dismissed pairs would empty the page.
+const SCAN_CAP = 1_000;
+
+export async function scanDuplicatePairs(orgId: string | null, { dismissed = false, limit = 200 } = {}): Promise<DuplicatePair[]> {
+  const [pairs, ruledOut] = await Promise.all([
+    scanAllPairs(orgId, SCAN_CAP),
+    prisma.duplicateDismissal.findMany({ where: { kind: 'USER', orgId }, select: { aId: true, bId: true } }),
+  ]);
+  const keys = new Set(ruledOut.map((d) => `${d.aId}|${d.bId}`));
+  return pairs.filter((p) => keys.has(orderedPair(p.a.id, p.b.id).join('|')) === dismissed).slice(0, limit);
+}
+
+/** One pair, one spelling: the smaller id first (`DuplicateDismissal`). */
+export function orderedPair(x: string, y: string): [string, string] {
+  return x < y ? [x, y] : [y, x];
+}
+
+async function scanAllPairs(orgId: string | null, cap: number): Promise<DuplicatePair[]> {
   const where = { role: 'MENTEE' as const, orgId };
   const groups = await prisma.user.groupBy({ by: ['isActive'], where, _count: { _all: true }, _max: { updatedAt: true } });
   const fingerprint = scanFingerprint(

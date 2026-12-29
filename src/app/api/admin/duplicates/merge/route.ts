@@ -7,6 +7,7 @@ import { logActivity } from '@/lib/activity';
 import { mergeUsers, MergeError } from '@/lib/mergeUsers';
 import { withTenantScope } from '@/lib/orgContext';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
+import { MERGE_CHOICE_FIELDS } from '@/lib/mergeFieldRule';
 import { requirePermission } from '@/lib/authz';
 
 const bodySchema = z.object({
@@ -19,6 +20,8 @@ const bodySchema = z.object({
   // Step-up authentication, same rationale as the admin erase route: a merge
   // deletes a user row, so a hijacked admin session must not be enough.
   adminPassword: z.string().min(1),
+  // Where both records have a value: the fields to take from the absorbed one.
+  take: z.array(z.enum(MERGE_CHOICE_FIELDS)).max(MERGE_CHOICE_FIELDS.length).optional(),
 });
 
 // Every MergeError code is a caller problem, not a server fault — map to 4xx.
@@ -50,7 +53,7 @@ export async function POST(request: Request) {
   return await withTenantScope(session, async () => {
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
-  const { primaryId, duplicateId, confirmName, adminPassword } = parsed.data;
+  const { primaryId, duplicateId, confirmName, adminPassword, take } = parsed.data;
 
   const admin = await prisma.user.findUnique({ where: { id: session.user.id }, select: { password: true } });
   if (!admin || !(await bcrypt.compare(adminPassword, admin.password))) {
@@ -76,7 +79,7 @@ export async function POST(request: Request) {
 
   let result;
   try {
-    result = await mergeUsers({ primaryId, duplicateId });
+    result = await mergeUsers({ primaryId, duplicateId, take });
   } catch (error) {
     if (error instanceof MergeError) {
       // `error: error.code` stays for back-compat; `code` is the field the UI
@@ -113,7 +116,7 @@ export async function POST(request: Request) {
         action: 'USER_MERGE',
         targetId: primaryId,
         orgId: resolveOrgId(session),
-        detail: JSON.stringify({ duplicateId, duplicateEmail: result.duplicateEmail, counts: result.counts }),
+        detail: JSON.stringify({ duplicateId, duplicateEmail: result.duplicateEmail, counts: result.counts, ...(take?.length ? { take } : {}) }),
       },
     });
     await logActivity({

@@ -1040,6 +1040,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         reportEmpty: 'No rep suggestions recorded yet.',
       },
       duplicates: {
+        noRelations: 'No deal yet',
         mergeErrors: {
           linked_by_mentorship: 'These two records are linked by a deal, so they are not the same person. Resolve that first.',
           active_mentor_conflict: 'Both records have an active rep ({a} and {b}). Close one of the two deals first, then merge — we will not decide for you which rep is the real one.',
@@ -2100,6 +2101,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         reportEmpty: 'Henüz kayıtlı temsilci önerisi yok.',
       },
       duplicates: {
+        noRelations: 'Henüz fırsat yok',
         mergeErrors: {
           linked_by_mentorship: 'Bu iki kayıt bir fırsatla bağlı, yani aynı kişi değiller. Önce bunu çözün.',
           active_mentor_conflict: 'İki kaydın da aktif bir temsilcisi var ({a} ve {b}). Önce bu iki fırsattan birini kapatın, sonra birleştirin — hangi temsilcinin gerçek olduğuna sizin yerinize karar vermeyiz.',
@@ -3217,6 +3219,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         reportEmpty: 'Noch keine Vorschläge für Vertriebsmitarbeiter erfasst.',
       },
       duplicates: {
+        noRelations: 'Noch kein Deal',
         mergeErrors: {
           linked_by_mentorship: 'Diese beiden Datensätze sind über einen Deal verbunden, sind also nicht dieselbe Person. Kläre das zuerst.',
           active_mentor_conflict: 'Beide Datensätze haben einen aktiven Vertriebsmitarbeiter ({a} und {b}). Schließe zuerst einen der beiden Deals, dann führe zusammen — wir entscheiden nicht für dich, welcher Vertriebsmitarbeiter der richtige ist.',
