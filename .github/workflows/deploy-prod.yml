@@ -107,8 +107,11 @@ jobs:
           if [ "$FETCH_DEPTH" = "0" ]; then
             # Full history: the forward-only guard in deploy-prod.sh asks
             # `git merge-base --is-ancestor` whether this commit predates the live
-            # one, and a shallow clone cannot answer that.
-            git -c credential.helper="$HELPER" fetch --no-tags --prune origin \
+            # one, and a shallow clone cannot answer that. The gate's --depth=1
+            # leaves this shared clone shallow, and only --unshallow undoes it (#4444).
+            UNSHALLOW=''
+            [ "$(git rev-parse --is-shallow-repository)" = "true" ] && UNSHALLOW='--unshallow'
+            git -c credential.helper="$HELPER" fetch --no-tags --prune $UNSHALLOW origin \
               "+refs/heads/*:refs/remotes/origin/*"
             git -c credential.helper="$HELPER" fetch --no-tags origin "$FETCH_REF"
           else
@@ -235,8 +238,11 @@ jobs:
           if [ "$FETCH_DEPTH" = "0" ]; then
             # Full history: the forward-only guard in deploy-prod.sh asks
             # `git merge-base --is-ancestor` whether this commit predates the live
-            # one, and a shallow clone cannot answer that.
-            git -c credential.helper="$HELPER" fetch --no-tags --prune origin \
+            # one, and a shallow clone cannot answer that. The gate's --depth=1
+            # leaves this shared clone shallow, and only --unshallow undoes it (#4444).
+            UNSHALLOW=''
+            [ "$(git rev-parse --is-shallow-repository)" = "true" ] && UNSHALLOW='--unshallow'
+            git -c credential.helper="$HELPER" fetch --no-tags --prune $UNSHALLOW origin \
               "+refs/heads/*:refs/remotes/origin/*"
             git -c credential.helper="$HELPER" fetch --no-tags origin "$FETCH_REF"
           else
