@@ -14,6 +14,8 @@ Expo (React Native) app for iOS and Android. It is one app that can serve every 
   - after sign-in: `POST /api/auth/remember`;
   - on launch: `/api/auth/remember/refresh`, then `callback/remember` (the `/auth/resume` flow);
   - sign-out: `DELETE /api/auth/remember` first, then `/api/auth/signout`. This is the same order as `signOutEverywhere()`.
+- **An expired session is not a sign-out.** The session lasts 12 hours and the app stays in memory for days. On a 401, `requestJson` (`src/lib/http.ts`) asks `restoreSession` for a live session or the one the remembered device re-opens, then sends the request once more. Only a server that answers "signed out" leads to the sign-in form (`sessionEnded()`, which revokes nothing); `signOut()` is for the person's own tap.
+- **No answer is not "signed out" either.** When the host cannot be reached at launch the app is `unreachable` and offers a retry (`src/components/Unreachable.tsx`).
 - **Hybrid.** `src/components/WebScreen.tsx` shows any page of the product's web app, already signed in:
   - It uses the same cookie jar: on Android always; on iOS through `sharedCookiesEnabled`.
   - It never leaves the product's origin. Any other URL opens in the system browser.

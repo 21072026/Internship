@@ -1,0 +1,4 @@
+{
+  "bump": "patch",
+  "changelog": "**Mobile: the app keeps you signed in (#2775):** the first request after the 12-hour session ran out used to call the full `signOut()`, which also revoked the remembered device, so \"keep me signed in\" ended every 12 hours in the native app. A 401 now renews the session through the remembered device (`restoreSession`, one attempt per host at a time) and repeats the request; only a server that answers \"signed out\" shows the sign-in form, and nothing is revoked. A launch without a connection (or during a 5xx) shows a retry screen instead of the sign-in form, and every request has a 20 s deadline. `authClient.ts` and the new `http.ts` are now unit-tested against a stubbed server."
+}
