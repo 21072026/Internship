@@ -74,6 +74,11 @@ Design notes worth knowing before changing any of it:
   background; a cancel (DELETE, or PUT to inactive) awaits the same bounded
   withdrawal as `withdrawMeetings()`. The same reconcile serves Microsoft 365
   (#4362, `writeSeries()` on the provider interface). Covered by `e2e/google-calendar-series.spec.ts`.
+- **Connecting fills, disconnecting clears (#4378, `src/lib/calendar/connectionEvents.ts`).**
+  The callback writes what is already planned (after its redirect, one provider,
+  only rows older than the connection, so nothing is written twice). A disconnect
+  first takes the events still ahead out, bounded to 8 s: without the tokens no
+  later move or cancel could reach them. Past events stay. Both providers.
 - **The refresh token is encrypted, not hashed.** Everything else sensitive here
   is one-way, because for passwords and evidence one-way is safer. A refresh
   token has to leave the database *usable*, so it needs encryption. The key is

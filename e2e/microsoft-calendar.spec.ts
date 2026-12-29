@@ -223,3 +223,44 @@ test('a standing 1:1 is one repeating event in Outlook and in Google, moved in p
     await cleanupByEmail(mentorEmail);
   }
 });
+
+test('connecting adds what is already planned, disconnecting takes it out again (#4378)', async ({ page, request }) => {
+  const mentorEmail = uniqueEmail('mscal-fill');
+  const menteeEmail = uniqueEmail('mscal-fill-mentee');
+  const mentor = await seedUser(mentorEmail, PASSWORD, 'MENTOR', 'MsCal Fill');
+  const mentee = await seedUser(menteeEmail, 'x', 'MENTEE', 'MsCal Fill Mentee');
+  const relation = await prisma.mentorshipRelation.create({ data: { mentorId: mentor.id, menteeId: mentee.id, status: 'ACTIVE' } });
+  const title = `MsCal Fill ${Date.now()}`;
+  const meeting = (suffix: string, days: number, status: 'SCHEDULED' | 'CANCELLED' = 'SCHEDULED') =>
+    prisma.meeting.create({
+      data: { relationId: relation.id, title: `${title} ${suffix}`, scheduledAt: new Date(Date.now() + days * 86_400_000), rsvpToken: `${title}-${suffix}`, createdById: mentor.id, status },
+    });
+  const subjects = async () =>
+    ((await (await request.get(`${MS}/__state`)).json()).events as GraphEvent[]).map((e) => e.subject).filter((s) => s.startsWith(title)).sort();
+  try {
+    await meeting('ahead', 3);
+    await meeting('over', -3);
+    await meeting('off', 4, 'CANCELLED');
+    await prisma.meetingSeries.create({
+      data: { relationId: relation.id, title: `${title} weekly`, daysOfWeek: [2], timeOfDay: '10:00', timeZone: 'Europe/Berlin', createdById: mentor.id },
+    });
+    await signInAndSettle(page, mentorEmail, PASSWORD, '/mentor');
+    await connect(page, 'microsoft');
+    await expect.poll(subjects, { timeout: 15_000 }).toEqual([`${title} ahead`, `${title} weekly`]);
+    await expect.poll(() => prisma.calendarEventLink.count({ where: { connection: { userId: mentor.id } } })).toBe(2);
+
+    // Connecting again updates the same two events.
+    await connect(page, 'microsoft');
+    await page.waitForTimeout(1_500);
+    expect(await subjects()).toHaveLength(2);
+
+    expect((await page.request.delete('/api/integrations/microsoft/connection')).ok()).toBeTruthy();
+    expect(await subjects()).toEqual([]);
+  } finally {
+    await prisma.meeting.deleteMany({ where: { relationId: relation.id } });
+    await prisma.meetingSeries.deleteMany({ where: { relationId: relation.id } });
+    await prisma.mentorshipRelation.delete({ where: { id: relation.id } }).catch(() => {});
+    await cleanupByEmail(menteeEmail);
+    await cleanupByEmail(mentorEmail);
+  }
+});

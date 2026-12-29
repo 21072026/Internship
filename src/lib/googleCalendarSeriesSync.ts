@@ -95,14 +95,15 @@ async function deleteLink(link: StaleLink) {
 
 /**
  * Bring every connected calendar to the series' current state. Returns how many
- * events were written (created or updated).
+ * events were written (created or updated). `only` writes one person's calendar at
+ * one provider and withdraws nothing: a calendar that was just connected.
  */
-export async function syncSeries(series: SyncableSeries): Promise<number> {
-  const providers = enabledSyncProviders();
+export async function syncSeries(series: SyncableSeries, only?: { userId: string; kind: string }): Promise<number> {
+  const providers = enabledSyncProviders().filter((p) => !only || p.kind === only.kind);
   if (providers.length === 0) return 0;
 
   const event = eventOf(series);
-  const audience = event ? await audienceOf(series) : [];
+  const audience = (event ? await audienceOf(series) : []).filter((id) => !only || id === only.userId);
 
   let pushed = 0;
   const kept = new Set<string>();
@@ -147,6 +148,8 @@ export async function syncSeries(series: SyncableSeries): Promise<number> {
       pushed++;
     }
   }
+
+  if (only) return pushed;
 
   // Everyone the series no longer reaches: cancelled, moved to another project,
   // removed from this one, or a rule with no weekday left. Only of a provider

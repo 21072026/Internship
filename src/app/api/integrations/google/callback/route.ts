@@ -1,4 +1,6 @@
-import { NextResponse } from 'next/server';
+import { after, NextResponse } from 'next/server';
+import { withTenantScope } from '@/lib/orgContext';
+import { fillCalendar } from '@/lib/calendar/connectionEvents';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { isGoogleCalendarEnabled } from '@/lib/googleCalendar';
@@ -56,7 +58,12 @@ export async function GET(request: Request) {
   try {
     const tokens = await exchangeCode(code);
     const email = emailFromIdToken(tokens.id_token) ?? session.user.email ?? 'unknown';
+    const connectedAt = new Date();
     await saveConnection(session.user.id, tokens, email);
+    // After the redirect: what is already planned (#4378).
+    after(() =>
+      withTenantScope(session, () => fillCalendar(session.user.id, 'GOOGLE', connectedAt)).catch((e) => console.error('Calendar fill failed:', e)),
+    );
     await logActivity({
       action: 'google_calendar.connected',
       actorId: session.user.id,

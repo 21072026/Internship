@@ -29,11 +29,12 @@ export { pushableSelect, type PushableMeeting } from '@/lib/calendar/pushable';
  * Create or update this meeting on each given user's calendar.
  *
  * Per user, not per meeting: everyone connected gets the event on their OWN
- * calendar, which is the only place this app is allowed to write.
+ * calendar, which is the only place this app is allowed to write. `only` narrows
+ * it to one provider, for a calendar that was just connected.
  */
-export async function pushMeeting(meeting: PushableMeeting, userIds: string[]): Promise<number> {
+export async function pushMeeting(meeting: PushableMeeting, userIds: string[], only?: CalendarSyncProvider['kind']): Promise<number> {
   if (!meeting.scheduledAt) return 0;
-  const providers = enabledSyncProviders();
+  const providers = enabledSyncProviders().filter((p) => !only || p.kind === only);
   if (providers.length === 0) return 0;
 
   let pushed = 0;
