@@ -302,6 +302,14 @@ const FLOORS = new Map([
     { floor: 95, measured: 100.0, why: 'the application funnel\'s transition table and its one authorization rule (#1828)' },
   ],
   [
+    'src/lib/listUrlState.ts',
+    {
+      floor: 95,
+      measured: 100.0,
+      why: 'a list keeps its filters and page in the address — Back used to return to an unfiltered page 1',
+    },
+  ],
+  [
     'src/lib/searchText.ts',
     {
       floor: 95,

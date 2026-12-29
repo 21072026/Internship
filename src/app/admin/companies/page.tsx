@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { useModalFocus } from '@/components/ui/useModalFocus';
-import { COMPANY_SORT_KEYS, DEFAULT_COMPANY_SORT, type CompanySort } from '@/lib/companySort';
+import { COMPANY_SORT_KEYS, DEFAULT_COMPANY_SORT } from '@/lib/companySort';
 
 
 import { CompanyForm } from '@/components/forms/CompanyForm';
@@ -27,6 +27,9 @@ import { Building2, Plus, Pencil, Trash2, Search, Sparkles, UserPlus, Download }
 import { SavedViews } from '@/components/SavedViews';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import type { OpenPosition } from '@/lib/openPositions';
+import { useListState, useListScroll } from '@/lib/useListState';
+import { knownValue } from '@/lib/listUrlState';
+import { useLatestRequest } from '@/lib/useLatestRequest';
 
 interface Company {
   id: string;
@@ -77,26 +80,23 @@ export default function CompaniesPage() {
   /** Which company the in-flight delete-impact request was asked about. */
   const impactForRef = useRef<string | null>(null);
   const [total, setTotal] = useState(0);
-  const [page, setPage] = useState(1);
-  const [sort, setSort] = useState<CompanySort>(DEFAULT_COMPANY_SORT);
+  // Filters, order and page live in the address (docs/lists.md); `verification`
+  // and `source` are also linked to from elsewhere.
+  const { values, set, page, setPage } = useListState({
+    search: '', sort: DEFAULT_COMPANY_SORT as string, permission: 'all', owner: 'all', source: 'all', verification: 'all', page: '1',
+  });
+  const { search } = values;
+  const sort = knownValue(values.sort, COMPANY_SORT_KEYS, DEFAULT_COMPANY_SORT);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
-  const [permission, setPermission] = useState<PermissionFilter>('all');
+  const permission: PermissionFilter = values.permission === 'email' ? 'email' : 'all';
   // "My accounts" (#2397) — MARKETING only, where an admin can own leads too.
-  const [owner, setOwner] = useState<'all' | 'me'>('all');
+  const owner = values.owner === 'me' ? 'me' : 'all';
   // "From Klaviyo" (docs/integrations/klaviyo.md) — MARKETING only, server-side
   // like the other filters. Pre-set by the new-leads bell's ?source=klaviyo link.
-  const [source, setSource] = useState<'all' | 'klaviyo'>('all');
+  const source = values.source === 'klaviyo' ? 'klaviyo' : 'all';
   // The verification queue filter (#1865), seeded from `?verification=` so the
   // review list can be linked to.
-  const [verification, setVerification] = useState<string>('all');
-  useEffect(() => {
-    const fromUrl = new URLSearchParams(window.location.search).get('verification');
-    if (isCompanyVerificationStatus(fromUrl)) setVerification(fromUrl);
-  }, []);
-  useEffect(() => {
-    if (new URLSearchParams(window.location.search).get('source') === 'klaviyo') setSource('klaviyo');
-  }, []);
+  const verification = isCompanyVerificationStatus(values.verification) ? values.verification : 'all';
   const [pendingDelete, setPendingDelete] = useState<{ id: string; name: string } | null>(null);
   const [impact, setImpact] = useState<{
     cascade: Record<string, number>;
@@ -188,7 +188,9 @@ export default function CompaniesPage() {
   // There is deliberately no client-side `filter()` or re-sort left — with a
   // page of 24 rows, filtering in the browser would hide matches that are on
   // another page and quietly turn "search" into "search this screen".
+  const beginRequest = useLatestRequest();
   const fetchCompanies = useCallback(async () => {
+    const isLatest = beginRequest();
     setLoading(true);
     try {
       const params = new URLSearchParams({
@@ -203,14 +205,15 @@ export default function CompaniesPage() {
       if (verification !== 'all') params.set('verification', verification);
       const res = await fetch(`/api/companies?${params}`);
       const data = await res.json();
+      if (!isLatest()) return;
       setCompanies(data.companies || []);
       setTotal(typeof data.total === 'number' ? data.total : (data.companies?.length ?? 0));
     } catch {
-      setError(t.companiesPage.loadFailed);
+      if (isLatest()) setError(t.companiesPage.loadFailed);
     } finally {
-      setLoading(false);
+      if (isLatest()) setLoading(false);
     }
-  }, [page, search, sort, permission, owner, source, verification, t]);
+  }, [beginRequest, page, search, sort, permission, owner, source, verification, t]);
 
   const fetchAllCompanies = useCallback(async () => {
     try {
@@ -239,12 +242,7 @@ export default function CompaniesPage() {
     return () => clearTimeout(timeout);
   }, [fetchCompanies]);
 
-  // A new search term or a different order restarts at page 1 — page 4 of the
-  // previous result set is an empty screen with no explanation.
-  useEffect(() => {
-    setPage(1);
-  }, [search, sort, permission, owner, source]);
-
+  useListScroll(!loading);
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   const handleCreate = async (data: {
@@ -556,7 +554,7 @@ export default function CompaniesPage() {
             data-testid="companies-search"
             placeholder={t.companiesPage.searchPlaceholder}
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => set({ search: e.target.value })}
             className="pl-10 w-full rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400"
           />
         </div>
@@ -564,7 +562,7 @@ export default function CompaniesPage() {
           data-testid="companies-sort"
           aria-label={t.companiesPage.sortLabel}
           value={sort}
-          onChange={(e) => setSort(e.target.value as CompanySort)}
+          onChange={(e) => set({ sort: e.target.value })}
           className="px-3 py-2.5 border border-gray-300 rounded-lg text-sm"
         >
           {COMPANY_SORT_KEYS.map((key) => (
@@ -579,7 +577,7 @@ export default function CompaniesPage() {
           data-testid="companies-permission-filter"
           aria-label={t.companiesPage.permissionFilter.label}
           value={permission}
-          onChange={(e) => setPermission(e.target.value as PermissionFilter)}
+          onChange={(e) => set({ permission: e.target.value })}
           className="px-3 py-2.5 border border-gray-300 rounded-lg text-sm"
         >
           <option value="all">{t.companiesPage.permissionFilter.all}</option>
@@ -593,7 +591,7 @@ export default function CompaniesPage() {
             data-testid="companies-verification-filter"
             aria-label={t.companiesPage.verification.filterLabel}
             value={verification}
-            onChange={(e) => { setVerification(e.target.value); setPage(1); }}
+            onChange={(e) => set({ verification: e.target.value })}
             className="px-3 py-2.5 border border-gray-300 rounded-lg text-sm"
           >
             <option value="all">{t.companiesPage.verification.all}</option>
@@ -607,7 +605,7 @@ export default function CompaniesPage() {
             data-testid="companies-owner-filter"
             aria-label={t.companiesPage.ownerFilter.label}
             value={owner}
-            onChange={(e) => setOwner(e.target.value === 'me' ? 'me' : 'all')}
+            onChange={(e) => set({ owner: e.target.value })}
             className="px-3 py-2.5 border border-gray-300 rounded-lg text-sm"
           >
             <option value="all">{t.companiesPage.ownerFilter.all}</option>
@@ -619,7 +617,7 @@ export default function CompaniesPage() {
             data-testid="companies-source-filter"
             aria-label={t.companiesPage.sourceFilter.label}
             value={source}
-            onChange={(e) => setSource(e.target.value === 'klaviyo' ? 'klaviyo' : 'all')}
+            onChange={(e) => set({ source: e.target.value })}
             className="px-3 py-2.5 border border-gray-300 rounded-lg text-sm"
           >
             <option value="all">{t.companiesPage.sourceFilter.all}</option>
@@ -642,13 +640,18 @@ export default function CompaniesPage() {
         <SavedViews
           storageKey="companies-views"
           surface="companies"
-          current={{ search, sort, permission, ...(owner === 'me' ? { owner } : {}) }}
-          onApply={(f) => {
-            setSearch(f.search || '');
-            setSort((COMPANY_SORT_KEYS as readonly string[]).includes(f.sort) ? (f.sort as CompanySort) : DEFAULT_COMPANY_SORT);
-            setPermission(f.permission === 'email' ? 'email' : 'all');
-            setOwner(f.owner === 'me' ? 'me' : 'all');
-          }}
+          current={{ search, sort, permission, owner, source, verification }}
+          // A key the view was saved without applies as "no filter".
+          onApply={(f) =>
+            set({
+              search: f.search || '',
+              sort: knownValue(f.sort, COMPANY_SORT_KEYS, DEFAULT_COMPANY_SORT),
+              permission: f.permission || 'all',
+              owner: f.owner || 'all',
+              source: f.source || 'all',
+              verification: f.verification || 'all',
+            })
+          }
         />
       </div>
 

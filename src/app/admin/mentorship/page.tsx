@@ -35,6 +35,9 @@ const STATUS_FILTERS = ['ALL', 'ACTIVE', 'PAUSED', 'COMPLETED', 'ENDED'] as cons
 type StatusFilter = (typeof STATUS_FILTERS)[number];
 import { CADENCE_PRESETS_WEEKS, DURATION_PRESETS_MONTHS, cadenceLabel, monthsLabel } from '@/lib/relationSchedule';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
+import { useListState, useListScroll } from '@/lib/useListState';
+import { knownValue } from '@/lib/listUrlState';
+import { useLatestRequest } from '@/lib/useLatestRequest';
 
 // The assign dropdowns show a name plus capacity/availability (#942), so this
 // asks the API for the `mentorAvailability` field set — still no email/phone/
@@ -111,7 +114,6 @@ export default function MentorshipPage() {
   // Empty when the caller may not list them (a PROGRAM_ADMIN today) — then
   // neither control renders, and the server scope still decides what is seen.
   const [programs, setPrograms] = useState<{ id: string; name: string }[]>([]);
-  const [programFilter, setProgramFilter] = useState('');
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const assignDialogRef = useModalFocus<HTMLDivElement>(showForm, () => setShowForm(false));
@@ -121,12 +123,13 @@ export default function MentorshipPage() {
   const [formError, setFormError] = useState('');
   // The plan's active-mentorship cap renders the upgrade prompt (#1745).
   const [formGate, setFormGate] = useState<GateInfo | null>(null);
-  const [search, setSearch] = useState('');
+  // Filters and page live in the address (docs/lists.md).
+  const { values, set, page, setPage } = useListState({ status: 'ALL', agreement: '', program: '', search: '', page: '1' });
+  const { search, program: programFilter } = values;
   // ACTIVE is the coarse live status (paused included); COMPLETED, PAUSED and
   // ENDED are lifecycle states (#1774) — a completion is never an early end.
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
-  const [agreementFilter, setAgreementFilter] = useState<AgreementStatus | ''>('');
-  const [page, setPage] = useState(1);
+  const statusFilter = knownValue<StatusFilter>(values.status, STATUS_FILTERS, 'ALL');
+  const agreementFilter = knownValue<AgreementStatus | ''>(values.agreement, AGREEMENT_STATUSES, '');
   const PAGE_SIZE = 20;
   // Confirmation held for a picked mentor whose server-reported
   // availability.status is at_capacity/not_accepting (#942) — read straight
@@ -149,10 +152,14 @@ export default function MentorshipPage() {
   // offer the change instead of only reporting the wall (#2289).
   const [assignBlocked, setAssignBlocked] = useState<{ relationId: string; mentorName: string | null } | null>(null);
 
+  useListScroll(!loading);
+
   // Health of the active pairs on this page (#1904) — one batched read.
   const health = useRelationHealth(relations.filter((r) => r.status === 'ACTIVE').map((r) => r.id));
 
+  const beginRequest = useLatestRequest();
   const fetchRelations = useCallback(async () => {
+    const isLatest = beginRequest();
     setLoading(true);
     try {
       const params = new URLSearchParams();
@@ -165,14 +172,15 @@ export default function MentorshipPage() {
       params.set('pageSize', String(PAGE_SIZE));
       const res = await fetch(`/api/mentorship?${params}`);
       const data = await res.json();
+      if (!isLatest()) return;
       setRelations(data.relations || []);
       setTotal(typeof data.total === 'number' ? data.total : (data.relations?.length ?? 0));
     } catch {
-      setError(t.mentorships.loadFailed);
+      if (isLatest()) setError(t.mentorships.loadFailed);
     } finally {
-      setLoading(false);
+      if (isLatest()) setLoading(false);
     }
-  }, [statusFilter, search, agreementFilter, programFilter, page, t.mentorships.loadFailed]);
+  }, [beginRequest, statusFilter, search, agreementFilter, programFilter, page, t.mentorships.loadFailed]);
 
   const fetchPickers = async () => {
     try {
@@ -232,11 +240,6 @@ export default function MentorshipPage() {
     const timeout = setTimeout(fetchRelations, 300);
     return () => clearTimeout(timeout);
   }, [fetchRelations]);
-
-  // Any filter change returns to the first page.
-  useEffect(() => {
-    setPage(1);
-  }, [search, statusFilter, agreementFilter, programFilter]);
 
   const handleCreate = async () => {
     if (!formData.mentorId || !formData.menteeId) {
@@ -700,7 +703,7 @@ export default function MentorshipPage() {
           <button
             key={sf}
             data-testid={`mentorship-filter-${sf.toLowerCase()}`}
-            onClick={() => setStatusFilter(sf)}
+            onClick={() => set({ status: sf })}
             className={`min-h-11 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
               statusFilter === sf ? 'bg-blue-600 text-white' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
             }`}
@@ -721,7 +724,7 @@ export default function MentorshipPage() {
           aria-label={t.agreementCard.column}
           data-testid="mentorship-agreement-filter"
           value={agreementFilter}
-          onChange={(e) => setAgreementFilter(e.target.value as AgreementStatus | '')}
+          onChange={(e) => set({ agreement: e.target.value })}
           className="min-h-11 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm"
         >
           <option value="">{t.agreementCard.column}: {t.agreementCard.filterAll}</option>
@@ -734,7 +737,7 @@ export default function MentorshipPage() {
             aria-label={t.mentorships.programFilter}
             data-testid="program-filter"
             value={programFilter}
-            onChange={(e) => setProgramFilter(e.target.value)}
+            onChange={(e) => set({ program: e.target.value })}
             className="min-h-11 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm"
           >
             <option value="">{t.mentorships.programFilter}: {t.mentorships.allPrograms}</option>
@@ -746,7 +749,7 @@ export default function MentorshipPage() {
           type="search"
           data-testid="mentorship-search"
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => set({ search: e.target.value })}
           placeholder={t.mentorships.searchPlaceholder}
           className="ml-auto min-h-11 w-full sm:w-64 rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400"
         />
@@ -754,12 +757,16 @@ export default function MentorshipPage() {
       <div className="mb-4">
         <SavedViews
           storageKey="mentorship-views"
-            surface="mentorship"
-          current={{ search, statusFilter }}
-          onApply={(f) => {
-            setSearch(f.search || '');
-            setStatusFilter(STATUS_FILTERS.find((sf) => sf === f.statusFilter) ?? 'ALL');
-          }}
+          surface="mentorship"
+          current={{ search, statusFilter, agreementFilter, programFilter }}
+          onApply={(f) =>
+            set({
+              search: f.search || '',
+              status: knownValue(f.statusFilter, STATUS_FILTERS, 'ALL'),
+              agreement: f.agreementFilter || '',
+              program: f.programFilter || '',
+            })
+          }
         />
       </div>
 
