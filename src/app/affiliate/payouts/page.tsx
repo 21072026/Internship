@@ -27,7 +27,7 @@ export default async function AffiliatePayoutsPage({ searchParams }: { searchPar
       ) : (
         <Card>
           <p className="mb-2 text-right">
-            <a href="/api/affiliate/export/payouts" className="text-sm font-medium text-blue-600 hover:underline" data-testid="affiliate-payouts-csv">
+            <a href="/api/affiliate/export/payouts" download className="text-sm font-medium text-blue-600 hover:underline" data-testid="affiliate-payouts-csv">
               {L.downloadCsv}
             </a>
           </p>

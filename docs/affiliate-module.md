@@ -901,7 +901,11 @@ same partner with 409 `contract_not_accepted`, so the page is a convenience, not
 the check.
 
 - **Home:** the referral link, the customer count and the totals per commission
-  status, and a notice while the partnership is suspended or ending.
+  status, and a notice while the partnership is suspended or ending. While commissions
+  are open and no bank details are stored, a notice links to the bank details page; the
+  approved tile names the first due day as long as it is not in the past (#4329).
+  On the admin side, the overview names approved commissions past their due day and those
+  of partners without bank details, each linking to the filtered list.
 - **Funnel and threshold (#3543):** under the totals, the partner's own
   [funnel](#the-funnel-35433544) for this month, the last 12 months or all time
   (`?period=month|year|all`), and — when the plan has a switch to a percent — the

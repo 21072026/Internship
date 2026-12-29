@@ -25,6 +25,9 @@ const PARTNER_STATUSES = ['ACTIVE', 'SUSPENDED', 'TERMINATED'] as const;
 // Funnel tab's total row for "all time".
 const FUNNEL_STEPS = ['clicks', 'uniqueClicks', 'registrations', 'paying', 'active', 'passive'] as const;
 
+// The last day that counts as overdue (UTC, like the overview's own sum); `to` is inclusive.
+const yesterday = () => new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
 export default function AdminAffiliatesPage() {
   const t = useT();
   const L = t.affiliateAdmin;
@@ -121,6 +124,25 @@ export default function AdminAffiliatesPage() {
                   </Link>
                 )}
               </div>
+
+              {(data.overdue.count > 0 || data.withoutBankDetails.count > 0) && (
+                <ul className="space-y-1 rounded-lg bg-amber-50 p-3 text-sm text-amber-800" data-testid="affiliate-overview-attention">
+                  {data.overdue.count > 0 && (
+                    <li>
+                      <Link href={`/admin/affiliates/commissions?status=APPROVED&to=${yesterday()}`} className="underline" data-testid="affiliate-overview-overdue">
+                        {interpolate(L.overdue, { count: counted(data.overdue.count, L.commissionCountOne, L.commissionCount), amount: money(data.overdue.amountMinor) })}
+                      </Link>
+                    </li>
+                  )}
+                  {data.withoutBankDetails.count > 0 && (
+                    <li>
+                      <Link href="/admin/affiliates/partners?payout=none" className="underline" data-testid="affiliate-overview-no-details">
+                        {interpolate(L.noBankDetails, { count: counted(data.withoutBankDetails.count, L.commissionCountOne, L.commissionCount), amount: money(data.withoutBankDetails.amountMinor) })}
+                      </Link>
+                    </li>
+                  )}
+                </ul>
+              )}
 
               <Card data-testid="affiliate-overview-funnel">
                 <CardHeader>

@@ -111,6 +111,9 @@ test('the overview totals are the Commissions and Payouts tabs\' totals; affilia
   expect(ov.payouts).toEqual({ count: payouts.total, amountMinor: payouts.rows.reduce((n: number, r: { amountMinor: number }) => n + r.amountMinor, 0) });
   expect(ov.partners).toEqual({ ACTIVE: 2, SUSPENDED: 1, TERMINATED: 1 });
   expect(ov.customers).toBe(4);
+  // One APPROVED row, due in March 2026, of a partner without bank details.
+  expect(ov.overdue).toEqual({ count: 1, amountMinor: 1_000 });
+  expect(ov.withoutBankDetails).toEqual({ count: 1, amountMinor: 1_000 });
   expect(ov.setup).toEqual({ plan: true, contract: true, partners: true });
 
   const prog = await signedIn(playwright, baseURL, await user(busy, 'ADMIN', 'PROGRAM_ADMIN'));
@@ -148,7 +151,7 @@ test('a fixed number of queries whatever the number of partners', async () => {
   const ov = await affiliateOverview(big, large.client);
   expect(ov.partners.ACTIVE).toBe(25);
   expect(large.calls()).toBe(small.calls());
-  expect(large.calls()).toBeLessThanOrEqual(6);
+  expect(large.calls()).toBeLessThanOrEqual(8);
 });
 
 test('the screen: setup steps for an empty programme, cards and shortcuts for a running one', async ({ page }) => {
@@ -181,6 +184,11 @@ test('the screen: setup steps for an empty programme, cards and shortcuts for a 
   await expect(page.getByTestId('affiliate-overview-commissions-PENDING-amount')).toHaveText(eur(ov.commissions.PENDING.amountMinor));
   await expect(page.getByTestId('affiliate-overview-commissions-PENDING-count')).toHaveText(n(ov.commissions.PENDING.count, 'commission', 'commissions'));
   await expect(page.locator('main')).not.toContainText(' · €');
+  await expect(page.getByTestId('affiliate-overview-no-details')).toHaveAttribute('href', '/admin/affiliates/partners?payout=none');
+  await page.getByTestId('affiliate-overview-overdue').click();
+  await expect(page).toHaveURL(/\/commissions\?status=APPROVED&to=\d{4}-\d{2}-\d{2}$/, { timeout: 60_000 });
+  await expect(page.getByTestId('affiliate-commissions-APPROVED-total')).toHaveText(`${eur(ov.overdue.amountMinor)} (1 commission)`, { timeout: 30_000 });
+  await gotoSettled(page, '/admin/affiliates');
   await page.getByTestId('affiliate-overview-to-approve').click();
   await expect(page).toHaveURL(/\/admin\/affiliates\/commissions\?status=PENDING$/, { timeout: 60_000 }); // a cold dev compile
   await expect(page.getByTestId('affiliate-commissions-PENDING')).toHaveAttribute('aria-pressed', 'true', { timeout: 30_000 });

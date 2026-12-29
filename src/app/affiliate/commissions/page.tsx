@@ -61,6 +61,7 @@ export default async function AffiliateCommissionsPage({ searchParams }: { searc
           <p className="mb-2 text-right">
             <a
               href={`/api/affiliate/export/commissions${data.status ? `?status=${data.status}` : ''}`}
+              download
               className="text-sm font-medium text-blue-600 hover:underline"
               data-testid="affiliate-commissions-csv"
             >

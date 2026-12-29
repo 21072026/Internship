@@ -73,6 +73,15 @@ export default async function AffiliateHomePage({ searchParams }: { searchParams
         </p>
       )}
 
+      {summary.needsPayoutDetails && (
+        <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800" role="status" data-testid="affiliate-needs-payout-details">
+          {L.needsPayoutDetails}{' '}
+          <Link href="/affiliate/payout-details" className="font-medium underline">
+            {L.needsPayoutDetailsLink}
+          </Link>
+        </p>
+      )}
+
       {endingSoon.count > 0 && (
         <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800" role="status" data-testid="affiliate-window-ending-soon">
           {interpolate(L.windowEndingSoon, { n: String(endingSoon.count), days: String(endingSoon.leadDays) })}{' '}
@@ -116,6 +125,11 @@ export default async function AffiliateHomePage({ searchParams }: { searchParams
             <Card key={key} data-testid={`affiliate-total-${key}`}>
               <p className="text-sm text-gray-500">{label}</p>
               <p className="mt-1 text-xl font-semibold text-gray-900 dark:text-gray-100">{value}</p>
+              {key === 'APPROVED' && summary.nextDueAt && (
+                <p className="mt-1 text-xs text-gray-500" data-testid="affiliate-next-due">
+                  {interpolate(L.nextDue, { date: formatDate(summary.nextDueAt, locale, { timeZone: 'UTC' }) })}
+                </p>
+              )}
             </Card>
           ))}
         </div>
