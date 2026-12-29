@@ -22,7 +22,8 @@ test('sidebar account menu holds sign-out, language and theme behind one trigger
 
   await trigger.click();
 
-  const menu = page.getByRole('menu');
+  // The panel around the menu: the items are the `role="menu"`, the controls sit below it.
+  const menu = page.getByTestId('account-menu-panel');
   await expect(menu).toBeVisible();
   await expect(menu.getByRole('menuitem', { name: /sign out|çıkış/i })).toBeVisible();
   // Language + theme controls moved inside the menu. Exact match on the

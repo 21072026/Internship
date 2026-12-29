@@ -42,6 +42,9 @@ const NO_LOGIN_PASSWORDS: readonly string[] = [
 
 // Generated stand-in addresses (mentor form + CSV import) live on this domain.
 export const PLACEHOLDER_EMAIL_DOMAIN = 'import.local';
+
+/** The starter pack's sample people (src/lib/orgSampleProgram.ts): a reserved TLD (RFC 2606), nobody's mailbox. */
+export const SAMPLE_EMAIL_DOMAIN = 'sample.invalid';
 // What `anonymizeUser` rewrites an erased account's address to.
 export const ERASED_EMAIL_DOMAIN = 'erased.local';
 

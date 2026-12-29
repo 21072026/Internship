@@ -13,6 +13,7 @@ import {
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { signInWithPassword } from '../lib/authClient';
+import { useBrand } from '../lib/brand';
 import { strings } from '../lib/i18n';
 import { useSession } from '../lib/session';
 import { useAppTheme, type Palette } from '../lib/theme';
@@ -24,6 +25,7 @@ export default function SignInScreen() {
   const { c } = useAppTheme();
   const styles = useMemo(() => makeStyles(c), [c]);
   const { product, origin, signedIn, clearProduct, canSwitchProduct } = useSession();
+  const { accent } = useBrand();
   const t = strings();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -58,7 +60,7 @@ export default function SignInScreen() {
       {/* keyboard-controller's: React Native's own does nothing on edge-to-edge Android. */}
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-          <Text style={[styles.brand, { color: product.color }]} accessibilityRole="header">
+          <Text style={[styles.brand, { color: accent }]} accessibilityRole="header">
             {product.name}
           </Text>
 
@@ -121,11 +123,11 @@ export default function SignInScreen() {
           </Pressable>
 
           <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(`${origin}/auth/forgot`)}>
-            <Text style={styles.link}>{t.forgot}</Text>
+            <Text style={[styles.link, { color: accent }]}>{t.forgot}</Text>
           </Pressable>
           {canSwitchProduct && (
             <Pressable accessibilityRole="button" onPress={() => void clearProduct()}>
-              <Text style={styles.link}>{t.otherProduct}</Text>
+              <Text style={[styles.link, { color: accent }]}>{t.otherProduct}</Text>
             </Pressable>
           )}
         </ScrollView>
@@ -145,5 +147,5 @@ const makeStyles = (c: Palette) =>
   error: { color: c.danger },
   button: { borderRadius: 10, padding: 15, alignItems: 'center' },
   buttonText: { color: '#fff', fontWeight: '700', fontSize: 16 },
-  link: { color: '#1D4ED8', textAlign: 'center', padding: 6 },
+  link: { textAlign: 'center', padding: 12 },
 });

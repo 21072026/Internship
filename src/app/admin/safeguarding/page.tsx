@@ -1,5 +1,6 @@
 'use client';
 
+import { tabKeys } from '@/components/ui/rovingKeys';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -223,13 +224,14 @@ export default function SafeguardingPage() {
       </div>
 
       <Card className="p-5 space-y-4">
-        <div className="flex flex-wrap items-center gap-2" role="tablist">
+        <div className="flex flex-wrap items-center gap-2" role="tablist" onKeyDown={tabKeys}>
           {tabs.map((tab) => (
             <button
               key={tab.key}
               type="button"
               role="tab"
               aria-selected={status === tab.key}
+              tabIndex={status === tab.key ? 0 : -1}
               onClick={() => {
                 setStatus(tab.key);
                 setPage(1);

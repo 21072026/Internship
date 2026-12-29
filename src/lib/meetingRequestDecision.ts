@@ -29,7 +29,7 @@ const schema = z.object({ action: z.enum(['accept', 'decline']) });
 // failures are logged, never surfaced as a failed decision.
 async function emailDecision(
   requestedById: string,
-  args: { topic: string; accepted: boolean; scheduledAt?: Date | null; meetLink?: string | null; link: string }
+  args: { topic: string; accepted: boolean; scheduledAt?: Date | null; meetLink?: string | null; link: string; calendar?: { uid: string; sequence: number; durationMinutes?: number | null }; organizerName?: string | null }
 ) {
   const user = await prisma.user.findUnique({
     where: { id: requestedById },
@@ -197,6 +197,10 @@ export async function decideMeetingRequest(session: Session, id: string, input: 
     scheduledAt: meeting.scheduledAt,
     meetLink: meeting.meetLink,
     link: `/messages/${rel.id}`,
+    // The requester gets no invite mail, so this is where the booked time
+    // reaches their calendar app (#4281). A later move or cancel names the same UID.
+    calendar: { uid: meeting.id, sequence: 0, durationMinutes },
+    organizerName: session.user.name ?? null,
   });
   return NextResponse.json({ ok: true, status: 'ACCEPTED', meetingId: meeting.id });
   });

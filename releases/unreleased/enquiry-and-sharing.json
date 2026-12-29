@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "- **Enquiry form and shared links** — the enquiry form asks how to get back to the sender (e-mail, or a call in the morning/afternoon, which then needs a number; stored in the message's first line), has typed and autofilled contact fields, and offers a next step after sending. `/demo` leads to the live demo, on a marketing host to `/#demo`. Share cards follow the language of the address (`/de/…/opengraph-image`); all page cards but the profile card are route handlers now. `/pricing` carries SoftwareApplication/Offer and FAQPage data built from the price list (#4350).",
+  "notes": {
+    "en": ["When you ask us for a demo you can now say that you would rather be called, and at what time of day. A German or Turkish link you share also shows its preview picture in that language."],
+    "tr": ["Demo isterken artık aranmayı tercih ettiğinizi ve günün hangi saatinde uygun olduğunuzu belirtebilirsiniz. Paylaştığınız Türkçe ya da Almanca bağlantının önizleme görseli de o dilde görünür."],
+    "de": ["Wer eine Demo anfragt, kann jetzt angeben, dass ein Anruf lieber ist und zu welcher Tageszeit. Geteilte deutsche oder türkische Links zeigen auch ihr Vorschaubild in dieser Sprache."]
+  }
+}

@@ -22,8 +22,8 @@ export const OG_CONTENT_TYPE = 'image/png';
 
 export type CardCopy = { title: string; subtitle?: string; chips?: string[] };
 
-// satori has no line clamping; cut in JS so a long subtitle cannot overflow.
-const clip = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
+// satori has no line clamping; cut in JS, between two words, so a long subtitle cannot overflow.
+const clip = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1).replace(/[\s,;:.]+\S*$/, '')}…` : text);
 
 /** Render one card. `copy` null → the generic brand card (no page content). */
 export async function renderCard(copy: CardCopy | null): Promise<ImageResponse> {

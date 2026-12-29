@@ -22,6 +22,7 @@ import { requirePermission } from '@/lib/authz';
 import { requireCapability } from '@/lib/capabilityGate';
 import { loadPlacements, placementFiltersFrom } from '@/lib/placementQuery';
 import { placementsSheet } from '@/lib/placementSheet';
+import { AFFILIATE_ADMIN_EXPORTS, affiliateAdminCsv } from '@/lib/affiliateAdminExport';
 
 // GET /api/admin/export/[dataset] — the ONE door every admin export goes
 // through (#1740), gated by the org's REPORT_EXPORT entitlement (its plan or a
@@ -47,7 +48,7 @@ import { placementsSheet } from '@/lib/placementSheet';
 // paged candidate list, stay free to view. REPORT_EXPORT sells the file — the
 // whole filtered set in one workbook — not the right to read one's own data.
 
-const DATASETS = ['candidates', 'analytics', 'analytics-full', 'contributor-terms', 'skills-gap', 'placements'] as const;
+const DATASETS = ['candidates', 'analytics', 'analytics-full', 'contributor-terms', 'skills-gap', 'placements', ...AFFILIATE_ADMIN_EXPORTS] as const;
 type Dataset = (typeof DATASETS)[number];
 
 /** Call another route handler in-process with the caller's query string. */
@@ -115,6 +116,26 @@ export async function GET(request: Request, { params }: { params: Promise<{ data
           headers: {
             'Content-Type': 'text/csv; charset=utf-8',
             'Content-Disposition': `attachment; filename="placements-${new Date().toISOString().slice(0, 10)}.csv"`,
+          },
+        });
+      }
+      case 'affiliate-commissions':
+      case 'affiliate-payments':
+      case 'affiliate-payouts': {
+        // The affiliate lists with their own filters and order (#4363): the screens'
+        // `affiliate.read` and capability gate hold for the file too.
+        const reader = await requirePermission('affiliate.read', { request });
+        if ('error' in reader) return reader.error;
+        const blocked = await requireCapability(orgId, 'affiliate');
+        if (blocked) return blocked;
+        const file = await affiliateAdminCsv(dataset as (typeof AFFILIATE_ADMIN_EXPORTS)[number], orgId, new URL(request.url).searchParams, t, locale);
+        if (!file.ok) return NextResponse.json({ error: 'invalid_query', field: file.field }, { status: 400 });
+        return new NextResponse(file.csv, {
+          headers: {
+            'Content-Type': 'text/csv; charset=utf-8',
+            'Content-Disposition': `attachment; filename="${dataset}-${new Date().toISOString().slice(0, 10)}.csv"`,
+            'Cache-Control': 'private, no-store',
+            ...(file.total > file.rows ? { 'X-Export-Truncated': String(file.total) } : {}),
           },
         });
       }

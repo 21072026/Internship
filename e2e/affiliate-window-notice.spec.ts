@@ -151,14 +151,15 @@ test('one claim and one mail for the due customer only; a second run sends nothi
   expect(await sentAt('WIN-DUE')).not.toBeNull();
   for (const ref of ['WIN-LATER', 'WIN-ENDED', 'WIN-NOACC', 'WIN-SUSP']) expect(await sentAt(ref), ref).toBeNull();
   const first = await deliveries();
-  expect(first).toHaveLength(1);
-  expect(first[0]).toMatchObject({ userId: partnerUserId, channel: 'email', orgId });
+  // One mail and one line in the portal's bell (#4375).
+  expect(first.map((d) => d.channel).sort()).toEqual(['email', 'inApp']);
+  for (const d of first) expect(d).toMatchObject({ userId: partnerUserId, orgId });
 
   const again = await run();
   expect(again.status()).toBe(200);
   // The partner without an account and the suspended one are skipped again — never claimed.
   expect((await again.json()).windowNotices).toMatchObject({ claimed: 0, mailed: 0, skipped: 2 });
-  expect(await deliveries()).toHaveLength(1);
+  expect(await deliveries()).toHaveLength(2);
 });
 
 test('the portal shows each window end and warns about the ones ending soon (#3557)', async ({ page }) => {

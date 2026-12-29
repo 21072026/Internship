@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { buildMeetingIcs } from '@/lib/ics';
+import { buildMeetingIcs, changeSequence } from '@/lib/ics';
 import { meetingDurationMinutes } from '@/lib/meetingDuration';
 import { enforceRateLimit } from '@/lib/rateLimit';
 import { productNameForOrg } from '@/lib/orgBrand';
@@ -43,6 +43,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ token: s
     product: await productNameForOrg(organizer?.orgId),
     uid: meeting.id,
     title: meeting.title,
+    // Newer than the invitation once the meeting has moved (#4281).
+    sequence: meeting.rescheduledAt ? changeSequence(meeting.createdAt) : 0,
     start: meeting.scheduledAt,
     // The stored length (#1984) — this file used to end every meeting after 30.
     durationMinutes: meetingDurationMinutes(meeting),

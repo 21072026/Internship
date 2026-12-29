@@ -129,7 +129,7 @@ export const DEMO_URL = 'https://demo.interncrm.com';
  * here so that whoever adds that link reaches for the helper instead of pasting
  * a second URL.
  */
-export type DemoLinkPlacement = 'hero' | 'cta' | 'footer' | 'features';
+export type DemoLinkPlacement = 'hero' | 'cta' | 'footer' | 'features' | 'solution';
 
 /**
  * The campaign tagging scheme for outbound demo links.

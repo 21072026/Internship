@@ -18,8 +18,16 @@ export function inquiryPlan(key: unknown, audience: PlanAudience | 'MARKETING'):
   return plan && plan.audience === audience ? { key: plan.key, name: plan.name } : null;
 }
 
+/** How the sender wants to hear back. E-mail is the default and is not spelled out for the admin. */
+export const INQUIRY_REACH = ['email', 'morning', 'afternoon'] as const;
+export type InquiryReach = (typeof INQUIRY_REACH)[number];
+
 /** The line an admin reads above the visitor's own message, or null for a plain company enquiry. */
-export function inquirySubjectLine(isProgram: boolean, plan: InquiryPlan | null): string | null {
-  const parts = [isProgram ? 'Mentoring programme' : null, plan ? `Plan: ${plan.name}` : null].filter(Boolean);
+export function inquirySubjectLine(isProgram: boolean, plan: InquiryPlan | null, reach: InquiryReach = 'email'): string | null {
+  const parts = [
+    isProgram ? 'Mentoring programme' : null,
+    plan ? `Plan: ${plan.name}` : null,
+    reach === 'email' ? null : `Please call in the ${reach}`,
+  ].filter(Boolean);
   return parts.length > 0 ? `[${parts.join(' · ')}]` : null;
 }
