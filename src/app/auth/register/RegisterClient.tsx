@@ -185,7 +185,16 @@ function RegisterForm({ social = [], offerDemo = false, invitation = null }: Reg
       .then((d: { email?: string } | null) => {
         // WCAG 3.3.7: the invitation already knows the address — pre-fill it
         // (still editable) unless the person has started typing their own.
-        if (d?.email && !getValues('email')) setValue('email', d.email, { shouldValidate: false });
+        const email = d?.email;
+        if (!email) return;
+        const prefill = () => {
+          if (!getValues('email')) setValue('email', email, { shouldValidate: false });
+        };
+        // Never while the cursor is in the field: the answer would land in the
+        // middle of the first keystrokes and join the two addresses (#4517).
+        const field = document.activeElement;
+        if (field instanceof HTMLInputElement && field.name === 'email') field.addEventListener('blur', prefill, { once: true });
+        else prefill();
       })
       .catch(() => {});
   }, [inviteToken, getValues, setValue]);
