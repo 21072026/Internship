@@ -40,6 +40,14 @@ test('a malformed or tampered cursor is a 400 validation_failed, and every refus
     expect(anon.status()).toBe(401);
     expect(anon.headers()['content-type']).toContain('application/problem+json');
     expect(await anon.json()).toMatchObject({ type: 'invalid_api_key', status: 401 });
+    expect(anon.headers()['www-authenticate']).toBe('Bearer');
+
+    // A path that does not exist is a problem document too, for every method (#4275).
+    for (const res of [await request.get('/api/v1/nope'), await request.post('/api/v1/candidates/x/y', { data: {} }), await request.get('/api/v1')]) {
+      expect(res.status(), res.url()).toBe(404);
+      expect(res.headers()['content-type']).toContain('application/problem+json');
+      expect(await res.json()).toMatchObject({ type: 'not_found', status: 404 });
+    }
 
     const ok = await request.get(`${CANDIDATES}?limit=1`, { headers });
     expect(ok.status()).toBe(200);

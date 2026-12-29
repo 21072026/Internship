@@ -161,6 +161,8 @@ export const V1_PREFIX_CAPABILITY: Record<string, VerticalCapability | null> = {
   'openapi.json': null,
   exports: null,
   imports: null,
+  // The 404 of a path that does not exist (#4275).
+  '[[...path]]': null,
 };
 
 /** Whether a scope's product module is part of an org with these capabilities. */
