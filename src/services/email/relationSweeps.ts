@@ -33,7 +33,6 @@ import { PORTAL_LINKS } from '@/lib/portalLinks';
 import { escapeHtml as esc } from '@/lib/escapeHtml';
 import { createOriginBook } from './links';
 import { resolveLocale, ctaBlock, createBrandBook, worldHeading, emailBrand, brandHeader } from './layout';
-import { sendEmail } from './send';
 
 export async function checkMentorInteractionReminders() {
   return withSettingsCache(checkMentorInteractionRemindersInner);
@@ -174,26 +173,31 @@ async function checkMentorInteractionRemindersInner() {
       .join('');
 
     try {
-      await sendEmail({
-        category: 'interaction-reminder',
-        locale: loc,
-        userId: mentor.id,
-        to: mentor.email,
-        subject: relations.length === 1
-          ? interpolate(M.subjectOne, { name: relations[0].mentee.fullName })
-          : interpolate(M.subjectMany, { n: String(relations.length) }),
-        html: `
-          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-            <h2 style="color: #2563eb;">${esc(M.heading)}</h2>
-            <p>${mailHtml(copy.greeting, { name: mentor.fullName })}</p>
-            <p>${esc(M.intro)}</p>
-            <ul style="padding-left:18px;">${rows}</ul>
-            <p>${esc(M.outro)}</p>
-            ${ctaBlock({ accent: '#2563eb' }, `${base}/mentor`, esc(M.cta))}
-          </div>
-        `,
+      // Through the router (#1711): the channel table, quiet hours and the ledger
+      // are its. One summary per mentor and day, however often the job runs.
+      const told = await notifyEvent(mentor, 'stale_mentee.noContact', { menteeName: relations[0].mentee.fullName }, {
+        channels: ['email'],
+        orgId: mentor.orgId,
+        dedupeKey: `interaction-reminder:${new Date().toISOString().slice(0, 10)}`,
+        email: {
+          category: 'interaction-reminder',
+          locale: loc,
+          subject: relations.length === 1
+            ? interpolate(M.subjectOne, { name: relations[0].mentee.fullName })
+            : interpolate(M.subjectMany, { n: String(relations.length) }),
+          html: `
+            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+              <h2 style="color: #2563eb;">${esc(M.heading)}</h2>
+              <p>${mailHtml(copy.greeting, { name: mentor.fullName })}</p>
+              <p>${esc(M.intro)}</p>
+              <ul style="padding-left:18px;">${rows}</ul>
+              <p>${esc(M.outro)}</p>
+              ${ctaBlock({ accent: '#2563eb' }, `${base}/mentor`, esc(M.cta))}
+            </div>
+          `,
+        },
       });
-      emailed++;
+      emailed += told.queued + told.sent;
     } catch (e) {
       logger.error('checkMentorInteractionReminders email failed', { mentorId: relations[0].mentorId, error: e });
     }

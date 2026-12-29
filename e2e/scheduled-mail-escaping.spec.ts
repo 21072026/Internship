@@ -104,6 +104,8 @@ test.describe('scheduled mails print what people typed', () => {
 
   test('the open-position alert', async () => {
     await checkRequisitionMatches();
+    await holdNotificationMail([ids.company]);
+    await drainNotificationMail([ids.company]);
     const html = htmlTo(E.company);
     expect(html).toContain('Mia');
     expect(html).toContain('Acme');

@@ -102,6 +102,8 @@ push does the same per ticket with `supportMessageId` (#4525).
 - The mail copy of a new message goes through the router with `messageId`. Held overnight,
   it is dropped when the thread was read or muted; a later mail does not replace it, each
   carries its own message. Its files are read from the message when it is sent.
+- An admin's nudge asks the router's own rule for `nudge.message` and, in a closed window,
+  its job waits for the next open instant before anything is claimed.
 - The hourly unread digest leaves out a person whose window is closed and picks the lines
   up at the next run.
 

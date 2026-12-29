@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **Reminder, automation, match and nudge mails follow the channel table.** The mentor's no-contact reminder, the stage-automation mail and the open-position alert go through `notifyEvent()`, and a nudge asks the same rule, so the \"E-mail\" box and quiet hours on `/account` apply to them. The no-contact reminder is sent at most once per mentor and day.",
+  "notes": {
+    "en": [
+      "Reminders, automation mails, match alerts and nudges now respect the \"E-mail\" box and the quiet hours in your notification settings."
+    ],
+    "tr": [
+      "Hatırlatmalar, otomasyon mailleri, aday uyarıları ve dürtmeler artık bildirim ayarlarındaki \"E-posta\" kutusuna ve sessiz saatlere uyuyor."
+    ],
+    "de": [
+      "Erinnerungen, Automatisierungs-Mails, Kandidaten-Hinweise und Anstöße beachten jetzt das Feld „E-Mail“ und die Ruhezeiten in deinen Benachrichtigungseinstellungen."
+    ]
+  }
+}
