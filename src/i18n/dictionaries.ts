@@ -947,7 +947,7 @@ const en = {
       },
       statuses: {
         title: 'What the commission statuses mean',
-        body: ['Your commission terms also say within how many days after a payment a commission is due.'],
+        body: ['Your commission terms also say within how many days after a payment a commission is due. The home page names the first due day of your approved commissions. Under Commissions, “Download as CSV” saves the list as a file, for example for your accounts.'],
         steps: [
           'Pending: calculated after your customer paid; we are checking it.',
           'Approved: checked; it is paid with one of the next transfers.',
@@ -968,11 +968,11 @@ const en = {
       },
       payouts: {
         title: 'Payouts',
-        body: ['We pay approved commissions by bank transfer. Each transfer appears under Payouts with its date, amount and bank reference; open it to see which commissions it paid.'],
+        body: ['We pay approved commissions by bank transfer. Each transfer appears under Payouts with its date, amount and bank reference; open it to see which commissions it paid.', 'When we record a transfer, you are told in the portal and by e-mail. “Download as CSV” saves all your payouts as a file.'],
       },
       payoutDetails: {
         title: 'Your bank details',
-        body: ['Under Bank details you enter the account we transfer your commissions to. For your security, the saved IBAN is only shown in part, and a change may ask you to confirm it again, for example with your second factor. You are notified whenever your bank details change.'],
+        body: ['Under Bank details you enter the account we transfer your commissions to. For your security, the saved IBAN is only shown in part, and a change may ask you to confirm it again, for example with your second factor. You are notified whenever your bank details change.', 'If commissions are waiting and your bank details are missing, the home page says so. Without them we cannot transfer the money.'],
       },
       questions: {
         title: 'Questions about a commission or a customer',
@@ -1961,7 +1961,7 @@ const en = {
         planChange: { q: 'What happens when I change the commission plan?', a: 'A new plan version is created and pending commissions are recalculated. Approved and paid commissions stay as they are; “Check for differences” on Commissions shows where the current plan would calculate them differently.' },
         importHow: { q: 'How do I import payments and invoices?', a: 'On the Import screen, download the template and fill it in. Run the check (dry run) first, correct the file until the check is clean, then import.' },
         importAgain: { q: 'If I import the same file twice, is anything recorded twice?', a: 'No. Invoices already recorded are skipped as unchanged and unpaid invoices are not taken. For a later delivery it is enough to add the invoices paid since.' },
-        payPartner: { q: 'How is a partner paid?', a: 'Approve the commissions on Commissions. Then transfer the money from your bank and record the payout on Partner payouts; the partner sees it as paid in its portal.' },
+        payPartner: { q: 'How is a partner paid?', a: 'Approve the commissions on Commissions. Then transfer the money from your bank and record the payout under Partners → Payouts; the partner is told in its portal and by e-mail.' },
         refund: { q: 'What should I do when a customer gets a refund?', a: 'Refunds are not handled automatically yet. If the commission is still pending, reject it; if it is already approved or paid, keep a note until refunds are supported.' },
       },
     },
@@ -1980,7 +1980,7 @@ const en = {
       },
       setup: {
         title: 'Setting up the programme',
-        body: ['Until the programme can start, the Overview lists what is still missing: the commission plan, the partner contract and the first partner.'],
+        body: ['Until the programme can start, the Overview lists what is still missing: the commission plan, the partner contract and the first partner.', 'After that, the Overview shows what is waiting for you: commissions to approve, approved ones to pay out, those past their due date, and those whose partner has no bank details yet. Each line opens the list behind it.'],
         steps: [
           'Settings: write the commission plan (next section).',
           'Settings: write the partner contract in each language you offer. Every change creates a new version, and every partner must accept the current version before its portal opens.',
@@ -2001,7 +2001,7 @@ const en = {
       partners: {
         title: 'Partners',
         body: [
-          'Invite a partner by e-mail address. The partner chooses its referral code when it registers, or you set one under Advanced. Once the account exists or the code has been used, the code is permanent. It may contain letters, digits and . @ - _.',
+          'Invite a partner by e-mail address. The partner chooses its referral code when it registers, or you set one under “Advanced: create a partner with a code”. Once the account exists or the code has been used, the code is permanent. It may contain letters, digits and . @ - _.',
           'A partner can be suspended and reactivated at any time. Ending a partner needs the day it ends and is final: a partner who comes back gets a new record and a new code. Whether its customers keep earning after the end follows the plan’s notice rule.',
           'Showing a partner’s full IBAN is recorded in the audit log.',
         ],
@@ -2028,6 +2028,7 @@ const en = {
         title: 'Customer list',
         body: [
           'One row per referred customer: its partner, first and last payment, number of payments, the end of its commission window and the commission it earned. The partner sees the same window end in its portal.',
+          'Search by customer name or reference, or narrow the list to one partner. The filters are part of the address, so a link opens the same list.',
           'A customer without payments or commissions can be deleted. One with money on it can only be archived: it leaves the list, everything else stays, and a later payment still lands on it.',
         ],
       },
@@ -2035,8 +2036,8 @@ const en = {
         title: 'Customer payments',
         body: ['Payments usually arrive on their own, from the source system or through an import. Enter one by hand only when it came another way.'],
         steps: [
-          'Customer payments: add a payment.',
-          'Enter the customer number, the amount as you write it (19,99) and the day it was received.',
+          'Customers → Payments: open “Record a payment”.',
+          'Enter the customer number and the day the payment was received. Give the base either as “Base amount” (19,99) or, once the programme has a price list, as “Number of transactions”; the price list then sets the amount.',
           'A new customer number needs its partner; a known one keeps its own.',
           'The commission is calculated as soon as you save.',
         ],
@@ -2071,6 +2072,7 @@ const en = {
           'Commissions lists every commission by status, the oldest due first. Select rows to approve or reject them, or to move approved ones back to pending, up to 200 at a time. A rejection is final.',
           'Check before you approve: is the customer real and paying, is the amount right? Approved means owed to the partner.',
           '“Check for differences” lists frozen commissions the current plan would calculate differently. It only reads; nothing is changed.',
+          '“Export as CSV” downloads the list with the filters you have set, every page of it, if your CRM plan includes exports.',
         ],
       },
       payouts: {
@@ -2078,12 +2080,13 @@ const en = {
         body: [
           'First transfer the money from your bank, then record it here. The CRM does not send money.',
           'A partner without payout details can still be recorded, after a confirmation, because the transfer may have gone another way.',
+          'You can also record it on Commissions: under “Approved”, select one partner’s commissions and choose “Pay out”.',
         ],
         steps: [
-          'Partner payouts: choose the partner.',
+          'Partners → Payouts: choose the partner.',
           'Select its approved commissions. The sum shown is always the selection.',
           'Enter the transfer day and, if you like, the bank reference.',
-          'Save. The commissions become paid and the partner sees the payout in its portal.',
+          'Save. The commissions become paid, and the partner is told in its portal and by e-mail.',
         ],
       },
       funnel: {
@@ -16151,7 +16154,7 @@ const tr: Dict = {
       },
       statuses: {
         title: 'Komisyon durumları ne anlama gelir',
-        body: ['Komisyon koşullarınız, bir komisyonun ödemeden kaç gün sonra vadesinin geldiğini de söyler.'],
+        body: ['Komisyon koşullarınız, bir komisyonun ödemeden kaç gün sonra vadesinin geldiğini de söyler. Onaylanan komisyonlarınızın ilk ödeme gününü ana sayfada görürsünüz. Komisyonlar sayfasındaki “CSV olarak indir”, listeyi örneğin muhasebeniz için dosya olarak kaydeder.'],
         steps: [
           'Bekliyor: müşteriniz ödedikten sonra hesaplandı; kontrol ediyoruz.',
           'Onaylandı: kontrol edildi; sonraki havalelerden biriyle ödenir.',
@@ -16172,11 +16175,11 @@ const tr: Dict = {
       },
       payouts: {
         title: 'Hak ediş ödemeleri',
-        body: ['Onaylanan komisyonları banka havalesiyle öderiz. Her havale tarihi, tutarı ve banka referansıyla Hak ediş ödemeleri altında görünür; açtığınızda hangi komisyonları ödediğini görürsünüz.'],
+        body: ['Onaylanan komisyonları banka havalesiyle öderiz. Her havale tarihi, tutarı ve banka referansıyla Hak ediş ödemeleri altında görünür; açtığınızda hangi komisyonları ödediğini görürsünüz.', 'Bir havaleyi kaydettiğimizde portalda bildirim, ayrıca e-posta alırsınız. “CSV olarak indir”, bütün ödemelerinizi dosya olarak kaydeder.'],
       },
       payoutDetails: {
         title: 'Banka bilgileriniz',
-        body: ['Komisyonlarınızı göndereceğimiz hesabı Banka bilgileri altında girersiniz. Güvenliğiniz için kayıtlı IBAN yalnızca kısmen gösterilir ve bir değişiklik sizden yeniden onay isteyebilir, örneğin ikinci doğrulama adımınızla. Banka bilgileriniz her değiştiğinde size bildirim gelir.'],
+        body: ['Komisyonlarınızı göndereceğimiz hesabı Banka bilgileri altında girersiniz. Güvenliğiniz için kayıtlı IBAN yalnızca kısmen gösterilir ve bir değişiklik sizden yeniden onay isteyebilir, örneğin ikinci doğrulama adımınızla. Banka bilgileriniz her değiştiğinde size bildirim gelir.', 'Bekleyen komisyonunuz varken banka bilgileriniz eksikse ana sayfa bunu söyler. Bu bilgiler olmadan parayı gönderemeyiz.'],
       },
       questions: {
         title: 'Bir komisyon veya müşteri hakkında soru',
@@ -17161,7 +17164,7 @@ const tr: Dict = {
         planChange: { q: 'Komisyon planını değiştirince ne olur?', a: 'Yeni bir plan sürümü oluşur ve bekleyen komisyonlar yeniden hesaplanır. Onaylanmış ve ödenmiş komisyonlar olduğu gibi kalır; Komisyonlar ekranındaki “Farkları kontrol et”, güncel planın bunları nerede farklı hesaplayacağını gösterir.' },
         importHow: { q: 'Ödemeleri ve faturaları nasıl aktarırım?', a: 'İçe aktar ekranında şablonu indirip doldurun. Önce kontrolü (deneme çalıştırması) başlatın, kontrol temiz çıkana kadar dosyayı düzeltin, sonra içe aktarın.' },
         importAgain: { q: 'Aynı dosyayı iki kez aktarırsam kayıtlar çoğalır mı?', a: 'Hayır. Daha önce kaydedilmiş faturalar değişmedi olarak atlanır, ödenmemiş faturalar alınmaz. Sonraki bir teslimatta o zamandan beri ödenen faturaları eklemek yeterlidir.' },
-        payPartner: { q: 'Partnere ödeme nasıl yapılır?', a: 'Komisyonları Komisyonlar ekranında onaylayın. Sonra parayı bankanızdan gönderin ve havaleyi Partner ödemeleri ekranında kaydedin; partner bunu portalında ödendi olarak görür.' },
+        payPartner: { q: 'Partnere ödeme nasıl yapılır?', a: 'Komisyonları Komisyonlar ekranında onaylayın. Sonra parayı bankanızdan gönderin ve havaleyi Partnerler → Ödemeler altında kaydedin; partner portalında bildirim, ayrıca e-posta alır.' },
         refund: { q: 'Müşteri iade alırsa ne yapmalıyım?', a: 'İadeler henüz otomatik işlenmiyor. Komisyon hâlâ “Bekleyen” durumundaysa reddedin; onaylanmış veya ödenmişse iadeler desteklenene kadar not alın.' },
       },
     },
@@ -17174,13 +17177,13 @@ const tr: Dict = {
         ],
         steps: [
           'Bekleyen: hesaplandı, kontrolünüzü bekliyor.',
-          'Onaylandı: kontrol ettiniz, partnere borçlusunuz.',
-          'Ödendi: parayı gönderdiniz ve havaleyi burada kaydettiniz. Ödenmiş bir komisyon bir daha değişmez.',
+          'Onaylı: kontrol ettiniz, partnere borçlusunuz.',
+          'Ödenen: parayı gönderdiniz ve havaleyi burada kaydettiniz. Ödenmiş bir komisyon bir daha değişmez.',
         ],
       },
       setup: {
         title: 'Programı kurmak',
-        body: ['Program başlayana kadar Genel bakış eksik kalanları listeler: komisyon planı, partner sözleşmesi ve ilk partner.'],
+        body: ['Program başlayana kadar Genel bakış eksik kalanları listeler: komisyon planı, partner sözleşmesi ve ilk partner.', 'Sonrasında Genel bakış sizi bekleyen işleri gösterir: onaylanacak komisyonlar, ödenecek onaylı komisyonlar, vadesi geçenler ve partnerinin banka bilgisi eksik olanlar. Her satır ilgili listeyi açar.'],
         steps: [
           'Ayarlar: komisyon planını yazın (sonraki bölüm).',
           'Ayarlar: partner sözleşmesini sunduğunuz her dilde yazın. Her değişiklik yeni bir sürüm oluşturur ve her partner, portalı açılmadan önce güncel sürümü kabul etmelidir.',
@@ -17201,7 +17204,7 @@ const tr: Dict = {
       partners: {
         title: 'Partnerler',
         body: [
-          'Bir partneri e-posta adresiyle davet edin. Partner referans kodunu kaydolurken kendisi seçer ya da siz “Gelişmiş” altında belirlersiniz. Hesap oluştuktan veya kod kullanıldıktan sonra kod kalıcıdır. Harf, rakam ve . @ - _ içerebilir.',
+          'Bir partneri e-posta adresiyle davet edin. Partner referans kodunu kaydolurken kendisi seçer ya da siz “Gelişmiş: kodla partner oluştur” altında belirlersiniz. Hesap oluştuktan veya kod kullanıldıktan sonra kod kalıcıdır. Harf, rakam ve . @ - _ içerebilir.',
           'Bir partner her zaman askıya alınabilir ve yeniden etkinleştirilebilir. Bir partnerle çalışmayı bitirmek bitiş gününü ister ve kalıcıdır: geri dönen partner yeni bir kayıt ve yeni bir kod alır. Bitişten sonra müşterilerinin kazandırmaya devam edip etmeyeceği planın fesih kuralına göre belirlenir.',
           'Bir partnerin tam IBAN’ını görüntülemek denetim kaydına yazılır.',
         ],
@@ -17228,6 +17231,7 @@ const tr: Dict = {
         title: 'Müşteri listesi',
         body: [
           'Getirilen her müşteri için bir satır: partneri, ilk ve son ödemesi, ödeme sayısı, komisyon süresinin bitişi ve kazandırdığı komisyon. Partner aynı bitiş tarihini kendi portalında görür.',
+          'Müşteri adı ya da referansıyla arayabilir veya listeyi tek bir partnere daraltabilirsiniz. Filtreler adreste durur; paylaştığınız link aynı listeyi açar.',
           'Ödemesi ve komisyonu olmayan bir müşteri silinebilir. Üzerinde para olan bir müşteri yalnızca arşivlenebilir: listeden kalkar, geri kalan her şey durur ve sonraki bir ödeme yine ona işlenir.',
         ],
       },
@@ -17235,8 +17239,8 @@ const tr: Dict = {
         title: 'Müşteri ödemeleri',
         body: ['Ödemeler genellikle kendiliğinden gelir: kaynak sistemden ya da bir içe aktarmayla. Bir ödemeyi yalnızca başka bir yoldan geldiyse elle girin.'],
         steps: [
-          'Müşteri ödemeleri: yeni bir ödeme ekleyin.',
-          'Müşteri numarasını, tutarı yazdığınız gibi (19,99) ve ödemenin alındığı günü girin.',
+          'Müşteriler → Ödemeler: “Ödeme kaydet” bölümünü açın.',
+          'Müşteri numarasını ve ödemenin alındığı günü girin. Tabanı “Taban tutar” olarak (19,99) ya da programın fiyat listesi varsa “İşlem sayısı” olarak verin; tutarı o zaman fiyat listesi belirler.',
           'Yeni bir müşteri numarası partnerini ister; bilinen bir numara kendi partnerini korur.',
           'Kaydettiğiniz anda komisyon hesaplanır.',
         ],
@@ -17271,6 +17275,7 @@ const tr: Dict = {
           'Komisyonlar ekranı tüm komisyonları duruma göre, vadesi en eski olan önce listeler. Satırları seçip onaylayabilir, reddedebilir ya da onaylananları beklemeye geri alabilirsiniz; tek seferde en fazla 200. Reddetmek kalıcıdır.',
           'Onaylamadan önce kontrol edin: müşteri gerçek ve ödeme yapıyor mu, tutar doğru mu? Onaylandı, partnere borçlu olduğunuz anlamına gelir.',
           '“Farkları kontrol et”, güncel planın farklı hesaplayacağı dondurulmuş komisyonları listeler. Yalnızca okur; hiçbir şey değişmez.',
+          '“CSV olarak dışa aktar”, listeyi seçtiğiniz filtrelerle ve bütün sayfalarıyla indirir. Bunun için CRM planınızın dışa aktarmayı içermesi gerekir.',
         ],
       },
       payouts: {
@@ -17278,12 +17283,13 @@ const tr: Dict = {
         body: [
           'Önce parayı bankanızdan gönderin, sonra burada kaydedin. CRM para göndermez.',
           'Ödeme bilgileri olmayan bir partner için de, bir onaydan sonra kayıt yapılabilir; çünkü havale başka bir yoldan yapılmış olabilir.',
+          'Aynı kaydı Komisyonlar ekranında da yapabilirsiniz: “Onaylı” altında tek bir partnerin komisyonlarını seçip “Ödeme yap” deyin.',
         ],
         steps: [
-          'Partner ödemeleri: partneri seçin.',
+          'Partnerler → Ödemeler: partneri seçin.',
           'Onaylanmış komisyonlarını seçin. Gösterilen toplam her zaman seçimin toplamıdır.',
           'Havale gününü ve isterseniz banka referansını girin.',
-          'Kaydedin. Komisyonlar ödendi olur ve partner havaleyi kendi portalında görür.',
+          'Kaydedin. Komisyonlar ödendi olur; partner portalında bildirim, ayrıca e-posta alır.',
         ],
       },
       funnel: {
@@ -31096,7 +31102,7 @@ const de: Dict = {
       },
       statuses: {
         title: 'Was die Provisionsstatus bedeuten',
-        body: ['Ihre Provisionsbedingungen nennen auch, wie viele Tage nach einer Zahlung eine Provision fällig ist.'],
+        body: ['Ihre Provisionsbedingungen nennen auch, wie viele Tage nach einer Zahlung eine Provision fällig ist. Die erste Fälligkeit Ihrer freigegebenen Provisionen steht auf der Startseite. Unter Provisionen speichert „Als CSV herunterladen“ die Liste als Datei, zum Beispiel für Ihre Buchhaltung.'],
         steps: [
           'Ausstehend: berechnet, nachdem Ihr Kunde gezahlt hat; wir prüfen sie.',
           'Freigegeben: geprüft; sie wird mit einer der nächsten Überweisungen ausgezahlt.',
@@ -31117,11 +31123,11 @@ const de: Dict = {
       },
       payouts: {
         title: 'Auszahlungen',
-        body: ['Wir zahlen freigegebene Provisionen per Banküberweisung aus. Jede Überweisung erscheint unter Auszahlungen mit Datum, Betrag und Bankreferenz; öffnen Sie sie, um zu sehen, welche Provisionen damit ausgezahlt wurden.'],
+        body: ['Wir zahlen freigegebene Provisionen per Banküberweisung aus. Jede Überweisung erscheint unter Auszahlungen mit Datum, Betrag und Bankreferenz; öffnen Sie sie, um zu sehen, welche Provisionen damit ausgezahlt wurden.', 'Sobald wir eine Überweisung erfassen, werden Sie im Portal und per E-Mail benachrichtigt. „Als CSV herunterladen“ speichert alle Ihre Auszahlungen als Datei.'],
       },
       payoutDetails: {
         title: 'Ihre Bankverbindung',
-        body: ['Unter Bankverbindung geben Sie das Konto an, auf das wir Ihre Provisionen überweisen. Zu Ihrer Sicherheit wird die gespeicherte IBAN nur teilweise angezeigt, und bei einer Änderung werden Sie unter Umständen um eine erneute Bestätigung gebeten, zum Beispiel mit Ihrem zweiten Faktor. Bei jeder Änderung Ihrer Bankverbindung erhalten Sie eine Benachrichtigung.'],
+        body: ['Unter Bankverbindung geben Sie das Konto an, auf das wir Ihre Provisionen überweisen. Zu Ihrer Sicherheit wird die gespeicherte IBAN nur teilweise angezeigt, und bei einer Änderung werden Sie unter Umständen um eine erneute Bestätigung gebeten, zum Beispiel mit Ihrem zweiten Faktor. Bei jeder Änderung Ihrer Bankverbindung erhalten Sie eine Benachrichtigung.', 'Sind Provisionen offen und Ihre Bankverbindung fehlt, weist die Startseite darauf hin. Ohne sie können wir nicht überweisen.'],
       },
       questions: {
         title: 'Fragen zu einer Provision oder einem Kunden',
@@ -32106,7 +32112,7 @@ const de: Dict = {
         planChange: { q: 'Was passiert, wenn ich den Provisionsplan ändere?', a: 'Es entsteht eine neue Planversion, und offene Provisionen werden neu berechnet. Freigegebene und ausgezahlte Provisionen bleiben, wie sie sind; „Auf Abweichungen prüfen“ unter Provisionen zeigt, wo der aktuelle Plan sie anders berechnen würde.' },
         importHow: { q: 'Wie importiere ich Zahlungen und Rechnungen?', a: 'Laden Sie in der Ansicht Import die Vorlage herunter und füllen Sie sie aus. Starten Sie zuerst die Prüfung (Probelauf), korrigieren Sie die Datei, bis die Prüfung sauber ist, und importieren Sie dann.' },
         importAgain: { q: 'Wird etwas doppelt erfasst, wenn ich dieselbe Datei zweimal importiere?', a: 'Nein. Bereits erfasste Rechnungen werden als unverändert übersprungen, unbezahlte nicht übernommen. Für eine spätere Lieferung genügt es, die seither bezahlten Rechnungen hinzuzufügen.' },
-        payPartner: { q: 'Wie wird ein Partner ausgezahlt?', a: 'Geben Sie die Provisionen unter Provisionen frei. Überweisen Sie dann das Geld von Ihrer Bank und erfassen Sie die Auszahlung unter Partnerauszahlungen; der Partner sieht sie in seinem Portal als ausgezahlt.' },
+        payPartner: { q: 'Wie wird ein Partner ausgezahlt?', a: 'Geben Sie die Provisionen unter Provisionen frei. Überweisen Sie dann das Geld von Ihrer Bank und erfassen Sie die Auszahlung unter Partner → Auszahlungen; der Partner wird im Portal und per E-Mail benachrichtigt.' },
         refund: { q: 'Was tue ich, wenn ein Kunde eine Erstattung erhält?', a: 'Erstattungen werden noch nicht automatisch verarbeitet. Ist die Provision noch offen, lehnen Sie sie ab; ist sie schon freigegeben oder ausgezahlt, notieren Sie den Fall, bis Erstattungen unterstützt werden.' },
       },
     },
@@ -32125,7 +32131,7 @@ const de: Dict = {
       },
       setup: {
         title: 'Das Programm einrichten',
-        body: ['Bis das Programm starten kann, zeigt die Übersicht, was noch fehlt: der Provisionsplan, der Partnervertrag und der erste Partner.'],
+        body: ['Bis das Programm starten kann, zeigt die Übersicht, was noch fehlt: der Provisionsplan, der Partnervertrag und der erste Partner.', 'Danach zeigt die Übersicht, was auf Sie wartet: Provisionen zur Freigabe, freigegebene zur Auszahlung, überfällige und solche, deren Partner noch keine Bankverbindung hinterlegt hat. Jede Zeile öffnet die passende Liste.'],
         steps: [
           'Einstellungen: Legen Sie den Provisionsplan an (nächster Abschnitt).',
           'Einstellungen: Verfassen Sie den Partnervertrag in jeder angebotenen Sprache. Jede Änderung erzeugt eine neue Version, und jeder Partner muss die aktuelle Version annehmen, bevor sich sein Portal öffnet.',
@@ -32146,7 +32152,7 @@ const de: Dict = {
       partners: {
         title: 'Partner',
         body: [
-          'Laden Sie einen Partner per E-Mail-Adresse ein. Der Partner wählt seinen Empfehlungscode bei der Registrierung, oder Sie legen ihn unter „Erweitert“ fest. Sobald das Konto besteht oder der Code benutzt wurde, ist er dauerhaft. Er darf Buchstaben, Ziffern und . @ - _ enthalten.',
+          'Laden Sie einen Partner per E-Mail-Adresse ein. Der Partner wählt seinen Empfehlungscode bei der Registrierung, oder Sie legen ihn unter „Erweitert: Partner mit Code anlegen“ fest. Sobald das Konto besteht oder der Code benutzt wurde, ist er dauerhaft. Er darf Buchstaben, Ziffern und . @ - _ enthalten.',
           'Ein Partner kann jederzeit gesperrt und wieder aktiviert werden. Eine Beendigung braucht den Tag, an dem sie wirksam wird, und ist endgültig: Ein Partner, der zurückkommt, erhält einen neuen Datensatz und einen neuen Code. Ob seine Kunden nach dem Ende weiter Provision bringen, regelt die Kündigungsregel des Plans.',
           'Das Anzeigen der vollständigen IBAN eines Partners wird im Audit-Log festgehalten.',
         ],
@@ -32173,6 +32179,7 @@ const de: Dict = {
         title: 'Kundenliste',
         body: [
           'Eine Zeile pro geworbenem Kunden: sein Partner, erste und letzte Zahlung, Zahl der Zahlungen, das Ende seiner Provisionslaufzeit und die Provision, die er gebracht hat. Der Partner sieht dasselbe Laufzeitende in seinem Portal.',
+          'Suchen Sie nach Kundenname oder Referenz, oder grenzen Sie die Liste auf einen Partner ein. Die Filter stehen in der Adresse, ein Link öffnet also dieselbe Liste.',
           'Ein Kunde ohne Zahlungen und Provisionen kann gelöscht werden. Ein Kunde mit Umsätzen kann nur archiviert werden: Er verschwindet aus der Liste, alles andere bleibt, und eine spätere Zahlung wird ihm weiterhin zugeordnet.',
         ],
       },
@@ -32180,8 +32187,8 @@ const de: Dict = {
         title: 'Kundenzahlungen',
         body: ['Zahlungen kommen in der Regel von selbst, aus dem Quellsystem oder über einen Import. Erfassen Sie eine Zahlung nur dann von Hand, wenn sie auf anderem Weg kam.'],
         steps: [
-          'Kundenzahlungen: Fügen Sie eine Zahlung hinzu.',
-          'Geben Sie die Kundennummer, den Betrag so, wie Sie ihn schreiben (19,99), und den Eingangstag ein.',
+          'Kunden → Zahlungen: Öffnen Sie „Zahlung erfassen“.',
+          'Geben Sie die Kundennummer und den Eingangstag ein. Die Basis erfassen Sie als „Basisbetrag“ (19,99) oder, sobald das Programm eine Preisliste hat, als „Anzahl Transaktionen“; den Betrag bestimmt dann die Preisliste.',
           'Eine neue Kundennummer braucht ihren Partner; eine bekannte behält ihren eigenen.',
           'Die Provision wird beim Speichern sofort berechnet.',
         ],
@@ -32216,6 +32223,7 @@ const de: Dict = {
           'Die Ansicht Provisionen listet alle Provisionen nach Status, die am längsten fälligen zuerst. Wählen Sie Zeilen aus, um sie freizugeben, abzulehnen oder freigegebene zurück auf offen zu setzen, bis zu 200 auf einmal. Eine Ablehnung ist endgültig.',
           'Prüfen Sie vor der Freigabe: Ist der Kunde echt und zahlt er, stimmt der Betrag? Freigegeben heißt: Die Provision steht dem Partner zu.',
           '„Auf Abweichungen prüfen“ listet eingefrorene Provisionen, die der aktuelle Plan anders berechnen würde. Es wird nur gelesen; nichts wird geändert.',
+          '„Als CSV exportieren“ lädt die Liste mit den gesetzten Filtern und allen Seiten herunter, sofern Ihr CRM-Plan Exporte enthält.',
         ],
       },
       payouts: {
@@ -32223,12 +32231,13 @@ const de: Dict = {
         body: [
           'Überweisen Sie das Geld zuerst von Ihrer Bank und erfassen Sie es dann hier. Das CRM verschickt kein Geld.',
           'Auch für einen Partner ohne Auszahlungsdaten kann nach einer Bestätigung eine Auszahlung erfasst werden, denn die Überweisung kann auf anderem Weg erfolgt sein.',
+          'Das geht auch unter Provisionen: Wählen Sie bei „Freigegeben“ die Provisionen eines Partners aus und klicken Sie auf „Auszahlen“.',
         ],
         steps: [
-          'Partnerauszahlungen: Wählen Sie den Partner.',
+          'Partner → Auszahlungen: Wählen Sie den Partner.',
           'Wählen Sie seine freigegebenen Provisionen. Die angezeigte Summe ist immer die der Auswahl.',
           'Geben Sie den Überweisungstag und, wenn Sie möchten, die Bankreferenz ein.',
-          'Speichern Sie. Die Provisionen gelten als ausgezahlt, und der Partner sieht die Auszahlung in seinem Portal.',
+          'Speichern Sie. Die Provisionen gelten als ausgezahlt, und der Partner wird im Portal und per E-Mail benachrichtigt.',
         ],
       },
       funnel: {

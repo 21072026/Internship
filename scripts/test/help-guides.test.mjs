@@ -110,13 +110,15 @@ const plain = (s) => s.trim().toLowerCase().replaceAll('’', "'").replace(/\d+|
 
 test('every button or page a guide names in quotes is called that on screen', () => {
   const missing = [];
+  // The partner programme's two guides live on their own pages, but follow the same rule.
+  const affiliate = ['affiliateGuide', 'affiliatePartnerGuide'];
   for (const locale of LOCALES) {
-    for (const guide of Object.keys(HELP_GUIDES)) {
-      const vertical = ['sales', 'salesAdmin'].includes(guide) ? 'MARKETING' : 'INTERNSHIP';
+    for (const guide of [...Object.keys(HELP_GUIDES), ...affiliate]) {
+      const vertical = ['sales', 'salesAdmin', ...affiliate].includes(guide) ? 'MARKETING' : 'INTERNSHIP';
       const t = applyVerticalOverlay(dictionaries[locale], locale, vertical);
-      const ui = Object.entries(t).filter(([ns]) => !/^help[A-Z]/.test(ns)).map(([, block]) => block);
+      const ui = Object.entries(t).filter(([ns]) => !/^help[A-Z]/.test(ns) && !affiliate.includes(ns)).map(([, block]) => block);
       const labels = new Set(strings(ui).map(plain));
-      for (const text of [...strings(copyOf(t, guide)), ...strings(t.helpCenter.common)]) {
+      for (const text of [...strings(copyOf(t, guide) ?? t[guide]), ...strings(t.helpCenter.common)]) {
         for (const [, quoted] of text.matchAll(/[“„]([^”“]+)[”“]/g)) {
           // "- [ ]" is something to type, not a label.
           if (/^\p{L}/u.test(quoted) && !labels.has(plain(quoted))) missing.push(`${locale} ${guide}: “${quoted}”`);
