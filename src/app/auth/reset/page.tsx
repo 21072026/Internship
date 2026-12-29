@@ -85,9 +85,18 @@ function ResetForm() {
 
         <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-8">
           {valid === false ? (
-            <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
-              {t.auth.resetInvalid}
-            </div>
+            <>
+              <div role="alert" className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
+                {t.auth.resetInvalid}
+              </div>
+              <Link
+                href="/auth/forgot"
+                data-testid="reset-request-new"
+                className="mt-4 block w-full rounded-lg bg-blue-600 px-4 py-3 text-center text-base font-medium text-white hover:bg-blue-700"
+              >
+                {t.auth.resetRequestNew}
+              </Link>
+            </>
           ) : checkFailed ? (
             <LoadErrorLine onRetry={() => void check()} testId="reset-check-error" />
           ) : valid === null ? (

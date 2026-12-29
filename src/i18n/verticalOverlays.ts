@@ -2424,7 +2424,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       },
       sourcePortal: {
         title: 'Müşteri adaylarım',
-        subtitle: 'Yönlendirdiğin müşteri adaylarını gönder; bir satış temsilcisi onları alıp atayacak.',
+        subtitle: 'Yönlendirdiğiniz müşteri adaylarını gönderin; bir satış temsilcisi onları alıp atayacak.',
         addMentee: 'Müşteri adayı ekle',
         submit: 'Müşteri adayı gönder',
         added: 'Müşteri adayı gönderildi',
@@ -3646,7 +3646,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       },
       sourcePortal: {
         title: 'Meine Leads',
-        subtitle: 'Reiche von dir vermittelte Leads ein; ein Vertriebsmitarbeiter übernimmt und weist sie zu.',
+        subtitle: 'Reichen Sie von Ihnen vermittelte Leads ein; ein Vertriebsmitarbeiter übernimmt und weist sie zu.',
         addMentee: 'Lead hinzufügen',
         submit: 'Lead einreichen',
         added: 'Lead eingereicht',

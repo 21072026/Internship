@@ -78,7 +78,7 @@ test('a company that wants a call says when, and has somewhere to go afterwards'
   }
 });
 
-test('a visitor whose clock runs ahead still reaches us', async ({ page }) => {
+test('a visitor whose clock runs ahead still reaches us, and an incomplete address is named at the field', async ({ page }) => {
   const email = `company-clock-${Date.now()}@e2e.local`;
   await page.setExtraHTTPHeaders(freshIp('company-inquiry-clock'));
   // Ten minutes ahead: compared with the server's clock this used to read as a
@@ -92,11 +92,19 @@ test('a visitor whose clock runs ahead still reaches us', async ({ page }) => {
     await dismissConsentBanner(page);
     await page.fill('#company', 'E2E Clock GmbH');
     await page.fill('#your-name', 'Ada Lovelace');
-    await page.fill('#work-email', email);
+    await page.fill('#work-email', 'ada@e2e');
     await page.getByRole('checkbox').check();
     await page.waitForTimeout(3200);
     await page.getByRole('button', { name: /Request a look/i }).click();
 
+    const field = page.locator('#work-email');
+    await expect(field).toHaveAttribute('aria-invalid', 'true');
+    await expect(field).toBeFocused();
+    await expect(page.getByText('Please check the e-mail address')).toBeVisible();
+
+    await field.fill(email);
+    await expect(field).not.toHaveAttribute('aria-invalid', 'true');
+    await page.getByRole('button', { name: /Request a look/i }).click();
     await expect(page.getByTestId('company-inquiry-success')).toBeVisible();
     expect(await prisma.companyInquiry.count({ where: { email } })).toBe(1);
   } finally {
