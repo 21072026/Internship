@@ -1,4 +1,5 @@
 import type { Prisma } from '@prisma/client';
+import { csvCell } from './csvCell';
 
 // The AuditLog rules of #1585 — the retention window, what the sweep may take,
 // and the CSV export's shape. Pure (a type import only), so the unit spec
@@ -107,18 +108,6 @@ export const AUDIT_EXPORT_COLUMNS = ['createdAt', 'action', 'actorEmail', 'actor
  */
 export const AUDIT_EXPORT_MAX_ROWS = 10_000;
 
-/**
- * A spreadsheet cell that cannot become a formula (CSV injection): `detail`
- * and `action` carry free text an admin typed (an impersonation reason), and
- * Excel executes a cell starting with = + - @ or a tab/CR. Quoted, inner
- * quotes doubled (RFC 4180).
- */
-export function auditCsvCell(value: unknown): string {
-  let text = value instanceof Date ? value.toISOString() : String(value ?? '');
-  if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`;
-  return `"${text.replace(/"/g, '""')}"`;
-}
-
 export interface AuditExportRow {
   createdAt: Date;
   action: string;
@@ -130,9 +119,9 @@ export interface AuditExportRow {
 
 /** Header line (with a BOM, so Excel reads UTF-8) — the first chunk of the file. */
 export function auditCsvHeader(): string {
-  return '﻿' + AUDIT_EXPORT_COLUMNS.map(auditCsvCell).join(',') + '\r\n';
+  return '﻿' + AUDIT_EXPORT_COLUMNS.map(csvCell).join(',') + '\r\n';
 }
 
 export function auditCsvLine(r: AuditExportRow): string {
-  return AUDIT_EXPORT_COLUMNS.map((c) => auditCsvCell(r[c])).join(',') + '\r\n';
+  return AUDIT_EXPORT_COLUMNS.map((c) => csvCell(r[c])).join(',') + '\r\n';
 }

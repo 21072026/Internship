@@ -26,6 +26,7 @@ import { reminderLeadField } from '@/lib/meetingReminderLeadField';
 import { bookWithoutConflict, conflictBody, recordForcedBooking } from '@/lib/busyWindows';
 import { findPolicyViolation, policyBody, policyExempt, recordPolicyOverride } from '@/lib/bookingPolicy';
 import type { PolicyViolation } from '@/lib/bookingPolicyRule';
+import { logger } from '@/lib/logger';
 
 const schema = z.object({
   relationIds: z.array(z.string().min(1)).min(1),
@@ -339,7 +340,7 @@ export async function POST(request: Request) {
           durationMinutes: meeting.durationMinutes,
         });
       } catch (e) {
-        console.error('Meeting invite email failed:', e);
+        logger.error('Meeting invite email failed', { error: e });
       }
       // In-app signal alongside the invite e-mail (#924). One notification per
       // PERSON: bulk scheduling passes many relations, and a mentee with two

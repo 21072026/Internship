@@ -1,0 +1,4 @@
+{
+  "bump": "patch",
+  "changelog": "- **Mailed link tokens are stored as digests** — password-reset and e-mail verification rows keep `sha256:<hex>` (`src/lib/mailedToken.ts`); links sent before the change stay valid until they expire (#4348)."
+}

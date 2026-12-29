@@ -1,5 +1,5 @@
-import { randomBytes } from 'crypto';
 import { prisma } from '@/lib/prisma';
+import { newMailedToken } from '@/lib/mailedToken';
 
 const TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 
@@ -12,9 +12,9 @@ export async function createEmailVerificationToken(userId: string) {
     where: { userId, used: false },
     data: { used: true },
   });
-  const token = randomBytes(32).toString('hex');
+  const { raw, stored } = newMailedToken();
   await prisma.emailVerificationToken.create({
-    data: { token, userId, expiresAt: new Date(Date.now() + TTL_MS) },
+    data: { token: stored, userId, expiresAt: new Date(Date.now() + TTL_MS) },
   });
-  return token;
+  return raw;
 }

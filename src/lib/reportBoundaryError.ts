@@ -26,6 +26,7 @@ export function reportBoundaryError(error: unknown, context: BoundaryErrorContex
   // The message and stack stay in the console and the server log; none of this
   // is rendered to the user — RouteErrorBoundary shows the digest and nothing
   // else, so a stack trace can never end up on a mentee's screen.
+  // eslint-disable-next-line no-console -- runs in the browser and reports by itself
   console.error('[boundary] ' + context.scope, {
     scope: context.scope,
     digest: digest ?? null,

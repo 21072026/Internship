@@ -17,6 +17,7 @@ import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { tenantAdminWhere } from '@/lib/tenantAdmins';
 import { requireCapability } from '@/lib/capabilityGate';
 import { TEXT_LIMITS } from '@/lib/textLimits';
+import { logger } from '@/lib/logger';
 
 // Mentee-side mentorship requests (#590): a mentee asks for a mentor; an admin
 // approves (creating the MentorshipRelation) or rejects via the admin queue.
@@ -210,7 +211,7 @@ export async function POST(request: Request) {
           userId: a.id,
         });
       } catch (e) {
-        console.error('Mentorship request admin email failed:', e);
+        logger.error('Mentorship request admin email failed', { error: e });
       }
     }
 

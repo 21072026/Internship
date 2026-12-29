@@ -1,7 +1,9 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
+import { findByMailedToken } from '@/lib/mailedToken';
 import { invitationOrgWhere } from '@/lib/inviteCreate';
+import { logger } from '@/lib/logger';
 
 const schema = z.object({ token: z.string().min(1) });
 
@@ -13,7 +15,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Invalid token' }, { status: 400 });
     }
 
-    const record = await prisma.emailVerificationToken.findUnique({ where: { token: parsed.data.token } });
+    const record = await findByMailedToken(parsed.data.token, (stored) =>
+      prisma.emailVerificationToken.findUnique({ where: { token: stored } })
+    );
     if (!record || record.used || record.expiresAt < new Date()) {
       return NextResponse.json({ error: 'This link is invalid or has expired' }, { status: 400 });
     }
@@ -66,7 +70,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ ok: true });
   } catch (error) {
-    console.error('Verify email error:', error);
+    logger.error('Verify email error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

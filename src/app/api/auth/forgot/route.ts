@@ -5,6 +5,7 @@ import { createPasswordResetToken, findAccountsForMailedLink } from '@/lib/passw
 import { sendPasswordResetEmail } from '@/services/emailService';
 import { isPasswordLoginBlocked } from '@/lib/ssoEnforcement';
 import { worldForHeaders } from '@/lib/hostWorld';
+import { logger } from '@/lib/logger';
 
 const schema = z.object({ email: z.email() });
 
@@ -71,13 +72,13 @@ export async function POST(request: Request) {
           locale: user.preferredLanguage,
         });
       } catch (e) {
-        console.error('Password reset email failed:', e);
+        logger.error('Password reset email failed', { error: e });
       }
     }
 
     return NextResponse.json({ ok: true });
   } catch (error) {
-    console.error('Forgot password error:', error);
+    logger.error('Forgot password error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

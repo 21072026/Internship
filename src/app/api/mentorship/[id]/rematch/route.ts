@@ -16,6 +16,7 @@ import { tenantAdminRows } from '@/lib/tenantAdmins';
 import { requireCapability } from '@/lib/capabilityGate';
 import { defaultOrgId } from '@/lib/defaultOrg';
 import { isEndReasonCode } from '@/lib/relationLifecycle';
+import { logger } from '@/lib/logger';
 
 // Mentee-initiated re-match (#1801): "this pairing isn't working, please match
 // me with someone else". Before this route the only way out of a bad match was
@@ -226,7 +227,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
             userId: a.id,
           });
         } catch (e) {
-          console.error('Re-match request admin email failed:', e);
+          logger.error('Re-match request admin email failed', { error: e });
         }
       }
     }

@@ -3,6 +3,7 @@ import { requirePermission } from '@/lib/authz';
 import { prisma } from '@/lib/prisma';
 import { withTenantScope } from '@/lib/orgContext';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
+import { logger } from '@/lib/logger';
 
 // What deleting this company would cost (#2441).
 //
@@ -88,7 +89,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       });
     });
   } catch (error) {
-    console.error('Company delete impact error:', error);
+    logger.error('Company delete impact error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

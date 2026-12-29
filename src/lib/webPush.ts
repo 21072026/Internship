@@ -1,4 +1,5 @@
 import webpush, { type PushSubscription as WebPushSubscription } from 'web-push';
+import { assertPublicHttpsUrl } from '@/lib/ssrfGuard';
 import { prisma } from '@/lib/prisma';
 import { logger } from '@/lib/logger';
 import { sendNativePushToUser } from '@/lib/expoPush';
@@ -173,6 +174,9 @@ async function sendWebPush(userId: string, orgId: string | null | undefined, pay
           keys: { p256dh: subscription.p256dh, auth: subscription.auth },
         };
         try {
+          // The endpoint came from a browser; what it resolves to is checked at
+          // each delivery, like every other caller-supplied URL.
+          await assertPublicHttpsUrl(target.endpoint);
           await webpush.sendNotification(target, body, { TTL: TTL_SECONDS });
           // A delivery proves the endpoint is alive; forget earlier hiccups.
           await prisma.pushSubscription

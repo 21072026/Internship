@@ -12,6 +12,7 @@ import { logActivity } from '@/lib/activity';
 import { isErasedAccount, isPendingActivation, isUnusableEmail } from '@/lib/menteeAccount';
 import { emailTakenInOrgWorld } from '@/lib/userWorld';
 import { appOriginForOrg } from '@/lib/orgLinkOrigin';
+import { logger } from '@/lib/logger';
 
 const schema = z.object({ email: z.email() });
 
@@ -122,7 +123,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
           locale: activationLocale,
         })) !== 'SKIPPED';
       } catch (e) {
-        console.error('Mentee activation email failed:', e);
+        logger.error('Mentee activation email failed', { error: e });
         emailSent = false;
       }
 
@@ -147,7 +148,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       return NextResponse.json({ ok: true, email, emailSent, setPasswordUrl });
     });
   } catch (error) {
-    console.error('Mentee activation error:', error);
+    logger.error('Mentee activation error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

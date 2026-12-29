@@ -14,6 +14,9 @@ import { isLate, type TodoList } from '../../lib/todos';
 import { useMenu } from '../../lib/useMenu';
 import { useUnread } from '../../lib/unread';
 
+// A crash stays on this screen; the rest of the app keeps running.
+export { CrashScreen as ErrorBoundary } from '../../components/CrashScreen';
+
 type IconName = keyof typeof Ionicons.glyphMap;
 
 // Native home (#2775): what today asks of the person — unread messages, open

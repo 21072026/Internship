@@ -12,6 +12,7 @@ import { orgAiQuota, resolveAiPolicy, type AiPolicy } from '@/lib/ai/policy';
 import { flagsColumn } from '@/lib/ai/injection';
 import type { ConsentType } from '@prisma/client';
 import { findCachedArtifact, type ArtifactVisibility } from '@/lib/ai/artifacts';
+import { logger } from '@/lib/logger';
 
 // Central AI gate (Faz 2, #537) — the single wrapper every AI feature goes
 // through: consent check → entitlement (operator tasks) → monthly quota →
@@ -273,7 +274,7 @@ export async function runAiGated<T>(opts: {
       .catch(() => null); // persisting must never break a successful call
     return { ok: true, result, ...(stored ? { artifact: refOf(stored) } : {}) };
   } catch (error) {
-    console.error('[ai] provider call failed', { scope: opts.scope, error: String(error) });
+    logger.error('[ai] provider call failed', { scope: opts.scope, error: String(error) });
     await record('provider_error', usageOfFailure(error));
     return { ok: false, reason: 'provider_error' };
   }
