@@ -1,0 +1,131 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
+import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { RelativeTime } from '@/components/ui/RelativeTime';
+import { fillTemplate } from '@/components/ui/fillTemplate';
+import { useStageLabel } from '@/lib/pipelineStagesClient';
+import { useLocale, useT } from '@/i18n/client';
+import { pickLocalized } from '@/lib/surveySchema';
+import { sendRequest } from '@/lib/sendRequest';
+
+// The programme's survey campaigns (#1887): which survey goes out when, how
+// many invitations it has sent, and the two things that may change afterwards,
+// pause/resume and the name. The trigger stays fixed; the route says why.
+
+interface Campaign {
+  id: string;
+  name: string;
+  trigger: 'STAGE_ENTERED' | 'DAYS_AFTER_START' | 'DAYS_BEFORE_END' | 'DAYS_AFTER_END' | 'RECURRING' | 'MANUAL';
+  stageKey: string | null;
+  dayOffset: number | null;
+  everyDays: number | null;
+  active: boolean;
+  lastRunAt: string | null;
+  survey: { title: unknown; status: 'DRAFT' | 'OPEN' | 'CLOSED' };
+  _count: { sends: number };
+}
+
+export function SurveyCampaigns({ reload }: { reload: number }) {
+  const t = useT();
+  const c = t.surveyCampaigns;
+  const locale = useLocale();
+  const stageLabel = useStageLabel();
+  const [rows, setRows] = useState<Campaign[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState<string | null>(null);
+  const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
+
+  const load = useCallback(async () => {
+    const res = await sendRequest('/api/admin/survey-campaigns');
+    setFailed(!res.ok);
+    if (res.ok) setRows((await res.json()).campaigns);
+  }, []);
+  useEffect(() => {
+    void load();
+  }, [load, reload]);
+
+  const patch = async (id: string, body: { active?: boolean; name?: string }) => {
+    setBusy(id);
+    setError('');
+    const res = await sendRequest(`/api/admin/survey-campaigns/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    setBusy(null);
+    if (!res.ok) return setError(t.common.error);
+    setRenaming(null);
+    await load();
+  };
+
+  const when = (row: Campaign) =>
+    c[`trigger_${row.trigger}`]
+      .replace('{n}', String((row.trigger === 'RECURRING' ? row.everyDays : row.dayOffset) ?? ''))
+      .replace('{stage}', row.stageKey ? stageLabel(row.stageKey) : '');
+
+  // Nothing to manage yet: the form above is where a campaign starts.
+  if (!failed && !rows?.length) return null;
+
+  return (
+    <Card className="mb-6" data-testid="survey-campaigns">
+      <CardHeader><CardTitle>{c.title}</CardTitle></CardHeader>
+      <p className="mb-3 text-sm text-gray-500">{c.subtitle}</p>
+      {failed && <LoadErrorLine onRetry={() => void load()} testId="survey-campaigns-error" />}
+      {error && <p role="alert" className="mb-3 text-sm text-red-600">{error}</p>}
+      <ul className="divide-y divide-gray-100 dark:divide-gray-800">
+        {(rows ?? []).map((row) => (
+          <li key={row.id} className="flex flex-wrap items-center gap-3 py-3" data-testid={`survey-campaign-${row.id}`}>
+            {renaming?.id === row.id ? (
+              <form
+                className="flex min-w-0 flex-1 flex-wrap items-center gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void patch(row.id, { name: renaming.name.trim() });
+                }}
+              >
+                <div className="min-w-0 flex-1">
+                  <Input
+                    id={`survey-campaign-name-${row.id}`}
+                    aria-label={c.name}
+                    value={renaming.name}
+                    maxLength={120}
+                    required
+                    autoFocus
+                    onChange={(e) => setRenaming({ id: row.id, name: e.target.value })}
+                    data-testid="survey-campaign-name"
+                  />
+                </div>
+                <Button type="submit" size="sm" loading={busy === row.id} disabled={!renaming.name.trim()} data-testid="survey-campaign-name-save">{t.common.save}</Button>
+                <Button type="button" size="sm" variant="ghost" onClick={() => setRenaming(null)}>{t.common.cancel}</Button>
+              </form>
+            ) : (
+              <>
+                <div className="min-w-0 flex-1 basis-full sm:basis-0">
+                  <p className="break-words font-medium text-gray-900 dark:text-gray-100">{row.name}</p>
+                  <p className="break-words text-sm text-gray-500">{pickLocalized(row.survey.title, locale)} · {when(row)}</p>
+                  <p className="text-xs text-gray-500">
+                    {c.sent.replace('{n}', String(row._count.sends))}
+                    {row.lastRunAt && <> · {fillTemplate(c.lastRun, { when: <RelativeTime date={row.lastRunAt} /> })}</>}
+                  </p>
+                </div>
+                <Badge variant={row.active ? 'success' : 'default'} data-testid="survey-campaign-state">{row.active ? c.active : c.paused}</Badge>
+                {/* A campaign of a survey that is not open sends nothing, whatever its own switch says. */}
+                {row.active && row.survey.status !== 'OPEN' && <Badge variant="warning">{c.surveyNotOpen}</Badge>}
+                <Button type="button" size="sm" variant="outline" onClick={() => setRenaming({ id: row.id, name: row.name })} data-testid="survey-campaign-rename">{c.rename}</Button>
+                <Button type="button" size="sm" variant="outline" loading={busy === row.id} onClick={() => void patch(row.id, { active: !row.active })} data-testid="survey-campaign-toggle">
+                  {row.active ? c.pause : c.resume}
+                </Button>
+              </>
+            )}
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}

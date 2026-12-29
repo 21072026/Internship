@@ -178,6 +178,7 @@ async function sendPrerendered(payload: Payload, sealed: string, key: string | n
       ...(mail.fromName !== undefined ? { fromName: mail.fromName } : {}),
       ...(mail.replyTo ? { replyTo: mail.replyTo } : {}),
       ...(mail.locale !== undefined ? { locale: mail.locale } : {}),
+      ...(mail.attachments?.length ? { attachments: mail.attachments.map((f) => ({ ...f, content: Buffer.from(f.content, 'utf-8') })) } : {}),
       ...(notAfter && !Number.isNaN(notAfter.getTime()) ? { notAfter } : {}),
       ...(key ? { dedupeKey: notificationMailKey(key), ref: notificationMailRef(key) } : {}),
     });

@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
+import { gotoSettled } from './helpers/auth';
 
 // Consent-based testimonials (#1096/#1098/#1100): nothing is publishable
 // without BOTH sides' TESTIMONIAL consent, nothing is published without the
@@ -117,7 +118,20 @@ test('two-person publish: admin drafts, publish blocked until the author approve
 test('author approves; admin publishes; the public surfaces carry the excerpt and no PII (#1098/#1100)', async ({ page }) => {
   // Author approves the exact wording.
   await signIn(page, mentorEmail, '/mentor');
-  await page.goto('/testimonials/approve');
+  // First with a redraft while the page is open: the click was for the old
+  // wording, so it approves nothing and the page shows the new one.
+  const before = `${EXCERPT} (first draft)`;
+  const setDraft = (publicExcerpt: string) => prisma.evaluation.update({ where: { id: evaluationId }, data: { publicExcerpt } });
+  await setDraft(before);
+  await gotoSettled(page, '/testimonials/approve');
+  const card = page.getByTestId(`testimonial-approve-${evaluationId}`);
+  await expect(card).toContainText(before);
+  await setDraft(EXCERPT);
+  await page.getByTestId(`testimonial-approve-yes-${evaluationId}`).click();
+  await expect(card).not.toContainText(before);
+  await expect(card).toContainText(EXCERPT);
+  expect((await prisma.evaluation.findUniqueOrThrow({ where: { id: evaluationId } })).excerptApprovedAt).toBeNull();
+
   await page.getByTestId(`testimonial-approve-yes-${evaluationId}`).click();
   await expect
     .poll(async () => (await prisma.evaluation.findUniqueOrThrow({ where: { id: evaluationId } })).excerptApprovedAt)

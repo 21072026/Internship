@@ -73,6 +73,15 @@ export default async function AffiliateHomePage({ searchParams }: { searchParams
         </p>
       )}
 
+      {summary.needsPayoutDetails && (
+        <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800" role="status" data-testid="affiliate-needs-payout-details">
+          {L.needsPayoutDetails}{' '}
+          <Link href="/affiliate/payout-details" className="font-medium underline">
+            {L.needsPayoutDetailsLink}
+          </Link>
+        </p>
+      )}
+
       {endingSoon.count > 0 && (
         <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800" role="status" data-testid="affiliate-window-ending-soon">
           {interpolate(L.windowEndingSoon, { n: String(endingSoon.count), days: String(endingSoon.leadDays) })}{' '}
@@ -116,6 +125,11 @@ export default async function AffiliateHomePage({ searchParams }: { searchParams
             <Card key={key} data-testid={`affiliate-total-${key}`}>
               <p className="text-sm text-gray-500">{label}</p>
               <p className="mt-1 text-xl font-semibold text-gray-900 dark:text-gray-100">{value}</p>
+              {key === 'APPROVED' && summary.nextDueAt && (
+                <p className="mt-1 text-xs text-gray-500" data-testid="affiliate-next-due">
+                  {interpolate(L.nextDue, { date: formatDate(summary.nextDueAt, locale, { timeZone: 'UTC' }) })}
+                </p>
+              )}
             </Card>
           ))}
         </div>
@@ -125,9 +139,11 @@ export default async function AffiliateHomePage({ searchParams }: { searchParams
         <CardHeader>
           <CardTitle>{L.leadsTitle}</CardTitle>
         </CardHeader>
-        <p className="text-sm text-gray-700 dark:text-gray-300" data-testid="affiliate-leads-count">
-          {interpolate(L.leadsCount, { n: String(leads.leads) })}
-        </p>
+        {leads.leads > 0 && (
+          <p className="text-sm text-gray-700 dark:text-gray-300" data-testid="affiliate-leads-count">
+            {interpolate(L.leadsCount, { n: String(leads.leads) })}
+          </p>
+        )}
         {leadStages.length > 0 ? (
           <ul className="mt-3 divide-y divide-gray-100 text-sm dark:divide-gray-800" data-testid="affiliate-leads-stages" aria-label={L.leadsByStage}>
             {leadStages.map((st) => (
@@ -137,9 +153,9 @@ export default async function AffiliateHomePage({ searchParams }: { searchParams
               </li>
             ))}
           </ul>
-        ) : (
-          <p className="mt-2 text-sm text-gray-500" data-testid="affiliate-leads-empty">{L.leadsEmpty}</p>
-        )}
+        ) : leads.leads === 0 ? (
+          <p className="text-sm text-gray-500" data-testid="affiliate-leads-empty">{L.leadsEmpty}</p>
+        ) : null}
         <p className="mt-3 text-xs text-gray-500">{L.leadsPrivacy}</p>
       </Card>
 

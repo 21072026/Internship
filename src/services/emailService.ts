@@ -2395,6 +2395,7 @@ export async function sendMeetingRescheduledEmail({
   userId,
   locale,
   orgId,
+  calendar,
 }: {
   to: string;
   fullName?: string | null;
@@ -2411,6 +2412,7 @@ export async function sendMeetingRescheduledEmail({
   userId?: string | null;
   locale?: string | null;
   orgId?: string | null;
+  calendar?: CalendarChange | null;
 }) {
   const brand = await emailBrand(orgId ?? null);
   const base = orgId ? brand.appUrl : appUrl();
@@ -2419,12 +2421,26 @@ export async function sendMeetingRescheduledEmail({
   const C = D.notifications.meetingChangeEmail;
   const M = D.notifications.meetingInviteEmail;
   const fmt = (at: Date) => formatInTimeZone(at, timeZone, { dateStyle: 'full', timeStyle: 'short' }, dateLocale(resolved));
+  const ics = calendar
+    ? meetingIcsAttachment({
+        ...calendar,
+        method: 'REQUEST',
+        product: await productNameForRecipient(orgId, userId),
+        title,
+        start: scheduledAt,
+        meetLink,
+        attendeeEmail: to,
+        attendeeName: fullName,
+        organizerName,
+      })
+    : null;
   await sendEmail({
     to,
     userId,
     orgId: orgId ?? null,
     category: 'meeting-invite',
     locale: resolved,
+    ...(ics ? { attachments: [ics] } : {}),
     subject: C.movedSubject.replace('{title}', title),
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
@@ -2458,6 +2474,7 @@ export async function sendMeetingCancelledEmail({
   userId,
   locale,
   orgId,
+  calendar,
 }: {
   to: string;
   fullName?: string | null;
@@ -2470,6 +2487,7 @@ export async function sendMeetingCancelledEmail({
   userId?: string | null;
   locale?: string | null;
   orgId?: string | null;
+  calendar?: CalendarChange | null;
 }) {
   const brand = await emailBrand(orgId ?? null);
   const base = orgId ? brand.appUrl : appUrl();
@@ -2477,12 +2495,25 @@ export async function sendMeetingCancelledEmail({
   const D = await emailDictionary(resolved, orgId);
   const C = D.notifications.meetingChangeEmail;
   const M = D.notifications.meetingInviteEmail;
+  const ics = calendar && scheduledAt
+    ? meetingIcsAttachment({
+        ...calendar,
+        method: 'CANCEL',
+        product: await productNameForRecipient(orgId, userId),
+        title,
+        start: scheduledAt,
+        attendeeEmail: to,
+        attendeeName: fullName,
+        organizerName,
+      })
+    : null;
   await sendEmail({
     to,
     userId,
     orgId: orgId ?? null,
     category: 'meeting-invite',
     locale: resolved,
+    ...(ics ? { attachments: [ics] } : {}),
     subject: C.cancelledSubject.replace('{title}', title),
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
@@ -2615,6 +2646,7 @@ export async function sendMeetingGuestRescheduledEmail({
   organizerName,
   locale,
   orgId,
+  calendar,
 }: {
   to: string;
   name?: string | null;
@@ -2628,6 +2660,7 @@ export async function sendMeetingGuestRescheduledEmail({
   // The organizer's language and org, as for the guest invite.
   locale?: string | null;
   orgId?: string | null;
+  calendar?: CalendarChange | null;
 }) {
   const brand = await emailBrand(orgId ?? null);
   const url = orgId ? brand.appUrl : appUrl();
@@ -2637,6 +2670,19 @@ export async function sendMeetingGuestRescheduledEmail({
   const M = D.notifications.meetingInviteEmail;
   const zone = resolveTimeZone(organizerTimeZone);
   const fmt = (at: Date) => `${formatInTimeZone(at, zone, { dateStyle: 'full', timeStyle: 'short' }, dateLocale(resolved))} (${zoneLabel(at, zone)})`;
+  const ics = calendar
+    ? meetingIcsAttachment({
+        ...calendar,
+        method: 'REQUEST',
+        product: await productNameForOrg(orgId),
+        title,
+        start: scheduledAt,
+        meetLink,
+        attendeeEmail: to,
+        attendeeName: name,
+        organizerName,
+      })
+    : null;
   await sendEmail({
     to,
     fromName: brand.name,
@@ -2644,6 +2690,7 @@ export async function sendMeetingGuestRescheduledEmail({
     // no-user-row: a guest is an address, not an account (see the guest invite).
     category: 'meeting-guest-invite',
     locale: resolved,
+    ...(ics ? { attachments: [ics] } : {}),
     subject: C.movedSubject.replace('{title}', title),
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
@@ -2673,6 +2720,7 @@ export async function sendMeetingGuestCancelledEmail({
   organizerName,
   locale,
   orgId,
+  calendar,
 }: {
   to: string;
   name?: string | null;
@@ -2683,6 +2731,7 @@ export async function sendMeetingGuestCancelledEmail({
   organizerName?: string | null;
   locale?: string | null;
   orgId?: string | null;
+  calendar?: CalendarChange | null;
 }) {
   const brand = await emailBrand(orgId ?? null);
   const resolved = resolveLocale(locale);
@@ -2690,6 +2739,18 @@ export async function sendMeetingGuestCancelledEmail({
   const C = D.notifications.meetingChangeEmail;
   const M = D.notifications.meetingInviteEmail;
   const zone = resolveTimeZone(organizerTimeZone);
+  const ics = calendar && scheduledAt
+    ? meetingIcsAttachment({
+        ...calendar,
+        method: 'CANCEL',
+        product: await productNameForOrg(orgId),
+        title,
+        start: scheduledAt,
+        attendeeEmail: to,
+        attendeeName: name,
+        organizerName,
+      })
+    : null;
   await sendEmail({
     to,
     fromName: brand.name,
@@ -2697,6 +2758,7 @@ export async function sendMeetingGuestCancelledEmail({
     // no-user-row: a guest is an address, not an account (see the guest invite).
     category: 'meeting-guest-invite',
     locale: resolved,
+    ...(ics ? { attachments: [ics] } : {}),
     subject: C.cancelledSubject.replace('{title}', title),
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
@@ -2717,6 +2779,13 @@ function bareAddress(header: string): string {
   const angled = header.match(/<([^>]+)>/);
   return (angled ? angled[1] : header).trim();
 }
+
+/**
+ * What a change mail needs to update the event its invitation put on a calendar
+ * (#4281): the invitation's own UID and a higher SEQUENCE. Passed only for a
+ * recipient whose invitation carried a file — the row's invitee and its guests.
+ */
+type CalendarChange = { uid: string; sequence: number; durationMinutes?: number | null };
 
 // The calendar file that rides along with a meeting mail (#2015). METHOD:REQUEST
 // is what makes a client treat it as an invitation rather than a read-only copy;
@@ -2745,6 +2814,8 @@ function meetingIcsAttachment(opts: {
   meetLink?: string | null;
   sequence?: number;
   durationMinutes?: number | null;
+  // CANCEL takes the event off the calendar it was put on (#4281).
+  method?: 'REQUEST' | 'CANCEL';
   // The recipient of the mail this rides on — the person whose calendar the
   // event lands in.
   attendeeEmail: string;
@@ -2753,6 +2824,7 @@ function meetingIcsAttachment(opts: {
   organizerName?: string | null;
 }) {
   const organizerEmail = bareAddress(fromHeader(null, 'primary'));
+  const method = opts.method ?? 'REQUEST';
   const ics = buildMeetingIcs({
     product: opts.product,
     uid: opts.uid,
@@ -2761,7 +2833,7 @@ function meetingIcsAttachment(opts: {
     durationMinutes: opts.durationMinutes,
     description: opts.meetLink ? `Join: ${opts.meetLink}` : null,
     location: opts.meetLink ?? null,
-    method: 'REQUEST',
+    method,
     sequence: opts.sequence,
     organizer: organizerEmail ? { email: organizerEmail, name: opts.organizerName } : null,
     attendee: { email: opts.attendeeEmail, name: opts.attendeeName },
@@ -2769,7 +2841,7 @@ function meetingIcsAttachment(opts: {
   return {
     filename: 'meeting.ics',
     content: Buffer.from(ics, 'utf-8'),
-    contentType: 'text/calendar; charset=utf-8; method=REQUEST',
+    contentType: `text/calendar; charset=utf-8; method=${method}`,
   };
 }
 
@@ -4213,6 +4285,7 @@ export async function sendMeetingRequestEmail({
 
 export async function sendMeetingRequestDecisionEmail({
   requestId,
+  attendeeEmail,
   fullName,
   topic,
   accepted,
@@ -4222,8 +4295,12 @@ export async function sendMeetingRequestDecisionEmail({
   orgId,
   timeZone,
   userId,
+  calendar,
+  organizerName,
 }: {
   requestId: string;
+  /** The recipient's own address, for the calendar file; the router resolves where the mail goes. */
+  attendeeEmail: string;
   fullName?: string | null;
   topic: string;
   accepted: boolean;
@@ -4233,15 +4310,31 @@ export async function sendMeetingRequestDecisionEmail({
   orgId?: string | null;
   timeZone?: string | null;
   userId: string;
+  // The booked meeting, as its invitation would carry it (#4281).
+  calendar?: CalendarChange | null;
+  organizerName?: string | null;
 }) {
   const brand = await emailBrand(orgId);
   // WORLDS (#2590): the CTA opens the product the RECIPIENT'S account lives in.
   const base = await appUrlForRecipient(orgId, userId);
   const when = scheduledAt ? formatInTimeZone(scheduledAt, timeZone, { dateStyle: 'full', timeStyle: 'short' }) : null;
+  const ics = accepted && scheduledAt && calendar
+    ? meetingIcsAttachment({
+        ...calendar,
+        product: await productNameForRecipient(orgId, userId),
+        title: topic,
+        start: scheduledAt,
+        meetLink,
+        attendeeEmail,
+        attendeeName: fullName,
+        organizerName,
+      })
+    : null;
   const mail = {
     category: 'meeting-request-decision',
     notAfter: accepted ? (scheduledAt?.toISOString() ?? null) : null,
     fromName: brand.name,
+    ...(ics ? { attachments: [{ ...ics, content: ics.content.toString('utf-8') }] } : {}),
     subject: accepted ? `Meeting confirmed: ${topic}` : `Meeting request declined: ${topic}`,
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">

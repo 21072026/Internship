@@ -43,14 +43,15 @@ const boundedPage = (raw: unknown) => {
   return Number.isFinite(n) ? Math.min(10_000, Math.max(1, n)) : 1;
 };
 
-export async function partnerSummary(partner: GatedPartner) {
+export async function partnerSummary(partner: GatedPartner, now = new Date()) {
   const scope = scopeOf(partner);
-  const [settings, org, row, customers, sums] = await Promise.all([
+  const [settings, org, row, customers, sums, firstDue] = await Promise.all([
     prisma.affiliateProgramSettings.findUnique({ where: { orgId: scope.orgId }, select: { referralUrl: true } }),
     prisma.organization.findUnique({ where: { id: scope.orgId }, select: { publicHost: true } }),
-    prisma.affiliatePartner.findFirst({ where: { id: scope.partnerId, orgId: scope.orgId }, select: { noticeEffectiveAt: true } }),
+    prisma.affiliatePartner.findFirst({ where: { id: scope.partnerId, orgId: scope.orgId }, select: { noticeEffectiveAt: true, payoutDetailsCipher: true } }),
     prisma.affiliateCustomer.count({ where: scope }),
     prisma.affiliateCommission.groupBy({ by: ['status'], where: scope, _count: { _all: true }, _sum: { amountMinor: true } }),
+    prisma.affiliateCommission.aggregate({ where: { ...scope, status: 'APPROVED' }, _min: { dueAt: true } }),
   ]);
   const totals = Object.fromEntries(
     COMMISSION_STATUSES.map((s) => {
@@ -58,7 +59,14 @@ export async function partnerSummary(partner: GatedPartner) {
       return [s, { count: g?._count._all ?? 0, amountMinor: g?._sum.amountMinor ?? 0 }];
     }),
   ) as Record<CommissionStatus, { count: number; amountMinor: number }>;
+  const due = firstDue._min.dueAt;
   return {
+    // Something is waiting to be paid and there is no account to pay it to. A
+    // SUSPENDED partner cannot change its details, so it is not asked to.
+    needsPayoutDetails: !row?.payoutDetailsCipher && partner.status !== 'SUSPENDED' && totals.PENDING.amountMinor + totals.APPROVED.amountMinor > 0,
+    // The day the first approved commission is due; null once that day has passed,
+    // because a date behind us would promise nothing.
+    nextDueAt: due && due.getTime() >= now.getTime() ? due.toISOString() : null,
     code: partner.code,
     status: partner.status,
     noticeEffectiveAt: row?.noticeEffectiveAt?.toISOString() ?? null,
@@ -240,10 +248,10 @@ export async function partnerCustomers(partner: GatedPartner, opts: { page?: unk
   };
 }
 
-export async function partnerCommissions(partner: GatedPartner, opts: { status?: unknown; page?: unknown } = {}) {
+export async function partnerCommissions(partner: GatedPartner, opts: { status?: unknown; page?: unknown; perPage?: number } = {}) {
   const scope = scopeOf(partner);
   const status = (COMMISSION_STATUSES as readonly unknown[]).includes(opts.status) ? (opts.status as CommissionStatus) : null;
-  const result = await listCommissions(scope.orgId, { partnerId: scope.partnerId, status, page: boundedPage(opts.page) });
+  const result = await listCommissions(scope.orgId, { partnerId: scope.partnerId, status, page: boundedPage(opts.page), perPage: opts.perPage });
   return {
     ...result,
     status,
@@ -271,9 +279,9 @@ export async function partnerCommissions(partner: GatedPartner, opts: { status?:
   };
 }
 
-export async function partnerPayouts(partner: GatedPartner, rawPage?: unknown) {
+export async function partnerPayouts(partner: GatedPartner, rawPage?: unknown, perPage?: number) {
   const scope = scopeOf(partner);
-  const result = await listPayouts(scope.orgId, { partnerId: scope.partnerId, page: boundedPage(rawPage) });
+  const result = await listPayouts(scope.orgId, { partnerId: scope.partnerId, page: boundedPage(rawPage), perPage });
   return { ...result, rows: result.rows.map(({ partner: _partner, ...r }) => r) };
 }
 

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
+import { toggleMessageReaction } from '@/lib/messageReactions';
 import { enforceRateLimit } from '@/lib/rateLimit';
 import { markThreadRead } from '@/lib/threadRead';
 import { conversationForRelation } from '@/lib/conversations';
@@ -115,21 +116,14 @@ async function handlePost(request: Request) {
   if (!isParticipant) return NextResponse.json({ error: 'Not your conversation.' }, { status: 403 });
 
   const emoji = EMAIL_REACTION_EMOJIS[action.emojiIndex];
-  const key = { messageId_userId_emoji: { messageId: message.id, userId: user.id, emoji } };
 
   // Same semantics as the in-app endpoint: one reaction per user per message,
   // clicking the same emoji again removes it. Clicking twice from an email is
   // more likely a double-tap than a deliberate toggle, but keeping the two
   // paths identical matters more than guessing.
-  const existing = await prisma.messageReaction.findUnique({ where: key });
-  if (existing) {
-    await prisma.messageReaction.delete({ where: key });
+  if (!(await toggleMessageReaction(message.id, user.id, emoji))) {
     return NextResponse.json({ ok: true, kind: 'react', emoji, active: false });
   }
-  await prisma.$transaction([
-    prisma.messageReaction.deleteMany({ where: { messageId: message.id, userId: user.id } }),
-    prisma.messageReaction.create({ data: { messageId: message.id, userId: user.id, emoji } }),
-  ]);
 
   // Reacting is also reading — you cannot react to something you have not seen,
   // and leaving the thread unread would put it straight back in the digest.

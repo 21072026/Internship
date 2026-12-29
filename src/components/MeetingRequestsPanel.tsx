@@ -184,17 +184,18 @@ export function MeetingRequestsPanel({
   const [proposedDate = '', proposedTime = ''] = when.split('T');
   const proposedInstantISO = when ? wallClockToInstantISO(proposedDate, proposedTime) : '';
 
-  // Concrete date-times from the mentor's weekly hours. Recomputed on render is
-  // fine: the list is at most `limit` entries and the maths is arithmetic.
+  // Concrete date-times from the mentor's weekly hours.
   // An hour already booked for either of the pair is not offered (#1995); the
-  // request would only be refused. Expanded wider than shown, then trimmed.
+  // request would only be refused. Every block of the three weeks is expanded
+  // before the booked ones go, so a full first week cannot hide the free second
+  // one (#4278); what is left is trimmed to what is shown.
   const booked = busyHours.map((b) => ({ start: new Date(b.start), end: new Date(b.end) }));
   const offers =
     slots && slots.length > 0
       ? filterBookedOccurrences(
           // Sliced into the mentor's session length and cut at their notice
           // horizon (#2003); `busy` already carries their buffer.
-          expandSlots(slots, slotZone, { from: new Date(), weeks: 3, limit: 30, exceptions: awayDates, slotMinutes: booking?.slotMinutes, minNoticeMinutes: booking?.minNoticeMinutes }).map((o) => {
+          expandSlots(slots, slotZone, { from: new Date(), weeks: 3, limit: 2000, exceptions: awayDates, slotMinutes: booking?.slotMinutes, minNoticeMinutes: booking?.minNoticeMinutes }).map((o) => {
             const start = new Date(o.startISO);
             return { ...o, start, end: new Date(start.getTime() + (o.minutes ?? DEFAULT_MEETING_MINUTES) * 60_000) };
           }),
@@ -327,10 +328,14 @@ export function MeetingRequestsPanel({
                     </span>
                   )}
                 </p>
+                {/* The hour went by unanswered: only a decline is left (#4280). */}
+                {mode === 'manage' && !readOnly && isPastTime(r.proposedAt) && (
+                  <p className="text-xs text-amber-700 dark:text-amber-300" data-testid={`mreq-past-${r.id}`}>{t.apiErrors.codes.date_passed}</p>
+                )}
               </div>
               {mode === 'manage' && !readOnly ? (
                 <div className="flex gap-2 flex-shrink-0">
-                  <Button size="sm" loading={busy} onClick={() => handle(r.id, 'accept')}>{t.portal.meetingRequests.accept}</Button>
+                  <Button size="sm" loading={busy} disabled={isPastTime(r.proposedAt)} onClick={() => handle(r.id, 'accept')}>{t.portal.meetingRequests.accept}</Button>
                   <Button size="sm" variant="outline" loading={busy} onClick={() => handle(r.id, 'decline')}>{t.portal.meetingRequests.decline}</Button>
                 </div>
               ) : (

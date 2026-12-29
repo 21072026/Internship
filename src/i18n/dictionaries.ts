@@ -156,6 +156,7 @@ const en = {
     // would couple two unrelated surfaces, so the shell gets its own.
     openMenu: 'Open menu',
     closeMenu: 'Close menu',
+    mainMenu: 'Main menu',
   },
   // Public accessibility conformance statement (#2035), rendered by
   // src/app/accessibility/page.tsx. Server-only: the page is a server
@@ -739,6 +740,7 @@ const en = {
       password_set: 'This account already has a password. Only its owner can change the email.',
       inactive_relation: 'This record is closed, so nothing can be added.',
       slot_in_past: 'This time has already passed. Pick a later one.',
+      meeting_closed: 'This meeting was cancelled or is already over.',
     },
   },
   common: {
@@ -928,6 +930,7 @@ const en = {
     trendClicksAria: 'Clicks per month over the last 12 months',
     trendCustomersAria: 'Registrations and paying customers per month over the last 12 months',
     trendTable: 'Show as a table',
+    trendEmpty: 'Nothing to chart yet. Clicks and customers appear here month by month once your link is used.',
     trendMonth: 'Month',
     thresholdTitle: 'Towards the percent phase',
     thresholdCount: '{paying} / {target} paying customers',
@@ -997,6 +1000,9 @@ const en = {
     windowEnded: 'Ended',
     windowEndingSoon: '{n} customer(s): commission ends within {days} days.',
     windowEndingSoonLink: 'See customers',
+    needsPayoutDetails: 'You have commissions waiting, but no bank details yet. Add them so that we can transfer the money.',
+    needsPayoutDetailsLink: 'Add bank details',
+    nextDue: 'First due on {date}',
     ask: 'Ask',
     askAbout: 'Ask a question about {customer}',
     commissionsTitle: 'Commissions',
@@ -1022,6 +1028,9 @@ const en = {
     colCount: 'Commissions',
     payoutTitle: 'Payout of {date}',
     allPayouts: 'All payouts',
+    downloadCsv: 'Download as CSV',
+    csvCustomerName: 'Customer name',
+    csvCurrency: 'Currency',
     detailsTitle: 'Bank details',
     detailsHint: 'Payouts are transferred to this account. Every change is confirmed to you by e-mail.',
     detailsCurrent: 'Current account: {iban} · {holder}',
@@ -1614,6 +1623,7 @@ const en = {
     allPartners: 'All partners',
     search: 'Search',
     searchPayments: 'Customer or payment reference',
+    searchCustomers: 'Customer name or reference',
     searchPayouts: 'Transfer reference',
     searchPartners: 'Name, code or e-mail',
     from: 'from',
@@ -1638,6 +1648,9 @@ const en = {
     page: 'Page {page} of {pages}',
     prev: 'Previous',
     next: 'Next',
+    exportCsv: 'Export as CSV',
+    csvPartnerCode: 'Partner code',
+    csvPaymentRef: 'Payment reference',
   },
   affiliatePayments: {
     tab: 'Customer payments',
@@ -1783,7 +1796,7 @@ const en = {
   affiliatePayouts: {
     tab: 'Partner payouts',
     record: 'Record a payout',
-    recordHint: 'After you have made the bank transfer: the selected approved commissions are marked as paid together.',
+    recordHint: 'After you have made the bank transfer: the selected approved commissions are marked as paid together. The partner sees a notification in the portal.',
     partner: 'Partner',
     choosePartner: 'Choose a partner',
     payoutAccount: 'Pays to: {iban}',
@@ -2004,6 +2017,8 @@ const en = {
     stepOpen: 'Open',
     toApprove: 'Commissions waiting for approval: {count}, {amount} in total',
     toPay: 'Approved commissions to pay out: {count}, {amount} in total',
+    overdue: 'Past their due date and not paid out: {count}, {amount} in total',
+    noBankDetails: 'Approved, but the partner has no bank details yet: {count}, {amount} in total',
     commissionCount: '{n} commissions',
     commissionCountOne: '1 commission',
     payoutCount: '{n} payouts',
@@ -2922,6 +2937,44 @@ const en = {
       wonMonth: 'This month',
       sharedWithTeam: 'Your team sees this list too.',
     },
+    // The sales report, /sales/reports (#4273).
+    reports: {
+      title: 'Sales report',
+      rangeLine: '{from} to {to} (UTC)',
+      cardTitle: 'Sales report',
+      cardHint: 'Won and lost deals, the reasons for losing, and how long winning takes.',
+      csv: 'Download CSV',
+      periodLabel: 'Period',
+      periods: { week: 'This week', month: 'This month', lastMonth: 'Last month', quarter: 'This quarter', lastQuarter: 'Last quarter', year: 'This year', lastYear: 'Last year' },
+      newLeads: 'New leads',
+      stillOpen: '{n} of them still open',
+      won: 'Won',
+      lost: 'Lost',
+      cancelled: 'Customer cancelled',
+      ofWhichCancelled: '{n} of them were customers who cancelled',
+      winRate: 'Win rate',
+      winRateHint: 'Won out of won and lost deals, without cancelled customers.',
+      timeToWin: 'Time to win (median)',
+      average: 'Average: {days}',
+      daysValue: '{n} days',
+      reasonsTitle: 'Why deals were lost',
+      reasonsHint: 'Deals lost in this period, by the reason that was recorded.',
+      reasonsEmpty: 'No deal was lost in this period.',
+      count: 'Count',
+      share: 'Share',
+      conversionTitle: 'How far new leads got',
+      conversionHint: 'Leads that arrived in this period, up to today. “Moved on” is the share that went further than this stage.',
+      startedWon: '{n} added directly as customers are left out.',
+      conversionEmpty: 'No new lead arrived in this period.',
+      stage: 'Stage',
+      reached: 'Reached',
+      movedOn: 'Moved on',
+      recordsTitle: 'Won and lost records',
+      recordsEmpty: 'No record matches this view.',
+      clearFilter: 'Remove filter: {filter}',
+      more: 'The newest {n} of {total} are shown. The CSV has all of them.',
+      columns: { record: 'Record', company: 'Company', owner: 'Owner', result: 'Result', reason: 'Reason', date: 'Date', days: 'Days to win' },
+    },
     team: {
       title: 'Team',
       subtitle: 'How many records the team is following and where they stand. Names and counts only.',
@@ -3656,6 +3709,25 @@ const en = {
     suppressed: 'Too few to show',
     deterministic: 'Counted, not predicted: each figure is plain arithmetic over meetings that happened. Groups smaller than five are not shown.',
   },
+  surveyCampaigns: {
+    title: 'Sending',
+    subtitle: 'Which survey goes out when. A paused campaign invites nobody; resuming it does not send what fell into the pause more than a week ago.',
+    name: 'Campaign name',
+    active: 'Active',
+    paused: 'Paused',
+    pause: 'Pause',
+    resume: 'Resume',
+    rename: 'Rename',
+    sent: '{n} invited',
+    lastRun: 'last run {when}',
+    surveyNotOpen: 'Survey is not open',
+    trigger_STAGE_ENTERED: 'when the stage “{stage}” is reached',
+    trigger_DAYS_AFTER_START: '{n} days after the start',
+    trigger_DAYS_BEFORE_END: '{n} days before the stage deadline',
+    trigger_DAYS_AFTER_END: '{n} days after completion',
+    trigger_RECURRING: 'every {n} days',
+    trigger_MANUAL: 'once to everyone with an active pairing',
+  },
   surveyResults: {
     listTitle: 'Surveys',
     listSubtitle: 'Every survey of the programme and how many have answered. Results open once enough people have.',
@@ -3732,6 +3804,10 @@ const en = {
     aiLocked: 'The AI summary is part of the AI pack, which is not included for this organisation — the answers above are complete. The platform operator can add it.',
   },
   adminHealth: {
+    historyTitle: 'Health history',
+    historyRange: 'Period',
+    historyDays: 'Last {n} days',
+    trendDelta7: '{d} pts in 7 days',
     title: 'Relationship health',
     subtitle: 'Every active relationship, worst first — why it is slipping and the one thing to do about it.',
     healthy: 'Healthy',
@@ -4808,6 +4884,7 @@ const en = {
     pickCompanyT: 'I am looking for talent',
     pickCompanyD: 'Meet the candidate through the mentor who worked with them for months.',
     // The page title in search results and shares: under 60 characters.
+    audCompanyMetaDescription: 'Follow your interns from day one and decide on a job offer from months of written record instead of two interviews. Free during the pilot, no contract.',
     audCompanyMetaTitle: 'For companies: hire juniors you have seen at work',
     audCompanyTitle: 'Meet the candidate through the mentor who worked with them for months, not through a CV.',
     audCompanySubtitle: 'Follow your interns from day one and make the hiring decision from a written record spanning months instead of two interviews. We are in a pilot: we open the account, we charge nothing, there is no contract.',
@@ -5542,6 +5619,10 @@ const en = {
     cancelReason: 'Reason (optional)',
     keepMeeting: 'Keep it',
     changeFailed: 'The meeting could not be changed.',
+    past: 'Past and cancelled',
+    noneUpcoming: 'Nothing coming up',
+    cancelledBadge: 'Cancelled',
+    moveAnyway: 'Move anyway',
     pending: 'Pending',
     accepted: 'Accepted',
     declined: 'Declined',
@@ -5708,6 +5789,8 @@ const en = {
     suggestSubmit: 'Suggest this time',
     suggested: 'Your suggestion was passed on: {when}. You will hear back if it is accepted.',
     suggestFailed: 'That time could not be suggested — please pick a time in the future.',
+    cancelled: 'This meeting was cancelled. No answer is needed.',
+    ended: 'This meeting is already over. No answer is needed.',
   },
   programSurvey: {
     npsQuestion: 'How likely are you to recommend this program to a friend or colleague?',
@@ -6334,6 +6417,7 @@ const en = {
       'weekly_report_review.changes': 'Changes were requested for your weekly report.',
       'affiliate_application.new': '{name} applied to become a partner.',
       'affiliate.windowEnding': 'The commission window of {count} of your customers ends soon.',
+      'affiliate.payoutRecorded': 'Your payout of {amount} was transferred.',
       'mentor_application.new': '{name} applied to become a mentor.',
       'mentor_application.approved': 'Your mentor application was approved — welcome aboard!',
       'plan_change.requested': '{org} asked to move to the {plan} plan.',
@@ -6946,6 +7030,11 @@ const en = {
     title: 'Reports',
     subtitle: 'The named reports, read here or downloaded — and sliced by your own attributes. Small groups are always combined.',
     report: 'Report',
+    from: 'From',
+    to: 'To',
+    rangeHint: 'Only what arrived in these days. Empty = everything.',
+    noRange: 'This report has a fixed period.',
+    badRange: '“To” is before “From”.',
     sliceBy: 'Slice by',
     noSlice: 'Not sliced',
     notSliceable: 'This report cannot be sliced.',
@@ -8009,6 +8098,11 @@ const en = {
     status: { SIGNED: 'Signed', MENTOR_ONLY: 'Mentor only', MENTEE_ONLY: 'Mentee only', UNSIGNED: 'Unsigned' },
   },
   agreementsAdmin: {
+    signedCount: '{n} of {total} pairings accepted by both sides',
+    show: 'Show',
+    showAll: 'All pairings',
+    showIncomplete: 'Acceptance missing',
+    allSigned: 'Both sides have accepted in every pairing.',
     title: 'Mentoring agreement',
     subtitle: 'The text both sides accept when a pairing starts. Saving always creates a new version — a version someone accepted is never changed.',
     current: 'In force: version {version}',
@@ -10484,6 +10578,7 @@ const en = {
       dealValue: { t: 'Estimated deal value', d: 'Give every account an estimated monthly value — typed on the record or brought in by the account import — and see, month by month, what was newly won, what was lost after winning and the estimated monthly value of the accounts held at month end. Each month is rebuilt from the stage history, amounts are kept in whole cents, and a range that mixes currencies is shown as such instead of being converted. Always labelled an estimate: pricing is usage-based, so the real invoice varies.' },
       salesTarget: { t: 'Won-deal target & team leaderboard', d: 'Set a monthly won-deal target and every sales rep sees “N of target” with a progress bar on their dashboard. A team leaderboard ranks the reps by deals won this month — names and counts only, never deal values — and is shown to reps only when an admin switches it on. Counted from the stage history: a deal counts in the month it first moved into a won stage.' },
       salesLeadList: { t: 'Sales: the lead list', d: 'Every lead as a table next to the board: open, follow-up overdue, no next step or closed; filter by stage, search by lead or account, sort by next step or value. The view is in the link, so it can be bookmarked and shared.' },
+      salesReport: { t: 'Sales report', d: 'What was won and lost this month, last quarter or this year, why deals were lost, how long winning takes and how far new leads get. The won, lost and reason figures open the records behind them, and the list downloads as CSV.' },
       accountEvents: { t: 'Account events from your product', d: 'The product you sell reports what happens to its accounts — a trial started, a purchase, a cancellation, a reactivation — and the funnel follows: a cancellation is filed as a loss with its reason, and a returning customer starts a new journey linked to the old one. Years of history can be replayed in batches of up to 200 events, dated in the past and announced to nobody, and a dry run shows every outcome before anything is written.' },
       outboundApproval: { t: 'Approval inbox for automated mail', d: 'Switch on approval and no automated mail reaches a lead or a customer unseen: trial and deadline reminders, check-ins, win-back and notification mails wait in an outbox instead. Preview each one, then send it now, schedule it in your own time zone or discard it — one by one or in bulk. Sales reps see the mails for their own leads; mail to your own team, sign-in and security mail and the confirmations people ask for themselves still go out at once.' },
       repOwnLeads: { t: 'Reps create their own leads', d: 'A sales rep adds the lead from a call, a trade fair or LinkedIn straight from their own dashboard. The lead lands on their own board, owned by them, with the same duplicate checks as the admin form — VAT ID, name and country, and the contact’s e-mail — and nothing is mailed to the contact.' },
@@ -11028,6 +11123,7 @@ const en = {
     approveEmpty: 'Nothing waiting for your approval.',
     approveYes: 'Approve this wording',
     approveNo: 'Decline',
+    approveChanged: 'The wording was changed while this page was open. Please read the new version.',
     admin: {
       title: 'Testimonials',
       subtitle: 'Pick, shorten, send to the author for approval, publish or withdraw',
@@ -11096,6 +11192,10 @@ const en = {
   // one screen: a title, one sentence of orientation plus one of what happens
   // next, and — where the viewer's role actually allows it — a next step.
   emptyStates: {
+    importList: 'Import a list',
+    mentorship: {
+      adminBody: 'A mentorship pairs one mentor with one mentee. From then on the board, the reminders and the reports follow the two of them.',
+    },
     board: {
       title: 'Your board is empty',
       adminBody: 'Every mentorship in the programme shows up here as a card, in the stage it has reached. Invite the first people and their cards appear as soon as a mentor is assigned.',
@@ -11524,6 +11624,16 @@ const en = {
     communityAdmins: '{admins} administrator seats',
     communityFree: 'Mentors and mentees are free forever',
     pricingLink: 'See all plans',
+    listTitle: 'Do you already have a list?',
+    listBody: 'Invite everyone from a file in one go, or bring a whole programme over with its companies and history.',
+    listInvite: 'Invite from a list',
+    listMigrate: 'Move an existing programme',
+    sampleTitle: 'Want to look around first?',
+    sampleBody: 'Load a small sample programme: two mentors, four mentees and a company, each marked “(sample)”. Nobody is e-mailed, and one click takes it off again.',
+    sampleCta: 'Load sample data',
+    sampleLoaded: 'There is sample data in your organization. Everything marked “(sample)” is made up, so you can try things out on it.',
+    sampleRemove: 'Remove sample data',
+    sampleError: 'That did not work. Please try again.',
   },
   companySignup: {
     metaTitle: 'Employer sign-up',
@@ -11658,6 +11768,16 @@ const en = {
     fieldContact: 'Your name',
     fieldEmail: 'Work email',
     fieldPhone: 'Phone (optional)',
+    fieldPhoneRequired: 'Phone',
+    fieldReach: 'How should we get back to you?',
+    reachEmail: 'By email',
+    reachMorning: 'Call me in the morning',
+    reachAfternoon: 'Call me in the afternoon',
+    successBodyPhone: 'Your request reached us. We call you within two working days, at the time of day you chose.',
+    nextTitle: 'Until then',
+    nextDemo: 'Try the live demo',
+    nextFeatures: 'See all features',
+    nextPricing: 'See the prices',
     fieldRoles: 'Roles you are hiring for (optional)',
     fieldMessage: 'Anything else we should know (optional)',
     consent: 'I accept that the details above are stored so you can get back to me —',
@@ -12391,6 +12511,9 @@ const en = {
   // wherever it has one, so the two cannot drift; these are only the titles
   // and descriptions a page has nowhere else.
   seo: {
+    pricingTitle: 'Pricing: free for small programmes',
+    pricingDescription: 'Free for small programmes. Above that you pay per pair that was active this month; mentors and mentees never cost anything.',
+    featuresDescription: 'Every feature of the internship and mentoring software: applications, matching, pipeline, meetings, documents, reports and the employer view.',
     homeTitle: 'Internship CRM — mentoring from first contact to first job',
     homeDescription: 'Run an internship and mentoring programme in one place: applications, matching, a shared pipeline, meetings and the path to a job.',
     applyAsMentorTitle: 'Become a mentor',
@@ -13039,12 +13162,199 @@ const en = {
   // they live apart from `account` and `auth` (whole pages' namespaces).
   accountChrome: {
     nav: 'Account',
+    help: 'Help',
     partnerPortal: 'Partner portal',
     languages: { en: 'English', tr: 'Türkçe', de: 'Deutsch' },
     unverifiedBanner: 'Your email isn’t verified yet — your account is read-only until you confirm it.',
     verifyResend: 'Resend verification email',
     verifyResent: 'Verification email sent.',
     verifyResendFailed: 'Could not send the verification email. Please try again shortly.',
+  },
+  // The in-app help (#4287, /help): the page's own words, the part every role shares and
+  // the sales guide. Read on the server only (getServerDictionary), so it is never shipped
+  // to the browser. Which guide has which sections: src/lib/helpGuides.ts. Quote a button
+  // exactly as the screen names it; examples are made up.
+  helpCenter: {
+    title: 'Help',
+    contents: 'Contents',
+    openScreen: 'Open this page',
+    backToTop: 'Back to the top',
+    guidesLabel: 'Guides',
+    faqTitle: 'Common questions',
+    faqSearch: 'Search the questions',
+    faqNoResults: 'No question matches your search.',
+    commonIntro: 'Notifications, your account and how to report a problem.',
+    common: {
+      notifications: {
+        title: 'Notifications',
+        body: [
+          'The bell at the top shows what is new for you; “View all” opens the whole list.',
+          'On the Account page, “Where to reach you” decides for each kind of notification whether it appears in the app, arrives by e-mail or buzzes your phone. During your quiet hours, e-mails and push notifications wait until the window ends; nothing is lost. Security notices always reach you.',
+        ],
+      },
+      account: {
+        title: 'Your account',
+        body: [
+          'Open your name at the bottom of the menu and choose “Account”: name, e-mail address, password, two-step sign-in and the devices you are signed in on.',
+          'If you lose a device or see a sign-in you do not recognise, use “Sign out of all devices” there and set a new password.',
+        ],
+      },
+      display: {
+        title: 'Language and appearance',
+        body: [
+          'The same menu under your name switches the language (English, Turkish, German), light and dark mode, the text size and how close together lists are drawn. The change applies to you only.',
+        ],
+      },
+      problem: {
+        title: 'Something does not work',
+        body: [
+          'Use the “Report a problem or give feedback” button in the corner of every page. It attaches a screenshot and technical details of the page; you see everything before you send it.',
+          'Under “My feedback” you can follow what became of your reports and read the reply.',
+        ],
+      },
+    },
+    guides: {
+      sales: {
+        tab: 'Sales',
+        intro: 'How a lead comes in, how you work it to a won deal, and what your colleagues see of it.',
+        sections: {
+          day: {
+            title: 'Start of the day',
+            body: [
+              'The dashboard answers one question: what needs you today?',
+            ],
+            steps: [
+              '“Assigned to you” lists leads a colleague or an admin gave you. A lead leaves the card once you open it.',
+              '“Today” lists the follow-ups, meetings and to-dos due today, with everything overdue. Each line opens its lead.',
+              'The attention list adds what is easy to miss: a stage that has taken too long, a trial about to run out, a customer who gave notice.',
+            ],
+          },
+          'new-lead': {
+            title: 'Getting a new lead',
+            body: [
+              'Leads reach you in three ways: you add one, you take one nobody has, or someone hands one to you.',
+            ],
+            steps: [
+              'Add one: press “New lead” on the dashboard or the board. An e-mail address or a phone number is enough. You are its owner.',
+              'Take one: “Unassigned leads” on the dashboard lists leads that came in by themselves. “Take it” puts the lead on your board in the first stage.',
+              'Handed over: it appears under “Assigned to you”, with the next step your colleague wrote.',
+            ],
+          },
+          board: {
+            title: 'The board',
+            body: [
+              'Every column is a stage, every card a lead. Drag a card to move it, or open the lead and choose the stage at the top. Moved the wrong one? Press “Undo” in the message that appears.',
+              '“What do the badges mean?” above the board explains the small signs on a card: days in this stage, the follow-up date and the end of the trial. Red means overdue.',
+              '“Mine” shows your leads, “Team” your colleagues’ (to read only, if your organisation allows it), and “Handed on by me” the ones you gave away.',
+            ],
+          },
+          'lead-list': {
+            title: 'Leads as a list',
+            body: [
+              'The same leads as a table, better for searching and tidying up. Two views are worth opening once a week: “Follow-up overdue” and “No next step”. A lead without a next step is the one that gets forgotten.',
+            ],
+          },
+          'follow-up': {
+            title: 'The follow-up: what comes next',
+            body: [
+              'Every open lead should have one follow-up: what you will do, and when. You set it on the lead page. On the day you get one reminder.',
+            ],
+            steps: [
+              'Press “Add follow-up”, pick a day and write the next step.',
+              'When you have done it, press “Complete follow-up”. The interaction form opens with your note; saving it closes the follow-up and offers to plan the next one.',
+              '“Let a colleague know” sends someone your note together with the follow-up date.',
+            ],
+          },
+          interactions: {
+            title: 'Interactions: what already happened',
+            body: [
+              'Log every call, e-mail and meeting on the lead page (or press N there). The first contact you log moves a new lead on from the first stage; the message offers “Undo”.',
+              'For a call you can note the direction and the minutes. Nobody picked up? Tick “Not reached — an attempt”: it stays in the history but does not count as contact.',
+              'Calls and visits with the company itself, not about one lead, belong in the notes on its account page.',
+            ],
+          },
+          'hand-over': {
+            title: 'Handing a lead to a colleague',
+            steps: [
+              'On the board, drag the card onto your colleague in the strip above it, or press “Hand over” on the lead page.',
+              'Say what they should do and write a short note, or keep the current follow-up.',
+              'The lead is now theirs. They are notified and see the whole history; you find it again under “Handed on by me”.',
+            ],
+          },
+          calendar: {
+            title: 'Calendar and meetings',
+            body: [
+              'The calendar shows your meetings, follow-ups and trial ends. Plan a meeting with “New meeting” there, or with “Plan meeting” on the lead page. Leave the video link empty and your saved room or a new one is used.',
+              'A planned meeting is not contact yet. Log it as an interaction after it took place.',
+            ],
+          },
+          trial: {
+            title: 'Trials',
+            body: [
+              'As long as a lead is in a trial stage, enter the day the trial ends. Without that date nobody is reminded before it runs out.',
+              'Extend an expired trial by entering a later date; the lead returns to the running trial.',
+            ],
+          },
+          value: {
+            title: 'Estimated value and forecast',
+            body: [
+              'Enter what the account is worth per month, when you expect the deal to close and how likely it is. The team page builds its forecast from these three. An estimate is fine; an empty field is missing from the forecast.',
+            ],
+          },
+          accounts: {
+            title: 'Accounts',
+            body: [
+              'An account is the company behind your leads: its contact, its leads and your notes about the company. The list shows the accounts behind your own leads.',
+            ],
+          },
+          outbox: {
+            title: 'Outbox',
+            body: [
+              'If your organisation approves automated mail first, mails to your leads and customers wait here. Read the preview, then send, schedule or discard. A mail nobody decides on expires and is not sent.',
+              'If approval is off, the page says so and mail leaves by itself.',
+            ],
+          },
+          team: {
+            title: 'Team',
+            body: [
+              'How many leads the team works on, in which stages, and what was won and lost this week and this month. These are names and numbers only, never the content of a lead.',
+            ],
+          },
+        },
+        faq: {
+          items: {
+            attempt: {
+              q: 'I called but nobody answered. Do I log it?',
+              a: 'Yes. Choose “Call” and tick “Not reached — an attempt”. The lead shows how often it was tried, and “last contact” stays honest.',
+            },
+            'already-exists': {
+              q: '“New lead” says the account already exists. What now?',
+              a: 'A colleague already has it, and nothing was created. The message names the owner where it can. Write to them, or ask an admin if the lead should be yours.',
+            },
+            'colleague-lead': {
+              q: 'Why can I not edit a lead?',
+              a: 'It belongs to a colleague; the banner at the top names them. You can message them from there. Only the owner, the dispatcher or an admin changes a lead.',
+            },
+            'lost-too-early': {
+              q: 'The customer has gone quiet. Do I mark the lead as lost?',
+              a: 'Not while the trial is running or an answer is still open. Set a follow-up instead. Mark it lost once the customer has said no or you have stopped trying.',
+            },
+            'came-back': {
+              q: 'A lost customer is back. Do I create a new lead?',
+              a: 'No. Open the old lead and use “Customer came back”: choose a new trial or a signed contract. The history stays with the account and the return counts as a new win.',
+            },
+            'who-sees-notes': {
+              q: 'Who reads my follow-up note?',
+              a: 'You and the admins; your colleagues only if your organisation lets the team read whole leads. The customer never sees it.',
+            },
+            'wrong-stage': {
+              q: 'I moved a lead to the wrong stage a while ago. How do I fix it?',
+              a: 'Move it back on the board or on the lead page. Both moves stay in the history.',
+            },
+          },
+        },
+      },
+    },
   },
   account: {
     nameSection: 'Your name',
@@ -13762,6 +14072,26 @@ const en = {
       recruiterFeeAvoided: 'Recruiter fee avoided per placement',
       mentorHourValue: 'Value of one mentor hour',
     },
+    // The cost lines behind the figures, entered on the same screen (#4364).
+    costLines: {
+      title: 'Cost lines',
+      intro: 'What was spent, line by line, for the dates and cohort above. The figures on this page are built from these.',
+      add: 'Add cost',
+      editTitle: 'Edit cost',
+      label: 'What was it for?',
+      category: 'Category',
+      amount: 'Amount',
+      amountHint: 'A refund or correction is a negative amount.',
+      periodStart: 'Covers from',
+      periodEnd: 'Covers until',
+      note: 'Note',
+      wholeProgramme: 'Whole programme',
+      amountInvalid: 'Enter an amount, for example 1200 or 49.90.',
+      periodInvalid: 'The end date must not be before the start date.',
+      saved: 'Cost saved.',
+      savedElsewhere: 'Cost saved. It is not listed here because it falls outside the dates or cohort you selected.',
+      deleteConfirm: 'Delete the cost “{label}”? The figures on this page change with it.',
+    },
     // The /admin/analytics/roi screen (#1895).
     screen: {
       openFromAnalytics: 'Programme ROI',
@@ -14085,6 +14415,7 @@ const tr: Dict = {
     scrollableColumns: 'Pipeline aşama sütunları',
     openMenu: 'Menüyü aç',
     closeMenu: 'Menüyü kapat',
+    mainMenu: 'Ana menü',
   },
   accessibility: {
     vpatTitle: 'Uygunluk raporu (VPAT 2.5)',
@@ -14639,6 +14970,7 @@ const tr: Dict = {
       password_set: 'Bu hesabın şifresi zaten var. E-postayı yalnızca sahibi değiştirebilir.',
       inactive_relation: 'Bu kayıt kapalı, yeni bir şey eklenemez.',
       slot_in_past: 'Bu saat geçti. Daha ileri bir saat seç.',
+      meeting_closed: 'Bu görüşme iptal edildi veya sona erdi.',
     },
   },
   common: {
@@ -14824,6 +15156,7 @@ const tr: Dict = {
     trendClicksAria: 'Son 12 ayda aylık tıklama sayısı',
     trendCustomersAria: 'Son 12 ayda aylık kayıt ve ödeme yapan müşteri sayısı',
     trendTable: 'Tablo olarak göster',
+    trendEmpty: 'Henüz gösterilecek veri yok. Linkiniz kullanılmaya başlayınca tıklamalar ve müşteriler burada ay ay görünür.',
     trendMonth: 'Ay',
     thresholdTitle: 'Yüzde dönemine doğru',
     thresholdCount: '{paying} / {target} ödeme yapan müşteri',
@@ -14893,6 +15226,9 @@ const tr: Dict = {
     windowEnded: 'Bitti',
     windowEndingSoon: '{n} müşterinin komisyonu {days} gün içinde bitiyor.',
     windowEndingSoonLink: 'Müşterileri gör',
+    needsPayoutDetails: 'Bekleyen komisyonlarınız var ama banka bilgileriniz eksik. Ödemeyi yapabilmemiz için ekleyin.',
+    needsPayoutDetailsLink: 'Banka bilgilerini ekle',
+    nextDue: 'İlk ödeme günü: {date}',
     ask: 'Soru sorun',
     askAbout: '{customer} hakkında soru sorun',
     commissionsTitle: 'Komisyonlar',
@@ -14918,6 +15254,9 @@ const tr: Dict = {
     colCount: 'Komisyonlar',
     payoutTitle: '{date} tarihli ödeme',
     allPayouts: 'Tüm ödemeleriniz',
+    downloadCsv: 'CSV olarak indir',
+    csvCustomerName: 'Müşteri adı',
+    csvCurrency: 'Para birimi',
     detailsTitle: 'Banka bilgileri',
     detailsHint: 'Ödemeleriniz bu hesaba yapılır. Her değişiklik size e-postayla bildirilir.',
     detailsCurrent: 'Kayıtlı hesap: {iban} · {holder}',
@@ -15510,6 +15849,7 @@ const tr: Dict = {
     allPartners: 'Tüm partnerler',
     search: 'Ara',
     searchPayments: 'Müşteri ya da ödeme referansı',
+    searchCustomers: 'Müşteri adı ya da referansı',
     searchPayouts: 'Havale referansı',
     searchPartners: 'Ad, kod ya da e-posta',
     from: 'başlangıç',
@@ -15534,6 +15874,9 @@ const tr: Dict = {
     page: 'Sayfa {page} / {pages}',
     prev: 'Önceki',
     next: 'Sonraki',
+    exportCsv: 'CSV olarak dışa aktar',
+    csvPartnerCode: 'Partner kodu',
+    csvPaymentRef: 'Ödeme referansı',
   },
   affiliatePayments: {
     tab: 'Müşteri ödemeleri',
@@ -15679,7 +16022,7 @@ const tr: Dict = {
   affiliatePayouts: {
     tab: 'Partner ödemeleri',
     record: 'Partner ödemesi kaydet',
-    recordHint: 'Banka havalesini yaptıktan sonra kaydedin: seçtiğiniz onaylı komisyonlar birlikte ödendi olarak işaretlenir.',
+    recordHint: 'Banka havalesini yaptıktan sonra kaydedin: seçtiğiniz onaylı komisyonlar birlikte ödendi olarak işaretlenir. Partner portalda bir bildirim görür.',
     partner: 'Partner',
     choosePartner: 'Bir partner seçin',
     payoutAccount: 'Ödeme hesabı: {iban}',
@@ -15895,6 +16238,8 @@ const tr: Dict = {
     stepOpen: 'Aç',
     toApprove: 'Onay bekleyen komisyonlar: {count}, toplam {amount}',
     toPay: 'Ödenecek onaylı komisyonlar: {count}, toplam {amount}',
+    overdue: 'Vadesi geçmiş, henüz ödenmemiş: {count}, toplam {amount}',
+    noBankDetails: 'Onaylı, ama partnerin banka bilgisi eksik: {count}, toplam {amount}',
     commissionCount: '{n} komisyon',
     commissionCountOne: '1 komisyon',
     payoutCount: '{n} ödeme',
@@ -16798,6 +17143,44 @@ const tr: Dict = {
       wonMonth: 'Bu ay',
       sharedWithTeam: 'Bu listeyi ekibin de görüyor.',
     },
+    // The sales report, /sales/reports (#4273).
+    reports: {
+      title: 'Satış raporu',
+      rangeLine: '{from} – {to} (UTC)',
+      cardTitle: 'Satış raporu',
+      cardHint: 'Kazanılan ve kaybedilen satışlar, kayıp nedenleri ve kazanma süresi.',
+      csv: 'CSV indir',
+      periodLabel: 'Dönem',
+      periods: { week: 'Bu hafta', month: 'Bu ay', lastMonth: 'Geçen ay', quarter: 'Bu çeyrek', lastQuarter: 'Geçen çeyrek', year: 'Bu yıl', lastYear: 'Geçen yıl' },
+      newLeads: 'Yeni lead',
+      stillOpen: '{n} tanesi hâlâ açık',
+      won: 'Kazanılan',
+      lost: 'Kaybedilen',
+      cancelled: 'İptal eden müşteri',
+      ofWhichCancelled: '{n} tanesi iptal eden müşteri',
+      winRate: 'Kazanma oranı',
+      winRateHint: 'Kazanılan ve kaybedilenler içinde kazanılanlar; iptal eden müşteriler hariç.',
+      timeToWin: 'Kazanma süresi (medyan)',
+      average: 'Ortalama: {days}',
+      daysValue: '{n} gün',
+      reasonsTitle: 'Neden kaybettik',
+      reasonsHint: 'Bu dönemde kaybedilen satışlar, kaydedilen nedene göre.',
+      reasonsEmpty: 'Bu dönemde kaybedilen satış yok.',
+      count: 'Sayı',
+      share: 'Pay',
+      conversionTitle: 'Yeni lead’ler nereye kadar geldi',
+      conversionHint: 'Bu dönemde gelen lead’lerin bugüne kadarki durumu. “İlerleyen”, bu aşamadan öteye geçenlerin payıdır.',
+      startedWon: 'Doğrudan müşteri olarak eklenen {n} kayıt dahil değil.',
+      conversionEmpty: 'Bu dönemde yeni lead gelmedi.',
+      stage: 'Aşama',
+      reached: 'Ulaşan',
+      movedOn: 'İlerleyen',
+      recordsTitle: 'Kazanılan ve kaybedilen kayıtlar',
+      recordsEmpty: 'Bu görünüme uyan kayıt yok.',
+      clearFilter: 'Filtreyi kaldır: {filter}',
+      more: '{total} kaydın en yeni {n} tanesi gösteriliyor. CSV’de hepsi var.',
+      columns: { record: 'Kayıt', company: 'Firma', owner: 'Sorumlu', result: 'Sonuç', reason: 'Neden', date: 'Tarih', days: 'Kazanma süresi (gün)' },
+    },
     team: {
       title: 'Ekip',
       subtitle: 'Ekibin kaç kaydı takip ettiği ve bu kayıtların nerede durduğu. Yalnızca isimler ve sayılar.',
@@ -17517,6 +17900,25 @@ const tr: Dict = {
     suppressed: 'Gösterilemeyecek kadar az',
     deterministic: 'Tahmin değil, sayım: her rakam yapılmış görüşmeler üzerinden basit bir hesap. Beşten küçük gruplar gösterilmez.',
   },
+  surveyCampaigns: {
+    title: 'Gönderimler',
+    subtitle: 'Hangi anketin ne zaman gittiği. Duraklatılan gönderim kimseyi davet etmez; devam ettirildiğinde bir haftadan eski olanlar sonradan gönderilmez.',
+    name: 'Gönderim adı',
+    active: 'Etkin',
+    paused: 'Duraklatıldı',
+    pause: 'Duraklat',
+    resume: 'Devam ettir',
+    rename: 'Yeniden adlandır',
+    sent: '{n} davet',
+    lastRun: 'son çalışma {when}',
+    surveyNotOpen: 'Anket açık değil',
+    trigger_STAGE_ENTERED: '“{stage}” aşamasına gelince',
+    trigger_DAYS_AFTER_START: 'başlangıçtan {n} gün sonra',
+    trigger_DAYS_BEFORE_END: 'aşama son tarihinden {n} gün önce',
+    trigger_DAYS_AFTER_END: 'tamamlandıktan {n} gün sonra',
+    trigger_RECURRING: '{n} günde bir',
+    trigger_MANUAL: 'aktif eşleşmesi olan herkese bir kez',
+  },
   surveyResults: {
     listTitle: 'Anketler',
     listSubtitle: 'Programın tüm anketleri ve kaç kişinin yanıtladığı. Sonuçlar, yeterli sayıda kişi yanıtladığında açılır.',
@@ -17592,6 +17994,10 @@ const tr: Dict = {
     aiLocked: 'AI özeti, bu organizasyona dahil olmayan AI paketinin parçası — yukarıdaki yanıtlar eksiksiz. Platform işletmecisi ekleyebilir.',
   },
   adminHealth: {
+    historyTitle: 'Sağlık geçmişi',
+    historyRange: 'Dönem',
+    historyDays: 'Son {n} gün',
+    trendDelta7: '7 günde {d} puan',
     title: 'İlişki sağlığı',
     subtitle: 'Tüm aktif ilişkiler, en kötüden başlayarak — neden zayıfladığı ve yapılacak tek şey.',
     healthy: 'Sağlıklı',
@@ -18624,6 +19030,7 @@ const tr: Dict = {
     pickCompanyT: 'Yetenek arıyorum',
     pickCompanyD: 'Adayı, onunla aylarca çalışmış mentorundan tanı.',
     // The page title in search results and shares: under 60 characters.
+    audCompanyMetaDescription: 'Stajyerlerinizi ilk günden izleyin, işe alım kararını iki mülakata değil aylara yayılan yazılı kayda dayandırın. Pilot dönemde ücretsiz, sözleşmesiz.',
     audCompanyMetaTitle: 'Firmalar için: iş başında gördüğünüz gençleri işe alın',
     audCompanyTitle: 'Adayı CV’sinden değil, onunla aylarca çalışan mentorundan tanıyın.',
     audCompanySubtitle: 'Stajyerlerinizi ilk günden izleyin, işe alım kararını iki mülakata değil aylara yayılmış yazılı bir kayda bakarak verin. Pilot dönemdeyiz: hesabı biz açıyoruz, ücret almıyoruz, sözleşme yok.',
@@ -19353,6 +19760,10 @@ const tr: Dict = {
     cancelReason: 'Gerekçe (isteğe bağlı)',
     keepMeeting: 'Vazgeç',
     changeFailed: 'Toplantı değiştirilemedi.',
+    past: 'Geçmiş ve iptal edilenler',
+    noneUpcoming: 'Yaklaşan toplantı yok',
+    cancelledBadge: 'İptal edildi',
+    moveAnyway: 'Yine de taşı',
     pending: 'Bekliyor',
     accepted: 'Kabul edildi',
     declined: 'Reddedildi',
@@ -19511,6 +19922,8 @@ const tr: Dict = {
     suggestSubmit: 'Bu saati öner',
     suggested: 'Önerin iletildi: {when}. Kabul edilirse haber alacaksın.',
     suggestFailed: 'Bu saat önerilemedi — lütfen ileri bir tarih seç.',
+    cancelled: 'Bu görüşme iptal edildi. Yanıt vermen gerekmiyor.',
+    ended: 'Bu görüşme sona erdi. Yanıt vermen gerekmiyor.',
   },
   programSurvey: {
     npsQuestion: 'Bu programı bir arkadaşına veya iş arkadaşına önerme olasılığın nedir?',
@@ -20118,6 +20531,7 @@ const tr: Dict = {
       'weekly_report_review.changes': 'Haftalık raporun için değişiklik istendi.',
       'affiliate_application.new': '{name} partner olmak için başvurdu.',
       'affiliate.windowEnding': '{count} müşterinin komisyon süresi yakında bitiyor.',
+      'affiliate.payoutRecorded': '{amount} tutarındaki ödemeniz havale edildi.',
       'mentor_application.new': '{name} mentor olmak için başvurdu.',
       'mentor_application.approved': 'Mentorluk başvurun onaylandı — aramıza hoş geldin!',
       'plan_change.requested': '{org}, {plan} planına geçmek istiyor.',
@@ -20707,6 +21121,11 @@ const tr: Dict = {
     title: 'Raporlar',
     subtitle: 'Adlandırılmış raporlar; burada okunur veya indirilir — ve kendi özniteliklerinize göre kırılır. Küçük gruplar her zaman birleştirilir.',
     report: 'Rapor',
+    from: 'Başlangıç',
+    to: 'Bitiş',
+    rangeHint: 'Yalnızca bu günlerde gelenler. Boş = hepsi.',
+    noRange: 'Bu raporun dönemi sabit.',
+    badRange: 'Bitiş, başlangıçtan önce.',
     sliceBy: 'Kırılım',
     noSlice: 'Kırılımsız',
     notSliceable: 'Bu rapor kırılamaz.',
@@ -21762,6 +22181,11 @@ const tr: Dict = {
     status: { SIGNED: 'İmzalandı', MENTOR_ONLY: 'Yalnızca mentor', MENTEE_ONLY: 'Yalnızca mentee', UNSIGNED: 'İmzalanmadı' },
   },
   agreementsAdmin: {
+    signedCount: '{total} eşleşmeden {n} tanesini iki taraf da onayladı',
+    show: 'Göster',
+    showAll: 'Tüm eşleşmeler',
+    showIncomplete: 'Onayı eksik olanlar',
+    allSigned: 'Tüm eşleşmelerde iki taraf da onayladı.',
     title: 'Mentorluk sözleşmesi',
     subtitle: 'Bir eşleşme başlarken iki tarafın da kabul ettiği metin. Kaydetmek her zaman yeni bir sürüm oluşturur — birinin kabul ettiği sürüm asla değiştirilmez.',
     current: 'Yürürlükte: sürüm {version}',
@@ -24191,6 +24615,7 @@ const tr: Dict = {
       dealValue: { t: 'Tahmini iş değeri', d: 'Her hesaba tahmini bir aylık değer verin — kayıtta yazılarak ya da hesap içe aktarımıyla — ve ay ay neyin yeni kazanıldığını, kazanıldıktan sonra neyin kaybedildiğini ve ay sonunda elde tutulan hesapların tahmini aylık değerini görün. Her ay aşama geçmişinden yeniden kurulur, tutarlar tam kuruş olarak tutulur ve farklı para birimleri içeren bir aralık çevrilmek yerine öyle gösterilir. Her zaman tahmin olarak etiketlenir: fiyatlandırma kullanım bazlıdır, gerçek fatura değişir.' },
       salesTarget: { t: 'Kazanılan anlaşma hedefi ve ekip sıralaması', d: 'Aylık bir kazanılan anlaşma hedefi belirleyin; her satış temsilcisi panosunda ilerleme çubuğuyla “N / hedef” görür. Ekip sıralaması temsilcileri bu ay kazanılan anlaşmalara göre dizer — yalnızca isimler ve sayılar, anlaşma değerleri asla — ve temsilcilere yalnızca bir yönetici açtığında gösterilir. Aşama geçmişinden sayılır: bir anlaşma, ilk kez kazanıldı aşamasına geçtiği ayda sayılır.' },
       salesLeadList: { t: 'Satış: lead listesi', d: 'Panonun yanında bütün lead’ler tablo halinde: açık, takibi geciken, sonraki adımı olmayan ya da kapanan; aşamaya göre filtrele, lead veya hesap ara, sonraki adıma ya da değere göre sırala. Görünüm bağlantıda durur; yer imine eklenir, paylaşılır.' },
+      salesReport: { t: 'Satış raporu', d: 'Bu ay, geçen çeyrek ya da bu yıl neler kazanıldı ve kaybedildi, satışlar neden kaybedildi, kazanmak ne kadar sürüyor ve yeni lead’ler nereye kadar geliyor. Kazanılan, kaybedilen ve neden sayıları arkasındaki kayıtları açar; liste CSV olarak iner.' },
       accountEvents: { t: 'Ürününüzden hesap olayları', d: 'Sattığınız ürün, hesaplarında olanları bildirir — başlayan bir deneme, bir satın alma, bir iptal, yeniden etkinleştirme — ve satış hunisi bunu izler: bir iptal gerekçesiyle birlikte kayıp olarak işlenir, geri dönen bir müşteri eskisine bağlı yeni bir yolculuk başlatır. Yılların geçmişi 200 olaya kadar partilerle yeniden oynatılabilir; geçmişe tarihlenir ve kimseye duyurulmaz. Bir deneme çalıştırması, hiçbir şey yazılmadan önce her sonucu gösterir.' },
       outboundApproval: { t: 'Otomatik e-postalar için onay kutusu', d: 'Onayı açın; hiçbir otomatik e-posta bir müşteri adayına ya da müşteriye görülmeden ulaşmasın: deneme ve süre hatırlatmaları, kontrol, geri kazanma ve bildirim e-postaları bunun yerine bir giden kutusunda bekler. Her birini önizleyin, sonra hemen gönderin, kendi saat diliminizde zamanlayın ya da silin — tek tek ya da toplu. Satış temsilcileri kendi müşteri adaylarının e-postalarını görür; kendi ekibinize giden e-postalar, giriş ve güvenlik e-postaları ve kişilerin kendilerinin istediği onaylar hemen gitmeye devam eder.' },
       repOwnLeads: { t: 'Temsilciler kendi lead\'lerini oluşturur', d: 'Bir satış temsilcisi telefondan, fuardan ya da LinkedIn\'den gelen lead\'i doğrudan kendi panosundan ekler. Lead, sahibi temsilci olarak kendi panosuna düşer; yönetici formundaki tekrar kontrolleri — VAT numarası, ad ve ülke, kişinin e-postası — aynen uygulanır ve kişiye hiçbir e-posta gönderilmez.' },
@@ -24725,6 +25150,7 @@ const tr: Dict = {
     approveEmpty: 'Onayını bekleyen bir şey yok.',
     approveYes: 'Bu metni onayla',
     approveNo: 'Reddet',
+    approveChanged: 'Bu sayfa açıkken metin değiştirildi. Lütfen yeni halini okuyun.',
     admin: {
       title: 'Referanslar',
       subtitle: 'Seç, kısalt, yazarın onayına gönder, yayınla veya geri çek',
@@ -24793,6 +25219,10 @@ const tr: Dict = {
   // ekran: başlık, bir cümle yön ve bir cümle bundan sonra ne olacağı — ve
   // rolün gerçekten izin verdiği yerde bir sonraki adım.
   emptyStates: {
+    importList: 'Liste içe aktar',
+    mentorship: {
+      adminBody: 'Bir mentorluk, bir mentoru bir mentee ile eşleştirir. Pano, hatırlatmalar ve raporlar bundan sonra bu ikiliyi izler.',
+    },
     board: {
       title: 'Panon boş',
       adminBody: 'Programdaki her mentorluk burada, ulaştığı aşamada bir kart olarak görünür. İlk kişileri davet et; bir mentor atandığı anda kartları burada belirir.',
@@ -25206,6 +25636,16 @@ const tr: Dict = {
     communityAdmins: '{admins} yönetici koltuğu',
     communityFree: 'Mentorlar ve menteeler sonsuza dek ücretsiz',
     pricingLink: 'Tüm planları gör',
+    listTitle: 'Elinizde hazır bir liste mi var?',
+    listBody: 'Herkesi bir dosyadan tek seferde davet edin ya da programınızı şirketleri ve geçmişiyle birlikte taşıyın.',
+    listInvite: 'Listeden davet et',
+    listMigrate: 'Mevcut programı taşı',
+    sampleTitle: 'Önce bir göz atmak ister misiniz?',
+    sampleBody: 'Küçük bir örnek program yükleyin: iki mentor, dört mentee ve bir şirket, hepsi “(sample)” etiketli. Kimseye e-posta gitmez, tek tıkla kaldırılır.',
+    sampleCta: 'Örnek verileri yükle',
+    sampleLoaded: 'Organizasyonunuzda örnek veriler var. “(sample)” etiketli her şey uydurmadır; üzerinde rahatça deneme yapabilirsiniz.',
+    sampleRemove: 'Örnek verileri kaldır',
+    sampleError: 'İşlem tamamlanamadı. Lütfen tekrar deneyin.',
   },
   companySignup: {
     metaTitle: 'İşveren kaydı',
@@ -25340,6 +25780,16 @@ const tr: Dict = {
     fieldContact: 'Adınız',
     fieldEmail: 'Kurumsal e-posta',
     fieldPhone: 'Telefon (isteğe bağlı)',
+    fieldPhoneRequired: 'Telefon',
+    fieldReach: 'Size nasıl dönelim?',
+    reachEmail: 'E-postayla',
+    reachMorning: 'Öğleden önce arayın',
+    reachAfternoon: 'Öğleden sonra arayın',
+    successBodyPhone: 'Talebiniz bize ulaştı. İki iş günü içinde, seçtiğiniz saat aralığında sizi arıyoruz.',
+    nextTitle: 'O zamana kadar',
+    nextDemo: 'Canlı demoyu deneyin',
+    nextFeatures: 'Tüm özelliklere bakın',
+    nextPricing: 'Fiyatlara bakın',
     fieldRoles: 'Aradığınız pozisyonlar (isteğe bağlı)',
     fieldMessage: 'Bilmemiz gereken başka bir şey (isteğe bağlı)',
     consent: 'Size dönebilmemiz için yukarıdaki bilgilerin saklanmasını kabul ediyorum —',
@@ -26069,6 +26519,9 @@ const tr: Dict = {
     tasksCompleted: '{n} görev tamamlandı',
   },
   seo: {
+    pricingTitle: 'Fiyatlar: küçük programlar için ücretsiz',
+    pricingDescription: 'Küçük programlar için ücretsiz. Üzerinde yalnızca o ay aktif olan eşleşmeler için ödersiniz; mentor ve mentee için hiç ücret alınmaz.',
+    featuresDescription: 'Staj ve mentorluk yazılımının tüm özellikleri: başvuru, eşleştirme, süreç hattı, toplantılar, belgeler, raporlar ve işveren görünümü.',
     homeTitle: 'Internship CRM — ilk temastan ilk işe mentorluk',
     homeDescription: 'Staj ve mentorluk programını tek yerden yönetin: başvurular, eşleştirme, ortak bir süreç hattı, toplantılar ve işe giden yol.',
     applyAsMentorTitle: 'Mentor olun',
@@ -26710,12 +27163,195 @@ const tr: Dict = {
   },
   accountChrome: {
     nav: 'Hesap',
+    help: 'Yardım',
     partnerPortal: 'Partner portalı',
     languages: { en: 'English', tr: 'Türkçe', de: 'Deutsch' },
     unverifiedBanner: 'E-postan henüz doğrulanmadı — onaylayana kadar hesabın salt-okunur.',
     verifyResend: 'Doğrulama e-postasını yeniden gönder',
     verifyResent: 'Doğrulama e-postası gönderildi.',
     verifyResendFailed: 'Doğrulama e-postası gönderilemedi. Lütfen kısa süre sonra tekrar deneyin.',
+  },
+  helpCenter: {
+    title: 'Yardım',
+    contents: 'İçindekiler',
+    openScreen: 'Bu sayfayı aç',
+    backToTop: 'Başa dön',
+    guidesLabel: 'Kılavuzlar',
+    faqTitle: 'Sık sorulan sorular',
+    faqSearch: 'Sorularda ara',
+    faqNoResults: 'Aramana uyan soru yok.',
+    commonIntro: 'Bildirimler, hesabın ve sorun bildirme.',
+    common: {
+      notifications: {
+        title: 'Bildirimler',
+        body: [
+          'Üstteki zil sana gelen yenilikleri gösterir; “Tümünü gör” bütün listeyi açar.',
+          'Hesap sayfasındaki “Size nereden ulaşalım” bölümünde her bildirim türü için uygulamada mı görüneceğini, e-postayla mı geleceğini, telefonuna mı düşeceğini seçersin. Sessiz saatlerinde e-postalar ve push bildirimleri aralık bitene kadar bekler; hiçbiri kaybolmaz. Güvenlik bildirimleri her zaman ulaşır.',
+        ],
+      },
+      account: {
+        title: 'Hesabın',
+        body: [
+          'Menünün altındaki adına tıklayıp “Hesap”ı seç: ad, e-posta adresi, parola, iki adımlı giriş ve oturumunun açık olduğu cihazlar burada.',
+          'Bir cihazını kaybedersen ya da tanımadığın bir giriş görürsen oradan “Tüm cihazlardan çıkış yap”ı kullan ve yeni bir parola belirle.',
+        ],
+      },
+      display: {
+        title: 'Dil ve görünüm',
+        body: [
+          'Adının altındaki aynı menüden dili (İngilizce, Türkçe, Almanca), açık ve koyu temayı, yazı boyutunu ve listelerin sıklığını değiştirirsin. Değişiklik yalnızca seni etkiler.',
+        ],
+      },
+      problem: {
+        title: 'Bir şey çalışmıyor',
+        body: [
+          'Her sayfanın köşesindeki “Sorun bildir veya geri bildirim ver” düğmesini kullan. Sayfanın ekran görüntüsünü ve teknik ayrıntılarını ekler; göndermeden önce hepsini görürsün.',
+          '“Gönderdiğim geri bildirimler” altında bildirimlerinin durumunu ve verilen yanıtı görürsün.',
+        ],
+      },
+    },
+    guides: {
+      sales: {
+        tab: 'Satış',
+        intro: 'Bir lead nasıl gelir, kazanılan anlaşmaya kadar nasıl takip edilir ve ekip arkadaşların ne görür.',
+        sections: {
+          day: {
+            title: 'Güne başlarken',
+            body: [
+              'Panel tek bir soruya cevap verir: bugün seni ne bekliyor?',
+            ],
+            steps: [
+              '“Sana atananlar”, bir ekip arkadaşının ya da yöneticinin sana verdiği lead’leri gösterir. Lead’i açtığında karttan düşer.',
+              '“Bugün”, bugünkü takipleri, toplantıları ve yapılacakları, gecikenlerle birlikte listeler. Her satır kendi lead’ini açar.',
+              'İlgi bekleyenler listesi kolay gözden kaçanları ekler: fazla uzun süren bir aşama, bitmek üzere olan bir deneme, fesih bildiren bir müşteri.',
+            ],
+          },
+          'new-lead': {
+            title: 'Yeni lead',
+            body: [
+              'Bir lead sana üç yoldan gelir: kendin eklersin, sahipsiz birini alırsın ya da biri sana devreder.',
+            ],
+            steps: [
+              'Ekle: panelde ya da panoda “Yeni lead”e bas. Bir e-posta adresi ya da telefon numarası yeter. Sahibi sen olursun.',
+              'Al: paneldeki “Atanmamış lead’ler” kendiliğinden gelen lead’leri listeler. “Üzerime al” lead’i ilk aşamada senin panona koyar.',
+              'Devredilen: ekip arkadaşının yazdığı sıradaki adımla birlikte “Sana atananlar” altında görünür.',
+            ],
+          },
+          board: {
+            title: 'Pano',
+            body: [
+              'Her sütun bir aşama, her kart bir lead. Kartı sürükleyerek taşı ya da lead’i açıp aşamayı üstten seç. Yanlış kartı mı taşıdın? Çıkan mesajdaki “Geri al”a bas.',
+              'Panonun üstündeki “Simgeler ne demek?” karttaki küçük işaretleri açıklar: bu aşamadaki gün sayısı, takip tarihi ve deneme bitişi. Kırmızı, gecikmiş demektir.',
+              '“Benim” senin lead’lerini, “Ekip” arkadaşlarınınkini (kurumun izin veriyorsa, yalnızca okumak için), “Devrettiklerim” başkasına verdiklerini gösterir.',
+            ],
+          },
+          'lead-list': {
+            title: 'Liste halinde lead’ler',
+            body: [
+              'Aynı lead’ler tablo halinde; aramak ve toparlamak için daha uygun. İki görünümü haftada bir açmaya değer: “Takibi geciken” ve “Sonraki adımı yok”. Unutulan lead, sonraki adımı olmayan lead’dir.',
+            ],
+          },
+          'follow-up': {
+            title: 'Takip: sırada ne var',
+            body: [
+              'Açık her lead’in bir takibi olmalı: ne yapacaksın ve ne zaman. Takibi lead sayfasında girersin. O gün sana bir hatırlatma gelir.',
+            ],
+            steps: [
+              '“Takip ekle”ye bas, günü seç ve sonraki adımı yaz.',
+              'İşi yaptığında “Takibi tamamla”ya bas. Etkileşim formu notunla birlikte açılır; kaydedince takip kapanır ve yenisini planlayabilirsin.',
+              '“Bir ekip arkadaşını haberdar et” notunu takip tarihiyle birlikte ona gönderir.',
+            ],
+          },
+          interactions: {
+            title: 'Etkileşimler: ne yapıldı',
+            body: [
+              'Her aramayı, e-postayı ve toplantıyı lead sayfasında kaydet (orada N tuşu da olur). Kaydettiğin ilk temas yeni lead’i ilk aşamadan ilerletir; çıkan mesajda “Geri al” vardır.',
+              'Aramada yönü ve dakikayı da yazabilirsin. Açan olmadı mı? “Ulaşılamadı — deneme”yi işaretle: geçmişte durur ama temas sayılmaz.',
+              'Tek bir lead’le değil firmanın kendisiyle ilgili görüşmeler, hesap sayfasındaki notlara yazılır.',
+            ],
+          },
+          'hand-over': {
+            title: 'Lead’i bir ekip arkadaşına devretmek',
+            steps: [
+              'Panoda kartı, üstteki şeritte ekip arkadaşının üzerine sürükle ya da lead sayfasında “Devret”e bas.',
+              'Ne yapması gerektiğini seçip kısa bir not yaz ya da mevcut takibi olduğu gibi bırak.',
+              'Lead artık onun. Ona bildirim gider ve bütün geçmişi görür; sen lead’i “Devrettiklerim” altında bulursun.',
+            ],
+          },
+          calendar: {
+            title: 'Takvim ve toplantılar',
+            body: [
+              'Takvim toplantılarını, takiplerini ve deneme bitişlerini gösterir. Oradaki “Yeni toplantı” ya da lead sayfasındaki “Toplantı planla” ile toplantı kurarsın. Görüntülü görüşme linkini boş bırakırsan kayıtlı odan ya da yeni bir oda kullanılır.',
+              'Planlanmış toplantı henüz temas değildir. Gerçekleştikten sonra etkileşim olarak kaydet.',
+            ],
+          },
+          trial: {
+            title: 'Denemeler',
+            body: [
+              'Lead deneme aşamasındayken denemenin bittiği günü gir. Tarih yoksa bitmeden önce kimseye hatırlatma gitmez.',
+              'Biten bir denemeyi daha geç bir tarih girerek uzatırsın; lead süren deneme aşamasına döner.',
+            ],
+          },
+          value: {
+            title: 'Tahmini değer ve tahmin tablosu',
+            body: [
+              'Hesabın aylık değerini, anlaşmanın ne zaman kapanmasını beklediğini ve olasılığını gir. Ekip sayfasındaki tahmin bu üçünden hesaplanır. Yaklaşık rakam yeter; boş alan tahminde eksik kalır.',
+            ],
+          },
+          accounts: {
+            title: 'Hesaplar',
+            body: [
+              'Hesap, lead’lerinin arkasındaki firmadır: iletişim kişisi, lead’leri ve firma hakkındaki notların. Liste, kendi lead’lerinin bağlı olduğu hesapları gösterir.',
+            ],
+          },
+          outbox: {
+            title: 'Giden kutusu',
+            body: [
+              'Kurumun otomatik e-postaları önce onaylıyorsa lead’lerine ve müşterilerine gidecek e-postalar burada bekler. Önizlemeyi oku, sonra gönder, zamanla ya da sil. Kimsenin karar vermediği e-postanın süresi dolar ve gönderilmez.',
+              'Onay kapalıysa sayfa bunu söyler ve e-postalar kendiliğinden gider.',
+            ],
+          },
+          team: {
+            title: 'Ekip',
+            body: [
+              'Ekip kaç lead’i takip ediyor, bunlar hangi aşamada, bu hafta ve bu ay ne kazanıldı, ne kaybedildi. Yalnızca isimler ve sayılar görünür, lead’in içeriği görünmez.',
+            ],
+          },
+        },
+        faq: {
+          items: {
+            attempt: {
+              q: 'Aradım ama açan olmadı. Kaydedeyim mi?',
+              a: 'Evet. “Arama”yı seç ve “Ulaşılamadı — deneme”yi işaretle. Lead’de kaç kez denendiği görünür, “son temas” da doğru kalır.',
+            },
+            'already-exists': {
+              q: '“Yeni lead” bu hesabın zaten var olduğunu söylüyor. Ne yapayım?',
+              a: 'Hesap bir ekip arkadaşında ve hiçbir şey oluşturulmadı. Mesaj, mümkünse sahibinin adını da yazar. Ona yaz ya da lead’in sende olması gerekiyorsa bir yöneticiye sor.',
+            },
+            'colleague-lead': {
+              q: 'Bir lead’i neden düzenleyemiyorum?',
+              a: 'Lead bir ekip arkadaşına ait; üstteki şerit adını gösterir ve oradan ona yazabilirsin. Bir lead’i yalnızca sahibi, dağıtımdan sorumlu kişi ya da bir yönetici değiştirir.',
+            },
+            'lost-too-early': {
+              q: 'Müşteri sessizleşti. Lead’i kaybedildi mi işaretleyeyim?',
+              a: 'Deneme sürüyorsa ya da bir cevap bekleniyorsa hayır. Onun yerine takip gir. Müşteri hayır dediğinde ya da artık denemeyi bıraktığında kaybedildi işaretle.',
+            },
+            'came-back': {
+              q: 'Kaybedilen müşteri geri döndü. Yeni lead mi açayım?',
+              a: 'Hayır. Eski lead’i aç ve “Müşteri geri döndü”yü kullan: yeni deneme ya da yeniden imza. Geçmiş hesapta kalır, dönüş yeni bir kazanım sayılır.',
+            },
+            'who-sees-notes': {
+              q: 'Takip notumu kim okur?',
+              a: 'Sen ve yöneticiler; ekip arkadaşların ancak kurumun ekibe lead’lerin tamamını açtıysa. Müşteri asla görmez.',
+            },
+            'wrong-stage': {
+              q: 'Bir lead’i bir süre önce yanlış aşamaya taşıdım. Nasıl düzeltirim?',
+              a: 'Panoda ya da lead sayfasında geri taşı. İki taşıma da geçmişte kalır.',
+            },
+          },
+        },
+      },
+    },
   },
   account: {
     nameSection: 'Adınız',
@@ -27418,6 +28054,26 @@ const tr: Dict = {
       mentorHourValue: 'Bir mentor saatinin değeri',
     },
     // /admin/analytics/roi ekranı (#1895).
+    // The cost lines behind the figures, entered on the same screen (#4364).
+    costLines: {
+      title: 'Maliyet kalemleri',
+      intro: 'Yukarıdaki tarih ve dönem için yapılan harcamalar, satır satır. Bu sayfadaki rakamlar bunlardan hesaplanır.',
+      add: 'Maliyet ekle',
+      editTitle: 'Maliyeti düzenle',
+      label: 'Ne için harcandı?',
+      category: 'Kategori',
+      amount: 'Tutar',
+      amountHint: 'İade veya düzeltme için eksi tutar girin.',
+      periodStart: 'Kapsadığı ilk gün',
+      periodEnd: 'Kapsadığı son gün',
+      note: 'Not',
+      wholeProgramme: 'Tüm program',
+      amountInvalid: 'Bir tutar girin, örneğin 1200 veya 49,90.',
+      periodInvalid: 'Bitiş tarihi başlangıçtan önce olamaz.',
+      saved: 'Maliyet kaydedildi.',
+      savedElsewhere: 'Maliyet kaydedildi. Seçtiğiniz tarih veya dönemin dışında kaldığı için burada listelenmiyor.',
+      deleteConfirm: '“{label}” maliyeti silinsin mi? Bu sayfadaki rakamlar da değişir.',
+    },
     screen: {
       openFromAnalytics: 'Program yatırım getirisi',
       back: 'Analitik',
@@ -27734,6 +28390,7 @@ const de: Dict = {
     scrollableColumns: 'Phasenspalten der Pipeline',
     openMenu: 'Menü öffnen',
     closeMenu: 'Menü schließen',
+    mainMenu: 'Hauptmenü',
   },
   accessibility: {
     vpatTitle: 'Konformitätsbericht (VPAT 2.5)',
@@ -28288,6 +28945,7 @@ const de: Dict = {
       password_set: 'Dieses Konto hat bereits ein Passwort. Nur die Person selbst kann die E-Mail-Adresse ändern.',
       inactive_relation: 'Dieser Eintrag ist abgeschlossen, es kann nichts mehr hinzugefügt werden.',
       slot_in_past: 'Dieser Termin ist bereits vorbei. Wähle einen späteren.',
+      meeting_closed: 'Dieses Meeting wurde abgesagt oder ist schon vorbei.',
     },
   },
   common: {
@@ -28473,6 +29131,7 @@ const de: Dict = {
     trendClicksAria: 'Klicks pro Monat in den letzten 12 Monaten',
     trendCustomersAria: 'Registrierungen und zahlende Kunden pro Monat in den letzten 12 Monaten',
     trendTable: 'Als Tabelle anzeigen',
+    trendEmpty: 'Noch keine Daten. Sobald Ihr Link genutzt wird, erscheinen hier Klicks und Kunden Monat für Monat.',
     trendMonth: 'Monat',
     thresholdTitle: 'Auf dem Weg zur Prozentphase',
     thresholdCount: '{paying} / {target} zahlende Kunden',
@@ -28542,6 +29201,9 @@ const de: Dict = {
     windowEnded: 'Beendet',
     windowEndingSoon: 'Bei {n} Kunden endet die Provision innerhalb von {days} Tagen.',
     windowEndingSoonLink: 'Kunden ansehen',
+    needsPayoutDetails: 'Für Sie sind Provisionen offen, aber Ihre Bankverbindung fehlt noch. Hinterlegen Sie sie, damit wir überweisen können.',
+    needsPayoutDetailsLink: 'Bankverbindung hinterlegen',
+    nextDue: 'Erste Fälligkeit: {date}',
     ask: 'Frage stellen',
     askAbout: 'Eine Frage zu {customer} stellen',
     commissionsTitle: 'Provisionen',
@@ -28567,6 +29229,9 @@ const de: Dict = {
     colCount: 'Provisionen',
     payoutTitle: 'Auszahlung vom {date}',
     allPayouts: 'Alle Auszahlungen',
+    downloadCsv: 'Als CSV herunterladen',
+    csvCustomerName: 'Kundenname',
+    csvCurrency: 'Währung',
     detailsTitle: 'Bankverbindung',
     detailsHint: 'Auszahlungen gehen auf dieses Konto. Jede Änderung wird Ihnen per E-Mail bestätigt.',
     detailsCurrent: 'Hinterlegtes Konto: {iban} · {holder}',
@@ -29159,6 +29824,7 @@ const de: Dict = {
     allPartners: 'Alle Partner',
     search: 'Suchen',
     searchPayments: 'Kunde oder Zahlungsreferenz',
+    searchCustomers: 'Kundenname oder Referenz',
     searchPayouts: 'Überweisungsreferenz',
     searchPartners: 'Name, Code oder E-Mail',
     from: 'von',
@@ -29183,6 +29849,9 @@ const de: Dict = {
     page: 'Seite {page} von {pages}',
     prev: 'Zurück',
     next: 'Weiter',
+    exportCsv: 'Als CSV exportieren',
+    csvPartnerCode: 'Partner-Code',
+    csvPaymentRef: 'Zahlungsreferenz',
   },
   affiliatePayments: {
     tab: 'Kundenzahlungen',
@@ -29328,7 +29997,7 @@ const de: Dict = {
   affiliatePayouts: {
     tab: 'Partnerauszahlungen',
     record: 'Auszahlung erfassen',
-    recordHint: 'Nachdem Sie die Überweisung ausgeführt haben: Die ausgewählten freigegebenen Provisionen werden gemeinsam als ausgezahlt markiert.',
+    recordHint: 'Nachdem Sie die Überweisung ausgeführt haben: Die ausgewählten freigegebenen Provisionen werden gemeinsam als ausgezahlt markiert. Der Partner sieht eine Benachrichtigung im Portal.',
     partner: 'Partner',
     choosePartner: 'Partner wählen',
     payoutAccount: 'Zahlt an: {iban}',
@@ -29544,6 +30213,8 @@ const de: Dict = {
     stepOpen: 'Öffnen',
     toApprove: 'Provisionen zur Freigabe: {count}, insgesamt {amount}',
     toPay: 'Freigegebene Provisionen zur Auszahlung: {count}, insgesamt {amount}',
+    overdue: 'Fällig und noch nicht ausgezahlt: {count}, insgesamt {amount}',
+    noBankDetails: 'Freigegeben, aber der Partner hat keine Bankverbindung hinterlegt: {count}, insgesamt {amount}',
     commissionCount: '{n} Provisionen',
     commissionCountOne: '1 Provision',
     payoutCount: '{n} Auszahlungen',
@@ -30447,6 +31118,44 @@ const de: Dict = {
       wonMonth: 'Diesen Monat',
       sharedWithTeam: 'Dein Team sieht diese Liste auch.',
     },
+    // The sales report, /sales/reports (#4273).
+    reports: {
+      title: 'Vertriebsbericht',
+      rangeLine: '{from} bis {to} (UTC)',
+      cardTitle: 'Vertriebsbericht',
+      cardHint: 'Gewonnene und verlorene Abschlüsse, die Verlustgründe und die Dauer bis zum Gewinn.',
+      csv: 'CSV herunterladen',
+      periodLabel: 'Zeitraum',
+      periods: { week: 'Diese Woche', month: 'Dieser Monat', lastMonth: 'Letzter Monat', quarter: 'Dieses Quartal', lastQuarter: 'Letztes Quartal', year: 'Dieses Jahr', lastYear: 'Letztes Jahr' },
+      newLeads: 'Neue Leads',
+      stillOpen: '{n} davon noch offen',
+      won: 'Gewonnen',
+      lost: 'Verloren',
+      cancelled: 'Kunde hat gekündigt',
+      ofWhichCancelled: '{n} davon waren Kunden, die gekündigt haben',
+      winRate: 'Gewinnquote',
+      winRateHint: 'Anteil der gewonnenen an allen entschiedenen Abschlüssen, ohne gekündigte Kunden.',
+      timeToWin: 'Dauer bis zum Gewinn (Median)',
+      average: 'Durchschnitt: {days}',
+      daysValue: '{n} Tage',
+      reasonsTitle: 'Warum Abschlüsse verloren gingen',
+      reasonsHint: 'In diesem Zeitraum verlorene Abschlüsse nach dem erfassten Grund.',
+      reasonsEmpty: 'In diesem Zeitraum ging kein Abschluss verloren.',
+      count: 'Anzahl',
+      share: 'Anteil',
+      conversionTitle: 'Wie weit neue Leads kamen',
+      conversionHint: 'Leads, die in diesem Zeitraum eingegangen sind, bis heute. „Weitergekommen“ ist der Anteil, der über diese Phase hinauskam.',
+      startedWon: '{n} direkt als Kunde angelegte sind nicht enthalten.',
+      conversionEmpty: 'In diesem Zeitraum ist kein neuer Lead eingegangen.',
+      stage: 'Phase',
+      reached: 'Erreicht',
+      movedOn: 'Weitergekommen',
+      recordsTitle: 'Gewonnene und verlorene Datensätze',
+      recordsEmpty: 'Kein Datensatz passt zu dieser Ansicht.',
+      clearFilter: 'Filter entfernen: {filter}',
+      more: 'Die neuesten {n} von {total} werden angezeigt. Die CSV enthält alle.',
+      columns: { record: 'Datensatz', company: 'Firma', owner: 'Zuständig', result: 'Ergebnis', reason: 'Grund', date: 'Datum', days: 'Tage bis zum Gewinn' },
+    },
     team: {
       title: 'Team',
       subtitle: 'Wie viele Datensätze das Team betreut und wo sie stehen. Nur Namen und Zahlen.',
@@ -31167,6 +31876,25 @@ const de: Dict = {
     suppressed: 'Zu wenige zum Anzeigen',
     deterministic: 'Gezählt, nicht vorhergesagt: Jede Zahl ist einfache Arithmetik über stattgefundene Treffen. Gruppen unter fünf werden nicht angezeigt.',
   },
+  surveyCampaigns: {
+    title: 'Versand',
+    subtitle: 'Welche Umfrage wann verschickt wird. Ein pausierter Versand lädt niemanden ein; nach dem Fortsetzen wird nichts nachgeholt, was länger als eine Woche zurückliegt.',
+    name: 'Name des Versands',
+    active: 'Aktiv',
+    paused: 'Pausiert',
+    pause: 'Pausieren',
+    resume: 'Fortsetzen',
+    rename: 'Umbenennen',
+    sent: '{n} eingeladen',
+    lastRun: 'letzter Lauf {when}',
+    surveyNotOpen: 'Umfrage ist nicht offen',
+    trigger_STAGE_ENTERED: 'beim Erreichen der Phase „{stage}“',
+    trigger_DAYS_AFTER_START: '{n} Tage nach dem Start',
+    trigger_DAYS_BEFORE_END: '{n} Tage vor der Phasenfrist',
+    trigger_DAYS_AFTER_END: '{n} Tage nach dem Abschluss',
+    trigger_RECURRING: 'alle {n} Tage',
+    trigger_MANUAL: 'einmal an alle mit aktiver Zuordnung',
+  },
   surveyResults: {
     listTitle: 'Umfragen',
     listSubtitle: 'Alle Umfragen des Programms und wie viele bereits geantwortet haben. Ergebnisse öffnen sich, sobald genug Antworten da sind.',
@@ -31242,6 +31970,10 @@ const de: Dict = {
     aiLocked: 'Die KI-Zusammenfassung gehört zum KI-Paket, das für diese Organisation nicht enthalten ist — die Antworten oben sind vollständig. Der Plattformbetreiber kann es hinzufügen.',
   },
   adminHealth: {
+    historyTitle: 'Verlauf der Beziehungsgesundheit',
+    historyRange: 'Zeitraum',
+    historyDays: 'Letzte {n} Tage',
+    trendDelta7: '{d} Punkte in 7 Tagen',
     title: 'Beziehungs-Health',
     subtitle: 'Alle aktiven Beziehungen, die schwächsten zuerst — warum sie abrutschen und der eine nächste Schritt.',
     healthy: 'Gesund',
@@ -32274,6 +33006,7 @@ const de: Dict = {
     pickCompanyT: 'Ich suche Talente',
     pickCompanyD: 'Lernen Sie den Bewerber über den Mentor kennen, der monatelang mit ihm gearbeitet hat.',
     // The page title in search results and shares: under 60 characters.
+    audCompanyMetaDescription: 'Begleiten Sie Praktikanten ab dem ersten Tag und entscheiden Sie auf Basis monatelanger Aufzeichnungen statt zweier Gespräche. Im Pilot kostenlos, ohne Vertrag.',
     audCompanyMetaTitle: 'Für Unternehmen: Nachwuchs einstellen, den Sie kennen',
     audCompanyTitle: 'Lernen Sie den Bewerber nicht über seinen Lebenslauf kennen, sondern über den Mentor, der monatelang mit ihm gearbeitet hat.',
     audCompanySubtitle: 'Begleiten Sie Ihre Praktikanten ab dem ersten Tag und treffen Sie die Einstellungsentscheidung anhand einer über Monate gewachsenen schriftlichen Aufzeichnung statt anhand zweier Gespräche. Wir sind im Pilotbetrieb: Wir legen den Zugang an, wir berechnen nichts, es gibt keinen Vertrag.',
@@ -33003,6 +33736,10 @@ const de: Dict = {
     cancelReason: 'Grund (optional)',
     keepMeeting: 'Behalten',
     changeFailed: 'Das Meeting konnte nicht geändert werden.',
+    past: 'Vergangene und abgesagte',
+    noneUpcoming: 'Keine anstehenden Meetings',
+    cancelledBadge: 'Abgesagt',
+    moveAnyway: 'Trotzdem verschieben',
     pending: 'Ausstehend',
     accepted: 'Zugesagt',
     declined: 'Abgesagt',
@@ -33161,6 +33898,8 @@ const de: Dict = {
     suggestSubmit: 'Diese Zeit vorschlagen',
     suggested: 'Dein Vorschlag wurde weitergegeben: {when}. Du hörst davon, wenn er angenommen wird.',
     suggestFailed: 'Diese Zeit konnte nicht vorgeschlagen werden — bitte wähle eine Zeit in der Zukunft.',
+    cancelled: 'Dieses Meeting wurde abgesagt. Du musst nicht antworten.',
+    ended: 'Dieses Meeting ist schon vorbei. Du musst nicht antworten.',
   },
   programSurvey: {
     npsQuestion: 'Wie wahrscheinlich ist es, dass du dieses Programm einem Freund oder Kollegen empfiehlst?',
@@ -33769,6 +34508,7 @@ const de: Dict = {
       'weekly_report_review.changes': 'Für deinen Wochenbericht wurden Änderungen angefordert.',
       'affiliate_application.new': '{name} hat sich als Partner beworben.',
       'affiliate.windowEnding': 'Bei {count} Ihrer Kunden endet die Provisionslaufzeit bald.',
+      'affiliate.payoutRecorded': 'Ihre Auszahlung über {amount} wurde überwiesen.',
       'mentor_application.new': '{name} hat sich als Mentor beworben.',
       'mentor_application.approved': 'Deine Mentor-Bewerbung wurde angenommen — willkommen an Bord!',
       'plan_change.requested': '{org} möchte in den Plan {plan} wechseln.',
@@ -34358,6 +35098,11 @@ const de: Dict = {
     title: 'Berichte',
     subtitle: 'Die benannten Berichte, hier gelesen oder heruntergeladen — und nach Ihren eigenen Attributen aufgeschlüsselt. Kleine Gruppen werden immer zusammengefasst.',
     report: 'Bericht',
+    from: 'Von',
+    to: 'Bis',
+    rangeHint: 'Nur was in diesen Tagen eingegangen ist. Leer = alles.',
+    noRange: 'Dieser Bericht hat einen festen Zeitraum.',
+    badRange: '„Bis“ liegt vor „Von“.',
     sliceBy: 'Aufschlüsseln nach',
     noSlice: 'Nicht aufgeschlüsselt',
     notSliceable: 'Dieser Bericht lässt sich nicht aufschlüsseln.',
@@ -35413,6 +36158,11 @@ const de: Dict = {
     status: { SIGNED: 'Unterzeichnet', MENTOR_ONLY: 'Nur Mentor:in', MENTEE_ONLY: 'Nur Mentee', UNSIGNED: 'Nicht unterzeichnet' },
   },
   agreementsAdmin: {
+    signedCount: '{n} von {total} Zuordnungen von beiden Seiten akzeptiert',
+    show: 'Anzeigen',
+    showAll: 'Alle Zuordnungen',
+    showIncomplete: 'Zustimmung fehlt',
+    allSigned: 'In allen Zuordnungen haben beide Seiten zugestimmt.',
     title: 'Mentoring-Vereinbarung',
     subtitle: 'Der Text, den beide Seiten zu Beginn eines Paares annehmen. Speichern erzeugt immer eine neue Version — eine angenommene Version wird nie geändert.',
     current: 'In Kraft: Version {version}',
@@ -37842,6 +38592,7 @@ const de: Dict = {
       dealValue: { t: 'Geschätzter Deal-Wert', d: 'Geben Sie jedem Account einen geschätzten Monatswert — am Datensatz eingetragen oder über den Konten-Import übernommen — und sehen Sie Monat für Monat, was neu gewonnen, was nach dem Gewinn verloren wurde und wie viel die zum Monatsende gehaltenen Accounts geschätzt pro Monat wert sind. Jeder Monat wird aus dem Phasenverlauf neu berechnet, Beträge werden in ganzen Cent geführt, und ein Zeitraum mit gemischten Währungen wird als solcher gezeigt statt umgerechnet. Immer als Schätzung gekennzeichnet: Die Preise sind nutzungsbasiert, die tatsächliche Rechnung schwankt.' },
       salesTarget: { t: 'Abschlussziel & Team-Rangliste', d: 'Legen Sie ein monatliches Ziel für gewonnene Deals fest, und jede Vertriebsperson sieht im Dashboard „N von Ziel“ mit Fortschrittsbalken. Eine Team-Rangliste ordnet das Team nach den diesen Monat gewonnenen Deals — nur Namen und Anzahlen, nie Deal-Werte — und ist für das Team nur sichtbar, wenn ein Admin sie einschaltet. Gezählt wird aus dem Phasenverlauf: Ein Deal zählt in dem Monat, in dem er zum ersten Mal in eine Gewonnen-Phase gewechselt ist.' },
       salesLeadList: { t: 'Vertrieb: die Lead-Liste', d: 'Alle Leads als Tabelle neben dem Board: offen, Follow-up überfällig, ohne nächsten Schritt oder abgeschlossen; nach Phase filtern, nach Lead oder Account suchen, nach nächstem Schritt oder Wert sortieren. Die Ansicht steckt im Link und lässt sich speichern und teilen.' },
+      salesReport: { t: 'Vertriebsbericht', d: 'Was diesen Monat, im letzten Quartal oder in diesem Jahr gewonnen und verloren wurde, warum Abschlüsse verloren gingen, wie lange ein Gewinn dauert und wie weit neue Leads kommen. Die Zahlen zu Gewinnen, Verlusten und Gründen öffnen die Datensätze dahinter, die Liste gibt es als CSV.' },
       accountEvents: { t: 'Account-Ereignisse aus Ihrem Produkt', d: 'Das Produkt, das Sie verkaufen, meldet, was mit seinen Accounts geschieht — ein gestarteter Test, ein Kauf, eine Kündigung, eine Reaktivierung — und der Funnel folgt: Eine Kündigung wird mit ihrem Grund als verloren erfasst, ein zurückkehrender Kunde beginnt eine neue, mit der alten verknüpfte Journey. Jahre an Historie lassen sich in Paketen von bis zu 200 Ereignissen nachspielen, in der Vergangenheit datiert und ohne jemanden zu benachrichtigen, und ein Probelauf zeigt jedes Ergebnis, bevor etwas geschrieben wird.' },
       outboundApproval: { t: 'Freigabe-Postausgang für automatische E-Mails', d: 'Schalten Sie die Freigabe ein, und keine automatische E-Mail erreicht einen Lead oder Kunden ungesehen: Test- und Fristerinnerungen, Nachfragen, Rückgewinnungs- und Benachrichtigungs-E-Mails warten stattdessen in einem Postausgang. Sehen Sie sich jede an und senden Sie sie sofort, planen Sie sie in Ihrer eigenen Zeitzone oder verwerfen Sie sie — einzeln oder gesammelt. Vertriebsmitarbeitende sehen die E-Mails ihrer eigenen Leads; E-Mails an Ihr eigenes Team, Anmelde- und Sicherheits-E-Mails und Bestätigungen, die Personen selbst anfordern, gehen weiterhin sofort raus.' },
       repOwnLeads: { t: 'Vertrieb legt eigene Leads an', d: 'Eine Vertriebsperson erfasst den Lead aus einem Anruf, von einer Messe oder aus LinkedIn direkt im eigenen Dashboard. Der Lead landet auf ihrem eigenen Board, mit ihr als Owner, mit denselben Dublettenprüfungen wie im Admin-Formular — USt-IdNr., Name und Land sowie die E-Mail des Kontakts — und an den Kontakt geht keine E-Mail.' },
@@ -38376,6 +39127,7 @@ const de: Dict = {
     approveEmpty: 'Nichts wartet auf deine Freigabe.',
     approveYes: 'Diesen Wortlaut freigeben',
     approveNo: 'Ablehnen',
+    approveChanged: 'Der Text wurde geändert, während diese Seite offen war. Bitte lies die neue Fassung.',
     admin: {
       title: 'Testimonials',
       subtitle: 'Auswählen, kürzen, zur Freigabe an die Autorin/den Autor senden, veröffentlichen oder zurückziehen',
@@ -38445,6 +39197,10 @@ const de: Dict = {
   // Eintrag ist ein Bildschirm: Titel, ein Satz Orientierung und ein Satz dazu,
   // was als Nächstes passiert — und, wo die Rolle es zulässt, ein nächster Schritt.
   emptyStates: {
+    importList: 'Liste importieren',
+    mentorship: {
+      adminBody: 'Ein Mentoring verbindet eine Mentorin oder einen Mentor mit einem Mentee. Board, Erinnerungen und Berichte folgen ab dann diesem Paar.',
+    },
     board: {
       title: 'Dein Board ist leer',
       adminBody: 'Jede Mentorschaft im Programm erscheint hier als Karte, in der Phase, die sie erreicht hat. Lade die ersten Leute ein — sobald ein Mentor zugewiesen ist, taucht ihre Karte auf.',
@@ -38858,6 +39614,16 @@ const de: Dict = {
     communityAdmins: '{admins} Administrator-Plätze',
     communityFree: 'Mentoren und Mentees sind dauerhaft kostenlos',
     pricingLink: 'Alle Pläne ansehen',
+    listTitle: 'Haben Sie schon eine Liste?',
+    listBody: 'Laden Sie alle auf einmal aus einer Datei ein, oder übernehmen Sie ein ganzes Programm mit Unternehmen und Verlauf.',
+    listInvite: 'Aus einer Liste einladen',
+    listMigrate: 'Bestehendes Programm übernehmen',
+    sampleTitle: 'Möchten Sie sich erst umsehen?',
+    sampleBody: 'Laden Sie ein kleines Beispielprogramm: zwei Mentoren, vier Mentees und ein Unternehmen, alle mit „(sample)“ gekennzeichnet. Niemand erhält eine E-Mail, und ein Klick entfernt alles wieder.',
+    sampleCta: 'Beispieldaten laden',
+    sampleLoaded: 'In Ihrer Organisation liegen Beispieldaten. Alles mit „(sample)“ ist erfunden, Sie können damit gefahrlos ausprobieren.',
+    sampleRemove: 'Beispieldaten entfernen',
+    sampleError: 'Das hat nicht geklappt. Bitte versuchen Sie es noch einmal.',
   },
   companySignup: {
     metaTitle: 'Arbeitgeber-Registrierung',
@@ -38992,6 +39758,16 @@ const de: Dict = {
     fieldContact: 'Ihr Name',
     fieldEmail: 'Geschäftliche E-Mail',
     fieldPhone: 'Telefon (optional)',
+    fieldPhoneRequired: 'Telefon',
+    fieldReach: 'Wie dürfen wir uns melden?',
+    reachEmail: 'Per E-Mail',
+    reachMorning: 'Anruf am Vormittag',
+    reachAfternoon: 'Anruf am Nachmittag',
+    successBodyPhone: 'Ihre Anfrage ist da. Wir rufen Sie innerhalb von zwei Werktagen zur gewünschten Tageszeit an.',
+    nextTitle: 'Bis dahin',
+    nextDemo: 'Live-Demo ausprobieren',
+    nextFeatures: 'Alle Funktionen ansehen',
+    nextPricing: 'Preise ansehen',
     fieldRoles: 'Gesuchte Positionen (optional)',
     fieldMessage: 'Sonst noch etwas, das wir wissen sollten (optional)',
     consent: 'Ich bin damit einverstanden, dass die obigen Angaben gespeichert werden, damit Sie sich zurückmelden können —',
@@ -39721,6 +40497,9 @@ const de: Dict = {
     tasksCompleted: '{n} Aufgaben abgeschlossen',
   },
   seo: {
+    pricingTitle: 'Preise: für kleine Programme kostenlos',
+    pricingDescription: 'Für kleine Programme kostenlos. Darüber zahlen Sie nur für Paare, die im Monat aktiv waren. Mentoren und Mentees kosten nie etwas.',
+    featuresDescription: 'Alle Funktionen der Praktikums- und Mentoring-Software: Bewerbungen, Matching, Pipeline, Termine, Dokumente, Berichte und die Sicht für Unternehmen.',
     homeTitle: 'Internship CRM — Mentoring vom ersten Kontakt bis zum ersten Job',
     homeDescription: 'Praktikums- und Mentoringprogramme an einem Ort: Bewerbungen, Matching, eine gemeinsame Pipeline, Termine und der Weg in den Job.',
     applyAsMentorTitle: 'Mentor werden',
@@ -40362,12 +41141,195 @@ const de: Dict = {
   },
   accountChrome: {
     nav: 'Konto',
+    help: 'Hilfe',
     partnerPortal: 'Partnerportal',
     languages: { en: 'English', tr: 'Türkçe', de: 'Deutsch' },
     unverifiedBanner: 'Deine E-Mail ist noch nicht verifiziert — dein Konto hat nur Lesezugriff, bis du sie bestätigst.',
     verifyResend: 'Verifizierungs-E-Mail erneut senden',
     verifyResent: 'Verifizierungs-E-Mail gesendet.',
     verifyResendFailed: 'Verifizierungs-E-Mail konnte nicht gesendet werden. Bitte versuche es in Kürze erneut.',
+  },
+  helpCenter: {
+    title: 'Hilfe',
+    contents: 'Inhalt',
+    openScreen: 'Diese Seite öffnen',
+    backToTop: 'Nach oben',
+    guidesLabel: 'Leitfäden',
+    faqTitle: 'Häufige Fragen',
+    faqSearch: 'Fragen durchsuchen',
+    faqNoResults: 'Keine Frage passt zu deiner Suche.',
+    commonIntro: 'Benachrichtigungen, dein Konto und wie du ein Problem meldest.',
+    common: {
+      notifications: {
+        title: 'Benachrichtigungen',
+        body: [
+          'Die Glocke oben zeigt, was für dich neu ist; „Alle anzeigen“ öffnet die ganze Liste.',
+          'Auf der Kontoseite legst du unter „Wo wir Sie erreichen“ für jede Art von Benachrichtigung fest, ob sie in der App erscheint, per E-Mail kommt oder auf dein Handy geht. In deinen Ruhezeiten warten E-Mails und Push-Benachrichtigungen, bis das Zeitfenster endet; nichts geht verloren. Sicherheitshinweise erreichen dich immer.',
+        ],
+      },
+      account: {
+        title: 'Dein Konto',
+        body: [
+          'Klick unten im Menü auf deinen Namen und wähle „Konto“: Name, E-Mail-Adresse, Passwort, Anmeldung in zwei Schritten und die Geräte, auf denen du angemeldet bist.',
+          'Wenn du ein Gerät verlierst oder eine Anmeldung nicht kennst, nutze dort „Von allen Geräten abmelden“ und setze ein neues Passwort.',
+        ],
+      },
+      display: {
+        title: 'Sprache und Darstellung',
+        body: [
+          'Im selben Menü unter deinem Namen stellst du die Sprache (Englisch, Türkisch, Deutsch), helles und dunkles Design, die Schriftgröße und den Abstand in Listen um. Die Änderung gilt nur für dich.',
+        ],
+      },
+      problem: {
+        title: 'Etwas funktioniert nicht',
+        body: [
+          'Nutze die Schaltfläche „Problem melden oder Feedback geben“ in der Ecke jeder Seite. Sie hängt einen Screenshot und technische Details der Seite an; du siehst alles, bevor du es sendest.',
+          'Unter „Meine Rückmeldungen“ siehst du, was aus deinen Meldungen geworden ist, und liest die Antwort.',
+        ],
+      },
+    },
+    guides: {
+      sales: {
+        tab: 'Vertrieb',
+        intro: 'Wie ein Lead zu dir kommt, wie du ihn bis zum gewonnenen Deal bearbeitest und was deine Kolleg:innen davon sehen.',
+        sections: {
+          day: {
+            title: 'Der Start in den Tag',
+            body: [
+              'Das Dashboard beantwortet eine Frage: Was braucht dich heute?',
+            ],
+            steps: [
+              '„Dir zugewiesen“ zeigt Leads, die dir jemand aus dem Team oder ein Admin gegeben hat. Ein Lead verschwindet dort, sobald du ihn öffnest.',
+              '„Heute“ listet die Wiedervorlagen, Termine und Aufgaben von heute und alles Überfällige. Jede Zeile öffnet ihren Lead.',
+              'Die Aufmerksamkeitsliste ergänzt, was leicht untergeht: eine Phase, die zu lange dauert, eine Testphase kurz vor dem Ende, eine Kündigung.',
+            ],
+          },
+          'new-lead': {
+            title: 'Ein neuer Lead',
+            body: [
+              'Leads kommen auf drei Wegen zu dir: Du legst einen an, du übernimmst einen freien, oder jemand übergibt dir einen.',
+            ],
+            steps: [
+              'Anlegen: Klick auf dem Dashboard oder dem Board auf „Neuer Lead“. Eine E-Mail-Adresse oder eine Telefonnummer genügt. Er gehört dann dir.',
+              'Übernehmen: „Nicht zugewiesene Leads“ auf dem Dashboard zeigt Leads, die von selbst hereingekommen sind. „Übernehmen“ setzt den Lead in der ersten Phase auf dein Board.',
+              'Übergeben bekommen: Er steht unter „Dir zugewiesen“, mit dem nächsten Schritt, den die andere Person notiert hat.',
+            ],
+          },
+          board: {
+            title: 'Das Board',
+            body: [
+              'Jede Spalte ist eine Phase, jede Karte ein Lead. Zieh eine Karte weiter, oder öffne den Lead und wähle die Phase oben aus. Die falsche verschoben? Klick in der Meldung auf „Rückgängig“.',
+              '„Was bedeuten die Symbole?“ über dem Board erklärt die kleinen Zeichen auf einer Karte: Tage in dieser Phase, Wiedervorlage und Ende der Testphase. Rot heißt überfällig.',
+              '„Meine“ zeigt deine Leads, „Team“ die der anderen (nur zum Lesen, wenn deine Organisation es erlaubt) und „Von mir übergeben“ die, die du weitergegeben hast.',
+            ],
+          },
+          'lead-list': {
+            title: 'Leads als Liste',
+            body: [
+              'Dieselben Leads als Tabelle, besser zum Suchen und Aufräumen. Zwei Ansichten lohnen sich einmal pro Woche: „Follow-up überfällig“ und „Ohne nächsten Schritt“. Vergessen wird der Lead ohne nächsten Schritt.',
+            ],
+          },
+          'follow-up': {
+            title: 'Die Wiedervorlage: was als Nächstes kommt',
+            body: [
+              'Jeder offene Lead sollte eine Wiedervorlage haben: was du tust und wann. Du trägst sie auf der Lead-Seite ein. Am Tag selbst bekommst du eine Erinnerung.',
+            ],
+            steps: [
+              'Klick auf „Wiedervorlage anlegen“, wähle einen Tag und schreib den nächsten Schritt auf.',
+              'Wenn du es getan hast, klick auf „Wiedervorlage erledigt“. Das Interaktionsformular öffnet sich mit deiner Notiz; beim Speichern wird die Wiedervorlage geschlossen und du kannst die nächste planen.',
+              '„Eine Kollegin oder einen Kollegen informieren“ schickt jemandem deine Notiz mit dem Datum der Wiedervorlage.',
+            ],
+          },
+          interactions: {
+            title: 'Interaktionen: was schon passiert ist',
+            body: [
+              'Erfasse jeden Anruf, jede E-Mail und jeden Termin auf der Lead-Seite (oder drück dort N). Der erste erfasste Kontakt bringt einen neuen Lead aus der ersten Phase weiter; die Meldung bietet „Rückgängig“ an.',
+              'Bei einem Anruf kannst du Richtung und Minuten angeben. Niemand ging ran? Setz den Haken bei „Nicht erreicht — ein Versuch“: Er steht im Verlauf, zählt aber nicht als Kontakt.',
+              'Gespräche mit der Firma selbst, die nicht zu einem einzelnen Lead gehören, kommen in die Notizen auf der Account-Seite.',
+            ],
+          },
+          'hand-over': {
+            title: 'Einen Lead übergeben',
+            steps: [
+              'Zieh die Karte auf dem Board auf die Person in der Leiste darüber, oder klick auf der Lead-Seite auf „Übergeben“.',
+              'Wähle, was zu tun ist, und schreib eine kurze Notiz, oder behalte die aktuelle Wiedervorlage.',
+              'Der Lead gehört jetzt der anderen Person. Sie wird benachrichtigt und sieht den ganzen Verlauf; du findest ihn unter „Von mir übergeben“.',
+            ],
+          },
+          calendar: {
+            title: 'Kalender und Termine',
+            body: [
+              'Der Kalender zeigt deine Termine, Wiedervorlagen und Testenden. Einen Termin planst du dort mit „Neuer Termin“ oder auf der Lead-Seite mit „Termin planen“. Lässt du den Videolink leer, wird dein gespeicherter oder ein neuer Raum genutzt.',
+              'Ein geplanter Termin ist noch kein Kontakt. Erfasse ihn als Interaktion, wenn er stattgefunden hat.',
+            ],
+          },
+          trial: {
+            title: 'Testphasen',
+            body: [
+              'Solange ein Lead in einer Testphase ist, trag den Tag ein, an dem sie endet. Ohne dieses Datum erinnert niemand, bevor sie ausläuft.',
+              'Eine abgelaufene Testphase verlängerst du mit einem späteren Datum; der Lead kehrt in die laufende Testphase zurück.',
+            ],
+          },
+          value: {
+            title: 'Geschätzter Wert und Prognose',
+            body: [
+              'Trag ein, was der Account pro Monat wert ist, wann du mit dem Abschluss rechnest und wie wahrscheinlich er ist. Daraus entsteht die Prognose auf der Team-Seite. Eine Schätzung reicht; ein leeres Feld fehlt in der Prognose.',
+            ],
+          },
+          accounts: {
+            title: 'Accounts',
+            body: [
+              'Ein Account ist die Firma hinter deinen Leads: ihr Kontakt, ihre Leads und deine Notizen zur Firma. Die Liste zeigt die Accounts hinter deinen eigenen Leads.',
+            ],
+          },
+          outbox: {
+            title: 'Postausgang',
+            body: [
+              'Wenn deine Organisation automatische E-Mails erst freigibt, warten die E-Mails an deine Leads und Kunden hier. Lies die Vorschau und sende, plane oder verwirf sie dann. Eine E-Mail, über die niemand entscheidet, läuft ab und wird nicht gesendet.',
+              'Ist die Freigabe aus, steht das auf der Seite, und die E-Mails gehen von selbst raus.',
+            ],
+          },
+          team: {
+            title: 'Team',
+            body: [
+              'Wie viele Leads das Team betreut, in welchen Phasen sie stehen und was diese Woche und diesen Monat gewonnen und verloren wurde. Zu sehen sind nur Namen und Zahlen, nie der Inhalt eines Leads.',
+            ],
+          },
+        },
+        faq: {
+          items: {
+            attempt: {
+              q: 'Ich habe angerufen, aber niemand ging ran. Erfasse ich das?',
+              a: 'Ja. Wähle „Anruf“ und setz den Haken bei „Nicht erreicht — ein Versuch“. Der Lead zeigt, wie oft es versucht wurde, und „Letzter Kontakt“ bleibt richtig.',
+            },
+            'already-exists': {
+              q: '„Neuer Lead“ meldet, dass es den Account schon gibt. Was nun?',
+              a: 'Jemand aus dem Team hat ihn bereits, und es wurde nichts angelegt. Wenn möglich nennt die Meldung die Person. Schreib ihr, oder frag einen Admin, wenn der Lead dir gehören soll.',
+            },
+            'colleague-lead': {
+              q: 'Warum kann ich einen Lead nicht bearbeiten?',
+              a: 'Er gehört jemand anderem; der Hinweis oben nennt die Person, und du kannst ihr von dort schreiben. Ändern können einen Lead nur die zuständige Person, wer die Leads verteilt oder ein Admin.',
+            },
+            'lost-too-early': {
+              q: 'Der Kunde meldet sich nicht mehr. Markiere ich den Lead als verloren?',
+              a: 'Nicht, solange die Testphase läuft oder eine Antwort aussteht. Leg stattdessen eine Wiedervorlage an. Verloren ist der Lead, wenn der Kunde abgesagt hat oder du es nicht weiter versuchst.',
+            },
+            'came-back': {
+              q: 'Ein verlorener Kunde ist zurück. Lege ich einen neuen Lead an?',
+              a: 'Nein. Öffne den alten Lead und nutze „Kunde ist zurück“: neue Testphase oder erneut unterschrieben. Der Verlauf bleibt beim Account, und die Rückkehr zählt als neuer Gewinn.',
+            },
+            'who-sees-notes': {
+              q: 'Wer liest meine Notiz zur Wiedervorlage?',
+              a: 'Du und die Admins; deine Kolleg:innen nur, wenn deine Organisation dem Team ganze Leads freigibt. Der Kunde sieht sie nie.',
+            },
+            'wrong-stage': {
+              q: 'Ich habe einen Lead vor einiger Zeit in die falsche Phase verschoben. Wie korrigiere ich das?',
+              a: 'Verschieb ihn auf dem Board oder auf der Lead-Seite zurück. Beide Schritte bleiben im Verlauf.',
+            },
+          },
+        },
+      },
+    },
   },
   account: {
     nameSection: 'Dein Name',
@@ -41070,6 +42032,26 @@ const de: Dict = {
       mentorHourValue: 'Wert einer Mentorenstunde',
     },
     // Die Seite /admin/analytics/roi (#1895).
+    // The cost lines behind the figures, entered on the same screen (#4364).
+    costLines: {
+      title: 'Kostenposten',
+      intro: 'Was ausgegeben wurde, Posten für Posten, für den Zeitraum und die Kohorte oben. Die Zahlen auf dieser Seite beruhen darauf.',
+      add: 'Kosten erfassen',
+      editTitle: 'Kosten bearbeiten',
+      label: 'Wofür?',
+      category: 'Kategorie',
+      amount: 'Betrag',
+      amountHint: 'Erstattungen und Korrekturen als negativen Betrag eingeben.',
+      periodStart: 'Gilt ab',
+      periodEnd: 'Gilt bis',
+      note: 'Notiz',
+      wholeProgramme: 'Gesamtes Programm',
+      amountInvalid: 'Geben Sie einen Betrag ein, zum Beispiel 1200 oder 49,90.',
+      periodInvalid: 'Das Enddatum darf nicht vor dem Startdatum liegen.',
+      saved: 'Kosten gespeichert.',
+      savedElsewhere: 'Kosten gespeichert. Der Posten liegt außerhalb des gewählten Zeitraums oder der Kohorte und erscheint deshalb hier nicht.',
+      deleteConfirm: 'Kosten „{label}“ löschen? Die Zahlen auf dieser Seite ändern sich dadurch.',
+    },
     screen: {
       openFromAnalytics: 'Programm-ROI',
       back: 'Analysen',

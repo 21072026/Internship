@@ -11,6 +11,7 @@ import { register } from 'node:module';
 register(new URL('./ts-extensionless-resolve.mjs', import.meta.url));
 const {
   COMMISSION_LIST,
+  CUSTOMER_LIST,
   PAYMENT_LIST,
   PAYOUT_LIST,
   PARTNER_LIST,
@@ -36,6 +37,15 @@ test('no parameters: each list keeps the order it always had', () => {
   assert.deepEqual(commissionOrderBy(parse(COMMISSION_LIST, '').query), [{ dueAt: 'asc' }, { id: 'asc' }]);
   assert.deepEqual(paymentOrderBy(parse(PAYMENT_LIST, '').query), [{ receivedAt: 'desc' }, { id: 'desc' }]);
   assert.deepEqual(payoutOrderBy(parse(PAYOUT_LIST, '').query), [{ paidAt: 'desc' }, { id: 'desc' }]);
+});
+
+test('the customer list narrows by partner and search, and keeps its one order', () => {
+  const q = parse(CUSTOMER_LIST, 'partnerId=p1&q=%20acme%20&status=PAID&page=3');
+  assert.equal(q.ok, true);
+  assert.deepEqual([q.query.partnerId, q.query.q, q.query.status, q.query.page], ['p1', 'acme', null, 3]);
+  assert.equal(listQueryParams(CUSTOMER_LIST, q.query).toString(), 'partnerId=p1&q=acme&page=3');
+  assert.deepEqual(parse(CUSTOMER_LIST, 'sort=earned'), { ok: false, field: 'sort' });
+  assert.deepEqual(parse(CUSTOMER_LIST, `q=${'x'.repeat(LIST_SEARCH_MAX + 1)}`), { ok: false, field: 'q' });
 });
 
 test('a sort, direction, status or kind outside the allowlist is refused, never passed on', () => {

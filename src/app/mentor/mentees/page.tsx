@@ -202,7 +202,7 @@ export default function MenteesPage() {
               aria-label={t.mentor.menteeStageFilter}
               value={filters.stage}
               onChange={(e) => setFilters((f) => ({ ...f, stage: e.target.value }))}
-              className="min-h-11 rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400"
+              className="min-h-11 rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
             >
               <option value="">{t.mentor.menteeAllStages}</option>
               {stages.map((stage) => (
@@ -218,7 +218,7 @@ export default function MenteesPage() {
                 value={filters.search}
                 onChange={(e) => setFilters((f) => ({ ...f, search: e.target.value }))}
                 placeholder={t.mentor.menteeSearchPlaceholder}
-                className="min-h-11 w-full rounded-lg border border-gray-300 pl-9 pr-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400"
+                className="min-h-11 w-full rounded-lg border border-gray-300 pl-9 pr-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
               />
             </div>
           </div>

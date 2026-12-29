@@ -2,6 +2,8 @@ import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { signInAndSettle } from './helpers/auth';
 import { createSurvey } from '../src/lib/surveys';
+import { dueCampaignTargets } from '../src/lib/surveyCampaigns';
+import { validateOfferRequisition } from '../src/lib/requisitions';
 
 // Survey campaigns (#1887). Its own org, WITH ITS OWN PIPELINE — the stage the
 // campaign listens for is a custom key the built-in catalogue does not have,
@@ -149,5 +151,30 @@ test.describe('survey campaigns', () => {
     }
     expect(invitations.some((i) => i.userId === ids[3])).toBe(false);
     expect(await prisma.surveyCampaignSend.count({ where: { campaignId } })).toBe(6);
+  });
+
+  // A row whose org is still NULL belongs to the DEFAULT org (tenantFilter.ts).
+  test('a campaign with no org yet speaks to the default org, never to another tenant', async () => {
+    const campaign = await prisma.surveyCampaign.create({
+      data: { surveyId, orgId: null, name: `SC2 orgless ${stamp}`, trigger: 'MANUAL', audience: 'MENTEE', active: true },
+    });
+    try {
+      const mine = (await dueCampaignTargets()).filter((t) => t.campaign.id === campaign.id);
+      expect(mine.filter((t) => !!t.relationId && relationIds.includes(t.relationId))).toEqual([]);
+    } finally {
+      await prisma.surveyCampaign.delete({ where: { id: campaign.id } });
+    }
+  });
+
+  test("an offer made with no org yet cannot name another tenant's requisition", async () => {
+    const company = await prisma.company.create({ data: { name: `SC2 Co ${stamp}`, orgId } });
+    const requisition = await prisma.requisition.create({ data: { title: `SC2 Req ${stamp}`, companyId: company.id, orgId, openings: 1 } });
+    try {
+      expect(await validateOfferRequisition(requisition.id, null, company.id)).toMatchObject({ ok: false, status: 404 });
+      expect(await validateOfferRequisition(requisition.id, orgId, company.id)).toEqual({ ok: true });
+    } finally {
+      await prisma.requisition.delete({ where: { id: requisition.id } });
+      await prisma.company.delete({ where: { id: company.id } });
+    }
   });
 });

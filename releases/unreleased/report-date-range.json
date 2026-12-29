@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "- **Named reports take a date range** — `GET /api/admin/reports/[key]?from=&to=` and two date fields on `/admin/reports` for the reports that count arrivals (`dateRange` in `src/lib/reports/definitions.ts`); the file name says which days it covers. The report picker and the subscription form list only the reports the organization's vertical has (`availableReports()`) (#4326).",
+  "notes": {
+    "en": ["Reports: choose a start and end date and download exactly those days. The list shows only the reports your product has."],
+    "tr": ["Raporlar: başlangıç ve bitiş tarihi seçip yalnızca o günleri indirebilirsiniz. Listede yalnızca ürününüzde olan raporlar var."],
+    "de": ["Berichte: Wählen Sie Start- und Enddatum und laden Sie genau diese Tage herunter. Die Liste zeigt nur die Berichte, die Ihr Produkt hat."]
+  }
+}

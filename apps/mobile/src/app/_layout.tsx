@@ -5,17 +5,19 @@ import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { PushBridge } from '../components/PushBridge';
 import { Unreachable } from '../components/Unreachable';
+import { useBrand } from '../lib/brand';
 import { SessionProvider, useSession } from '../lib/session';
 import { navigationTheme, useAppTheme } from '../lib/theme';
 
 function RootStack() {
-  const { status, product } = useSession();
+  const { status } = useSession();
+  const { accent } = useBrand();
   const { dark, c } = useAppTheme();
 
   return (
     // Headers, tab bar and screen backgrounds follow the phone's light/dark
     // setting and carry the product's colour as the accent.
-    <ThemeProvider value={navigationTheme(dark, product?.color ?? '#1D4ED8')}>
+    <ThemeProvider value={navigationTheme(dark, accent)}>
       <StatusBar style="auto" />
       <PushBridge />
       {status === 'loading' ? (

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { pageMetadata } from '@/lib/pageMetadata';
-import Link from 'next/link';
+import { PublicLink as Link } from '@/components/landing/PublicLink';
 import { getServerDictionary } from '@/i18n/server';
 import { PRIVACY_POLICY_VERSION } from '@/lib/privacy';
 import { PublicShell } from '@/components/landing/PublicShell';

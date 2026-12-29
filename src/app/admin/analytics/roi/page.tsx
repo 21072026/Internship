@@ -6,9 +6,11 @@ import { ArrowLeft, Printer } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
 import { PremiumAnalyticsLocked } from '@/components/admin/PremiumAnalyticsLocked';
+import { ProgramCostPanel } from '@/components/admin/ProgramCostPanel';
 import { useT, useLocale } from '@/i18n/client';
 import { useAdvancedAnalytics } from '@/lib/analyticsEntitlementsClient';
 import { formatMinor, type RoiAssumptions, type RoiResult, type RoiStep } from '@/lib/roi';
+import { currencyDigits } from '@/lib/programCostForm';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 
 // Programme ROI (#1895): the number, then every step that produced it, then
@@ -26,6 +28,7 @@ interface RoiResponse {
   mentorHours: number;
   defaults: RoiAssumptions;
   cohorts: { id: string; name: string }[];
+  canEditCosts: boolean;
   result: RoiResult;
   costsByCategory: { category: string; amountMinor: number; lines: number }[];
   costCurrencies: string[];
@@ -39,15 +42,6 @@ const ASSUMPTIONS: { key: keyof Omit<RoiAssumptions, 'currency'>; label: 'unfill
   { key: 'recruiterFeeAvoidedPerPlacementMinor', label: 'recruiterFeeAvoided', money: true },
   { key: 'mentorHourValueMinor', label: 'mentorHourValue', money: true },
 ];
-
-/** How many minor units make one major unit of `currency` (Intl knows JPY has none). */
-function minorDigits(currency: string): number {
-  try {
-    return new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits ?? 2;
-  } catch {
-    return 2;
-  }
-}
 
 const isoDay = (d: Date) => d.toISOString().slice(0, 10);
 
@@ -72,7 +66,7 @@ export default function RoiPage() {
   const [mentorHours, setMentorHours] = useState('0');
 
   const resultCurrency = data?.result.ok ? data.result.currency : data?.currency ?? data?.defaults.currency ?? 'EUR';
-  const digits = minorDigits(resultCurrency);
+  const digits = currencyDigits(resultCurrency);
 
   const query = useMemo(() => {
     const params = new URLSearchParams({ from, to });
@@ -98,16 +92,19 @@ export default function RoiPage() {
     try {
       const res = await fetch(`/api/admin/analytics/roi?${query}`);
       if (!res.ok) throw new Error(String(res.status));
-      const body = await res.json();
+      const body: RoiResponse = await res.json();
       if (!isLatest()) return;
       setData(body);
+      // The picker is only offered for several currencies: a filter on one that
+      // is no longer in the window could not be taken off again.
+      if (currency && !body.costCurrencies.includes(currency)) setCurrency('');
     } catch {
       if (!isLatest()) return;
       setError(t.common.error);
     } finally {
       if (isLatest()) setLoading(false);
     }
-  }, [query, t.common.error, beginRequest]);
+  }, [query, currency, t.common.error, beginRequest]);
 
   useEffect(() => {
     if (premium !== true) return;
@@ -265,6 +262,18 @@ export default function RoiPage() {
             </section>
           </div>
         </>
+      )}
+
+      {data && (
+        <ProgramCostPanel
+          from={data.window.from}
+          to={data.window.to}
+          cohortId={data.cohortId ?? ''}
+          cohorts={data.cohorts}
+          currency={resultCurrency}
+          canEdit={data.canEditCosts}
+          onChanged={load}
+        />
       )}
 
       {data && (

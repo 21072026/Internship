@@ -145,6 +145,19 @@ test('the mentor makes a 1:1 recurring from the relation page — every 2 weeks,
     // One standing 1:1 per pairing from this control: the add button is gone.
     await expect(panel.getByTestId('relation-series-add')).toHaveCount(0);
 
+    // Emptying the link on an edit removes it; "ends on" waits for its date (#4347).
+    await prisma.meetingSeries.update({ where: { id: row.id }, data: { fixedLink: 'https://meet.example.test/old-room' } });
+    await gotoSettled(page, `/mentor/mentees/${relation.id}`);
+    await panel.getByTestId(`relation-series-${row.id}`).getByRole('button', { name: 'Edit' }).click();
+    await expect(form.locator('input[type="url"]')).toHaveValue('https://meet.example.test/old-room');
+    await form.locator('input[type="url"]').fill('');
+    await form.getByTestId('relation-series-end-until').check();
+    await expect(form.getByTestId('relation-series-save')).toBeDisabled();
+    await form.getByTestId('relation-series-end-never').check();
+    await form.getByTestId('relation-series-save').click();
+    await expect(form).toBeHidden();
+    expect((await prisma.meetingSeries.findUniqueOrThrow({ where: { id: row.id } })).fixedLink).toBeNull();
+
     await panel.getByTestId(`relation-series-stop-${row.id}`).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Stop the series' }).click();
     await expect(panel.getByTestId(`relation-series-${row.id}`)).toHaveCount(0);

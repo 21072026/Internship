@@ -5,7 +5,8 @@ import { recipientHash } from '@/lib/mailDeliveryRule';
 import { drainOnce } from '@/lib/mailOutbox';
 import { notifyEvent } from '@/lib/notifications/router';
 import { runNotificationEmail } from '@/lib/notifications/emailJob';
-import { mailDrainDeps, mailMeterIdleForTests, resetMailTransportsForTests } from '@/services/emailService';
+import { mailDrainDeps, mailMeterIdleForTests, resetMailTransportsForTests, sendMeetingRequestDecisionEmail } from '@/services/emailService';
+import { drainNotificationMail } from './helpers/notificationMail';
 import type { JobRecord } from '@/lib/jobs/queue';
 // Loaded with the spec: emailService reaches it lazily (see mail-queue.spec.ts).
 import '@/lib/notifications/emailRender';
@@ -124,6 +125,36 @@ test.describe('notification mail outcome', () => {
     } finally {
       await prisma.emailSuppression.deleteMany({ where: { email: m.email.toLowerCase() } });
       await m.cleanup();
+    }
+  });
+
+  test('a calendar file rides along with the routed mail', async () => {
+    const email = uniqueEmail('notif-ics');
+    const user = await seedUser(email, 'NotifyOutcome123!', 'MENTOR', 'Notify Outcome');
+    try {
+      await sendMeetingRequestDecisionEmail({
+        requestId: `req-${user.id}`,
+        attendeeEmail: email,
+        topic: 'Çalışma planı',
+        accepted: true,
+        scheduledAt: new Date(Date.now() + 3 * 86_400_000),
+        link: '/messages/x',
+        userId: user.id,
+        calendar: { uid: `uid-${user.id}`, sequence: 0 },
+      });
+      const before = smtp.messages.length;
+      expect(await drainNotificationMail([user.id])).toBe(1);
+      const raw = smtp.messages.slice(before).map((m) => m.data).join('\n');
+      expect(raw).toContain('text/calendar; charset=utf-8; method=REQUEST');
+      expect(raw).toContain('filename=meeting.ics');
+      const encoded = raw.split('filename=meeting.ics')[1].split(/\r?\n\r?\n/)[1].replace(/\s/g, '');
+      const ics = Buffer.from(encoded, 'base64').toString('utf-8');
+      expect(ics).toContain(`UID:uid-${user.id}`);
+      expect(ics).toContain('SUMMARY:Çalışma planı');
+    } finally {
+      await prisma.notificationDelivery.deleteMany({ where: { userId: user.id } });
+      await prisma.emailLog.deleteMany({ where: { to: email } });
+      await cleanupByEmail(email);
     }
   });
 });

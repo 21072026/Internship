@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **Shared controls work by keyboard and screen reader** (#4305). The closed phone drawer leaves the tab order and the open one is a dialog with a focus trap; account menu, conversation menu and every tab strip take the arrow keys (`ui/rovingKeys`); `<Input>`/`<Select>` errors are the field's description (`aria-invalid`, `aria-describedby`); the toast stack is a mounted live region and waits while it is hovered or focused; field focus is a 2px blue-500 line instead of a pale halo.",
+  "notes": {
+    "en": [
+      "Menus, tabs and forms now work fully from the keyboard, the field you are in is clearly marked, and screen readers read a field's error together with the field."
+    ],
+    "tr": [
+      "Menüler, sekmeler ve formlar artık tamamen klavyeyle kullanılabiliyor, içinde bulunduğunuz alan net görünüyor ve ekran okuyucular bir alanın hatasını alanla birlikte okuyor."
+    ],
+    "de": [
+      "Menüs, Reiter und Formulare lassen sich jetzt vollständig mit der Tastatur bedienen, das aktive Feld ist klar erkennbar, und Screenreader lesen den Fehler eines Feldes zusammen mit dem Feld vor."
+    ]
+  }
+}

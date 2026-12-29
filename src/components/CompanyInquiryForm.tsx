@@ -2,14 +2,15 @@
 import { track, ANALYTICS_EVENTS } from '@/lib/track';
 
 import { useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
+import { PublicClientLink as Link, usePublicHref } from '@/components/landing/PublicClientLink';
 import { Send, Check } from 'lucide-react';
 import { Input } from '@/components/ui/Input';
+import { Select } from '@/components/ui/Select';
 import { Textarea } from '@/components/ui/Textarea';
 import { Button } from '@/components/ui/Button';
 import { useT, useLocale } from '@/i18n/client';
 import { landingAttribution } from '@/lib/landingAttribution';
-import { inquiryPlan, type InquiryPlan } from '@/lib/inquiryPlan';
+import { INQUIRY_REACH, inquiryPlan, type InquiryPlan, type InquiryReach } from '@/lib/inquiryPlan';
 
 // Demo/contact form for companies (#1104). Anti-spam is server-side (honeypot +
 // minimum render-to-submit time + rate limit); here we only capture the honeypot
@@ -26,6 +27,7 @@ export function CompanyInquiryForm({ variant = 'internship' }: { variant?: 'inte
   const isMarketing = variant === 'marketing';
   const isProgram = variant === 'program';
   const t = useT();
+  const demoHref = usePublicHref('/demo');
   const locale = useLocale();
   const c = t.forCompanies;
   const renderedAt = useRef(Date.now());
@@ -33,6 +35,7 @@ export function CompanyInquiryForm({ variant = 'internship' }: { variant?: 'inte
   const [contactName, setContactName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
+  const [reach, setReach] = useState<InquiryReach>('email');
   const [openRoles, setOpenRoles] = useState('');
   const [marketplaces, setMarketplaces] = useState('');
   const [marketingOptIn, setMarketingOptIn] = useState(false);
@@ -53,6 +56,12 @@ export function CompanyInquiryForm({ variant = 'internship' }: { variant?: 'inte
   const [website, setWebsite] = useState(''); // honeypot
   const [status, setStatus] = useState<'idle' | 'sending' | 'sent'>('idle');
   const [error, setError] = useState('');
+  // The form is replaced by a much shorter card: without this the visitor is
+  // left looking at whatever came after the form.
+  const success = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (status === 'sent') success.current?.focus();
+  }, [status]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -71,6 +80,7 @@ export function CompanyInquiryForm({ variant = 'internship' }: { variant?: 'inte
           contactName,
           email,
           phone: phone || undefined,
+          reach,
           utm: attribution.current.utm,
           referrer: attribution.current.referrer || undefined,
           plan: plan?.key,
@@ -104,17 +114,29 @@ export function CompanyInquiryForm({ variant = 'internship' }: { variant?: 'inte
     }
   };
 
+  const nextLink = 'inline-flex min-h-[44px] items-center text-blue-600 hover:underline';
+
   if (status === 'sent') {
     return (
       <div
+        ref={success}
+        tabIndex={-1}
+        role="status"
         data-testid="company-inquiry-success"
-        className="rounded-2xl border border-green-200 bg-green-50 p-8 text-center"
+        className="scroll-mt-24 rounded-2xl border border-green-200 bg-green-50 p-8 text-center focus:outline-none"
       >
         <div className="w-12 h-12 rounded-full bg-green-100 text-green-700 flex items-center justify-center mx-auto mb-4">
           <Check className="h-6 w-6" />
         </div>
         <h3 className="text-lg font-semibold text-gray-900 mb-2">{c.successTitle}</h3>
-        <p className="text-sm text-gray-600 leading-relaxed max-w-md mx-auto">{c.successBody}</p>
+        <p className="text-sm text-gray-600 leading-relaxed max-w-md mx-auto">{reach === 'email' ? c.successBody : c.successBodyPhone}</p>
+        {/* Something to do while they wait. /demo leads to the live demo. */}
+        <p className="mt-5 text-sm font-medium text-gray-900">{c.nextTitle}</p>
+        <p className="mt-1 flex flex-wrap justify-center gap-x-5 text-sm">
+          {!isMarketing && <a href={demoHref} className={nextLink}>{c.nextDemo}</a>}
+          <Link href="/features" className={nextLink}>{c.nextFeatures}</Link>
+          <Link href="/pricing" className={nextLink}>{c.nextPricing}</Link>
+        </p>
       </div>
     );
   }
@@ -130,10 +152,27 @@ export function CompanyInquiryForm({ variant = 'internship' }: { variant?: 'inte
         </p>
       )}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <Input label={isProgram ? c.fieldOrganization : c.fieldCompany} required value={companyName} onChange={(e) => setCompanyName(e.target.value)} />
-        <Input label={c.fieldContact} required value={contactName} onChange={(e) => setContactName(e.target.value)} />
+        <Input label={isProgram ? c.fieldOrganization : c.fieldCompany} required autoComplete="organization" value={companyName} onChange={(e) => setCompanyName(e.target.value)} />
+        <Input label={c.fieldContact} required autoComplete="name" value={contactName} onChange={(e) => setContactName(e.target.value)} />
         <Input label={c.fieldEmail} type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-        <Input label={c.fieldPhone} value={phone} onChange={(e) => setPhone(e.target.value)} />
+        <Select
+          label={c.fieldReach}
+          value={reach}
+          onChange={(e) => setReach(e.target.value as InquiryReach)}
+          options={INQUIRY_REACH.map((value) => ({ value, label: { email: c.reachEmail, morning: c.reachMorning, afternoon: c.reachAfternoon }[value] }))}
+          data-testid="inquiry-reach"
+        />
+        {/* A call needs a number; an e-mail answer does not. */}
+        <Input
+          label={reach === 'email' ? c.fieldPhone : c.fieldPhoneRequired}
+          type="tel"
+          autoComplete="tel"
+          maxLength={40}
+          required={reach !== 'email'}
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+          data-testid="inquiry-phone"
+        />
       </div>
       {isMarketing ? (
         <Input

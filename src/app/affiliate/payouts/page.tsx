@@ -26,6 +26,11 @@ export default async function AffiliatePayoutsPage({ searchParams }: { searchPar
         <EmptyState testId="affiliate-payouts" icon={Wallet} title={L.payoutsEmpty} />
       ) : (
         <Card>
+          <p className="mb-2 text-right">
+            <a href="/api/affiliate/export/payouts" download className="text-sm font-medium text-blue-600 hover:underline" data-testid="affiliate-payouts-csv">
+              {L.downloadCsv}
+            </a>
+          </p>
           <div className="overflow-x-auto">
             <table className="w-full text-sm" data-testid="affiliate-payouts-table">
               <thead className="text-left text-gray-500">

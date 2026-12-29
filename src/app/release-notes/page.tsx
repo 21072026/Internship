@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { pageAlternates, pageMetadata } from '@/lib/pageMetadata';
 import { headers } from 'next/headers';
-import Link from 'next/link';
+import { PublicLink as Link } from '@/components/landing/PublicLink';
 import { Rss, Sparkles } from 'lucide-react';
 import { BrandMark } from '@/components/BrandMark';
 import { getServerDictionary } from '@/i18n/server';

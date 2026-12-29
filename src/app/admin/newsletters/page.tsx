@@ -1,5 +1,6 @@
 'use client';
 
+import { tabKeys } from '@/components/ui/rovingKeys';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ImagePlus, Plus, Send, Trash2, X } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -432,13 +433,14 @@ export default function AdminNewslettersPage() {
 
           {/* One tab per language, with a written/empty marker so a half-done
               issue is visible rather than silently sent in one language. */}
-          <div className="flex flex-wrap gap-2" role="tablist">
+          <div className="flex flex-wrap gap-2" role="tablist" onKeyDown={tabKeys}>
             {locales.map((l) => (
               <button
                 key={l}
                 type="button"
                 role="tab"
                 aria-selected={tab === l}
+                tabIndex={tab === l ? 0 : -1}
                 onClick={() => setTab(l)}
                 data-testid={`newsletter-tab-${l}`}
                 className={`rounded-lg px-3 py-1.5 text-sm font-medium ${

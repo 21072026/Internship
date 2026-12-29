@@ -122,3 +122,17 @@ export const NATIVE_TABS = new Set(['/messages', '/todos', '/notifications']);
 export function menuItems(items: MenuItem[]): MenuItem[] {
   return items.filter((i) => i.href.startsWith('/') && !i.href.startsWith('//') && !NATIVE_TABS.has(i.href));
 }
+
+const SHORTCUTS = 6;
+
+/**
+ * The home screen's tiles: the dashboard and the calendar first, then the
+ * sidebar in its own order. They come from the server's menu rather than from
+ * the role, because the same role has different pages in different products (a
+ * MENTOR's calendar is /mentor/calendar in one and /sales/calendar in the other).
+ */
+export function homeShortcuts(menu: readonly MenuItem[], fallback: { href: string; label: string }): MenuItem[] {
+  if (menu.length === 0) return [{ key: 'dashboard', ...fallback }];
+  const rank = (m: MenuItem) => ({ dashboard: 0, calendar: 1 })[m.key] ?? 2;
+  return [...menu].sort((a, b) => rank(a) - rank(b)).slice(0, SHORTCUTS);
+}

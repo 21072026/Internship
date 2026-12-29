@@ -19,6 +19,7 @@ import { meetingEnd } from '@/lib/meetingDuration';
 import { bookWithoutConflict, conflictBody } from '@/lib/busyWindows';
 import { findPolicyViolation, loadBookingPolicy, policyBody, policyExempt } from '@/lib/bookingPolicy';
 import { PORTAL_LINKS } from '@/lib/portalLinks';
+import { isPastTime } from '@/lib/pastTime';
 
 const schema = z.object({ action: z.enum(['accept', 'decline']) });
 
@@ -27,11 +28,11 @@ const schema = z.object({ action: z.enum(['accept', 'decline']) });
 // failures are logged, never surfaced as a failed decision.
 async function emailDecision(
   requestedById: string,
-  args: { requestId: string; topic: string; accepted: boolean; scheduledAt?: Date | null; meetLink?: string | null; link: string }
+  args: { requestId: string; topic: string; accepted: boolean; scheduledAt?: Date | null; meetLink?: string | null; link: string; calendar?: { uid: string; sequence: number; durationMinutes?: number | null }; organizerName?: string | null }
 ) {
   const user = await prisma.user.findUnique({
     where: { id: requestedById },
-    select: { fullName: true, orgId: true, timezone: true },
+    select: { email: true, fullName: true, orgId: true, timezone: true },
   });
   // The router decides whether it may leave: the switch for this mail's own
   // group (meeting_invites), the channel matrix and quiet hours.
@@ -39,7 +40,7 @@ async function emailDecision(
   try {
     // `requestedById` is the requester — the one who asked and is owed the
     // answer. The accepting mentor/admin is the actor, not the recipient.
-    await sendMeetingRequestDecisionEmail({ fullName: user.fullName, orgId: user.orgId, timeZone: user.timezone, userId: requestedById, ...args });
+    await sendMeetingRequestDecisionEmail({ attendeeEmail: user.email, fullName: user.fullName, orgId: user.orgId, timeZone: user.timezone, userId: requestedById, ...args });
   } catch (e) {
     console.error('Meeting request decision email failed:', e);
   }
@@ -85,6 +86,12 @@ export async function decideMeetingRequest(session: Session, id: string, input: 
     await notify(req.requestedById, 'meeting_request.declined', {}, requesterLink);
     await emailDecision(req.requestedById, { requestId: req.id, topic: req.topic, accepted: false, link: requesterLink });
     return NextResponse.json({ ok: true, status: 'DECLINED' });
+  }
+
+  // The hour asked for went by while the request waited (#4280): a "yes" to it
+  // would book a meeting nobody can attend. Declining stays possible.
+  if (isPastTime(req.proposedAt)) {
+    return NextResponse.json({ error: 'The proposed time has already passed', code: 'slot_in_past' }, { status: 409 });
   }
 
   // A counter-proposal (#1982) is accepted by MOVING the meeting it counters —
@@ -185,6 +192,10 @@ export async function decideMeetingRequest(session: Session, id: string, input: 
     scheduledAt: meeting.scheduledAt,
     meetLink: meeting.meetLink,
     link: `/messages/${rel.id}`,
+    // The requester gets no invite mail, so this is where the booked time
+    // reaches their calendar app (#4281). A later move or cancel names the same UID.
+    calendar: { uid: meeting.id, sequence: 0, durationMinutes },
+    organizerName: session.user.name ?? null,
   });
   return NextResponse.json({ ok: true, status: 'ACCEPTED', meetingId: meeting.id });
   });
