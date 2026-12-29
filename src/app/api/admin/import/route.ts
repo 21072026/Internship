@@ -12,6 +12,7 @@ import { normalizeEmail, worldOfOrg, worldUserWhere } from '@/lib/userWorld';
 import { candidateTable, planCandidates, validateCandidate, type CandidatePlan, type ImportRow } from '@/lib/csvImport';
 import { runImport, type RowResult, type RowStatus } from '@/lib/importPreview';
 import { requirePermission } from '@/lib/authz';
+import { logger } from '@/lib/logger';
 
 const schema = z.object({ csv: z.string().min(1).max(200_000), dryRun: z.boolean().optional() });
 
@@ -110,7 +111,7 @@ export async function POST(request: Request) {
         } catch (error) {
           // Another request took the address between the check and the write.
           const raced = (error as { code?: string }).code === 'P2002';
-          if (!raced) console.error('[admin/import] row', p.row, error);
+          if (!raced) logger.error('Import row failed', { row: p.row, error });
           out.push({ ...result, status: raced ? 'SKIP' : 'ERROR', reason: raced ? 'already exists' : 'could not be saved' });
         }
       }

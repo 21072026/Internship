@@ -9,6 +9,7 @@ import { resolveBreaches } from '@/lib/slaBreach';
 import { prisma } from '@/lib/prisma';
 import { verticalFor } from '@/lib/verticalContext';
 import { verticalHasCapability } from '@/lib/verticals';
+import { logger } from '@/lib/logger';
 
 // The observable side of a pipeline stage change (#926): the mentee's in-app
 // notification and the pipeline.stage_change webhook. Every write path that
@@ -101,7 +102,7 @@ export async function emitStageChange(opts: {
       const update = await stageDeadlineUpdate({ orgId: opts.orgId, cohortId: scope?.cohortId, mentorId: scope?.mentorId }, opts.to);
       if (update) await prisma.mentorshipRelation.update({ where: { id: opts.relationId }, data: update });
     } catch (e) {
-      console.error('Stage SLA deadline update failed:', e);
+      logger.error('Stage SLA deadline update failed', { error: e });
     }
   }
 

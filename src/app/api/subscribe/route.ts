@@ -10,6 +10,7 @@ import { readInquiryAttribution } from '@/lib/inquiryAttribution';
 import { PRIVACY_POLICY_VERSION } from '@/lib/privacy';
 import { subscriberToken, subscriberTokenHash } from '@/lib/subscriberTokens';
 import { sendSubscriberMail } from '@/lib/subscriberMail';
+import { logger } from '@/lib/logger';
 
 const value = z.string().max(300).optional();
 const schema = z.object({
@@ -50,7 +51,7 @@ export async function POST(request: Request) {
   }
   try { await sendSubscriberMail(id, true); } catch {
     // No address/token/error payload in logs; receipt does not reveal delivery.
-    console.error('Interest confirmation delivery failed');
+    logger.error('Interest confirmation delivery failed');
   }
   return NextResponse.json({ ok: true });
 }

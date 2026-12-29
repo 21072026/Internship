@@ -31,6 +31,7 @@ import { isOrgEnforcingSso, SSO_REQUIRED_CODE, SSO_REQUIRED_MESSAGE } from '@/li
 import { PartnerInviteError, linkPartnerAccount } from '@/lib/affiliateInvite';
 import type { Prisma } from '@prisma/client';
 import { carryMentorApplicationAnswers } from '@/lib/forms/publicAnswers';
+import { logger } from '@/lib/logger';
 
 const registerSchema = z.object({
   token: z.string().optional(),
@@ -466,7 +467,7 @@ export async function POST(request: Request) {
           await createOrGetProjectConversation(autoLink.projectId);
         }
       } catch (e) {
-        console.error('Invitation auto-link failed:', e);
+        logger.error('Invitation auto-link failed', { error: e });
       }
 
       // Email-less link: the address is unproven, so it gets the same
@@ -485,7 +486,7 @@ export async function POST(request: Request) {
           const mailOrgId = (await worldOfOrg(user.orgId)) === DEFAULT_VERTICAL ? undefined : user.orgId;
           await sendVerificationEmail({ to: user.email, token: verifyToken, fullName: user.fullName, orgId: mailOrgId, locale: invitationLocale });
         } catch (e) {
-          console.error('Verification email failed:', e);
+          logger.error('Verification email failed', { error: e });
         }
       }
     } else {
@@ -497,7 +498,7 @@ export async function POST(request: Request) {
         // back to the deployment default.
         await sendVerificationEmail({ to: user.email, token: verifyToken, fullName: user.fullName, locale: parsed.data.locale });
       } catch (e) {
-        console.error('Verification email failed:', e);
+        logger.error('Verification email failed', { error: e });
       }
       // Let admins know someone signed up. Under 'manual' they have to act;
       // under 'auto' it is an FYI — the account admits itself once verified.
@@ -526,12 +527,12 @@ export async function POST(request: Request) {
         if (matches.length === 0) return;
         const adminIds = await tenantAdminIds(user.orgId);
         await Promise.all(adminIds.map((id) => notify(id, 'duplicate.suspected', { name: fullName }, '/admin/duplicates')));
-      })().catch((e) => console.error('Duplicate post-check failed:', e));
+      })().catch((e) => logger.error('Duplicate post-check failed', { error: e }));
     }
 
     return NextResponse.json({ user, emailVerified, pending, selfRegistered }, { status: 201 });
   } catch (error) {
-    console.error('Register error:', error);
+    logger.error('Register error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

@@ -12,6 +12,7 @@ import {
   SSO_REQUIRED_MESSAGE,
 } from '@/lib/ssoEnforcement';
 import { logActivity } from '@/lib/activity';
+import { logger } from '@/lib/logger';
 
 const schema = z.object({
   token: z.string().min(1),
@@ -122,7 +123,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ ok: true });
   } catch (error) {
-    console.error('Reset password error:', error);
+    logger.error('Reset password error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

@@ -13,6 +13,7 @@ import { emitStageChange } from '@/lib/stageChangeEffects';
 import { statusChangeData } from '@/lib/stageChange';
 import { trialActiveStageKey } from '@/lib/trialReminders';
 import { parseTrialEndDate, planTrialEndChange } from '@/lib/trialReminderRule';
+import { logger } from '@/lib/logger';
 
 // PATCH /api/mentorship/<id>/trial — set or extend a funnel record's trial end
 // (#2553, story #2392).
@@ -180,7 +181,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         });
       });
     } catch (error) {
-      console.error('Trial end update error:', error);
+      logger.error('Trial end update error', { error });
       return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
     }
   });

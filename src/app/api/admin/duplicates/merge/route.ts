@@ -8,6 +8,7 @@ import { mergeUsers, MergeError } from '@/lib/mergeUsers';
 import { withTenantScope } from '@/lib/orgContext';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { requirePermission } from '@/lib/authz';
+import { logger } from '@/lib/logger';
 
 const bodySchema = z.object({
   primaryId: z.string().min(1),
@@ -97,7 +98,7 @@ export async function POST(request: Request) {
         { status: MERGE_ERROR_STATUS[error.code] },
       );
     }
-    console.error('Merge failed:', error);
+    logger.error('Merge failed', { error });
     return NextResponse.json({ error: 'Merge failed' }, { status: 500 });
   }
 
@@ -128,7 +129,7 @@ export async function POST(request: Request) {
       request,
     });
   } catch (error) {
-    console.error('USER_MERGE committed but writing its audit trail failed:', error);
+    logger.error('USER_MERGE committed but writing its audit trail failed', { error });
   }
 
   return NextResponse.json({ ok: true, counts: result.counts });

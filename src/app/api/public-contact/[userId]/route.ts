@@ -7,6 +7,7 @@ import { notificationCategoryAllowed } from '@/lib/notificationPrefs';
 import { emailGroupAllowedForCategory } from '@/lib/emailGroups';
 import { notify } from '@/lib/notify';
 import { sendPublicContactEmail } from '@/services/emailService';
+import { logger } from '@/lib/logger';
 
 // Public contact form → a notification to the profile owner (EPIC: public
 // profile). Anti-spam without an external captcha (blocked by our CSP): a
@@ -86,7 +87,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ use
         userId: owner.id,
       });
     } catch (e) {
-      console.error('Public contact email failed:', e);
+      logger.error('Public contact email failed', { error: e });
     }
   }
 

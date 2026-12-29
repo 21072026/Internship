@@ -21,6 +21,7 @@ import { sendAffiliateApplicationReceivedEmail } from '@/lib/affiliateApplicatio
 import { APPLICATIONS_PER_ADDRESS_PER_DAY, type AffiliateApplicationInput } from '@/lib/affiliateApplicationRule';
 import { AUTO_APPROVER, ApplicationReviewError, approveApplication } from '@/lib/affiliateApplicationReview';
 import { randomPartnerCode } from '@/lib/affiliateCodeRule';
+import { logger } from '@/lib/logger';
 
 export type SubmitOutcome = 'created' | 'pending_exists' | 'capped';
 
@@ -96,7 +97,7 @@ async function autoApprove(orgId: string, applicationId: string): Promise<boolea
     }
     return false;
   } catch (e) {
-    console.error('Affiliate auto-approval failed:', e instanceof Error ? e.name : 'unknown');
+    logger.error('Affiliate auto-approval failed', { error: e instanceof Error ? e.name : 'unknown' });
     return false;
   }
 }
@@ -125,12 +126,12 @@ async function announceApplication(
       }
     }
   } catch (e) {
-    console.error('Affiliate application notice failed:', e);
+    logger.error('Affiliate application notice failed', { error: e });
   }
   if (!opts.acknowledge) return;
   try {
     await sendAffiliateApplicationReceivedEmail({ to: application.email, firstName: application.firstName, locale, orgId });
   } catch (e) {
-    console.error('Affiliate application acknowledgement failed:', e);
+    logger.error('Affiliate application acknowledgement failed', { error: e });
   }
 }

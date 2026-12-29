@@ -16,6 +16,7 @@ import { TEXT_LIMITS } from '@/lib/textLimits';
 import { ACCENT_COLORS } from '@/lib/accent';
 import { BRAND_ACCENT } from '@/lib/brandRule';
 import { checkPastedMeetingLink } from '@/lib/meetingRoom';
+import { logger } from '@/lib/logger';
 
 // Allows only +, digits, spaces, hyphens and parentheses, and requires 7-15 digits.
 function isValidPhone(v: string): boolean {
@@ -313,7 +314,7 @@ export async function GET() {
       return NextResponse.json({ user: { ...user, activeMenteeCount, selfSelectedCount: selfSelected, availability } });
     });
   } catch (error) {
-    console.error('Get profile error:', error);
+    logger.error('Get profile error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
@@ -450,7 +451,7 @@ export async function PUT(request: Request) {
       return NextResponse.json({ user });
     });
   } catch (error) {
-    console.error('Update profile error:', error);
+    logger.error('Update profile error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

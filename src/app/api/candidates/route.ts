@@ -9,6 +9,7 @@ import { skillTermsWhere } from '@/lib/skillFilter';
 import { resolveOrgId } from '@/lib/orgScope';
 import { programMenteeWhere, programRelationWhere } from '@/lib/programScopeRule';
 import { candidateSort, isUnassignedFilter, unassignedMenteeWhere } from '@/lib/unassignedCandidates';
+import { logger } from '@/lib/logger';
 
 export async function GET(request: Request) {
   try {
@@ -199,7 +200,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ candidates: withOrphan, total, page, pageSize });
     });
   } catch (error) {
-    console.error('Get candidates error:', error);
+    logger.error('Get candidates error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

@@ -13,6 +13,7 @@ import { visibleToViewer } from '@/lib/todoVisibility';
 import { defaultLocale } from '@/i18n/config';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import type { Prisma } from '@prisma/client';
+import { logger } from '@/lib/logger';
 
 // One person's to-do list, whole (#1113).
 //
@@ -391,7 +392,7 @@ export async function POST(request: Request) {
       );
     });
   } catch (error) {
-    console.error('Create to-do error:', error);
+    logger.error('Create to-do error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

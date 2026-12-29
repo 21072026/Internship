@@ -32,6 +32,7 @@ import { defaultOrgId } from '@/lib/defaultOrg';
 import { sendInvitationEmail } from '@/services/emailService';
 import type { MailLane } from '@/lib/mailDeliveryRule';
 import { appOriginForOrg } from '@/lib/orgLinkOrigin';
+import { logger } from '@/lib/logger';
 
 export const INVITATION_TTL_DAYS = 7;
 
@@ -236,7 +237,7 @@ export async function deliverInvitation(
     // means nobody will receive it.
     return { emailSent: result !== 'SKIPPED', emailQueued: result === 'QUEUED', mailError: null };
   } catch (err) {
-    console.error('Invitation email failed (token still valid):', err);
+    logger.error('Invitation email failed (token still valid)', { error: err });
     return { emailSent: false, emailQueued: false, mailError: err };
   }
 }

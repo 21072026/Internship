@@ -16,6 +16,7 @@ import { orgWhere } from '@/lib/tenantFilter';
 import { sendCompanyInquiryEmail } from '@/services/emailService';
 import { sendDoiConfirmation } from '@/lib/contactPermissionDoi';
 import { requestOrigin } from '@/lib/servedHosts';
+import { logger } from '@/lib/logger';
 
 // A company asking for a look at the product — from the public /for-companies
 // page on an internship host, or the demo form on the MARKETING landing (#2569).
@@ -171,7 +172,7 @@ export async function POST(request: Request) {
         await convertInquiryToMarketingLead({ inquiryId: inquiry.id, orgId, owner, actor: null });
       }
     } catch (e) {
-      console.error('Company inquiry lead placement failed:', e);
+      logger.error('Company inquiry lead placement failed', { error: e });
     }
   }
 
@@ -194,7 +195,7 @@ export async function POST(request: Request) {
         origin: requestOrigin((name) => request.headers.get(name)),
       });
     } catch (e) {
-      console.error('Company inquiry confirmation mail failed:', e);
+      logger.error('Company inquiry confirmation mail failed', { error: e });
     }
   }
 
@@ -245,7 +246,7 @@ export async function POST(request: Request) {
     } catch (e) {
       // A mail failure must not turn a captured enquiry into a 500 for the
       // sender — the row and the in-app notification already exist.
-      console.error('Company inquiry email failed:', e);
+      logger.error('Company inquiry email failed', { error: e });
     }
   }
 
