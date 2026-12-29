@@ -6,6 +6,7 @@ import { Prisma } from '@prisma/client';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
+import { defaultOrgId } from '@/lib/defaultOrg';
 import { withTenantScope } from '@/lib/orgContext';
 import { logActivity } from '@/lib/activity';
 import { canSeeCompensation, compensationSelect, isDeclineReasonCode, isOfferStatus, letterSelect } from '@/lib/offers';
@@ -102,7 +103,7 @@ async function withRequisitionTitles<T extends { requisitionId: string | null }>
   const requisitionIds = [...new Set(offers.flatMap((offer) => offer.requisitionId ? [offer.requisitionId] : []))];
   const requisitions = requisitionIds.length
     ? await prisma.requisition.findMany({
-        where: { id: { in: requisitionIds }, ...(orgId ? { orgId } : {}) },
+        where: { id: { in: requisitionIds }, orgId: orgId ?? (await defaultOrgId()) },
         select: { id: true, title: true },
       })
     : [];

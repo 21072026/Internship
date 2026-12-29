@@ -25,7 +25,7 @@ import { offerSurveyInChat } from '@/lib/chat/surveyInChat';
 import type { MentorshipRelation, SurveyAudience, SurveyCampaign, User } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { logger } from '@/lib/logger';
-import { orgWhere } from '@/lib/tenantFilter';
+import { rowOrgWhere } from '@/lib/tenantFilter';
 import { resolvePipelineStages } from '@/lib/pipelineStages';
 import { emailGroupAllowed } from '@/lib/emailGroups';
 import { settingsOrgOfRow } from '@/lib/settingsOrg';
@@ -90,7 +90,7 @@ export async function dueCampaignTargets(now = new Date(), opts: { orgIds?: stri
     const audience = campaign.audience ?? campaign.survey.audience;
     // The window: never before the campaign existed, never more than the lookback.
     const since = new Date(Math.max(campaign.createdAt.getTime(), now.getTime() - LOOKBACK_DAYS * DAY));
-    const scope = campaign.orgId ? await orgWhere(campaign.orgId) : {};
+    const scope = await rowOrgWhere(campaign.orgId);
     const relSelect = { id: true, startDate: true, stageDeadline: true, mentor: { select: PERSON }, mentee: { select: PERSON } } as const;
     const push = (r: RelationWithPeople, periodKey: string, legacyPeriodKey?: string) => {
       for (const user of peopleFor(audience, r)) targets.push({ campaign, user, relationId: r.id, periodKey, legacyPeriodKey });

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { entitled } from '@/lib/entitlements';
 import { settingsOrgOf } from '@/lib/settingsOrg';
 import { withTenantScope } from '@/lib/orgContext';
+import { tenantWhere } from '@/lib/tenantFilter';
 import { buildAcceptanceReport } from '@/lib/contributorTermsReport';
 import { GET as candidatesGET } from '@/app/api/candidates/route';
 import { GET as analyticsGET } from '@/app/api/admin/analytics/route';
@@ -13,7 +14,6 @@ import { getServerDictionary } from '@/i18n/server';
 import { resolvePipelineStages, stageLabel } from '@/lib/pipelineStages';
 import { analyticsWorkbook, candidatesSheet, fullAnalyticsWorkbook, skillsGapSheet } from '@/lib/reports/workbooks';
 import { toCsv } from '@/lib/reports/render';
-import { tenantWhere } from '@/lib/tenantFilter';
 import { relationProgramWhere, resolveProgramFilter } from '@/lib/programFilter';
 import { loadSurveyOverview } from '@/lib/surveyOverview';
 import { defaultOutcomePeriod, loadOutcomeReport } from '@/lib/outcomesData';
@@ -119,7 +119,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ data
         });
       }
       case 'contributor-terms': {
-        const { rows } = await buildAcceptanceReport();
+        const { rows } = await buildAcceptanceReport(await tenantWhere(session));
         return NextResponse.json({ rows: rows.map((r) => ({ ...r, acceptedAt: r.acceptedAt ? r.acceptedAt.toISOString() : null })) });
       }
       case 'analytics':

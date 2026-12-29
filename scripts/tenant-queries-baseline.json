@@ -1,6 +1,6 @@
 {
   "_doc": [
-    "Tenant-model queries in src/app that the static check cannot see a tenant on, each file reviewed and found safe (#3588). Checked by scripts/check-tenant-queries.mjs (npm run check:tenant-queries).",
+    "Tenant-model queries in src/app, and whole-table ones in src/lib and src/services, that the static check cannot see a tenant on, each file reviewed and found safe (#3588). Checked by scripts/check-tenant-queries.mjs (npm run check:tenant-queries).",
     "reviewed: { count, reason } per file. The reason says why EVERY counted site in that file is safe; it was written from the code in the #3588 audit.",
     "Only shrinks: lower or delete an entry with  npm run check:tenant-queries -- --shrink  after scoping a query. A new entry needs a reviewer to read the sites and write the reason — prefer scoping the query (withinTenant(…, await tenantWhere(session)))."
   ],
@@ -716,6 +716,186 @@
     "src/app/weekly-reports/booklet/[relationId]/page.tsx": {
       "count": 1,
       "reason": "WeeklyReport.findMany filters by relationId only after the relation was loaded and checked with inCallerTenant(relation.orgId, session.user.orgId) plus canReadWeeklyReports (admin-only page)."
+    },
+    "src/lib/accountErasure.ts": {
+      "count": 3,
+      "reason": "Erasure of one person: `asSubject` is { relation: { menteeId: userId } }, and the EmailLog rows are those of the erased account's own address — every row for it must go, the org-less ones included (#1556)."
+    },
+    "src/lib/accountLockout.ts": {
+      "count": 1,
+      "reason": "Clears the counters of ONE address (sign-in's own business, shared by both worlds on purpose: docs/worlds.md)."
+    },
+    "src/lib/activeMentorship.ts": {
+      "count": 1,
+      "reason": "The integrity report takes its tenant as the `scope` argument: the admin route passes the caller's, only the deploy check omits it (the future index is database-wide)."
+    },
+    "src/lib/adminAnalyticsData.ts": {
+      "count": 1,
+      "reason": "`inTenant()` wraps every one of the three counts in withinTenant(…, tenant)."
+    },
+    "src/lib/ai/artifacts.ts": {
+      "count": 1,
+      "reason": "Retention sweep: lists the distinct org ids, then deletes per org with { orgId }."
+    },
+    "src/lib/api/v1Exports.ts": {
+      "count": 1,
+      "reason": "Expiry sweep over finished exports of every org; deletes by age and returns nothing about them."
+    },
+    "src/lib/api/v1Imports.ts": {
+      "count": 1,
+      "reason": "Expiry sweep over finished imports of every org; deletes by age and returns nothing about them."
+    },
+    "src/lib/api/v1Write.ts": {
+      "count": 1,
+      "reason": "Expiry sweep over idempotency keys of every org; deletes by age and returns nothing about them."
+    },
+    "src/lib/auditDrain.ts": {
+      "count": 1,
+      "reason": "nextRowsWhere(drain) starts from the drain row's own orgId; a drain ships its tenant's rows only (docs/audit-stream.md)."
+    },
+    "src/lib/contactPermission.ts": {
+      "count": 1,
+      "reason": "The caller (account erasure) passes the proofs of the one person being erased; the helper only adds { subjectErasedAt: null }."
+    },
+    "src/lib/dormantFirstContact.ts": {
+      "count": 1,
+      "reason": "Daily sweep over every org's active pairs; each mail goes to the pair's own mentee under the pair's own org."
+    },
+    "src/lib/emailHealth.ts": {
+      "count": 4,
+      "reason": "Deployment-wide delivery health of the one shared relay: counts and a sanitised error, never an address."
+    },
+    "src/lib/emailSuppression.ts": {
+      "count": 1,
+      "reason": "Asks which addresses NO account holds, for a scope that may see org-less rows; an address somebody else holds is removed from the answer."
+    },
+    "src/lib/evaluationCoverage.ts": {
+      "count": 1,
+      "reason": "`where` is withinTenant(…, tenant), built on the line above; the second count ANDs onto it."
+    },
+    "src/lib/evaluationDue.ts": {
+      "count": 1,
+      "reason": "Reminder sweep: groups the active pairs by org, then works org by org with that orgId."
+    },
+    "src/lib/events/emit.ts": {
+      "count": 1,
+      "reason": "Outbox relay: a sessionless job that picks up the pending events of every org; each one is delivered under its own row's orgId."
+    },
+    "src/lib/externalProfileErasure.ts": {
+      "count": 2,
+      "reason": "erasureWhere() writes { orgId: input.orgId } first, and matches nothing when it has no person to match."
+    },
+    "src/lib/groupEventReminders.ts": {
+      "count": 1,
+      "reason": "Reminder sweep over every org's sessions; the recipients are read per event from the event's own org and programme."
+    },
+    "src/lib/jobs/dlqAlert.ts": {
+      "count": 3,
+      "reason": "The operator's alert mail about the deployment's dead letters; no tenant screen reads it."
+    },
+    "src/lib/jobs/health.ts": {
+      "count": 2,
+      "reason": "Queue health of the deployment, shown to its operator: counts only."
+    },
+    "src/lib/jobs/queueStore.ts": {
+      "count": 2,
+      "reason": "The worker's own store: it reaps expired claims and lists job names across the one shared queue."
+    },
+    "src/lib/jobs/relationHealthSweep.ts": {
+      "count": 2,
+      "reason": "Nightly sweep: snapshots are pruned by age, and the admins read here are grouped by org before a digest carries that org's crossings only."
+    },
+    "src/lib/jobs/reportSubscriptions.ts": {
+      "count": 1,
+      "reason": "One-off seeding: the admins are grouped by org and each org's subscriptions are written with its orgId."
+    },
+    "src/lib/klaviyoSync.ts": {
+      "count": 1,
+      "reason": "Lists the enabled connections of every org; each is then synced under its own orgId."
+    },
+    "src/lib/mailQueueAdmin.ts": {
+      "count": 8,
+      "reason": "The queue view ANDs queueScopeWhere(scope) into `base`; the health counts are for the deployment's operator only (mailQueueNotice() keeps volumes from tenant admins)."
+    },
+    "src/lib/mentorAttention.ts": {
+      "count": 1,
+      "reason": "`ownerWhere` is keyed on the mentorId whose queue is read; a caller's extra filter is ANDed onto it."
+    },
+    "src/lib/mentorOffers.ts": {
+      "count": 2,
+      "reason": "Daily sweep over every org's pending offers; the reminder goes to the offer's own mentee."
+    },
+    "src/lib/newsletterDispatch.ts": {
+      "count": 1,
+      "reason": "Dispatch tick: reads ids, tenants and states of due issues; the audience is resolved per issue inside its org."
+    },
+    "src/lib/notifications/emailJob.ts": {
+      "count": 1,
+      "reason": "Settles one ledger row by its unique (dedupeKey, channel)."
+    },
+    "src/lib/offerNotify.ts": {
+      "count": 1,
+      "reason": "Expiry sweep over every org's sent offers; each notice goes to the offer's own people under its orgId."
+    },
+    "src/lib/operationsConsole.ts": {
+      "count": 1,
+      "reason": "`jobWhere` is queueScopeWhere(scope), the caller's own organisation or world."
+    },
+    "src/lib/outboundDrafts.ts": {
+      "count": 5,
+      "reason": "The two counts AND the caller's visibleDraftsWhere(actor); the others are the hourly expiry and prune sweeps over every org, and an erasure limited to one person's drafts."
+    },
+    "src/lib/publicStats.ts": {
+      "count": 2,
+      "reason": "Three public landing counts, no row and no name; computed over the deployment on purpose (#1099)."
+    },
+    "src/lib/relationTimeline.ts": {
+      "count": 4,
+      "reason": "`base` is { relationId } of the relation the caller was admitted to; where() ANDs the rest onto it."
+    },
+    "src/lib/retentionEntries.ts": {
+      "count": 19,
+      "reason": "The retention job's age sweeps: they select ids past the cutoff in every org, delete or blank them and return a count."
+    },
+    "src/lib/rosterFeedRunner.ts": {
+      "count": 1,
+      "reason": "Scheduler: lists the enabled feeds of every org; each run is bound with runWithOrg(feed.orgId, …)."
+    },
+    "src/lib/rosterIngestStore.ts": {
+      "count": 1,
+      "reason": "Scheduler: lists the enabled feeds of every org; each run is bound with runWithOrg(feed.orgId, …)."
+    },
+    "src/lib/settings.ts": {
+      "count": 1,
+      "reason": "settingRowsQuery(scope) selects the global row and the scope's own org and programme rows."
+    },
+    "src/lib/settingsResolver.ts": {
+      "count": 1,
+      "reason": "settingRowsQuery(scope) selects the global row and the scope's own org and programme rows."
+    },
+    "src/lib/ssoOidc.ts": {
+      "count": 1,
+      "reason": "Expiry sweep over unfinished sign-in requests; deletes by age."
+    },
+    "src/lib/subscription.ts": {
+      "count": 1,
+      "reason": "Returns the ids of the orgs that hold a feature, for schedulers that then work org by org."
+    },
+    "src/lib/surveyCampaigns.ts": {
+      "count": 2,
+      "reason": "`scope` is rowOrgWhere(campaign.orgId): the campaign's own org, the default org for a row with none."
+    },
+    "src/lib/tenantAdmins.ts": {
+      "count": 3,
+      "reason": "tenantAdminWhereFor(orgId) is the org filter of the first two; activeAdminsByOrg() returns every org's admins already grouped by org, for the digests."
+    },
+    "src/lib/userWorld.ts": {
+      "count": 2,
+      "reason": "Account lookup by address inside one world (worldUserWhere); findUsersByEmail() crosses worlds by design for sign-in and erasure only."
+    },
+    "src/services/emailService.ts": {
+      "count": 7,
+      "reason": "Scheduled sweeps over every org: each row carries its orgId, the mail goes to the row's own mentor, mentee or owner, and org-wide figures are grouped by org first."
     }
   }
 }
