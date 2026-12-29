@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
+import { prisma, seedUser, cleanupByEmail, uniqueEmail, seedMenteeWithRelation, cleanupMenteeWithRelation } from './helpers/db';
 import { notifyEvent, runDeferredDelivery, type DeferredDelivery } from '@/lib/notifications/router';
 import { runNotificationEmail } from '@/lib/notifications/emailJob';
 import { eventDef } from '@/lib/notifications/catalog';
@@ -314,6 +314,51 @@ test.describe('notification router', () => {
       expect(await runDeferredDelivery(held.payload as unknown as DeferredDelivery)).toBe('gone');
     } finally {
       await cleanup(email);
+    }
+  });
+
+  test('a held reminder looks at its meeting again before it leaves (#4510)', async () => {
+    const pair = await seedMenteeWithRelation(`held-${Date.now()}`, PW);
+    const hour = 60 * 60 * 1000;
+    const startsAt = new Date(Date.now() + 3 * hour);
+    const meeting = await prisma.meeting.create({ data: { relationId: pair.relationId, title: 'Held', scheduledAt: startsAt, createdById: pair.mentorId, rsvpToken: `held-${Date.now()}` } });
+    let n = 0;
+    // One held mail per call; the stored job payload is what the worker would run.
+    const hold = async (at: Date) => {
+      await notifyEvent(pair.mentorId, 'meeting_reminder.startingSoon', { title: 'Held', minutes: 60, when: 'x' }, {
+        channels: ['email'],
+        dedupeKey: `held-${++n}-${meeting.id}`,
+        reminderOf: { kind: 'meeting', id: meeting.id, startsAt: at.toISOString() },
+        email: { subject: 'Held', html: '<p>Held</p>', category: 'meeting-reminder' },
+      });
+      const jobs = (await mailJobsFor(pair.mentorId)).filter((j) => j.name === 'notification.deferred');
+      return jobs.map((j) => j.payload as unknown as DeferredDelivery).find((p) => p.reminderOf?.startsAt === at.toISOString() && !run.has(p.deliveryId))!;
+    };
+    const run = new Set<string>();
+    const release = async (d: DeferredDelivery) => {
+      run.add(d.deliveryId);
+      const outcome = await runDeferredDelivery(d);
+      return [outcome, (await prisma.notificationDelivery.findUniqueOrThrow({ where: { id: d.deliveryId } })).skipReason];
+    };
+    try {
+      await prisma.user.update({ where: { id: pair.mentorId }, data: { notificationPrefs: { quietHours: quietAroundNow() } } });
+      // Unchanged: it goes out.
+      expect(await release(await hold(startsAt))).toEqual(['queued', null]);
+      // Begun while it waited.
+      expect(await release(await hold(new Date(Date.now() - hour)))).toEqual(['skipped', 'expired']);
+      // Moved, then called off.
+      const moved = await hold(startsAt);
+      const later = new Date(startsAt.getTime() + hour);
+      await prisma.meeting.update({ where: { id: meeting.id }, data: { scheduledAt: later } });
+      expect(await release(moved)).toEqual(['skipped', 'superseded']);
+      const cancelled = await hold(later);
+      await prisma.meeting.update({ where: { id: meeting.id }, data: { status: 'CANCELLED' } });
+      expect(await release(cancelled)).toEqual(['skipped', 'superseded']);
+    } finally {
+      await prisma.job.deleteMany({ where: { id: { in: (await mailJobsFor(pair.mentorId)).map((j) => j.id) } } });
+      await prisma.notificationDelivery.deleteMany({ where: { userId: pair.mentorId } });
+      await prisma.meeting.deleteMany({ where: { id: meeting.id } });
+      await cleanupMenteeWithRelation(pair);
     }
   });
 

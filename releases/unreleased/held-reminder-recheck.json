@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **A reminder held by quiet hours is checked again before it leaves** (#4510). When the window opens, a meeting or group session reminder is skipped if the meeting has begun (`expired`) or was cancelled or moved (`superseded`). Push and chat reminders had no expiry at all; the mail had one for the start time only.",
+  "notes": {
+    "en": [
+      "Meeting reminders held back by your quiet hours are no longer sent once the meeting has started, was cancelled or was moved."
+    ],
+    "tr": [
+      "Sessiz saatlerin nedeniyle bekletilen toplantı hatırlatması, toplantı başladıysa, iptal edildiyse ya da taşındıysa artık gönderilmiyor."
+    ],
+    "de": [
+      "Terminerinnerungen, die wegen deiner Ruhezeit warten, werden nicht mehr verschickt, wenn der Termin schon begonnen hat, abgesagt oder verschoben wurde."
+    ]
+  }
+}

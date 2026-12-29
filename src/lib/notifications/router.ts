@@ -55,6 +55,7 @@ import { capabilitiesMemo } from '@/lib/shellCapabilities';
 import { chatCapableUsers, deliverChat } from '@/lib/notifications/adapters/chat';
 import { CHANNEL_ADAPTERS } from '@/lib/notifications/adapters';
 import type { PrerenderedEmail, SkipReason } from '@/lib/notifications/adapters/types';
+import { heldReminderSkip, type ReminderOf } from '@/lib/notifications/heldReminder';
 import { claimDelivery, recordSkipped, settleDelivery, type LedgerRow } from '@/lib/notifications/ledger';
 import { openEmail, sealEmail } from '@/lib/notifications/sealedEmail';
 import { resolveSettingRaw } from '@/lib/settingsResolver';
@@ -137,6 +138,11 @@ export interface NotifyOptions {
    * of the event's catalogue template, once the router has said yes.
    */
   email?: PrerenderedEmail | null;
+  /**
+   * The meeting or session this reminds of (#4510). A delivery held by quiet
+   * hours looks at it again before it leaves.
+   */
+  reminderOf?: ReminderOf;
 }
 
 export interface NotifyResult {
@@ -311,6 +317,7 @@ export interface DeferredDelivery {
   /** A pre-rendered mail (#1711), sealed — the queue row never holds it clear. */
   sealedEmail?: string;
   card?: ChatCard | null;
+  reminderOf?: ReminderOf;
 }
 
 /** Hold one claimed delivery until `openAt`. Keyed per delivery: held once, sent once. */
@@ -352,6 +359,11 @@ export async function runDeferredDelivery(d: DeferredDelivery): Promise<'sent' |
   const skip = channelAllowed(def, d.channel, user);
   if (skip) {
     await settleDelivery(d.deliveryId, 'SKIPPED', { skipReason: skip, templateId });
+    return 'skipped';
+  }
+  const stale = d.reminderOf ? await heldReminderSkip(d.reminderOf) : null;
+  if (stale) {
+    await settleDelivery(d.deliveryId, 'SKIPPED', { skipReason: stale, templateId });
     return 'skipped';
   }
   const adapter = CHANNEL_ADAPTERS[d.channel];
@@ -535,7 +547,7 @@ export async function notifyEvent<K extends NotificationEventKey>(
           if (openAt) {
             // A rendered mail (#1711) is held sealed; its params are never read again, so they stay out.
             const sealed = channel === 'email' && opts?.email ? { params: {}, sealedEmail: sealEmail(opts.email) } : { params };
-            const held = await deferDelivery({ deliveryId, channel, eventKey: def.key, userId: rec.id, orgId, locale, link, dedupeKey: row.dedupeKey, card: opts?.chatCard ?? null, ...sealed }, openAt);
+            const held = await deferDelivery({ deliveryId, channel, eventKey: def.key, userId: rec.id, orgId, locale, link, dedupeKey: row.dedupeKey, card: opts?.chatCard ?? null, ...(opts?.reminderOf ? { reminderOf: opts.reminderOf } : {}), ...sealed }, openAt);
             if (held) {
               result.queued += 1;
               await settleDelivery(deliveryId, 'QUEUED', { templateId: `notifications.events.${def.key}` });
