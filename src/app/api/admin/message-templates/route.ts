@@ -102,7 +102,7 @@ export async function POST(request: Request) {
 
     const translations = normalizeMessageTranslations(parsed.data.translations);
     const title = canonicalMessageText(translations);
-    if (!title) return NextResponse.json({ error: 'Write the reply in at least one language' }, { status: 400 });
+    if (!title) return NextResponse.json({ error: 'Write the reply in at least one language', code: 'text_required' }, { status: 400 });
     const channel = templateChannel(parsed.data.channel);
     const subjects = channel === 'email' ? normalizeTemplateSubjects(parsed.data.subjects) : {};
 
@@ -128,7 +128,7 @@ export async function POST(request: Request) {
       });
       return NextResponse.json({ template: serialize(revived) }, { status: 201 });
     }
-    if (existing) return NextResponse.json({ error: 'That reply is already in the pool' }, { status: 409 });
+    if (existing) return NextResponse.json({ error: 'That reply is already in the pool', code: 'already_in_list' }, { status: 409 });
 
     const template = await prisma.messageTemplate.create({
       data: {
@@ -168,13 +168,13 @@ export async function PATCH(request: Request) {
 
     const translations = normalizeMessageTranslations(parsed.data.translations);
     const title = canonicalMessageText(translations);
-    if (!title) return NextResponse.json({ error: 'Write the reply in at least one language' }, { status: 400 });
+    if (!title) return NextResponse.json({ error: 'Write the reply in at least one language', code: 'text_required' }, { status: 400 });
 
     const clash = await prisma.messageTemplate.findFirst({
       where: withinTenant({ ownerId: null, title, channel, id: { not: target.id } }, tenant),
       select: { id: true },
     });
-    if (clash) return NextResponse.json({ error: 'That reply is already in the pool' }, { status: 409 });
+    if (clash) return NextResponse.json({ error: 'That reply is already in the pool', code: 'already_in_list' }, { status: 409 });
 
     const template = await prisma.messageTemplate.update({
       where: { id: target.id },

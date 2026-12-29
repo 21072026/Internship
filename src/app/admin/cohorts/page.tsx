@@ -16,6 +16,7 @@ import { useResolvedStages } from '@/lib/pipelineStagesClient';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { nextTerm, suggestCloneName } from '@/lib/programCloneRule';
 import { matchesSearch } from '@/lib/searchText';
+import { useNumberFormat } from '@/lib/useNumberFormat';
 
 interface Cohort {
   id: string;
@@ -27,6 +28,7 @@ interface Cohort {
 
 export default function AdminCohortsPage() {
   const t = useT();
+  const nf = useNumberFormat();
   const [cohorts, setCohorts] = useState<Cohort[]>([]);
   const [name, setName] = useState('');
   const [term, setTerm] = useState('');
@@ -186,7 +188,7 @@ export default function AdminCohortsPage() {
         ) : cohorts.length === 0 ? (
           <p className="text-center py-10 text-gray-400">{t.cohorts.none}</p>
         ) : filtered.length === 0 ? (
-          <p className="text-center py-10 text-gray-400">{t.cohorts.none}</p>
+          <p className="text-center py-10 text-gray-400">{t.common.noMatches}</p>
         ) : (
           <div className="overflow-x-auto">
             <table role="table" className="stack-table w-full text-sm">
@@ -210,7 +212,7 @@ export default function AdminCohortsPage() {
                       <td role="cell" data-label={t.cohorts.term} data-empty={!c.term || undefined} className="py-2 pr-4 text-gray-500">{c.term || '—'}</td>
                       <td role="cell" data-label={t.cohorts.interns} className="py-2 pr-4">{c.interns}</td>
                       <td role="cell" data-label={t.cohorts.hired} className="py-2 pr-4">{hired}</td>
-                      <td role="cell" data-label={t.cohorts.hireRate} className="py-2 pr-4">{rate}%</td>
+                      <td role="cell" data-label={t.cohorts.hireRate} className="py-2 pr-4">{nf.rate(rate)}</td>
                       <td role="cell" className="py-2 text-right whitespace-nowrap">
                         <Link href={`/admin/cohorts/eligibility?programId=${encodeURIComponent(c.id)}`} aria-label={t.eligibility.link} title={t.eligibility.link} data-testid={`cohort-eligibility-${c.id}`} className="text-gray-400 hover:text-blue-600 mr-3"><ShieldCheck className="h-4 w-4 inline" /></Link>
                         <Link href={`/admin/programs/${c.id}/journey`} aria-label={t.programJourney.journeyLink} title={t.programJourney.journeyLink} data-testid={`cohort-journey-${c.id}`} className="text-gray-400 hover:text-blue-600 mr-3"><Route className="h-4 w-4 inline" /></Link>

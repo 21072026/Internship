@@ -22,6 +22,7 @@ import {
 } from '@/lib/messageTemplates';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { matchesSearch } from '@/lib/searchText';
+import { adminFailure } from '@/lib/adminFailure';
 
 // Management for the org-wide canned-response pool (#1871). The mirror of
 // /admin/goal-templates, one level up in length: a canned reply is a paragraph,
@@ -76,7 +77,7 @@ export default function AdminMessageTemplatesPage() {
         body: JSON.stringify(body),
       });
       if (!res.ok) {
-        setError((await res.json().catch(() => ({}))).error ?? t.common.error);
+        setError(adminFailure(res, await res.json().catch(() => ({})), t));
         return false;
       }
       await load();
@@ -247,7 +248,7 @@ export default function AdminMessageTemplatesPage() {
         {loading ? (
           <SkeletonRows rows={5} />
         ) : filtered.length === 0 ? (
-          <EmptyState testId="message-templates" title={t.messageTemplateAdmin.none} />
+          <EmptyState testId="message-templates" title={q ? t.common.noMatches : t.messageTemplateAdmin.none} />
         ) : (
           <ul className="divide-y divide-gray-100 dark:divide-gray-800">
             {filtered.map((tpl) => (

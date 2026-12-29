@@ -24,6 +24,8 @@ import {
   type RosterColumnMap,
   type RosterMappableField,
 } from '@/lib/rosterFeed';
+import { adminFailure } from '@/lib/adminFailure';
+import { importReasonText } from '@/lib/importReasonText';
 import { interpolate } from '@/lib/interpolate';
 
 // The roster feeds console (#1967): what each feed is, when it runs, what its
@@ -296,7 +298,7 @@ export default function AdminRosterFeedsPage() {
       errs[err.field] = (L as Record<string, string>)[`err_${err.code}`] ?? err.code;
     }
     setFieldErrors(errs);
-    setError(data.errors ? L.validationFailed : data.error ?? L.validationFailed);
+    setError(data.errors ? L.validationFailed : adminFailure(res, data, t, { fallback: L.validationFailed }));
   };
 
   const remove = async (f: Feed) => {
@@ -317,7 +319,7 @@ export default function AdminRosterFeedsPage() {
     const data = await res.json().catch(() => ({}));
     setBusy('');
     if (res.status === 409) setNotice(L.alreadyRunning);
-    else if (!res.ok) setNotice(data.error ?? statusLabel('FAILED'));
+    else if (!res.ok) setNotice(adminFailure(res, data, t, { fallback: statusLabel('FAILED') }));
     else if (dryRun && data.counts) {
       setNotice(
         interpolate(L.dryRunDone, {
@@ -338,7 +340,7 @@ export default function AdminRosterFeedsPage() {
     const res = await fetch(`/api/admin/roster-feeds/${f.id}/runs/${r.id}/approve`, { method: 'POST' });
     const data = await res.json().catch(() => ({}));
     setBusy('');
-    setNotice(res.ok ? interpolate(L.runDone, { status: statusLabel(data.status ?? data.outcome) }) : data.error ?? '');
+    setNotice(res.ok ? interpolate(L.runDone, { status: statusLabel(data.status ?? data.outcome) }) : adminFailure(res, data, t));
     await load();
     await loadRuns(f);
   };
@@ -647,6 +649,7 @@ export default function AdminRosterFeedsPage() {
                       L.never
                     )}
                   </p>
+                  {f.pausedReason && <p className="text-sm text-amber-700">{interpolate(L.pausedReason, { reason: importReasonText(f.pausedReason, t.importReasons) })}</p>}
                   {f.pausedReason && <p className="text-sm text-amber-700">{interpolate(L.pausedReason, { reason: f.pausedReason })}</p>}
                 </div>
                 <div className="flex flex-wrap gap-2">

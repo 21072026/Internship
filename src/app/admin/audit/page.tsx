@@ -128,7 +128,7 @@ export default function AdminAuditPage() {
         ) : error ? (
           <p role="alert" className="text-center py-12 text-gray-500">{error}</p>
         ) : items.length === 0 ? (
-          <p className="text-center py-12 text-gray-400">{t.audit.none}</p>
+          <p className="text-center py-12 text-gray-400">{action || actor || targetId || from || to ? t.common.noMatches : t.audit.none}</p>
         ) : (
           <div className="divide-y divide-gray-50" data-testid="audit-rows">
             {items.map((e) => (

@@ -9,6 +9,8 @@ import { SkeletonRows } from '@/components/ui/Skeleton';
 import { useT } from '@/i18n/client';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { matchesSearch } from '@/lib/searchText';
+import { adminFailure } from '@/lib/adminFailure';
+import { useNumberFormat } from '@/lib/useNumberFormat';
 
 interface Source {
   id: string;
@@ -22,6 +24,7 @@ interface Source {
 
 export default function AdminSourcesPage() {
   const t = useT();
+  const nf = useNumberFormat();
   const [sources, setSources] = useState<Source[]>([]);
   const [name, setName] = useState('');
   const [contactName, setContactName] = useState('');
@@ -60,7 +63,7 @@ export default function AdminSourcesPage() {
           ? data.emailSent === false
             ? t.sources.loginCreatedNoEmail
             : t.sources.loginCreated
-          : data.error || t.common.error
+          : adminFailure(res, data, t)
       );
       if (res.ok) { setLoginEmail(''); setLoginName(''); }
     } finally {
@@ -79,7 +82,7 @@ export default function AdminSourcesPage() {
         body: JSON.stringify({ name, contactName, contactEmail }),
       });
       if (res.ok) { setName(''); setContactName(''); setContactEmail(''); await load(); }
-      else setError((await res.json().catch(() => ({}))).error ?? t.common.error);
+      else setError(adminFailure(res, await res.json().catch(() => ({})), t));
     } finally {
       setSaving(false);
     }
@@ -130,7 +133,7 @@ export default function AdminSourcesPage() {
         ) : sources.length === 0 ? (
           <p className="text-center py-10 text-gray-400">{t.sources.none}</p>
         ) : filtered.length === 0 ? (
-          <p className="text-center py-10 text-gray-400">{t.sources.none}</p>
+          <p className="text-center py-10 text-gray-400">{t.common.noMatches}</p>
         ) : (
           <div className="overflow-x-auto">
             <table role="table" className="stack-table w-full text-sm">
@@ -155,7 +158,7 @@ export default function AdminSourcesPage() {
                     </td>
                     <td role="cell" data-label={t.sources.mentees} className="py-2 pr-4">{s.mentees}</td>
                     <td role="cell" data-label={t.sources.hired} className="py-2 pr-4">{s.hired}</td>
-                    <td role="cell" data-label={t.sources.conversion} className="py-2 pr-4">{s.conversion}%</td>
+                    <td role="cell" data-label={t.sources.conversion} className="py-2 pr-4">{nf.rate(s.conversion)}</td>
                     <td role="cell" className="py-2 text-right">
                       <button
                         onClick={() => remove(s.id)}

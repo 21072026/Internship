@@ -25,6 +25,8 @@ import { useVertical } from '@/lib/verticalClient';
 import { verticalCapabilities } from '@/lib/verticals';
 import { hasSalesSurface } from '@/lib/salesSurface';
 import { useLatestRequest } from '@/lib/useLatestRequest';
+import { adminFailure } from '@/lib/adminFailure';
+import { ShownError, shownMessage } from '@/lib/apiFailure';
 import { useListState, useListScroll } from '@/lib/useListState';
 import { knownValue } from '@/lib/listUrlState';
 
@@ -118,7 +120,7 @@ export default function AdminUsersPage() {
         body: JSON.stringify({ targetUserId: u.id, reason }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || t.usersAdmin.impersonateFailed);
+      if (!res.ok) throw new ShownError(adminFailure(res, data, t, { fallback: t.usersAdmin.impersonateFailed }));
       const signed = await signIn('impersonate', { grant: data.grant, redirect: false });
       if (signed?.ok) {
         router.push(roleHome(u.role));
@@ -127,7 +129,7 @@ export default function AdminUsersPage() {
       }
       throw new Error(t.usersAdmin.impersonateFailed);
     } catch (err) {
-      setImpersonateError({ userId: u.id, message: err instanceof Error ? err.message : t.usersAdmin.impersonateFailed });
+      setImpersonateError({ userId: u.id, message: shownMessage(err, t.usersAdmin.impersonateFailed) });
     }
     setBusyId(null);
   };
@@ -243,10 +245,10 @@ export default function AdminUsersPage() {
       setResendResult(
         res.ok
           ? { userId: u.id, ok: true }
-          : { userId: u.id, ok: false, message: data.error ?? 'Unknown error' },
+          : { userId: u.id, ok: false, message: adminFailure(res, data, t) },
       );
     } catch (e) {
-      setResendResult({ userId: u.id, ok: false, message: e instanceof Error ? e.message : String(e) });
+      setResendResult({ userId: u.id, ok: false, message: shownMessage(e, t.common.error) });
     } finally {
       setBusyId(null);
     }
@@ -264,9 +266,9 @@ export default function AdminUsersPage() {
     try {
       const res = await fetch(`/api/admin/users/${u.id}/sign-out-all`, { method: 'POST' });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error ?? t.usersAdmin.forceSignOutFailed);
+      if (!res.ok) throw new ShownError(adminFailure(res, data, t, { fallback: t.usersAdmin.forceSignOutFailed }));
     } catch (e) {
-      setActionError({ userId: u.id, message: e instanceof Error ? e.message : String(e) });
+      setActionError({ userId: u.id, message: shownMessage(e, t.common.error) });
     } finally {
       setBusyId(null);
     }
@@ -293,10 +295,10 @@ export default function AdminUsersPage() {
         body: JSON.stringify({ enabled: next }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error ?? t.common.error);
+      if (!res.ok) throw new ShownError(adminFailure(res, data, t));
       await load();
     } catch (e) {
-      setActionError({ userId: u.id, message: e instanceof Error ? e.message : String(e) });
+      setActionError({ userId: u.id, message: shownMessage(e, t.common.error) });
     } finally {
       setBusyId(null);
     }
@@ -317,10 +319,10 @@ export default function AdminUsersPage() {
         body: JSON.stringify({ enabled: next }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error ?? t.common.error);
+      if (!res.ok) throw new ShownError(adminFailure(res, data, t));
       await load();
     } catch (e) {
-      setActionError({ userId: u.id, message: e instanceof Error ? e.message : String(e) });
+      setActionError({ userId: u.id, message: shownMessage(e, t.common.error) });
     } finally {
       setBusyId(null);
     }
@@ -342,10 +344,10 @@ export default function AdminUsersPage() {
         body: JSON.stringify({ exempt: next }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error ?? t.common.error);
+      if (!res.ok) throw new ShownError(adminFailure(res, data, t));
       await load();
     } catch (e) {
-      setActionError({ userId: u.id, message: e instanceof Error ? e.message : String(e) });
+      setActionError({ userId: u.id, message: shownMessage(e, t.common.error) });
     } finally {
       setBusyId(null);
     }
@@ -366,10 +368,10 @@ export default function AdminUsersPage() {
     try {
       const res = await fetch(`/api/admin/users/${u.id}/reset-2fa`, { method: 'POST' });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error ?? t.usersAdmin.reset2faFailed);
+      if (!res.ok) throw new ShownError(adminFailure(res, data, t, { fallback: t.usersAdmin.reset2faFailed }));
       await load();
     } catch (e) {
-      setActionError({ userId: u.id, message: e instanceof Error ? e.message : String(e) });
+      setActionError({ userId: u.id, message: shownMessage(e, t.common.error) });
     } finally {
       setBusyId(null);
     }
@@ -383,10 +385,10 @@ export default function AdminUsersPage() {
     try {
       const res = await fetch(`/api/admin/users/${u.id}/lockout`, { method: 'DELETE' });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error ?? t.usersAdmin.unlockFailed);
+      if (!res.ok) throw new ShownError(adminFailure(res, data, t, { fallback: t.usersAdmin.unlockFailed }));
       await load();
     } catch (e) {
-      setActionError({ userId: u.id, message: e instanceof Error ? e.message : String(e) });
+      setActionError({ userId: u.id, message: shownMessage(e, t.common.error) });
     } finally {
       setBusyId(null);
     }
@@ -510,7 +512,7 @@ export default function AdminUsersPage() {
         {loading ? (
           <SkeletonRows rows={6} />
         ) : shown.length === 0 ? (
-          <p className="text-center py-12 text-gray-400">{t.usersAdmin.none}</p>
+          <p className="text-center py-12 text-gray-400">{t.common.noMatches}</p>
         ) : (
           <div className="divide-y divide-gray-50">
             {shown.map((u) => (

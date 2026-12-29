@@ -58,3 +58,37 @@ test('a mentor reaches messages from the header icon and sees their thread', asy
     await cleanupByEmail(menteeEmail);
   }
 });
+
+// The inbox asks which pairs still have something to adopt before it writes
+// (#4457), so the pairs that do must still be found once their conversation exists.
+test('a mentorship message without a conversation joins the thread on a later visit too', async ({ page }) => {
+  const pw = 'MsgPass123';
+  const mentorEmail = uniqueEmail('adoptmentor');
+  const quietEmail = uniqueEmail('adoptquiet');
+  const menteeEmail = uniqueEmail('adoptmentee');
+  const mentor = await seedUser(mentorEmail, pw, 'MENTOR', 'Adopt Mentor');
+  const quiet = await seedUser(quietEmail, pw, 'MENTEE', 'Adopt Quiet');
+  const mentee = await seedUser(menteeEmail, pw, 'MENTEE', 'Adopt Mentee');
+  await prisma.mentorshipRelation.create({ data: { mentorId: mentor.id, menteeId: quiet.id } });
+  const relation = await prisma.mentorshipRelation.create({ data: { mentorId: mentor.id, menteeId: mentee.id } });
+  const inbox = async () => {
+    const res = await page.request.get('/api/conversations');
+    expect(res.status()).toBe(200);
+    const { threads } = (await res.json()) as { threads: { name: string; unread: number; last: { body: string } | null }[] };
+    return threads.filter((t) => t.name.startsWith('Adopt '));
+  };
+
+  try {
+    await signIn(page, mentorEmail, pw, '/mentor');
+    // First visit: both pairs get their one conversation, with or without a message.
+    expect((await inbox()).map((t) => t.name).sort()).toEqual(['Adopt Mentee', 'Adopt Quiet']);
+
+    await prisma.message.create({ data: { relationId: relation.id, senderId: mentee.id, body: 'Sent the old way' } });
+    const later = await inbox();
+    expect(later).toHaveLength(2);
+    expect(later.find((t) => t.name === 'Adopt Mentee')).toMatchObject({ unread: 1, last: { body: 'Sent the old way' } });
+    expect(await prisma.message.count({ where: { relationId: relation.id, conversationId: null } })).toBe(0);
+  } finally {
+    for (const e of [mentorEmail, quietEmail, menteeEmail]) await cleanupByEmail(e);
+  }
+});

@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
-import { timingSafeEqual } from 'crypto';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { isAiConfigured } from '@/lib/ai/provider';
@@ -12,6 +11,7 @@ import { leaseSnapshot, replicaName } from '@/lib/jobs/lease';
 import { rateLimitStoreHealth } from '@/lib/rateLimit';
 import { schedulerLiveness } from '@/lib/statusSample';
 import type { SchedulerState } from '@/lib/statusRule';
+import { safeEqual } from '@/lib/secretBox';
 import { APP_VERSION, GIT_SHA } from '@/lib/version';
 import { verifySmtpConnection } from '@/services/emailService';
 import { actorFromSession, can } from '@/lib/authz';
@@ -78,13 +78,7 @@ async function resolveAccess(request: Request, needsProof: boolean, needsOperato
 
   if (expected) {
     const got = request.headers.get('x-health-token') || '';
-    try {
-      if (got.length === expected.length && timingSafeEqual(Buffer.from(got), Buffer.from(expected))) {
-        return { detail: true, verified: true, operator: true };
-      }
-    } catch {
-      // fall through to the session check
-    }
+    if (safeEqual(got, expected)) return { detail: true, verified: true, operator: true };
   }
 
   if (expected || needsProof) {

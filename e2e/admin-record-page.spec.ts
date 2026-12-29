@@ -96,3 +96,38 @@ test('the stage editor keeps every control inside its row on a phone', async ({ 
     await cleanupByEmail(adminEmail);
   }
 });
+
+test('on a phone an admin table shows each row as a labelled block and the filters fold', async ({ page }) => {
+  const adminEmail = uniqueEmail('record-phone');
+  const stamp = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  await page.setViewportSize({ width: 390, height: 844 });
+  const org = await prisma.organization.findFirstOrThrow({ where: { slug: 'default' } });
+  const source = await prisma.source.create({ data: { name: `Phone Source ${stamp}`, contactEmail: 'phone@example.com', orgId: org.id } });
+  try {
+    await seedUser(adminEmail, PASSWORD, 'ADMIN', 'Record Phone Admin', org.id);
+    await signInAndSettle(page, adminEmail, PASSWORD, '/admin');
+
+    await gotoSettled(page, '/admin/sources');
+    const row = page.getByTestId(`source-row-${source.id}`);
+    await expect(row).toBeVisible();
+    // Still a table row to a screen reader, and nothing past the screen's edge.
+    await expect(row).toHaveRole('row');
+    const box = await row.boundingBox();
+    expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+    const label = await row.locator('td[data-label]').first().evaluate((el) => getComputedStyle(el, '::before').content);
+    expect(label).toContain('Contact');
+
+    await gotoSettled(page, '/admin/mentorship?agreement=SIGNED');
+    const toggle = page.getByTestId('phone-filters-toggle');
+    await expect(page.getByTestId('phone-filters-count')).toHaveText('1');
+    await expect(page.getByTestId('mentorship-agreement-filter')).toBeHidden();
+    await toggle.click();
+    await expect(page.getByTestId('mentorship-agreement-filter')).toBeVisible();
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(toggle).toBeHidden();
+    await expect(page.getByTestId('mentorship-agreement-filter')).toBeVisible();
+  } finally {
+    await prisma.source.delete({ where: { id: source.id } });
+    await cleanupByEmail(adminEmail);
+  }
+});

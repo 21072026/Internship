@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { ImportPreview, type PreviewReport } from '@/components/ImportPreview';
 import { MarketingAccountImport } from '@/components/MarketingAccountImport';
 import { useT } from '@/i18n/client';
+import { adminFailure } from '@/lib/adminFailure';
 import { useVertical } from '@/lib/verticalClient';
 
 // The one entry for bringing lists in. It used to be a card at the end of the
@@ -104,7 +105,7 @@ function PeopleCsvImport() {
       });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setMessage({ text: d.error ?? t.common.error, error: true });
+        setMessage({ text: adminFailure(res, d, t), error: true });
         return;
       }
       setReport(d.report ?? null);

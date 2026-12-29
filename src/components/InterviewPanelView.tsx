@@ -126,7 +126,7 @@ function OutcomeCard({ panelId, panel, applications, text, dispositionText, onDo
       const body = await res.json().catch(() => ({}));
       if (!res.ok) { setError(apiFailure(res, body, t)); return; }
       if (body.pipeline) {
-        setNotice(body.pipeline.moved ? text.outcomePipelineMoved.replace('{stage}', body.pipeline.to ?? '') : text.outcomePipelineSkipped.replace('{reason}', body.pipeline.reason ?? ''));
+        setNotice(body.pipeline.moved ? text.outcomePipelineMoved.replace('{stage}', body.pipeline.toLabel ?? body.pipeline.to ?? '') : text.outcomePipelineSkipped.replace('{reason}', (text.outcomePipelineReasons as Record<string, string>)[body.pipeline.reason] ?? text.outcomePipelineReasons.changed_meanwhile));
       }
       await onDone();
     } finally {
@@ -145,7 +145,7 @@ function OutcomeCard({ panelId, panel, applications, text, dispositionText, onDo
             label={text.outcomeApplication}
             value={applicationId}
             onChange={(e) => setApplicationId(e.target.value)}
-            options={applications.map((a) => ({ value: a.id, label: `${a.requisition.title} · ${a.company.name} · ${a.stage}` }))}
+            options={applications.map((a) => ({ value: a.id, label: `${a.requisition.title} · ${a.company.name} · ${(text.applicationStages as Record<string, string>)[a.stage] ?? a.stage}` }))}
             data-testid="panel-outcome-application"
           />
           <div className="space-y-1 text-sm text-gray-700 dark:text-gray-300">

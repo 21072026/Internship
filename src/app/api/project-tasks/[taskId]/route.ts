@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { actorFromSession, can } from '@/lib/authz';
+import { sessionCan } from '@/lib/authz';
 import { z } from 'zod';
 import { canManageProject, isProjectMember, isProjectOwner } from '@/lib/projectAccess';
 import { notify } from '@/lib/notify';
@@ -113,8 +113,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ ta
   // no project above it — whoever put it on the list. A to-do you wrote yourself
   // makes you both, which is why your own lines stay fully yours.
   // Admin reach from the permission rule, not the role string (#1571).
-  const actor = await actorFromSession(session);
-  const isAdmin = !!actor && (await can(actor, 'program.write', undefined, session));
+  const isAdmin = await sessionCan(session, 'program.write');
   const lead = task.projectId
     ? await isProjectOwner(session.user, task.projectId)
     : task.createdById === session.user.id || isAdmin;
@@ -245,8 +244,7 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
   }
 
   // Admin reach from the permission rule, not the role string (#1571).
-  const actor = await actorFromSession(session);
-  const isAdmin = !!actor && (await can(actor, 'program.write', undefined, session));
+  const isAdmin = await sessionCan(session, 'program.write');
   const lead = task.projectId
     ? await isProjectOwner(session.user, task.projectId)
     : task.createdById === session.user.id || isAdmin;

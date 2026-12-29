@@ -11,6 +11,7 @@ import { SkeletonRows } from '@/components/ui/Skeleton';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { MENTOR_CRITERIA, mentorFeedbackAverage, type MentorCriterion } from '@/lib/evaluation';
 import { useLocale, useT } from '@/i18n/client';
+import { useNumberFormat } from '@/lib/useNumberFormat';
 
 interface ReceivedEvaluation {
   id: string;
@@ -24,6 +25,7 @@ interface ReceivedEvaluation {
 
 export default function MentorFeedbackPage() {
   const t = useT();
+  const nf = useNumberFormat();
   const locale = useLocale();
   const [items, setItems] = useState<ReceivedEvaluation[]>([]);
   const [loading, setLoading] = useState(true);
@@ -99,7 +101,7 @@ export default function MentorFeedbackPage() {
                   <Star className="h-6 w-6 text-white" />
                 </div>
                 <div>
-                  <p className="text-2xl font-bold text-gray-900 dark:text-gray-100" data-testid="mentor-feedback-overall">{overall !== null ? `${overall.toFixed(1)}/5` : '—'}</p>
+                  <p className="text-2xl font-bold text-gray-900 dark:text-gray-100" data-testid="mentor-feedback-overall">{overall !== null ? `${nf.score(overall)}/5` : '—'}</p>
                   <p className="text-sm text-gray-500 dark:text-gray-400">{feedback.overallAverage}</p>
                 </div>
               </div>
@@ -120,7 +122,7 @@ export default function MentorFeedbackPage() {
           <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
             {criterionAverages.map(({ criterion, average }) => (
               <Card key={criterion}>
-                <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">{average !== null ? `${average.toFixed(1)}/5` : '—'}</p>
+                <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">{average !== null ? `${nf.score(average)}/5` : '—'}</p>
                 <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{criterionLabel(criterion)}</p>
               </Card>
             ))}
@@ -140,7 +142,7 @@ export default function MentorFeedbackPage() {
                 height={128}
                 yMax={5}
                 showValues
-                formatValue={(v) => v.toFixed(1)}
+                formatValue={(v) => nf.score(v)}
                 categories={trend.map((month) => month.label)}
                 series={[
                   { key: 'average', label: feedback.overallAverage, color: 'var(--chart-1)', values: trend.map((month) => month.average!), testIdPrefix: 'mentor-feedback-bar-' },
@@ -159,7 +161,7 @@ export default function MentorFeedbackPage() {
                     <div className="mb-2 flex flex-wrap items-center gap-2">
                       <span className="font-medium text-gray-900 dark:text-gray-100">{item.mentee.fullName}</span>
                       <Badge variant={item.type === 'FINAL' ? 'success' : 'info'}>{typeLabel(item.type)}</Badge>
-                      {average !== null && <span className="ml-auto text-sm font-semibold text-gray-700 dark:text-gray-300">{average.toFixed(1)}/5</span>}
+                      {average !== null && <span className="ml-auto text-sm font-semibold text-gray-700 dark:text-gray-300">{nf.score(average)}/5</span>}
                     </div>
                     <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
                       {MENTOR_CRITERIA.filter((criterion) => typeof item.scores[criterion] === 'number').map((criterion) => (

@@ -246,7 +246,7 @@ export default function MentorshipPage() {
         });
       })
       .catch(() => {});
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on arrival
+    // Once, on arrival.
   }, []);
 
   useEffect(() => {
@@ -793,7 +793,7 @@ export default function MentorshipPage() {
             testId="admin-mentorship"
             icon={BookOpen}
             role="ADMIN"
-            title={t.mentorships.none}
+            title={search || statusFilter !== 'ALL' || agreementFilter || programFilter ? t.common.noMatches : t.mentorships.none}
             byRole={
               search || statusFilter !== 'ALL' || agreementFilter || programFilter
                 ? {}

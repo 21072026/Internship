@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Check, GitMerge, Loader2, Pencil, Trash2, X } from 'lucide-react';
 import { useT } from '@/i18n/client';
 import { MAX_TAGS_PER_ORG, isValidTagName } from '@/lib/tags';
+import { adminFailure } from '@/lib/adminFailure';
 
 interface Row {
   id: string;
@@ -55,7 +56,7 @@ export function TagManager() {
       const res = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...init });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
-        setError(body?.code === 'duplicate' ? m.errorDuplicate : (body?.error ?? m.errorGeneric));
+        setError(adminFailure(res, body, t, { codes: { duplicate: m.errorDuplicate }, fallback: m.errorGeneric }));
         return false;
       }
       load();

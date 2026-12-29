@@ -12,6 +12,7 @@ import { useAdvancedAnalytics } from '@/lib/analyticsEntitlementsClient';
 import { formatMinor, type RoiAssumptions, type RoiResult, type RoiStep } from '@/lib/roi';
 import { currencyDigits } from '@/lib/programCostForm';
 import { useLatestRequest } from '@/lib/useLatestRequest';
+import { useNumberFormat } from '@/lib/useNumberFormat';
 
 // Programme ROI (#1895): the number, then every step that produced it, then
 // every assumption with its value and why it is there — editable, as query
@@ -47,6 +48,7 @@ const isoDay = (d: Date) => d.toISOString().slice(0, 10);
 
 export default function RoiPage() {
   const t = useT();
+  const nf = useNumberFormat();
   const locale = useLocale();
   const r = t.roi;
   const s = r.screen;
@@ -128,7 +130,7 @@ export default function RoiPage() {
   const money = (minor: number | null) => (minor === null ? '—' : formatMinor(minor, resultCurrency, locale));
   const stepValue = (step: RoiStep) =>
     step.key === 'roiPercent'
-      ? step.percent === null || step.percent === undefined ? '—' : `${step.percent}%`
+      ? step.percent === null || step.percent === undefined ? '—' : nf.rate(step.percent)
       : step.key === 'placements'
         ? String(step.count ?? 0)
         : money(step.valueMinor);
@@ -196,7 +198,7 @@ export default function RoiPage() {
             <div className="col-span-2 lg:col-span-1 rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-4">
               <p className="text-xs text-gray-500">{s.headline}</p>
               <p className="text-3xl font-bold text-gray-900 dark:text-gray-100" data-testid="roi-percent">
-                {result.roiPercent === null ? '—' : `${result.roiPercent}%`}
+                {result.roiPercent === null ? '—' : nf.rate(result.roiPercent)}
               </p>
               {result.roiPercent === null && <p className="text-xs text-gray-500 mt-1">{s.noRoi}</p>}
             </div>

@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "**The sample programme and the starter rubrics speak the admin's language.** `createSampleProgram()` and `applyOrgStarterPack()` stored English titles, notes and rubric names whatever language the admin used; they now pick the words by the locale already passed in. Rows that exist keep theirs, and removal still goes by the `sampleData` flag, never by the name.",
+  "notes": {
+    "en": ["Sample data for a new organization is now created in your language."],
+    "tr": ["Yeni bir kurum için yüklenen örnek veriler artık senin dilinde oluşturuluyor."],
+    "de": ["Beispieldaten für eine neue Organisation werden jetzt in deiner Sprache angelegt."]
+  }
+}

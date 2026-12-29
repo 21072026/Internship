@@ -10,6 +10,7 @@ import { fillTemplate } from '@/components/ui/fillTemplate';
 import { ApplicationErrors } from '@/components/admin/ApplicationErrors';
 import { useLocale, useT } from '@/i18n/client';
 import { formatDateTime } from '@/lib/relativeTime';
+import { useNumberFormat } from '@/lib/useNumberFormat';
 
 // The operations console (#1607). Fed by GET /api/admin/operations, which
 // decides the scope (the mail queue's operator rule) and computes every alarm;
@@ -51,6 +52,7 @@ const STATE_VARIANT: Record<ConnectorState, 'success' | 'warning' | 'danger' | '
 
 export function OperationsConsole() {
   const t = useT();
+  const nf = useNumberFormat();
   const o = t.operations;
   const locale = useLocale();
   const [view, setView] = useState<View | null>(null);
@@ -277,7 +279,7 @@ export function OperationsConsole() {
                           </>
                         )}
                       </td>
-                      <td role="cell" className={`${run ? 'block' : 'hidden'} py-0.5 md:table-cell md:py-1.5 pr-3 whitespace-nowrap`}><PhoneLabel>{o.colDuration}</PhoneLabel>{run?.durationMs != null ? `${(run.durationMs / 1000).toFixed(1)} s` : '—'}</td>
+                      <td role="cell" className={`${run ? 'block' : 'hidden'} py-0.5 md:table-cell md:py-1.5 pr-3 whitespace-nowrap`}><PhoneLabel>{o.colDuration}</PhoneLabel>{run?.durationMs != null ? `${nf.score(run.durationMs / 1000)} s` : '—'}</td>
                       <td role="cell" className="block py-0.5 md:table-cell md:py-1.5 pr-3 whitespace-nowrap"><PhoneLabel>{o.colNext}</PhoneLabel>{s.nextSlot ? formatDateTime(s.nextSlot, locale) : '—'}</td>
                       <td role="cell" className="block py-0.5 md:table-cell md:py-1.5">
                         {s.rerunKey && (

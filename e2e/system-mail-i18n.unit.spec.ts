@@ -21,6 +21,7 @@ import { __testable } from '@/services/emailService';
 import { getDictionary } from '@/i18n/dictionaries';
 import { dictionaryFor } from '@/i18n/emailDictionary';
 import { locales, type Locale } from '@/i18n/config';
+import { mailHtml } from '@/lib/mailText';
 
 // unsubscribeFooterHtml (pulled in transitively) mints tokens with
 // requireServerSecret(), which throws when NEXTAUTH_SECRET is unset (#870).
@@ -283,6 +284,15 @@ test.describe('no localisable string is left hardcoded in these mails', () => {
     'Mark this conversation as read',
     'Times in this email are shown in',
     'For the others:',
+    'Your mentorship request was approved',
+    'New mentorship request',
+    'New meeting request',
+    'Your meeting is confirmed',
+    'Someone contacted you',
+    'Someone wants to join your project',
+    'Interaction Reminder',
+    'since the last contact',
+    'Do you want to keep your data with us?',
     'Shall we talk again?',
   ];
 
@@ -310,6 +320,12 @@ test.describe('no localisable string is left hardcoded in these mails', () => {
       'mentor-digest',
       'activity-digest',
       'unread-digest',
+      'meeting-request',
+      'meeting-request-decision',
+      'public-contact',
+      'project-join-request',
+      'interaction-reminder',
+      'retention-reminder',
       're-engagement',
     ];
     for (const category of CATEGORIES) {
@@ -459,6 +475,49 @@ test.describe('a MARKETING recipient reads sales words, an INTERNSHIP one the sa
       const body = source.slice(at, end === -1 ? undefined : end);
       expect(body, `${fn} must resolve its copy with emailDictionary(Memo)`).toMatch(/\bemailDictionary\(|\bdictionaryOf\(/);
       expect(body, `${fn} reads a bare getDictionary()`).not.toContain('getDictionary(');
+    }
+  });
+});
+
+test.describe('mails about one person or one request', () => {
+  const placeholders = (v: string) => (v.match(/\{\w+\}/g) ?? []).sort();
+
+  for (const ns of ['personMail', 'mentorshipMail'] as const) {
+    test(`${ns} is translated and keeps its placeholders`, () => {
+      const en = flatten(getDictionary('en')[ns]);
+      for (const locale of ['tr', 'de'] as const) {
+        const other = flatten(getDictionary(locale)[ns]);
+        expect(Object.keys(other)).toEqual(Object.keys(en));
+        for (const [key, value] of Object.entries(en)) {
+          expect(placeholders(other[key]), `${locale} ${ns}.${key}`).toEqual(placeholders(value));
+          expect(other[key], `${locale} ${ns}.${key}`).not.toBe(value);
+        }
+      }
+    });
+  }
+
+  test('mailHtml escapes names and never expands a placeholder inside one', () => {
+    const html = mailHtml('{name} asked: {topic}', { name: '<img src=x>{topic}', topic: "A & B $&" }, ['name']);
+    expect(html).toBe('<strong>&lt;img src=x&gt;{topic}</strong> asked: A &amp; B $&amp;');
+  });
+
+  test('a new message, an application and an instant call read their copy from the dictionary', () => {
+    for (const [file, retired] of [
+      ['src/app/api/messages/route.ts', 'sent you a message'],
+      ['src/app/api/apply/route.ts', 'applied to be your mentee'],
+      ['src/app/api/meetings/instant/route.ts', 'started a meeting'],
+    ]) {
+      const text = fs.readFileSync(path.join(process.cwd(), file), 'utf8');
+      expect(text, file).toContain('emailDictionary(');
+      expect(text, file).not.toContain(retired);
+    }
+  });
+
+  test('the retention notice of a MARKETING lead names no CV', () => {
+    for (const locale of locales) {
+      const body = dictionaryFor(locale, 'MARKETING').personMail.retention.body;
+      expect(body).not.toMatch(/\bCV\b|Lebenslauf/);
+      expect(body).toContain('{months}');
     }
   });
 });

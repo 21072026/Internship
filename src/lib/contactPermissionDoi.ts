@@ -4,8 +4,8 @@
 // Split from src/lib/contactPermission.ts (the writer) so that the import CLI,
 // which writes through that file, does not load the mail service.
 
-import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 import { logActivity } from '@/lib/activity';
 import { refuseConfirmation, type DoiRefusal } from '@/lib/contactPermissionRule';
 import { revokeContactPermission, writeContactPermission } from '@/lib/contactPermission';
@@ -43,7 +43,7 @@ export async function sendDoiConfirmation(input: {
   try {
     await prisma.contactConfirmationMailCap.create({ data: { key } });
   } catch (e) {
-    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') return 'capped';
+    if (isUniqueViolation(e)) return 'capped';
     throw e;
   }
   let delivered: Awaited<ReturnType<typeof sendContactPermissionConfirmationEmail>>;

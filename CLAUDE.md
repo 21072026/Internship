@@ -224,8 +224,8 @@ marketing names redirect there, and their apex now serves **mail only**.
   the filter cannot block a PR), and topic images are built for arm64 only.
   **Fork PRs get none** (their `GITHUB_TOKEN` can't push to ghcr, and unreviewed fork code
   shouldn't run on the production host). A run whose PR **became conflicted while it was
-  building** (another PR landed on `main`) skips the server deploy — its `mergeable` job asks
-  GitHub between build and deploy, fails open, and the PR comment says why; the push that
+  building** (another PR landed on `main`) skips the server deploy — the deploy's first step asks
+  GitHub once the image is built, fails open, and the PR comment says why; the push that
   resolves the conflict deploys again.
 - The Plesk-era `deploy.yml` ("Deploy to Plesk Server": hosted build + SSH into the old box)
   was **removed on 2026-09-15** — dead since 2026-07-17, superseded by the three workflows
@@ -917,6 +917,10 @@ marketing names redirect there, and their apex now serves **mail only**.
   calling a failure "flaky". The two specs this paragraph used to list
   (`account-self-service`, `sign-out-all`) were hardened since, and the scheduled run of
   2026-10-27 shows neither flaky nor the `reading 'user'` warning.
+- **The bundled React carries one patch** (#4460): the App Router renders with `next/dist/compiled/react-dom`,
+  and the build in Next 15.5 can drop a finished `router.refresh()` / navigation. `next.config.js` runs
+  `scripts/react-dom-ping-loader.cjs` (facebook/react#36134) over it in the client bundle; it fails the
+  build when a Next upgrade changes that code. Then check for the upstream fix and delete the loader.
 - **zsh gotcha**: `for f in $(cmd)` does **not** split on newlines in zsh (unlike bash), so
   iterating multi-line command output silently processes it as one word. Use
   `cmd | while IFS= read -r f; do ...; done` instead.

@@ -410,6 +410,9 @@ jobs:
   # path filter (#2719) — this check is meant to become required.
   # Not (yet) a required check: branch protection is the maintainer's switch.
   # The scheduled e2e-full.yml `isolation` job still runs the same project 4×/day.
+  # A pass on the second attempt fails here (and in the flag-off job): a leak
+  # that shows once is a leak. Retries had also hidden 47 cases that failed
+  # their first attempt in every run (#4464).
   isolation-gate:
     name: Playwright tenant isolation gate
     needs: build
@@ -491,7 +494,7 @@ jobs:
       - name: Run the isolation project
         env:
           PLAYWRIGHT_JSON_OUTPUT_NAME: e2e-json/isolation.json
-        run: npx playwright test --project=isolation --reporter=list,html,json
+        run: npx playwright test --project=isolation --fail-on-flaky-tests --reporter=list,html,json
 
       - name: Upload Playwright report
         if: always()
@@ -599,7 +602,7 @@ jobs:
       # playwright.config.ts) — the leak matrix only, since the other isolation
       # specs assert the flag-on behaviour itself.
       - name: Run the leak matrix with the flag off
-        run: npm run test:e2e:leak-matrix:flag-off
+        run: npm run test:e2e:leak-matrix:flag-off -- --fail-on-flaky-tests
 
       - name: Upload Playwright report
         if: always()

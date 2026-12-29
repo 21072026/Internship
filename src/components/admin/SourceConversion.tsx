@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Share2 } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { useT } from '@/i18n/client';
+import { useNumberFormat } from '@/lib/useNumberFormat';
 
 interface SourceRow {
   id: string;
@@ -31,6 +32,7 @@ interface SourceRow {
 // so the same table reads "Leads / Won" there and "Mentees / Hired" here.
 export function SourceConversion() {
   const t = useT();
+  const nf = useNumberFormat();
   const c = t.analytics;
   const [rows, setRows] = useState<SourceRow[] | null>(null);
   const [unsourced, setUnsourced] = useState(0);
@@ -81,7 +83,7 @@ export function SourceConversion() {
                   <td className="py-2 pr-3" data-testid="source-total">{r.mentees}</td>
                   <td className="py-2 pr-3">{r.inPipeline}</td>
                   <td className="py-2 pr-3">{r.hired}</td>
-                  <td className="py-2">{r.conversionToHired}%</td>
+                  <td className="py-2">{nf.rate(r.conversionToHired)}</td>
                 </tr>
               ))}
             </tbody>

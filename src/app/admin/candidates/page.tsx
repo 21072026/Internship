@@ -188,17 +188,20 @@ export default function CandidatesPage() {
       params.set('page', String(page));
       params.set('pageSize', String(PAGE_SIZE));
       const res = await fetch(`/api/candidates?${params}`);
+      // Refused is not the same as empty: "no candidates" would be a wrong answer.
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       if (!isLatest()) return;
+      setError('');
       setCandidates(data.candidates || []);
       setTotal(typeof data.total === 'number' ? data.total : (data.candidates?.length ?? 0));
     } catch {
       if (!isLatest()) return;
-      setError('Failed to load candidates');
+      setError(t.common.error);
     } finally {
       if (isLatest()) setLoading(false);
     }
-  }, [buildFilterParams, sort, page, beginRequest]);
+  }, [buildFilterParams, sort, page, beginRequest, t.common.error]);
 
   useEffect(() => {
     fetch('/api/tags')

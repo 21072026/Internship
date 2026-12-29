@@ -42,7 +42,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const { session } = gate;
   if (session.user.impersonatorId) {
     return NextResponse.json(
-      { error: 'Cannot change an SSO exemption while impersonating' },
+      { error: 'Cannot change an SSO exemption while impersonating', code: 'impersonating' },
       { status: 400 }
     );
   }
@@ -73,7 +73,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     // Narrow by construction: only an active admin can be the way back in.
     if (exempt && (user.role !== 'ADMIN' || !user.isActive)) {
       return NextResponse.json(
-        { error: 'Only an active administrator can hold an SSO exemption' },
+        { error: 'Only an active administrator can hold an SSO exemption', code: 'exempt_admin_only' },
         { status: 400 }
       );
     }

@@ -7,6 +7,7 @@ import { agreementStatusOf, type AgreementStatus } from '@/lib/mentoringAgreemen
 import { defaultOrgId } from '@/lib/defaultOrg';
 import { orgWhere } from '@/lib/tenantFilter';
 import { DEFAULT_AGREEMENT_AUTHORITATIVE, DEFAULT_AGREEMENT_BODY, DEFAULT_AGREEMENT_VERSION } from '@/lib/mentoringAgreementDefault';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 
 /**
  * The mentoring agreement (#1790) — the contributor-terms design
@@ -233,7 +234,7 @@ export async function acceptAgreement(input: { relationId: string; userId: strin
       },
     });
   } catch (error) {
-    if ((error as { code?: string })?.code === 'P2002') return prisma.mentoringAgreementAcceptance.findUniqueOrThrow({ where });
+    if (isUniqueViolation(error)) return prisma.mentoringAgreementAcceptance.findUniqueOrThrow({ where });
     throw error;
   }
 }

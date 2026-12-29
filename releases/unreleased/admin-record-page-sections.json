@@ -1,21 +1,21 @@
 {
   "bump": "minor",
-  "changelog": "- **Admin record page and phone layouts** (#4466). `/admin/candidates/[id]` gets the section links the mentor's page has; a MARKETING lead no longer shows cohort, project or internship timeline filters (`visibleKinds()` follows the org's modules) and the page stops calling routes that answer 403 there. The to-do row wraps by its card's width. The stage editor, relation health, operations and mentee activity fit a phone, `/admin/attributes` lists before it creates, and `/admin/subscribers` shows loading, empty and error states.",
+  "changelog": "- **Admin record page and phone layouts** (#4466). `/admin/candidates/[id]` gets the section links the mentor's page has; a MARKETING lead no longer shows cohort, project or internship timeline filters (`visibleKinds()` follows the org's modules) and the page stops calling routes that answer 403 there. The to-do row wraps by its card's width. The stage editor and mentee activity fit a phone; relation health, operations, offers, placements, skills, organizations, sources and cohorts show one block per row there (`.stack-table`), and the filters of mentorships and companies fold behind one button (`PhoneFilters`). `/admin/attributes` lists before it creates, and `/admin/subscribers` shows loading, empty and error states.",
   "notes": {
     "en": [
       "A person's record in the admin area now has links to its sections, so you no longer scroll through the whole page.",
       "In the marketing product, a lead's record shows only fields that product uses.",
-      "Relation health, operations, pipeline stages and mentee activity are readable on a phone."
+      "On a phone, admin lists such as offers, placements, skills and relation health show every value without sideways scrolling."
     ],
     "tr": [
-      "Yönetim tarafında bir kişinin kaydında artık bölümlere giden bağlantılar var, bütün sayfayı kaydırmanız gerekmiyor.",
+      "Yönetim tarafında bir kişinin kaydında artık bölümlere giden bağlantılar var, bütün sayfayı kaydırman gerekmiyor.",
       "Pazarlama ürününde müşteri adayı kaydı yalnızca o üründe kullanılan alanları gösteriyor.",
-      "İlişki sağlığı, operasyon, süreç aşamaları ve mentee etkinliği telefonda rahat okunuyor."
+      "Teklifler, yerleştirmeler, beceriler ve ilişki sağlığı gibi yönetim listeleri telefonda yana kaydırmadan bütün değerleri gösteriyor."
     ],
     "de": [
-      "Der Datensatz einer Person im Adminbereich hat jetzt Links zu seinen Abschnitten, sodass Sie nicht mehr durch die ganze Seite scrollen müssen.",
+      "Der Datensatz einer Person im Adminbereich hat jetzt Links zu seinen Abschnitten, du musst nicht mehr durch die ganze Seite scrollen.",
       "Im Marketing-Produkt zeigt der Datensatz eines Leads nur noch Felder, die dieses Produkt nutzt.",
-      "Beziehungsgesundheit, Betrieb, Pipeline-Phasen und Mentee-Aktivität sind auf dem Smartphone gut lesbar."
+      "Auf dem Smartphone zeigen Adminlisten wie Angebote, Vermittlungen, Fähigkeiten und Beziehungsgesundheit alle Werte ohne seitliches Scrollen."
     ]
   }
 }

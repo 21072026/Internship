@@ -11,6 +11,7 @@
 
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 import { hashSurveyToken, mintSurveyToken } from '@/lib/surveys';
 import { mailLinkOrigin } from '@/lib/mailLinkOrigin';
 
@@ -59,7 +60,7 @@ export async function createSurveyInvitation(input: {
     });
     return { invitationId: invitation.id, token };
   } catch (error) {
-    if (error && typeof error === 'object' && (error as { code?: string }).code === 'P2002') return null;
+    if (isUniqueViolation(error)) return null;
     throw error;
   }
 }

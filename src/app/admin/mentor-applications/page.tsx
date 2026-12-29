@@ -121,7 +121,7 @@ export default function MentorApplicationsPage() {
         {loading ? (
           <SkeletonRows rows={6} />
         ) : shown.length === 0 ? (
-          <p className="text-center py-12 text-gray-400">{a.none}</p>
+          <p className="text-center py-12 text-gray-400">{q ? t.common.noMatches : a.none}</p>
         ) : (
           <div className="divide-y divide-gray-50 dark:divide-gray-800">
             {shown.map((r) => (

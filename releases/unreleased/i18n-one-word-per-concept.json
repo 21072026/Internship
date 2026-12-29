@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **One word per concept in the Turkish and German copy** — Turkish: `mentor` (138 strings said `mentör`, a form the per-tenant terminology does not replace), `kurum`, `parola`, `kohort`, `pipeline`, `yönetici`; German: `Phase` for a pipeline stage, `Plan`, `Wiedervorlage`, the colon form. `docs/i18n.md` carries the glossary and `scripts/test/i18n-glossary.test.mjs` keeps the drifting words out.",
+  "notes": {
+    "en": [
+      "The Turkish and German screens now use one word for one thing: a stage, a plan, a cohort or an organisation has the same name on every page."
+    ],
+    "tr": [
+      "Türkçe ekranlarda artık her kavramın tek bir adı var: kurum, kohort, plan, parola ve mentor her sayfada aynı yazılıyor."
+    ],
+    "de": [
+      "In den deutschen Texten heißt jetzt überall dasselbe gleich: Phase, Plan und Wiedervorlage tragen auf jeder Seite denselben Namen."
+    ]
+  }
+}

@@ -7,6 +7,10 @@ import { createUser } from '@/lib/userCreate';
 import { createPasswordResetToken } from '@/lib/passwordReset';
 import { sendPasswordResetEmail } from '@/services/emailService';
 import { notify } from '@/lib/notify';
+import { dictionaryFor, emailDictionary } from '@/i18n/emailDictionary';
+import { defaultLocale, isLocale, type Locale } from '@/i18n/config';
+import { interpolate } from '@/lib/interpolate';
+import { mailHtml } from '@/lib/mailText';
 import { notifyEvent } from '@/lib/notifications/router';
 import { tenantAdminIds } from '@/lib/tenantAdmins';
 import { emit } from '@/lib/events/emit';
@@ -233,12 +237,14 @@ export async function POST(request: Request) {
   // the recipient: the applicant is the subject of the mail, and keying it to
   // them would let a stranger's public form switch off a mentor's mail. The bell
   // row is the notify() above, with its own /mentor/applications link.
+  const mentorLocale: Locale = isLocale(mentor.preferredLanguage ?? undefined) ? (mentor.preferredLanguage as Locale) : defaultLocale;
+  const M = (await emailDictionary(mentorLocale, mentor.orgId).catch(() => dictionaryFor(mentorLocale, null))).mentorshipMail.application;
   await notifyEvent(mentor.id, 'application.received', { name: fullName }, {
     channels: ['email'],
     dedupeKey: `application-received:${mentee.id}:${mentor.id}`,
     email: {
-      subject: `New application: ${fullName}`,
-      html: `<div style="font-family: Arial, sans-serif;"><p>${fullName} (${email}) applied to be your mentee.</p></div>`,
+      subject: interpolate(M.subject, { name: fullName }),
+      html: `<div style="font-family: Arial, sans-serif;"><p>${mailHtml(M.body, { name: fullName, email })}</p></div>`,
       category: 'mentorship-request',
     },
   });

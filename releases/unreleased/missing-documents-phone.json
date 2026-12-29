@@ -1,0 +1,4 @@
+{
+  "bump": "patch",
+  "changelog": "**The missing-documents filters fit a phone.** On `/admin/documents?tab=requirements` a long stage name made the stage filter wider than a 360 px screen; the two selects now stop at the row's width. The dashboard screenshot baselines follow the menu and the first-steps card as they are on `main`."
+}

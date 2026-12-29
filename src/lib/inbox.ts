@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma';
-import { conversationForRelation, createOrGetProjectConversation, salesTeamRoomFor, salesTeamStaffIds } from '@/lib/conversations';
+import { adoptRelationConversations, createOrGetProjectConversation, salesTeamRoomFor, salesTeamStaffIds } from '@/lib/conversations';
 import { isArchived, isMuted, sortInbox } from '@/lib/conversationState';
 
 // The message inbox, read once for every surface that lists it: the /messages
@@ -67,7 +67,7 @@ export async function loadInbox(
     where: { OR: [{ mentorId: me }, { menteeId: me }] },
     select: { id: true, mentorId: true, menteeId: true },
   });
-  await Promise.all(myRelations.map(conversationForRelation));
+  await adoptRelationConversations(myRelations);
 
   // Lazy-create chats for projects that predate #771, then list GROUP and DIRECT
   // conversations together so the project chat is reachable from the inbox.

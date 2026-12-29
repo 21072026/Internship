@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 import { withTenantScope } from '@/lib/orgContext';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { isSuperAdmin } from '@/lib/superAdmin';
@@ -51,7 +52,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       return NextResponse.json({ view: toDto(view, session.user.id) });
     } catch (error) {
       // Renamed onto another of the author's views on this surface.
-      if ((error as { code?: string })?.code === 'P2002') return NextResponse.json({ error: 'name_taken', code: 'name_taken' }, { status: 409 });
+      if (isUniqueViolation(error)) return NextResponse.json({ error: 'name_taken', code: 'name_taken' }, { status: 409 });
       throw error;
     }
   });

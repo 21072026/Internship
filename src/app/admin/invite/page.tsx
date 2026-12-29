@@ -23,6 +23,8 @@ import { locales } from '@/i18n/config';
 import { useVertical } from '@/lib/verticalClient';
 import { verticalHasCapability } from '@/lib/verticals';
 import { PersonPicker, type PickedPerson } from '@/components/ui/PersonPicker';
+import { adminFailure } from '@/lib/adminFailure';
+import { ShownError, shownMessage } from '@/lib/apiFailure';
 
 const inviteSchema = z.object({
   // Optional since #670: an empty address mints a shareable link instead of
@@ -221,7 +223,7 @@ export default function InvitePage() {
           setGate(wall);
           return;
         }
-        throw new Error(body.error || 'Failed to send invitation');
+        throw new ShownError(adminFailure(res, body, t));
       }
 
       setSuccess(
@@ -236,7 +238,7 @@ export default function InvitePage() {
       reset({ role: 'MENTEE', locale });
       setPickedMentee(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong');
+      setError(shownMessage(err, t.common.error));
     } finally {
       setLoading(false);
     }

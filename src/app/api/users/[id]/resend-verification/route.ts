@@ -50,7 +50,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const state = accountState(user);
     if (!canResendVerification(state)) {
       return NextResponse.json(
-        { error: 'This account is not waiting for email verification', accountState: state },
+        { error: 'This account is not waiting for email verification', accountState: state, code: 'not_awaiting_verification' },
         { status: 409 },
       );
     }
@@ -60,7 +60,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       await sendVerificationEmail({ to: user.email, token, fullName: user.fullName, orgId: user.orgId, locale: user.preferredLanguage });
     } catch (e) {
       return NextResponse.json(
-        { error: e instanceof Error ? e.message : 'Could not send the verification email' },
+        { error: e instanceof Error ? e.message : 'Could not send the verification email', code: 'mail_failed' },
         { status: 502 },
       );
     }

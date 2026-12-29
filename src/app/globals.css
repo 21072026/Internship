@@ -612,12 +612,6 @@ html.dark input::placeholder,
 html.dark textarea::placeholder { color: #9ca3af; }
 html.dark option { background-color: #111827; color: #f3f4f6; }
 
-@layer components {
-  .container-page {
-    @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
-  }
-}
-
 /* Print: hide app chrome so pages like analytics print as clean reports. */
 @media print {
   aside,
