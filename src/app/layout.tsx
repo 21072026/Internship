@@ -58,7 +58,7 @@ export async function generateMetadata(): Promise<Metadata> {
   // resolve against the rewritten (English) path.
   alternates: await pageAlternates(),
   // The landing's share card (#1378); a page with its own copy replaces it
-  // through pageMetadata(). The image is src/app/opengraph-image.tsx.
+  // through pageMetadata(). The image is src/app/opengraph-image/route.ts.
   ...(await socialMetadata({
     title: isMarketing ? `${productName} — Marketing CRM` : t.seo.homeTitle,
     description: t.seo.homeDescription,

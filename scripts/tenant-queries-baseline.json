@@ -697,7 +697,7 @@
       "count": 2,
       "reason": "getMenteeData() is only called with session.user.id; the User.findUnique and the menteeRelationWhere(menteeId) findMany read the caller's own row and relations."
     },
-    "src/app/projects/[id]/opengraph-image.tsx": {
+    "src/app/projects/[id]/opengraph-image/route.ts": {
       "count": 1,
       "reason": "Public-by-design: reads only name/technologies of a project with isPublic: true; any other id gets the generic card."
     },

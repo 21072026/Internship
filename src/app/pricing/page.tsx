@@ -8,6 +8,10 @@ import {
 import { getServerDictionary, resolveRequestVertical } from '@/i18n/server';
 import { pageMetadata } from '@/lib/pageMetadata';
 import { PublicShell } from '@/components/landing/PublicShell';
+import { JsonLd } from '@/components/JsonLd';
+import { planOffers, seatOffers, softwareApplicationLd } from '@/lib/pricingJsonLd';
+import { requestSiteUrl } from '@/lib/siteUrl';
+import { locales } from '@/i18n/config';
 import {
   ADDONS,
   EDUCATION_DISCOUNT_RATE,
@@ -74,7 +78,7 @@ export async function generateMetadata(): Promise<Metadata> {
  * case those overrides deliberately leave alone.
  */
 export default async function PricingPage() {
-  const { locale, t } = await getServerDictionary();
+  const { locale, t, product } = await getServerDictionary();
   const p = t.pricing;
 
   const eur = (amount: number) => formatEur(amount, locale);
@@ -137,8 +141,25 @@ export default async function PricingPage() {
   const programPlans = plansForAudience('PROGRAM');
   const employerPlans = plansForAudience('EMPLOYER');
 
+  const origin = await requestSiteUrl();
+  const priceUrl = `${origin}/pricing`;
+  const application = softwareApplicationLd(
+    { name: product, description: t.seo.homeDescription, url: `${origin}/`, languages: locales },
+    isMarketing
+      ? priceList ? seatOffers(priceList, (key) => p[MKT_COPY[key].name], priceUrl) : []
+      : planOffers(programPlans, priceUrl)
+  );
+
   return (
     <PublicShell breadcrumb={{ name: t.pricing.metaTitle, path: '/pricing' }}>
+      {application && <JsonLd data={application} />}
+      <JsonLd
+        data={{
+          '@context': 'https://schema.org',
+          '@type': 'FAQPage',
+          mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+        }}
+      />
       <AnalyticsPageView event={ANALYTICS_EVENTS.PRICING_VIEWED} />
       <div className="max-w-6xl mx-auto px-4 py-12 sm:py-16">
         {/* Hero */}

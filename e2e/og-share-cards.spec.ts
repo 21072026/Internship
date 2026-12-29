@@ -74,6 +74,17 @@ test('the price list, the programme page and the employer page share their own s
   }
 });
 
+test('a German address is shared with a German card', async ({ page, request }) => {
+  for (const [path, card] of [['/de', '/de/opengraph-image'], ['/de/features', '/de/features/opengraph-image'], ['/tr/privacy', '/tr/opengraph-image']]) {
+    const s = await social(page, path);
+    expect(new URL(s.image!).pathname, path).toBe(card);
+    expect(new URL(s.twitterImage!).pathname, path).toBe(card);
+    // The scraper sends no cookie: the address alone picks the language.
+    const localized = await png(request, s.image!);
+    expect(localized.equals(await png(request, card.replace(/^\/(de|tr)/, ''))), path).toBe(false);
+  }
+});
+
 test('a private project gets the generic card — its name never reaches the image', async ({ request }) => {
   const email = uniqueEmail('og-owner');
   const owner = await seedUser(email, 'OgCards123!', 'MENTOR', 'OG Owner');
