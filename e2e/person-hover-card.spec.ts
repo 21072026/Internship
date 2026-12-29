@@ -173,18 +173,18 @@ test('a project owner can open the card of someone asking to join', async ({ pag
     const trigger = page.getByTestId(`person-trigger-${applicant.id}`);
     await expect(trigger).toBeVisible({ timeout: 20_000 });
 
-    // Retried: this page compiles on first visit under the dev server, and a
-    // Fast Refresh remount right after the click drops the card's open state.
+    // Retried as a whole: the click scrolls to the name, the panels above it are
+    // still filling, and any scroll closes an open card (by design). A Fast
+    // Refresh remount under the dev server drops it the same way.
     const card = page.getByTestId('person-card');
     await expect(async () => {
       await trigger.click();
-      await expect(card).toBeVisible({ timeout: 3_000 });
+      await expect(card.getByText('Join Card Applicant')).toBeVisible({ timeout: 3_000 });
+      await expect(card.getByText('Join Card University')).toBeVisible({ timeout: 1_000 });
+      // They are nobody's mentee yet, so there is no profile page to send the
+      // owner to — the card still offers a way to talk to them.
+      await expect(card.getByTestId('person-card-message')).toBeVisible({ timeout: 1_000 });
     }).toPass({ timeout: 30_000 });
-    await expect(card.getByText('Join Card Applicant')).toBeVisible();
-    await expect(card.getByText('Join Card University')).toBeVisible();
-    // They are nobody's mentee yet, so there is no profile page to send the
-    // owner to — the card still offers a way to talk to them.
-    await expect(card.getByTestId('person-card-message')).toBeVisible();
   } finally {
     await prisma.projectJoinRequest.deleteMany({ where: { projectId: project.id } });
     await prisma.projectMember.deleteMany({ where: { projectId: project.id } });
