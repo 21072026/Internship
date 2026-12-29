@@ -76,7 +76,7 @@ export async function GET(request: Request) {
     prisma.newsletter.count({ where }),
     prisma.newsletter.findMany({
       where,
-      orderBy: { sentAt: 'desc' },
+      orderBy: [{ sentAt: 'desc' }, { id: 'desc' }],
       skip: (page - 1) * pageSize,
       take: pageSize,
       select: {

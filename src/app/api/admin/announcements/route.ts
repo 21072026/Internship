@@ -128,7 +128,7 @@ async function handleGet(request: Request) {
     prisma.announcement.count({ where: withinTenant({}, tenant) }),
     prisma.announcement.findMany({
       where: withinTenant({}, tenant),
-      orderBy: { createdAt: 'desc' },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       skip: (page - 1) * pageSize,
       take: pageSize,
       // `select: { id: true }` on the relation, never the blob — an `include`

@@ -26,7 +26,7 @@ export async function GET(request: Request, { params }: Ctx) {
     const [runs, total] = await Promise.all([
       prisma.rosterRun.findMany({
         where,
-        orderBy: { startedAt: 'desc' },
+        orderBy: [{ startedAt: 'desc' }, { id: 'desc' }],
         skip: (page - 1) * PAGE_SIZE,
         take: PAGE_SIZE,
         select: RUN_SUMMARY_SELECT,

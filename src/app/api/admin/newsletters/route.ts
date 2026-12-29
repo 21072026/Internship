@@ -113,7 +113,7 @@ export async function GET(request: Request) {
       where: withinTenant({}, tenant),
       // Newest activity first, whichever kind it was: a draft touched today
       // belongs above an issue sent last month.
-      orderBy: [{ createdAt: 'desc' }],
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       skip: (page - 1) * pageSize,
       take: pageSize,
       select: {

@@ -69,7 +69,7 @@ export async function GET(request: Request) {
     prisma.announcement.count({ where }),
     prisma.announcement.findMany({
       where,
-      orderBy: { createdAt: 'desc' },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       skip: (page - 1) * pageSize,
       take: pageSize,
       // The attached image is referenced by URL, never inlined — selecting

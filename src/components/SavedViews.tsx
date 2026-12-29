@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Bookmark, Users, X } from 'lucide-react';
 import { useT } from '@/i18n/client';
-import type { SavedViewDto, SavedViewSurface } from '@/lib/savedViews';
+import { isOwnListSurface, type SavedViewDto, type SavedViewSurface } from '@/lib/savedViews';
 
 type Filters = Record<string, string>;
 interface LocalView { name: string; filters: Filters }
@@ -16,8 +16,9 @@ interface LocalView { name: string; filters: Filters }
 // localStorage presets under `storageKey`, they are moved up once (as private
 // views) and the key is cleared — nobody loses the presets they had.
 //
-// Without a `surface` (the mentor's own list) it stays the localStorage preset
-// it always was; the server API is admin-only.
+// On a list of the viewer's own records (a mentor's mentees) a view is always
+// private, so sharing is not offered. Without a `surface` it stays the
+// localStorage preset it always was.
 export function SavedViews({
   storageKey,
   surface,
@@ -154,7 +155,7 @@ export function SavedViews({
             data-testid="saved-views-name"
             className="min-h-[36px] flex-1 rounded-lg border border-gray-300 px-2 py-1 text-sm dark:border-gray-700 dark:bg-gray-800"
           />
-          {surface && (
+          {surface && !isOwnListSurface(surface) && (
             <label className="flex items-center gap-1 text-sm text-gray-700 dark:text-gray-300">
               <input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} data-testid="saved-views-share" />
               {s.share}
