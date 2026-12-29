@@ -68,7 +68,7 @@ export default async function AffiliateCommissionsPage({ searchParams }: { searc
               {L.downloadCsv}
             </a>
           </p>
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full text-sm" data-testid="affiliate-commissions-table">
               <thead className="text-left text-gray-500">
                 <tr>

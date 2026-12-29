@@ -139,9 +139,11 @@ export default async function AffiliateHomePage({ searchParams }: { searchParams
         <CardHeader>
           <CardTitle>{L.leadsTitle}</CardTitle>
         </CardHeader>
-        <p className="text-sm text-gray-700 dark:text-gray-300" data-testid="affiliate-leads-count">
-          {interpolate(L.leadsCount, { n: String(leads.leads) })}
-        </p>
+        {leads.leads > 0 && (
+          <p className="text-sm text-gray-700 dark:text-gray-300" data-testid="affiliate-leads-count">
+            {interpolate(L.leadsCount, { n: String(leads.leads) })}
+          </p>
+        )}
         {leadStages.length > 0 ? (
           <ul className="mt-3 divide-y divide-gray-100 text-sm dark:divide-gray-800" data-testid="affiliate-leads-stages" aria-label={L.leadsByStage}>
             {leadStages.map((st) => (
@@ -151,9 +153,9 @@ export default async function AffiliateHomePage({ searchParams }: { searchParams
               </li>
             ))}
           </ul>
-        ) : (
-          <p className="mt-2 text-sm text-gray-500" data-testid="affiliate-leads-empty">{L.leadsEmpty}</p>
-        )}
+        ) : leads.leads === 0 ? (
+          <p className="text-sm text-gray-500" data-testid="affiliate-leads-empty">{L.leadsEmpty}</p>
+        ) : null}
         <p className="mt-3 text-xs text-gray-500">{L.leadsPrivacy}</p>
       </Card>
 

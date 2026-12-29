@@ -257,7 +257,7 @@ function AffiliatePartners() {
         <EmptyState testId="affiliate-partners" title={L.empty} />
       ) : (
         <Card padding="none">
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full text-sm" data-testid="affiliate-partner-list">
               <thead className="text-left text-xs font-medium text-gray-500">
                 <tr className="border-b border-gray-100 dark:border-gray-800">

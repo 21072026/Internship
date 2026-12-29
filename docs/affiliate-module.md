@@ -423,6 +423,8 @@ so the table's scroll box cannot clip them.
   admin and partner see the same date; the column is hidden when the plan has no
   percent phase. `affiliate.read` (OBSERVER included). `?partnerId=` of
   another organisation answers 404. Five queries per page whatever its size.
+  The partner filter and the search (`q`: reference, label, source name) are
+  `CUSTOMER_LIST` in `affiliateListQueryRule.ts`, kept in the URL like the other lists.
   **Delete or archive (#4013, `src/lib/affiliateCustomerRemoval.ts`):** a customer
   with no payment and no commission is deleted (`DELETE
   /api/admin/affiliate/customers/[id]`, under the customer's row lock with the
