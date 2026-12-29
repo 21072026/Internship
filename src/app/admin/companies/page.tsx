@@ -1,4 +1,5 @@
 'use client';
+import { NoMatches } from '@/components/ui/NoMatches';
 import { useT } from "@/i18n/client";
 import { UpgradePrompt } from '@/components/UpgradePrompt';
 import { parseGateBody, type GateInfo } from '@/lib/upgradePrompt';
@@ -116,6 +117,7 @@ export default function CompaniesPage() {
   // The verification queue filter (#1865), seeded from `?verification=` so the
   // review list can be linked to.
   const verification = isCompanyVerificationStatus(values.verification) ? values.verification : 'all';
+  const filtered = Boolean(search.trim()) || permission !== 'all' || owner !== 'all' || source !== 'all' || verification !== 'all';
   const [pendingDelete, setPendingDelete] = useState<{ id: string; name: string } | null>(null);
   const [impact, setImpact] = useState<{
     cascade: Record<string, number>;
@@ -705,6 +707,10 @@ export default function CompaniesPage() {
         <div className="text-center py-12 text-gray-400" data-testid="page-loading">{t.common.loading}</div>
       ) : failed ? (
         <LoadErrorCard onRetry={() => void fetchCompanies()} />
+      ) : companies.length === 0 && filtered ? (
+        <Card>
+          <NoMatches onClear={() => set({ search: '', permission: 'all', owner: 'all', source: 'all', verification: 'all' })} />
+        </Card>
       ) : companies.length === 0 ? (
         <Card>
           <EmptyState

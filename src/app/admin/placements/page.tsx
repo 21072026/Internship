@@ -1,5 +1,7 @@
 'use client';
 
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { NoMatches } from '@/components/ui/NoMatches';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Download, Receipt } from 'lucide-react';
@@ -164,9 +166,13 @@ export default function PlacementsPage() {
       {loading ? (
         <SkeletonRows />
       ) : failed ? (
-        <p role="alert" className="text-sm text-red-600 dark:text-red-400">{p.loadFailed}</p>
+        <LoadErrorCard onRetry={load} />
       ) : rows.length === 0 ? (
-        <EmptyState testId="placements-empty" title={p.empty} icon={Receipt} />
+        FILTER_KEYS.some((key) => filters[key]) ? (
+          <NoMatches onClear={() => setFilters({ from: '', to: '', companyId: '', invoiceState: '', attribution: '' })} />
+        ) : (
+          <EmptyState testId="placements-empty" title={p.empty} icon={Receipt} />
+        )
       ) : (
         <div className="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700">
           <table role="table" className="stack-table min-w-full text-sm" data-testid="placements-table">

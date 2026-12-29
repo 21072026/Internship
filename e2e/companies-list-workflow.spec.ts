@@ -241,9 +241,9 @@ test('search and paging happen on the server, and an empty result shows the empt
     await expect(list.getByText(created[0].name, { exact: true })).toBeVisible({ timeout: 20_000 });
     await expect(page.getByTestId('companies-total')).toContainText('3');
 
-    // A term that matches nothing lands on the shared EmptyState, not a blank grid.
+    // A term that matches nothing says so (never "no companies yet"), not a blank grid.
     await page.getByTestId('companies-search').fill(`${tag}-no-such-company`);
-    await expect(page.getByTestId('empty-admin-companies')).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId('empty-no-matches')).toBeVisible({ timeout: 20_000 });
   } finally {
     await prisma.company.deleteMany({ where: { id: { in: created.map((c) => c.id) } } });
     await cleanupByEmail(adminEmail);
@@ -315,7 +315,7 @@ test('deleting a company asks in the app and names what is lost and what is only
     await page.getByTestId(`company-actions-${company.id}`).click();
     await page.getByTestId(`delete-company-${company.id}`).click();
     await acceptConfirmDialog(page);
-    await expect(page.getByTestId('empty-admin-companies')).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId('empty-no-matches')).toBeVisible({ timeout: 20_000 });
 
     expect(await prisma.company.count({ where: { id: company.id } })).toBe(0);
     // Cascade really cascaded, and the "kept" side really was kept.

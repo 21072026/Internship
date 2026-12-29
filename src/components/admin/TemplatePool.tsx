@@ -6,6 +6,7 @@ import { DraftFromBrief, TranslationFillButton } from '@/components/ai/Translati
 import { Button } from '@/components/ui/Button';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { NoMatches } from '@/components/ui/NoMatches';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Input } from '@/components/ui/Input';
 import { SkeletonRows } from '@/components/ui/Skeleton';
@@ -197,7 +198,7 @@ export function TemplateList<T extends { id: string }>({
         ) : failed ? (
           <LoadErrorLine onRetry={() => void reload()} />
         ) : filtered.length === 0 ? (
-          <EmptyState testId={`${name}s`} title={q ? t.common.noMatches : none} />
+          q ? <NoMatches onClear={() => setSearch('')} /> : <EmptyState testId={`${name}s`} title={none} />
         ) : (
           <ul className="divide-y divide-gray-100 dark:divide-gray-800">
             {filtered.map((tpl) => (

@@ -1,5 +1,6 @@
 'use client';
 
+import { NoMatches } from '@/components/ui/NoMatches';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
@@ -211,7 +212,7 @@ export default function NotificationTemplatesPage() {
               data-testid="templates-search"
               className="mb-3 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-800"
             />
-            {shownGroups.length === 0 && <p className="text-sm text-gray-500">{n.noMatch}</p>}
+            {shownGroups.length === 0 && <NoMatches onClear={() => setFilter('')} />}
             {/* Scrolls on its own, so the editor stays in reach: beside it, or right below on a phone. */}
             <div className="max-h-[45vh] space-y-4 overflow-y-auto lg:max-h-[70vh]" data-testid="templates-list">
               {shownGroups.map((g) => (

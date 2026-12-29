@@ -216,6 +216,7 @@ const messages: typeof en = {
     error: 'Etwas ist schiefgelaufen',
     delete: 'Löschen',
     clearFilter: 'Filter zurücksetzen',
+    clearFilters: 'Filter zurücksetzen',
     noMatches: 'Keine Einträge zu diesen Filtern.',
     edit: 'Bearbeiten',
     save: 'Speichern',

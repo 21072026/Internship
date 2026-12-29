@@ -216,6 +216,7 @@ const messages: typeof en = {
     error: 'Bir şeyler ters gitti',
     delete: 'Sil',
     clearFilter: 'Filtreyi temizle',
+    clearFilters: 'Filtreleri temizle',
     noMatches: 'Bu filtrelere uyan kayıt yok.',
     edit: 'Düzenle',
     save: 'Kaydet',

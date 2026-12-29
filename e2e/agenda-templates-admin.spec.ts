@@ -98,7 +98,7 @@ test('an admin can add, reword and retire a session guide; the held session foll
 
     // The search box is this page's own (AdminNav has one too).
     await page.getByTestId('agenda-template-search').fill('no such guide zzz');
-    await expect(page.getByTestId('empty-agenda-templates')).toBeVisible();
+    await expect(page.getByTestId('empty-no-matches')).toBeVisible();
     await page.getByTestId('agenda-template-search').fill(String(stamp));
     await expect(page.getByTestId(`agenda-template-${created.id}`)).toBeVisible();
 

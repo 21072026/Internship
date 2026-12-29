@@ -25,6 +25,10 @@ import type { Landing } from '@/lib/affiliateLandingRule';
 import type { ThemeMedia } from '@/lib/partnerThemeLook';
 import { HelpTip } from '@/components/guidance/HelpTip';
 import { affiliateGuideHref } from '@/lib/affiliateGuide';
+import { sendRequest } from '@/lib/sendRequest';
+import { adminFailure } from '@/lib/adminFailure';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 
 // The programme's settings (docs/affiliate-module.md, #3116): the commission plan,
 // the referral address, the transaction price list (#3843), the customer-status thresholds (#3542), the public page's content (#3359), the partner contract and moving them all between environments (#3622). The server is the judge (parseCommissionPlan,
@@ -158,23 +162,42 @@ export default function AffiliateSettingsPage() {
   const [windowNoticeInvalid, setWindowNoticeInvalid] = useState(false);
   const [busy, setBusy] = useState<'plan' | 'contract' | 'referral' | 'notice' | null>(null);
 
-  const load = useCallback(async () => {
-    const res = await fetch('/api/admin/affiliate/settings');
+  const planSaved = useUnsavedChanges(form);
+  const contractSaved = useUnsavedChanges(settings ? contract : null);
+  const linkSaved = useUnsavedChanges(settings ? referralUrl : null);
+  const noticeSaved = useUnsavedChanges(settings ? windowNoticeDays : null);
+
+  // After one section was saved only that section is refreshed: the others may
+  // hold text somebody is still writing on another tab.
+  const load = useCallback(async (only?: 'plan' | 'contract') => {
+    const res = await sendRequest('/api/admin/affiliate/settings');
     if (res.status === 403) {
       setForbidden(true);
       return;
     }
     if (!res.ok) {
-      setFailed(true);
+      // The save itself went through; only the first load has nothing to show.
+      if (only === 'plan') planSaved();
+      else if (only === 'contract') contractSaved();
+      else setFailed(true);
       return;
     }
     const s = (await res.json()) as Settings;
     setSettings(s);
-    setForm(formFrom(s.plan, s.currencies[0] ?? 'EUR', locale));
-    setContract(s.contract ?? {});
+    if (only !== 'contract') {
+      setForm(formFrom(s.plan, s.currencies[0] ?? 'EUR', locale));
+      planSaved();
+    }
+    if (only !== 'plan') {
+      setContract(s.contract ?? {});
+      contractSaved();
+    }
+    if (only) return;
     setReferralUrl(s.referralUrl ?? '');
+    linkSaved();
     setWindowNoticeDays(String(s.windowNoticeDays));
-  }, [locale]);
+    noticeSaved();
+  }, [locale, planSaved, contractSaved, linkSaved, noticeSaved]);
 
   useEffect(() => {
     void load();
@@ -195,7 +218,7 @@ export default function AffiliateSettingsPage() {
   }, [following, settings?.planResync]);
 
   if (forbidden) return <p className="text-sm text-gray-600 dark:text-gray-400">{t.affiliateAdmin.noAccess}</p>;
-  if (failed) return <p className="text-sm text-red-600" role="alert">{L.loadFailed}</p>;
+  if (failed) return <LoadErrorCard onRetry={() => { setFailed(false); void load(); }} />;
   if (!settings || !form) return <SkeletonRows rows={6} />;
 
   const readOnly = !settings.canWrite;
@@ -236,7 +259,7 @@ export default function AffiliateSettingsPage() {
     setBusy('plan');
     setIssues(new Set());
     try {
-      const res = await fetch('/api/admin/affiliate/settings/plan', {
+      const res = await sendRequest('/api/admin/affiliate/settings/plan', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(planFrom(form)),
@@ -246,12 +269,12 @@ export default function AffiliateSettingsPage() {
         if (!body.changed) toast(L.planUnchanged);
         else {
           toast(interpolate(L.planSaved, { n: String(body.planVersion) }));
-          await load();
+          await load('plan');
         }
       } else if (body.code === 'invalid_plan') {
         setIssues(new Set((body.issues ?? []).map((i: { field: string }) => i.field)));
         toast(L.errorInvalid, 'error');
-      } else toast(body.code === 'conflict' ? L.errorConflict : L.loadFailed, 'error');
+      } else toast(body.code === 'conflict' ? L.errorConflict : adminFailure(res, body, t), 'error');
     } finally {
       setBusy(null);
     }
@@ -260,7 +283,7 @@ export default function AffiliateSettingsPage() {
   async function saveContract() {
     setBusy('contract');
     try {
-      const res = await fetch('/api/admin/affiliate/settings/contract', {
+      const res = await sendRequest('/api/admin/affiliate/settings/contract', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ texts: contract }),
@@ -268,9 +291,9 @@ export default function AffiliateSettingsPage() {
       const body = await res.json().catch(() => ({}));
       if (res.ok) {
         toast(body.changed ? interpolate(L.contractSaved, { n: String(body.version) }) : L.contractUnchanged);
-        if (body.changed) await load();
+        if (body.changed) await load('contract');
       } else if (body.code === 'invalid_contract') toast(L.errorEmptyContract, 'error');
-      else toast(body.code === 'conflict' ? L.errorConflict : L.loadFailed, 'error');
+      else toast(body.code === 'conflict' ? L.errorConflict : adminFailure(res, body, t), 'error');
     } finally {
       setBusy(null);
     }
@@ -280,7 +303,7 @@ export default function AffiliateSettingsPage() {
     setBusy('referral');
     setReferralIssue(null);
     try {
-      const res = await fetch('/api/admin/affiliate/settings/referral-url', {
+      const res = await sendRequest('/api/admin/affiliate/settings/referral-url', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ referralUrl }),
@@ -289,10 +312,11 @@ export default function AffiliateSettingsPage() {
       if (res.ok) {
         toast(body.changed ? L.referralSaved : L.referralUnchanged);
         setReferralUrl(body.referralUrl ?? '');
+        linkSaved();
       } else if (body.code === 'invalid_referral_url') {
         setReferralIssue(body.issue);
         toast(L.errorInvalid, 'error');
-      } else toast(body.code === 'conflict' ? L.errorConflict : L.loadFailed, 'error');
+      } else toast(body.code === 'conflict' ? L.errorConflict : adminFailure(res, body, t), 'error');
     } finally {
       setBusy(null);
     }
@@ -308,7 +332,7 @@ export default function AffiliateSettingsPage() {
     }
     setBusy('notice');
     try {
-      const res = await fetch('/api/admin/affiliate/settings/window-notice', {
+      const res = await sendRequest('/api/admin/affiliate/settings/window-notice', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ windowNoticeDays: days }),
@@ -317,10 +341,11 @@ export default function AffiliateSettingsPage() {
       if (res.ok) {
         toast(body.changed ? L.windowNoticeSaved : L.windowNoticeUnchanged);
         setWindowNoticeDays(String(body.windowNoticeDays));
+        noticeSaved();
       } else if (body.code === 'invalid_input') {
         setWindowNoticeInvalid(true);
         toast(L.errorInvalid, 'error');
-      } else toast(body.code === 'conflict' ? L.errorConflict : L.loadFailed, 'error');
+      } else toast(body.code === 'conflict' ? L.errorConflict : adminFailure(res, body, t), 'error');
     } finally {
       setBusy(null);
     }

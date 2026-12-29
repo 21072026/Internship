@@ -1,5 +1,6 @@
 'use client';
 
+import { NoMatches } from '@/components/ui/NoMatches';
 import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -126,7 +127,7 @@ export default function MentorApplicationsPage() {
         ) : failed ? (
           <LoadErrorLine onRetry={() => void load()} />
         ) : shown.length === 0 ? (
-          <p className="text-center py-12 text-gray-400">{q ? t.common.noMatches : a.none}</p>
+          q ? <NoMatches onClear={() => setSearch('')} /> : <p className="text-center py-12 text-gray-400">{a.none}</p>
         ) : (
           <div className="divide-y divide-gray-50 dark:divide-gray-800">
             {shown.map((r) => (

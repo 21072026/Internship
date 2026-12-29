@@ -21,6 +21,9 @@ import { COMMISSION_LIST, hasListFilter, listQueryParams } from '@/lib/affiliate
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { HelpTip } from '@/components/guidance/HelpTip';
 import { affiliateGuideHref } from '@/lib/affiliateGuide';
+import { sendRequest } from '@/lib/sendRequest';
+import { adminFailure } from '@/lib/adminFailure';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 
 // Commissions (docs/affiliate-module.md, #3116): by status, oldest due first;
 // approve / reject / back to pending in bulk; and the drift list — frozen rows
@@ -105,7 +108,7 @@ function AffiliateCommissions() {
   const beginRequest = useLatestRequest();
   const load = useCallback(async () => {
     const isLatest = beginRequest();
-    const c = await fetch(`/api/admin/affiliate/commissions?${qs}`);
+    const c = await sendRequest(`/api/admin/affiliate/commissions?${qs}`);
     if (!isLatest()) return;
     if (c.status === 403) {
       setForbidden(true);
@@ -127,9 +130,9 @@ function AffiliateCommissions() {
   async function checkDrift() {
     setCheckingDrift(true);
     try {
-      const d = await fetch('/api/admin/affiliate/commissions/drift');
+      const d = await sendRequest('/api/admin/affiliate/commissions/drift');
       if (d.ok) setDrift((await d.json()).drift);
-      else toast(L.failed, 'error');
+      else toast(adminFailure(d, await d.json().catch(() => ({})), t, { fallback: L.failed }), 'error');
     } finally {
       setCheckingDrift(false);
     }
@@ -151,7 +154,7 @@ function AffiliateCommissions() {
   async function act(transition: Transition) {
     setBusy(true);
     try {
-      const res = await fetch('/api/admin/affiliate/commissions/transition', {
+      const res = await sendRequest('/api/admin/affiliate/commissions/transition', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ids: [...selected], transition }),
@@ -162,7 +165,7 @@ function AffiliateCommissions() {
         if (body.skipped?.length > 0) toast(interpolate(L.skipped, { n: String(body.skipped.length) }), 'error');
         if (body.failedPartners > 0) toast(interpolate(L.failedPartners, { n: String(body.failedPartners) }), 'error');
         await load();
-      } else toast(L.failed, 'error');
+      } else toast(adminFailure(res, body, t, { fallback: L.failed }), 'error');
     } finally {
       setBusy(false);
       setConfirming(null);
@@ -174,7 +177,7 @@ function AffiliateCommissions() {
     if (!paying || !payPartner) return;
     setBusy(true);
     try {
-      const res = await fetch('/api/admin/affiliate/payouts', {
+      const res = await sendRequest('/api/admin/affiliate/payouts', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ partnerId: payPartner.id, commissionIds: [...selected], paidOn: paying.paidOn, reference: paying.reference.trim() || null }),
@@ -192,7 +195,7 @@ function AffiliateCommissions() {
   }
 
   if (forbidden) return <p className="text-sm text-gray-600 dark:text-gray-400">{t.affiliateAdmin.noAccess}</p>;
-  if (failed) return <p className="text-sm text-red-600" role="alert">{L.failed}</p>;
+  if (failed) return <LoadErrorCard onRetry={() => { setFailed(false); void load(); }} />;
   const pages = data ? Math.max(1, Math.ceil(data.total / data.perPage)) : 1;
   const toggle = (id: string) => {
     const next = new Set(selected);
