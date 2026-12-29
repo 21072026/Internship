@@ -20,7 +20,7 @@ const MS = `http://127.0.0.1:${E2E_MICROSOFT_MOCK_PORT}`;
 const GOOGLE = `http://127.0.0.1:${E2E_GOOGLE_MOCK_PORT}`;
 const PASSWORD = 'MsCal123!';
 
-type GraphEvent = { id: string; subject: string; start: { dateTime: string; timeZone: string }; end: { dateTime: string; timeZone: string } };
+type GraphEvent = { id: string; subject: string; start: { dateTime: string; timeZone: string }; end: { dateTime: string; timeZone: string }; recurrence?: { pattern: Record<string, unknown>; range: Record<string, unknown> } };
 
 async function graphEvents(request: APIRequestContext, subject: string): Promise<GraphEvent[]> {
   const state = await (await request.get(`${MS}/__state`)).json();
@@ -169,6 +169,55 @@ test('a Graph outage never fails scheduling; the error lands on the connection',
   } finally {
     await request.post(`${MS}/__fail`, { data: { fail: false } });
     await prisma.meeting.deleteMany({ where: { relationId: relation.id } });
+    await prisma.mentorshipRelation.delete({ where: { id: relation.id } }).catch(() => {});
+    await cleanupByEmail(menteeEmail);
+    await cleanupByEmail(mentorEmail);
+  }
+});
+
+test('a standing 1:1 is one repeating event in Outlook and in Google, moved in place and withdrawn (#4362)', async ({ page, request }) => {
+  const mentorEmail = uniqueEmail('mscal-series');
+  const menteeEmail = uniqueEmail('mscal-series-mentee');
+  const mentor = await seedUser(mentorEmail, PASSWORD, 'MENTOR', 'MsCal Series');
+  const mentee = await seedUser(menteeEmail, 'x', 'MENTEE', 'MsCal Series Mentee');
+  const relation = await prisma.mentorshipRelation.create({ data: { mentorId: mentor.id, menteeId: mentee.id, status: 'ACTIVE' } });
+  const title = `MsCal Series ${Date.now()}`;
+  const googleEvents = async () =>
+    ((await (await request.get(`${GOOGLE}/__state`)).json()).events as { summary: string; recurrence?: string[] }[]).filter((e) => e.summary === title);
+  try {
+    await signInAndSettle(page, mentorEmail, PASSWORD, '/mentor');
+    await connect(page, 'microsoft');
+    await connect(page, 'google');
+    const created = await page.request.post('/api/meeting-series', {
+      data: { relationId: relation.id, title, daysOfWeek: [3], timeOfDay: '16:00', timeZone: 'Europe/Berlin', intervalWeeks: 2, durationMinutes: 30 },
+    });
+    expect(created.status()).toBe(201);
+    const seriesId = (await created.json()).series.id as string;
+
+    await expect.poll(async () => (await graphEvents(request, title)).length, { timeout: 15_000 }).toBe(1);
+    const [event] = await graphEvents(request, title);
+    expect(event.start.timeZone).toBe('Europe/Berlin');
+    expect(event.start.dateTime).toMatch(/T16:00:00$/);
+    expect(event.recurrence).toEqual({
+      pattern: { type: 'weekly', interval: 2, daysOfWeek: ['wednesday'], firstDayOfWeek: 'monday' },
+      range: { type: 'noEnd', startDate: event.start.dateTime.slice(0, 10) },
+    });
+    await expect.poll(async () => (await googleEvents()).map((e) => e.recurrence), { timeout: 15_000 }).toEqual([['RRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=WE']]);
+    await expect.poll(() => prisma.calendarEventLink.count({ where: { seriesId } }), { timeout: 15_000 }).toBe(2);
+
+    // Moved: the same Outlook event, on its new day.
+    expect((await page.request.put('/api/meeting-series', { data: { id: seriesId, daysOfWeek: [2], timeOfDay: '10:00' } })).ok()).toBeTruthy();
+    await expect
+      .poll(async () => (await graphEvents(request, title)).map((e) => [e.id, e.recurrence?.pattern.daysOfWeek, e.start.dateTime.slice(11)]), { timeout: 15_000 })
+      .toEqual([[event.id, ['tuesday'], '10:00:00']]);
+
+    // Deleted: gone from both before the DELETE answers.
+    expect((await page.request.delete('/api/meeting-series', { data: { id: seriesId } })).ok()).toBeTruthy();
+    expect(await graphEvents(request, title)).toHaveLength(0);
+    expect(await googleEvents()).toHaveLength(0);
+    expect(await prisma.calendarEventLink.count({ where: { seriesId } })).toBe(0);
+  } finally {
+    await prisma.meetingSeries.deleteMany({ where: { relationId: relation.id } });
     await prisma.mentorshipRelation.delete({ where: { id: relation.id } }).catch(() => {});
     await cleanupByEmail(menteeEmail);
     await cleanupByEmail(mentorEmail);
