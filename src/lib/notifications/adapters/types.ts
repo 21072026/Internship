@@ -26,6 +26,9 @@ export type SkipReason =
   // cancelled or moved meanwhile.
   | 'expired'
   | 'superseded'
+  // A held new-message push (#4513): the thread was read or muted meanwhile.
+  | 'already_read'
+  | 'muted'
   // The recipient's role is not in the event's catalogue `audience` (#1944).
   | 'audience'
   // The chat adapter's (#1939): the deployment switch is off, the person has no

@@ -216,6 +216,8 @@ export interface JobPayloadMap {
     card?: { subjectKey: string; actionUrl: string | null; supersede: boolean } | null;
     /** The meeting a held reminder is about (#4510): asked again when the window opens. */
     reminderOf?: { kind: 'meeting' | 'event'; id: string; startsAt: string };
+    /** The message a held push is about (#4513). */
+    messageId?: string;
   };
 }
 

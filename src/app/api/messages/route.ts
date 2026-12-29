@@ -425,7 +425,7 @@ async function handlePost(request: Request) {
     const mirrorByEmail = !conversation?.teamKey;
     // The same thread link the bell row carries (`link` above), built by the router.
     const threadIds = threadConversationId ? { conversationId: threadConversationId } : { relationId: rel!.id };
-    const pushOpts = { channels: ['push'] as const, preview: body, dedupeKey: `message:${message.id}` };
+    const pushOpts = { channels: ['push'] as const, preview: body, dedupeKey: `message:${message.id}`, messageId: message.id };
     const pushes = recipients
       .filter((recipient) => !muted.has(recipient))
       .map((recipient) =>
