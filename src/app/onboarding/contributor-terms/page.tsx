@@ -7,6 +7,7 @@ import { templateToHtml } from '@/lib/renderTemplate';
 import { formatDate } from '@/lib/relativeTime';
 import { ContributorTermsAccept } from '@/components/ContributorTermsAccept';
 import { gateCapability } from '@/lib/pageCapabilityGate';
+import { signInHere } from '@/lib/signInHere';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,7 +24,7 @@ export default async function ContributorTermsStepPage({
   searchParams: Promise<{ next?: string }>;
 }) {
   const session = await getServerSession(authOptions);
-  if (!session) redirect('/auth/signin?callbackUrl=/onboarding/contributor-terms');
+  if (!session) redirect(await signInHere());
   // The contributor terms gate joining a project — the projects module (MKT-6a).
   await gateCapability('projects');
 

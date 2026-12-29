@@ -10,6 +10,7 @@ import { writeOriginVerdict } from '@/lib/writeOrigin';
 import { bodyLimitVerdict } from '@/lib/bodyLimitRule';
 import { LOCALE_HEADER, LOCALE_PATH_HEADER, isPrefixablePath, splitLocalePrefix } from '@/lib/localePath';
 import { LOCALE_COOKIE, type Locale } from '@/i18n/config';
+import { REQUEST_SEARCH_HEADER } from '@/lib/signInPath';
 import { buildCsp, TEAMS_CONNECT, TEAMS_FRAME_ANCESTORS } from '@/lib/cspPolicy.cjs';
 import { EMBED_MARKER, embedCookieName, injectedCookieHeader, isEmbedSessionEnabled, secureCookies } from '@/lib/embedSession';
 import { readOnlyImpersonationBlocks } from '@/lib/impersonationPolicyRule';
@@ -240,6 +241,7 @@ function nextWithRequestId(req: NextRequest, requestId: string, page: PageRoutin
   // Never trusted from outside: only this function says which language a URL is in.
   headers.delete(LOCALE_HEADER);
   headers.delete(LOCALE_PATH_HEADER);
+  headers.delete(REQUEST_SEARCH_HEADER);
   // Nor which nonce a page carries: Next.js reads it from either CSP request
   // header, the enforced one first, so a client-sent one must not survive.
   headers.delete(CSP_NONCE_HEADER);
@@ -254,6 +256,7 @@ function nextWithRequestId(req: NextRequest, requestId: string, page: PageRoutin
   }
   if (page) {
     headers.set(LOCALE_PATH_HEADER, page.path);
+    if (req.nextUrl.search) headers.set(REQUEST_SEARCH_HEADER, req.nextUrl.search);
     if (page.locale) headers.set(LOCALE_HEADER, page.locale);
   }
   if (page?.rewriteTo) {

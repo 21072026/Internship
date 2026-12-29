@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { getServerDictionary } from '@/i18n/server';
 import { TagManager } from '@/components/admin/TagManager';
+import { signInHere } from '@/lib/signInHere';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,7 +12,7 @@ export const dynamic = 'force-dynamic';
 // org's shared vocabulary for everybody at once.
 export default async function AdminTagsPage() {
   const session = await getServerSession(authOptions);
-  if (!session) redirect('/auth/signin');
+  if (!session) redirect(await signInHere());
   if (session.user.role !== 'ADMIN') redirect('/');
 
   const { t } = await getServerDictionary();

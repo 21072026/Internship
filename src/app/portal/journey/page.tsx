@@ -20,6 +20,7 @@ import { REAL_STAGE_MOVE } from '@/lib/stageChange';
 import { PortalCertificateCard } from '@/components/PortalCertificateCard';
 import { JourneyView } from '@/components/JourneyView';
 import { RelationLifecycleBadge } from '@/components/ui/RelationLifecycleBadge';
+import { signInHere } from '@/lib/signInHere';
 
 // ACTIVE, else the latest COMPLETED one shown as an archive (#1408).
 async function getMenteeRelation(menteeId: string) {
@@ -50,7 +51,7 @@ export default async function PortalJourneyPage() {
   // The layout gates unauthenticated users, but the session can be revoked
   // between the layout check and this render (e.g. "sign out of all devices"),
   // in which case session is null here — redirect instead of crashing.
-  if (!session?.user?.id) redirect('/auth/signin');
+  if (!session?.user?.id) redirect(await signInHere());
   const { t, locale } = await getServerDictionary();
   const { relation, isArchived } = await getMenteeRelation(session.user.id);
 

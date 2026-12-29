@@ -3,12 +3,13 @@ import { redirect } from 'next/navigation';
 import { authOptions } from '@/lib/auth';
 import { getServerDictionary } from '@/i18n/server';
 import { MyTodos } from '@/components/todos/MyTodos';
+import { signInHere } from '@/lib/signInHere';
 
 // "Yapılacaklar" — one list per person (#1113): what a mentor handed them, what
 // their projects need, and what they wrote for themselves.
 export default async function TodosPage() {
   const session = await getServerSession(authOptions);
-  if (!session?.user?.id) redirect('/auth/signin?callbackUrl=/todos');
+  if (!session?.user?.id) redirect(await signInHere());
   const { t } = await getServerDictionary();
 
   return (
