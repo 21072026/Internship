@@ -47,7 +47,13 @@ const importsOf = (file) => {
   if (!cache.has(file)) cache.set(file, runtimeImports(file, readFileSync(file, 'utf8')).map((s) => resolve(file, s)).filter(Boolean));
   return cache.get(file);
 };
-const isServerAction = (file) => /^\s*['"]use server['"]/.test(readFileSync(file, 'utf8'));
+/** Whether the file opens with this directive; comments may stand above it. */
+function hasDirective(file, directive) {
+  const text = readFileSync(file, 'utf8');
+  if (!text.includes(directive)) return false;
+  const first = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, false, ts.ScriptKind.TSX).statements[0];
+  return !!first && ts.isExpressionStatement(first) && ts.isStringLiteral(first.expression) && first.expression.text === directive;
+}
 
 function chainToDictionary(entry) {
   const from = new Map([[entry, null]]);
@@ -60,7 +66,7 @@ function chainToDictionary(entry) {
       return chain.join(' → ');
     }
     for (const next of importsOf(file)) {
-      if (from.has(next) || isServerAction(next)) continue;
+      if (from.has(next) || hasDirective(next, 'use server')) continue;
       from.set(next, file);
       queue.push(next);
     }
@@ -69,7 +75,7 @@ function chainToDictionary(entry) {
 }
 
 test('no client component imports the dictionary at runtime, directly or through a helper', () => {
-  const clients = files.filter((f) => /^(?:\s|\/\/.*\n|\/\*[\s\S]*?\*\/)*['"]use client['"]/.test(readFileSync(f, 'utf8')));
+  const clients = files.filter((f) => hasDirective(f, 'use client'));
   assert.ok(clients.length > 300, `only ${clients.length} client files found: has the directive check gone blind?`);
   assert.deepEqual(
     clients.map(chainToDictionary).filter(Boolean),
