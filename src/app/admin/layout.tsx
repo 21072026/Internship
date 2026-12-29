@@ -30,6 +30,7 @@ import { EvaluationCriteriaProvider } from '@/lib/evaluationCriteriaClient';
 import { resolveCustomCriteria } from '@/lib/evaluationTemplates';
 import { I18nScope } from '@/i18n/scope';
 import { TourProvider } from '@/components/guidance/TourProvider';
+import { signInHere } from '@/lib/signInHere';
 
 // Signed-in area: never in a search result (#1376).
 export const metadata = NO_INDEX;
@@ -38,7 +39,7 @@ async function AdminLayout({ children }: { children: React.ReactNode }) {
   const session = await getServerSession(authOptions);
 
   if (!session) {
-    redirect('/auth/signin');
+    redirect(await signInHere());
   }
 
   if (session.user.role !== 'ADMIN') {

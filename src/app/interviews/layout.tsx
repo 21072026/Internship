@@ -5,10 +5,11 @@ import { roleHome } from '@/lib/roleHome';
 import { RoleShell } from '@/components/RoleShell';
 import { I18nScope } from '@/i18n/scope';
 import { gatePage } from '@/lib/pageCapabilityGate';
+import { signInHere } from '@/lib/signInHere';
 
 async function InterviewsLayout({ children }: { children: React.ReactNode }) {
   const session = await getServerSession(authOptions);
-  if (!session) redirect('/auth/signin');
+  if (!session) redirect(await signInHere());
   if (session.user.role !== 'ADMIN' && session.user.role !== 'MENTOR') redirect(roleHome(session.user.role));
   // Interview panels are the placement module (navLinks tags /interviews
   // `placements`; every /api/interview-panels route already asks for it). A

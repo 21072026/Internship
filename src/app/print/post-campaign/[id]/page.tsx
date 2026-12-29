@@ -15,6 +15,7 @@ import { findCampaign } from '@/lib/postCampaign';
 import { campaignShortLink, renderLetter } from '@/lib/postCampaignRule';
 import { art14Notice } from '@/lib/postCampaignTemplates';
 import { WeeklyReportPrintButton } from '@/components/WeeklyReportPrintButton';
+import { signInHere } from '@/lib/signInHere';
 
 export const metadata = NO_INDEX;
 
@@ -31,7 +32,7 @@ const MM = (n: number) => `${n}mm`;
 
 export default async function PrintPostCampaign({ params }: { params: Promise<{ id: string }> }) {
   const session = await getServerSession(authOptions);
-  if (!session) redirect('/auth/signin');
+  if (!session) redirect(await signInHere());
   if (session.user.role !== 'ADMIN') notFound();
   if (!(await shellCapabilities(session.user.orgId)).includes('companies')) notFound();
   const { id } = await params;

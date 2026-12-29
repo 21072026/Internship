@@ -9,6 +9,7 @@ import { hasConsent } from '@/lib/consent';
 import { insightsWindowFrom } from '@/lib/portalInsightsQuery';
 import { PORTAL_INSIGHTS_DAYS, ymd } from '@/lib/portalInsightsWindow';
 import { PortalInsightsExport } from '@/components/PortalInsightsExport';
+import { signInHere } from '@/lib/signInHere';
 
 // The mentee's own view of the activity report that already exists about them
 // (#1915). We collect this data with their consent and show it to their mentor
@@ -26,7 +27,7 @@ export default async function PortalInsightsPage({
   searchParams: Promise<{ days?: string; from?: string; to?: string }>;
 }) {
   const session = await getServerSession(authOptions);
-  if (!session) redirect('/auth/signin');
+  if (!session) redirect(await signInHere());
   const { t } = await getServerDictionary();
   const p = t.portalInsights;
 

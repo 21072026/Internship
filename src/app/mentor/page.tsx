@@ -32,6 +32,7 @@ import { DocumentReviewQueue } from '@/components/DocumentReviewQueue';
 import { RelationLifecycleBadge } from '@/components/ui/RelationLifecycleBadge';
 import { contentLang } from '@/lib/contentLanguage';
 import { StatTiles } from '@/components/ui/StatTiles';
+import { signInHere } from '@/lib/signInHere';
 
 async function getMentorData(mentorId: string) {
   const relations = await prisma.mentorshipRelation.findMany({
@@ -88,7 +89,7 @@ async function MentorDashboard() {
   // The layout gates unauthenticated users, but the session can be revoked
   // (e.g. "sign out of all devices") between that check and this render, in
   // which case session is null here — redirect instead of crashing.
-  if (!session?.user?.id) redirect('/auth/signin');
+  if (!session?.user?.id) redirect(await signInHere());
 
   // First-run redirect to the mentor onboarding wizard (#911). Stamped
   // before the redirect fires, so a mentor who skips or abandons the wizard

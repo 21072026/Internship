@@ -7,10 +7,11 @@ import { WeeklyReportPrintButton } from '@/components/WeeklyReportPrintButton';
 import { addUtcWeeks } from '@/lib/week';
 import { withTenantScope } from '@/lib/orgContext';
 import { resolveOrgId } from '@/lib/orgScope';
+import { signInHere } from '@/lib/signInHere';
 
 export default async function WeeklyReportPrintPage({ searchParams }: { searchParams: Promise<{ relationId?: string }> }) {
   const session = await getServerSession(authOptions);
-  if (!session) redirect('/auth/signin');
+  if (!session) redirect(await signInHere());
   const relationId = (await searchParams).relationId || '';
   const result = await withTenantScope(session, async () => {
     const role = session.user.role;

@@ -13,6 +13,7 @@ import { formatDate } from '@/lib/relativeTime';
 import { formatRate } from '@/lib/money';
 import { getServerDictionary } from '@/i18n/server';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
+import { signInHere } from '@/lib/signInHere';
 
 // The sales report (#4273, MARKETING only): what was won and lost in a period,
 // why, how long winning took and how far new leads got. Rules and access live in
@@ -27,7 +28,7 @@ const pill = (active: boolean) =>
 
 export default async function SalesReportsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const session = await getServerSession(authOptions);
-  if (!session?.user?.id) redirect('/auth/signin');
+  if (!session?.user?.id) redirect(await signInHere());
   const capabilities = await shellCapabilities(session.user.orgId);
   if (!hasSalesSurface(session.user.role, capabilities) || !salesTargetApplies(capabilities)) notFound();
 

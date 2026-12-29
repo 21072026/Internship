@@ -31,6 +31,7 @@ import { resolveCustomStages } from '@/lib/pipelineStages';
 import { EvaluationCriteriaProvider } from '@/lib/evaluationCriteriaClient';
 import { resolveCustomCriteria } from '@/lib/evaluationTemplates';
 import { hasSalesSurface } from '@/lib/salesSurface';
+import { signInHere } from '@/lib/signInHere';
 
 export async function RoleShell({
   children,
@@ -46,7 +47,7 @@ export async function RoleShell({
   const session = await getServerSession(authOptions);
 
   if (!session) {
-    redirect('/auth/signin');
+    redirect(await signInHere());
   }
   // A partner of the affiliate programme has its own shell (src/app/affiliate)
   // and none of the pages this one wears (/messages, /todos, /mentors, …);
