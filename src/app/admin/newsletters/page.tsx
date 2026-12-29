@@ -41,6 +41,7 @@ import { loadJson, type LoadState } from '@/lib/loadJson';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { adminFailure } from '@/lib/adminFailure';
 import { sendRequest } from '@/lib/sendRequest';
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 
 /**
  * The newsletter composer and the issue history (#1469).
@@ -173,6 +174,7 @@ export default function AdminNewslettersPage() {
     void loadCadence();
   }, [fetchHistory, loadCadence]);
 
+  const markSaved = useUnsavedChanges(bodies);
   const patch = (changes: Partial<NewsletterIssueContent>) =>
     setBodies((prev) => ({ ...prev, [tab]: { ...(prev[tab] ?? emptyIssue()), ...changes } }));
 
@@ -186,6 +188,7 @@ export default function AdminNewslettersPage() {
     // All three languages at once — the point of the library is that the issue
     // is already written for every reader.
     setBodies({ ...template.content });
+    markSaved(); // a library issue is not the reader's own typing
     setAudience(template.audience);
     setTemplateKey(template.key);
     setPreviewHtml(null);
@@ -254,6 +257,7 @@ export default function AdminNewslettersPage() {
         return null;
       }
 
+      markSaved();
       if (action === 'draft') setResult(n.savedDraft);
       else if (action === 'schedule') setResult(n.scheduled.replace('{when}', formatDateTime(scheduleAt, locale)));
       else if (data.dispatch) {

@@ -19,6 +19,7 @@ import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
 import { sendRequest } from '@/lib/sendRequest';
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 
 // One postal campaign (#2697): its texts while it is a draft, the account
 // picker with each account's eligibility, the recipients, the print view and
@@ -81,6 +82,8 @@ export default function PostCampaignPage({ params }: { params: Promise<{ id: str
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [refusedReasons, setRefusedReasons] = useState<Record<string, string>>({});
 
+  const markSaved = useUnsavedChanges(campaign?.status === 'DRAFT' ? draft : null);
+
   const load = useCallback(async () => {
     const got = await loadJson<{ campaign: Campaign; recipients: Recipient[]; results: { inquiries: number; converted: number }; shortLink: string }>(`/api/admin/post-campaigns/${id}`);
     setFailed(got.state === 'failed');
@@ -99,7 +102,8 @@ export default function PostCampaignPage({ params }: { params: Promise<{ id: str
       balancingNote: data.campaign.balancingNote,
       letterBody: data.campaign.letterBody,
     });
-  }, [id]);
+    markSaved();
+  }, [id, markSaved]);
 
   const loadCandidates = useCallback(async () => {
     const qs = new URLSearchParams();

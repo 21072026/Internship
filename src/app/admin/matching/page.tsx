@@ -19,6 +19,7 @@ import type { LocalizedText } from '@/lib/forms/schema';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
 import { sendRequest } from '@/lib/sendRequest';
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 
 // /admin/matching (#1783): the org's matching rule sets — weights, hard rules,
 // per-dimension settings — and a dry run of the draft on screen. Nothing on
@@ -42,6 +43,8 @@ interface Draft {
 }
 
 const KINDS: MatchRuleKind[] = ['WEIGHTED', 'HARD_REQUIRE', 'HARD_EXCLUDE'];
+
+const body = (d: Draft) => ({ name: d.name.trim(), description: d.description.trim() || null, rules: d.rules });
 
 export default function MatchingRulesPage() {
   const t = useT();
@@ -99,7 +102,10 @@ export default function MatchingRulesPage() {
       .catch(() => {});
   }, []);
 
+  const markSaved = useUnsavedChanges(draft ? body(draft) : null);
+
   const open = (s: RuleSet | null) => {
+    markSaved();
     setMsg('');
     setSim(null);
     setDraft(
@@ -129,8 +135,6 @@ export default function MatchingRulesPage() {
       };
     });
 
-  const body = (d: Draft) => ({ name: d.name.trim(), description: d.description.trim() || null, rules: d.rules });
-
   const save = async (makeDefault: boolean) => {
     if (!draft) return;
     setBusy(true);
@@ -148,6 +152,7 @@ export default function MatchingRulesPage() {
       }
       const d = await res.json();
       setDraft((cur) => (cur ? { ...cur, id: d.ruleSet.id } : cur));
+      markSaved();
       setMsg(L.saved);
       await load();
     } finally {

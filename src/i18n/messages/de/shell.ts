@@ -199,6 +199,8 @@ const messages: typeof en = {
     },
   },
   common: {
+    unsavedLeave: 'Du hast auf dieser Seite ungespeicherte Änderungen. Ohne Speichern verlassen?',
+    unsavedLeaveAction: 'Ohne Speichern verlassen',
     listSort: { label: 'Sortieren', newest: 'Neueste zuerst', oldest: 'Älteste zuerst', name: 'Name (A–Z)' },
     all: 'Alle',
     chooseFile: 'Datei auswählen',

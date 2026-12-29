@@ -1,0 +1,18 @@
+{
+  "bump": "minor",
+  "changelog": "- **Admin editors ask before unsaved changes are lost** (#4521). `useUnsavedChanges(value)` (`src/hooks/useUnsavedChanges.ts`) compares what an editor would save with its last saved state; a click on a link of the app asks through `useConfirm()`, closing or reloading the tab through the browser. Used by settings, form definitions, pipeline stages, matching rules, announcements, newsletters, automations, nudges, programme journeys and post campaigns. In every dialog built on `useModalFocus()`, a click on the backdrop no longer closes it once something was typed, nor when a text selection ends outside it.",
+  "notes": {
+    "en": [
+      "Settings, form, pipeline, announcement and other admin editors now ask before you leave with unsaved changes.",
+      "A click beside a dialog no longer closes it after you have typed something in it."
+    ],
+    "tr": [
+      "Ayarlar, form, süreç, duyuru ve diğer yönetim düzenleyicileri, kaydedilmemiş değişiklikle sayfadan çıkarken artık soruyor.",
+      "Açık bir pencereye bir şey yazdıysan, yanına tıklamak artık pencereyi kapatmıyor."
+    ],
+    "de": [
+      "Einstellungen, Formulare, Pipeline, Ankündigungen und andere Editoren in der Verwaltung fragen jetzt nach, bevor du sie mit ungespeicherten Änderungen verlässt.",
+      "Ein Klick neben ein Dialogfenster schließt es nicht mehr, wenn du darin schon etwas eingegeben hast."
+    ]
+  }
+}

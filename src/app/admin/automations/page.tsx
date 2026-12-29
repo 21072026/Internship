@@ -28,6 +28,7 @@ import {
 import type { SimulationResult } from '@/lib/automation/simulate';
 import { interpolate } from '@/lib/interpolate';
 import { sendRequest } from '@/lib/sendRequest';
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 
 // Stage automation (#1704): the org's rules, an editor built from the action
 // allowlist, a dry run against real stage history and the run log. Everything
@@ -145,6 +146,8 @@ export default function AdminAutomationsPage() {
   };
   const newDraft = (): Draft => ({ id: null, name: '', trigger: 'STAGE_ENTRY', stageKey: firstStage, delayMinutes: 0, conditions: [], actions: [defaultAction('notifyRole')] });
   const editDraft = (r: Rule): Draft => ({ id: r.id, name: r.name, trigger: r.trigger, stageKey: r.stageKey, delayMinutes: r.delayMinutes, conditions: r.conditions, actions: r.actions });
+
+  const markSaved = useUnsavedChanges(draft);
 
   const save = async () => {
     if (!draft) return;
@@ -390,7 +393,7 @@ export default function AdminAutomationsPage() {
       ) : (
         <>
           {!draft && (
-            <Button onClick={() => setDraft(newDraft())} disabled={loading || stages.length === 0} data-testid="automation-new">
+            <Button onClick={() => { setDraft(newDraft()); markSaved(); }} disabled={loading || stages.length === 0} data-testid="automation-new">
               <Plus className="mr-1 h-4 w-4" />
               {A.newRule}
             </Button>
@@ -445,7 +448,7 @@ export default function AdminAutomationsPage() {
                           >
                             {r.enabled ? A.switchOff : A.switchOn}
                           </Button>
-                          <Button size="sm" variant="ghost" onClick={() => setDraft(editDraft(r))} aria-label={A.edit} title={A.edit}><Pencil className="h-4 w-4" /></Button>
+                          <Button size="sm" variant="ghost" onClick={() => { setDraft(editDraft(r)); markSaved(); }} aria-label={A.edit} title={A.edit}><Pencil className="h-4 w-4" /></Button>
                           <Button size="sm" variant="ghost" onClick={() => move(i, -1)} disabled={i === 0 || busy === 'reorder'} aria-label={A.moveUp} title={A.moveUp}><ArrowUp className="h-4 w-4" /></Button>
                           <Button size="sm" variant="ghost" onClick={() => move(i, 1)} disabled={i === rules.length - 1 || busy === 'reorder'} aria-label={A.moveDown} title={A.moveDown}><ArrowDown className="h-4 w-4" /></Button>
                           <Button size="sm" variant="ghost" onClick={() => setPendingDelete(r)} aria-label={A.delete} title={A.delete}><Trash2 className="h-4 w-4" /></Button>

@@ -207,6 +207,8 @@ const messages = {
     },
   },
   common: {
+    unsavedLeave: 'You have unsaved changes on this page. Leave without saving?',
+    unsavedLeaveAction: 'Leave without saving',
     listSort: { label: 'Sort by', newest: 'Newest first', oldest: 'Oldest first', name: 'Name (A–Z)' },
     all: 'All',
     chooseFile: 'Choose file',

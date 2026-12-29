@@ -199,6 +199,8 @@ const messages: typeof en = {
     },
   },
   common: {
+    unsavedLeave: 'Bu sayfada kaydedilmemiş değişikliklerin var. Kaydetmeden çıkılsın mı?',
+    unsavedLeaveAction: 'Kaydetmeden çık',
     listSort: { label: 'Sırala', newest: 'En yeni önce', oldest: 'En eski önce', name: 'Ad (A–Z)' },
     all: 'Tümü',
     chooseFile: 'Dosya seç',
