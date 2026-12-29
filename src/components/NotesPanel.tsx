@@ -231,7 +231,7 @@ export function NotesPanel() {
               categoryFilter === 'ALL' ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
             }`}
           >
-            {t.usersAdmin.all}
+            {t.common.all}
           </button>
           {CATEGORIES.map((c) => (
             <button

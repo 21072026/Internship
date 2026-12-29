@@ -18,6 +18,8 @@ import { ProjectJoinRequests } from '@/components/project/ProjectJoinRequests';
 import { ProjectMembersPanel } from '@/components/project/ProjectMembersPanel';
 import { BrandWordmark } from '@/components/BrandWordmark';
 import { PersonHoverCard } from '@/components/PersonHoverCard';
+import { JoinHint } from '@/components/landing/JoinHint';
+import { snippet } from '@/lib/snippet';
 import { roleHome } from '@/lib/roleHome';
 import { projectTermsState } from '@/lib/contributorTerms';
 import { templateToHtml } from '@/lib/renderTemplate';
@@ -45,10 +47,10 @@ const STATUS_VARIANT: Record<string, 'success' | 'info' | 'default' | 'warning'>
 // they may not see it. Everything else gets the showcase's title.
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
-  const project = await prisma.project.findFirst({ where: { id, isPublic: true }, select: { name: true } });
+  const project = await prisma.project.findFirst({ where: { id, isPublic: true }, select: { name: true, description: true } });
   return pageMetadata((t) =>
     project
-      ? { title: project.name, description: t.seo.projectDescription.replace('{name}', project.name) }
+      ? { title: project.name, description: snippet(project.description) ?? t.seo.projectDescription.replace('{name}', project.name) }
       : { title: t.projects.showcaseTitle },
     // Its own card; for a private or unknown id that route answers with the
     // generic brand card (#1378), so the URL itself reveals nothing.
@@ -336,6 +338,8 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
           ) : (
             <p className="text-xs text-gray-400 mt-6">{interns} {t.projects.members}</p>
           )}
+          {/* Finished work takes nobody in any more. */}
+          {!session && p.status === 'ACTIVE' && <JoinHint text={t.projects.joinHint} backTo={`/projects/${id}`} testId="project-join-hint" />}
         </div>
       </div>
       </main>

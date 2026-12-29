@@ -175,6 +175,13 @@ export function RoiCalculator() {
               {c.seePricing}
             </Link>
           </p>
+          <Link
+            href={`/signup?plan=${plan.key}`}
+            className="mt-4 inline-flex min-h-[44px] items-center rounded-lg bg-blue-600 px-5 text-sm font-medium text-white hover:bg-blue-700"
+            data-testid="roi-calc-talk"
+          >
+            {c.talkToUs}
+          </Link>
 
           {prospect.missing.length > 0 && (
             <div className="mt-4" data-testid="roi-calc-missing">

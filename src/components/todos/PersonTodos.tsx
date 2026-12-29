@@ -150,7 +150,9 @@ export function PersonTodos({
       )}
 
       <div className="space-y-3 border-t border-gray-100 pt-3 dark:border-gray-800">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        {/* Wraps by its own width, not the screen's: the card is a third of the
+            row on the candidate page, and there the title field was 20px wide. */}
+        <div className="flex flex-wrap items-center gap-2">
           <input
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
@@ -159,7 +161,7 @@ export function PersonTodos({
             placeholder={t.todos.assignPlaceholder.replace('{name}', name)}
             maxLength={TEXT_LIMITS.todoTitle}
             data-testid="assign-todo-input"
-            className="w-full min-w-0 rounded-lg border border-gray-300 px-2.5 py-1.5 text-sm dark:border-gray-700 dark:bg-gray-900 sm:flex-1"
+            className="min-w-[12rem] flex-1 basis-full rounded-lg border border-gray-300 px-2.5 py-1.5 text-sm dark:border-gray-700 dark:bg-gray-900 sm:basis-48"
           />
           <input
             type="date"

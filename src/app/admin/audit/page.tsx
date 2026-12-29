@@ -89,7 +89,7 @@ export default function AdminAuditPage() {
   }, [load]);
 
   const pages = Math.max(1, Math.ceil(total / 50));
-  const input = 'px-3 py-2 border border-gray-300 rounded-lg text-sm';
+  const input = 'w-full sm:w-auto px-3 py-2 border border-gray-300 rounded-lg text-sm';
 
   return (
     <div>

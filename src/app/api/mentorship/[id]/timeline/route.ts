@@ -13,6 +13,7 @@ import {
   MAX_TIMELINE_LIMIT,
   type TimelineViewerRole,
 } from '@/lib/relationTimeline';
+import { shellCapabilities } from '@/lib/shellCapabilities';
 import { logger } from '@/lib/logger';
 
 // GET /api/mentorship/<id>/timeline — the merged history of one pairing (#1702).
@@ -66,6 +67,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
         role,
         viewerId: session.user.id,
         kinds,
+        capabilities: await shellCapabilities(session.user.orgId),
         limit,
         cursor: sp.get('cursor'),
       });

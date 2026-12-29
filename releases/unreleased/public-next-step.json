@@ -1,0 +1,18 @@
+{
+  "bump": "minor",
+  "changelog": "**Public records say what to do next** — a signed-out reader of an employer page or of an active public project finds sign-in (with the way back) and registration, and the ROI calculator's result leads to the programme enquiry with its plan. A shared link to an employer or a project shows that record's own text instead of a generic line (`src/lib/snippet.ts`).",
+  "notes": {
+    "en": [
+      "Employer pages and public projects show visitors how to apply or join.",
+      "From the ROI calculator you can go straight to an enquiry for the matching plan."
+    ],
+    "tr": [
+      "İşveren sayfaları ve herkese açık projeler, ziyaretçiye nasıl başvuracağını veya katılacağını gösteriyor.",
+      "Yatırım getirisi hesaplayıcısından uygun paket için doğrudan talep gönderilebiliyor."
+    ],
+    "de": [
+      "Arbeitgeberseiten und öffentliche Projekte zeigen Besuchern, wie sie sich bewerben oder mitmachen.",
+      "Vom ROI-Rechner geht es direkt zur Anfrage für den passenden Plan."
+    ]
+  }
+}

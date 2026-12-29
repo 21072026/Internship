@@ -149,7 +149,12 @@ no-op olur, `/api/push/subscribe` 503 verir ve uygulama eskisi gibi davranır.
 
 - `src/lib/webPush.ts` — VAPID yapılandırması ve gönderim. 404/410 aboneliği
   siler (push servisi "bu endpoint artık yok" diyor); diğer hatalar geçici kabul
-  edilip `failureCount` ile sayılır, üst üste 5 hatadan sonra satır düşer.
+  edilip `failureCount` ile sayılır: üst üste 5 ret ya da 50 ulaşılamayan deneme
+  satırı düşürür (`failureCeiling()`), çünkü servis kesintisi cihazın suçu değildir.
+- `src/lib/pushSessionRule.ts` + `src/components/PushSession.tsx` — abonelik oturumla
+  biter (#4487): çıkış bu tarayıcınınkini, tüm oturumların iptali hesabın hepsini siler.
+  Aynı kişi o tarayıcıda yeniden girince geri gelir; başkası girerse gelmez, yalnızca
+  sayfa açmak da geri getirmez (`/account`'tan iptal edilen cihaz iptal kalır).
 - `src/lib/messagePush.ts` — bildirim metnini **alıcının dilinde**, zilin
   kullandığı sözlük şablonundan üretir; böylece bildirim alanı ile uygulama içi
   satır aynı şeyi söyler. Mesaj push'u artık bildirim yönlendiricisinden geçer

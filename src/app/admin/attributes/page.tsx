@@ -179,42 +179,6 @@ export default function AdminAttributesPage() {
           <p className="mt-1 text-gray-500">{L.subtitle}</p>
         </div>
 
-        <Card className="mb-6 max-w-4xl">
-          <CardHeader>
-            <CardTitle>{L.newAttribute}</CardTitle>
-            <CardDescription>{L.newAttributeHint}</CardDescription>
-          </CardHeader>
-          <form onSubmit={create} className="space-y-4">
-            {labelInputs(draft.labels, (labels) => setDraft({ ...draft, labels }), 'new-attribute')}
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <Select
-                label={L.type}
-                options={typeOptions}
-                value={draft.type}
-                onChange={(e) => setDraft({ ...draft, type: e.target.value as AttributeType })}
-                data-testid="new-attribute-type"
-              />
-              <Input
-                label={L.key}
-                hint={L.keyHint}
-                value={draft.key}
-                maxLength={64}
-                onChange={(e) => setDraft({ ...draft, key: e.target.value })}
-                data-testid="new-attribute-key"
-              />
-            </div>
-            {draft.type === 'SELECT' && optionsInput(draft.options, (options) => setDraft({ ...draft, options }), 'new-attribute')}
-            {draft.type === 'DATE' && <p className="text-xs text-gray-500">{L.dateHint}</p>}
-            {segmentableToggle(draft.isSegmentable, (isSegmentable) => setDraft({ ...draft, isSegmentable }), 'new-attribute')}
-            <div className="flex justify-end">
-              <Button type="submit" loading={busy === 'create'} data-testid="create-attribute">
-                <Plus className="mr-1 h-4 w-4" /> {L.add}
-              </Button>
-            </div>
-          </form>
-          {error && !editingId && <p className="mt-2 text-sm text-red-600" role="alert" data-testid="attribute-error">{error}</p>}
-        </Card>
-
         {attributes.length > 0 && <AttributeValueImport onApplied={load} />}
         <Card className="max-w-4xl">
           <CardHeader>
@@ -306,6 +270,42 @@ export default function AdminAttributesPage() {
               ))}
             </ul>
           )}
+        </Card>
+
+        <Card className="mt-6 max-w-4xl">
+          <CardHeader>
+            <CardTitle>{L.newAttribute}</CardTitle>
+            <CardDescription>{L.newAttributeHint}</CardDescription>
+          </CardHeader>
+          <form onSubmit={create} className="space-y-4">
+            {labelInputs(draft.labels, (labels) => setDraft({ ...draft, labels }), 'new-attribute')}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Select
+                label={L.type}
+                options={typeOptions}
+                value={draft.type}
+                onChange={(e) => setDraft({ ...draft, type: e.target.value as AttributeType })}
+                data-testid="new-attribute-type"
+              />
+              <Input
+                label={L.key}
+                hint={L.keyHint}
+                value={draft.key}
+                maxLength={64}
+                onChange={(e) => setDraft({ ...draft, key: e.target.value })}
+                data-testid="new-attribute-key"
+              />
+            </div>
+            {draft.type === 'SELECT' && optionsInput(draft.options, (options) => setDraft({ ...draft, options }), 'new-attribute')}
+            {draft.type === 'DATE' && <p className="text-xs text-gray-500">{L.dateHint}</p>}
+            {segmentableToggle(draft.isSegmentable, (isSegmentable) => setDraft({ ...draft, isSegmentable }), 'new-attribute')}
+            <div className="flex justify-end">
+              <Button type="submit" loading={busy === 'create'} data-testid="create-attribute">
+                <Plus className="mr-1 h-4 w-4" /> {L.add}
+              </Button>
+            </div>
+          </form>
+          {error && !editingId && <p className="mt-2 text-sm text-red-600" role="alert" data-testid="attribute-error">{error}</p>}
         </Card>
       </div>
       <ConfirmDialog

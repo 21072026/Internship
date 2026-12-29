@@ -15,6 +15,7 @@ import type { Locale } from '@/i18n/config';
 import { getServerDictionary } from '@/i18n/server';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
 import { interpolate } from '@/lib/interpolate';
+import { signInHere } from '@/lib/signInHere';
 
 // The sales team page (#3779, MARKETING only): what the team follows, where it
 // stands and who won what — for every rep of the tenant. Names and counts only;
@@ -26,7 +27,7 @@ import { interpolate } from '@/lib/interpolate';
 
 export default async function SalesTeamPage() {
   const session = await getServerSession(authOptions);
-  if (!session?.user?.id) redirect('/auth/signin');
+  if (!session?.user?.id) redirect(await signInHere());
   // The second door (the layout is the first): a surface and a vertical check.
   const capabilities = await shellCapabilities(session.user.orgId);
   if (!hasSalesSurface(session.user.role, capabilities) || !salesTargetApplies(capabilities)) notFound();

@@ -136,30 +136,30 @@ export default function AdminSourcesPage() {
           <p className="text-center py-10 text-gray-400">{t.common.noMatches}</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-left text-gray-500 border-b border-gray-100">
-                  <th className="py-2 pr-4">{t.sources.name}</th>
-                  <th className="py-2 pr-4">{t.sources.contact}</th>
-                  <th className="py-2 pr-4">{t.sources.mentees}</th>
-                  <th className="py-2 pr-4">{t.sources.hired}</th>
-                  <th className="py-2 pr-4">{t.sources.conversion}</th>
-                  <td className="py-2" />
+            <table role="table" className="stack-table w-full text-sm">
+              <thead role="rowgroup">
+                <tr role="row" className="text-left text-gray-500 border-b border-gray-100">
+                  <th role="columnheader" className="py-2 pr-4">{t.sources.name}</th>
+                  <th role="columnheader" className="py-2 pr-4">{t.sources.contact}</th>
+                  <th role="columnheader" className="py-2 pr-4">{t.sources.mentees}</th>
+                  <th role="columnheader" className="py-2 pr-4">{t.sources.hired}</th>
+                  <th role="columnheader" className="py-2 pr-4">{t.sources.conversion}</th>
+                  <td role="cell" className="py-2" />
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup">
                 {filtered.map((s) => (
-                  <tr key={s.id} data-testid={`source-row-${s.id}`} className="border-b border-gray-50">
-                    <td className="py-2 pr-4 font-medium text-gray-900">{s.name}</td>
-                    <td className="py-2 pr-4 text-gray-500">
+                  <tr role="row" key={s.id} data-testid={`source-row-${s.id}`} className="border-b border-gray-50">
+                    <td role="cell" className="py-2 pr-4 font-medium text-gray-900">{s.name}</td>
+                    <td role="cell" data-label={t.sources.contact} className="py-2 pr-4 text-gray-500">
                       {s.contactName || s.contactEmail ? (
                         <span>{s.contactName}{s.contactName && s.contactEmail ? ' · ' : ''}{s.contactEmail}</span>
                       ) : '—'}
                     </td>
-                    <td className="py-2 pr-4">{s.mentees}</td>
-                    <td className="py-2 pr-4">{s.hired}</td>
-                    <td className="py-2 pr-4">{nf.rate(s.conversion)}</td>
-                    <td className="py-2 text-right">
+                    <td role="cell" data-label={t.sources.mentees} className="py-2 pr-4">{s.mentees}</td>
+                    <td role="cell" data-label={t.sources.hired} className="py-2 pr-4">{s.hired}</td>
+                    <td role="cell" data-label={t.sources.conversion} className="py-2 pr-4">{nf.rate(s.conversion)}</td>
+                    <td role="cell" className="py-2 text-right">
                       <button
                         onClick={() => remove(s.id)}
                         disabled={saving}

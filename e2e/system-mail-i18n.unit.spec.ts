@@ -15,6 +15,7 @@
 //
 // Playwright (not `node --test`) because it resolves the tsconfig `@/` paths.
 import { test, expect } from '@playwright/test';
+import { mailServiceSource } from './support/mailServiceSource';
 import fs from 'node:fs';
 import path from 'node:path';
 import { __testable } from '@/services/emailService';
@@ -38,8 +39,7 @@ const {
   assignedEmailParts,
 } = __testable;
 
-const SERVICE = path.join(process.cwd(), 'src/services/emailService.ts');
-const source = fs.readFileSync(SERVICE, 'utf8');
+const source = mailServiceSource();
 
 /** The `notifications.<x>Email` blocks this issue introduced, per locale. */
 const MAIL_BLOCKS = [

@@ -1,0 +1,18 @@
+{
+  "bump": "minor",
+  "changelog": "**The public demo no longer loses enquiries** — on the demo host `/signup`, `/for-companies`, `/for-companies/signup`, `/apply-as-mentor` and `/auth/register` lead to the main site with plan, campaign and language kept (`src/lib/demoHandoff.ts`); before, they wrote into a database that is wiped twice a day. The demo's root opens the choice of role with one-click sign-in instead of a second landing page, and the demo bar links to changing the role and to starting with one's own data.",
+  "notes": {
+    "en": [
+      "The live demo opens with a choice of role and signs you in with one click.",
+      "From the demo, one click leads to starting with your own data."
+    ],
+    "tr": [
+      "Canlı demo rol seçimiyle açılıyor ve tek tıkla giriş yapılıyor.",
+      "Demodan tek tıkla kendi verinizle başlamaya geçilebiliyor."
+    ],
+    "de": [
+      "Die Live-Demo öffnet mit der Wahl der Rolle und meldet mit einem Klick an.",
+      "Aus der Demo führt ein Klick zum Start mit eigenen Daten."
+    ]
+  }
+}

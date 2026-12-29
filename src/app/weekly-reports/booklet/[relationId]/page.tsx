@@ -11,6 +11,7 @@ import { canReadWeeklyReports } from '@/lib/weeklyReports';
 import { addUtcWeeks } from '@/lib/week';
 import { complianceForRelation, expectedWeeks, internshipWindow, weekByWeek } from '@/lib/weeklyReportCompliance';
 import { COMPLIANCE_RELATION_SELECT, INTERNED_WHERE } from '@/lib/weeklyReportComplianceQuery';
+import { signInHere } from '@/lib/signInHere';
 
 // The accreditation booklet (#1918): one intern's whole internship as a single
 // printable document — a cover page (intern, company, mentor, cohort, period,
@@ -28,7 +29,7 @@ import { COMPLIANCE_RELATION_SELECT, INTERNED_WHERE } from '@/lib/weeklyReportCo
 
 export default async function WeeklyReportBookletPage({ params }: { params: Promise<{ relationId: string }> }) {
   const session = await getServerSession(authOptions);
-  if (!session) redirect('/auth/signin');
+  if (!session) redirect(await signInHere());
   if (session.user.role !== 'ADMIN') notFound();
   if (!(await shellCapabilities(session.user.orgId)).includes('mentorship')) notFound();
   const { relationId } = await params;

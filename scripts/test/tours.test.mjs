@@ -15,12 +15,13 @@ const ACCOUNT_MENU = readFileSync('src/components/AccountMenu.tsx', 'utf8');
 
 test('every step of every tour has a title and body in every locale', () => {
   for (const locale of LOCALES) {
-    const g = dictionaries[locale].guidance;
-    for (const k of ['next', 'back', 'skip', 'done', 'progress', 'helpLabel']) assert.ok(g[k]?.trim(), `${locale}: guidance.${k}`);
+    const g = dictionaries[locale].tourCopy;
+    for (const k of ['next', 'back', 'skip', 'done', 'progress']) assert.ok(g[k]?.trim(), `${locale}: tourCopy.${k}`);
+    assert.ok(dictionaries[locale].guidance.helpLabel?.trim(), `${locale}: guidance.helpLabel`);
     for (const tour of TOURS) {
       for (const step of tour.steps) {
         const copy = g.tours[tour.id]?.steps?.[step.key];
-        assert.ok(copy?.title?.trim() && copy?.body?.trim(), `${locale}: guidance.tours["${tour.id}"].steps.${step.key} is missing`);
+        assert.ok(copy?.title?.trim() && copy?.body?.trim(), `${locale}: tourCopy.tours["${tour.id}"].steps.${step.key} is missing`);
       }
     }
   }

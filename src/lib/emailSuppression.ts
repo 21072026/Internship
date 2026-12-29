@@ -86,19 +86,7 @@ export async function ingestDeliveryEvents(events: DeliveryEvent[], now = new Da
       }
       throw e;
     }
-    const softInWindow =
-      ev.type === 'bounce' && !ev.hard
-        ? await runUnscoped(() =>
-            prisma.emailDeliveryEvent.count({
-              where: {
-                email: ev.email,
-                type: 'bounce',
-                hard: false,
-                receivedAt: { gte: new Date(now.getTime() - SOFT_BOUNCE_WINDOW_DAYS * 86_400_000) },
-              },
-            }),
-          )
-        : 0;
+    const softInWindow = ev.type === 'bounce' && !ev.hard ? await softBounces(ev.email, now) : 0;
     const reason = suppressionFor(ev, softInWindow);
     if (!reason) continue;
     const changed = await suppress(ev.email, reason, { detail: ev.detail, source: ev.provider, now });
@@ -106,6 +94,22 @@ export async function ingestDeliveryEvents(events: DeliveryEvent[], now = new Da
     if (reason === 'COMPLAINT') await turnOffMailFor(ev.email, ev.provider);
   }
   return summary;
+}
+
+/**
+ * Soft bounces that still count against an address: those inside the window AND
+ * after its last delist. An admin who put the address back has judged the older
+ * ones; counting them again would suppress it on the next single full mailbox.
+ */
+async function softBounces(email: string, now: Date): Promise<number> {
+  const windowStart = new Date(now.getTime() - SOFT_BOUNCE_WINDOW_DAYS * 86_400_000);
+  return runUnscoped(async () => {
+    const row = await prisma.emailSuppression.findUnique({ where: { email }, select: { releasedAt: true } });
+    const released = row?.releasedAt ?? null;
+    return prisma.emailDeliveryEvent.count({
+      where: { email, type: 'bounce', hard: false, receivedAt: released && released > windowStart ? { gt: released } : { gte: windowStart } },
+    });
+  });
 }
 
 /**

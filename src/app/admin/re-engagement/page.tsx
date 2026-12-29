@@ -10,6 +10,7 @@ import { formatDate } from '@/lib/relativeTime';
 import { withTenantScope } from '@/lib/orgContext';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { PoolRemoveButton } from '@/components/admin/PoolRemoveButton';
+import { signInHere } from '@/lib/signInHere';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,7 +23,7 @@ export const dynamic = 'force-dynamic';
 // rather than merely absent.
 export default async function AdminReEngagementPage() {
   const session = await getServerSession(authOptions);
-  if (!session) redirect('/auth/signin');
+  if (!session) redirect(await signInHere());
   if (session.user.role !== 'ADMIN') redirect('/');
 
   const { t, locale } = await getServerDictionary();

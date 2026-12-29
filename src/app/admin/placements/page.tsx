@@ -166,37 +166,37 @@ export default function PlacementsPage() {
         <EmptyState testId="placements-empty" title={p.empty} icon={Receipt} />
       ) : (
         <div className="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700">
-          <table className="min-w-full text-sm" data-testid="placements-table">
-            <thead className="text-left text-xs uppercase text-gray-500 dark:text-gray-400">
-              <tr>
-                <th scope="col" className="px-3 py-2">{p.columns.placedAt}</th>
-                <th scope="col" className="px-3 py-2">{p.columns.mentee}</th>
-                <th scope="col" className="px-3 py-2">{p.columns.company}</th>
-                <th scope="col" className="px-3 py-2">{p.columns.requisition}</th>
-                <th scope="col" className="px-3 py-2">{p.columns.mentor}</th>
-                <th scope="col" className="px-3 py-2">{p.columns.source}</th>
-                <th scope="col" className="px-3 py-2">{p.columns.attribution}</th>
-                <th scope="col" className="px-3 py-2">{p.columns.fee}</th>
-                <th scope="col" className="px-3 py-2">{p.columns.invoiceState}</th>
-                <th scope="col" className="px-3 py-2">{p.columns.actions}</th>
+          <table role="table" className="stack-table min-w-full text-sm" data-testid="placements-table">
+            <thead role="rowgroup" className="text-left text-xs uppercase text-gray-500 dark:text-gray-400">
+              <tr role="row">
+                <th role="columnheader" scope="col" className="px-3 py-2">{p.columns.placedAt}</th>
+                <th role="columnheader" scope="col" className="px-3 py-2">{p.columns.mentee}</th>
+                <th role="columnheader" scope="col" className="px-3 py-2">{p.columns.company}</th>
+                <th role="columnheader" scope="col" className="px-3 py-2">{p.columns.requisition}</th>
+                <th role="columnheader" scope="col" className="px-3 py-2">{p.columns.mentor}</th>
+                <th role="columnheader" scope="col" className="px-3 py-2">{p.columns.source}</th>
+                <th role="columnheader" scope="col" className="px-3 py-2">{p.columns.attribution}</th>
+                <th role="columnheader" scope="col" className="px-3 py-2">{p.columns.fee}</th>
+                <th role="columnheader" scope="col" className="px-3 py-2">{p.columns.invoiceState}</th>
+                <th role="columnheader" scope="col" className="px-3 py-2">{p.columns.actions}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+            <tbody role="rowgroup" className="divide-y divide-gray-100 dark:divide-gray-800">
               {rows.map((row) => (
-                <tr key={row.id} data-testid={`placement-row-${row.relationId}`}>
-                  <td className="whitespace-nowrap px-3 py-2">{formatDate(row.placedAt, locale)}</td>
-                  <td className="px-3 py-2">
+                <tr role="row" key={row.id} data-testid={`placement-row-${row.relationId}`}>
+                  <td role="cell" className="whitespace-nowrap px-3 py-2">{formatDate(row.placedAt, locale)}</td>
+                  <td role="cell" data-label={p.columns.mentee} className="px-3 py-2">
                     <Link href={`/admin/candidates/${row.mentee.id}`} className="text-blue-600 hover:underline dark:text-blue-400">
                       {row.mentee.fullName ?? '—'}
                     </Link>
                   </td>
-                  <td className="px-3 py-2">{row.company?.name ?? '—'}</td>
-                  <td className="px-3 py-2">{row.requisition?.title ?? '—'}</td>
-                  <td className="px-3 py-2">{row.mentor?.fullName ?? '—'}</td>
-                  <td className="px-3 py-2">{row.source?.name ?? '—'}</td>
-                  <td className="px-3 py-2">{p.attributions[effectiveAttribution(row.attribution)]}</td>
-                  <td className="whitespace-nowrap px-3 py-2">{formatMinor(row.feeMinor, row.feeCurrency) || '—'}</td>
-                  <td className="px-3 py-2">
+                  <td role="cell" data-label={p.columns.company} data-empty={!row.company?.name || undefined} className="px-3 py-2">{row.company?.name ?? '—'}</td>
+                  <td role="cell" data-label={p.columns.requisition} data-empty={!row.requisition?.title || undefined} className="px-3 py-2">{row.requisition?.title ?? '—'}</td>
+                  <td role="cell" data-label={p.columns.mentor} data-empty={!row.mentor?.fullName || undefined} className="px-3 py-2">{row.mentor?.fullName ?? '—'}</td>
+                  <td role="cell" data-label={p.columns.source} data-empty={!row.source?.name || undefined} className="px-3 py-2">{row.source?.name ?? '—'}</td>
+                  <td role="cell" data-label={p.columns.attribution} className="px-3 py-2">{p.attributions[effectiveAttribution(row.attribution)]}</td>
+                  <td role="cell" data-label={p.columns.fee} className="whitespace-nowrap px-3 py-2">{formatMinor(row.feeMinor, row.feeCurrency) || '—'}</td>
+                  <td role="cell" data-label={p.columns.invoiceState} className="px-3 py-2">
                     <div className="flex flex-wrap items-center gap-1">
                       <Badge variant={STATE_VARIANT[row.invoiceState] ?? 'default'} data-testid="placement-invoice-state">
                         {p.invoiceStates[row.invoiceState as InvoiceState] ?? row.invoiceState}
@@ -205,7 +205,7 @@ export default function PlacementsPage() {
                     </div>
                     {row.invoiceRef && <div className="mt-1 text-xs text-gray-500 dark:text-gray-400">{row.invoiceRef}</div>}
                   </td>
-                  <td className="px-3 py-2">
+                  <td role="cell" data-label={p.columns.actions} className="px-3 py-2">
                     <div className="flex flex-wrap gap-1">
                       {nextInvoiceStates(row.invoiceState, !!row.reversedAt).map((to) => (
                         <button

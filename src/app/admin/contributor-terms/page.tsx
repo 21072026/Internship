@@ -7,6 +7,7 @@ import { tenantWhere } from '@/lib/tenantFilter';
 import { programGrantsFor } from '@/lib/authzScope';
 import { buildAcceptanceReport } from '@/lib/contributorTermsReport';
 import { ContributorTermsReport } from '@/components/admin/ContributorTermsReport';
+import { signInHere } from '@/lib/signInHere';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,7 +17,7 @@ export const dynamic = 'force-dynamic';
 // that leaks that must not depend on a layout staying the way it is today.
 export default async function AdminContributorTermsPage() {
   const session = await getServerSession(authOptions);
-  if (!session) redirect('/auth/signin');
+  if (!session) redirect(await signInHere());
   if (session.user.role !== 'ADMIN') redirect('/');
   // An org-wide report with no programme to narrow by: a PROGRAM_ADMIN gets
   // nothing rather than everything (#1577).

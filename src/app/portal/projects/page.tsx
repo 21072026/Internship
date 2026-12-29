@@ -10,6 +10,7 @@ import { loadMenteeProjects } from '@/lib/menteeProjects';
 import { hasAcceptedContributorTerms } from '@/lib/contributorTerms';
 import { ContributorTermsGate } from '@/components/ContributorTermsGate';
 import { PortalProjectCreate, PortalProjectEdit } from '@/components/project/PortalProjectActions';
+import { signInHere } from '@/lib/signInHere';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,7 +23,7 @@ const STATUS_VARIANT: Record<string, 'success' | 'info' | 'default' | 'warning'>
 // anywhere in the portal — see the note in lib/menteeProjects.ts.
 export default async function PortalProjectsPage() {
   const session = await getServerSession(authOptions);
-  if (!session) redirect('/auth/signin');
+  if (!session) redirect(await signInHere());
 
   const { t } = await getServerDictionary();
 

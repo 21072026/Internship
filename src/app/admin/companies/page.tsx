@@ -27,6 +27,7 @@ import { useVertical } from '@/lib/verticalClient';
 import { marketingEmailAllowed, type PermissionRow } from '@/lib/contactPermissionRule';
 import { Building2, Plus, Pencil, Trash2, Search, Sparkles, UserPlus, Download } from 'lucide-react';
 import { useAnalyticsEntitlements } from '@/lib/analyticsEntitlementsClient';
+import { PhoneFilters } from '@/components/ui/PhoneFilters';
 import { SavedViews } from '@/components/SavedViews';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import type { OpenPosition } from '@/lib/openPositions';
@@ -630,6 +631,10 @@ export default function CompaniesPage() {
             </option>
           ))}
         </select>
+        <PhoneFilters
+          label={t.candidates.filters}
+          active={[permission, isMarketing ? owner : verification, isMarketing ? source : 'all'].filter((v) => v !== 'all').length}
+        >
         {/* "Has provable e-mail permission" (#2577) — a server-side filter
             like search and sort, never a filter of the page on screen. */}
         <select
@@ -684,6 +689,7 @@ export default function CompaniesPage() {
             <option value="klaviyo">{t.companiesPage.sourceFilter.klaviyo}</option>
           </select>
         )}
+        </PhoneFilters>
         {/* The filter checks the stored row; that its address is still the
             contact e-mail only the badge (and the send gate) can check —
             Prisma cannot compare two columns in a paginated query. */}

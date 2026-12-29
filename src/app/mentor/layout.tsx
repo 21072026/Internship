@@ -26,6 +26,7 @@ import { availableModes, canUseMentorShell } from '@/lib/dualRole';
 import { mentorlessShellTarget } from '@/lib/salesSurface';
 import { I18nScope } from '@/i18n/scope';
 import { TourProvider } from '@/components/guidance/TourProvider';
+import { signInHere } from '@/lib/signInHere';
 
 // Signed-in area: never in a search result (#1376).
 export const metadata = NO_INDEX;
@@ -34,7 +35,7 @@ async function MentorLayout({ children }: { children: React.ReactNode }) {
   const session = await getServerSession(authOptions);
 
   if (!session) {
-    redirect('/auth/signin');
+    redirect(await signInHere());
   }
 
   // The 2FA gate (#1644), FIRST — before any redirect that sends this person

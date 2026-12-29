@@ -24,6 +24,7 @@ import { hasSalesSurface, NEUTRAL_HOME } from '@/lib/salesSurface';
 import { ModeSwitcher } from '@/components/ModeSwitcher';
 import { availableModes } from '@/lib/dualRole';
 import { I18nScope } from '@/i18n/scope';
+import { signInHere } from '@/lib/signInHere';
 
 // Signed-in area: never in a search result (#1376).
 export const metadata = NO_INDEX;
@@ -44,7 +45,7 @@ export const metadata = NO_INDEX;
 // switch appears only for an ADMIN who also sells (admin ↔ sales).
 async function SalesLayout({ children }: { children: React.ReactNode }) {
   const session = await getServerSession(authOptions);
-  if (!session) redirect('/auth/signin');
+  if (!session) redirect(await signInHere());
 
   const capabilities = await shellCapabilities(session.user.orgId);
   if (!hasSalesSurface(session.user.role, capabilities)) {

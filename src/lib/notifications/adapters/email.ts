@@ -29,12 +29,13 @@ export const emailAdapter: ChannelAdapter = {
           eventKey: d.def.key,
           userId: d.userId,
           locale: d.locale,
-          params: d.params,
           link: d.link,
           emailGroup: d.def.emailGroup,
           delivery: d.def.delivery,
           // A mail the site already rendered (#1711) is sent as it is, sealed here.
-          ...(d.email ? { sealedEmail: sealEmail(d.email) } : {}),
+          // Its params are never read again, and an enquiry's hold the sender's
+          // address and words, so they stay out of the clear part of the job.
+          ...(d.email ? { params: {}, sealedEmail: sealEmail(d.email) } : { params: d.params }),
         },
         { store: prismaQueueStore(), orgId: d.orgId, idempotencyKey: notificationJobKey(d.dedupeKey), trigger: 'event' },
       );

@@ -5,6 +5,7 @@ import { authOptions } from '@/lib/auth';
 import { SharedPageShell } from '@/components/SharedPageShell';
 import { AFFILIATE_PARTNER_GUIDE_PATH } from '@/lib/affiliatePartnerGuide';
 import { I18nScope } from '@/i18n/scope';
+import { signInHere } from '@/lib/signInHere';
 
 // Signed-in area: never in a search result (#1376).
 export const metadata = NO_INDEX;
@@ -12,7 +13,7 @@ export const metadata = NO_INDEX;
 // The in-app help, open to every signed-in role (#4287), in the person's own menu.
 async function HelpLayout({ children }: { children: React.ReactNode }) {
   const session = await getServerSession(authOptions);
-  if (!session) redirect('/auth/signin?callbackUrl=/help');
+  if (!session) redirect(await signInHere());
   // A partner has a guide of its own inside the partner portal (#4242).
   if (session.user.role === 'AFFILIATE') redirect(AFFILIATE_PARTNER_GUIDE_PATH);
   return (

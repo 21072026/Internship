@@ -2,7 +2,7 @@
 
 import { use, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
+import { Card, CardHeader } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
 import { PIPELINE_PHASES, defaultPipelineStages, stageKeyFromLabel } from '@/lib/pipeline';
@@ -159,13 +159,13 @@ export default function PipelineStagesPage({ params }: { params: Promise<{ id: s
   };
 
   return (
-    <div className="max-w-3xl mx-auto p-6" data-testid="pipeline-stages-editor">
+    <div className="max-w-3xl mx-auto sm:p-6" data-testid="pipeline-stages-editor">
       <div className="mb-4">
         <Link href="/admin/organizations" className="text-sm text-blue-600 hover:underline">← {t.pipelineStages.backToOrganizations}</Link>
       </div>
       <Card>
         <CardHeader>
-          <CardTitle>{t.pipelineStages.title}</CardTitle>
+          <h1 className="text-lg font-semibold text-gray-900 dark:text-gray-100">{t.pipelineStages.title}</h1>
         </CardHeader>
 
         <p className="text-sm text-gray-500 mb-4">
@@ -207,7 +207,7 @@ export default function PipelineStagesPage({ params }: { params: Promise<{ id: s
                   disabled={locked}
                   aria-label={t.pipelineStages.labelFor.replace('{key}', s.key)}
                   data-testid={`stage-label-${s.key}`}
-                  className="flex-1 rounded-lg border border-gray-300 px-3 py-1.5 text-sm"
+                  className="min-w-[10rem] flex-1 rounded-lg border border-gray-300 px-3 py-1.5 text-sm"
                 />
                 <code className="text-[10px] text-gray-400 w-32 truncate" title={s.key}>{s.key}</code>
                 <input
@@ -263,22 +263,22 @@ export default function PipelineStagesPage({ params }: { params: Promise<{ id: s
                   placeholder={t.pipelineStages.descriptionPlaceholder}
                   aria-label={t.pipelineStages.descriptionFor.replace('{key}', s.key)}
                   data-testid={`stage-description-${s.key}`}
-                  className="basis-full rounded-lg border border-gray-300 px-3 py-1.5 text-xs"
+                  className="min-w-0 basis-full rounded-lg border border-gray-300 px-3 py-1.5 text-xs"
                 />
                 {/* Entry gates (#1590): never on an off-path stage — a move
                     there is never gated, so a rule would be a promise the
                     server does not keep. */}
                 {!s.isOffPath && (
-                  <fieldset className="basis-full mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-gray-100 pt-2" data-testid={`stage-gates-${s.key}`}>
+                  <fieldset className="min-w-0 basis-full mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-gray-100 pt-2" data-testid={`stage-gates-${s.key}`}>
                     <legend className="sr-only">{t.pipelineStages.gatesTitle}</legend>
                     <span className="text-xs font-medium text-gray-700">{t.pipelineStages.gatesTitle}</span>
-                    <label className="flex min-h-6 items-center gap-1.5 text-xs text-gray-600">
+                    <label className="flex min-h-6 max-w-full flex-wrap items-center gap-1.5 text-xs text-gray-600">
                       {t.pipelineStages.gateCapability}
                       <select
                         value={s.gateCapability ?? ''}
                         onChange={(e) => update(i, { gateCapability: e.target.value || null })}
                         data-testid={`stage-gate-capability-${s.key}`}
-                        className="rounded-lg border border-gray-300 px-2 py-1 text-xs"
+                        className="max-w-full rounded-lg border border-gray-300 px-2 py-1 text-xs"
                       >
                         <option value="">{t.pipelineStages.gateCapabilityAnyone}</option>
                         {GATE_CAPABILITY_CHOICES.map((c) => (

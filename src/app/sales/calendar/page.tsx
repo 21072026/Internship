@@ -5,6 +5,7 @@ import { shellCapabilities } from '@/lib/shellCapabilities';
 import { hasSalesSurface } from '@/lib/salesSurface';
 import { salesTeamReadAllowed } from '@/lib/salesBook';
 import { SalesCalendarClient } from './SalesCalendarClient';
+import { signInHere } from '@/lib/signInHere';
 
 // The sales rep's calendar (#3778): their meetings, their records' follow-up
 // days and trial ends — and, where the shared team-read rule allows it, a
@@ -14,7 +15,7 @@ import { SalesCalendarClient } from './SalesCalendarClient';
 // it lets in. Both APIs ask their own gates again.
 export default async function SalesCalendarPage() {
   const session = await getServerSession(authOptions);
-  if (!session?.user?.id) redirect('/auth/signin');
+  if (!session?.user?.id) redirect(await signInHere());
   if (!hasSalesSurface(session.user.role, await shellCapabilities(session.user.orgId))) notFound();
   return <SalesCalendarClient teamAllowed={await salesTeamReadAllowed(session)} />;
 }

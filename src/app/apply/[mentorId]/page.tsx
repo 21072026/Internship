@@ -1,6 +1,7 @@
 'use client';
 
 import { use, useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { GraduationCap, CheckCircle2 } from 'lucide-react';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -115,6 +116,11 @@ export default function ApplyPage({ params }: { params: Promise<{ mentorId: stri
                   suggestUrl={`/api/skills/suggest?mentorId=${encodeURIComponent(mentorId)}`}
                 />
                 <DynamicFields state={customFields} />
+                {/* Said before the data is sent (GDPR Art. 13), like on every other public form. */}
+                <p className="text-xs text-gray-600">
+                  {t.apply.privacyNote}{' '}
+                  <Link href="/privacy" target="_blank" className="text-blue-600 underline" data-testid="apply-privacy">{t.apply.privacyLink}</Link>
+                </p>
                 <Button type="submit" className="w-full" size="lg" loading={sending}>
                   {t.apply.submit}
                 </Button>
@@ -122,6 +128,10 @@ export default function ApplyPage({ params }: { params: Promise<{ mentorId: stri
             </>
           )}
         </div>
+        {/* A wrong or closed link must lead somewhere. */}
+        <p className="mt-6 text-center">
+          <Link href="/" className="inline-flex min-h-[44px] items-center text-sm text-gray-600 hover:text-gray-900 hover:underline" data-testid="apply-home">{t.apply.backHome}</Link>
+        </p>
       </div>
     </div>
   );

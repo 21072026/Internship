@@ -99,8 +99,10 @@ type ExpoResult = { status?: unknown; id?: unknown; details?: { error?: unknown 
  *     deleted at once, the 404/410 of web push;
  *   - `failed`: anything else, counted towards {@link MAX_FAILURES}.
  *
- * A whole-request failure (network, 5xx, a malformed answer) lands every row of
- * that batch in `failed`; a ticket list shorter than the batch fails the rest.
+ * A ticket list shorter than the batch fails the rest. A request that got no
+ * answer at all (network, 5xx, not JSON) says nothing about any token, so
+ * {@link sendBatches} leaves that batch out of every list: an Expo outage must
+ * not unsubscribe the phones that got five notifications during it.
  */
 export interface SendOutcome {
   delivered: { rowId: string; ticketId: string }[];
@@ -161,7 +163,7 @@ type Fetch = (url: string, init: { method: string; headers: Record<string, strin
 
 /**
  * Send to every target, {@link SEND_BATCH} at a time, and report per row.
- * Never throws: a batch whose request fails counts as failed for its rows.
+ * Never throws: a batch whose request fails is in no list.
  */
 export async function sendBatches(
   targets: TokenTarget[],
@@ -181,6 +183,7 @@ export async function sendBatches(
     } catch {
       response = null;
     }
+    if (response === null) continue;
     const part = classifyTickets(batch, response);
     total.delivered.push(...part.delivered);
     total.gone.push(...part.gone);

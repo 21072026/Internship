@@ -16,13 +16,14 @@ import { loadInbox } from '@/lib/inbox';
 import { ThreadStateMenu } from '@/components/ThreadStateMenu';
 import { INBOX_FILTERS, filterInbox, parseInboxFilter } from '@/lib/conversationState';
 import { findOrCreateDirectConversation } from '@/lib/conversations';
+import { signInHere } from '@/lib/signInHere';
 
 // Unified message inbox for every role: lists the viewer's conversation
 // threads (mentor side or mentee side) with the other participant, a preview
 // of the latest message, and an unread count — reachable from the header icon.
 export default async function MessagesInboxPage({ searchParams }: { searchParams: Promise<{ filter?: string; to?: string }> }) {
   const session = await getServerSession(authOptions);
-  if (!session) redirect('/auth/signin?callbackUrl=/messages');
+  if (!session) redirect(await signInHere());
   const hasPlacements = (await shellCapabilities(session.user.orgId)).includes('placements');
   const { t } = await getServerDictionary();
   const me = session.user.id;

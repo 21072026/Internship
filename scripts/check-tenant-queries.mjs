@@ -107,11 +107,15 @@ function walk(dir, out = []) {
   return out;
 }
 
-/** Comments out, line structure kept (so line numbers still match). */
+/**
+ * Comments and imports out, line structure kept (so line numbers still match).
+ * An imported helper near the top of a file scopes nothing by being imported.
+ */
 function stripComments(src) {
   return src
     .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
-    .replace(/(^|[^:\\])\/\/[^\n]*/g, (m, p) => p + ' '.repeat(m.length - p.length));
+    .replace(/(^|[^:\\])\/\/[^\n]*/g, (m, p) => p + ' '.repeat(m.length - p.length))
+    .replace(/^import\b[^;]*;/gm, (m) => m.replace(/[^\n]/g, ' '));
 }
 
 function argsAt(src, i) {

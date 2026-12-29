@@ -22,6 +22,7 @@ import { PICKER_ROLES } from '@/lib/userPickerQuery';
 import { Select } from '@/components/ui/Select';
 import { ListSortSelect } from '@/components/ListSortSelect';
 import { parseListSort } from '@/lib/listSort';
+import { PhoneFilters } from '@/components/ui/PhoneFilters';
 import { SavedViews } from '@/components/SavedViews';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { BookOpen, Plus } from 'lucide-react';
@@ -715,7 +716,7 @@ export default function MentorshipPage() {
             }`}
           >
             {sf === 'ALL'
-              ? t.usersAdmin.all
+              ? t.common.all
               : sf === 'ACTIVE'
                 ? t.mentorships.active
                 : sf === 'COMPLETED'
@@ -725,6 +726,7 @@ export default function MentorshipPage() {
                     : t.relationLifecycle.endedFilter}
           </button>
         ))}
+        <PhoneFilters label={t.candidates.filters} active={[agreementFilter, programFilter].filter(Boolean).length}>
         {/* Filter by agreement status (#1792). A report, not a gate. */}
         <select
           aria-label={t.agreementCard.column}
@@ -751,6 +753,7 @@ export default function MentorshipPage() {
             <option value={UNASSIGNED_PROGRAM}>{t.mentorships.noProgram}</option>
           </select>
         )}
+        </PhoneFilters>
         <input
           type="search"
           data-testid="mentorship-search"

@@ -38,6 +38,7 @@ import { RememberLeadTrail } from '@/components/sales/LeadTrail';
 import { LeadSavedViews } from '@/components/sales/LeadSavedViews';
 import { NewSalesLeadButton } from '@/components/sales/NewSalesLeadButton';
 import { SalesLeadSearchField } from '@/components/sales/SalesLeadSearchField';
+import { signInHere } from '@/lib/signInHere';
 
 // The lead list (#4153): the table next to the board. The whole state lives in
 // the URL (src/lib/salesLeadListRule.ts), so a view can be bookmarked and the
@@ -61,7 +62,7 @@ const SELECT = {
 
 export default async function SalesLeadsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const session = await getServerSession(authOptions);
-  if (!session?.user?.id) redirect('/auth/signin');
+  if (!session?.user?.id) redirect(await signInHere());
   const capabilities = await shellCapabilities(session.user.orgId);
   if (!hasSalesSurface(session.user.role, capabilities)) notFound();
 
