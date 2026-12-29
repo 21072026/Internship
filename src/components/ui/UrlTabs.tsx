@@ -22,7 +22,7 @@ export function useUrlTab<T extends string>(tabs: readonly T[]): [T, (key: T) =>
 }
 
 /** The tab strip of one page (its sections). Links between pages are a `<nav>`, not this. */
-export function TabStrip<T extends string>({ label, tabs, active, onSelect, idPrefix, testId, className = '' }: {
+export function TabStrip<T extends string>({ label, tabs, active, onSelect, idPrefix, testId, className = '', variant = 'underline' }: {
   label: string;
   tabs: readonly { key: T; label: string }[];
   active: T;
@@ -31,13 +31,36 @@ export function TabStrip<T extends string>({ label, tabs, active, onSelect, idPr
   idPrefix: string;
   testId?: string;
   className?: string;
+  /**
+   * `segment` (#4272): a segmented control, for a second row of tabs under a
+   * page's own `<nav>` tabs — the same shape as the affiliate sub-tabs (#4256),
+   * so the two levels differ by shape, not only by position.
+   */
+  variant?: 'underline' | 'segment';
 }) {
+  const segment = variant === 'segment';
+  const tabClass = (on: boolean) =>
+    segment
+      ? `rounded-md px-3 py-1.5 text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+          on
+            ? 'bg-white text-gray-900 ring-1 ring-gray-200 dark:bg-gray-900 dark:text-gray-100 dark:ring-gray-700'
+            : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100'
+        }`
+      : `border-b-2 px-3 py-2 text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 ${
+          on
+            ? 'border-blue-600 text-blue-700 dark:text-blue-300'
+            : 'border-transparent text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100'
+        }`;
   return (
     <div
       role="tablist"
       aria-label={label}
       data-testid={testId}
-      className={`flex gap-1 overflow-x-auto whitespace-nowrap border-b border-gray-200 dark:border-gray-800 ${className}`}
+      className={`${
+        segment
+          ? 'flex w-fit max-w-full gap-0.5 overflow-x-auto whitespace-nowrap rounded-lg bg-gray-100 p-1 dark:bg-gray-800'
+          : 'flex gap-1 overflow-x-auto whitespace-nowrap border-b border-gray-200 dark:border-gray-800'
+      } ${className}`}
     >
       {tabs.map((tab) => (
         <button
@@ -48,11 +71,7 @@ export function TabStrip<T extends string>({ label, tabs, active, onSelect, idPr
           aria-selected={active === tab.key}
           data-testid={`${idPrefix}-${tab.key}`}
           onClick={() => onSelect(tab.key)}
-          className={`border-b-2 px-3 py-2 text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 ${
-            active === tab.key
-              ? 'border-blue-600 text-blue-700 dark:text-blue-300'
-              : 'border-transparent text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100'
-          }`}
+          className={tabClass(active === tab.key)}
         >
           {tab.label}
         </button>

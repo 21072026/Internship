@@ -362,6 +362,7 @@ test('a payout to a partner without payout details is confirmed first', async ({
   await page.context().setExtraHTTPHeaders(host);
   await signInAndSettle(page, emails[0], PW, '/admin');
   await gotoSettled(page, '/admin/affiliates/payouts');
+  await page.getByTestId('affiliate-payout-open').click();
   await page.getByTestId('affiliate-payout-partner').selectOption(bare.id);
   await expect(page.getByTestId('affiliate-payout-sum')).toBeVisible();
 

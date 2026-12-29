@@ -1640,6 +1640,7 @@ const en = {
     next: 'Next',
   },
   affiliatePayments: {
+    closeForm: 'Close form',
     tab: 'Customer payments',
     add: 'Record a payment',
     addHint: 'A payment a referred customer made. The commission is calculated from the plan when you save.',
@@ -1781,6 +1782,7 @@ const en = {
     failed: 'That did not work. Reload and try again.',
   },
   affiliatePayouts: {
+    closeForm: 'Close form',
     tab: 'Partner payouts',
     record: 'Record a payout',
     recordHint: 'After you have made the bank transfer: the selected approved commissions are marked as paid together.',
@@ -15492,6 +15494,7 @@ const tr: Dict = {
     next: 'Sonraki',
   },
   affiliatePayments: {
+    closeForm: 'Formu kapat',
     tab: 'Müşteri ödemeleri',
     add: 'Ödeme kaydet',
     addHint: 'Bir partnerin getirdiği müşterinin yaptığı ödemeyi kaydedin. Ödemeyi kaydettiğinizde komisyon, komisyon planına göre hesaplanır.',
@@ -15633,6 +15636,7 @@ const tr: Dict = {
     failed: 'İşlem yapılamadı. Sayfayı yenileyip tekrar deneyin.',
   },
   affiliatePayouts: {
+    closeForm: 'Formu kapat',
     tab: 'Partner ödemeleri',
     record: 'Partner ödemesi kaydet',
     recordHint: 'Banka havalesini yaptıktan sonra kaydedin: seçtiğiniz onaylı komisyonlar birlikte ödendi olarak işaretlenir.',
@@ -29097,6 +29101,7 @@ const de: Dict = {
     next: 'Weiter',
   },
   affiliatePayments: {
+    closeForm: 'Formular schließen',
     tab: 'Kundenzahlungen',
     add: 'Zahlung erfassen',
     addHint: 'Eine Zahlung eines geworbenen Kunden. Die Provision wird beim Speichern aus dem Plan berechnet.',
@@ -29238,6 +29243,7 @@ const de: Dict = {
     failed: 'Die Aktion ist fehlgeschlagen. Bitte laden Sie die Seite neu und versuchen Sie es erneut.',
   },
   affiliatePayouts: {
+    closeForm: 'Formular schließen',
     tab: 'Partnerauszahlungen',
     record: 'Auszahlung erfassen',
     recordHint: 'Nachdem Sie die Überweisung ausgeführt haben: Die ausgewählten freigegebenen Provisionen werden gemeinsam als ausgezahlt markiert.',

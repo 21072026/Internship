@@ -1,5 +1,6 @@
 'use client';
 
+import { Plus, X } from 'lucide-react';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
@@ -99,6 +100,7 @@ function AffiliatePayments() {
   const [busy, setBusy] = useState(false);
   const [labelFor, setLabelFor] = useState<{ customerId: string; draft: string; reverseCharge: boolean } | null>(null);
   const [form, setForm] = useState({ partnerId: '', customerExternalRef: '', amount: '', transactionCount: '', receivedOn: today(), externalPaymentRef: '' });
+  const [formOpen, setFormOpen] = useState(false);
   const [chosenMode, setMode] = useState<'count' | 'amount'>('count');
   // The payment about to be written (#4011): checked, summarised, confirmed —
   // a recorded payment cannot be taken back from this screen.
@@ -254,8 +256,22 @@ function AffiliatePayments() {
       <AffiliateTabs />
       {data && !data.canWrite && <p className="text-sm text-gray-600 dark:text-gray-400">{L.readOnly}</p>}
 
-      {data?.canWrite && (
-        <Card>
+      {/* The filters and the entry form's switch share one row (#4272); the form,
+          used a few times a month, no longer stands between the screen and its list. */}
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0 flex-1">
+          <AffiliateListToolbar spec={PAYMENT_LIST} query={query} set={set} partners={partners} searchLabel={A.searchPayments} dateLabel={A.dateReceived} resultCount={data?.total ?? null} />
+        </div>
+        {data?.canWrite && (
+          <Button type="button" onClick={() => setFormOpen((o) => !o)} aria-expanded={formOpen} aria-controls="affiliate-payment-form" data-testid="affiliate-payment-open">
+            {formOpen ? <X className="mr-1.5 h-4 w-4" aria-hidden /> : <Plus className="mr-1.5 h-4 w-4" aria-hidden />}
+            {formOpen ? L.closeForm : L.add}
+          </Button>
+        )}
+      </div>
+
+      {data?.canWrite && formOpen && (
+        <Card id="affiliate-payment-form">
           <CardHeader>
             <CardTitle className="flex items-center gap-1">{L.add} <HelpTip helpKey="affiliatePayments" moreHref={affiliateGuideHref('payments')} /></CardTitle>
             <p className="text-sm text-gray-600 dark:text-gray-400">{L.addHint}</p>
@@ -374,8 +390,6 @@ function AffiliatePayments() {
           </Button>
         </div>
       )}
-
-      <AffiliateListToolbar spec={PAYMENT_LIST} query={query} set={set} partners={partners} searchLabel={A.searchPayments} dateLabel={A.dateReceived} resultCount={data?.total ?? null} />
 
       {!data ? (
         <SkeletonRows rows={5} />
