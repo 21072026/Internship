@@ -409,6 +409,7 @@ export default function CompaniesPage() {
         <div className="flex flex-wrap items-end gap-2">
           <select
             data-testid="company-login-picker"
+            aria-label={t.companiesPage.selectCompany}
             value={clCompanyId}
             onFocus={loadPickerOnce}
             onChange={(e) => setClCompanyId(e.target.value)}
@@ -554,6 +555,7 @@ export default function CompaniesPage() {
           <input
             type="text"
             data-testid="companies-search"
+            aria-label={t.companiesPage.searchPlaceholder}
             placeholder={t.companiesPage.searchPlaceholder}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -668,7 +670,7 @@ export default function CompaniesPage() {
                 // The create form is a dialog on this very page, so the next
                 // step is the control the screen already renders.
                 action: { label: t.emptyStates.companies.adminCta, onClick: () => setShowForm(true) },
-                secondary: isMarketing ? { label: t.emptyStates.importList, href: '/admin/settings?tab=data' } : undefined,
+                secondary: isMarketing ? { label: t.emptyStates.importList, href: '/admin/import' } : undefined,
               },
             }}
           />

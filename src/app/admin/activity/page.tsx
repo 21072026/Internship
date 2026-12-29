@@ -80,15 +80,15 @@ export default function AdminActivityPage() {
       </div>
 
       <div className="flex flex-wrap gap-2 mb-4">
-        <select value={level} onChange={(e) => { setPage(1); setLevel(e.target.value); }} className="px-3 py-2 border border-gray-300 rounded-lg text-sm">
+        <select aria-label={t.activity.allLevels} value={level} onChange={(e) => { setPage(1); setLevel(e.target.value); }} className="px-3 py-2 border border-gray-300 rounded-lg text-sm">
           <option value="">{t.activity.allLevels}</option>
           <option value="DEBUG">DEBUG</option>
           <option value="INFO">INFO</option>
           <option value="WARNING">WARNING</option>
           <option value="ERROR">ERROR</option>
         </select>
-        <input placeholder={t.activity.actionFilter} value={action} onChange={(e) => { setPage(1); setAction(e.target.value); }} className="px-3 py-2 border border-gray-300 rounded-lg text-sm" />
-        <input placeholder={t.activity.userFilter} value={q} onChange={(e) => { setPage(1); setQ(e.target.value); }} className="px-3 py-2 border border-gray-300 rounded-lg text-sm" />
+        <input aria-label={t.activity.actionFilter} placeholder={t.activity.actionFilter} value={action} onChange={(e) => { setPage(1); setAction(e.target.value); }} className="px-3 py-2 border border-gray-300 rounded-lg text-sm" />
+        <input aria-label={t.activity.userFilter} placeholder={t.activity.userFilter} value={q} onChange={(e) => { setPage(1); setQ(e.target.value); }} className="px-3 py-2 border border-gray-300 rounded-lg text-sm" />
       </div>
 
       <Card>

@@ -418,6 +418,7 @@ export default function CandidatesPage() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
             <input
               type="text"
+              aria-label={t.candidates.searchPlaceholder}
               placeholder={t.candidates.searchPlaceholder}
               data-testid="candidates-search-input"
               value={search}
@@ -427,6 +428,7 @@ export default function CandidatesPage() {
           </div>
           <Input
             data-testid="candidates-skill-filter"
+            aria-label={t.candidates.skillsPlaceholder}
             placeholder={t.candidates.skillsPlaceholder}
             value={skillFilter}
             onChange={(e) => setSkillFilter(e.target.value)}
@@ -440,12 +442,14 @@ export default function CandidatesPage() {
           />
           <Input
             data-testid="candidates-city-filter"
+            aria-label={t.candidates.cityPlaceholder}
             placeholder={t.candidates.cityPlaceholder}
             value={cityFilter}
             onChange={(e) => setCityFilter(e.target.value)}
           />
           <Input
             data-testid="candidates-project-filter"
+            aria-label={t.candidates.projectPlaceholder}
             placeholder={t.candidates.projectPlaceholder}
             value={projectFilter}
             onChange={(e) => setProjectFilter(e.target.value)}
@@ -718,7 +722,7 @@ export default function CandidatesPage() {
                 ADMIN: {
                   body: t.emptyStates.candidates.adminBody,
                   action: { label: t.emptyStates.candidates.adminCta, href: isMarketing ? '/admin/companies?new=lead' : '/admin/invite' },
-                  secondary: isMarketing ? { label: t.emptyStates.importList, href: '/admin/settings?tab=data' } : { label: t.bulkInvite.entryLink, href: '/admin/invite/bulk' },
+                  secondary: isMarketing ? { label: t.emptyStates.importList, href: '/admin/import' } : { label: t.bulkInvite.entryLink, href: '/admin/invite/bulk' },
                 },
               }}
             />

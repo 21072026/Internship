@@ -55,6 +55,13 @@ export function resumableUrl(url: string | null | undefined, origin: string): st
   return new URL(url).pathname.startsWith('/auth/') ? null : url;
 }
 
+/** The path of a file the page answered with, or null for anything the app may not fetch with its session. */
+export function downloadPath(url: string, origin: string): string | null {
+  if (!/^https?:/i.test(url) || !isSameOrigin(url, origin)) return null;
+  const u = new URL(url);
+  return u.pathname + u.search;
+}
+
 /** A gateway answer: the server is restarting or overloaded, and the body is not a page of ours. */
 export function isGatewayError(status: number): boolean {
   return status === 502 || status === 503 || status === 504;

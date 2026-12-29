@@ -75,7 +75,7 @@ export function GoalSubtasks({ goalId, subtasks, readOnly, onChanged }: { goalId
                     }),
                   )
                 }
-                className={s.done ? 'text-green-600' : 'text-gray-300 hover:text-gray-500'}
+                className={`-m-1 p-1.5 ${s.done ? 'text-green-600' : 'text-gray-400 hover:text-gray-700'}`}
               >
                 {s.done ? <Check className="h-3.5 w-3.5" /> : <Circle className="h-3.5 w-3.5" />}
               </button>
@@ -87,7 +87,7 @@ export function GoalSubtasks({ goalId, subtasks, readOnly, onChanged }: { goalId
                   disabled={busy}
                   aria-label={t.common.delete}
                   onClick={() => void run(() => sendSave(`/api/project-tasks/${s.id}`, { method: 'DELETE' }))}
-                  className="text-gray-300 hover:text-red-600"
+                  className="-m-1 p-1.5 text-gray-400 hover:text-red-600"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>

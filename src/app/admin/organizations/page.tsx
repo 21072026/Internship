@@ -1,10 +1,12 @@
 'use client';
 
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
+import { scrollBehavior } from '@/lib/motion';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Copy, Check, Share2, UserPlus, X } from 'lucide-react';
 import { TabStrip } from '@/components/ui/UrlTabs';
+import { FileField } from '@/components/ui/FileField';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
@@ -772,6 +774,7 @@ export default function AdminOrganizationsPage() {
             data-testid="org-search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            aria-label={t.organizations.searchPlaceholder}
             placeholder={t.organizations.searchPlaceholder}
             className="w-full sm:w-64 rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
           />
@@ -866,7 +869,7 @@ export default function AdminOrganizationsPage() {
                         data-testid={`org-settings-open-${o.id}`}
                         onClick={() => {
                           selectSettingsOrg(o.id);
-                          document.getElementById('org-settings')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                          document.getElementById('org-settings')?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
                         }}
                         className="mr-3 text-xs text-blue-600 hover:underline"
                       >
@@ -886,7 +889,7 @@ export default function AdminOrganizationsPage() {
                             // The panel renders above the list; on a phone the
                             // row is far below it, so bring it into view.
                             requestAnimationFrame(() =>
-                              document.getElementById('invite-admin-anchor')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                              document.getElementById('invite-admin-anchor')?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' })
                             );
                           }}
                           className="inline-flex items-center gap-1 whitespace-nowrap text-xs text-blue-600 hover:underline"
@@ -1070,15 +1073,17 @@ export default function AdminOrganizationsPage() {
                           ) : (
                             <span className="text-xs text-gray-500">{t.organizations.brandMarkNone}</span>
                           )}
-                          <input
+                          <FileField
                             key={markInputKey}
-                            type="file"
+                            id="brand-mark-file"
                             accept=".svg,image/svg+xml,image/png,image/webp"
                             disabled={brandLocked}
                             aria-label={t.organizations.brandMark}
+                            chooseLabel={t.common.chooseFile}
+                            noneLabel={t.common.noFileChosen}
+                            fileName={markFile?.name ?? null}
                             data-testid="brand-mark-file"
                             onChange={(e) => setMarkFile(e.target.files?.[0] ?? null)}
-                            className="min-w-0 max-w-full text-sm"
                           />
                           <Button type="button" variant="outline" loading={saving} disabled={brandLocked || !markFile} onClick={uploadMark} data-testid="brand-mark-upload">
                             {t.organizations.brandMarkUpload}
@@ -1137,8 +1142,8 @@ export default function AdminOrganizationsPage() {
                         })()}
                         <div className="flex flex-wrap gap-3">
                           <div className="min-w-[140px]">
-                            <label className="block text-sm font-medium text-gray-700 mb-1.5">{t.organizations.ssoProvider}</label>
-                            <select value={ssoProvider} disabled={ssoTrustLocked} onChange={(e) => setSsoProvider(e.target.value)} className="block w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm">
+                            <label htmlFor="org-sso-provider" className="block text-sm font-medium text-gray-700 mb-1.5">{t.organizations.ssoProvider}</label>
+                            <select id="org-sso-provider" value={ssoProvider} disabled={ssoTrustLocked} onChange={(e) => setSsoProvider(e.target.value)} className="block w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm">
                               <option value="">—</option>
                               <option value="saml">SAML</option>
                               <option value="oidc">{t.organizations.ssoProviderOidc}</option>
@@ -1188,10 +1193,10 @@ export default function AdminOrganizationsPage() {
                         {ssoProvider !== 'oidc' && (
                         <div>
                           <div className="flex flex-wrap items-center gap-2 mb-1.5">
-                            <label className="block text-sm font-medium text-gray-700">{t.organizations.ssoCertificate}</label>
+                            <label htmlFor="org-sso-certificate" className="block text-sm font-medium text-gray-700">{t.organizations.ssoCertificate}</label>
                             <SsoCertificateBadge certificate={ssoOrg?.sso.certificate ?? null} />
                           </div>
-                          <textarea
+                          <textarea id="org-sso-certificate"
                             value={ssoCertificate}
                             disabled={ssoTrustLocked}
                             onChange={(e) => setSsoCertificate(e.target.value)}

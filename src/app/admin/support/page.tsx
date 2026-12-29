@@ -252,7 +252,7 @@ export default function AdminSupportPage() {
                       )}
                     </div>
 
-                    <div className="space-y-2 max-h-[40vh] overflow-y-auto pr-1 mb-3">
+                    <div tabIndex={0} role="region" aria-label={tk.subject ?? tk.requester.fullName} className="space-y-2 max-h-[40vh] overflow-y-auto pr-1 mb-3">
                       {tk.messages.map((m) => (
                         <div key={m.id} className={`flex ${m.senderId === tk.requester.id ? 'justify-start' : 'justify-end'}`}>
                           <div className={`max-w-[80%] rounded-xl px-3 py-2 text-sm whitespace-pre-line ${

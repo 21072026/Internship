@@ -359,6 +359,7 @@ export function TargetedEmailComposer() {
                       and the card still opens on hover/tap/focus (#1166). */}
                   <PersonHoverCard
                     personId={r.mentee.id}
+                    name={r.mentee.fullName}
                     role="MENTEE"
                     className="no-underline inline-flex h-6 w-6 shrink-0 items-center justify-center"
                   >

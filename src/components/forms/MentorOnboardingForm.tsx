@@ -252,6 +252,7 @@ export function MentorOnboardingForm() {
           <Input
             label={t.onboarding.fullName}
             required
+            autoComplete="name"
             {...step1Form.register('fullName')}
             error={step1Form.formState.errors.fullName?.message}
           />

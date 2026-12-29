@@ -15,6 +15,7 @@ import { formatDate } from '@/lib/relativeTime';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { normalizeActionText, parseActionItems, setActionItemDone } from '@/lib/minutesActionItems';
 import { apiFailure } from '@/lib/apiFailure';
+import { sendRequest } from '@/lib/sendRequest';
 
 // The pair's shared minutes (#1847): what was said and agreed in a session,
 // written by either seat and readable by both — the third note model beside
@@ -90,6 +91,9 @@ export function SessionNotePanel({ relationId, readOnly = false }: { relationId:
   const [draft, setDraft] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editBody, setEditBody] = useState('');
+  // The version the edit started from, and whether somebody saved over it (#4354).
+  const [editBase, setEditBase] = useState('');
+  const [conflict, setConflict] = useState(false);
   const [historyId, setHistoryId] = useState<string | null>(null);
   const [shownRevision, setShownRevision] = useState<string | null>(null);
   const [busy, setBusy] = useState('');
@@ -120,9 +124,13 @@ export function SessionNotePanel({ relationId, readOnly = false }: { relationId:
     setBusy(key);
     setError('');
     try {
-      const res = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...init });
+      const res = await sendRequest(url, { headers: { 'Content-Type': 'application/json' }, ...init });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
+        if (body.code === 'note_changed') {
+          if (key === editingId) setConflict(true);
+          await load();
+        }
         setError(body.code === 'inactive_relation' ? L.archivedHint : body.code === 'admin_read_only' ? L.adminReadOnly : apiFailure(res, body, t));
         return null;
       }
@@ -153,7 +161,7 @@ export function SessionNotePanel({ relationId, readOnly = false }: { relationId:
   const toggleLine = async (note: Note, text: string, done: boolean) => {
     const next = setActionItemDone(note.body, text, done);
     if (next === note.body) return;
-    await call(`${note.id}:${text}`, `/api/session-notes/${note.id}`, { method: 'PATCH', body: JSON.stringify({ body: next }) });
+    await call(`${note.id}:${text}`, `/api/session-notes/${note.id}`, { method: 'PATCH', body: JSON.stringify({ body: next, base: note.updatedAt }) });
   };
 
   const promote = async (note: Note, text: string) => {
@@ -176,14 +184,17 @@ export function SessionNotePanel({ relationId, readOnly = false }: { relationId:
   const startEdit = (note: Note) => {
     setEditingId(note.id);
     setEditBody(note.body);
+    setEditBase(note.updatedAt);
+    setConflict(false);
     setError('');
   };
 
   const save = async (note: Note) => {
     if (!editBody.trim()) return;
+    // After a conflict the newer text is on screen, so this save is made knowing it.
     const body = await call(note.id, `/api/session-notes/${note.id}`, {
       method: 'PATCH',
-      body: JSON.stringify({ body: editBody.trim() }),
+      body: JSON.stringify({ body: editBody.trim(), base: conflict ? note.updatedAt : editBase }),
     });
     if (body) setEditingId(null);
   };
@@ -293,6 +304,12 @@ export function SessionNotePanel({ relationId, readOnly = false }: { relationId:
 
               {editingId === note.id ? (
                 <div className="mt-2 space-y-2">
+                  {conflict && (
+                    <div className="rounded border border-amber-200 bg-amber-50 p-2 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-900/10 dark:text-amber-300" data-testid={`session-note-conflict-${note.id}`}>
+                      <p className="font-medium">{L.savedMeanwhile.replace('{name}', note.lastEditedBy?.fullName ?? L.someone)}</p>
+                      <p className="mt-1 whitespace-pre-line">{note.body}</p>
+                    </div>
+                  )}
                   <Textarea
                     rows={6}
                     value={editBody}
@@ -331,7 +348,7 @@ export function SessionNotePanel({ relationId, readOnly = false }: { relationId:
                           aria-label={item.done ? L.markOpen : L.markDone}
                           aria-pressed={item.done}
                           data-testid={`session-note-action-toggle-${note.id}-${item.line}`}
-                          className={`${item.done ? 'text-green-600' : 'text-gray-300 hover:text-gray-500'} disabled:cursor-default`}
+                          className={`-m-1 p-1.5 ${item.done ? 'text-green-600' : 'text-gray-400 hover:text-gray-700'} disabled:cursor-default`}
                         >
                           {item.done ? <Check className="h-4 w-4" /> : <Circle className="h-4 w-4" />}
                         </button>

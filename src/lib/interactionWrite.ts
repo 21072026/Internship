@@ -109,19 +109,20 @@ export async function interactionAccess(id: string, userId: string, isAdmin: boo
  * create route takes (src/lib/interactionSchema.ts, #1356), so a Call keeps
  * its type and a subject can be corrected. An emptied subject is stored as
  * NULL, as the create path stores a missing one. An edit of the type or the
- * outcome drops the call details the row can no longer carry (#4162).
+ * outcome drops the call details the row can no longer carry (#4162). Notes a
+ * person rewrote are theirs: the row stops being an automatic one, so the
+ * meeting's minutes no longer replace it (#4354, minutesSync.ts).
  */
 export async function updateInteraction(id: string, data: z.infer<typeof updateInteractionSchema>) {
   const { date, subject, ...rest } = data;
-  const before =
-    data.type !== undefined || data.outcome !== undefined
-      ? await prisma.interactionLog.findUnique({ where: { id }, select: { type: true, outcome: true } })
-      : null;
+  const before = await prisma.interactionLog.findUnique({ where: { id }, select: { type: true, outcome: true, notes: true } });
+  const retyped = data.type !== undefined || data.outcome !== undefined;
   return prisma.interactionLog.update({
     where: { id },
     data: {
       ...rest,
-      ...(before ? clearedCallDetails(data.type ?? before.type, data.outcome ?? before.outcome) : {}),
+      ...(before && retyped ? clearedCallDetails(data.type ?? before.type, data.outcome ?? before.outcome) : {}),
+      ...(before && data.notes !== undefined && data.notes !== before.notes ? { autoLogged: false } : {}),
       ...(date !== undefined ? { date: interactionInstant(date) } : {}),
       ...(subject !== undefined ? { subject: subject?.trim() ? subject.trim() : null } : {}),
     },

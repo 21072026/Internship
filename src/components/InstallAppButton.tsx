@@ -70,6 +70,7 @@ export function InstallAppButton() {
       <div data-app-chrome>
         <button
           onClick={() => setShowIosHint((v) => !v)}
+          aria-expanded={showIosHint}
           className="flex items-center gap-2 w-full px-3 py-2 text-sm text-gray-600 hover:bg-gray-50 rounded-lg transition-colors"
         >
           <Download className="h-4 w-4" />

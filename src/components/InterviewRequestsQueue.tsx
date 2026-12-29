@@ -141,7 +141,7 @@ function CancelForm({ item, text, onDone }: { item: Item; text: Text; onDone: ()
   }
   return (
     <div className="mt-2 w-full space-y-2" data-testid="interview-cancel-form">
-      <Textarea value={reason} onChange={(e) => setReason(e.target.value)} placeholder={text.cancelReason} data-testid="interview-cancel-reason" />
+      <Textarea value={reason} onChange={(e) => setReason(e.target.value)} aria-label={text.cancelReason} placeholder={text.cancelReason} data-testid="interview-cancel-reason" />
       {error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>}
       <div className="flex gap-2">
         <Button size="sm" variant="danger" loading={busy} onClick={() => void submit()} data-testid="interview-cancel-confirm">{text.cancelConfirm}</Button>

@@ -133,7 +133,7 @@ export function CompanyForm({ defaultValues, onSubmit, onCancel, isEditing, comp
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Input
           label={t.companyForm.contactEmail}
-          type="email"
+          type="email" autoComplete="off"
           {...register('contactEmail')}
           error={errors.contactEmail?.message}
         />
@@ -201,7 +201,7 @@ export function CompanyForm({ defaultValues, onSubmit, onCancel, isEditing, comp
           {t.companyForm.positionsMoved}{' '}
           <Link
             href={companyId ? `/admin/requisitions?companyId=${encodeURIComponent(companyId)}` : '/admin/requisitions'}
-            className="text-blue-600 hover:underline"
+            className="text-blue-600 underline"
           >
             {t.companyForm.managePositions}
           </Link>

@@ -119,7 +119,7 @@ export function TagManager() {
             <tr className="border-b border-gray-200 dark:border-gray-800 text-left text-gray-500">
               <th className="px-4 py-3 font-medium">{m.colName}</th>
               <th className="px-4 py-3 font-medium">{m.colUsage}</th>
-              <th className="px-4 py-3 font-medium text-right"></th>
+              <td className="px-4 py-3 font-medium text-right" />
             </tr>
           </thead>
           <tbody>
@@ -131,6 +131,7 @@ export function TagManager() {
                       <input
                         value={draftName}
                         onChange={(e) => setDraftName(e.target.value)}
+                        aria-label={m.colName}
                         data-testid="tag-edit-name"
                         className="rounded-lg border border-gray-300 dark:border-gray-700 px-2 py-1 text-sm dark:bg-gray-800"
                       />
@@ -159,6 +160,7 @@ export function TagManager() {
                       <select
                         value={mergeInto}
                         onChange={(e) => setMergeInto(e.target.value)}
+                        aria-label={m.mergePick}
                         data-testid="tag-merge-target"
                         className="rounded-lg border border-gray-300 dark:border-gray-700 px-2 py-1 text-sm dark:bg-gray-800"
                       >

@@ -65,7 +65,7 @@ test.describe('INTEGRATIONS_API gate', () => {
     expect((await prisma.webhook.findUnique({ where: { id: hook.id } }))?.active).toBe(false);
 
     // The screen explains the refusal instead of swallowing it.
-    await page.goto('/admin/integrations');
+    await page.goto('/admin/integrations?tab=api');
     const form = page.getByTestId('api-key-form');
     await form.getByTestId('api-key-name').fill(`intgate-ui-${stamp}`);
     await form.locator('button[type="submit"]').click();

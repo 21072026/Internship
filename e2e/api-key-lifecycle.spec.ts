@@ -81,7 +81,7 @@ test('an API key needs at least one scope, and records owner + expiry', async ({
     expect(row.createdBy.email).toBe(adminEmail);
 
     // The admin screen surfaces owner and expiry next to the key.
-    await page.goto('/admin/integrations');
+    await page.goto('/admin/integrations?tab=api');
     const owner = page.getByTestId(`api-key-owner-${body.id}`);
     await expect(owner).toBeVisible();
     await expect(owner).toContainText('Key Lifecycle Admin');
@@ -110,7 +110,7 @@ test('revoking a key is soft: the row survives with revokedAt set', async ({ pag
     const { id } = await created.json();
 
     // A key minted without an expiry is flagged in the list.
-    await page.goto('/admin/integrations');
+    await page.goto('/admin/integrations?tab=api');
     await expect(page.getByTestId(`api-key-no-expiry-${id}`)).toBeVisible();
 
     const revoked = await page.request.delete(`/api/admin/api-keys?id=${id}`);

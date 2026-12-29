@@ -1046,7 +1046,7 @@ export function AccountSettings() {
         <Card id="email" className="scroll-mt-20">
           <CardHeader><CardTitle>{t.account.emailSection}</CardTitle></CardHeader>
           <form method="post" onSubmit={submitEmail} className="space-y-4">
-            <Input label={t.account.email} type="email" value={email} disabled={!profileLoaded} onChange={(e) => setEmail(e.target.value)} required />
+            <Input label={t.account.email} type="email" autoComplete="email" value={email} disabled={!profileLoaded} onChange={(e) => setEmail(e.target.value)} required />
             <Input id="email-current-password" label={t.account.currentPassword} type="password" autoComplete="current-password" hint={t.account.emailPwHint} value={emailPassword} onChange={(e) => setEmailPassword(e.target.value)} required />
             <Button type="submit" loading={savingEmail}>{t.account.updateEmail}</Button>
           </form>
@@ -1055,10 +1055,10 @@ export function AccountSettings() {
         <Card id="password" className="scroll-mt-20">
           <CardHeader><CardTitle>{t.account.passwordSection}</CardTitle></CardHeader>
           <form method="post" onSubmit={submitPassword} className="space-y-4">
-            <Input label={t.account.currentPassword} type="password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} required />
-            <Input label={t.account.newPassword} type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required />
+            <Input label={t.account.currentPassword} type="password" autoComplete="current-password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} required />
+            <Input label={t.account.newPassword} type="password" autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required />
             <PasswordRules policy={pw.policy} rules={pw.rules} value={newPassword} breachCheck={pw.breachCheck} />
-            <Input label={t.account.confirmPassword} type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required />
+            <Input label={t.account.confirmPassword} type="password" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required />
             <Button type="submit" loading={savingPw}>{t.account.updatePassword}</Button>
           </form>
         </Card>
@@ -1419,7 +1419,7 @@ export function AccountSettings() {
             notifications, and keeping the two visually separate is the whole
             point of the sub-headings. */}
         <section className="mt-4 pt-4 border-t border-gray-100" data-testid="email-groups-section">
-          <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300">{t.unsubscribe.sectionTitle}</h4>
+          <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300">{t.unsubscribe.sectionTitle}</h3>
           <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">{t.unsubscribe.sectionHint}</p>
           {/* The group switches stay interactive while the master switch is off —
               they mean something independent of it, and a user turning e-mail
@@ -1462,7 +1462,7 @@ export function AccountSettings() {
               disabled checkbox: a switch you cannot move is an invitation to
               try, and there is nothing here to toggle. */}
           <div className="mt-4">
-            <h5 className="text-sm font-medium text-gray-700 dark:text-gray-300">{t.unsubscribe.essentialHeading}</h5>
+            <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300">{t.unsubscribe.essentialHeading}</h4>
             <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">{t.unsubscribe.essentialHint}</p>
             <div className="mt-2 space-y-1.5 pl-6">
               {EMAIL_GROUPS.filter((g) => g.essential).map((g) => (
@@ -1486,7 +1486,7 @@ export function AccountSettings() {
               even when the e-mail master switch above is off. The labels are
               asserted verbatim by e2e/notif-prefs.spec.ts — do not reword them,
               and do not render this list twice. */}
-          <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300">{t.unsubscribe.legacyHeading}</h4>
+          <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300">{t.unsubscribe.legacyHeading}</h3>
           {/* ONE sentence about what these eleven switches do, because they do
               two things: they gate the in-app notifications, and they are still
               the back-compat default for the e-mail group each maps to — which

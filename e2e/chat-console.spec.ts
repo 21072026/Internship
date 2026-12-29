@@ -95,7 +95,7 @@ test('install → disable → uninstall: real state, admin-only, nothing left be
 
     // DISABLE through the page.
     expect((await signInViaApi(page.request, emails.admin, PW, { headers: freshIp('chatcon-ui') })).error).toBeNull();
-    await gotoSettled(page, '/admin/integrations');
+    await gotoSettled(page, '/admin/integrations?tab=apps');
     const row = page.getByTestId(`chat-workspace-${wsId}`);
     await expect(row).toHaveAttribute('data-enabled', '1', { timeout: 20_000 });
     const [patched] = await Promise.all([

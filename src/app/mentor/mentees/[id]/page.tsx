@@ -573,7 +573,7 @@ export default function MenteeDetailPage() {
             none !important } }`) — without it this content sidebar would vanish
             from a printed / saved-as-PDF mentee page, which the two cards used to
             survive as plain grid children. */}
-        <aside className="space-y-6 print:!block lg:col-start-3 lg:row-start-1" data-testid="mentee-detail-sidebar">
+        <div className="space-y-6 print:!block lg:col-start-3 lg:row-start-1" data-testid="mentee-detail-sidebar">
           {/* Mentee info */}
           <Card>
             <CardHeader>
@@ -662,7 +662,7 @@ export default function MenteeDetailPage() {
               )}
               {relation.company && (
                 <div className="mt-4 p-3 bg-blue-50 dark:bg-blue-950/40 rounded-lg">
-                  <p className="text-xs text-blue-500 dark:text-blue-400 font-medium mb-1">{t.candidateDetail.company}</p>
+                  <p className="text-xs text-blue-700 dark:text-blue-400 font-medium mb-1">{t.candidateDetail.company}</p>
                   <p className="text-sm font-medium text-blue-900 dark:text-blue-100">{relation.company.name}</p>
                   {relation.company.industry && (
                     <p className="text-xs text-blue-700 dark:text-blue-300">{relation.company.industry}</p>
@@ -706,7 +706,7 @@ export default function MenteeDetailPage() {
               </ol>
             )}
           </Card>
-        </aside>
+        </div>
 
         {/* The working panels: two of the three columns, stacked in reading
             order. `space-y-6` replaces the grid gap they used to inherit. */}
@@ -817,7 +817,7 @@ export default function MenteeDetailPage() {
                     onClick={() => startEditInteraction(interaction)}
                     aria-label={t.common.edit}
                     data-testid={`interaction-edit-${interaction.id}`}
-                    className="text-gray-300 hover:text-blue-600 transition-colors flex-shrink-0"
+                    className="-m-1 p-1.5 text-gray-400 hover:text-blue-600 transition-colors flex-shrink-0"
                   >
                     <Pencil className="h-4 w-4" />
                   </button>
@@ -825,7 +825,7 @@ export default function MenteeDetailPage() {
                     onClick={() => handleDeleteInteraction(interaction.id)}
                     aria-label={t.common.delete}
                     data-testid={`interaction-delete-${interaction.id}`}
-                    className="text-gray-300 hover:text-red-500 transition-colors flex-shrink-0"
+                    className="-m-1 p-1.5 text-gray-400 hover:text-red-500 transition-colors flex-shrink-0"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
@@ -880,7 +880,7 @@ export default function MenteeDetailPage() {
             in the column that used to end under the stage history while the page
             went on for several screens (#4175). After the working panels in the
             DOM, so a phone still reaches the log first. `print:!block`: see above. */}
-        <aside className="space-y-6 print:!block lg:col-start-3 lg:row-start-2" data-testid="mentee-detail-pair">
+        <div className="space-y-6 print:!block lg:col-start-3 lg:row-start-2" data-testid="mentee-detail-pair">
           {/* Pause, resume or end this pairing with a reason, and its history (#1770). */}
           <Card id="pairing" className="scroll-mt-20" data-testid="mentee-lifecycle-card">
             <CardHeader>
@@ -930,7 +930,7 @@ export default function MenteeDetailPage() {
 
           {/* Activity feed sits last — it's the least frequently acted-on panel. */}
           <UserActivityPanel userId={relation.mentee.id} flagInactive />
-        </aside>
+        </div>
       </div>
       </>}
     </div>

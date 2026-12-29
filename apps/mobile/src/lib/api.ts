@@ -49,7 +49,11 @@ export function apiUpload<T>(origin: string, path: string, body: Uint8Array<Arra
   );
 }
 
-export async function apiDownload(origin: string, path: string): Promise<Uint8Array> {
+export async function apiDownload(origin: string, path: string): Promise<{ bytes: Uint8Array; contentType: string; disposition: string | null }> {
   const res = await requestRenewing(`${origin}${path}`, { credentials: 'include' }, () => restoreSession(origin), FILE_TIMEOUT_MS);
-  return new Uint8Array(await res.arrayBuffer());
+  return {
+    bytes: new Uint8Array(await res.arrayBuffer()),
+    contentType: (res.headers.get('content-type') ?? '').split(';')[0].trim(),
+    disposition: res.headers.get('content-disposition'),
+  };
 }

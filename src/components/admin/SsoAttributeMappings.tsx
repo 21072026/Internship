@@ -149,7 +149,7 @@ export function SsoAttributeMappings({ orgId, locked }: { orgId: string; locked:
             <tr className="text-left text-xs text-gray-500">
               <th className="py-1">{o.ssoRoleClaim}</th>
               <th className="py-1">{o.ssoSyncTarget}</th>
-              <th />
+              <td />
             </tr>
           </thead>
           <tbody>

@@ -66,7 +66,7 @@ test('the ledger shows a failed delivery and its reason; retry appends a new row
 
     // The page: the failed row and its reason, then Retry.
     expect((await signInViaApi(page.request, emails.admin, PW, { headers: freshIp('chatled-ui') })).error).toBeNull();
-    await gotoSettled(page, '/admin/integrations');
+    await gotoSettled(page, '/admin/integrations?tab=apps');
     await page.getByTestId(`chat-ledger-toggle-${ws.id}`).locator('summary').click({ timeout: 20_000 });
     const row = page.getByTestId(`chat-delivery-${failed.id}`);
     await expect(row).toHaveAttribute('data-status', 'FAILED', { timeout: 15_000 });

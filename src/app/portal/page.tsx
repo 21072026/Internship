@@ -156,14 +156,14 @@ async function PortalDashboard({
           decided on the TALENT_POOL_VISIBILITY consent. Granting OR declining
           in Account settings makes it disappear — no nagging after a decision. */}
       {!visibilityDecided && (
-        <div data-testid="visibility-nudge" className="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-xl flex items-center justify-between dark:bg-blue-900/20 dark:border-blue-800">
+        <div data-testid="visibility-nudge" className="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-xl flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between dark:bg-blue-900/20 dark:border-blue-800">
           <div>
             <p className="font-medium text-blue-800 dark:text-blue-200">{t.portal.visibilityNudge}</p>
             <p className="text-sm text-blue-600 dark:text-blue-300 mt-0.5">{t.portal.visibilityNudgeHint}</p>
           </div>
           <Link
             href="/account"
-            className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors flex-shrink-0 ml-4"
+            className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors flex-shrink-0 sm:ml-4"
           >
             {t.portal.visibilityNudgeCta}
           </Link>

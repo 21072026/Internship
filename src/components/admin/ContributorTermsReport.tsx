@@ -160,7 +160,7 @@ export function ContributorTermsReport({
           {labels.none}
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900">
+        <div tabIndex={0} role="region" aria-label={labels.title} className="overflow-x-auto rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900">
           <table className="w-full text-sm" data-testid="terms-report-table">
             <thead>
               <tr className="border-b border-gray-200 dark:border-gray-800 text-left text-gray-500">

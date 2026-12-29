@@ -55,7 +55,7 @@ export function CompanyEntitlements({
         <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{e.subtitle.replace('{name}', companyName)}</p>
         <p className="text-sm text-gray-600 dark:text-gray-300 mt-2 mb-4" data-testid="entitlements-read-only">
           {e.readOnly}{' '}
-          <Link href="/admin/billing" className="font-medium text-blue-600 hover:underline dark:text-blue-400" data-testid="entitlements-billing-link">
+          <Link href="/admin/billing" className="font-medium text-blue-600 underline dark:text-blue-400" data-testid="entitlements-billing-link">
             {e.manageLink}
           </Link>
         </p>

@@ -163,12 +163,12 @@ export function TodoRow({
           data-testid={`todo-check-${todo.id}`}
           className="mt-0.5 shrink-0"
         >
-          {todo.done ? <CheckCircle2 className="h-4 w-4 text-green-500" /> : <Circle className="h-4 w-4 text-gray-300" />}
+          {todo.done ? <CheckCircle2 className="h-4 w-4 text-green-500" /> : <Circle className="h-4 w-4 text-gray-400" />}
         </button>
       ) : todo.done ? (
         <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-green-500" />
       ) : (
-        <Circle className="mt-0.5 h-4 w-4 shrink-0 text-gray-300" />
+        <Circle className="mt-0.5 h-4 w-4 shrink-0 text-gray-400" />
       )}
 
       <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
@@ -221,7 +221,7 @@ export function TodoRow({
 
       <span className="ml-auto flex shrink-0 items-center gap-2">
         {onSave && todo.canEdit && (
-          <button type="button" onClick={startEdit} aria-label={t.common.edit} className="text-gray-300 hover:text-blue-600" data-testid={`todo-edit-${todo.id}`}>
+          <button type="button" onClick={startEdit} aria-label={t.common.edit} className="-m-1 p-1.5 text-gray-400 hover:text-blue-600" data-testid={`todo-edit-${todo.id}`}>
             <Pencil className="h-3.5 w-3.5" />
           </button>
         )}
@@ -234,14 +234,14 @@ export function TodoRow({
             disabled={busy}
             aria-label={todo.archived ? t.todos.unarchive : t.todos.archive}
             title={todo.archived ? t.todos.unarchive : t.todos.archive}
-            className="text-gray-300 hover:text-gray-600"
+            className="-m-1 p-1.5 text-gray-400 hover:text-gray-600"
             data-testid={`todo-archive-${todo.id}`}
           >
             {todo.archived ? <ArchiveRestore className="h-3.5 w-3.5" /> : <Archive className="h-3.5 w-3.5" />}
           </button>
         )}
         {onDelete && todo.canDelete && (
-          <button type="button" onClick={() => onDelete(todo)} disabled={busy} aria-label={t.common.delete} className="text-gray-300 hover:text-red-600" data-testid={`todo-delete-${todo.id}`}>
+          <button type="button" onClick={() => onDelete(todo)} disabled={busy} aria-label={t.common.delete} className="-m-1 p-1.5 text-gray-400 hover:text-red-600" data-testid={`todo-delete-${todo.id}`}>
             <Trash2 className="h-3.5 w-3.5" />
           </button>
         )}

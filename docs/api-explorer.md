@@ -309,7 +309,8 @@ What an integrator's receiver can rely on — the contract behind the
   `sentAt` is the time of *this* attempt.
 - **What retries.** A `5xx`, `408`, `429`, a timeout (5 s) or a network error
   is retried with exponential backoff and jitter (30 s doubling, capped at
-  1 h) for up to 8 attempts, then the delivery is `DEAD`. Any other answer —
+  1 h) for up to 8 attempts, then the delivery is `DEAD`. A `Retry-After` on a
+  retried answer lengthens that wait, never past 1 h (#4304). Any other answer —
   a `4xx`, or a `3xx` (redirects are never followed: the SSRF check judged the
   registered URL, not where it points) — is `DEAD` at once. The URL is
   re-checked against private/internal addresses on every attempt.
@@ -328,7 +329,10 @@ What an integrator's receiver can rely on — the contract behind the
   (`POST /api/admin/webhooks/deliveries/[id]/replay`); *Replay last events*
   re-sends the subscription's last N (≤ 50) events from the event record
   (`POST /api/admin/webhooks/replay-events?id=…`). Both are ADMIN-only, scoped
-  to the caller's org, and keep the original `X-Delivery-Id`.
+  to the caller's org, and keep the original `X-Delivery-Id`. An attempt whose
+  process died mid-request stays `PENDING` until the next one closes it as
+  `FAILED` (`interrupted`). A connector reads its own log with
+  `GET /api/v1/hooks/{id}/deliveries`.
 
 ## Which plan includes the API (#1744)
 

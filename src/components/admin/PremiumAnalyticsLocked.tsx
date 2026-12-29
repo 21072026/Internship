@@ -5,6 +5,9 @@ import { UpgradePrompt } from '@/components/UpgradePrompt';
 import { useT } from '@/i18n/client';
 import type { PremiumFeature } from '@/lib/entitlementsCatalog';
 
+// `title` is the page heading of a report page that is locked as a whole; the
+// panel inside /admin/analytics passes none.
+//
 // The one locked-state panel for the premium analytics tier (#1442).
 //
 // Cohort comparison, source conversion and the cross-program benchmark share a
@@ -21,7 +24,7 @@ export function PremiumAnalyticsLocked({ title, feature = 'ADVANCED_ANALYTICS' }
   const c = t.analytics;
   return (
     <div className="mt-6 space-y-2" data-testid="premium-analytics-locked">
-      {title && <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">{title}</p>}
+      {title && <h1 className="mb-4 text-2xl font-bold text-gray-900 dark:text-gray-100">{title}</h1>}
       <UpgradePrompt gate={{ code: 'feature_locked', feature }} viewer="admin" />
       <Link href="/admin/settings" className="text-xs text-blue-600 dark:text-blue-400 hover:underline inline-block">
         {c.cohortCompareUnlockCta}

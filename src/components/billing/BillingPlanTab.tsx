@@ -126,7 +126,7 @@ export function BillingPlanTab() {
         )}
         <p className="mt-4 text-sm text-gray-600 dark:text-gray-300">
           {b.meter.definition}{' '}
-          <Link href={METERING_DEFINITION_HREF} className="font-medium text-blue-600 hover:underline dark:text-blue-400" data-testid="billing-meter-definition-link">
+          <Link href={METERING_DEFINITION_HREF} className="font-medium text-blue-600 underline dark:text-blue-400" data-testid="billing-meter-definition-link">
             {b.meter.pricingLink}
           </Link>
         </p>
@@ -144,7 +144,7 @@ export function BillingPlanTab() {
             </p>
             <p className="mt-1 text-gray-600 dark:text-gray-300">
               {b.overBand.moveUp}{' '}
-              <a href="#plan-change" className="font-medium text-blue-600 hover:underline dark:text-blue-400">
+              <a href="#plan-change" className="font-medium text-blue-600 underline dark:text-blue-400">
                 {b.changePlan}
               </a>
             </p>

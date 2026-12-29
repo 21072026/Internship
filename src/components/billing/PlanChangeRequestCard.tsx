@@ -95,7 +95,7 @@ export function PlanChangeRequestCard({ currentPlan, initialPlan }: { currentPla
 
       <p className="mb-3 text-sm text-gray-600 dark:text-gray-300">
         {c.intro}{' '}
-        <Link href="/pricing" className="font-medium text-blue-600 hover:underline dark:text-blue-400">
+        <Link href="/pricing" className="font-medium text-blue-600 underline dark:text-blue-400">
           {c.seePricing}
         </Link>
       </p>

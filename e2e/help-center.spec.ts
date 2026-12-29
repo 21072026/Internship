@@ -27,7 +27,8 @@ test('a sales rep opens the sales guide from the account menu', async ({ page })
     await signInAndSettle(page, email, PW, '/sales');
     await page.getByTestId('account-menu-button').first().click();
     await page.getByTestId('account-menu-help').first().click();
-    await page.waitForURL('**/help');
+    await page.waitForURL((u) => u.pathname === '/help' && u.searchParams.get('from') === '/sales');
+    await expect(page.getByTestId('help-day')).toContainText('About the page you were on');
 
     await gotoSettled(page, '/help');
     await expect(page.getByRole('heading', { level: 1, name: 'Help' })).toBeVisible();
@@ -41,6 +42,53 @@ test('a sales rep opens the sales guide from the account menu', async ({ page })
     await expect(page.getByTestId('help-faq-list').locator('details')).toHaveCount(1);
   } finally {
     await cleanupByEmail(email);
+    await prisma.organization.deleteMany({ where: { id: org.id } }).catch(() => {});
+  }
+});
+
+test('a mentor switches between the own guide and the mentee guide; a mentee gets one guide', async ({ page }) => {
+  const mentor = uniqueEmail('help-mentor');
+  const mentee = uniqueEmail('help-mentee');
+  await seedUser(mentor, PW, 'MENTOR', 'Help Mentor');
+  await seedUser(mentee, PW, 'MENTEE', 'Help Mentee');
+  try {
+    await signInAndSettle(page, mentor, PW, '/mentor');
+    await gotoSettled(page, '/help');
+    await expect(page.getByTestId('help-new-mentee')).toBeVisible();
+    await page.getByTestId('help-guides').getByRole('link', { name: 'Mentee' }).click();
+    await expect(page.getByTestId('help-weekly-report')).toBeVisible();
+
+    await signInAndSettle(page, mentee, PW, '/portal');
+    await gotoSettled(page, '/help');
+    await expect(page.getByTestId('help-weekly-report')).toBeVisible();
+    await expect(page.getByTestId('help-guides')).toHaveCount(0);
+  } finally {
+    await cleanupByEmail(mentor);
+    await cleanupByEmail(mentee);
+  }
+});
+
+test('an administrator starts at the guide of their own product', async ({ page }) => {
+  const org = await prisma.organization.create({ data: { name: `Acme Admin Help ${STAMP}`, slug: `help-admin-${STAMP}`, vertical: 'MARKETING' } });
+  const programme = uniqueEmail('help-admin');
+  const sales = uniqueEmail('help-sales-admin');
+  await seedUser(programme, PW, 'ADMIN', 'Help Admin');
+  await seedUser(sales, PW, 'ADMIN', 'Help Sales Admin', { orgId: org.id });
+  try {
+    await signInAndSettle(page, programme, PW, '/admin');
+    await gotoSettled(page, '/help');
+    await expect(page.getByTestId('help-attention')).toBeVisible();
+    await expect(page.getByTestId('help-guides').getByRole('link')).toHaveCount(5);
+
+    await page.context().clearCookies();
+    await page.context().setExtraHTTPHeaders(asHost(MARKETING_HOST));
+    await signInAndSettle(page, sales, PW, '/admin');
+    await gotoSettled(page, '/help');
+    await expect(page.getByTestId('help-outbox')).toBeVisible();
+    await expect(page.getByTestId('help-guides').getByRole('link')).toHaveCount(2);
+  } finally {
+    await cleanupByEmail(programme);
+    await cleanupByEmail(sales);
     await prisma.organization.deleteMany({ where: { id: org.id } }).catch(() => {});
   }
 });

@@ -28,7 +28,7 @@ const SAFE_ID = /^[A-Za-z0-9_-]{1,128}$/;
 export async function GET(request: Request, { params }: { params: Promise<{ platform: string }> }) {
   return withRequestScope(request, async () => {
     const here = requestOrigin((n) => request.headers.get(n));
-    const back = (status: string) => NextResponse.redirect(new URL(`/admin/integrations?chat=${status}`, here));
+    const back = (status: string) => NextResponse.redirect(new URL(`/admin/integrations?tab=apps&chat=${status}`, here));
     const platform = platformFromSlug((await params).platform);
     if (!platform) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 

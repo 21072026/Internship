@@ -17,6 +17,8 @@ export interface GuideBodyLabels {
   faqTitle: string;
   faqSearch: string;
   faqNoResults: string;
+  /** The line above the pinned section. */
+  pinned?: string;
 }
 
 export function GuideBody({
@@ -26,6 +28,7 @@ export function GuideBody({
   labels,
   testId,
   headingLevel = 2,
+  pinned,
 }: {
   sections: readonly { id: string; screen: string | null }[];
   copy: Record<string, GuideSectionCopy>;
@@ -36,11 +39,41 @@ export function GuideBody({
   testId: string;
   /** 3 where the page's own title is already an h2 (the affiliate admin tabs). */
   headingLevel?: 2 | 3;
+  /** The section shown first, above the contents: the help for the page the reader came from. */
+  pinned?: string | null;
 }) {
   const H = headingLevel === 3 ? 'h3' : 'h2';
   const hasFaq = !!faq && faq.length > 0;
+  const card = ({ id, screen }: (typeof sections)[number]) => {
+    const s = copy[id];
+    return (
+      <section key={id} id={id} aria-labelledby={`${id}-title`} className="scroll-mt-20" data-testid={`${testId}-${id}`}>
+        <Card className="space-y-3 p-5">
+          {id === pinned && <p className="text-sm font-medium text-blue-700 dark:text-blue-300">{labels.pinned}</p>}
+          <H id={`${id}-title`} className="text-lg font-semibold text-gray-900 dark:text-gray-100">{s.title}</H>
+          {(s.body ?? []).map((p, i) => (
+            <p key={i} className="text-sm leading-relaxed text-gray-700 dark:text-gray-300">{p}</p>
+          ))}
+          {s.steps && s.steps.length > 0 && (
+            <ol className="list-decimal space-y-1 pl-5 text-sm leading-relaxed text-gray-700 dark:text-gray-300">
+              {s.steps.map((step, i) => (
+                <li key={i}>{step}</li>
+              ))}
+            </ol>
+          )}
+          <div className="flex flex-wrap gap-4 pt-1 text-sm">
+            {screen && (
+              <Link href={screen} className="font-medium text-blue-700 hover:underline dark:text-blue-300">{labels.openScreen} →</Link>
+            )}
+            <a href="#top" className="text-gray-500 hover:underline dark:text-gray-400">{labels.backToTop}</a>
+          </div>
+        </Card>
+      </section>
+    );
+  };
   return (
     <>
+      {sections.filter(({ id }) => id === pinned).map(card)}
       <Card className="p-4">
         <nav aria-labelledby={`${testId}-contents-title`}>
           <H id={`${testId}-contents-title`} className="text-sm font-semibold text-gray-900 dark:text-gray-100">{labels.contents}</H>
@@ -59,32 +92,7 @@ export function GuideBody({
         </nav>
       </Card>
 
-      {sections.map(({ id, screen }) => {
-        const s = copy[id];
-        return (
-          <section key={id} id={id} aria-labelledby={`${id}-title`} className="scroll-mt-20" data-testid={`${testId}-${id}`}>
-            <Card className="space-y-3 p-5">
-              <H id={`${id}-title`} className="text-lg font-semibold text-gray-900 dark:text-gray-100">{s.title}</H>
-              {(s.body ?? []).map((p, i) => (
-                <p key={i} className="text-sm leading-relaxed text-gray-700 dark:text-gray-300">{p}</p>
-              ))}
-              {s.steps && s.steps.length > 0 && (
-                <ol className="list-decimal space-y-1 pl-5 text-sm leading-relaxed text-gray-700 dark:text-gray-300">
-                  {s.steps.map((step, i) => (
-                    <li key={i}>{step}</li>
-                  ))}
-                </ol>
-              )}
-              <div className="flex flex-wrap gap-4 pt-1 text-sm">
-                {screen && (
-                  <Link href={screen} className="font-medium text-blue-700 hover:underline dark:text-blue-300">{labels.openScreen} →</Link>
-                )}
-                <a href="#top" className="text-gray-500 hover:underline dark:text-gray-400">{labels.backToTop}</a>
-              </div>
-            </Card>
-          </section>
-        );
-      })}
+      {sections.filter(({ id }) => id !== pinned).map(card)}
 
       {hasFaq && (
         <section id="faq" aria-labelledby="faq-title" className="scroll-mt-20" data-testid={`${testId}-faq`}>

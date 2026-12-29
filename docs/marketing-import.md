@@ -302,7 +302,7 @@ same row outcomes, same activity-log row:
 
 | | Where | Use it for |
 | --- | --- | --- |
-| **The admin panel** (#2552) | `/admin/settings` → import card → **Marketing accounts** | **production and the shared preview.** Runs inside the app, in the signed-in admin's own organisation; nobody connects to the database from outside |
+| **The admin panel** (#2552) | `/admin/import` → **Marketing accounts** | **production and the shared preview.** Runs inside the app, in the signed-in admin's own organisation; nobody connects to the database from outside |
 | **The CLI** | `npm run import:marketing-accounts` | a local database — rehearsals on synthetic data, development |
 
 ### The admin panel (#2552)
@@ -673,7 +673,7 @@ order; stop at the first one that does not hold.
 
 **Dry run, until clean**
 
-- [ ] Signed in as an ADMIN of the MARKETING organisation → `/admin/settings` → import card →
+- [ ] Signed in as an ADMIN of the MARKETING organisation → `/admin/import` →
       **Marketing accounts** → file → the chosen owner → overwrite **off** → **Preview**.
 - [ ] `ERROR` is **0**. Every `ERROR` and `SKIP` was fixed **in the source** (or in the app), a new
       export taken, and the preview repeated ([step 5](#5-fix-the-file-not-the-database)) — never

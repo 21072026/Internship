@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **Session minutes no longer overwrite each other** (#4354): a save names the version it started from (`base`) and answers `409 note_changed` when there is a newer one; the editor keeps the text and shows the other version. Notes a person rewrote on an automatic interaction entry are no longer replaced by the meeting's minutes, and a dropped connection is reported in the minutes and agenda panels.",
+  "notes": {
+    "en": [
+      "When both of you edit the session minutes at the same time, nobody's text is lost: you see the other version before you save."
+    ],
+    "tr": [
+      "Oturum tutanağını ikiniz aynı anda düzenlerseniz kimsenin yazdığı kaybolmuyor: kaydetmeden önce diğer sürümü görüyorsun."
+    ],
+    "de": [
+      "Bearbeitet ihr das Sitzungsprotokoll gleichzeitig, geht kein Text verloren: Vor dem Speichern siehst du die andere Version."
+    ]
+  }
+}

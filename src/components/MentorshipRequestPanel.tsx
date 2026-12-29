@@ -309,6 +309,7 @@ export function MentorshipRequestPanel({ rematchRelationId }: { rematchRelationI
             <Textarea
               value={note}
               onChange={(e) => setNote(e.target.value)}
+              aria-label={rm.notePlaceholder}
               placeholder={rm.notePlaceholder}
               rows={3}
               maxLength={2000}
@@ -402,6 +403,7 @@ export function MentorshipRequestPanel({ rematchRelationId }: { rematchRelationI
           <Textarea
             value={message}
             onChange={(e) => setMessage(e.target.value)}
+            aria-label={q.messagePlaceholder}
             placeholder={q.messagePlaceholder}
             rows={3}
             maxLength={TEXT_LIMITS.mentorshipRequestMessage}

@@ -126,7 +126,7 @@ export function ProspectRetentionPanel() {
                 <tr className="border-b border-gray-200 text-left text-gray-500 dark:border-gray-800">
                   <th className="px-4 py-3 font-medium">{p.colAccount}</th>
                   <th className="px-4 py-3 font-medium">{p.colLastContact}</th>
-                  <th className="px-4 py-3 font-medium"></th>
+                  <td className="px-4 py-3 font-medium" />
                 </tr>
               </thead>
               <tbody>

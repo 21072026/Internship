@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useT, useLocale } from '@/i18n/client';
 import { Button } from '@/components/ui/Button';
+import { MoreMenu } from '@/components/ui/MoreMenu';
 import { Select } from '@/components/ui/Select';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useModalFocus } from '@/components/ui/useModalFocus';
@@ -43,6 +44,7 @@ export function RelationLifecycleControls({
   menteeName,
   mentorName,
   showHistory = false,
+  menu,
   onChanged,
 }: {
   relationId: string;
@@ -52,6 +54,8 @@ export function RelationLifecycleControls({
   menteeName: string;
   mentorName: string;
   showHistory?: boolean;
+  /** Puts the buttons behind a "more actions" menu (a list row); `extra` entries come first. */
+  menu?: { label: string; testId?: string; extra?: React.ReactNode };
   onChanged?: () => void | Promise<void>;
 }) {
   const t = useT();
@@ -143,30 +147,45 @@ export function RelationLifecycleControls({
   const title = action === 'pause' ? L.pauseTitle : action === 'end' ? L.endTitle : L.reopenTitle;
   const hint = action === 'pause' ? L.pauseHint : action === 'end' ? L.endHint : L.reopenHint;
 
+  const variant = menu ? 'ghost' : 'outline';
+  const btn = menu ? undefined : 'w-full sm:w-auto';
+  const buttons = (
+    <>
+      {state === 'ACTIVE' && (
+        <Button variant={variant} size="sm" className={btn} data-testid="lifecycle-pause" onClick={() => open('pause')}>
+          {L.pause}
+        </Button>
+      )}
+      {state === 'PAUSED' && (
+        <Button variant={variant} size="sm" className={btn} data-testid="lifecycle-resume" loading={saving} onClick={() => post('ACTIVE')}>
+          {L.resume}
+        </Button>
+      )}
+      {!terminal && (
+        <Button variant={variant} size="sm" className={btn} data-testid="lifecycle-end" onClick={() => open('end')}>
+          {L.end}
+        </Button>
+      )}
+      {terminal && isAdmin && (
+        <Button variant={variant} size="sm" className={btn} data-testid="lifecycle-reopen" onClick={() => open('reopen')}>
+          {L.reopen}
+        </Button>
+      )}
+    </>
+  );
+
   return (
     <div data-testid={`lifecycle-controls-${relationId}`}>
-      <div className="flex flex-col gap-2 w-full sm:w-auto sm:flex-row sm:flex-wrap" role="group" aria-label={L.actions}>
-        {state === 'ACTIVE' && (
-          <Button variant="outline" size="sm" className="w-full sm:w-auto" data-testid="lifecycle-pause" onClick={() => open('pause')}>
-            {L.pause}
-          </Button>
-        )}
-        {state === 'PAUSED' && (
-          <Button variant="outline" size="sm" className="w-full sm:w-auto" data-testid="lifecycle-resume" loading={saving} onClick={() => post('ACTIVE')}>
-            {L.resume}
-          </Button>
-        )}
-        {!terminal && (
-          <Button variant="outline" size="sm" className="w-full sm:w-auto" data-testid="lifecycle-end" onClick={() => open('end')}>
-            {L.end}
-          </Button>
-        )}
-        {terminal && isAdmin && (
-          <Button variant="outline" size="sm" className="w-full sm:w-auto" data-testid="lifecycle-reopen" onClick={() => open('reopen')}>
-            {L.reopen}
-          </Button>
-        )}
-      </div>
+      {menu ? (
+        <MoreMenu inline label={menu.label} testId={menu.testId}>
+          {menu.extra}
+          {buttons}
+        </MoreMenu>
+      ) : (
+        <div className="flex flex-col gap-2 w-full sm:w-auto sm:flex-row sm:flex-wrap" role="group" aria-label={L.actions}>
+          {buttons}
+        </div>
+      )}
       {error && action === null && (
         <p className="mt-2 text-sm text-red-700" role="alert" data-testid="lifecycle-inline-error">
           {error}

@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { prisma, cleanupByEmail, seedUser, uniqueEmail } from './helpers/db';
-import { signInAndSettle, gotoSettled } from './helpers/auth';
+import { signInAndSettle, gotoSettled, MARKETING_HOST, asHost } from './helpers/auth';
 import { COOKIE_CONSENT_KEY, COOKIE_CONSENT_VERSION } from '../src/lib/cookieConsent';
 
 /**
@@ -67,7 +67,7 @@ test('a new admin is offered the tour once, completes it by keyboard, and is nev
   await expect(dialog).toBeVisible({ timeout: 10_000 });
   await expect(dialog).toHaveAttribute('role', 'dialog');
   await expect(dialog).toHaveAttribute('aria-modal', 'true');
-  await expect(page.getByTestId('tour-progress')).toHaveText('Step 1 of 4');
+  await expect(page.getByTestId('tour-progress')).toHaveText('Step 1 of 5');
   await expect(dialog.getByRole('heading', { name: 'Your pipeline board' })).toBeVisible();
   // Focus lands on the primary button, and Tab stays inside the dialog.
   await expect.poll(() => activeTestId(page)).toBe('tour-next');
@@ -84,7 +84,7 @@ test('a new admin is offered the tour once, completes it by keyboard, and is nev
   expect(axe.violations.map((v) => v.id)).toEqual([]);
 
   // Keyboard only: Enter on the primary button through every step.
-  for (const step of ['Step 2 of 4', 'Step 3 of 4', 'Step 4 of 4']) {
+  for (const step of ['Step 2 of 5', 'Step 3 of 5', 'Step 4 of 5', 'Step 5 of 5']) {
     await page.getByTestId('tour-next').focus();
     await page.keyboard.press('Enter');
     await expect(page.getByTestId('tour-progress')).toHaveText(step);
@@ -112,13 +112,36 @@ test('Escape skips a new mentor’s tour, records it, and it stays skipped', asy
   await signInAndSettle(page, email, PASSWORD, '/mentor');
   const dialog = page.getByTestId('tour-coachmark');
   await expect(dialog).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByTestId('tour-progress')).toHaveText('Step 1 of 3');
+  await expect(page.getByTestId('tour-progress')).toHaveText('Step 1 of 4');
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
   await expect.poll(async () => (await tourRow(user.id, 'mentor-first-run'))?.dismissedAt ?? null).not.toBeNull();
   await page.reload();
   await page.waitForTimeout(1500);
   await expect(dialog).toHaveCount(0);
+});
+
+test('a new sales rep gets the sales tour, which ends at the menu that holds the help page', async ({ page }) => {
+  const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const org = await prisma.organization.create({ data: { name: `Acme Sales Tour ${stamp}`, slug: `tour-${stamp}`, vertical: 'MARKETING' } });
+  const email = uniqueEmail('tour-rep');
+  const user = await seedUser(email, PASSWORD, 'MENTOR', 'Tour Rep', { orgId: org.id });
+  try {
+    await page.context().setExtraHTTPHeaders(asHost(MARKETING_HOST));
+    await signInAndSettle(page, email, PASSWORD, '/sales');
+    const dialog = page.getByTestId('tour-coachmark');
+    await expect(dialog.getByRole('heading', { name: 'Your day' })).toBeVisible({ timeout: 10_000 });
+    for (const heading of ['Your board', 'Your leads as a list', 'Help']) {
+      await page.getByTestId('tour-next').click();
+      await expect(dialog.getByRole('heading', { name: heading })).toBeVisible();
+    }
+    await page.getByTestId('tour-next').click();
+    await expect(dialog).toHaveCount(0);
+    await expect.poll(async () => (await tourRow(user.id, 'sales-first-run'))?.seenAt ?? null).not.toBeNull();
+  } finally {
+    await cleanupByEmail(email);
+    await prisma.organization.deleteMany({ where: { id: org.id } }).catch(() => {});
+  }
 });
 
 test('under prefers-reduced-motion the coachmark does not animate, and "Skip tour" ends it', async ({ page }) => {

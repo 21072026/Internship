@@ -40,6 +40,7 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   const orgIds = [orgA, orgB].filter(Boolean);
   await prisma.webhook.deleteMany({ where: { orgId: { in: orgIds } } });
+  await prisma.domainEvent.deleteMany({ where: { orgId: { in: orgIds } } });
   await prisma.activityLog.deleteMany({ where: { orgId: { in: orgIds } } });
   await prisma.apiKey.deleteMany({ where: { orgId: { in: orgIds } } });
   await prisma.orgEntitlement.deleteMany({ where: { orgId: { in: orgIds } } });
@@ -79,6 +80,29 @@ test('a key subscribes, lists and unsubscribes only its own hooks; every other i
   expect(listA1[0].secret).toBeUndefined();
   expect((await (await request.get('/api/v1/hooks', { headers: a2.headers })).json()).data).toEqual([]);
   expect((await (await request.get('/api/v1/hooks', { headers: b.headers })).json()).data).toEqual([]);
+
+  // One read, and the log of its attempts — for the owner key only (#4304).
+  const event = await prisma.domainEvent.create({ data: { orgId: orgA, name: 'pipeline.stage_change', version: 1, payload: {} } });
+  await prisma.webhookDelivery.createMany({
+    data: [1, 2].map((attempt) => ({
+      orgId: orgA, webhookId: hook.id, eventId: event.id, eventName: event.name, deliveryId: 'whd_e2e', attempt,
+      status: 'FAILED' as const, responseCode: 503, responseBody: 'receiver page', createdAt: new Date(Date.now() - (3 - attempt) * 60_000),
+    })),
+  });
+  expect((await (await request.get(`/api/v1/hooks/${hook.id}`, { headers: a1.headers })).json()).data).toMatchObject({ id: hook.id, active: true, disabledAt: null });
+  const log = await request.get(`/api/v1/hooks/${hook.id}/deliveries?limit=1`, { headers: a1.headers });
+  const logText = await log.text();
+  expect(JSON.parse(logText).data).toEqual([expect.objectContaining({ deliveryId: 'whd_e2e', attempt: 2, status: 'FAILED', responseCode: 503 })]);
+  expect(logText).not.toContain('receiver page');
+  expect((await request.get(`/api/v1/hooks/${hook.id}/deliveries?limit=0`, { headers: a1.headers })).status()).toBe(400);
+  // Switched off after a failure streak, it no longer reads as active.
+  await prisma.webhook.update({ where: { id: hook.id }, data: { disabledAt: new Date(), disabledReason: '20 consecutive failed deliveries' } });
+  expect((await (await request.get('/api/v1/hooks', { headers: a1.headers })).json()).data[0]).toMatchObject({ active: false, disabledReason: '20 consecutive failed deliveries' });
+  await prisma.webhook.update({ where: { id: hook.id }, data: { disabledAt: null, disabledReason: null } });
+  for (const [key, id] of [[a2, hook.id], [b, hook.id], [a1, adminHook.id]] as const) {
+    expect((await request.get(`/api/v1/hooks/${id}`, { headers: key.headers })).status()).toBe(404);
+    expect((await request.get(`/api/v1/hooks/${id}/deliveries`, { headers: key.headers })).status()).toBe(404);
+  }
 
   // Another key of the same org, another org, and an admin hook: all 404, nothing deleted.
   for (const [key, id] of [[a2, hook.id], [b, hook.id], [a1, adminHook.id]] as const) {

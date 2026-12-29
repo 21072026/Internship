@@ -180,7 +180,7 @@ function EligibilityPage() {
           <th className="py-1 pr-3">{e.value}</th>
           <th className="py-1 pr-3">{e.priority}</th>
           <th className="py-1 pr-3">{e.active}</th>
-          <th />
+          <td />
         </tr>
       </thead>
       <tbody>{rules.map((r) => ruleRow(r, editable))}</tbody>

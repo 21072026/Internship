@@ -128,6 +128,7 @@ export function TagEditor({ userId, initial }: { userId: string; initial: TagOpt
         <input
           type="text"
           data-testid="tag-editor-new"
+          aria-label={t.tags.newTag}
           placeholder={t.tags.newTag}
           value={newName}
           disabled={busy || atLimit}
