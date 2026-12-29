@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { register } from 'node:module';
 register('./ts-extensionless-resolve.mjs', import.meta.url);
 
-const { summarizeOutcomes, readDestinationAnswer, outcomeSurveyInput, DESTINATIONS } = await import('../../src/lib/outcomeDestination.ts');
+const { summarizeOutcomes, readDestinationAnswer, DESTINATIONS } = await import('../../src/lib/outcomeDestination.ts');
+const { outcomeSurveyInput } = await import('../../src/lib/outcomeSurvey.ts');
 
 const person = (id, cohort = 'Spring', source = null) => ({ personId: id, cohort, source });
 

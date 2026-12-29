@@ -26,7 +26,6 @@
     "src/lib/mentoringAgreementDefault.ts": 1,
     "src/lib/nudges/rule.ts": 1,
     "src/lib/offerLetter.ts": 1,
-    "src/lib/outcomeDestination.ts": 1,
     "src/lib/programJourneyRule.ts": 4,
     "src/lib/reportSubscriptions.ts": 1,
     "src/lib/skillSeed.ts": 1,

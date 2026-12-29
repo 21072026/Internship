@@ -12,7 +12,6 @@ import { LanguageBadge, languageBreakdown } from '@/components/LanguageBadge';
 import { PersonHoverCard } from '@/components/PersonHoverCard';
 import { Sparkles, UserRound } from 'lucide-react';
 import { locales, type Locale } from '@/i18n/config';
-import { getDictionary } from '@/i18n/dictionaries';
 import { BULK_DRAFT_MAX_RECIPIENTS } from '@/lib/outreachRules';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { sendRequest } from '@/lib/sendRequest';
@@ -50,7 +49,10 @@ interface Relation {
 // (/admin/email) screens — admin ⊇ mentor parity (#708). Fetches the caller's
 // mentorship relations (admin gets all) and posts to /api/mentor/email, which
 // already authorizes ADMIN and respects each recipient's email opt-out.
-export function TargetedEmailComposer() {
+//
+// `templates` is the `emailTemplates` namespace in every locale (emailTemplateTexts(),
+// read by the page on the server): a client import of the dictionary would ship all of it.
+export function TargetedEmailComposer({ templates }: { templates: Record<Locale, Record<string, EmailDraft>> }) {
   const t = useT();
   const locale = useLocale();
   // One page of the recipient list at a time, searched on the server (#1438):
@@ -174,16 +176,16 @@ export function TargetedEmailComposer() {
 
   // Picking a template fills EVERY language at once, not just the one on screen
   // — the whole point is that the sender does not hand-translate.
-  const applyTemplate = (key: string) => {
+  const applyTemplate = useCallback((key: string) => {
     setDrafts((prev) => {
       const next = { ...prev };
       for (const l of locales) {
-        const tpl = (getDictionary(l).emailTemplates as Record<string, EmailDraft>)[key];
+        const tpl = templates[l][key];
         if (tpl) next[l] = { subject: tpl.subject, body: tpl.body };
       }
       return next;
     });
-  };
+  }, [templates]);
 
   // Asked for by id, and only for a relation the caller actually has — the
   // server's scope answers, so a stale or foreign id simply prefills nothing.
@@ -205,8 +207,7 @@ export function TargetedEmailComposer() {
     return () => {
       cancelled = true;
     };
-    // applyTemplate is a stable local.
-  }, [prefillRelation, prefillTemplate]);
+  }, [prefillRelation, prefillTemplate, applyTemplate]);
 
   const patchDraft = (patch: Partial<EmailDraft>) =>
     setDrafts((prev) => ({ ...prev, [tab]: { ...prev[tab], ...patch } }));
