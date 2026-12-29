@@ -132,6 +132,13 @@ export function parseWallClockInZone(value: string, tz?: string | null): Date | 
   const timeZone = resolveTimeZone(tz);
   let ts = asUtc;
   for (let pass = 0; pass < 2; pass++) ts = asUtc - offsetAt(new Date(ts), timeZone);
+  // A time the clocks skip (02:30 on the last Sunday of March) exists nowhere,
+  // so the passes never settle on it. Read it on the clock of before the change,
+  // as `new Date(y, m, …)` and every calendar app do: 02:30 becomes 03:30 (#4278).
+  if (ts + offsetAt(new Date(ts), timeZone) !== asUtc) {
+    const around = [-1, 1].map((d) => offsetAt(new Date(asUtc + d * 86_400_000), timeZone));
+    ts = asUtc - Math.min(...around);
+  }
   const date = new Date(ts);
   return Number.isNaN(date.getTime()) ? null : date;
 }
