@@ -66,10 +66,11 @@ interface Analytics {
 
 type RangePreset = '30' | '90' | '6m' | '12m' | 'all';
 
-// Turn a preset into a from/to query string. "All time" sends no bounds so the
-// API falls back to its default (which then reports the widest sensible window).
+// Turn a preset into a from/to query string. "All time" has to be asked for:
+// with no bounds the analytics API answers its default, the last six months
+// (#4274). The other reads take `from=all` as "no window".
 function rangeQuery(preset: RangePreset): string {
-  if (preset === 'all') return '';
+  if (preset === 'all') return '?from=all';
   const to = new Date();
   const from = new Date(to);
   if (preset === '30') from.setDate(from.getDate() - 30);
@@ -798,7 +799,7 @@ export default function AdminAnalyticsPage() {
             testId="analytics-trend-chart"
             ariaLabel={t.analytics.trends}
             height={176}
-            categories={data.trends.months.map((m) => m.slice(5))}
+            categories={data.trends.months.map((m) => m.slice(2))}
             series={[
               { key: 'new', label: t.analytics.trendNewRelations, color: 'var(--chart-1)', values: data.trends.newRelations, testIdPrefix: 'trend-bar-new-' },
               { key: 'interactions', label: t.analytics.trendInteractions, color: 'var(--chart-2)', values: data.trends.interactions, testIdPrefix: 'trend-bar-interactions-' },
