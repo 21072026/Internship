@@ -12,6 +12,7 @@ import { shellCapabilities } from '@/lib/shellCapabilities';
 import { logActivity } from '@/lib/activity';
 import { isDealValueEnabled, validateDealValue } from '@/lib/dealValue';
 import { closeDayText, isProbability, parseCloseDay } from '@/lib/dealForecast';
+import { logger } from '@/lib/logger';
 
 // GET / PUT /api/mentorship/<id>/value — a funnel record's ESTIMATED monthly
 // value (#2422, story #2393).
@@ -98,7 +99,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
         return NextResponse.json({ value: payload(loaded.relation.value) });
       });
     } catch (error) {
-      console.error('Deal value read error:', error);
+      logger.error('Deal value read error', { error });
       return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
     }
   });
@@ -189,7 +190,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
         return NextResponse.json({ value: payload(after), changed: describe(before) !== describe(after) });
       });
     } catch (error) {
-      console.error('Deal value update error:', error);
+      logger.error('Deal value update error', { error });
       return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
     }
   });

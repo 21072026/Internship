@@ -16,6 +16,7 @@ import { requirePermission, requireRoleOrPermission } from '@/lib/authz';
 import { companySelfEditRefusedFields } from '@/lib/companyVerification';
 import { isSafeWebsiteUrl } from '@/lib/employerPage';
 import { ensureEmployerSlug } from '@/lib/employerPageStore';
+import { logger } from '@/lib/logger';
 
 // Tenant (#2542): every handler here looks the company up with
 // `withinTenant({ id }, await tenantWhere(session))`, so another tenant's company is a
@@ -134,7 +135,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     return NextResponse.json({ company: redactCompanyForReader(company, session.user.role) });
     });
   } catch (error) {
-    console.error('Get company error:', error);
+    logger.error('Get company error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
@@ -237,7 +238,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     return NextResponse.json({ company });
     });
   } catch (error) {
-    console.error('Update company error:', error);
+    logger.error('Update company error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
@@ -263,7 +264,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
     return NextResponse.json({ message: 'Company deleted successfully' });
     });
   } catch (error) {
-    console.error('Delete company error:', error);
+    logger.error('Delete company error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

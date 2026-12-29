@@ -8,6 +8,9 @@ import { useSession } from '../../lib/session';
 import { useAppTheme } from '../../lib/theme';
 import { useMenu } from '../../lib/useMenu';
 
+// A crash stays on this screen; the rest of the app keeps running.
+export { CrashScreen as ErrorBoundary } from '../../components/CrashScreen';
+
 // "More" (#2775): the person's web sidebar as a native list — the site hides
 // its own drawer inside the app, so this is where its menu lives — followed by
 // the account actions.

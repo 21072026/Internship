@@ -1,6 +1,6 @@
 // The error tracker's one sender (#1600). Every server-side capture — the
 // `onRequestError` hook in `src/instrumentation.ts`, the job worker's failure
-// hook and the browser relay `/api/telemetry/errors` — ends in
+// hook, every `logger.error()` line and the browser relay `/api/telemetry/errors` — ends in
 // `captureError()` here; nothing else may POST to the tracker.
 //
 // TWO DESTINATIONS. Every capture is counted in the in-app error ledger
@@ -28,12 +28,14 @@ import {
   authHeader,
   buildEvent,
   envelopeBody,
+  logErrorInput,
   newEventId,
   parseDsn,
   throttleKey,
   type ErrorInput,
   type ParsedDsn,
 } from './errorTrackingRule';
+import type { ErrorLogSink } from './logger';
 import { LedgerBuffer, isNoise, ledgerEntry } from './errorLedgerRule';
 
 const SEND_TIMEOUT_MS = 3000;
@@ -47,9 +49,23 @@ function dsn(): ParsedDsn | null {
 
 // One buffer per process, on globalThis: Next bundles the instrumentation hook
 // and the route handlers separately, so a module-level value would be two.
-const shared = globalThis as unknown as { __errorLedger?: LedgerBuffer };
+const shared = globalThis as unknown as {
+  __errorLedger?: LedgerBuffer;
+  __errorLogSink?: ErrorLogSink;
+  __errorSeen?: WeakMap<object, string>;
+};
 export function errorLedgerBuffer(): LedgerBuffer {
   return (shared.__errorLedger ??= new LedgerBuffer());
+}
+
+// A caught error is often logged and then thrown on, so it arrives twice: once
+// from the log line and once from the uncaught-error hook. The first one counts.
+const seenBy = (shared.__errorSeen ??= new WeakMap());
+function countedElsewhere(error: unknown, source: string): boolean {
+  if (!(error instanceof Error)) return false;
+  const first = seenBy.get(error);
+  if (!first) seenBy.set(error, source);
+  return first !== undefined && first !== source;
 }
 
 /** Whether a DSN is configured, i.e. events also leave for an external tracker. */
@@ -68,6 +84,7 @@ let warnedSendFailure = false;
 export async function captureError(input: ErrorInput): Promise<string | null> {
   const target = dsn();
   try {
+    if (countedElsewhere(input.error, String(input.tags?.source ?? 'server'))) return null;
     const tags = { ...input.tags };
     if (!tags.requestId) tags.requestId = ambientRequestId();
     if (!tags.orgId) tags.orgId = ambientOrgId() ?? undefined;
@@ -100,3 +117,8 @@ export async function captureError(input: ErrorInput): Promise<string | null> {
     return null;
   }
 }
+
+shared.__errorLogSink = (message, context) => {
+  if (countedElsewhere(context?.error, 'log')) return;
+  void captureError(logErrorInput(message, context));
+};

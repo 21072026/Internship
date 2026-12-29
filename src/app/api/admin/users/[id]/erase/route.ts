@@ -7,6 +7,7 @@ import { anonymizeUser, hardDeleteUser } from '@/lib/accountErasure';
 import { withTenantScope } from '@/lib/orgContext';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { requirePermission } from '@/lib/authz';
+import { logger } from '@/lib/logger';
 
 const bodySchema = z.object({
   mode: z.enum(['anonymize', 'delete']),
@@ -80,7 +81,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     // Usually a foreign key that neither cascades nor is detached in
     // hardDeleteUser. Say so instead of returning a bare 500, and point at the
     // fallback that always works for candidates.
-    console.error('Admin erase failed:', error);
+    logger.error('Admin erase failed', { error });
     return NextResponse.json({ error: 'Could not erase this account — it still has linked records' }, { status: 409 });
   }
 

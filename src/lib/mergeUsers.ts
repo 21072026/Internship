@@ -22,6 +22,7 @@ import { findActiveMentorship } from '@/lib/activeMentorship';
 import { capSkills } from '@/lib/skills';
 import { moveUserSkills } from '@/lib/skillLevels';
 import { mergeRegistrations, noticePromoted } from '@/lib/groupEvents';
+import { logger } from '@/lib/logger';
 import {
   RELATION_REPOINT,
   RELATION_REPOINT_UNIQUE,
@@ -695,7 +696,7 @@ export async function mergeUsers(input: { primaryId: string; duplicateId: string
   // Two seats of one person became one, and somebody on the waitlist got the
   // other. Told after the commit, and never at the price of a merge that stands.
   for (const p of promoted) {
-    await noticePromoted(p.eventId, p.userIds).catch((error) => console.error('merge: promotion notice failed', error));
+    await noticePromoted(p.eventId, p.userIds).catch((error) => logger.error('merge: promotion notice failed', { error }));
   }
 
   return { primaryId, duplicateId, duplicateEmail: duplicate.email, counts };

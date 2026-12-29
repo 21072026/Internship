@@ -25,6 +25,10 @@
       "count": 1,
       "reason": "Operator alert to ALERT_EMAIL_TO — an address from the server env, not a person with a User row, preferences or a catalogue event."
     },
+    "src/lib/jobs/errorAlert.ts": {
+      "count": 1,
+      "reason": "Operator alert to ALERT_EMAIL_TO — an address from the server env, not a person with a User row, preferences or a catalogue event."
+    },
     "src/lib/mailOpsAlert.ts": {
       "count": 1,
       "reason": "Operator alert to ALERT_EMAIL_TO — an address from the server env, not a person with a User row, preferences or a catalogue event."

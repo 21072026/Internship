@@ -11,6 +11,7 @@ import { emailTakenInOrgWorld } from '@/lib/userWorld';
 import { requirePermission } from '@/lib/authz';
 import { createUser } from '@/lib/userCreate';
 import { shellCapabilities } from '@/lib/shellCapabilities';
+import { logger } from '@/lib/logger';
 
 const schema = z.object({
   companyId: z.string().min(1),
@@ -93,7 +94,7 @@ export async function POST(request: Request) {
         locale: creator?.preferredLanguage,
       })) !== 'SKIPPED';
   } catch (e) {
-    console.error('Company-user set-password email failed:', e);
+    logger.error('Company-user set-password email failed', { error: e });
     emailSent = false;
   }
 

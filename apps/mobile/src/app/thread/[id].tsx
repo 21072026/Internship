@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState, useMemo } from 'react';
 import {
   ActivityIndicator,
   AppState,
+  Keyboard,
   FlatList,
   Pressable,
   StyleSheet,
@@ -15,9 +16,12 @@ import {
 import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AttachMenu, AttachedFiles } from '../../components/AttachFiles';
 import { MessageActions } from '../../components/MessageActions';
 import { MessageBubble } from '../../components/MessageBubble';
 import { apiGet, apiPost, HttpError, SessionLostError } from '../../lib/api';
+import { sendWithFiles } from '../../lib/attachmentDevice';
+import { addFiles, type PickedFile, type Refusal } from '../../lib/attachments';
 import { deviceLocale, strings } from '../../lib/i18n';
 import {
   keepDraft,
@@ -39,6 +43,9 @@ import { setOpenThread } from '../../lib/pushDevice';
 import { APP_ENV, useSession } from '../../lib/session';
 import { useAppTheme, type Palette } from '../../lib/theme';
 import { useUnread } from '../../lib/unread';
+
+// A crash stays on this screen; the rest of the app keeps running.
+export { CrashScreen as ErrorBoundary } from '../../components/CrashScreen';
 
 // Native thread (#2775). Reads GET /api/messages?conversationId= — which is
 // also what marks the thread read, exactly as opening it on the web does — and
@@ -67,6 +74,9 @@ export default function ThreadScreen() {
   draftRef.current = draft;
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState(false);
+  const [files, setFiles] = useState<PickedFile[]>([]);
+  const [refused, setRefused] = useState<Refusal | 'unreadable' | null>(null);
+  const [attaching, setAttaching] = useState(false);
   const messagesRef = useRef<ThreadMessage[]>([]);
   const loaded = useRef(false);
   const asked = useRef(0);
@@ -176,11 +186,17 @@ export default function ThreadScreen() {
 
   const send = async () => {
     const body = sendableBody(draft);
-    if (!origin || !id || !body || sending) return;
+    if (!origin || !id || (!body && files.length === 0) || sending) return;
     setSending(true);
     setSendError(false);
+    setRefused(null);
     try {
-      await apiPost(origin, '/api/messages', { conversationId: id, body });
+      if (files.length > 0) {
+        await sendWithFiles(origin, id, body ?? '', files);
+        setFiles([]);
+      } else {
+        await apiPost(origin, '/api/messages', { conversationId: id, body });
+      }
       // The field stays open while sending; what was typed meanwhile stays.
       if (sendableBody(draftRef.current) === body) setDraft('');
       await load();
@@ -202,6 +218,13 @@ export default function ThreadScreen() {
       else setFailure('offline');
     }
   };
+
+  const attach = (picked: PickedFile[]) => {
+    const next = addFiles(files, picked);
+    setFiles(next.files);
+    setRefused(next.refused);
+  };
+  const canSend = !sending && (!!sendableBody(draft) || files.length > 0);
 
   const tint = product?.color ?? '#1D4ED8';
   const fmt = new Intl.DateTimeFormat(deviceLocale(), { dateStyle: 'short', timeStyle: 'short' });
@@ -269,6 +292,7 @@ export default function ThreadScreen() {
           {t.notUpdating}
         </Text>
       )}
+      <AttachMenu open={attaching} onClose={() => setAttaching(false)} onPicked={attach} onFailed={() => setRefused('unreadable')} />
       <MessageActions message={acting} onClose={() => setActing(null)} onReact={react} />
 
       {thread.canPost === false ? (
@@ -276,7 +300,22 @@ export default function ThreadScreen() {
       ) : (
         <View style={[styles.composer, { paddingBottom: insets.bottom + 8 }]}>
           {sendError && <Text style={styles.error}>{t.sendFailed}</Text>}
+          {refused && <Text style={styles.error}>{refused === 'unreadable' ? t.openFailed : t.refused[refused]}</Text>}
+          <AttachedFiles files={files} disabled={sending} onRemove={(uri) => setFiles((cur) => cur.filter((f) => f.uri !== uri))} />
           <View style={styles.composerRow}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t.attach}
+              hitSlop={4}
+              disabled={sending}
+              onPress={() => {
+                Keyboard.dismiss();
+                setAttaching(true);
+              }}
+              style={styles.attachButton}
+            >
+              <Ionicons name="attach" size={24} color={c.muted} />
+            </Pressable>
             <TextInput
               style={styles.input}
               placeholder={t.typeMessage}
@@ -291,8 +330,8 @@ export default function ThreadScreen() {
               accessibilityLabel={t.send}
               hitSlop={6}
               onPress={send}
-              disabled={sending || !sendableBody(draft)}
-              style={[styles.sendButton, { backgroundColor: tint, opacity: sending || !sendableBody(draft) ? 0.5 : 1 }]}
+              disabled={!canSend}
+              style={[styles.sendButton, { backgroundColor: tint, opacity: canSend ? 1 : 0.5 }]}
             >
               {sending ? <ActivityIndicator color="#fff" /> : <Ionicons name="send" size={18} color="#fff" />}
             </Pressable>
@@ -332,6 +371,7 @@ const makeStyles = (c: Palette) =>
     fontSize: 15,
     color: c.text,
   },
+  attachButton: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   sendButton: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   error: { color: c.danger, fontSize: 13 },
 });

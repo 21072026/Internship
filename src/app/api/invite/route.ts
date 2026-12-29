@@ -18,6 +18,7 @@ import { enforceQuota } from '@/lib/quota';
 import { quotaError, takesAdminSeat } from '@/lib/quotaRule';
 import { appOriginForOrg } from '@/lib/orgLinkOrigin';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
+import { logger } from '@/lib/logger';
 
 // Email invitations (#51).
 //
@@ -266,7 +267,7 @@ export async function POST(request: Request) {
       );
     });
   } catch (error) {
-    console.error('Invite error:', error);
+    logger.error('Invite error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
@@ -325,7 +326,7 @@ export async function GET() {
       return NextResponse.json({ invitations: withLinks });
     });
   } catch (error) {
-    console.error('Get invitations error:', error);
+    logger.error('Get invitations error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState, useMemo } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { ListState, StaleNotice } from '../../components/ListState';
 import { apiGet, SessionLostError } from '../../lib/api';
 import { useBrand } from '../../lib/brand';
 import { deviceLocale, strings } from '../../lib/i18n';
@@ -9,6 +10,9 @@ import { previewLine, type Inbox, type InboxThread } from '../../lib/messages';
 import { useSession } from '../../lib/session';
 import { useAppTheme, type Palette } from '../../lib/theme';
 import { useUnread } from '../../lib/unread';
+
+// A crash stays on this screen; the rest of the app keeps running.
+export { CrashScreen as ErrorBoundary } from '../../components/CrashScreen';
 
 // Native inbox (#2775): GET /api/conversations — the same read as the web's
 // /messages page (src/lib/inbox.ts), so the rows, names and unread counts match.
@@ -43,13 +47,10 @@ export default function MessagesTab() {
     }, [load]),
   );
 
-  if (!inbox && !failed) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator />
-      </View>
-    );
-  }
+  const retry = () => {
+    setFailed(false);
+    void load();
+  };
 
   const fmt = new Intl.DateTimeFormat(deviceLocale(), { dateStyle: 'short', timeStyle: 'short' });
   const me = user?.id ?? '';
@@ -71,25 +72,25 @@ export default function MessagesTab() {
         />
       }
       ListHeaderComponent={
-        // The support line to the admins (#593), pinned like on the web; its
-        // thread stays a web page for now.
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push({ pathname: '/web', params: { path: '/messages/support', title: t.support } })}
-          style={({ pressed }) => [styles.row, { opacity: pressed ? 0.6 : 1 }]}
-        >
-          <View style={[styles.avatar, { backgroundColor: '#fef3c7' }]}>
-            <Ionicons name="help-buoy" size={18} color="#d97706" />
-          </View>
-          <Text style={[styles.name, { flex: 1 }]}>{t.support}</Text>
-          {(inbox?.supportUnread ?? 0) > 0 && <Badge count={inbox!.supportUnread} />}
-        </Pressable>
+        <>
+          {failed && inbox && <StaleNotice onRetry={retry} />}
+          {/* The support line to the admins (#593), pinned like on the web; its
+              thread stays a web page for now. */}
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push({ pathname: '/web', params: { path: '/messages/support', title: t.support } })}
+            style={({ pressed }) => [styles.row, { opacity: pressed ? 0.6 : 1 }]}
+          >
+            <View style={[styles.avatar, { backgroundColor: '#fef3c7' }]}>
+              <Ionicons name="help-buoy" size={18} color="#d97706" />
+            </View>
+            <Text style={[styles.name, { flex: 1 }]}>{t.support}</Text>
+            {(inbox?.supportUnread ?? 0) > 0 && <Badge count={inbox!.supportUnread} />}
+          </Pressable>
+        </>
       }
-      ListEmptyComponent={
-        <View style={styles.center}>
-          <Text style={styles.muted}>{failed ? t.offline : t.noThreads}</Text>
-        </View>
-      }
+      contentContainerStyle={styles.list}
+      ListEmptyComponent={<ListState loading={!inbox && !failed} failed={failed} empty={t.noThreads} onRetry={retry} />}
       renderItem={({ item }) => (
         <Pressable
           accessibilityRole="button"
@@ -127,8 +128,7 @@ function Badge({ count }: { count: number }) {
 
 const makeStyles = (c: Palette) =>
   StyleSheet.create({
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32 },
-  muted: { color: c.muted, textAlign: 'center' },
+  list: { flexGrow: 1 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

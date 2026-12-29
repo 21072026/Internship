@@ -110,6 +110,12 @@ const ICONS: Record<string, string> = {
   testimonials: 'chatbox-ellipses',
   users: 'person',
   weeklyReportsAdmin: 'calendar',
+  // The company and referral-partner portals (src/lib/partnerNavLinks.ts).
+  talentPool: 'sparkles',
+  companyTeam: 'people',
+  companyProfile: 'business',
+  apiKeys: 'key',
+  outcomes: 'bar-chart',
 };
 
 export function menuIcon(key: string): string {

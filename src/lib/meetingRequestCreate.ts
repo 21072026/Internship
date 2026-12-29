@@ -22,6 +22,7 @@ import { conflictBody, findConflictFor, EXTERNAL_PAD_MS } from '@/lib/busyWindow
 import { providerBusy } from '@/lib/calendarFreeBusy';
 import { findPolicyViolation, loadBookingPolicy, policyBody, policyExempt } from '@/lib/bookingPolicy';
 import { PORTAL_LINKS } from '@/lib/portalLinks';
+import { logger } from '@/lib/logger';
 
 const schema = z.object({
   relationId: z.string().min(1),
@@ -149,7 +150,7 @@ export async function createMeetingRequest(session: Session, input: unknown): Pr
           userId: recipient,
         });
       } catch (e) {
-        console.error('Meeting request email failed:', e);
+        logger.error('Meeting request email failed', { error: e });
       }
     }
   }

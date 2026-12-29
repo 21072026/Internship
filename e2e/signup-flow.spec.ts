@@ -6,6 +6,7 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { prisma, cleanupByEmail, seedUser, uniqueEmail } from './helpers/db';
+import { linkTokenFor } from './helpers/mailedToken';
 import { gotoSettled } from './helpers/auth';
 import { freshIp } from './helpers/rateLimit';
 
@@ -71,7 +72,7 @@ test('signup → check your email → verify → the new admin sees the first-ru
   orgIds.push(admin.orgId!);
 
   const token = await prisma.emailVerificationToken.findFirstOrThrow({ where: { userId: admin.id, used: false }, orderBy: { createdAt: 'desc' } });
-  expect((await page.request.post('/api/auth/verify-email', { data: { token: token.token } })).ok()).toBeTruthy();
+  expect((await page.request.post('/api/auth/verify-email', { data: { token: await linkTokenFor('emailVerificationToken', token.id) } })).ok()).toBeTruthy();
 
   await page.goto('/auth/signin');
   await page.fill('input[type="email"], input[name="email"]', email);

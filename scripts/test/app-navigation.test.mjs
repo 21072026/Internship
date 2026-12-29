@@ -8,6 +8,7 @@ import { register } from 'node:module';
 register(new URL('./ts-extensionless-resolve.mjs', import.meta.url));
 const { appNavLinks } = await import('../../src/lib/appNavigation.ts');
 const { ADMIN_NAV_LINKS, MENTOR_NAV_LINKS, PORTAL_NAV_LINKS, SALES_NAV_LINKS } = await import('../../src/lib/navLinks.ts');
+const { partnerNavLinks } = await import('../../src/lib/partnerNavLinks.ts');
 const { verticalCapabilities, MARKETING_ONLY_CAPABILITIES } = await import('../../src/lib/verticals.ts');
 
 const INTERNSHIP = verticalCapabilities('INTERNSHIP');
@@ -51,6 +52,23 @@ test('an affiliate partner gets the partner menu only — never the portal (#311
   ]);
   // The internship product carries no affiliate module: nothing at all.
   assert.deepEqual(hrefs(appNavLinks('AFFILIATE', INTERNSHIP)), []);
+});
+
+test('a company and a referral partner get their own portal, never the mentee one', () => {
+  for (const role of ['COMPANY', 'SOURCE']) assert.deepEqual(appNavLinks(role, INTERNSHIP), []);
+  assert.deepEqual(hrefs(partnerNavLinks('COMPANY', INTERNSHIP, { talentPool: false })), [
+    '/company',
+    '/company/requisitions',
+    '/company/calendar',
+    '/company/analytics',
+    '/company/team',
+    '/company/profile',
+    '/company/integrations',
+  ]);
+  assert.ok(hrefs(partnerNavLinks('COMPANY', INTERNSHIP, { talentPool: true })).includes('/company/talent-pool'));
+  assert.deepEqual(hrefs(partnerNavLinks('SOURCE', INTERNSHIP, { talentPool: false })), ['/source', '/source/outcomes', '/source/integrations']);
+  // A vertical without the module has no portal for the role.
+  for (const role of ['COMPANY', 'SOURCE']) assert.deepEqual(partnerNavLinks(role, [], { talentPool: true }), []);
 });
 
 test('marketing: a mentor gets the sales sidebar, and nothing mentorship-only survives', () => {
