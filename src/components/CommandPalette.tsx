@@ -118,7 +118,9 @@ export function CommandPalette({
         openPalette();
         return;
       }
-      if (singleKey && e.key === '?' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      // Storage is read at the key press too: this listener is attached a render
+      // before the stored choice reaches the state, and "off" must hold from the start.
+      if (singleKey && e.key === '?' && !e.metaKey && !e.ctrlKey && !e.altKey && readSingleKeyShortcutsEnabled()) {
         if (isTypingTarget(e.target)) return;
         e.preventDefault();
         setOpen(false);
