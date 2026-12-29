@@ -40,6 +40,8 @@ import { earlierPeriods, currentSuccessor } from '@/lib/leadJourney';
 import { followUpEventsFor, notesForYou, type FollowUpEventView } from '@/lib/followUpEvents';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { fillTemplate } from '@/components/ui/fillTemplate';
+import { leadTodos } from '@/lib/leadTodos';
+import { LeadTodosCard } from '@/components/sales/LeadTodosCard';
 import { mayNoteLead, noteRecipients } from '@/lib/leadNotes';
 import { imagesByEvent } from '@/lib/followUpImageRule';
 import { markAssignmentSeen } from '@/lib/assignedToYou';
@@ -139,7 +141,7 @@ export default async function SalesLeadPage({ params }: { params: Promise<{ id: 
   // Whom the note may be sent to (#3996) — the same list the write checks.
   const recipients = noting.allowed && relation.orgId ? await noteRecipients(relation.orgId, relation, session.user.id) : [];
 
-  const [company, lastContact, interactions, earlier, successor, followUpEvents, unseenNotes, stageMoves, meetings, viewer, attemptCount] = await Promise.all([
+  const [company, lastContact, interactions, earlier, successor, followUpEvents, unseenNotes, stageMoves, meetings, viewer, attemptCount, todos] = await Promise.all([
     relation.companyId
       ? prisma.company.findFirst({
           where: withinTenant({ id: relation.companyId }, tenant),
@@ -192,6 +194,8 @@ export default async function SalesLeadPage({ params }: { params: Promise<{ id: 
     prisma.user.findUnique({ where: { id: session.user.id }, select: { timezone: true } }),
     // How often this lead was tried and not reached (#3902), over every row, not only the listed ones.
     prisma.interactionLog.count({ where: { relationId: relation.id, ...ATTEMPT_INTERACTION_WHERE } }),
+    // What else is to be done here (#4273): the owner's work, read like the follow-up.
+    ownersView ? leadTodos(relation.id, session.user.id) : [],
   ]);
   // The earlier owners' follow-up history (#3870) — under the same gate as this
   // record's: the notes are working prose, shown only to who may read the follow-up.
@@ -505,6 +509,7 @@ export default async function SalesLeadPage({ params }: { params: Promise<{ id: 
           />
         }
         note={noting.allowed ? <LeadNoteCard relationId={relation.id} recipients={recipients} /> : undefined}
+        todos={<LeadTodosCard relationId={relation.id} todos={todos} canAdd={relation.mentorId === session.user.id && relation.status === 'ACTIVE' && !session.user.impersonatorId} />}
         contact={
           <Card padding="sm">
             {/* The person — editable by the record's rep (#3655); the account and the date below are not.

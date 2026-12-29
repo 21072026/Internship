@@ -44,6 +44,7 @@ export function SalesRecordPanels({
   dealValue,
   interactions,
   note,
+  todos,
   contact,
   followUpNotifyRecipients,
   readOnly = false,
@@ -77,6 +78,8 @@ export function SalesRecordPanels({
   interactions: ReactNode;
   /** The note card (#4049), in the right column above the estimated value. */
   note?: ReactNode;
+  /** What else is to be done about this lead (#4273), under the note card. */
+  todos?: ReactNode;
   /** The contact card, last cell of the grid below. */
   contact?: ReactNode;
   /** Colleagues the follow-up form may let know (#4051); absent = no such option. */
@@ -169,6 +172,7 @@ export function SalesRecordPanels({
         </div>
         )}
         {note && <div className="empty:hidden">{note}</div>}
+        {todos}
         {/* The estimated monthly value (#2422, PUT /api/mentorship/[id]/value —
             owner or ADMIN). */}
         {/* A reader shown the whole record (#4105) reads the figure, no editor. */}

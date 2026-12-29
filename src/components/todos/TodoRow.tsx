@@ -44,6 +44,8 @@ export interface Todo {
   createdAt: string;
   dueDate: string | null;
   project: { id: string; name: string } | null;
+  /** The sales lead it is about (#4273), for that lead's owner. */
+  lead?: { id: string; name: string } | null;
   author: { id: string; fullName: string } | null;
   assignee?: { id: string; fullName: string } | null;
   template: { id: string; title: string; translations: Partial<Record<Locale, string>>; archived: boolean } | null;
@@ -187,6 +189,11 @@ export function TodoRow({
         {todo.project && (
           <Link href={`/projects/${todo.project.id}`} className="shrink-0 text-xs text-gray-400 hover:text-blue-600">
             {t.todos.fromProject.replace('{project}', todo.project.name)}
+          </Link>
+        )}
+        {todo.lead && (
+          <Link href={`/sales/leads/${todo.lead.id}`} className="shrink-0 text-xs text-blue-600 hover:underline dark:text-blue-400" data-testid={`todo-lead-${todo.id}`}>
+            {todo.lead.name}
           </Link>
         )}
         {todo.author && (

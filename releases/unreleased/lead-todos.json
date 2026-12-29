@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "- **To-dos on a sales lead** — the record's owner can note further work on a lead beside its single follow-up. They are ordinary to-dos (`ProjectTask.relationId`, nullable): on `/todos` and the Today card with the lead's name, ticked through the same route, and the open ones move to the new owner on a hand-off (#4273).",
+  "notes": {
+    "en": [
+      "Add to-dos to a lead beside its follow-up. They show on your to-do list and move along when the lead is handed over."
+    ],
+    "tr": [
+      "Bir lead'e takibin yanında yapılacaklar ekleyebilirsin. Listende görünürler ve lead devredilince onunla birlikte geçerler."
+    ],
+    "de": [
+      "Lege zu einem Lead neben der Wiedervorlage weitere Aufgaben an. Sie stehen auf deiner Aufgabenliste und gehen bei einer Übergabe mit."
+    ]
+  }
+}
