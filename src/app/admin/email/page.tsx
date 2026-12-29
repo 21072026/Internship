@@ -1,7 +1,6 @@
-'use client';
-
 import { Suspense } from 'react';
 import { TargetedEmailComposer } from '@/components/TargetedEmailComposer';
+import { emailTemplateTexts } from '@/lib/emailTemplateTexts';
 
 // Admin parity (#708): admins can send targeted email to mentees, mirroring the
 // mentor screen. Reuses the shared composer; /api/mentor/email already authorizes
@@ -12,7 +11,7 @@ import { TargetedEmailComposer } from '@/components/TargetedEmailComposer';
 export default function AdminEmailPage() {
   return (
     <Suspense fallback={null}>
-      <TargetedEmailComposer />
+      <TargetedEmailComposer templates={emailTemplateTexts()} />
     </Suspense>
   );
 }

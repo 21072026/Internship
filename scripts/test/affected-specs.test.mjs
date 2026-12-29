@@ -35,6 +35,27 @@ test('removed copy: only text the change really dropped, never a class list', ()
   assert.deepEqual(removedCopy(diff), ['No mentor assigned yet']);
 });
 
+test('copy that moved to another file of the change is not removed copy', () => {
+  const r = rankSpecs({
+    changed: [
+      { file: 'src/lib/old.ts', diff: "-  a: 'Moved to a new file',\n-  b: 'Gone for good now'," },
+      { file: 'src/lib/new.ts', diff: "+  a: 'Moved to a new file'," },
+    ],
+    sources: map({}),
+    specs: map({ 'e2e/moved.spec.ts': "getByText('Moved to a new file')", 'e2e/gone.spec.ts': "getByText('Gone for good now')" }),
+  });
+  assert.deepEqual(names(r), ['e2e/gone.spec.ts']);
+});
+
+test('a changed text file reaches the specs that import the dictionary', () => {
+  const r = rankSpecs({
+    changed: [{ file: 'src/i18n/messages/de/sales.ts', after: '' }],
+    sources: map({}),
+    specs: map({ 'e2e/a.spec.ts': "import { dictionaries } from '../src/i18n/dictionaries';", 'e2e/b.spec.ts': "from '../src/i18n/config';" }),
+  });
+  assert.deepEqual(names(r), ['e2e/a.spec.ts']);
+});
+
 test('imports resolve through the alias and relative paths', () => {
   const src = "import a from '@/lib/a';\nimport { b } from './b';\nimport c from '../lib/c.ts';\nimport 'react';";
   assert.deepEqual([...importsOf('src/components/X.tsx', src)], ['src/lib/a', 'src/components/b', 'src/lib/c']);

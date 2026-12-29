@@ -349,7 +349,12 @@ marketing names redirect there, and their apex now serves **mail only**.
   so walk every create path, and remember that sessionless ones (register, invite
   acceptance, the public company-inquiry form, crons, deploy backfills) bind no context at
   all and must keep passing their own `orgId`.
-- **Landing page copy** lives in the three `landing:` blocks of `src/i18n/dictionaries.ts`
+- **The texts are one file per area and locale**: `src/i18n/messages/{en,tr,de}/<area>.ts`, merged by the
+  `index.ts` beside them; `src/i18n/dictionaries.ts` stays the only import path (`getDictionary()`). Find a
+  namespace with `grep -rn "^  <ns>: {" src/i18n/messages/`; a new one goes into the same, best-fitting area
+  of every locale. `scripts/test/dictionary-structure.test.mjs` fails on a namespace in two areas or an area
+  file no index merges. Imports inside `messages/` keep their `.ts` extension (plain Node loads them).
+- **Landing page copy** lives in the `landing:` block of `src/i18n/messages/<locale>/landing.ts`
   (EN/TR/DE — key parity is enforced by `npm run check:i18n` and CI). Several e2e specs
   assert exact landing strings (e.g. "Companies that want experience", "Everything you need",
   "Pipeline tracking", TR "ve arada duran mentorlar." in `e2e/landing-i18n.spec.ts`) — keep them or
@@ -368,7 +373,7 @@ marketing names redirect there, and their apex now serves **mail only**.
   `'en' | 'tr' | 'de'` — a hand copy (a `z.enum` on a route above all) silently refuses the next
   language. `npm run check:locale-list` (CI) fails on a new copy; the older ones are pinned in
   `scripts/locale-list-baseline.json` (only shrinks, `-- --shrink`). Translators work through
-  `npm run i18n:export` / `i18n:import` (a new locale: `--create`), never in `dictionaries.ts`.
+  `npm run i18n:export` / `i18n:import` (a new locale: `--create`), never in `messages/`.
 - **The browser gets the dictionary per segment** (#2987): the root layout ships only
   `SHELL_NAMESPACES`; every top-level directory of `src/app` (route groups too) mounts
   `<I18nScope scope="<dir>">` (`src/i18n/scope.tsx`) around its WHOLE layout, and the root page
