@@ -41,7 +41,7 @@ import {
 } from '@/lib/evaluationDueRule';
 import { emailDictionary } from '@/i18n/emailDictionary';
 import { defaultLocale, isLocale, type Locale } from '@/i18n/config';
-import { emailBrand } from '@/services/emailService';
+import { ctaBlock, emailBrand } from '@/services/emailService';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -183,7 +183,7 @@ async function remindMentor(
   const body = (type === 'FINAL' ? t.bodyFinal : t.bodyInterim).replace('{mentor}', rel.mentor.fullName).replace('{mentee}', rel.mentee.fullName);
   const html = `<div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto;">
         ${body.split('\n').map((line) => `<p>${esc(line)}</p>`).join('')}
-        <p><a href="${esc(`${brand.appUrl}${link}`)}" style="display:inline-block;padding:10px 18px;border-radius:8px;background:${esc(brand.accent)};color:#fff;text-decoration:none;">${esc(t.cta)}</a></p>
+        ${ctaBlock(brand, esc(`${brand.appUrl}${link}`), esc(t.cta))}
         ${n >= EVALUATION_MAX_REMINDERS ? `<p style="font-size:12px;color:#6b7280;">${esc(t.lastReminder)}</p>` : ''}
       </div>`;
   await notifyEvent(rel.mentorId, eventKey, { menteeName: rel.mentee.fullName, relationId: rel.id }, {

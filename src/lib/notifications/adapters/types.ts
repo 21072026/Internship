@@ -103,6 +103,11 @@ export interface PrerenderedEmail {
    * (`expired`) instead of arriving after the fact; sendEmail() gets it too.
    */
   notAfter?: string | null;
+  /**
+   * Small TEXT files only (a calendar entry): the content rides sealed in the
+   * job payload, so a binary or a large file does not belong here.
+   */
+  attachments?: { filename: string; content: string; contentType?: string }[];
 }
 
 export type ChannelOutcome =

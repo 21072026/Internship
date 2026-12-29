@@ -156,15 +156,18 @@ export async function askForMeetingFeedback(meetingIds: string[]): Promise<numbe
     const brand = await emailBrand(org);
     const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     const link = (rating: number) => meetingFeedbackUrl({ meetingId: m.id, userId: mentee.id, rating }, brand.appUrl);
+    // Table cells, like ctaBlock(): Outlook on Windows ignores padding on a link.
     const button = (rating: number, label: string) =>
-      `<a href="${esc(link(rating))}" style="display:inline-block;margin:0 4px 6px 0;padding:8px 14px;border-radius:8px;border:1px solid #d1d5db;color:#111827;text-decoration:none;">${esc(label)}</a>`;
+      `<td style="border:1px solid #d1d5db;border-radius:8px;mso-padding-alt:8px 14px;"><a href="${esc(link(rating))}" style="display:inline-block;padding:8px 14px;color:#111827;text-decoration:none;">${esc(label)}</a></td>`;
+    const row = (cells: string[]) =>
+      `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:12px 0;"><tr>${cells.join('<td width="4">&nbsp;</td>')}</tr></table>`;
     const html = `<div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto;">
         <h2 style="color:${esc(brand.accent)};">${esc(t.cardTitle)}</h2>
         <p>${esc(t.emailGreeting.replace('{name}', mentee.fullName))}</p>
         <p>${esc(t.emailIntro.replace('{title}', m.title).replace('{date}', formatDateTime(m.scheduledAt, locale)))}</p>
         <p style="margin:4px 0;color:#6b7280;font-size:13px;">${esc(t.helpfulness)} — 1 = ${esc(t.low)}, 5 = ${esc(t.high)}</p>
-        <p>${[1, 2, 3, 4, 5].map((r) => button(r, String(r))).join('')}</p>
-        <p>${button(DID_NOT_MEET, t.emailDidNotMeet)}</p>
+        ${row([1, 2, 3, 4, 5].map((r) => button(r, String(r))))}
+        ${row([button(DID_NOT_MEET, t.emailDidNotMeet)])}
         <p style="font-size:12px;color:#6b7280;">${esc(t.privacy)} ${esc(t.emailFooter)}</p>
       </div>`;
     // Through the router (#1711): it applies the opt-outs and records the

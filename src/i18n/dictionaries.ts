@@ -12609,6 +12609,13 @@ const en = {
     sessionsRevoked: { subject: 'Your account was signed out of all devices', heading: 'Signed out everywhere', body: 'Every session and every remembered browser of your account was signed out just now.' },
     adminSignedOutAll: { subject: 'An administrator signed your account out of all devices', heading: 'Signed out everywhere by an administrator', body: 'An administrator signed your account out of every session and every remembered browser. You will be asked for your password at your next visit.' },
   },
+  reEngagementEmail: {
+    greeting: 'Hi {name},',
+    subject: 'Shall we talk again?',
+    body: 'You agreed that we may contact you again when a new round opens. That time has come.',
+    leave: 'Not interested? One click is enough:',
+    leaveLink: 'do not write to me again',
+  },
   twoFactorResetEmail: {
     subject: 'Two-factor authentication was removed from your account',
     heading: 'Your second factor was reset',
@@ -27482,6 +27489,13 @@ const tr: Dict = {
     sessionsRevoked: { subject: 'Hesabın tüm cihazlardan çıkış yaptı', heading: 'Her yerden çıkış yapıldı', body: 'Hesabının tüm oturumlarından ve hatırlanan tüm tarayıcılarından az önce çıkış yapıldı.' },
     adminSignedOutAll: { subject: 'Bir yönetici hesabını tüm cihazlardan çıkardı', heading: 'Bir yönetici her yerden çıkış yaptırdı', body: 'Bir yönetici hesabını tüm oturumlardan ve hatırlanan tüm tarayıcılardan çıkardı. Bir sonraki ziyaretinde parolan sorulacak.' },
   },
+  reEngagementEmail: {
+    greeting: 'Merhaba {name},',
+    subject: 'Tekrar görüşelim mi?',
+    body: 'Yeni bir dönem açıldığında seninle tekrar iletişime geçmemizi kabul etmiştin. O zaman geldi.',
+    leave: 'İlgilenmiyor musun? Tek tık yeterli:',
+    leaveLink: 'bana bir daha yazmayın',
+  },
   twoFactorResetEmail: {
     subject: 'Hesabındaki iki adımlı doğrulama kaldırıldı',
     heading: 'İkinci faktörün sıfırlandı',
@@ -42315,6 +42329,13 @@ const de: Dict = {
     payoutDetailsChanged: { subject: 'Deine Bankverbindung für Auszahlungen wurde geändert', heading: 'Deine Auszahlungsdaten wurden geändert', body: 'Das Bankkonto, auf das deine Partnerprovisionen ausgezahlt werden, wurde geändert. Wenn du das nicht warst, wende dich sofort an das Programm.' },
     sessionsRevoked: { subject: 'Dein Konto wurde auf allen Geräten abgemeldet', heading: 'Überall abgemeldet', body: 'Alle Sitzungen und alle gemerkten Browser deines Kontos wurden soeben abgemeldet.' },
     adminSignedOutAll: { subject: 'Ein Administrator hat dein Konto auf allen Geräten abgemeldet', heading: 'Von einem Administrator überall abgemeldet', body: 'Ein Administrator hat dein Konto aus allen Sitzungen und allen gemerkten Browsern abgemeldet. Bei deinem nächsten Besuch wirst du nach deinem Passwort gefragt.' },
+  },
+  reEngagementEmail: {
+    greeting: 'Hallo {name},',
+    subject: 'Wollen wir wieder sprechen?',
+    body: 'Du hast zugestimmt, dass wir uns wieder melden dürfen, wenn eine neue Runde beginnt. Jetzt ist es so weit.',
+    leave: 'Kein Interesse? Ein Klick genügt:',
+    leaveLink: 'bitte nicht mehr anschreiben',
   },
   twoFactorResetEmail: {
     subject: 'Die Zwei-Faktor-Authentifizierung deines Kontos wurde entfernt',

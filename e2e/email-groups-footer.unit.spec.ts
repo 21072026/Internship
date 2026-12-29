@@ -144,10 +144,8 @@ test.describe('the unsubscribe footer', () => {
   });
 
   test('is ONE line, so htmlToText keeps the URL in the text/plain part', () => {
-    // htmlToText's anchor regex has no `s` flag: an <a> broken across lines
-    // matches nothing, the generic tag-strip eats it, and the visible opt-out
-    // disappears from the plain-text half of the message. Gmail wants it in
-    // both parts, so this is not cosmetic.
+    // Gmail wants the visible opt-out in both MIME parts, so this is not
+    // cosmetic; the footer is also injected inside `pre-wrap` bodies.
     const footer = unsubscribeFooterHtml('user_1', 'announcements');
     expect(footer).not.toContain('\n');
 
