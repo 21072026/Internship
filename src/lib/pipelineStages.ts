@@ -6,6 +6,7 @@
 // Behavior-preserving: an org with no PipelineStage rows falls back to the
 // canonical stages, so single-tenant production is unchanged.
 
+import { cache } from 'react';
 import type { Prisma } from '@prisma/client';
 import { prisma } from './prisma';
 import {
@@ -26,6 +27,12 @@ import { defaultTemplateForVertical, isCuratedStageDescription, localizeResolved
 
 export { CANONICAL_OUTCOME_KEYS, defaultPipelineStages, isDefaultLabel, onPathKeys, outcomeStageKeysFrom, stageLabel, startStageKey, type OutcomeStageKeys, type ResolvedStage };
 
+// The tenant's stage rows, read once per render: the shell's provider, the page
+// and its helpers each resolve the stages (four times on /mentor). A pass-through
+// outside a render, so a job or a route handler that just wrote a stage reads it
+// back live.
+const stageRows = cache((orgId: string) => prisma.pipelineStage.findMany({ where: { orgId }, orderBy: { order: 'asc' } }));
+
 // Resolve the stages for a tenant: its custom rows if any, else the canonical
 // defaults. Cheap single indexed query; falls back safely for a null org.
 export async function resolvePipelineStages(
@@ -33,10 +40,7 @@ export async function resolvePipelineStages(
   locale: Locale = 'en',
 ): Promise<ResolvedStage[]> {
   if (orgId) {
-    const rows = await prisma.pipelineStage.findMany({
-      where: { orgId },
-      orderBy: { order: 'asc' },
-    });
+    const rows = await stageRows(orgId);
     if (rows.length > 0) {
       // A row the tenant never renamed reads back in the CALLER'S locale, not
       // in whatever language the editor happened to persist (#2268).
@@ -67,7 +71,7 @@ export async function resolveCustomStages(
   orgId: string | null | undefined,
 ): Promise<ResolvedStage[] | null> {
   if (!orgId) return null;
-  const rows = await prisma.pipelineStage.findMany({ where: { orgId }, orderBy: { order: 'asc' } });
+  const rows = await stageRows(orgId);
   if (rows.length === 0) return null;
   return rows.map((r) => ({
     key: r.key,

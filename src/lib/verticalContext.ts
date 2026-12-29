@@ -23,6 +23,7 @@
 // stays on the default. That is a deliberate boundary, not an oversight — the
 // work of making the out-of-request surface org-aware is #2357.
 
+import { cache } from 'react';
 import { prisma } from '@/lib/prisma';
 import { DEFAULT_VERTICAL, toVerticalKey, type VerticalKey } from '@/lib/verticals';
 
@@ -30,11 +31,14 @@ import { DEFAULT_VERTICAL, toVerticalKey, type VerticalKey } from '@/lib/vertica
 // stale link) reads as the default rather than throwing: the caller is asking
 // "which product is this?", and the honest answer for a row that is not there
 // is the product this instance already was.
-export async function verticalFor(orgId: string): Promise<VerticalKey> {
+//
+// Read once per render however many gates and shells ask (React's cache(), a
+// pass-through outside a render: a cron or a route handler reads it live).
+export const verticalFor = cache(async (orgId: string): Promise<VerticalKey> => {
   if (!orgId) return DEFAULT_VERTICAL;
   const org = await prisma.organization.findUnique({
     where: { id: orgId },
     select: { vertical: true },
   });
   return toVerticalKey(org?.vertical);
-}
+});

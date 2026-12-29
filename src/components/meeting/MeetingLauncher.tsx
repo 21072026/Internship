@@ -198,6 +198,7 @@ export function MeetingLauncherProvider({ children }: { children: React.ReactNod
               data-testid="instant-meeting-topic"
               value={title}
               maxLength={200}
+              aria-label={t.meetingRoom.instant.topicPlaceholder}
               placeholder={t.meetingRoom.instant.topicPlaceholder}
               onChange={(e) => setTitle(e.target.value)}
               onKeyDown={(e) => {

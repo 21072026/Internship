@@ -8,7 +8,7 @@ import { I18nScope } from '@/i18n/scope';
 // /code-of-conduct and /roi-calculator.
 async function TestimonialsLayout({ children }: { children: React.ReactNode }) {
   await requireVerticalCapability('mentorship');
-  return <>{children}</>;
+  return <main id="main-content">{children}</main>;
 }
 
 // Ships this directory's dictionary namespaces to the browser (#2987): the root

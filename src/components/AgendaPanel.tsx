@@ -113,7 +113,7 @@ export function AgendaPanel({ relationId, readOnly = false }: { relationId: stri
     setBusy(key);
     setError('');
     try {
-      const res = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...init });
+      const res = await sendRequest(url, { headers: { 'Content-Type': 'application/json' }, ...init });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
         setError(body.code === 'inactive_relation' ? t.agenda.archivedHint : apiFailure(res, body, t));
@@ -301,7 +301,7 @@ export function AgendaPanel({ relationId, readOnly = false }: { relationId: stri
                     aria-label={item.done ? t.agenda.markOpen : t.agenda.markDone}
                     aria-pressed={item.done}
                     data-testid={`agenda-item-toggle-${item.id}`}
-                    className={`mt-0.5 ${item.done ? 'text-green-600' : 'text-gray-300 hover:text-gray-500'} disabled:cursor-default`}
+                    className={`-m-1 p-1.5 ${item.done ? 'text-green-600' : 'text-gray-400 hover:text-gray-700'} disabled:cursor-default`}
                   >
                     {item.done ? <Check className="h-4 w-4" /> : <Circle className="h-4 w-4" />}
                   </button>
@@ -330,7 +330,7 @@ export function AgendaPanel({ relationId, readOnly = false }: { relationId: stri
                       onClick={() => removeItem(item)}
                       disabled={busy === item.id}
                       aria-label={t.common.delete}
-                      className="mt-0.5 text-gray-300 hover:text-red-600"
+                      className="-m-1 p-1.5 text-gray-400 hover:text-red-600"
                       data-testid={`agenda-item-delete-${item.id}`}
                     >
                       <Trash2 className="h-4 w-4" />

@@ -74,6 +74,7 @@ export function EnrichPanel({
         onChange={(ev) => setText(ev.target.value)}
         rows={4}
         maxLength={12_000}
+        aria-label={e.pastePlaceholder}
         placeholder={e.pastePlaceholder}
         className="mt-2 w-full rounded-lg border border-gray-300 bg-white p-2 text-sm dark:border-gray-600 dark:bg-gray-800"
         data-testid={`${testId}-text`}

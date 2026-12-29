@@ -146,7 +146,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
             </Link>
           </div>
         </header>
-        <div className="mx-auto max-w-2xl px-3 py-6 sm:px-4 sm:py-12">
+        <main id="main-content" className="mx-auto max-w-2xl px-3 py-6 sm:px-4 sm:py-12">
           <Link
             href={role === 'MENTOR' ? '/mentor/projects' : '/portal/projects'}
             className="mb-6 inline-flex items-center gap-2 text-sm text-gray-500 hover:text-gray-700"
@@ -173,6 +173,8 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
             )}
             <article
               data-testid="terms-body"
+              tabIndex={0}
+              aria-label={c.stepTitle}
               className="prose prose-sm mt-4 max-h-[26rem] max-w-none overflow-y-auto rounded-lg border border-gray-100 p-4 text-gray-700 [&_h1]:text-lg [&_h1]:font-bold [&_h2]:mt-4 [&_h2]:text-base [&_h2]:font-semibold [&_li]:my-1 [&_ul]:list-disc [&_ul]:pl-5"
               dangerouslySetInnerHTML={{ __html: templateToHtml(gate.terms.body) }}
             />
@@ -188,7 +190,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
               }}
             />
           </div>
-        </div>
+        </main>
       </div>
     );
   }
@@ -231,7 +233,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
           </Link>
         </div>
       </header>
-      <div className="px-3 py-6 sm:px-4 sm:py-12">
+      <main id="main-content" className="px-3 py-6 sm:px-4 sm:py-12">
       <div className="max-w-2xl mx-auto">
         {/* Back link: internal viewers return to their own project list (where
             they came from); public visitors get the showcase header link. A
@@ -336,7 +338,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
           )}
         </div>
       </div>
-      </div>
+      </main>
     </div>
   );
 }

@@ -88,6 +88,7 @@ export default function MentorApplicationsPage() {
         data-testid="mentor-applications-search"
         value={search}
         onChange={(e) => setSearch(e.target.value)}
+        aria-label={a.searchPlaceholder}
         placeholder={a.searchPlaceholder}
         className="mb-4 w-full sm:w-80 rounded-lg border border-gray-300 dark:border-gray-700 dark:bg-gray-900 px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
       />

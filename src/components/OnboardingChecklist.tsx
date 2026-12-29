@@ -101,7 +101,7 @@ export function OnboardingChecklist() {
                   {s.done ? (
                     <CheckCircle2 className="h-4 w-4 text-green-500 flex-shrink-0" />
                   ) : (
-                    <Circle className="h-4 w-4 text-gray-300 dark:text-gray-600 flex-shrink-0" />
+                    <Circle className="h-4 w-4 text-gray-400 flex-shrink-0" />
                   )}
                   <span className={s.done ? 'line-through' : ''}>{labels[s.key] ?? s.key}</span>
                   {s.optional && (

@@ -116,6 +116,17 @@ test('the integration health board counts only the caller’s own tenant', { tag
     // B's half-configured SSO would read "failing" across tenants.
     expect(row('sso').state).toBe('not_configured');
     expect(row('sso').detail.enabledOrgs).toBe(0);
+
+    // The row reads the delivery log (#4316): a switched-off hook is not healthy.
+    const hookA = await prisma.webhook.create({
+      data: { url: 'https://a.example/health', secret: 's', events: ['interaction.logged'], orgId: a.org.id, consecutiveFailures: 20, disabledAt: new Date(), disabledReason: '20 consecutive failed deliveries' },
+    });
+    const event = await prisma.domainEvent.create({ data: { orgId: a.org.id, name: 'interaction.logged', version: 1, payload: {} } });
+    await prisma.webhookDelivery.create({
+      data: { orgId: a.org.id, webhookId: hookA.id, eventId: event.id, eventName: event.name, deliveryId: 'whd_health', attempt: 1, status: 'DEAD', responseCode: 503 },
+    });
+    const after = (await (await page.request.get('/api/admin/integrations/health')).json()).connectors.find((c: { connector: string }) => c.connector === 'webhooks');
+    expect(after).toMatchObject({ state: 'failing', lastError: 'HTTP 503', detail: { total: 1, active: 0, troubled: 1 } });
   } finally {
     await prisma.webhook.deleteMany({ where: { id: hookB.id } }).catch(() => {});
     await prisma.auditDrain.deleteMany({ where: { id: drainB.id } }).catch(() => {});

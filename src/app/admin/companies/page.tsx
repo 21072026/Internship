@@ -408,8 +408,8 @@ export default function CompaniesPage() {
         {clMsg && <p className="text-sm text-gray-700 mb-3">{clMsg}</p>}
         <div className="flex flex-wrap items-end gap-2">
           <select
-            aria-label={t.companiesPage.addLogin}
             data-testid="company-login-picker"
+            aria-label={t.companiesPage.selectCompany}
             value={clCompanyId}
             onFocus={loadPickerOnce}
             onChange={(e) => setClCompanyId(e.target.value)}
@@ -555,6 +555,7 @@ export default function CompaniesPage() {
           <input
             type="text"
             data-testid="companies-search"
+            aria-label={t.companiesPage.searchPlaceholder}
             placeholder={t.companiesPage.searchPlaceholder}
             value={search}
             onChange={(e) => setSearch(e.target.value)}

@@ -160,7 +160,7 @@ export default function CompanyTeamPage() {
           <CardHeader><CardTitle>{p.invite}</CardTitle></CardHeader>
           <form onSubmit={invite} className="flex flex-wrap items-end gap-3" data-testid="company-team-invite">
             <div className="min-w-[16rem] flex-1">
-              <Input id="team-email" type="email" label={p.email} required maxLength={191} value={email} onChange={(e) => setEmail(e.target.value)} />
+              <Input id="team-email" type="email" autoComplete="off" label={p.email} required maxLength={191} value={email} onChange={(e) => setEmail(e.target.value)} />
             </div>
             <label className="flex flex-col gap-1 text-sm font-medium text-gray-700">
               {p.seatRole}

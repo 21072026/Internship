@@ -126,7 +126,7 @@ function QueueRow({ item, onDone }: { item: Item; onDone: () => Promise<void> })
           <p className="text-sm text-gray-700 dark:text-gray-300">{text.externalStep}</p>
           {item.reviewerEmail && <p className="text-sm text-gray-600 dark:text-gray-400">{text.externalSentTo.replace('{email}', item.reviewerEmail)}</p>}
           <div className="flex flex-wrap items-end gap-2">
-            <div className="w-72"><Input type="email" label={text.externalEmail} value={email} onChange={(e) => setEmail(e.target.value)} data-testid={`document-review-email-${item.documentId}`} /></div>
+            <div className="w-72"><Input type="email" autoComplete="off" label={text.externalEmail} value={email} onChange={(e) => setEmail(e.target.value)} data-testid={`document-review-email-${item.documentId}`} /></div>
             <Button size="sm" disabled={busy || !email.trim()} onClick={() => void invite()} data-testid={`document-review-invite-${item.documentId}`}>
               {item.reviewerEmail ? text.resendLink : text.sendLink}
             </Button>

@@ -5,7 +5,7 @@ test.afterAll(async () => {
   await prisma.$disconnect();
 });
 
-test('mentee lifecycle: invite token -> register -> login -> portal', async ({ page }) => {
+test('mentee lifecycle: invite token -> register -> portal', async ({ page }) => {
   const email = uniqueEmail('mentee');
   const password = 'MenteePass123!';
   const token = await seedInvite(email, 'MENTEE');
@@ -13,24 +13,19 @@ test('mentee lifecycle: invite token -> register -> login -> portal', async ({ p
   try {
     // Register using the invitation token
     await page.goto(`/auth/register?token=${token}`);
-    await page.fill('input[name="token"]', token);
     await page.fill('input[name="fullName"]', 'E2E Mentee');
     await page.fill('input[name="email"]', email);
     await page.fill('input[name="password"]', password);
     await page.fill('input[name="confirmPassword"]', password);
     await page.check('input[name="consent"]');
     await page.click('button[type="submit"]');
-    await page.waitForURL((u) => u.pathname.includes('/auth/signin'), { timeout: 20_000 });
+    // The invited account is usable at once, so its owner lands in it (no second password prompt).
+    await page.waitForURL((u) => u.pathname.startsWith('/portal'), { timeout: 20_000 });
 
     // The account now exists in the DB
     const created = await prisma.user.findFirst({ where: { email } });
     expect(created?.role).toBe('MENTEE');
 
-    // Log in as the new mentee
-    await page.fill('input[type="email"], input[name="email"]', email);
-    await page.fill('input[type="password"]', password);
-    await page.click('button[type="submit"]');
-    await page.waitForURL((u) => u.pathname.startsWith('/portal'), { timeout: 20_000 });
     await expect(page.getByText(/welcome/i)).toBeVisible();
   } finally {
     await cleanupByEmail(email);

@@ -171,7 +171,7 @@ export function RoiCalculator() {
             {view.annualEur > 0
               ? fillTemplate(c.planFit, { plan: plan.name, price: money(view.annualEur * 100) })
               : fillTemplate(c.planFree, { plan: plan.name })}{' '}
-            <Link href="/pricing" className="text-blue-600 dark:text-blue-400 hover:underline" data-testid="roi-calc-pricing-link">
+            <Link href="/pricing" className="text-blue-600 dark:text-blue-400 underline" data-testid="roi-calc-pricing-link">
               {c.seePricing}
             </Link>
           </p>

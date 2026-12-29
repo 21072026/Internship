@@ -116,6 +116,7 @@ export default function AdminSourcesPage() {
             data-testid="source-search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            aria-label={t.sources.searchPlaceholder}
             placeholder={t.sources.searchPlaceholder}
             className="w-full sm:w-64 rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
           />
@@ -140,7 +141,7 @@ export default function AdminSourcesPage() {
                   <th className="py-2 pr-4">{t.sources.mentees}</th>
                   <th className="py-2 pr-4">{t.sources.hired}</th>
                   <th className="py-2 pr-4">{t.sources.conversion}</th>
-                  <th className="py-2"></th>
+                  <td className="py-2" />
                 </tr>
               </thead>
               <tbody>

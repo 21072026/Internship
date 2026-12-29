@@ -42,6 +42,22 @@ export interface ConferenceResult extends CalendarWriteResult {
   joinUrl?: string;
 }
 
+/** A recurring meeting as ONE weekly event (#2654), already resolved by the series sync. */
+export interface SeriesEvent {
+  title: string;
+  /** The next real occurrence — where the event starts. */
+  first: Date;
+  durationMinutes: number | null;
+  /** The series' own clock; both providers read the weekdays in it. */
+  timeZone: string;
+  link: string | null;
+  /** 0 (Sunday) … 6, never empty. */
+  days: number[];
+  intervalWeeks: number;
+  /** The last meeting day (days since 1970-01-01, inclusive), or null for "until cancelled". */
+  lastDay: number | null;
+}
+
 export interface CalendarSyncProvider {
   kind: CalendarProviderKind;
   /** Configured AND switched on by the operator. */
@@ -52,6 +68,8 @@ export interface CalendarSyncProvider {
   noteError(connectionId: string, message: string): Promise<void>;
   /** Create (`existingEventId` null) or update the event. Never throws on HTTP errors. */
   writeEvent(auth: CalendarAuth, meeting: PushableMeeting, product: string, existingEventId: string | null): Promise<CalendarWriteResult>;
+  /** The same for a recurring meeting: one event that repeats. */
+  writeSeries(auth: CalendarAuth, series: SeriesEvent, product: string, existingEventId: string | null): Promise<CalendarWriteResult>;
   /** Delete the event; best effort. */
   deleteEvent(auth: CalendarAuth, calendarId: string, eventId: string): Promise<void>;
   /**

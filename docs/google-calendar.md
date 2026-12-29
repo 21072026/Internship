@@ -72,7 +72,13 @@ Design notes worth knowing before changing any of it:
   every other link — a member who left, a series moved to another project, a
   cancelled one — is withdrawn. Create and schedule changes sync in the
   background; a cancel (DELETE, or PUT to inactive) awaits the same bounded
-  withdrawal as `withdrawMeetings()`. Covered by `e2e/google-calendar-series.spec.ts`.
+  withdrawal as `withdrawMeetings()`. The same reconcile serves Microsoft 365
+  (#4362, `writeSeries()` on the provider interface). Covered by `e2e/google-calendar-series.spec.ts`.
+- **Connecting fills, disconnecting clears (#4378, `src/lib/calendar/connectionEvents.ts`).**
+  The callback writes what is already planned (after its redirect, one provider,
+  only rows older than the connection, so nothing is written twice). A disconnect
+  first takes the events still ahead out, bounded to 8 s: without the tokens no
+  later move or cancel could reach them. Past events stay. Both providers.
 - **The refresh token is encrypted, not hashed.** Everything else sensitive here
   is one-way, because for passwords and evidence one-way is safer. A refresh
   token has to leave the database *usable*, so it needs encryption. The key is
@@ -202,5 +208,9 @@ covers more than the meetings this app created.
   returns carries a fake `summary`, which `e2e/calendar-free-busy.spec.ts`
   proves never leaves the server.
 
-Microsoft's `POST /me/calendar/getSchedule` will join here once its connection
-exists (#1991). The provider-neutral interface belongs to #1989.
+- **A meeting does not collide with itself.** It is an event in the same calendar,
+  and a free/busy answer cannot say which block is which. `busyWindows()` therefore
+  cuts the current slots of the excluded meetings out of the provider windows, and
+  `forgetBusy()` drops a calendar's cache entry whenever this app writes to it.
+
+Outlook joins the same function (`docs/microsoft-calendar.md` § Free/busy).

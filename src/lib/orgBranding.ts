@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { prisma } from '@/lib/prisma';
 import { resolveBranding, type ResolvedBranding } from '@/lib/branding';
 import { DEFAULT_VERTICAL, toVerticalKey, type VerticalKey } from '@/lib/verticals';
@@ -9,6 +10,15 @@ import { isBrandVersion } from '@/lib/brandRule';
 // `markVersion` is the organization's generated icon set (#2922), or null: a
 // mail with no logo URL shows the uploaded mark instead (emailBrand).
 export type OrgBranding = ResolvedBranding & { vertical: VerticalKey; markVersion: string | null };
+
+// Once per render (#4368): the root layout and the shell both ask on every page.
+// Outside a render `cache()` passes through, so a mail job always reads fresh.
+const brandingRow = cache((orgId: string) =>
+  prisma.organization.findUnique({
+    where: { id: orgId },
+    select: { brandName: true, brandLogoUrl: true, brandColor: true, supportEmail: true, vertical: true, name: true, brandMarkVersion: true },
+  }),
+);
 
 // Server-side: resolve a tenant's white-label branding (#546) for the given org,
 // falling back to the product defaults when the org has no overrides (or no org
@@ -22,10 +32,7 @@ export async function getOrgBranding(
   noOrgFallbackName?: string | null,
 ): Promise<OrgBranding> {
   if (!orgId) return { ...resolveBranding(null, noOrgFallbackName), vertical: DEFAULT_VERTICAL, markVersion: null };
-  const org = await prisma.organization.findUnique({
-    where: { id: orgId },
-    select: { brandName: true, brandLogoUrl: true, brandColor: true, supportEmail: true, vertical: true, name: true, brandMarkVersion: true },
-  });
+  const org = await brandingRow(orgId);
   // A non-INTERNSHIP vertical is a different product, so its unbranded fallback
   // is the org's own name — never "Internship CRM" (#2355 follow-up). INTERNSHIP
   // keeps the product default.

@@ -2,10 +2,7 @@ import { createHmac } from 'crypto';
 import type { Prisma } from '@prisma/client';
 import { assertPublicHttpsUrl } from '@/lib/ssrfGuard';
 import { WEBHOOK_EVENTS } from '@/lib/events/catalog';
-
-// A receiver that cannot answer in five seconds gets a retry later (#1695)
-// rather than holding its delivery job open.
-const WEBHOOK_TIMEOUT_MS = 5_000;
+import { WEBHOOK_TIMEOUT_MS } from '@/lib/webhookDeliveryRule';
 
 // The subscribable event names. Derived from the public entries of the
 // versioned domain-event catalogue (#1691), which is where an event is added,
@@ -34,7 +31,7 @@ export async function deliverToWebhook(
   event: WebhookEvent | 'ping',
   data: Record<string, unknown>,
   opts: { deliveryId?: string; bodyLimit?: number } = {}
-): Promise<{ status: number; ms: number; body: string }> {
+): Promise<{ status: number; ms: number; body: string; retryAfter: string | null }> {
   const body = JSON.stringify({ event, data, sentAt: new Date().toISOString() });
   // Re-checked at delivery, not just at registration (#893): DNS moves, and
   // rows created before the guard existed have never been checked at all.
@@ -55,7 +52,7 @@ export async function deliverToWebhook(
     signal: AbortSignal.timeout(WEBHOOK_TIMEOUT_MS),
   });
   const text = await readBounded(res, opts.bodyLimit ?? 0);
-  return { status: res.status, ms: Date.now() - startedAt, body: text };
+  return { status: res.status, ms: Date.now() - startedAt, body: text, retryAfter: res.headers.get('retry-after') };
 }
 
 // Read at most `limit` characters of a response and drop the rest unread — a

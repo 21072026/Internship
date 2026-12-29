@@ -87,8 +87,8 @@ export default function AdminActivityPage() {
           <option value="WARNING">WARNING</option>
           <option value="ERROR">ERROR</option>
         </select>
-        <input placeholder={t.activity.actionFilter} value={action} onChange={(e) => { setPage(1); setAction(e.target.value); }} className="px-3 py-2 border border-gray-300 rounded-lg text-sm" />
-        <input placeholder={t.activity.userFilter} value={q} onChange={(e) => { setPage(1); setQ(e.target.value); }} className="px-3 py-2 border border-gray-300 rounded-lg text-sm" />
+        <input aria-label={t.activity.actionFilter} placeholder={t.activity.actionFilter} value={action} onChange={(e) => { setPage(1); setAction(e.target.value); }} className="px-3 py-2 border border-gray-300 rounded-lg text-sm" />
+        <input aria-label={t.activity.userFilter} placeholder={t.activity.userFilter} value={q} onChange={(e) => { setPage(1); setQ(e.target.value); }} className="px-3 py-2 border border-gray-300 rounded-lg text-sm" />
       </div>
 
       <Card>

@@ -226,6 +226,7 @@ export function OnboardingForm() {
           <Input
             label={t.onboarding.fullName}
             required
+            autoComplete="name"
             {...step1Form.register('fullName')}
             error={step1Form.formState.errors.fullName?.message}
           />
@@ -233,6 +234,7 @@ export function OnboardingForm() {
             label={t.onboarding.phone}
             type="tel"
             placeholder={t.onboarding.phonePlaceholder}
+            autoComplete="tel"
             {...step1Form.register('phone')}
             error={step1Form.formState.errors.phone?.message}
           />

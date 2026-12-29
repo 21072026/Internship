@@ -216,7 +216,7 @@ function InsightPanel({ kind }: { kind: Kind }) {
                           <p className="whitespace-pre-line">{src.text}</p>
                           <p className="mt-1 text-[11px] text-gray-500 dark:text-gray-400">
                             {src.menteeName} · {src.mentorName} · {formatDate(src.date, locale)} ·{' '}
-                            <Link href={`/admin/candidates/${src.menteeId}`} className="text-blue-700 hover:underline dark:text-blue-300">{s.openRecord}</Link>
+                            <Link href={`/admin/candidates/${src.menteeId}`} className="text-blue-700 underline dark:text-blue-300">{s.openRecord}</Link>
                           </p>
                         </li>
                       );

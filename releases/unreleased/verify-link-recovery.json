@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "**The confirmation link has no dead ends** — `/auth/verify` offers a new link on the spot when the old one expired, a link opened twice still reads as confirmed (the spent link stays refused, with `code: already_verified`), and an account waiting for an admin is told so instead of being promised access (`pending`). After an open sign-up or an organization sign-up the mail can be asked for again with one click.",
+  "notes": {
+    "en": ["If your confirmation link has expired or the e-mail never arrived, you can ask for a new one right there."],
+    "tr": ["Onay bağlantının süresi dolduysa ya da e-posta gelmediyse, yenisini hemen o sayfadan isteyebilirsin."],
+    "de": ["Ist der Bestätigungslink abgelaufen oder kam die E-Mail nicht an, kannst du direkt dort einen neuen anfordern."]
+  }
+}

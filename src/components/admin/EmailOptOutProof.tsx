@@ -39,7 +39,7 @@ export function EmailOptOutProof() {
     <div className="mt-4 rounded-lg border border-gray-200 p-3 dark:border-gray-700" data-testid="email-optout-proof">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h4 className="text-sm font-medium text-gray-900 dark:text-gray-100">{o.title}</h4>
+          <h3 className="text-sm font-medium text-gray-900 dark:text-gray-100">{o.title}</h3>
           <p className="text-xs text-gray-500 dark:text-gray-400">{o.hint}</p>
         </div>
         <label className="text-xs text-gray-600 dark:text-gray-400">

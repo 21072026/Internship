@@ -276,6 +276,7 @@ export default function MentorApplicationDetailPage() {
                   value={rejectReasonText}
                   onChange={(e) => setRejectReasonText(e.target.value)}
                   disabled={!decidable}
+                  aria-label={a.rejectReasonHint}
                   placeholder={a.rejectReasonHint}
                   data-testid="mentor-application-reject-reason"
                 />
@@ -308,7 +309,7 @@ export default function MentorApplicationDetailPage() {
               </CardTitle>
             </CardHeader>
             <p className="text-xs text-gray-500 mb-2">{a.noteHint}</p>
-            <Textarea rows={4} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} data-testid="mentor-application-note" />
+            <Textarea aria-label={a.noteLabel} rows={4} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} data-testid="mentor-application-note" />
             <Button variant="outline" size="sm" className="mt-2" loading={savingNote} onClick={saveNote}>
               {a.saveNote}
             </Button>

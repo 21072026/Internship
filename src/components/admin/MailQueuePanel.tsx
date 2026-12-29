@@ -113,7 +113,7 @@ export function MailQueuePanel() {
               <th className="py-1 pr-2 font-medium">{s.mailQueueColAttempts}</th>
               <th className="py-1 pr-2 font-medium">{s.mailQueueColReason}</th>
               <th className="py-1 pr-2 font-medium">{s.mailQueueColRecipient}</th>
-              <th className="py-1" />
+              <td className="py-1" />
             </tr>
           </thead>
           <tbody>
@@ -187,7 +187,7 @@ export function MailQueuePanel() {
         <table className="w-full text-xs" data-testid="mail-queue-counts">
           <thead>
             <tr className="text-left text-gray-500 dark:text-gray-400">
-              <th className="py-1 pr-2 font-medium" />
+              <td className="py-1 pr-2 font-medium" />
               {STATES.map((st) => (
                 <th key={st} className="py-1 pr-2 font-medium whitespace-nowrap">{stateLabel(st)}</th>
               ))}

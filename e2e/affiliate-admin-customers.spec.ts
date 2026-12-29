@@ -170,6 +170,8 @@ test('the list narrows by partner and by name or reference, in the URL', async (
   test.slow();
   const refs = async (qs: string) => (await (await list('admin', qs)).json()).rows.map((r: { ref: string }) => r.ref);
   expect(await refs('?q=synthetic')).toEqual(['CUST-BETA']); // the label, whatever the case
+  expect(await refs(`?q=${encodeURIComponent('gmbh synthetıc')}`)).toEqual(['CUST-BETA']); // the shared rule: any order, ı as i (docs/search.md)
+  expect(await refs('?q=%25')).toEqual([]); // a typed wildcard is text
   expect(await refs('?q=CUST-ALP')).toEqual(['CUST-ALPHA']);
   expect(await refs('?q=CUST-FOREIGN')).toEqual([]); // another org's customer matches nothing
   expect(await refs(`?q=CUST&partnerId=${partners.beta}`)).toEqual(['CUST-BETA']);

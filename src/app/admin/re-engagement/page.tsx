@@ -63,7 +63,7 @@ export default async function AdminReEngagementPage() {
                 <th className="px-4 py-3 font-medium">{r.colWhen}</th>
                 <th className="px-4 py-3 font-medium">{t.contributorTermsAdmin.colName}</th>
                 <th className="px-4 py-3 font-medium">{r.colNote}</th>
-                <th className="px-4 py-3 font-medium text-right"></th>
+                <td className="px-4 py-3 font-medium text-right" />
               </tr>
             </thead>
             <tbody>

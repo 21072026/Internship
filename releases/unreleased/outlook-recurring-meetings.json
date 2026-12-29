@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "- **Recurring meetings reach Outlook** (#4362): the series mirror goes through `CalendarSyncProvider.writeSeries()`, so a project call or a standing 1:1 is one repeating event in a connected Microsoft 365 calendar too, moved and withdrawn like the Google one.",
+  "notes": {
+    "en": [
+      "Recurring meetings now also appear in a connected Outlook calendar."
+    ],
+    "tr": [
+      "Tekrarlayan toplantılar artık bağlı Outlook takviminde de görünüyor."
+    ],
+    "de": [
+      "Wiederkehrende Meetings erscheinen jetzt auch im verbundenen Outlook-Kalender."
+    ]
+  }
+}

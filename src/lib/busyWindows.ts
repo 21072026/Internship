@@ -21,7 +21,7 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { meetingEnd, meetingDurationMinutes, MAX_MEETING_MINUTES } from '@/lib/meetingDuration';
 import { ruleOccurrences, SERIES_RULE_SELECT } from '@/lib/meetingSeriesOccurrences';
-import { firstConflict, overlaps, type BusyWindow, type Window } from '@/lib/busyWindowsRule';
+import { firstConflict, overlaps, withoutWindows, type BusyWindow, type Window } from '@/lib/busyWindowsRule';
 import { providerBusy } from '@/lib/calendarFreeBusy';
 
 /**
@@ -51,6 +51,19 @@ function participantWhere(ids: string[]) {
       { project: { members: { some: { userId: { in: ids } } } } },
     ],
   };
+}
+
+/** Where the meetings this check leaves out currently sit. */
+async function excludedSlots(db: Db, opts: BusyOpts): Promise<Window[]> {
+  const which: Prisma.MeetingWhereInput[] = [];
+  if (opts.excludeMeetingIds?.length) which.push({ id: { in: opts.excludeMeetingIds } });
+  if (opts.excludeBatchKey) which.push({ batchKey: opts.excludeBatchKey });
+  if (which.length === 0) return [];
+  const rows = await db.meeting.findMany({
+    where: { OR: which, status: { not: 'CANCELLED' } },
+    select: { scheduledAt: true, durationMinutes: true },
+  });
+  return rows.flatMap((m) => (m.scheduledAt ? [{ start: m.scheduledAt, end: meetingEnd(m.scheduledAt, m) }] : []));
 }
 
 /** Every window in [from, to) that any of `userIds` takes part in. */
@@ -103,7 +116,10 @@ export async function busyWindows(
     }
   }
   // The real calendars' busy blocks (#1997) — already { start, end } only.
-  for (const id of userIds) windows.push(...(opts.external?.get(id) ?? []));
+  // Minus the excluded meetings' own slots: they are mirrored to the same
+  // calendars, and a meeting must not be refused because of itself (#4425).
+  const real = userIds.flatMap((id) => opts.external?.get(id) ?? []);
+  windows.push(...(real.length ? withoutWindows(real, await excludedSlots(db, opts)) : real));
   const range: Window = { start: from, end: to };
   return windows.filter((w) => overlaps(w, range));
 }

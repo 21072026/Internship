@@ -132,16 +132,16 @@ export function MessagesShell({
         </header>
         {/* Scrolls on pages that flow (the inbox); a chat page takes `h-full` here
             and keeps its own scroller, so the document itself never scrolls. */}
-        <main
-          id="main-content"
+        {/* Not a second <main>: the role shell around this frame already is one. */}
+        <div
           className={`mx-auto min-h-0 w-full ${width} flex-1 overflow-y-auto overscroll-contain px-4 pb-3 pt-2 lg:overflow-visible lg:px-8 lg:pb-8 ${
             showRail ? 'grid grid-cols-[18rem_minmax(0,1fr)] items-start gap-6' : ''
           }`}
         >
           {showRail && <ThreadRail />}
-          {/* `contents` without the list: a chat page's `h-full` still measures <main>. */}
+          {/* `contents` without the list: a chat page's `h-full` still measures the frame. */}
           <div className={showRail ? 'min-w-0' : 'contents'}>{children}</div>
-        </main>
+        </div>
       </div>
     </SetTitleContext.Provider>
   );

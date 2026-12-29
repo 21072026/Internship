@@ -162,7 +162,7 @@ export default function MentorInvitePage() {
           <form onSubmit={onSubmit} className="space-y-4">
             <Input
               label={t.invite.emailAddressOptional}
-              type="email"
+              type="email" autoComplete="off"
               placeholder="user@example.com"
               hint={t.invite.emailOptionalHint}
               data-testid="mentor-invite-email"

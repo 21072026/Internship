@@ -104,12 +104,12 @@ export default function AffiliateDataImportPage() {
           <CardTitle className="flex items-center gap-1">{L.title} <HelpTip helpKey="affiliateImport" moreHref={affiliateGuideHref('import')} /></CardTitle>
           <p className="text-sm text-gray-600 dark:text-gray-400">{L.intro}</p>
           <p className="text-sm">
-            <a className="text-blue-700 underline dark:text-blue-300" href="/api/admin/affiliate/data-import/template" data-testid="data-import-template">
+            <a className="inline-block py-1 text-blue-700 underline dark:text-blue-300" href="/api/admin/affiliate/data-import/template" data-testid="data-import-template">
               {L.template}
             </a>
           </p>
           <p className="text-sm">
-            <Link className="text-blue-700 underline dark:text-blue-300" href="/admin/affiliates/migration" data-testid="data-import-takeover">
+            <Link className="inline-block py-1 text-blue-700 underline dark:text-blue-300" href="/admin/affiliates/migration" data-testid="data-import-takeover">
               {t.affiliateMigration.title}
             </Link>
           </p>
