@@ -237,7 +237,7 @@ export function MentorOnboardingForm() {
       </div>
 
       {error && (
-        <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
+        <div role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
           {error}
         </div>
       )}
@@ -329,7 +329,7 @@ export function MentorOnboardingForm() {
         <div className="space-y-4">
           <h2 className="text-xl font-semibold text-gray-900">{t.onboarding.mentor.stepAvailability}</h2>
           {slotError && (
-            <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{slotError}</div>
+            <div role="alert" className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{slotError}</div>
           )}
           <form onSubmit={addSlot} className="flex flex-wrap items-end gap-3">
             <div className="min-w-[120px]">

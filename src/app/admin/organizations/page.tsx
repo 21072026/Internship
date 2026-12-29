@@ -277,7 +277,7 @@ function InviteAdminPanel({ org, onClose }: { org: Organization; onClose: () => 
               {locales.map((l) => <option key={l} value={l}>{t.accountChrome.languages[l]}</option>)}
             </select>
           </div>
-          {error && <p className="text-sm text-red-600" data-testid="invite-admin-error">{error}</p>}
+          {error && <p role="alert" className="text-sm text-red-600" data-testid="invite-admin-error">{error}</p>}
           {gate && <UpgradePrompt gate={gate} viewer="admin" />}
           <Button type="submit" loading={busy} data-testid="invite-admin-submit" className="w-full sm:w-auto">
             {t.organizations.inviteSubmit}
@@ -940,7 +940,7 @@ export default function AdminOrganizationsPage() {
           <Button type="submit" loading={saving}>{t.organizations.create}</Button>
         </form>
         <p className="text-xs text-gray-500 mt-2">{t.organizations.slugHint}</p>
-        {error && <p className="text-sm text-red-600 mt-2">{error}</p>}
+        {error && <p role="alert" className="text-sm text-red-600 mt-2">{error}</p>}
       </Card>
       )}
 

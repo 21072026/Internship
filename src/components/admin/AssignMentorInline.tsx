@@ -349,7 +349,7 @@ export function AssignMentorInline({
           {f.noMore}
         </p>
       )}
-      {err && <p className="text-xs text-red-600 mt-1.5">{err}</p>}
+      {err && <p role="alert" className="text-xs text-red-600 mt-1.5">{err}</p>}
       {gate && <UpgradePrompt gate={gate} viewer="admin" className="mt-2" />}
       <ConfirmDialog
         open={pendingAssign !== null}

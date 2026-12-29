@@ -122,7 +122,7 @@ export function CompanyInquiryForm({ variant = 'internship' }: { variant?: 'inte
   return (
     <form onSubmit={submit} data-testid="company-inquiry-form" className="rounded-2xl border border-gray-200 bg-white p-6 sm:p-8 space-y-4">
       {error && (
-        <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>
+        <div role="alert" className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>
       )}
       {plan && (
         <p className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-700" data-testid="inquiry-plan">

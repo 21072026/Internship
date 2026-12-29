@@ -486,7 +486,7 @@ export function FollowUpPanel({
             </div>
           )}
           <FollowUpNotifyFields state={notify} idPrefix={`follow-up-${relationId}`} testIdPrefix="follow-up" disabled={saving} />
-          {error && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{error}</p>}
+          {error && <p role="alert" className="mt-1 text-xs text-red-600 dark:text-red-400">{error}</p>}
           <div className="mt-3 flex flex-wrap gap-2">
             <Button size="sm" loading={saving} disabled={drafts.uploading} onClick={() => save({ date, note, time, action: actionPicks ? action : undefined })} data-testid="follow-up-save">
               {t.followUp.save}

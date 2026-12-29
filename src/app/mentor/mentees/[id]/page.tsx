@@ -487,7 +487,7 @@ export default function MenteeDetailPage() {
               {isStageOverdue({ stageDeadline: relation.stageDeadline, pipelineStatus: relation.pipelineStatus }, stages) && (
                 <p className="text-xs text-red-600 mt-1" data-testid="stage-deadline-overdue">{t.candidateDetail.overdue}</p>
               )}
-              {stageError && <p className="text-xs text-red-600 mt-1">{stageError}</p>}
+              {stageError && <p role="alert" className="text-xs text-red-600 mt-1">{stageError}</p>}
             </div>
           </div>
         </div>
@@ -728,7 +728,7 @@ export default function MenteeDetailPage() {
               <div data-testid="interaction-log-form" data-mode={editing ? 'edit' : 'add'} className="mb-6 p-4 bg-gray-50 rounded-xl space-y-3">
                 {editing && <p className="text-sm font-medium text-gray-700">{t.mentor.editLog}</p>}
                 {formError && (
-                  <p className="text-sm text-red-600">{formError}</p>
+                  <p role="alert" className="text-sm text-red-600">{formError}</p>
                 )}
                 <div className="grid grid-cols-2 gap-3">
                   <Input

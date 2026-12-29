@@ -161,7 +161,7 @@ export function RequisitionsManager({ admin }: { admin: boolean }) {
       {admin && <Select aria-label={r.company} value={companyFilter} onChange={(e) => setCompanyFilter(e.target.value)} options={[{ value: '', label: r.filters.allCompanies }, ...companies.map((c) => ({ value: c.id, label: c.name }))]} />}
       <Select aria-label={r.status} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} options={[{ value: '', label: r.filters.allStatuses }, ...STATUSES.map((s) => ({ value: s, label: statusLabel(s) }))]} />
     </div>
-    {error && <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300">{error}</div>}
+    {error && <div role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300">{error}</div>}
     {loading ? <PageLoading label={t.common.loading} /> : items.length === 0 ? <Card><EmptyState
         testId="requisitions"
         icon={Briefcase}

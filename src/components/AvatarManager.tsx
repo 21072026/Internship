@@ -77,7 +77,7 @@ export function AvatarManager({
       )}
       <div>
         <p className="text-xs text-gray-500 mb-1">{t.avatar.title}</p>
-        {error && <p className="text-xs text-red-600 mb-1">{error}</p>}
+        {error && <p role="alert" className="text-xs text-red-600 mb-1">{error}</p>}
         <div className="flex gap-2">
           <input
             ref={fileRef}
