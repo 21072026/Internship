@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { syncProjectSeriesInBackground } from '@/lib/googleCalendarSeriesSync';
 import { actorFromSession, can } from '@/lib/authz';
 import { z } from 'zod';
 import { canViewProject, resolveOwner, isProjectOwner, isProjectMember, projectInCallerTenant } from '@/lib/projectAccess';
@@ -180,6 +181,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
         create: { projectId: id, userId: data.ownerUserId, role: 'OWNER' },
       });
       await createOrGetProjectConversation(id);
+      syncProjectSeriesInBackground(id);
     }
     if (transferred) {
       await logActivity({ action: 'project.transfer', level: 'warning', actorId: session.user.id, actorEmail: session.user.email ?? null, targetType: 'project', targetId: id, detail: transferred });

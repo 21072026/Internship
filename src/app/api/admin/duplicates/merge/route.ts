@@ -31,6 +31,7 @@ const MERGE_ERROR_STATUS: Record<MergeError['code'], number> = {
   erased: 400,
   linked_by_mentorship: 409,
   active_mentor_conflict: 409,
+  placement_conflict: 409,
 };
 
 // POST — merge a duplicate candidate into a primary one (#841). The single

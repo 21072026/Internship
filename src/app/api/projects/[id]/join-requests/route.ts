@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { Prisma } from '@prisma/client';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { syncProjectSeriesInBackground } from '@/lib/googleCalendarSeriesSync';
 import { logActivity } from '@/lib/activity';
 import { notify } from '@/lib/notify';
 import { tenantAdminWhere } from '@/lib/tenantAdmins';
@@ -206,6 +207,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         },
       });
       await createOrGetProjectConversation(id);
+      syncProjectSeriesInBackground(id);
     }
 
     // A double-clicked Approve (or a request withdrawn in between) would

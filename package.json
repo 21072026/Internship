@@ -85,6 +85,7 @@
     "check:api-key-routes": "node scripts/check-api-key-routes.mjs",
     "check:api-scope-capabilities": "node --no-warnings scripts/check-api-scope-capabilities.mjs",
     "check:route-auth": "node scripts/check-route-auth.mjs",
+    "check:route-exports": "node scripts/check-route-exports.mjs",
     "check:authz": "node scripts/check-authz.mjs",
     "check:notify": "node scripts/check-notify.mjs",
     "check:tenant-queries": "node scripts/check-tenant-queries.mjs",

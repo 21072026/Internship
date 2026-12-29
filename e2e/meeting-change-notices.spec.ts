@@ -3,6 +3,9 @@ import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { signInAndSettle, signInAsFreshUser } from './helpers/auth';
 import { formatInTimeZone } from '@/lib/timezone';
 import { emailGroupPrefKey } from '@/lib/emailGroups';
+import { noticeMeetingsCancelled, noticeMeetingsRescheduled } from '@/lib/meetingChangeNotices';
+import { resetMailTransportsForTests } from '@/services/emailService';
+import { startFakeSmtp } from './helpers/fakeSmtp';
 
 /**
  * Told when it moves, and able to counter-propose when you decline (#1982).
@@ -167,6 +170,54 @@ test('the organiser moves a meeting from the list; a mentee has no such route', 
     const res = await page.request.patch(`/api/meetings/${s.meeting.id}`, { data: { status: 'CANCELLED' } });
     expect(res.status()).toBe(404);
   } finally {
+    await s.cleanup();
+  }
+});
+
+// #4281 — the mail also moves (or removes) the event in the recipient's calendar
+// app: the invitation's UID with a higher SEQUENCE. Sent from this process, so
+// the file can be read off a fake relay.
+test('the change mails carry the calendar file that updates the invitation', async () => {
+  test.skip(!!process.env.BASE_URL && !/localhost|127\.0\.0\.1/.test(process.env.BASE_URL), 'reads the mails off a local fake relay');
+  const s = await seed('ics');
+  const smtp = await startFakeSmtp();
+  const mailEnv: Record<string, string> = { SMTP_HOST: '127.0.0.1', SMTP_PORT: String(smtp.port), SMTP_USER: 'synthetic', SMTP_PASS: 'synthetic', SMTP_FROM: 'noreply@example.test', MAIL_METER_MODE: 'off', MAIL_QUEUE_LANES: '' };
+  const saved = Object.fromEntries(Object.keys(mailEnv).map((k) => [k, process.env[k]]));
+  Object.assign(process.env, mailEnv);
+  resetMailTransportsForTests();
+  /** The calendar part of the n-th mail to this address, unfolded. */
+  const fileOf = (to: string, n: number) => {
+    const data = smtp.to(to)[n].data;
+    const part = data.slice(data.search(/content-type: text\/calendar/i));
+    const base64 = part.slice(part.search(/\r?\n\r?\n/)).split(/\r?\n--/)[0].replace(/\s/g, '');
+    return { head: part.slice(0, 200), ics: Buffer.from(base64, 'base64').toString('utf8').replace(/\r\n /g, '') };
+  };
+  const sequence = (ics: string) => Number(/SEQUENCE:(\d+)/.exec(ics)![1]);
+  try {
+    // A move, then a cancellation a little later.
+    await prisma.meeting.update({ where: { id: s.meeting.id }, data: { createdAt: new Date(Date.now() - 60_000), previousScheduledAt: s.meeting.scheduledAt, scheduledAt: new Date(Date.now() + 3 * DAY) } });
+    await noticeMeetingsRescheduled([s.meeting.id], s.mentor.id);
+    await prisma.meeting.update({ where: { id: s.meeting.id }, data: { createdAt: new Date(Date.now() - 120_000), status: 'CANCELLED' } });
+    await noticeMeetingsCancelled([s.meeting.id], s.mentor.id, null);
+
+    for (const to of [s.menteeEmail, s.guestEmail]) {
+      const moved = fileOf(to, 0);
+      const cancelled = fileOf(to, 1);
+      expect(moved.head).toMatch(/method=REQUEST/);
+      expect(cancelled.head).toMatch(/method=CANCEL/);
+      for (const f of [moved, cancelled]) {
+        expect(f.ics).toContain(`UID:${s.meeting.id}@crm.ersah.in`);
+        expect(f.ics).toContain('ORGANIZER;CN="Notice Mentor":mailto:noreply@example.test');
+        expect(f.ics).toContain(`:mailto:${to}`);
+      }
+      expect(cancelled.ics).toContain('STATUS:CANCELLED');
+      expect(sequence(moved.ics)).toBeGreaterThan(0);
+      expect(sequence(cancelled.ics)).toBeGreaterThan(sequence(moved.ics));
+    }
+  } finally {
+    for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+    resetMailTransportsForTests();
+    await smtp.close();
     await s.cleanup();
   }
 });

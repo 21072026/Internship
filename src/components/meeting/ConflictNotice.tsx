@@ -30,7 +30,7 @@ export function useConflictText() {
 
 // A booking refused because the hour is taken (#1995). `onForce` is offered
 // only where the caller may book over it — the organiser, never a requester.
-export function ConflictNotice({ conflict, onForce, busy }: { conflict: MeetingConflict; onForce?: () => void; busy?: boolean }) {
+export function ConflictNotice({ conflict, onForce, busy, forceLabel }: { conflict: MeetingConflict; onForce?: () => void; busy?: boolean; forceLabel?: string }) {
   const t = useT();
   const text = useConflictText();
   return (
@@ -39,7 +39,7 @@ export function ConflictNotice({ conflict, onForce, busy }: { conflict: MeetingC
       <span className="flex-1">{text(conflict)}</span>
       {onForce && (
         <Button size="sm" variant="outline" loading={busy} onClick={onForce} data-testid="meeting-conflict-force">
-          {t.meetings.conflict.bookAnyway}
+          {forceLabel ?? t.meetings.conflict.bookAnyway}
         </Button>
       )}
     </div>
@@ -83,7 +83,7 @@ export function usePolicyText() {
 
 // A booking a mentor's rules refused. `onForce` only where the caller may book
 // over them — an admin; a mentee asking is told why, never offered a way round.
-export function PolicyNotice({ refusal, name, onForce, busy }: { refusal: MeetingPolicyRefusal; name?: string; onForce?: () => void; busy?: boolean }) {
+export function PolicyNotice({ refusal, name, onForce, busy, forceLabel }: { refusal: MeetingPolicyRefusal; name?: string; onForce?: () => void; busy?: boolean; forceLabel?: string }) {
   const t = useT();
   const text = usePolicyText();
   return (
@@ -92,7 +92,7 @@ export function PolicyNotice({ refusal, name, onForce, busy }: { refusal: Meetin
       <span className="flex-1">{text(refusal, name)}</span>
       {onForce && (
         <Button size="sm" variant="outline" loading={busy} onClick={onForce} data-testid="meeting-policy-force">
-          {t.meetings.conflict.bookAnyway}
+          {forceLabel ?? t.meetings.conflict.bookAnyway}
         </Button>
       )}
     </div>

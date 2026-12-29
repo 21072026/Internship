@@ -513,14 +513,6 @@
       "count": 2,
       "reason": "MentorshipRelation.findMany keys on the caller's own id (OR mentorId/menteeId = session.user.id via `me`); Project.findUnique keys on the projectId of a GROUP conversation the caller is a participant of and that getConversationIfAllowed() opened."
     },
-    "src/app/api/newsletter/subscription/route.ts": {
-      "count": 1,
-      "reason": "User.update keys on me.id, the caller's own row fetched by session.user.id."
-    },
-    "src/app/api/newsletter/unsubscribe/route.ts": {
-      "count": 2,
-      "reason": "Sessionless token route: the user id comes only from verifyUnsubscribeToken() (an HMAC-signed token), and the update keys on user.id from that same row, so only the token holder's own newsletter flag can change."
-    },
     "src/app/api/offers/[id]/route.ts": {
       "count": 7,
       "reason": "Every flagged read/write runs after loadAuthorized(), which fetches the offer with withinTenant({ id }, tenantWhere(session)) and 404s another org's id; the compensation/letter/accept-record findUniques, the guarded updateMany, the findUniqueOrThrow re-reads and the field-edit update all key on that same tenant-checked id, and the AuditLog findMany filters targetId = that offer id (cuid) with action 'offer.*'."

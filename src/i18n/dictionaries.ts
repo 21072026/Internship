@@ -739,6 +739,7 @@ const en = {
       password_set: 'This account already has a password. Only its owner can change the email.',
       inactive_relation: 'This record is closed, so nothing can be added.',
       slot_in_past: 'This time has already passed. Pick a later one.',
+      meeting_closed: 'This meeting was cancelled or is already over.',
     },
   },
   common: {
@@ -5542,6 +5543,10 @@ const en = {
     cancelReason: 'Reason (optional)',
     keepMeeting: 'Keep it',
     changeFailed: 'The meeting could not be changed.',
+    past: 'Past and cancelled',
+    noneUpcoming: 'Nothing coming up',
+    cancelledBadge: 'Cancelled',
+    moveAnyway: 'Move anyway',
     pending: 'Pending',
     accepted: 'Accepted',
     declined: 'Declined',
@@ -5708,6 +5713,8 @@ const en = {
     suggestSubmit: 'Suggest this time',
     suggested: 'Your suggestion was passed on: {when}. You will hear back if it is accepted.',
     suggestFailed: 'That time could not be suggested — please pick a time in the future.',
+    cancelled: 'This meeting was cancelled. No answer is needed.',
+    ended: 'This meeting is already over. No answer is needed.',
   },
   programSurvey: {
     npsQuestion: 'How likely are you to recommend this program to a friend or colleague?',
@@ -5886,6 +5893,8 @@ const en = {
         'These two records are linked by a mentorship relation, so they are not the same person. Resolve that first.',
       active_mentor_conflict:
         'Both records have an active mentor ({a} and {b}). Close one of the two mentorships first, then merge — we will not decide for you which mentor is the real one.',
+      placement_conflict:
+        'Both records have a running mentorship with the same mentor, and a placement on each. Complete one of the two first, then merge: both placements stay on record.',
     },
     mergeTitle: 'Merge records',
     mergeHint:
@@ -14631,6 +14640,7 @@ const tr: Dict = {
       password_set: 'Bu hesabın şifresi zaten var. E-postayı yalnızca sahibi değiştirebilir.',
       inactive_relation: 'Bu kayıt kapalı, yeni bir şey eklenemez.',
       slot_in_past: 'Bu saat geçti. Daha ileri bir saat seç.',
+      meeting_closed: 'Bu görüşme iptal edildi veya sona erdi.',
     },
   },
   common: {
@@ -19345,6 +19355,10 @@ const tr: Dict = {
     cancelReason: 'Gerekçe (isteğe bağlı)',
     keepMeeting: 'Vazgeç',
     changeFailed: 'Toplantı değiştirilemedi.',
+    past: 'Geçmiş ve iptal edilenler',
+    noneUpcoming: 'Yaklaşan toplantı yok',
+    cancelledBadge: 'İptal edildi',
+    moveAnyway: 'Yine de taşı',
     pending: 'Bekliyor',
     accepted: 'Kabul edildi',
     declined: 'Reddedildi',
@@ -19503,6 +19517,8 @@ const tr: Dict = {
     suggestSubmit: 'Bu saati öner',
     suggested: 'Önerin iletildi: {when}. Kabul edilirse haber alacaksın.',
     suggestFailed: 'Bu saat önerilemedi — lütfen ileri bir tarih seç.',
+    cancelled: 'Bu görüşme iptal edildi. Yanıt vermen gerekmiyor.',
+    ended: 'Bu görüşme sona erdi. Yanıt vermen gerekmiyor.',
   },
   programSurvey: {
     npsQuestion: 'Bu programı bir arkadaşına veya iş arkadaşına önerme olasılığın nedir?',
@@ -19676,6 +19692,8 @@ const tr: Dict = {
         'Bu iki kayıt bir mentorluk ilişkisiyle bağlı, yani aynı kişi değiller. Önce bunu çözün.',
       active_mentor_conflict:
         'İki kaydın da aktif bir mentörü var ({a} ve {b}). Önce bu iki mentorluktan birini kapatın, sonra birleştirin — hangi mentörün gerçek olduğuna sizin yerinize karar vermeyiz.',
+      placement_conflict:
+        'İki kaydın da aynı mentörle süren bir mentorluğu ve birer yerleştirmesi var. Önce ikisinden birini tamamlayın, sonra birleştirin; iki yerleştirme de kayıtta kalır.',
     },
     mergeTitle: 'Kayıtları birleştir',
     mergeHint:
@@ -28272,6 +28290,7 @@ const de: Dict = {
       password_set: 'Dieses Konto hat bereits ein Passwort. Nur die Person selbst kann die E-Mail-Adresse ändern.',
       inactive_relation: 'Dieser Eintrag ist abgeschlossen, es kann nichts mehr hinzugefügt werden.',
       slot_in_past: 'Dieser Termin ist bereits vorbei. Wähle einen späteren.',
+      meeting_closed: 'Dieses Meeting wurde abgesagt oder ist schon vorbei.',
     },
   },
   common: {
@@ -32987,6 +33006,10 @@ const de: Dict = {
     cancelReason: 'Grund (optional)',
     keepMeeting: 'Behalten',
     changeFailed: 'Das Meeting konnte nicht geändert werden.',
+    past: 'Vergangene und abgesagte',
+    noneUpcoming: 'Keine anstehenden Meetings',
+    cancelledBadge: 'Abgesagt',
+    moveAnyway: 'Trotzdem verschieben',
     pending: 'Ausstehend',
     accepted: 'Zugesagt',
     declined: 'Abgesagt',
@@ -33145,6 +33168,8 @@ const de: Dict = {
     suggestSubmit: 'Diese Zeit vorschlagen',
     suggested: 'Dein Vorschlag wurde weitergegeben: {when}. Du hörst davon, wenn er angenommen wird.',
     suggestFailed: 'Diese Zeit konnte nicht vorgeschlagen werden — bitte wähle eine Zeit in der Zukunft.',
+    cancelled: 'Dieses Meeting wurde abgesagt. Du musst nicht antworten.',
+    ended: 'Dieses Meeting ist schon vorbei. Du musst nicht antworten.',
   },
   programSurvey: {
     npsQuestion: 'Wie wahrscheinlich ist es, dass du dieses Programm einem Freund oder Kollegen empfiehlst?',
@@ -33318,6 +33343,8 @@ const de: Dict = {
         'Diese beiden Datensätze sind über eine Mentorschaft verbunden, sind also nicht dieselbe Person. Kläre das zuerst.',
       active_mentor_conflict:
         'Beide Datensätze haben einen aktiven Mentor ({a} und {b}). Schließe zuerst eine der beiden Mentorschaften, dann führe zusammen — wir entscheiden nicht für dich, welcher Mentor der richtige ist.',
+      placement_conflict:
+        'Beide Datensätze haben eine laufende Mentorschaft mit demselben Mentor und je eine Vermittlung. Schließe zuerst eine der beiden ab, dann führe zusammen: Beide Vermittlungen bleiben erhalten.',
     },
     mergeTitle: 'Datensätze zusammenführen',
     mergeHint:

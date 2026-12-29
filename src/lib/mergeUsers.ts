@@ -10,6 +10,10 @@
 // relation walk misses, and three derived unique keys that EMBED user ids
 // (CompanyInterest.scopeKey, InterviewRequest.activeKey,
 // Conversation.directKey) which must be recomputed, not just re-pointed.
+//
+// Which column gets which treatment is declared in src/lib/mergeUserPlan.ts and
+// checked against the schema by scripts/test/merge-coverage.test.mjs (#4285): a
+// table missing here is deleted with the absorbed record without a word.
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { companyInterestScopeKey } from '@/lib/companyInterests';
@@ -17,6 +21,19 @@ import { interviewActiveKey } from '@/lib/interviewRequests';
 import { findActiveMentorship } from '@/lib/activeMentorship';
 import { capSkills } from '@/lib/skills';
 import { moveUserSkills } from '@/lib/skillLevels';
+import { mergeRegistrations, noticePromoted } from '@/lib/groupEvents';
+import { logger } from '@/lib/logger';
+import {
+  RELATION_REPOINT,
+  RELATION_REPOINT_UNIQUE,
+  USER_REPOINT,
+  USER_REPOINT_UNIQUE,
+  keepsFirstApplication,
+  keepsFirstOutreach,
+  relationFieldsToCopy,
+  type RepointColumn,
+  type UniqueRepoint,
+} from '@/lib/mergeUserPlan';
 
 export type MergeCounts = Record<string, number>;
 
@@ -36,7 +53,8 @@ export class MergeError extends Error {
       | 'not_mentee'
       | 'erased'
       | 'linked_by_mentorship'
-      | 'active_mentor_conflict',
+      | 'active_mentor_conflict'
+      | 'placement_conflict',
     message: string,
     // Machine-readable specifics the route needs to make the refusal
     // actionable — for `active_mentor_conflict`, WHICH two mentors clash.
@@ -48,60 +66,68 @@ export class MergeError extends Error {
 
 type Tx = Prisma.TransactionClient;
 
-// Children of MentorshipRelation, moved when two relations for the same
-// mentor↔mentee pair collapse into one after re-pointing. WeeklyReport and
-// WeeklyReportReminder have @@unique([relationId, weekStart]) and are handled
-// separately.
-const RELATION_CHILDREN = [
-  'message',
-  'offer',
-  'evaluation',
-  'mentorQuestion',
-  'meetingRequest',
-  'relationNote',
-  'kudo',
-  'goal',
-  'interactionLog',
-  'meeting',
-  'statusChange',
-] as const;
-
 function add(counts: MergeCounts, key: string, n: number) {
   if (n > 0) counts[key] = (counts[key] ?? 0) + n;
 }
 
-// Collapse `loser` relation into `survivor` (same mentor↔mentee pair after the
-// merge re-point): move every child row, dedupe the weekStart-unique tables,
-// then delete the loser.
-async function mergeRelations(tx: Tx, survivorId: string, loserId: string, counts: MergeCounts) {
-  for (const model of RELATION_CHILDREN) {
+async function repointAll(tx: Tx, plan: readonly RepointColumn[], from: string, to: string, counts: MergeCounts, label: string) {
+  for (const [model, column] of plan) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const delegate = (tx as any)[model];
-    const r = await delegate.updateMany({ where: { relationId: loserId }, data: { relationId: survivorId } });
-    add(counts, `relation.${model}`, r.count);
+    const r = await (tx as any)[model].updateMany({ where: { [column]: from }, data: { [column]: to } });
+    add(counts, `${label}${model}.${column}`, r.count);
   }
-  for (const model of ['weeklyReport', 'weeklyReportReminder'] as const) {
+}
+
+// Row by row, because a unique key is in the way: a row whose key the survivor
+// already holds is dropped, every other one moves.
+async function repointUnique(tx: Tx, plan: readonly UniqueRepoint[], from: string, to: string, counts: MergeCounts, label: string) {
+  for (const { model, column, keys } of plan) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const delegate = (tx as any)[model];
-    const survivorWeeks: { weekStart: Date }[] = await delegate.findMany({
-      where: { relationId: survivorId },
-      select: { weekStart: true },
+    const columns = [...new Set(keys.flat())];
+    const rows: Record<string, unknown>[] = await delegate.findMany({
+      where: { [column]: from },
+      select: { id: true, ...Object.fromEntries(columns.map((c) => [c, true])) },
     });
-    const taken = new Set(survivorWeeks.map((w) => w.weekStart.getTime()));
-    const loserRows: { id: string; weekStart: Date }[] = await delegate.findMany({
-      where: { relationId: loserId },
-      select: { id: true, weekStart: true },
-    });
-    for (const row of loserRows) {
-      if (taken.has(row.weekStart.getTime())) {
-        await delegate.delete({ where: { id: row.id } });
-        add(counts, `relation.${model}.droppedDuplicateWeek`, 1);
-      } else {
-        await delegate.update({ where: { id: row.id }, data: { relationId: survivorId } });
-        add(counts, `relation.${model}`, 1);
+    for (const row of rows) {
+      let clash = false;
+      for (const key of keys) {
+        if (key.every((c) => row[c] === null)) continue;
+        const where = { [column]: to, ...Object.fromEntries(key.map((c) => [c, row[c]])) };
+        if (await delegate.findFirst({ where, select: { id: true } })) clash = true;
       }
+      if (clash) await delegate.delete({ where: { id: row.id } });
+      else await delegate.update({ where: { id: row.id }, data: { [column]: to } });
+      add(counts, `${label}${model}.${column}${clash ? '.deduped' : ''}`, 1);
     }
   }
+}
+
+// Collapse `loser` relation into `survivor` (same mentor↔mentee pair after the
+// merge re-point): move every child row (src/lib/mergeUserPlan.ts), fill what the
+// survivor lacks, then delete the loser.
+async function mergeRelations(tx: Tx, survivorId: string, loserId: string, counts: MergeCounts) {
+  const [survivor, loser] = await Promise.all([
+    tx.mentorshipRelation.findUniqueOrThrow({ where: { id: survivorId }, include: { value: true } }),
+    tx.mentorshipRelation.findUniqueOrThrow({ where: { id: loserId }, include: { placement: { select: { id: true } }, value: true } }),
+  ]);
+  if (loser.placement) {
+    await tx.placement.update({ where: { id: loser.placement.id }, data: { relationId: survivorId } });
+    add(counts, 'relation.placement', 1);
+  }
+  if (loser.value && !survivor.value) {
+    // `relationId` is the primary key, so this is an update of the id itself.
+    await tx.relationValue.update({ where: { relationId: loserId }, data: { relationId: survivorId } });
+    add(counts, 'relation.relationValue', 1);
+  }
+  await repointUnique(tx, RELATION_REPOINT_UNIQUE, loserId, survivorId, counts, 'relation.');
+  await repointAll(tx, RELATION_REPOINT, loserId, survivorId, counts, 'relation.');
+  // The survivor continued the other one: it cannot continue itself.
+  const chain = survivor.previousRelationId === loserId ? { previousRelationId: loser.previousRelationId } : {};
+  await tx.mentorshipRelation.update({
+    where: { id: survivorId },
+    data: { ...relationFieldsToCopy(survivor, loser), ...chain } as Prisma.MentorshipRelationUncheckedUpdateInput,
+  });
   // Group seats beyond the pair (#1804) move with the relation; a person
   // already seated on the survivor keeps that seat. Mirror seats of the pair
   // are not moved — they grant nothing and the survivor has its own.
@@ -120,7 +146,9 @@ async function mergeRelations(tx: Tx, survivorId: string, loserId: string, count
 // Re-point one side (mentorId or menteeId) of MentorshipRelation, collapsing
 // pairs that converge. There is NO @@unique([mentorId, menteeId]) on the model,
 // so the DB never complains — the dedupe here is semantic. The survivor is the
-// relation that already belonged to the primary (oldest as tiebreak).
+// relation that already belonged to the primary (oldest as tiebreak) — unless
+// that one is closed and the duplicate's is running: then the running one stays,
+// or a merge would file an active mentorship under a completed record (#4285).
 //
 // This only collapses relations that converge on the same PAIR. A duplicate
 // whose mentor DIFFERS used to be carried over ALONGSIDE the primary's — one
@@ -135,14 +163,25 @@ async function repointRelationSide(tx: Tx, side: 'mentorId' | 'menteeId', duplic
   });
   for (const rel of dupRelations) {
     const counterpart = rel[other as 'mentorId' | 'menteeId'];
-    const existing = await tx.mentorshipRelation.findFirst({
+    const own = await tx.mentorshipRelation.findMany({
       where: { [side]: primaryId, [other]: counterpart },
       orderBy: { startDate: 'asc' },
-      select: { id: true },
+      select: { id: true, status: true },
     });
-    if (existing) {
+    let existing: (typeof own)[number] | undefined = (rel.status === 'ACTIVE' ? own.find((r) => r.status === 'ACTIVE') : undefined) ?? own[0];
+    // A placement carries the fee and the invoice, and a relation holds one. Two
+    // placed relations therefore both stay, as two chapters with one mentor —
+    // which only works while at most one of them is running (#419).
+    if (existing && (await tx.placement.count({ where: { relationId: { in: [rel.id, existing.id] } } })) === 2) {
+      if (rel.status === 'ACTIVE' && existing.status === 'ACTIVE') {
+        throw new MergeError('placement_conflict', 'Both records have a running mentorship with a placement; complete one of them first');
+      }
+      existing = undefined;
+    }
+    if (existing && (rel.status !== 'ACTIVE' || existing.status === 'ACTIVE')) {
       await mergeRelations(tx, existing.id, rel.id, counts);
     } else {
+      if (existing) await mergeRelations(tx, rel.id, existing.id, counts);
       await tx.mentorshipRelation.update({ where: { id: rel.id }, data: { [side]: primaryId } });
       add(counts, 'mentorshipRelation', 1);
     }
@@ -172,7 +211,8 @@ const COPY_IF_EMPTY = [
   'interests',
   'targetPosition',
   'referralSource',
-  'referredById',
+  'country',
+  'timezone',
   'preferredLanguage',
   'companyId',
   'sourceId',
@@ -210,6 +250,7 @@ export async function mergeUsers(input: { primaryId: string; duplicateId: string
   if (linked) throw new MergeError('linked_by_mentorship', 'The two records are linked by a mentorship relation; resolve that first');
 
   const counts: MergeCounts = {};
+  let promoted: { eventId: string; userIds: string[] }[] = [];
 
   await prisma.$transaction(
     async (tx) => {
@@ -253,6 +294,55 @@ export async function mergeUsers(input: { primaryId: string; duplicateId: string
         const moved = await tx.mentorBookingPolicy.updateMany({ where: { mentorId: duplicateId }, data: { mentorId: primaryId } });
         add(counts, 'mentorBookingPolicy', moved.count);
       }
+
+      // AffiliatePartner: userId @unique and SetNull — a partner whose login was
+      // the duplicate keeps a login.
+      if (!(await tx.affiliatePartner.findUnique({ where: { userId: primaryId }, select: { id: true } }))) {
+        const moved = await tx.affiliatePartner.updateMany({ where: { userId: duplicateId }, data: { userId: primaryId } });
+        add(counts, 'affiliatePartner', moved.count);
+      }
+
+      // Application @@unique([requisitionId, menteeId]) (#1828): two for one role
+      // become one. The rows pointing at the dropped one follow, so its history
+      // stays readable on the one that is kept.
+      for (const app of await tx.application.findMany({ where: { menteeId: duplicateId } })) {
+        const own = await tx.application.findUnique({
+          where: { requisitionId_menteeId: { requisitionId: app.requisitionId, menteeId: primaryId } },
+        });
+        if (own) {
+          const [kept, dropped] = keepsFirstApplication(own, app) ? [own, app] : [app, own];
+          await tx.applicationEvent.updateMany({ where: { applicationId: dropped.id }, data: { applicationId: kept.id } });
+          await tx.candidateOutreach.updateMany({ where: { applicationId: dropped.id }, data: { applicationId: kept.id } });
+          await tx.interviewPanel.updateMany({ where: { outcomeApplicationId: dropped.id }, data: { outcomeApplicationId: kept.id } });
+          await tx.application.delete({ where: { id: dropped.id } });
+          add(counts, 'application.deduped', 1);
+          if (kept.id === own.id) continue;
+        }
+        await tx.application.update({ where: { id: app.id }, data: { menteeId: primaryId } });
+        add(counts, 'application', 1);
+      }
+
+      // CandidateOutreach @@unique([companyId, menteeId]).
+      for (const ask of await tx.candidateOutreach.findMany({ where: { menteeId: duplicateId }, select: { id: true, companyId: true, status: true } })) {
+        const own = await tx.candidateOutreach.findUnique({
+          where: { companyId_menteeId: { companyId: ask.companyId, menteeId: primaryId } },
+          select: { id: true, status: true },
+        });
+        if (own) {
+          const keepOwn = keepsFirstOutreach(own, ask);
+          await tx.candidateOutreach.delete({ where: { id: keepOwn ? ask.id : own.id } });
+          add(counts, 'candidateOutreach.deduped', 1);
+          if (keepOwn) continue;
+        }
+        await tx.candidateOutreach.update({ where: { id: ask.id }, data: { menteeId: primaryId } });
+        add(counts, 'candidateOutreach', 1);
+      }
+
+      const seats = await mergeRegistrations(tx, duplicateId, primaryId);
+      promoted = seats.promoted;
+      add(counts, 'eventRegistration', seats.moved);
+
+      await repointUnique(tx, USER_REPOINT_UNIQUE, duplicateId, primaryId, counts, '');
 
       // UserSkill @@unique([userId, skillId]) (#1815/#1822): the canonical twin
       // of the `skills` union below. A skill only the duplicate holds moves
@@ -545,66 +635,15 @@ export async function mergeUsers(input: { primaryId: string; duplicateId: string
       }
 
       // ── 4. Plain FK re-points (no unique constraints) ─────────────────────
-      const plainFk: [string, string][] = [
-        ['user', 'referredById'],
-        ['pageView', 'userId'],
-        ['notification', 'userId'],
-        ['personalNote', 'userId'],
-        ['document', 'ownerId'],
-        ['document', 'uploaderId'],
-        ['supportTicket', 'requesterId'],
-        ['supportTicket', 'assignedAdminId'],
-        ['supportMessage', 'senderId'],
-        ['supportReport', 'userId'],
-        ['mentorshipRequest', 'decidedById'],
-        ['mentorApplication', 'decidedById'],
-        ['mentorApplication', 'screenedById'],
-        ['mentorOffer', 'mentorId'],
-        ['mentorOffer', 'menteeId'],
-        ['companyInquiry', 'handledById'],
-        ['offer', 'createdById'],
-        ['offer', 'decidedById'],
-        ['project', 'ownerUserId'],
-        ['projectTask', 'assigneeId'],
-        ['projectTask', 'createdById'],
-        ['projectTaskTemplate', 'createdById'],
-        ['projectJoinRequest', 'decidedById'],
-        ['availabilitySlot', 'mentorId'],
-        // AI artefacts about the person travel with them (#2044).
-        ['aiArtifact', 'subjectUserId'],
-        ['availabilityException', 'mentorId'],
-        ['relationNote', 'authorId'],
-        ['kudo', 'senderId'],
-        ['kudo', 'recipientId'],
-        ['statusChange', 'changedById'],
-        ['invitationToken', 'invitedById'],
-        ['weeklyReport', 'reviewedById'],
-        ['requisition', 'ownerId'],
-        ['interviewRequest', 'decidedById'],
-      ];
-      // Bare user-id columns with NO foreign key — invisible to a relation
-      // walk; skipping any of these detaches history from the person.
-      const bareColumns: [string, string][] = [
-        ['message', 'senderId'],
-        ['announcement', 'sentById'],
-        ['aiUsage', 'userId'],
-        ['aiArtifact', 'createdById'],
-        ['evaluation', 'authorId'],
-        ['mentorQuestion', 'askedById'],
-        ['meetingRequest', 'requestedById'],
-        ['meeting', 'createdById'],
-        ['meetingSeries', 'createdById'],
-        ['invitationToken', 'mentorId'],
-        ['invitationToken', 'menteeId'],
-        ['activityLog', 'actorId'],
-        ['auditLog', 'actorId'],
-      ];
-      for (const [model, column] of [...plainFk, ...bareColumns]) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const delegate = (tx as any)[model];
-        const r = await delegate.updateMany({ where: { [column]: duplicateId }, data: { [column]: primaryId } });
-        add(counts, `${model}.${column}`, r.count);
-      }
+      await repointAll(tx, USER_REPOINT, duplicateId, primaryId, counts, '');
+      // The two records pointed at each other: nobody refers or manages themselves.
+      await tx.user.updateMany({ where: { id: primaryId, referredById: primaryId }, data: { referredById: null } });
+      await tx.user.updateMany({ where: { id: primaryId, managerId: primaryId }, data: { managerId: null } });
+      const activity = await tx.activityLog.updateMany({
+        where: { targetType: 'user', targetId: duplicateId },
+        data: { targetId: primaryId },
+      });
+      add(counts, 'activityLog.targetId', activity.count);
       const audits = await tx.auditLog.updateMany({
         where: { targetId: duplicateId },
         data: { targetId: primaryId },
@@ -630,6 +669,10 @@ export async function mergeUsers(input: { primaryId: string; duplicateId: string
       // (@/lib/skills, #2314). It also de-duplicates Turkish-aware, which the
       // plain Set above cannot ("Yazılım" vs "yazilim").
       data.skills = capSkills(union(primary.skills, duplicate.skills)) as unknown as Prisma.InputJsonValue;
+      for (const field of ['referredById', 'managerId'] as const) {
+        const own = primary[field] === duplicateId ? null : primary[field];
+        if (!own && duplicate[field] && duplicate[field] !== primaryId) data[field] = duplicate[field];
+      }
       data.languages = union(primary.languages, duplicate.languages) as unknown as Prisma.InputJsonValue;
       const levels = {
         ...(typeof duplicate.skillLevels === 'object' && duplicate.skillLevels ? (duplicate.skillLevels as object) : {}),
@@ -639,16 +682,22 @@ export async function mergeUsers(input: { primaryId: string; duplicateId: string
       data.profileViews = (primary.profileViews ?? 0) + (duplicate.profileViews ?? 0);
       if (duplicate.lastSeenAt && (!primary.lastSeenAt || duplicate.lastSeenAt > primary.lastSeenAt)) data.lastSeenAt = duplicate.lastSeenAt;
       if (duplicate.lastLoginAt && (!primary.lastLoginAt || duplicate.lastLoginAt > primary.lastLoginAt)) data.lastLoginAt = duplicate.lastLoginAt;
-      await tx.user.update({ where: { id: primaryId }, data: data as Prisma.UserUpdateInput });
+      await tx.user.update({ where: { id: primaryId }, data: data as Prisma.UserUncheckedUpdateInput });
 
       // ── 6. Delete the duplicate row ───────────────────────────────────────
-      // Every Restrict FK is re-pointed above; the remaining Cascade relations
-      // (tokens, SSO grants, page views already moved, …) go with the row.
+      // Every Restrict FK is re-pointed above; what still cascades with the row
+      // is listed, with the reason, in USER_LEFT (src/lib/mergeUserPlan.ts).
       // referralCode is @unique but lives on the deleted row, so no collision.
       await tx.user.delete({ where: { id: duplicateId } });
     },
     { timeout: 120_000, maxWait: 10_000 },
   );
+
+  // Two seats of one person became one, and somebody on the waitlist got the
+  // other. Told after the commit, and never at the price of a merge that stands.
+  for (const p of promoted) {
+    await noticePromoted(p.eventId, p.userIds).catch((error) => logger.error('merge: promotion notice failed', { error }));
+  }
 
   return { primaryId, duplicateId, duplicateEmail: duplicate.email, counts };
 }
