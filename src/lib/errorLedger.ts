@@ -33,7 +33,7 @@ async function writeEntry(e: LedgerEntry): Promise<void> {
     const { count } = await prisma.errorGroup.updateMany({ where: { id }, data: { ...latest, count: { increment: e.count } } });
     if (count === 0) return false;
     // Seen again after somebody marked it resolved: it is open again.
-    await prisma.errorGroup.updateMany({ where: { id, resolvedAt: { lt: e.lastSeenAt } }, data: { resolvedAt: null } });
+    await prisma.errorGroup.updateMany({ where: { id, resolvedAt: { lt: e.lastSeenAt } }, data: { resolvedAt: null, alertedAt: null } });
     return true;
   };
   if (await bump()) return;

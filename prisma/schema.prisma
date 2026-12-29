@@ -305,6 +305,7 @@ model Organization {
   slaBreaches             SlaBreach[]
   notificationTemplates   NotificationTemplate[]
   tags                    Tag[]
+  duplicateDismissals     DuplicateDismissal[]
   skills                  Skill[]
   skillAliases            SkillAlias[]
   skillEdges              SkillEdge[]
@@ -413,6 +414,24 @@ model Organization {
   requisitionFits         RequisitionFit[]
 
   @@index([archivedAt])
+}
+
+// "These two are not the same" (#4331): a pair an admin looked at and ruled out,
+// so the duplicate scan stops offering it. `aId` < `bId`, always, so one pair is
+// one row whichever way round it was seen. No foreign key: `kind` says which
+// table the ids belong to, and a row about a deleted record matches nothing.
+model DuplicateDismissal {
+  id            String        @id @default(cuid())
+  orgId         String?
+  org           Organization? @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  kind          String        @db.VarChar(16)
+  aId           String
+  bId           String
+  dismissedById String
+  createdAt     DateTime      @default(now())
+
+  @@unique([kind, aId, bId])
+  @@index([orgId, kind])
 }
 
 // Per-tenant customizable pipeline stages (#747, part of white-label #546).
@@ -10209,7 +10228,7 @@ model Subscriber {
 model ErrorGroup {
   /// The first 32 hex characters of sha256(source|type|message pattern|route|job).
   id            String    @id @db.VarChar(32)
-  /// server | browser | job
+  /// server | browser | job | log
   source        String    @db.VarChar(16)
   level         String    @db.VarChar(16)
   type          String    @db.VarChar(128)
@@ -10226,6 +10245,9 @@ model ErrorGroup {
   lastRequestId String?   @db.VarChar(128)
   /// Set by the operator; cleared when the error is seen again.
   resolvedAt    DateTime?
+  /// When the operator was mailed about it (`errorAlert.ts`); cleared together with
+  /// `resolvedAt`, so an error that comes back is announced again.
+  alertedAt     DateTime?
 
   @@index([resolvedAt, lastSeenAt])
   @@index([lastSeenAt])

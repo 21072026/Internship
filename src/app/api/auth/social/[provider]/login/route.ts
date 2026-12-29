@@ -7,6 +7,7 @@ import { worldForHeaders } from '@/lib/hostWorld';
 import { defaultOrgId } from '@/lib/defaultOrg';
 import { SOCIAL_STATE_COOKIE, socialClient, socialKind, socialProvider } from '@/lib/socialSignIn';
 import { enforceRateLimit } from '@/lib/rateLimit';
+import { logger } from '@/lib/logger';
 
 // Social sign-in, step 1 (#1962): send the browser to the provider. The flow is
 // the tenant-SSO OIDC engine with the provider's client (src/lib/socialSignIn.ts).
@@ -59,7 +60,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ provider
     });
     return res;
   } catch (e) {
-    console.error('Social login init failed:', e instanceof Error ? e.message : e);
+    logger.error('Social login init failed', { error: e });
     return NextResponse.redirect(`${origin}/auth/signin?error=social_failed`);
   }
 }

@@ -9,7 +9,7 @@ name: Visual baselines (generate)
 # regression"): open the PR from the pushed branch, look at every changed PNG,
 # and merge only what the change under review was supposed to move.
 #
-# Every step that shapes the pixels mirrors e2e-full.yml (Node 22, `next build`,
+# Every step that shapes the pixels mirrors e2e-full.yml (Node 24, `next build`,
 # `playwright install --with-deps chromium`, the seeded admin) — keep them in
 # step when that workflow changes.
 
@@ -68,7 +68,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
 
       - name: Install dependencies

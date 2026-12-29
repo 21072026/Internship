@@ -47,7 +47,11 @@ export interface FeedbackContext {
 /** A fixed-size FIFO: the newest `size` entries, oldest dropped first. */
 export class RingBuffer<T> {
   private items: T[] = [];
-  constructor(private readonly size: number = FEEDBACK_RING_SIZE) {}
+  private readonly size: number;
+  // Written out: the node unit tests strip types and refuse a parameter property.
+  constructor(size: number = FEEDBACK_RING_SIZE) {
+    this.size = size;
+  }
   push(item: T): void {
     this.items.push(item);
     if (this.items.length > this.size) this.items.splice(0, this.items.length - this.size);

@@ -69,7 +69,8 @@ still told "no recent contact" — it just does not lose points for it yet.
 - **Trend.** `GET /api/admin/relation-health/[id]?days=90` returns the measured
   daily series (never interpolated), the 7- and 30-day delta (against the latest
   snapshot on or before that day) and the latest reasons — numbers only; screens
-  draw them with the product's own CSS bars, no chart library.
+  draw them with the product's own CSS bars, no chart library. The candidate page
+  shows it under *Health history* (`RelationHealthHistory`), fetched when opened.
 - **Alerts: one per crossing.** A pair whose band moved into `AT_RISK` since
   yesterday goes into one daily digest mail per admin of its org, listing each
   pair with its mentor, its stage **label** and its **reasons** in the admin's

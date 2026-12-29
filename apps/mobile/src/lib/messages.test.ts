@@ -1,11 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { register } from 'node:module';
 import {
   bodyParts, clearDrafts, keepDraft, MAX_BODY, mergeNewest, prependOlder, previewLine, REACTIONS, readDraft, sendableBody, senderName,
   threadChanged, threadTitle, type InboxThread, type ThreadMessage,
 } from './messages.ts';
-import { mergeNewestPage, prependOlderPage } from '../../../../src/lib/messagePage.ts';
+
+// The web module imports its neighbours the bundler's way, without `.ts`; the
+// hook of the web's own unit tests resolves that, so the import comes after it.
+register(new URL('../../../../scripts/test/ts-extensionless-resolve.mjs', import.meta.url));
+const { mergeNewestPage, prependOlderPage } = await import('../../../../src/lib/messagePage.ts');
 
 const msg = (id: string, body = 'x', deleted = false): ThreadMessage => ({
   id, senderId: 's', body, createdAt: '2026-10-06T00:00:00Z', editedAt: null, deleted, attachments: [],

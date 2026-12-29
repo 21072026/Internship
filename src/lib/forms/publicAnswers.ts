@@ -20,6 +20,7 @@ import { defaultOrgId } from '@/lib/defaultOrg';
 import { activeForms } from '@/lib/forms/active';
 import { fieldDef, FormWriteError, saveFormResponses, type FormWithFields } from '@/lib/forms/definitions';
 import { validateResponse, type ValidationErrorKey } from '@/lib/forms/schema';
+import { logger } from '@/lib/logger';
 
 /** The shape a public form posts its answers in. Absent = the client asked nothing. */
 export const publicAnswersSchema = z
@@ -80,7 +81,7 @@ export async function writeStagedAnswers(userId: string, staged: unknown): Promi
       written++;
     } catch (error) {
       if (!(error instanceof FormWriteError)) throw error;
-      console.error('Staged form answers skipped:', definitionId, error.code);
+      logger.error('Staged form answers skipped', { definitionId, error });
     }
   }
   return written;

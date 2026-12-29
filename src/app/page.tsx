@@ -1,5 +1,6 @@
 import { InterestSignup } from '@/components/InterestSignup';
-import Link from 'next/link';
+import { PublicLink as Link } from '@/components/landing/PublicLink';
+import { SolutionLinks } from '@/components/landing/SolutionLinks';
 import {
   GraduationCap, ArrowRight, ArrowDown, CheckCircle, Users, Building2, Briefcase,
   Github, FlaskConical,
@@ -319,6 +320,7 @@ async function HomePage() {
               {t.featureCatalog.allFeatures} <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
+          <SolutionLinks marketing={isMarketing} />
         </div>
       </section>
 

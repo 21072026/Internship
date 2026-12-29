@@ -11,6 +11,7 @@ import type { Prisma } from '@prisma/client';
 import { isTagMode, parseTagIds } from '@/lib/tags';
 import { pickerLimit, pickerRoles } from '@/lib/userPickerQuery';
 import { searchWhere } from '@/lib/searchText';
+import { logger } from '@/lib/logger';
 
 // Field sets, narrowest first (#855). The admin list used to return every
 // column — email, phone, university, department, birth year — for every user in
@@ -280,7 +281,7 @@ export async function GET(request: Request) {
       return NextResponse.json({ users: withAccountState(users), total, page, perPage, archivedCount });
     });
   } catch (error) {
-    console.error('Get users error:', error);
+    logger.error('Get users error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

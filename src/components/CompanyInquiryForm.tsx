@@ -2,7 +2,7 @@
 import { track, ANALYTICS_EVENTS } from '@/lib/track';
 
 import { useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
+import { PublicClientLink as Link, usePublicHref } from '@/components/landing/PublicClientLink';
 import { Send, Check } from 'lucide-react';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
@@ -27,6 +27,7 @@ export function CompanyInquiryForm({ variant = 'internship' }: { variant?: 'inte
   const isMarketing = variant === 'marketing';
   const isProgram = variant === 'program';
   const t = useT();
+  const demoHref = usePublicHref('/demo');
   const locale = useLocale();
   const c = t.forCompanies;
   const renderedAt = useRef(Date.now());
@@ -132,7 +133,7 @@ export function CompanyInquiryForm({ variant = 'internship' }: { variant?: 'inte
         {/* Something to do while they wait. /demo leads to the live demo. */}
         <p className="mt-5 text-sm font-medium text-gray-900">{c.nextTitle}</p>
         <p className="mt-1 flex flex-wrap justify-center gap-x-5 text-sm">
-          {!isMarketing && <a href="/demo" className={nextLink}>{c.nextDemo}</a>}
+          {!isMarketing && <a href={demoHref} className={nextLink}>{c.nextDemo}</a>}
           <Link href="/features" className={nextLink}>{c.nextFeatures}</Link>
           <Link href="/pricing" className={nextLink}>{c.nextPricing}</Link>
         </p>

@@ -177,6 +177,27 @@ export function writeReplaces(
   return RANK[incoming] > RANK[existing.basis];
 }
 
+/**
+ * Two accounts become one and each has a row for the channel (#4352): does `a`
+ * stay? The owner's objection on either record holds for the merged account, then
+ * our own revocation; only then the row whose address is the contact we keep, and
+ * the stronger basis. A merge never turns a "no" into a "yes".
+ */
+export function keepsFirstPermission(a: PermissionRow & ExistingPermission, b: PermissionRow & ExistingPermission, contactEmail: string | null): boolean {
+  const keep = contactEmail ? normalizeAddress(contactEmail) : null;
+  const order: ((r: PermissionRow & ExistingPermission) => number)[] = [
+    (r) => Number(ownerObjected(r)),
+    (r) => Number(!!r.revokedAt),
+    (r) => Number(!!keep && !!r.address && normalizeAddress(r.address) === keep),
+    (r) => RANK[r.basis],
+  ];
+  for (const rank of order) {
+    const diff = rank(a) - rank(b);
+    if (diff !== 0) return diff > 0;
+  }
+  return true;
+}
+
 /** The bases that permit ADVERTISING e-mail. INQUIRY_REPLY does not. */
 export const MARKETING_EMAIL_BASES: readonly ContactBasis[] = ['DOI_CONFIRMED', 'EXISTING_CUSTOMER_7_3'];
 

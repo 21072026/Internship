@@ -28,6 +28,7 @@ import {
 import { REAL_STAGE_MOVE } from '@/lib/stageChange';
 import type { Prisma } from '@prisma/client';
 import { searchWhere } from '@/lib/searchText';
+import { logger } from '@/lib/logger';
 
 // The `name` order, made total. `Company.name` is not unique (the marketing
 // import dedupes on name + country), and MySQL may return tied rows in a
@@ -323,7 +324,7 @@ export async function GET(request: Request) {
       });
     });
   } catch (error) {
-    console.error('Get companies error:', error);
+    logger.error('Get companies error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
@@ -367,7 +368,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ company }, { status: 201 });
     });
   } catch (error) {
-    console.error('Create company error:', error);
+    logger.error('Create company error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

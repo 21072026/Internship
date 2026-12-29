@@ -16,6 +16,7 @@ import { createPartnerLocked, lockOrganization, PARTNER_CODE_RE } from '@/lib/af
 import { PartnerInviteError, invitePartner } from '@/lib/affiliateInvite';
 import { sendAffiliateApplicationRejectedEmail } from '@/lib/affiliateApplicationMail';
 import { suggestPartnerCode, type ApplicationRejectionCode } from '@/lib/affiliateApplicationRule';
+import { logger } from '@/lib/logger';
 
 export type ApplicationReviewErrorCode = 'not_found' | 'already_decided' | 'invalid_code' | 'code_taken' | 'email_is_partner';
 
@@ -192,6 +193,6 @@ export async function rejectApplication(input: {
   try {
     await sendAffiliateApplicationRejectedEmail({ to: app.email, firstName: app.firstName, reason, locale: app.locale, orgId });
   } catch (e) {
-    console.error('Affiliate application rejection mail failed:', e);
+    logger.error('Affiliate application rejection mail failed', { error: e });
   }
 }

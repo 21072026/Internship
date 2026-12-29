@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import { PublicClientLink as Link } from '@/components/landing/PublicClientLink';
 import { useT } from '@/i18n/client';
 import { useVertical } from '@/lib/verticalClient';
 import { DEFAULT_VERTICAL } from '@/lib/verticals';

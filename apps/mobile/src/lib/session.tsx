@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { restoreSession, signOut as signOutRemote } from './authClient';
 import type { SessionUser } from './authProtocol';
 import { launchProduct, originFor, productById, PRODUCTS, type AppEnv, type Product } from './products';
+import { clearAttachments } from './attachmentDevice';
 import { clearDrafts } from './messages';
 import { markFreshSignIn, unregisterPush } from './pushDevice';
 
@@ -122,6 +123,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   // Only this product's row: the other product keeps notifying.
   const signOut = useCallback(async () => {
     clearDrafts();
+    clearAttachments();
     if (origin && product) await unregisterPush(origin, product.hosts[APP_ENV]);
     if (origin) await signOutRemote(origin);
     setUser(null);

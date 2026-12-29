@@ -16,12 +16,16 @@
 // table missing here is deleted with the absorbed record without a word.
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import { withWriteConflictRetry } from '@/lib/writeConflictRetry';
 import { companyInterestScopeKey } from '@/lib/companyInterests';
 import { interviewActiveKey } from '@/lib/interviewRequests';
 import { findActiveMentorship } from '@/lib/activeMentorship';
 import { capSkills } from '@/lib/skills';
+import { hasValue, inheritsLogin, type MergeChoiceField } from '@/lib/mergeFieldRule';
 import { moveUserSkills } from '@/lib/skillLevels';
+import { addCount as add, repointAll, repointLogs, repointUnique, type MergeCounts } from '@/lib/mergeRepoint';
 import { mergeRegistrations, noticePromoted } from '@/lib/groupEvents';
+import { logger } from '@/lib/logger';
 import {
   RELATION_REPOINT,
   RELATION_REPOINT_UNIQUE,
@@ -30,11 +34,7 @@ import {
   keepsFirstApplication,
   keepsFirstOutreach,
   relationFieldsToCopy,
-  type RepointColumn,
-  type UniqueRepoint,
 } from '@/lib/mergeUserPlan';
-
-export type MergeCounts = Record<string, number>;
 
 export interface MergeResult {
   primaryId: string;
@@ -64,43 +64,6 @@ export class MergeError extends Error {
 }
 
 type Tx = Prisma.TransactionClient;
-
-function add(counts: MergeCounts, key: string, n: number) {
-  if (n > 0) counts[key] = (counts[key] ?? 0) + n;
-}
-
-async function repointAll(tx: Tx, plan: readonly RepointColumn[], from: string, to: string, counts: MergeCounts, label: string) {
-  for (const [model, column] of plan) {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const r = await (tx as any)[model].updateMany({ where: { [column]: from }, data: { [column]: to } });
-    add(counts, `${label}${model}.${column}`, r.count);
-  }
-}
-
-// Row by row, because a unique key is in the way: a row whose key the survivor
-// already holds is dropped, every other one moves.
-async function repointUnique(tx: Tx, plan: readonly UniqueRepoint[], from: string, to: string, counts: MergeCounts, label: string) {
-  for (const { model, column, keys } of plan) {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const delegate = (tx as any)[model];
-    const columns = [...new Set(keys.flat())];
-    const rows: Record<string, unknown>[] = await delegate.findMany({
-      where: { [column]: from },
-      select: { id: true, ...Object.fromEntries(columns.map((c) => [c, true])) },
-    });
-    for (const row of rows) {
-      let clash = false;
-      for (const key of keys) {
-        if (key.every((c) => row[c] === null)) continue;
-        const where = { [column]: to, ...Object.fromEntries(key.map((c) => [c, row[c]])) };
-        if (await delegate.findFirst({ where, select: { id: true } })) clash = true;
-      }
-      if (clash) await delegate.delete({ where: { id: row.id } });
-      else await delegate.update({ where: { id: row.id }, data: { [column]: to } });
-      add(counts, `${label}${model}.${column}${clash ? '.deduped' : ''}`, 1);
-    }
-  }
-}
 
 // Collapse `loser` relation into `survivor` (same mentor↔mentee pair after the
 // merge re-point): move every child row (src/lib/mergeUserPlan.ts), fill what the
@@ -218,8 +181,13 @@ const COPY_IF_EMPTY = [
   'consentAt',
 ] as const;
 
-export async function mergeUsers(input: { primaryId: string; duplicateId: string }): Promise<MergeResult> {
-  const { primaryId, duplicateId } = input;
+export async function mergeUsers(input: {
+  primaryId: string;
+  duplicateId: string;
+  /** Fields the admin chose from the absorbed record where both have a value (#4331). */
+  take?: readonly MergeChoiceField[];
+}): Promise<MergeResult> {
+  const { primaryId, duplicateId, take = [] } = input;
   if (primaryId === duplicateId) throw new MergeError('same_user', 'Cannot merge a record into itself');
 
   const [primary, duplicate] = await Promise.all([
@@ -248,11 +216,14 @@ export async function mergeUsers(input: { primaryId: string; duplicateId: string
   });
   if (linked) throw new MergeError('linked_by_mentorship', 'The two records are linked by a mentorship relation; resolve that first');
 
-  const counts: MergeCounts = {};
+  let counts: MergeCounts = {};
   let promoted: { eventId: string; userIds: string[] }[] = [];
 
-  await prisma.$transaction(
+  await withWriteConflictRetry(() => prisma.$transaction(
     async (tx) => {
+      // A retried attempt counts from zero: the one before was rolled back.
+      counts = {};
+      promoted = [];
       // ── 1. Unique-constrained per-user rows: dedupe, then re-point ────────
       // UserConsent @@unique([userId, type]) — privacy-conservative merge: a
       // revocation on either account stays revoked on the survivor.
@@ -638,16 +609,7 @@ export async function mergeUsers(input: { primaryId: string; duplicateId: string
       // The two records pointed at each other: nobody refers or manages themselves.
       await tx.user.updateMany({ where: { id: primaryId, referredById: primaryId }, data: { referredById: null } });
       await tx.user.updateMany({ where: { id: primaryId, managerId: primaryId }, data: { managerId: null } });
-      const activity = await tx.activityLog.updateMany({
-        where: { targetType: 'user', targetId: duplicateId },
-        data: { targetId: primaryId },
-      });
-      add(counts, 'activityLog.targetId', activity.count);
-      const audits = await tx.auditLog.updateMany({
-        where: { targetId: duplicateId },
-        data: { targetId: primaryId },
-      });
-      add(counts, 'auditLog.targetId', audits.count);
+      await repointLogs(tx, duplicateId, primaryId, counts);
 
       // ── 5. Fold profile data into the primary ─────────────────────────────
       const data: Record<string, unknown> = {};
@@ -656,6 +618,7 @@ export async function mergeUsers(input: { primaryId: string; duplicateId: string
         const d = duplicate[field as keyof typeof duplicate];
         if ((p === null || p === undefined || p === '') && d !== null && d !== undefined && d !== '') data[field] = d;
       }
+      for (const field of take) if (hasValue(duplicate[field])) data[field] = duplicate[field];
       const union = (a: unknown, b: unknown): string[] => [
         ...new Set([...(Array.isArray(a) ? a : []), ...(Array.isArray(b) ? b : [])].map(String)),
       ];
@@ -688,14 +651,34 @@ export async function mergeUsers(input: { primaryId: string; duplicateId: string
       // is listed, with the reason, in USER_LEFT (src/lib/mergeUserPlan.ts).
       // referralCode is @unique but lives on the deleted row, so no collision.
       await tx.user.delete({ where: { id: duplicateId } });
+      await tx.duplicateDismissal.deleteMany({ where: { kind: 'USER', OR: [{ aId: duplicateId }, { bId: duplicateId }] } });
+
+      // The kept record is one somebody typed in (a stand-in address, no
+      // password), and the absorbed one is the account the person made. Keeping
+      // the stand-in would lock them out, so the login moves over as a whole,
+      // second factor included. After the delete: the address is unique per org.
+      if (inheritsLogin(primary, duplicate)) {
+        await tx.user.update({
+          where: { id: primaryId },
+          data: {
+            email: duplicate.email,
+            password: duplicate.password,
+            emailVerified: duplicate.emailVerified,
+            twoFactorEnabled: duplicate.twoFactorEnabled,
+            twoFactorSecret: duplicate.twoFactorSecret,
+            lastTotpStep: duplicate.lastTotpStep,
+          },
+        });
+        add(counts, 'login', 1);
+      }
     },
     { timeout: 120_000, maxWait: 10_000 },
-  );
+  ));
 
   // Two seats of one person became one, and somebody on the waitlist got the
   // other. Told after the commit, and never at the price of a merge that stands.
   for (const p of promoted) {
-    await noticePromoted(p.eventId, p.userIds).catch((error) => console.error('merge: promotion notice failed', error));
+    await noticePromoted(p.eventId, p.userIds).catch((error) => logger.error('merge: promotion notice failed', { error }));
   }
 
   return { primaryId, duplicateId, duplicateEmail: duplicate.email, counts };

@@ -9,6 +9,9 @@ import { useBrand } from '../lib/brand';
 import { SessionProvider, useSession } from '../lib/session';
 import { navigationTheme, useAppTheme } from '../lib/theme';
 
+// Expo Router renders this in place of a screen that threw.
+export { CrashScreen as ErrorBoundary } from '../components/CrashScreen';
+
 function RootStack() {
   const { status } = useSession();
   const { accent } = useBrand();

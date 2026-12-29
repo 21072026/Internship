@@ -5,7 +5,7 @@ import { adminTierFor } from '@/lib/authzRule';
 import { resolveOrgId } from '@/lib/orgScope';
 import { defaultOrgId } from '@/lib/defaultOrg';
 import { withTenantScope } from '@/lib/orgContext';
-import { auditCsvCell } from '@/lib/auditRetentionRule';
+import { csvCell } from '@/lib/csvCell';
 
 export async function GET(request: Request) {
   const gate = await requirePermission('org.settings.read', { request });
@@ -22,7 +22,7 @@ export async function GET(request: Request) {
     });
     if (new URL(request.url).searchParams.get('format') === 'csv') {
       const keys = ['email','role','locale','createdAt','consentAt','confirmedAt','unsubscribedAt','utmSource','utmCampaign'] as const;
-      const csv = [keys.join(','), ...items.map(row => keys.map(key => auditCsvCell(row[key])).join(','))].join('\r\n');
+      const csv = [keys.join(','), ...items.map(row => keys.map(key => csvCell(row[key])).join(','))].join('\r\n');
       return new Response(csv, { headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="subscribers.csv"', 'Cache-Control': 'no-store' } });
     }
     return NextResponse.json({ items }, { headers: { 'Cache-Control': 'no-store' } });
