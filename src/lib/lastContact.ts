@@ -101,3 +101,24 @@ export async function relationsInContactBetween(
   for (const r of relations) if (postingMentees.has(r.menteeId)) engaged.add(r.id);
   return engaged;
 }
+
+/**
+ * The same rule as a relation filter: the relations with a contact at or after
+ * `since`. For a list that has to filter in the database; the two halves are
+ * compared in e2e/sales-lead-list.spec.ts.
+ */
+export async function contactSinceWhere(since: Date) {
+  // A message carries only its sender's id, so the group authors are read first.
+  const posts = await prisma.message.findMany({
+    where: { createdAt: { gte: since }, conversation: { type: 'GROUP' } },
+    distinct: ['senderId'],
+    select: { senderId: true },
+  });
+  return {
+    OR: [
+      { interactions: { some: { date: { gte: since, lte: latestLogDate() }, ...CONTACT_INTERACTION_WHERE } } },
+      { messages: { some: { createdAt: { gte: since }, OR: [{ conversationId: null }, { conversation: { type: 'DIRECT' as const } }] } } },
+      { menteeId: { in: posts.map((m) => m.senderId) } },
+    ],
+  };
+}
