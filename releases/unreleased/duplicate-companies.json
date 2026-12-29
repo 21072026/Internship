@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "- **Duplicate companies: find, compare, merge** — a second tab on `/admin/duplicates`. `src/lib/companyDuplicateRule.ts` compares VAT number, source-system id, e-mail, phone, domain and the name without its legal form; two different VAT numbers or source ids are never one company. `mergeCompanies()` follows the declared inventory in `src/lib/mergeCompanyPlan.ts` (checked against the schema), keeps an objection to advertising from either record (`mergeContactPermissions()`), and turns the second primary contact into a further contact. Phone keys now match with and without the country code outside Turkey as well (#4352).",
+  "notes": {
+    "en": ["Duplicates now covers companies too: see two entries of the same company side by side, pick the right values and merge them. Contacts, notes, deals and logins of both are kept."],
+    "tr": ["Yinelenen kayıtlar artık şirketleri da buluyor: aynı şirketin iki kaydını yan yana görüp doğru değerleri seçerek birleştirebilirsiniz. İki kaydın kişileri, notları, fırsatları ve kullanıcı girişleri korunur."],
+    "de": ["Duplikate erkennt jetzt auch Unternehmen: zwei Einträge desselben Unternehmens nebeneinander ansehen, die richtigen Werte wählen und zusammenführen. Kontakte, Notizen, Deals und Zugänge beider bleiben erhalten."]
+  }
+}
