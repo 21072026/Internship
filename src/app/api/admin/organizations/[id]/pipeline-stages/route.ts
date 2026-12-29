@@ -118,11 +118,11 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
 
   const keys = stages.map((s) => s.key);
   if (new Set(keys).size !== keys.length) {
-    return NextResponse.json({ error: 'Stage keys must be unique' }, { status: 400 });
+    return NextResponse.json({ error: 'Stage keys must be unique', code: 'duplicate_keys' }, { status: 400 });
   }
   for (const s of stages) {
     if (s.color && s.color.trim() && !isHexColor(s.color)) {
-      return NextResponse.json({ error: `Color for "${s.key}" must be a hex value like #2563eb` }, { status: 400 });
+      return NextResponse.json({ error: `Color for "${s.key}" must be a hex value like #2563eb`, code: 'invalid_color' }, { status: 400 });
     }
     if (s.gateCapability && s.gateCapability.trim() && !isPermission(s.gateCapability.trim())) {
       return NextResponse.json({ error: `Gate capability for "${s.key}" is not a known permission` }, { status: 400 });

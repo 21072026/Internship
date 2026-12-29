@@ -5,6 +5,7 @@ import { ShieldOff, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
 import { sendRequest } from '@/lib/sendRequest';
+import { adminFailure } from '@/lib/adminFailure';
 
 export type EraseMode = 'anonymize' | 'delete';
 
@@ -59,7 +60,7 @@ export function UserEraseForm({ userId, fullName, allowAnonymize, onDone, onCanc
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(body.error || c.failed);
+        setError(adminFailure(res, body, t, { fallback: c.failed }));
         return;
       }
       setAdminPassword('');

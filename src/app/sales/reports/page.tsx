@@ -10,6 +10,7 @@ import { loadSalesReport } from '@/lib/salesOutcomes';
 import { SALES_REPORT_PERIODS } from '@/lib/salesOutcomeRule';
 import { salesReportHref, type SalesReportState } from '@/lib/salesReportHref';
 import { formatDate } from '@/lib/relativeTime';
+import { formatRate } from '@/lib/money';
 import { getServerDictionary } from '@/i18n/server';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
 
@@ -62,7 +63,7 @@ export default async function SalesReportsPage({ searchParams }: { searchParams:
       hint: summary.cancelled > 0 ? fill(r.ofWhichCancelled, { n: summary.cancelled }) : undefined,
       href: list({ result: 'lost' }),
     },
-    { key: 'win-rate', value: summary.winRate === null ? '—' : `${summary.winRate}%`, label: r.winRate, hint: r.winRateHint },
+    { key: 'win-rate', value: summary.winRate === null ? '—' : formatRate(summary.winRate, locale), label: r.winRate, hint: r.winRateHint },
     {
       key: 'days',
       value: days(summary.medianDays),
@@ -168,7 +169,7 @@ export default async function SalesReportsPage({ searchParams }: { searchParams:
                     </th>
                     <td className="py-2 pr-3"><Bar percent={x.share} /></td>
                     <td className="py-2 pr-3 text-right tabular-nums text-gray-900">{x.count}</td>
-                    <td className="py-2 text-right tabular-nums text-gray-900">{x.share}%</td>
+                    <td className="py-2 text-right tabular-nums text-gray-900">{formatRate(x.share, locale)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -202,7 +203,7 @@ export default async function SalesReportsPage({ searchParams }: { searchParams:
                     <th scope="row" className="py-2 pr-3 font-normal text-gray-900">{c.label}</th>
                     <td className="py-2 pr-3"><Bar percent={(c.entered / Math.max(1, report.newLeads - report.startedWon)) * 100} /></td>
                     <td className="py-2 pr-3 text-right tabular-nums text-gray-900">{c.entered}</td>
-                    <td className="py-2 text-right tabular-nums text-gray-900">{c.rate === null ? '—' : `${c.rate}%`}</td>
+                    <td className="py-2 text-right tabular-nums text-gray-900">{c.rate === null ? '—' : formatRate(c.rate, locale)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -234,7 +235,7 @@ export default async function SalesReportsPage({ searchParams }: { searchParams:
                     </th>
                     <td className="py-2 pr-3 text-right tabular-nums text-gray-900">{p.summary.won}</td>
                     <td className="py-2 pr-3 text-right tabular-nums text-gray-900">{p.summary.lost}</td>
-                    <td className="py-2 pr-3 text-right tabular-nums text-gray-900">{p.summary.winRate === null ? '—' : `${p.summary.winRate}%`}</td>
+                    <td className="py-2 pr-3 text-right tabular-nums text-gray-900">{p.summary.winRate === null ? '—' : formatRate(p.summary.winRate, locale)}</td>
                     <td className="py-2 text-right tabular-nums text-gray-900">{days(p.summary.medianDays)}</td>
                   </tr>
                 ))}

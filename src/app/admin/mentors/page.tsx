@@ -164,7 +164,7 @@ export default function MentorsPage() {
         {loading ? (
           <SkeletonRows rows={6} />
         ) : shown.length === 0 ? (
-          <p className="text-center py-12 text-gray-400">{t.mentors.none}</p>
+          <p className="text-center py-12 text-gray-400">{mentors.length === 0 ? t.mentors.none : t.common.noMatches}</p>
         ) : (
           <div className="divide-y divide-gray-50 dark:divide-gray-800">
             {shown.map((m) => {

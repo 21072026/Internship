@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Users } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { useT } from '@/i18n/client';
+import { useNumberFormat } from '@/lib/useNumberFormat';
 
 interface CohortRow {
   id: string;
@@ -28,6 +29,7 @@ interface CohortRow {
 // and the card then simply does not draw (the reload picks up the locked panel).
 export function CohortComparison() {
   const t = useT();
+  const nf = useNumberFormat();
   const c = t.analytics;
   const [rows, setRows] = useState<CohortRow[] | null>(null);
   // Relations with no programme (#1652), so the rows add up to the tenant total.
@@ -84,7 +86,7 @@ export function CohortComparison() {
                   <td className="py-2 pr-3">{r.total}</td>
                   <td className="py-2 pr-3">{r.inProgress}</td>
                   <td className="py-2 pr-3">{r.hired}</td>
-                  <td className="py-2 pr-3">{r.conversionToHired}%</td>
+                  <td className="py-2 pr-3">{nf.rate(r.conversionToHired)}</td>
                   <td className="py-2 pr-3">{r.avgDaysToHired === null ? '—' : r.avgDaysToHired}</td>
                   <td className="py-2">{r.interactionsPerRelation}</td>
                 </tr>

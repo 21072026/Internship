@@ -36,7 +36,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   // deliberate administrative act.
   if (session.user.impersonatorId) {
     return NextResponse.json(
-      { error: 'Cannot sign a user out of all devices while impersonating' },
+      { error: 'Cannot sign a user out of all devices while impersonating', code: 'impersonating' },
       { status: 400 }
     );
   }
@@ -56,7 +56,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     // be able to act on another admin's account. Kicking a peer out of every
     // session is exactly that, one step removed.
     if (user.role === 'ADMIN' && user.id !== session.user.id) {
-      return NextResponse.json({ error: 'Cannot sign out another admin' }, { status: 400 });
+      return NextResponse.json({ error: 'Cannot sign out another admin', code: 'peer_admin' }, { status: 400 });
     }
 
     await prisma.user.update({

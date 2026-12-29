@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "**Percentages and scores in the reader's notation.** About 45 figures on 35 screens were printed as `45%` and `3.5/5` in every language; Turkish now reads `%45` and `3,5/5`, German `45 %` and `3,5/5`, charts included. New `useNumberFormat()` hook over `src/lib/money.ts`, with a guard test. CSV and Excel exports are unchanged.",
+  "notes": {
+    "en": [
+      "Percentages and ratings follow the notation of your language everywhere, charts included."
+    ],
+    "tr": [
+      "Yüzdeler ve puanlar artık her ekranda Türkçe yazımla görünüyor: %45 ve 3,5/5."
+    ],
+    "de": [
+      "Prozentwerte und Bewertungen stehen jetzt überall in deutscher Schreibweise: 45 % und 3,5/5."
+    ]
+  }
+}

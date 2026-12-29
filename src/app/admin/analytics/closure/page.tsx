@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { useT } from '@/i18n/client';
 import type { ClosureReport, ClosureScores } from '@/lib/closureReport';
+import { useNumberFormat } from '@/lib/useNumberFormat';
 
 // How pairings ended (#1795): the pairings that ended in the period by outcome
 // and end reason, with the close-loop survey's answers above the response
@@ -24,6 +25,7 @@ const isoDay = (d: Date) => d.toISOString().slice(0, 10);
 
 export default function ClosureReportPage() {
   const t = useT();
+  const nf = useNumberFormat();
   const c = t.closure;
   const reasons = t.relationLifecycle.reasons as Record<string, string>;
   const [to, setTo] = useState(() => isoDay(new Date()));
@@ -99,7 +101,7 @@ export default function ClosureReportPage() {
             {[
               [c.ended, data.relations],
               [c.successes, data.successes],
-              [c.responseRate, data.responseRatePct === null ? '—' : `${data.responseRatePct}%`],
+              [c.responseRate, data.responseRatePct === null ? '—' : nf.rate(data.responseRatePct)],
               [c.medianLength, data.medianLengthDays === null ? '—' : c.days.replace('{n}', String(data.medianLengthDays))],
             ].map(([label, value]) => (
               <div key={String(label)} className="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">

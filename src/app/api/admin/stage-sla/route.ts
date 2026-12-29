@@ -191,7 +191,7 @@ export async function PUT(request: Request) {
     const unknown = parsed.data.slas.filter((s) => !known.has(s.stageKey)).map((s) => s.stageKey);
     if (unknown.length > 0) {
       return NextResponse.json(
-        { error: 'Validation failed', details: { formErrors: [`Unknown stages: ${unknown.join(', ')}`] } },
+        { error: 'Validation failed', code: 'unknown_stage', details: { formErrors: [`Unknown stages: ${unknown.join(', ')}`] } },
         { status: 400 }
       );
     }

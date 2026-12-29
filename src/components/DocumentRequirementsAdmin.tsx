@@ -11,6 +11,7 @@ import { APPROVAL_MODES, MAX_REVIEW_STEPS, REVIEWER_ROLES, type ReviewerRole } f
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { sendRequest } from '@/lib/sendRequest';
 import { useSave } from '@/lib/useSave';
+import { adminFailure } from '@/lib/adminFailure';
 
 interface Organization { id: string; name: string }
 interface Stage { key: string; label: string }
@@ -103,7 +104,7 @@ export function DocumentRequirementsAdmin() {
       method: editingId ? 'PATCH' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
     });
     if (res.ok) { setForm(emptyForm); setEditingId(''); await load(); }
-    else setError((await res.json().catch(() => ({}))).error || d.saveFailed);
+    else setError(adminFailure(res, await res.json().catch(() => ({})), t, { fallback: d.saveFailed }));
     setSaving(false);
   };
 

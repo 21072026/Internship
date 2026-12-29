@@ -127,7 +127,7 @@ export async function POST(request: Request) {
           select: { role: true, isActive: true, mentorCapacity: true, acceptingMentees: true },
         });
         if (!mentor?.isActive || (mentor.role !== 'MENTOR' && mentor.role !== 'ADMIN')) {
-          return NextResponse.json({ error: 'The chosen mentor is not an active mentor' }, { status: 400 });
+          return NextResponse.json({ error: 'The chosen mentor is not an active mentor', code: 'mentor_inactive' }, { status: 400 });
         }
         const activeMenteeCount = await prisma.mentorshipRelation.count({
           where: { mentorId, status: 'ACTIVE' },
@@ -147,7 +147,7 @@ export async function POST(request: Request) {
       if (menteeId) {
         const mentee = await prisma.user.findFirst({ where: withinTenant({ id: menteeId }, await tenantWhere(session)), select: { role: true, isActive: true } });
         if (!mentee?.isActive || mentee.role !== 'MENTEE') {
-          return NextResponse.json({ error: 'The chosen mentee is not an active mentee' }, { status: 400 });
+          return NextResponse.json({ error: 'The chosen mentee is not an active mentee', code: 'mentee_inactive' }, { status: 400 });
         }
       }
       // A mentee invite may name a mentor; a mentor invite may name a mentee.
@@ -173,7 +173,7 @@ export async function POST(request: Request) {
         const capGate = await requireCapability(session.user.orgId, 'projects');
         if (capGate) return capGate;
         if (!(await isProjectOwner(session.user, projectId))) {
-          return NextResponse.json({ error: 'You cannot add members to that project' }, { status: 403 });
+          return NextResponse.json({ error: 'You cannot add members to that project', code: 'project_not_yours' }, { status: 403 });
         }
       }
 

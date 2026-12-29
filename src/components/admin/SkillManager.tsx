@@ -5,6 +5,7 @@ import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnno
 import { useCallback, useEffect, useState } from 'react';
 import { Check, GitMerge, Link2, Loader2, Pencil, Plus, X } from 'lucide-react';
 import { useT } from '@/i18n/client';
+import { useNumberFormat } from '@/lib/useNumberFormat';
 import { interpolate } from '@/lib/interpolate';
 
 interface Edge {
@@ -101,6 +102,7 @@ function errorText(m: ReturnType<typeof useT>['skillAdmin'], code: string | unde
 
 function Vocabulary() {
   const t = useT();
+  const nf = useNumberFormat();
   const m = t.skillAdmin;
   const [rows, setRows] = useState<SkillRow[]>([]);
   const [total, setTotal] = useState(0);
@@ -525,7 +527,7 @@ function Vocabulary() {
                         <div className="flex max-w-xs flex-wrap gap-1">
                           {row.edges.map((e) => (
                             <span key={e.id} className="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-700 dark:bg-gray-800 dark:text-gray-300">
-                              {e.label} <span className="text-gray-400">{e.weight.toFixed(1)}</span>
+                              {e.label} <span className="text-gray-400">{nf.score(e.weight)}</span>
                             </span>
                           ))}
                         </div>

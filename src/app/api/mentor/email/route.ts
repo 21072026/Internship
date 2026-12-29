@@ -53,7 +53,7 @@ export async function POST(request: Request) {
     const canonical = canonicalEmail(variants, { subject: parsed.data.subject, body: parsed.data.body });
     if (!canonical) {
       return NextResponse.json(
-        { error: 'Validation failed', details: { formErrors: ['subject and body required'] } },
+        { error: 'Validation failed', code: 'mail_text_required', details: { formErrors: ['subject and body required'] } },
         { status: 400 }
       );
     }

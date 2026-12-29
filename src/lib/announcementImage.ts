@@ -107,3 +107,9 @@ export function imageAltField(value: FormDataEntryValue | null): string | null {
   const trimmed = value.trim();
   return trimmed ? trimmed : null;
 }
+
+/** The machine-readable half of a refused image: what the composer words for the reader (`apiErrors.codes`). */
+export function imageRefusal(reason: string): { code: string; maxMb?: number } {
+  if (reason === 'tooLarge') return { code: 'file_too_large', maxMb: ANNOUNCEMENT_IMAGE_MAX_BYTES / (1024 * 1024) };
+  return { code: reason === 'unsupported' ? 'image_type' : 'file_unreadable' };
+}

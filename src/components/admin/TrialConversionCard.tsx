@@ -4,6 +4,7 @@ import { Info } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { useT } from '@/i18n/client';
 import { useStageLabel } from '@/lib/pipelineStagesClient';
+import { useNumberFormat } from '@/lib/useNumberFormat';
 
 // Trial → paid conversion on /admin/analytics (#2556).
 //
@@ -25,10 +26,11 @@ export interface TrialConversionData {
 }
 
 const th = 'py-1.5 pr-3';
-const pct = (rate: number | null) => (rate === null ? '—' : `${rate}%`);
 
 export function TrialConversionCard({ data }: { data: TrialConversionData }) {
   const t = useT();
+  const nf = useNumberFormat();
+  const pct = (rate: number | null) => (rate === null ? '—' : nf.rate(rate));
   const label = useStageLabel();
   const k = t.analytics.trialKpi;
 

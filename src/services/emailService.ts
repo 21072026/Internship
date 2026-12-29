@@ -65,6 +65,8 @@ import { buildMeetingIcs } from '@/lib/ics';
 import { loadProjectTeam } from '@/lib/projectTeam';
 import { getDictionary, type Dictionary } from '@/i18n/dictionaries';
 import { emailDictionary, emailDictionaryMemo } from '@/i18n/emailDictionary';
+import { mailHtml } from '@/lib/mailText';
+import { interpolate } from '@/lib/interpolate';
 import { loadSkillEdges, skillLabels } from '@/lib/skillsResolve';
 import { CONSENTING_POOL_WHERE, matchCandidate, type RequisitionMatch } from '@/lib/requisitionMatchRule';
 import { stageProgressOf } from '@/lib/matching/requisitionFit';
@@ -88,7 +90,6 @@ import {
   utcDayKey,
   type MailLane,
 } from '@/lib/mailDeliveryRule';
-import { interpolate } from '@/lib/interpolate';
 import { htmlToText, mailDocument } from '@/lib/mailHtml';
 import { createMeterObserver, type MeterObserver } from '@/lib/mailMeterObserver';
 import { decayPause, readBudgetState, spendToken } from '@/lib/mailBudgetStore';
@@ -3104,20 +3105,26 @@ export async function sendMentorshipDecisionEmail({
   mentorName,
   orgId,
   userId,
+  locale,
 }: {
   fullName?: string | null;
   approved: boolean;
   mentorName?: string | null;
   orgId?: string | null;
   userId: string;
+  locale?: string | null;
 }) {
   const brand = await emailBrand(orgId);
   // WORLDS (#2590): the CTA opens the product the RECIPIENT'S account lives in.
   const base = await appUrlForRecipient(orgId, userId);
-  const heading = approved ? 'Your mentorship request was approved' : 'Update on your mentorship request';
-  const body = approved
-    ? `<p>Good news — your mentorship request has been approved${mentorName ? ` and <strong>${esc(mentorName)}</strong> is now your mentor` : ''}. Open your portal to say hi and get started.</p>`
-    : `<p>Your mentorship request has been reviewed, but it could not be approved right now. You are welcome to submit a new request later — keeping your profile and CV up to date helps.</p>`;
+  const loc = await assignedEmailLocale(locale, userId);
+  const copy = (await emailDictionary(loc, orgId)).mentorshipMail;
+  const M = copy.decision;
+  const body = !approved
+    ? mailHtml(M.rejectedBody)
+    : mentorName
+      ? mailHtml(M.approvedWithMentor, { mentor: mentorName }, ['mentor'])
+      : mailHtml(M.approvedBody);
 
   await notifyEvent(userId, approved ? 'mentorship_request.approved' : 'mentorship_request.rejected', {}, {
     channels: ['email'],
@@ -3125,13 +3132,13 @@ export async function sendMentorshipDecisionEmail({
     email: {
       category: 'mentorship-decision',
       fromName: brand.name,
-      subject: approved ? `Your mentorship request was approved` : `Update on your mentorship request`,
+      subject: approved ? M.approvedSubject : M.rejectedSubject,
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-          ${brandHeader(brand, heading)}
-          ${fullName ? `<p>Hi ${esc(fullName)},</p>` : ''}
-          ${body}
-          ${ctaBlock(brand, `${base}/portal`, 'Open your portal')}
+          ${brandHeader(brand, esc(approved ? M.approvedSubject : M.rejectedSubject))}
+          ${fullName ? `<p>${mailHtml(copy.greeting, { name: fullName })}</p>` : ''}
+          <p>${body}</p>
+          ${ctaBlock(brand, `${base}/portal`, esc(M.cta))}
         </div>
       `,
     },
@@ -3543,6 +3550,7 @@ export async function sendMentorshipRequestEmail({
   message,
   orgId,
   userId,
+  locale,
 }: {
   adminName?: string | null;
   menteeName: string;
@@ -3550,24 +3558,29 @@ export async function sendMentorshipRequestEmail({
   message?: string | null;
   orgId?: string | null;
   userId: string;
+  locale?: string | null;
 }) {
   const brand = await emailBrand(orgId);
   // WORLDS (#2590): the CTA opens the product the RECIPIENT'S account lives in.
   const base = await appUrlForRecipient(orgId, userId);
+  const loc = await assignedEmailLocale(locale, userId);
+  const copy = (await emailDictionary(loc, orgId)).mentorshipMail;
+  const M = copy.mentorshipRequest;
   await notifyEvent(userId, 'mentorship_request.new', { from: menteeName }, {
     channels: ['email'],
     orgId: orgId ?? null,
     email: {
       category: 'mentorship-request',
       fromName: brand.name,
-      subject: `New mentorship request: ${menteeName}`,
+      subject: interpolate(M.subject, { name: menteeName }),
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-          ${brandHeader(brand, 'New mentorship request')}
-          ${adminName ? `<p>Hi ${esc(adminName)},</p>` : ''}
-          <p><strong>${esc(menteeName)}</strong> asked to be matched with a mentor${targetPosition ? ` (target position: ${esc(targetPosition)})` : ''}.</p>
+          ${brandHeader(brand, esc(M.heading))}
+          ${adminName ? `<p>${mailHtml(copy.greeting, { name: adminName })}</p>` : ''}
+          <p>${mailHtml(M.body, { name: menteeName }, ['name'])}</p>
+          ${targetPosition ? `<p>${mailHtml(M.position, { position: targetPosition })}</p>` : ''}
           ${message ? `<blockquote style="border-left:3px solid #ccc;padding-left:12px;color:#444;">${esc(message)}</blockquote>` : ''}
-          ${ctaBlock(brand, `${base}/admin/mentorship`, 'Review the request')}
+          ${ctaBlock(brand, `${base}/admin/mentorship`, esc(M.cta))}
         </div>
       `,
     },
@@ -4244,6 +4257,7 @@ export async function sendMeetingRequestEmail({
   timeZone,
   requesterTimeZone,
   userId,
+  locale,
 }: {
   requestId: string;
   fullName?: string | null;
@@ -4257,30 +4271,35 @@ export async function sendMeetingRequestEmail({
   // mentor is being asked to agree to a time somebody else picked (#1210).
   requesterTimeZone?: string | null;
   userId: string;
+  locale?: string | null;
 }) {
   const brand = await emailBrand(orgId);
   // WORLDS (#2590): the CTA opens the product the RECIPIENT'S account lives in.
   const base = await appUrlForRecipient(orgId, userId);
-  const when = proposedAt ? formatInTimeZone(proposedAt, timeZone, { dateStyle: 'full', timeStyle: 'short' }) : null;
+  const loc = await assignedEmailLocale(locale, userId);
+  const copy = (await emailDictionary(loc, orgId)).personMail;
+  const M = copy.meetingRequest;
+  const when = proposedAt ? formatInTimeZone(proposedAt, timeZone, { dateStyle: 'full', timeStyle: 'short' }, dateLocale(loc)) : null;
   await notifyEvent(userId, 'meeting_request.new', { from: requesterName }, {
     channels: ['email'],
     orgId: orgId ?? null,
     dedupeKey: `meeting-request:${requestId}`,
     email: {
       category: 'meeting-request',
+      locale: loc,
       // Held by quiet hours past the proposed time, the question is moot.
       notAfter: proposedAt?.toISOString() ?? null,
       fromName: brand.name,
-      subject: `Meeting request: ${topic}`,
+      subject: interpolate(M.subject, { topic }),
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-          ${brandHeader(brand, 'New meeting request')}
-          ${fullName ? `<p>Hi ${esc(fullName)},</p>` : ''}
-          <p><strong>${esc(requesterName)}</strong> requested a meeting: <strong>${esc(topic)}</strong>.</p>
-          ${when ? `<p><strong>Proposed time:</strong> ${when}</p>` : ''}
-          ${when && proposedAt ? organizerTimeLine(proposedAt, requesterTimeZone, timeZone, requesterName) : ''}
-          ${ctaBlock(brand, `${base}${link}`, 'Accept or decline')}
-          ${when ? timeZoneNote(timeZone, undefined, base) : ''}
+          ${brandHeader(brand, esc(M.heading))}
+          ${fullName ? `<p>${mailHtml(copy.greeting, { name: fullName })}</p>` : ''}
+          <p>${mailHtml(M.body, { name: requesterName, topic }, ['name', 'topic'])}</p>
+          ${when ? `<p><strong>${esc(M.proposed)}</strong> ${when}</p>` : ''}
+          ${when && proposedAt ? organizerTimeLine(proposedAt, requesterTimeZone, timeZone, requesterName, loc) : ''}
+          ${ctaBlock(brand, `${base}${link}`, esc(M.cta))}
+          ${when ? timeZoneNote(timeZone, loc, base) : ''}
         </div>
       `,
     },
@@ -4301,6 +4320,7 @@ export async function sendMeetingRequestDecisionEmail({
   userId,
   calendar,
   organizerName,
+  locale,
 }: {
   requestId: string;
   /** The recipient's own address, for the calendar file; the router resolves where the mail goes. */
@@ -4317,11 +4337,15 @@ export async function sendMeetingRequestDecisionEmail({
   // The booked meeting, as its invitation would carry it (#4281).
   calendar?: CalendarChange | null;
   organizerName?: string | null;
+  locale?: string | null;
 }) {
   const brand = await emailBrand(orgId);
   // WORLDS (#2590): the CTA opens the product the RECIPIENT'S account lives in.
   const base = await appUrlForRecipient(orgId, userId);
-  const when = scheduledAt ? formatInTimeZone(scheduledAt, timeZone, { dateStyle: 'full', timeStyle: 'short' }) : null;
+  const loc = await assignedEmailLocale(locale, userId);
+  const copy = (await emailDictionary(loc, orgId)).personMail;
+  const M = copy.meetingDecision;
+  const when = scheduledAt ? formatInTimeZone(scheduledAt, timeZone, { dateStyle: 'full', timeStyle: 'short' }, dateLocale(loc)) : null;
   const ics = accepted && scheduledAt && calendar
     ? meetingIcsAttachment({
         ...calendar,
@@ -4336,21 +4360,22 @@ export async function sendMeetingRequestDecisionEmail({
     : null;
   const mail = {
     category: 'meeting-request-decision',
+    locale: loc,
     notAfter: accepted ? (scheduledAt?.toISOString() ?? null) : null,
     fromName: brand.name,
     ...(ics ? { attachments: [{ ...ics, content: ics.content.toString('utf-8') }] } : {}),
-    subject: accepted ? `Meeting confirmed: ${topic}` : `Meeting request declined: ${topic}`,
+    subject: interpolate(accepted ? M.acceptedSubject : M.declinedSubject, { topic }),
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-        ${brandHeader(brand, accepted ? 'Your meeting is confirmed' : 'Your meeting request was declined')}
-        ${fullName ? `<p>Hi ${esc(fullName)},</p>` : ''}
+        ${brandHeader(brand, esc(accepted ? M.acceptedHeading : M.declinedHeading))}
+        ${fullName ? `<p>${mailHtml(copy.greeting, { name: fullName })}</p>` : ''}
         ${accepted
-          ? `<p>Your meeting request <strong>${esc(topic)}</strong> was accepted.</p>
-             ${when ? `<p><strong>When:</strong> ${when}</p>` : ''}
-             ${meetLink ? `<p><strong>Meeting link:</strong> <a href="${meetLink}">${meetLink}</a></p>` : ''}`
-          : `<p>Your meeting request <strong>${esc(topic)}</strong> could not be accepted. You can propose another time.</p>`}
-        ${ctaBlock(brand, `${base}${link}`, 'Open the conversation')}
-        ${when ? timeZoneNote(timeZone, undefined, base) : ''}
+          ? `<p>${mailHtml(M.acceptedBody, { topic }, ['topic'])}</p>
+             ${when ? `<p><strong>${esc(M.when)}</strong> ${when}</p>` : ''}
+             ${meetLink ? `<p><strong>${esc(M.link)}</strong> <a href="${meetLink}">${meetLink}</a></p>` : ''}`
+          : `<p>${mailHtml(M.declinedBody, { topic }, ['topic'])}</p>`}
+        ${ctaBlock(brand, `${base}${link}`, esc(M.cta))}
+        ${when ? timeZoneNote(timeZone, loc, base) : ''}
       </div>
     `,
   };
@@ -4372,6 +4397,7 @@ export async function sendPublicContactEmail({
   message,
   orgId,
   userId,
+  locale,
 }: {
   to: string;
   ownerName?: string | null;
@@ -4380,22 +4406,27 @@ export async function sendPublicContactEmail({
   message: string;
   orgId?: string | null;
   userId?: string | null;
+  locale?: string | null;
 }) {
   const brand = await emailBrand(orgId);
+  const loc = await assignedEmailLocale(locale, userId);
+  const copy = (await emailDictionary(loc, orgId)).personMail;
+  const M = copy.publicContact;
   await sendEmail({
     to,
     userId,
     category: 'public-contact',
+    locale: loc,
     fromName: brand.name,
     replyTo: fromEmail,
-    subject: `New message from your public profile: ${fromName}`,
+    subject: interpolate(M.subject, { name: fromName }),
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-        ${brandHeader(brand, 'Someone contacted you')}
-        ${ownerName ? `<p>Hi ${esc(ownerName)},</p>` : ''}
-        <p><strong>${esc(fromName)}</strong> (${esc(fromEmail)}) sent you a message through your public profile:</p>
+        ${brandHeader(brand, esc(M.heading))}
+        ${ownerName ? `<p>${mailHtml(copy.greeting, { name: ownerName })}</p>` : ''}
+        <p>${mailHtml(M.body, { name: fromName, email: fromEmail }, ['name'])}</p>
         <blockquote style="border-left:3px solid #ccc;padding-left:12px;color:#444;">${esc(message).replace(/\n/g, '<br>')}</blockquote>
-        <p style="color:#6b7280;font-size:14px;">Reply to this email to answer them directly.</p>
+        <p style="color:#6b7280;font-size:14px;">${esc(M.reply)}</p>
       </div>
     `,
   });
@@ -4623,6 +4654,7 @@ export async function sendProjectJoinRequestEmail({
   recipient,
   orgId,
   userId,
+  locale,
 }: {
   to: string;
   fullName?: string | null;
@@ -4636,6 +4668,7 @@ export async function sendProjectJoinRequestEmail({
   recipient: { emailNotifications?: boolean | null; notificationPrefs?: unknown };
   orgId?: string | null;
   userId?: string | null;
+  locale?: string | null;
 }) {
   // One conjunct, on this mail's own group: 'project-join-request' is
   // inbound_requests. The legacy 'mentorship' check that used to stand alongside
@@ -4648,19 +4681,23 @@ export async function sendProjectJoinRequestEmail({
   const brand = await emailBrand(orgId);
   // WORLDS (#2590): the CTA opens the product the RECIPIENT'S account lives in.
   const base = await appUrlForRecipient(orgId, userId);
+  const loc = await assignedEmailLocale(locale, userId);
+  const copy = (await emailDictionary(loc, orgId)).personMail;
+  const M = copy.joinRequest;
   await sendEmail({
     to,
     userId,
     category: 'project-join-request',
+    locale: loc,
     fromName: brand.name,
-    subject: `Join request: ${requesterName} → ${projectName}`,
+    subject: interpolate(M.subject, { name: requesterName, project: projectName }),
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-        ${brandHeader(brand, 'Someone wants to join your project')}
-        ${fullName ? `<p>Hi ${esc(fullName)},</p>` : ''}
-        <p><strong>${esc(requesterName)}</strong> asked to join <strong>${esc(projectName)}</strong>.</p>
+        ${brandHeader(brand, esc(M.heading))}
+        ${fullName ? `<p>${mailHtml(copy.greeting, { name: fullName })}</p>` : ''}
+        <p>${mailHtml(M.body, { name: requesterName, project: projectName }, ['name', 'project'])}</p>
         ${message ? `<blockquote style="border-left:3px solid #ccc;padding-left:12px;color:#444;">${esc(message).replace(/\n/g, '<br>')}</blockquote>` : ''}
-        ${ctaBlock(brand, `${base}/projects/${projectId}`, 'Review the request')}
+        ${ctaBlock(brand, `${base}/projects/${projectId}`, esc(M.cta))}
       </div>
     `,
   });
@@ -4779,11 +4816,15 @@ async function checkMentorInteractionRemindersInner() {
   const origins = createOriginBook();
   await origins.prefetch([...byMentor.values()].map((relations) => relations[0].mentor.orgId));
 
+  const dictionaryOf = emailDictionaryMemo();
   let emailed = 0;
   for (const relations of byMentor.values()) {
     const mentor = relations[0].mentor;
     if (!mentor.email || !emailAllowed(mentor, 'deadlines') || !emailGroupAllowedForCategory(mentor, 'interaction-reminder')) continue;
     const base = await origins.urlFor(mentor.orgId);
+    const loc = resolveLocale(mentor.preferredLanguage);
+    const copy = (await dictionaryOf(loc, mentor.orgId)).mentorshipMail;
+    const M = copy.interactionReminder;
 
     const rows = relations
       .map((relation) => {
@@ -4792,28 +4833,29 @@ async function checkMentorInteractionRemindersInner() {
           ? Math.floor((Date.now() - lastDate.getTime()) / (1000 * 60 * 60 * 24))
           : null;
         const since = daysSince !== null
-          ? `${daysSince} day${daysSince === 1 ? '' : 's'} since the last contact`
-          : 'no contact yet';
-        return `<li style="margin-bottom:6px;"><strong>${relation.mentee.fullName}</strong> — ${since}</li>`;
+          ? daysSince === 1 ? M.sinceOne : interpolate(M.sinceMany, { n: String(daysSince) })
+          : M.never;
+        return `<li style="margin-bottom:6px;"><strong>${esc(relation.mentee.fullName)}</strong> — ${esc(since)}</li>`;
       })
       .join('');
 
     try {
       await sendEmail({
         category: 'interaction-reminder',
+        locale: loc,
         userId: mentor.id,
         to: mentor.email,
         subject: relations.length === 1
-          ? `Reminder: Log interaction with ${relations[0].mentee.fullName}`
-          : `Reminder: ${relations.length} mentees need an interaction log`,
+          ? interpolate(M.subjectOne, { name: relations[0].mentee.fullName })
+          : interpolate(M.subjectMany, { n: String(relations.length) }),
         html: `
           <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-            <h2 style="color: #2563eb;">Interaction Reminder</h2>
-            <p>Hi ${esc(mentor.fullName)},</p>
-            <p>These mentees have had no logged interaction for a while:</p>
+            <h2 style="color: #2563eb;">${esc(M.heading)}</h2>
+            <p>${mailHtml(copy.greeting, { name: mentor.fullName })}</p>
+            <p>${esc(M.intro)}</p>
             <ul style="padding-left:18px;">${rows}</ul>
-            <p>Please log your recent interactions to keep the mentorship record up to date.</p>
-            ${ctaBlock({ accent: '#2563eb' }, `${base}/mentor`, 'Go to Mentor Dashboard')}
+            <p>${esc(M.outro)}</p>
+            ${ctaBlock({ accent: '#2563eb' }, `${base}/mentor`, esc(M.cta))}
           </div>
         `,
       });
@@ -6606,7 +6648,7 @@ export async function checkRetentionReminders() {
       consentAt: { not: null, lt: dueCutoff },
       retentionReminderSentAt: null,
     },
-    select: { id: true, orgId: true, fullName: true, email: true, consentAt: true },
+    select: { id: true, orgId: true, fullName: true, email: true, consentAt: true, preferredLanguage: true },
   });
   const users: (typeof candidates[number] & { months: number })[] = [];
   for (const u of candidates) {
@@ -6622,6 +6664,7 @@ export async function checkRetentionReminders() {
   const origins = createOriginBook();
   await origins.prefetch(users.map((u) => u.orgId));
   const brandOf = createBrandBook();
+  const dictionaryOf = emailDictionaryMemo();
 
   // Counted per org (#2542): each org's admins hear how many of THEIR
   // candidates are up for review — the summary used to be one platform-wide
@@ -6634,22 +6677,24 @@ export async function checkRetentionReminders() {
     // Legal/retention notice — always sent (not gated by marketing opt-out).
     try {
       const brand = await brandOf(u.orgId);
-      const heading = 'Do you want to keep your data with us?';
+      const loc = resolveLocale(u.preferredLanguage);
+      const copy = (await dictionaryOf(loc, u.orgId)).personMail;
+      const M = copy.retention;
+      const heading = esc(M.heading);
       await sendEmail({
         category: 'retention-reminder',
+        locale: loc,
         to: u.email,
         // No userId (essential mail, no footer), so the org names the sender.
         orgId: u.orgId,
-        subject: 'Please confirm you still want us to keep your data',
+        subject: M.subject,
         html: `
           <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
             ${worldHeading(brand, heading, `<h2 style="color:#2563eb;">${heading}</h2>`)}
-            <p>Hi ${u.fullName},</p>
-            <p>It has been more than ${u.months} months since you agreed to us storing your
-            data (${brand.vertical === DEFAULT_VERTICAL ? 'profile, CV and interaction history' : 'profile and activity history'}). To keep it, please confirm below.
-            If you don't, an administrator will review your record for deletion.</p>
-            ${ctaBlock({ accent: worldAccent(brand) }, renewUrl, 'Keep my data')}
-            <p style="color:#6b7280;font-size:12px;">You can also download or delete your data anytime from Account settings.</p>
+            <p>${mailHtml(copy.greeting, { name: u.fullName })}</p>
+            <p>${mailHtml(M.body, { months: String(u.months) })}</p>
+            ${ctaBlock({ accent: worldAccent(brand) }, renewUrl, esc(M.cta))}
+            <p style="color:#6b7280;font-size:12px;">${esc(M.footer)}</p>
           </div>`,
       });
     } catch (e) {

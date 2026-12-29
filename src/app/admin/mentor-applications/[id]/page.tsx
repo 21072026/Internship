@@ -16,6 +16,7 @@ import { formatDate } from '@/lib/relativeTime';
 import { isRejectReasonAmbiguous } from '@/lib/mentorApplicationRejectReason';
 import { MentorScreeningPanel, type ScreeningFields } from '@/components/admin/MentorScreeningPanel';
 import type { ScreeningItem } from '@/lib/mentorScreeningRule';
+import { adminFailure } from '@/lib/adminFailure';
 
 type Status = 'PENDING' | 'UNDER_REVIEW' | 'APPROVED' | 'REJECTED';
 
@@ -106,7 +107,7 @@ export default function MentorApplicationDetailPage() {
         else if (d.code === 'promotion_choice_required') toast(t.promotionRelations.title, 'error');
         else if (d.code === 'screening_incomplete')
           toast(a.screening.incomplete.replace('{items}', (d.missing as ScreeningItem[]).map((i) => a.screening.items[i]).join(', ')), 'error');
-        else toast(d.error || a.actionError, 'error');
+        else toast(adminFailure(res, d, t, { fallback: a.actionError }), 'error');
         await load();
         return;
       }
