@@ -116,11 +116,10 @@ test('partner → customer → payment → commission → payout, seen by the pa
 
   // The partner hears about its payout once (#4286); the partner without an account cannot be told.
   const notices = () => prisma.notificationDelivery.findMany({ where: { orgId, eventKey: 'affiliate.payoutRecorded' }, select: { channel: true, userId: true } });
-  await expect.poll(async () => (await notices()).length).toBe(2);
+  await expect.poll(async () => (await notices()).length).toBe(1);
   const { userId } = await prisma.affiliatePartner.findUniqueOrThrow({ where: { id: mine }, select: { userId: true } });
-  const told = await notices();
-  expect(told.map((n) => n.channel).sort()).toEqual(['email', 'inApp']);
-  expect(told.every((n) => n.userId === userId)).toBe(true);
+  // In the portal's bell only: no e-mail leaves for a payout.
+  expect(await notices()).toEqual([{ channel: 'inApp', userId }]);
 
   // The partner's portal: its own payout, never the other one.
   const own = await partner.get(`/affiliate/payouts/${myPayout}`, { headers: host });

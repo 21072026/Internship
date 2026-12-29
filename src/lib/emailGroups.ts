@@ -127,9 +127,7 @@ export const EMAIL_GROUPS: readonly EmailGroupDef[] = [
     id: 'pipeline_updates',
     essential: false,
     bulk: false,
-    // 'affiliate-payout': a partner told that its commissions were transferred —
-    // news about the reader's own record like an offer, never a bulk nudge.
-    categories: ['stage-update', 'offer', 'outcome', 'document-review', 'affiliate-payout'],
+    categories: ['stage-update', 'offer', 'outcome', 'document-review'],
     // 'mentorship' as well as 'stageUpdates': both offer mails (offerNotify.ts)
     // were gated on the coarse 'mentorship' key long before this taxonomy.
     legacy: ['stageUpdates', 'mentorship'],

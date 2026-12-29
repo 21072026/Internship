@@ -5,14 +5,14 @@ import { decide } from '@/lib/authzRule';
 import { requireCapability } from '@/lib/capabilityGate';
 import { PAYOUT_LIST, parseListQuery } from '@/lib/affiliateListQueryRule';
 import { listPayouts } from '@/lib/affiliatePayouts';
-import { sendAffiliatePayoutNotice } from '@/lib/affiliatePayoutNoticeMail';
+import { sendAffiliatePayoutNotice } from '@/lib/affiliatePayoutNotice';
 import { parseCalendarDay } from '@/lib/calendarDay';
 import { AffiliateWriteError, MAX_COMMISSIONS_PER_ACTION, createPayout } from '@/lib/affiliatePaymentWriter';
 
 // Payouts (docs/affiliate-module.md, #3116). GET: `affiliate.read`, newest first.
 // POST: `affiliate.write` — records a manual bank transfer: the selected APPROVED
 // commissions of ONE partner become PAID together, or nothing does. The partner is
-// told by e-mail after the response; a mail that fails never undoes the payout.
+// told in the portal after the response; a notice that fails never undoes the payout.
 export async function GET(request: Request) {
   const auth = await requirePermission('affiliate.read', { request });
   if ('error' in auth) return auth.error;

@@ -1794,7 +1794,7 @@ const en = {
   affiliatePayouts: {
     tab: 'Partner payouts',
     record: 'Record a payout',
-    recordHint: 'After you have made the bank transfer: the selected approved commissions are marked as paid together. The partner gets an e-mail about the transfer.',
+    recordHint: 'After you have made the bank transfer: the selected approved commissions are marked as paid together. The partner sees a notification in the portal.',
     partner: 'Partner',
     choosePartner: 'Choose a partner',
     payoutAccount: 'Pays to: {iban}',
@@ -11837,14 +11837,6 @@ const en = {
     marketplaces: 'Marketplaces they sell on',
     replyHint: 'Reply to this email to answer them directly. The enquiry is also listed under Admin → Company enquiries.',
   },
-  affiliatePayoutEmail: {
-    subject: 'Your payout of {amount} is on its way',
-    greeting: 'Hello {name},',
-    body: 'We have transferred {amount} to you. It covers {count} of your commissions. Depending on your bank, the money can take a few days to arrive.',
-    date: 'Transfer date: {date}',
-    reference: 'Payment reference: {reference}',
-    cta: 'Open this payout',
-  },
   affiliateWindowEmail: {
     subject: 'Commission windows ending soon',
     heading: 'A commission window is about to end',
@@ -15668,7 +15660,7 @@ const tr: Dict = {
   affiliatePayouts: {
     tab: 'Partner ödemeleri',
     record: 'Partner ödemesi kaydet',
-    recordHint: 'Banka havalesini yaptıktan sonra kaydedin: seçtiğiniz onaylı komisyonlar birlikte ödendi olarak işaretlenir. Partnere havaleyle ilgili bir e-posta gider.',
+    recordHint: 'Banka havalesini yaptıktan sonra kaydedin: seçtiğiniz onaylı komisyonlar birlikte ödendi olarak işaretlenir. Partner portalda bir bildirim görür.',
     partner: 'Partner',
     choosePartner: 'Bir partner seçin',
     payoutAccount: 'Ödeme hesabı: {iban}',
@@ -25497,14 +25489,6 @@ const tr: Dict = {
     marketplaces: 'Satış yaptıkları pazaryerleri',
     replyHint: 'Doğrudan cevaplamak için bu e-postayı yanıtla. Talep ayrıca Admin → Firma talepleri altında listeleniyor.',
   },
-  affiliatePayoutEmail: {
-    subject: '{amount} tutarındaki ödemeniz yola çıktı',
-    greeting: 'Merhaba {name},',
-    body: 'Size {amount} havale ettik. Bu ödeme {count} komisyonunuzu kapsıyor. Bankanıza göre paranın hesabınıza geçmesi birkaç gün sürebilir.',
-    date: 'Havale tarihi: {date}',
-    reference: 'Havale referansı: {reference}',
-    cta: 'Bu ödemeyi açın',
-  },
   affiliateWindowEmail: {
     subject: 'Komisyon süreleri yakında bitiyor',
     heading: 'Bir komisyon süresi bitmek üzere',
@@ -29295,7 +29279,7 @@ const de: Dict = {
   affiliatePayouts: {
     tab: 'Partnerauszahlungen',
     record: 'Auszahlung erfassen',
-    recordHint: 'Nachdem Sie die Überweisung ausgeführt haben: Die ausgewählten freigegebenen Provisionen werden gemeinsam als ausgezahlt markiert. Der Partner erhält eine E-Mail zur Überweisung.',
+    recordHint: 'Nachdem Sie die Überweisung ausgeführt haben: Die ausgewählten freigegebenen Provisionen werden gemeinsam als ausgezahlt markiert. Der Partner sieht eine Benachrichtigung im Portal.',
     partner: 'Partner',
     choosePartner: 'Partner wählen',
     payoutAccount: 'Zahlt an: {iban}',
@@ -39126,14 +39110,6 @@ const de: Dict = {
     openRoles: 'Gesuchte Positionen',
     marketplaces: 'Genutzte Marktplätze',
     replyHint: 'Antworte einfach auf diese E-Mail. Die Anfrage steht außerdem unter Admin → Unternehmensanfragen.',
-  },
-  affiliatePayoutEmail: {
-    subject: 'Ihre Auszahlung über {amount} ist unterwegs',
-    greeting: 'Hallo {name},',
-    body: 'Wir haben Ihnen {amount} überwiesen. Darin enthaltene Provisionen: {count}. Je nach Bank kann es einige Tage dauern, bis das Geld ankommt.',
-    date: 'Überweisungsdatum: {date}',
-    reference: 'Verwendungszweck: {reference}',
-    cta: 'Diese Auszahlung öffnen',
   },
   affiliateWindowEmail: {
     subject: 'Provisionslaufzeiten enden bald',
