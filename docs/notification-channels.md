@@ -83,6 +83,10 @@ window opens, one whose meeting has begun is settled `SKIPPED expired`, one whos
 meeting was cancelled or moved `SKIPPED superseded` (`heldReminder.ts`). A new
 reminder that is raised through the router passes it too.
 
+A **new-message push** passes `messageId` (#4513): one push per thread leaves, for its
+latest message. The earlier ones are `superseded` (so is a deleted message), and a
+thread read or muted meanwhile is `already_read` / `muted` (`heldMessage.ts`).
+
 - Quiet hours are read in `quietHours.tz`, else the account's `User.timezone`,
   else UTC. A window across midnight (21:00 → 08:00) works as expected.
 - Blackout days are org settings: `notificationBlackoutDates` (`YYYY-MM-DD`,

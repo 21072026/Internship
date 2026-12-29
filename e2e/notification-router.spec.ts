@@ -362,6 +362,51 @@ test.describe('notification router', () => {
     }
   });
 
+  test('a night of messages is one push per thread, and none once it was read (#4513)', async () => {
+    const pair = await seedMenteeWithRelation(`night-${Date.now()}`, PW);
+    const conversation = await prisma.conversation.create({
+      data: { type: 'DIRECT', participants: { create: [{ userId: pair.mentorId }, { userId: pair.menteeId }] } },
+    });
+    const seat = { conversationId_userId: { conversationId: conversation.id, userId: pair.mentorId } };
+    let at = Date.now() - 60 * 60 * 1000;
+    // One held push per message, returned as the payload the worker would run.
+    const write = async () => {
+      at += 1000;
+      const m = await prisma.message.create({ data: { conversationId: conversation.id, senderId: pair.menteeId, body: 'hi', createdAt: new Date(at) } });
+      const r = await notifyEvent(pair.mentorId, 'message.new', { from: 'Aylin', conversationId: conversation.id }, { channels: ['push'], dedupeKey: `message:${m.id}`, messageId: m.id });
+      expect(r).toMatchObject({ queued: 1 });
+      const held = (await mailJobsFor(pair.mentorId)).map((j) => j.payload as unknown as DeferredDelivery).find((p) => p.messageId === m.id)!;
+      return { id: m.id, held };
+    };
+    const release = async (d: DeferredDelivery) => {
+      await runDeferredDelivery(d);
+      return (await prisma.notificationDelivery.findUniqueOrThrow({ where: { id: d.deliveryId } })).skipReason;
+    };
+    try {
+      await prisma.user.update({ where: { id: pair.mentorId }, data: { notificationPrefs: { quietHours: quietAroundNow() } } });
+      // Three in a night, the last one deleted: the second is the one that
+      // leaves (and finds no device here).
+      const [a, b, c] = [await write(), await write(), await write()];
+      await prisma.message.update({ where: { id: c.id }, data: { deletedForEveryoneAt: new Date() } });
+      expect(await release(a.held)).toBe('superseded');
+      expect(await release(b.held)).toBe('no_device');
+      expect(await release(c.held)).toBe('superseded');
+      // Read in the app before the window opened.
+      const read = await write();
+      await prisma.conversationParticipant.update({ where: seat, data: { lastReadAt: new Date() } });
+      expect(await release(read.held)).toBe('already_read');
+      // Muted meanwhile.
+      await prisma.conversationParticipant.update({ where: seat, data: { lastReadAt: null, mutedUntil: new Date(Date.now() + 60 * 60 * 1000) } });
+      expect(await release((await write()).held)).toBe('muted');
+    } finally {
+      await prisma.job.deleteMany({ where: { id: { in: (await mailJobsFor(pair.mentorId)).map((j) => j.id) } } });
+      await prisma.notificationDelivery.deleteMany({ where: { userId: pair.mentorId } });
+      await prisma.message.deleteMany({ where: { conversationId: conversation.id } });
+      await prisma.conversation.delete({ where: { id: conversation.id } });
+      await cleanupMenteeWithRelation(pair);
+    }
+  });
+
   test('account_security ignores the matrix and the quiet hours (#1714)', async () => {
     const email = uniqueEmail('notify-quiet-essential');
     const user = await seedUser(email, PW, 'MENTEE', 'Notify Quiet Essential');

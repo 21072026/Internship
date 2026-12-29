@@ -55,6 +55,8 @@ import { capabilitiesMemo } from '@/lib/shellCapabilities';
 import { chatCapableUsers, deliverChat } from '@/lib/notifications/adapters/chat';
 import { CHANNEL_ADAPTERS } from '@/lib/notifications/adapters';
 import type { PrerenderedEmail, SkipReason } from '@/lib/notifications/adapters/types';
+import { MESSAGE_NOTIFICATION_TYPES } from '@/lib/messageNotifications';
+import { heldMessageSkip } from '@/lib/notifications/heldMessage';
 import { heldReminderSkip, type ReminderOf } from '@/lib/notifications/heldReminder';
 import { claimDelivery, recordSkipped, settleDelivery, type LedgerRow } from '@/lib/notifications/ledger';
 import { openEmail, sealEmail } from '@/lib/notifications/sealedEmail';
@@ -143,6 +145,11 @@ export interface NotifyOptions {
    * hours looks at it again before it leaves.
    */
   reminderOf?: ReminderOf;
+  /**
+   * The message a push is about (#4513); its `dedupeKey` is `message:<id>`. A
+   * push held by quiet hours looks at the thread again before it leaves.
+   */
+  messageId?: string;
 }
 
 export interface NotifyResult {
@@ -318,6 +325,7 @@ export interface DeferredDelivery {
   sealedEmail?: string;
   card?: ChatCard | null;
   reminderOf?: ReminderOf;
+  messageId?: string;
 }
 
 /** Hold one claimed delivery until `openAt`. Keyed per delivery: held once, sent once. */
@@ -361,7 +369,11 @@ export async function runDeferredDelivery(d: DeferredDelivery): Promise<'sent' |
     await settleDelivery(d.deliveryId, 'SKIPPED', { skipReason: skip, templateId });
     return 'skipped';
   }
-  const stale = d.reminderOf ? await heldReminderSkip(d.reminderOf) : null;
+  const stale = d.reminderOf
+    ? await heldReminderSkip(d.reminderOf)
+    : d.messageId
+      ? await heldMessageSkip(d.messageId, d.userId, (id) => MESSAGE_NOTIFICATION_TYPES.map((k) => deliveryDedupeKey(k, d.userId, d.channel, `message:${id}`)))
+      : null;
   if (stale) {
     await settleDelivery(d.deliveryId, 'SKIPPED', { skipReason: stale, templateId });
     return 'skipped';
@@ -547,7 +559,7 @@ export async function notifyEvent<K extends NotificationEventKey>(
           if (openAt) {
             // A rendered mail (#1711) is held sealed; its params are never read again, so they stay out.
             const sealed = channel === 'email' && opts?.email ? { params: {}, sealedEmail: sealEmail(opts.email) } : { params };
-            const held = await deferDelivery({ deliveryId, channel, eventKey: def.key, userId: rec.id, orgId, locale, link, dedupeKey: row.dedupeKey, card: opts?.chatCard ?? null, ...(opts?.reminderOf ? { reminderOf: opts.reminderOf } : {}), ...sealed }, openAt);
+            const held = await deferDelivery({ deliveryId, channel, eventKey: def.key, userId: rec.id, orgId, locale, link, dedupeKey: row.dedupeKey, card: opts?.chatCard ?? null, ...(opts?.reminderOf ? { reminderOf: opts.reminderOf } : {}), ...(opts?.messageId ? { messageId: opts.messageId } : {}), ...sealed }, openAt);
             if (held) {
               result.queued += 1;
               await settleDelivery(deliveryId, 'QUEUED', { templateId: `notifications.events.${def.key}` });
