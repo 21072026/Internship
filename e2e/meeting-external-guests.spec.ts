@@ -3,6 +3,9 @@ import { randomBytes } from 'crypto';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail, markSuperAdmin } from './helpers/db';
 import { signInAndSettle } from './helpers/auth';
 
+/** A meeting that is over takes no guest and no answer (#4280), so every one here is ahead. */
+const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
+
 test.afterAll(async () => {
   await prisma.$disconnect();
 });
@@ -31,7 +34,7 @@ test('a mentor invites an outsider by email and they RSVP with no account', asyn
     // exactly so opening the card does not toggle the label it sits in.
     await page.locator('label', { hasText: 'Guest Mentee' }).getByRole('checkbox').check();
     await page.getByLabel('Title').fill('Client intro');
-    await page.getByLabel('Date', { exact: true }).fill('2026-09-01');
+    await page.getByLabel('Date', { exact: true }).fill(inDays(7).slice(0, 10));
     await page.getByLabel('Time', { exact: true }).fill('14:00');
 
     // The outsider goes in as a chip, so the organizer sees who is about to be
@@ -128,7 +131,7 @@ test('an address that already has an account is invited as a member, not minted 
       data: {
         relationIds: [rel.id],
         title: 'Colleague check',
-        scheduledAt: '2026-09-02T12:00:00.000Z',
+        scheduledAt: inDays(8),
         guests: [{ email: otherEmail }],
       },
     });
@@ -162,7 +165,7 @@ test('a withdrawn guest invitation stops working', async ({ page }) => {
     await signInAndSettle(page, mentorEmail, 'MentorPass123!', '/mentor');
 
     const created = await page.request.post('/api/meetings', {
-      data: { relationIds: [rel.id], title: 'Revoke me', scheduledAt: '2026-09-03T09:00:00.000Z' },
+      data: { relationIds: [rel.id], title: 'Revoke me', scheduledAt: inDays(8) },
     });
     expect(created.ok()).toBeTruthy();
     const meeting = await prisma.meeting.findFirst({ where: { relationId: rel.id } });
@@ -215,7 +218,7 @@ test('a bulk schedule invites an outside guest once, not once per mentee', async
       data: {
         relationIds: [relA.id, relB.id],
         title: 'Bulk with a guest',
-        scheduledAt: '2026-09-04T10:00:00.000Z',
+        scheduledAt: inDays(8),
         guests: [{ email: guestEmail }],
       },
     });

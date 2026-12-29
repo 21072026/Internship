@@ -38,6 +38,7 @@ const PROTECTED_PATHS = [
   '/announcements',
   '/notifications',
   '/todos',
+  '/help',
   '/onboarding',
   '/interviews',
   '/weekly-reports',

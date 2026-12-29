@@ -592,7 +592,7 @@ export function MentorBoard({
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder={t.mentor.menteeBoardSearchPlaceholder}
-                  className="min-h-11 w-full rounded-lg border border-gray-300 pl-9 pr-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400"
+                  className="min-h-11 w-full rounded-lg border border-gray-300 pl-9 pr-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
                 />
               </div>
             </div>

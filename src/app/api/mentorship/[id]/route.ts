@@ -9,7 +9,7 @@ import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { parseEndDate, relationScheduleFields, scheduleOnProgrammeJoin } from '@/lib/relationSchedule';
 import { relationScheduleDefaults } from '@/lib/relationScheduleDefaults';
-import { recordStageMove, stageMoveData } from '@/lib/stageMove';
+import { commitStageMove, recordStageMove, stageMoveData } from '@/lib/stageMove';
 import { withTenantScope } from '@/lib/orgContext';
 import { getLocale } from '@/i18n/server';
 import { shellCapabilities } from '@/lib/shellCapabilities';
@@ -422,16 +422,16 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       // set the form names (followUpImageRule.ts planImageSet).
       const now = new Date();
       const followUpCleared = followUp.nextActionAt === null && followUp.nextActionNote === null;
-      let imageOps: Prisma.PrismaPromise<unknown>[] = [];
+      let imageOps: ((db?: Prisma.TransactionClient) => Prisma.PrismaPromise<unknown>[]) | null = null;
       if (followUpCleared) {
-        imageOps = [clearCurrentImages(id, now)];
+        imageOps = (db) => [clearCurrentImages(id, now, db)];
       } else if (nextActionImageIds !== undefined) {
         const plan = await planFollowUpImages(id, nextActionImageIds, session.user.id);
         if (!plan.ok) return NextResponse.json({ error: 'Invalid images', code: plan.error }, { status: 400 });
-        imageOps = applyImagePlan(plan, now);
+        if (plan.attach.length || plan.clear.length) imageOps = (db) => applyImagePlan(plan, now, undefined, db);
       }
-      if (Object.keys(data).length === 0 && imageOps.length > 0) {
-        await prisma.$transaction(imageOps);
+      if (Object.keys(data).length === 0 && imageOps) {
+        await prisma.$transaction(imageOps());
         return NextResponse.json({ relation, changed: true });
       }
 
@@ -442,48 +442,40 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
         return NextResponse.json({ relation, changed: false });
       }
 
-      const update = prisma.mentorshipRelation.update({
-        where: { id },
-        data,
-        include: {
-          mentor: { select: { id: true, fullName: true, email: true } },
-          mentee: { select: { id: true, fullName: true, email: true } },
-          company: { select: { id: true, name: true } },
-        },
-      });
-      // One transaction: the follow-up columns and their history line land
-      // together or not at all.
-      const [updated] = followUpEvent || imageOps.length
-        ? await prisma.$transaction([
-            update,
-            ...(followUpEvent
-              ? [
-                  followUpEventWrite({
-                    relationId: id,
-                    facts: followUpEvent,
-                    recordUpdatedAt: relation.updatedAt,
-                    actorId: session.user.id,
-                  }),
-                ]
-              : []),
-            ...imageOps,
-          ])
-        : [await update];
-
-      // The audit row, activity entry and notification/webhook/SLA effects,
-      // through the shared write path (#2658). `relation` still holds the
-      // pre-update row, so this is the old status.
-      if (stageChanging) {
-        await recordStageMove({
-          relation,
-          toStatus: pipelineStatus!,
-          actor: { id: session.user.id, email: session.user.email },
-          reasonCode,
-          reasonNote,
-          // The same request set a deadline by hand — don't overwrite it with
-          // the stage's default (#817).
-          deadlineSetByCaller: stageDeadline !== undefined,
+      const move = {
+        relation,
+        toStatus: pipelineStatus!,
+        actor: { id: session.user.id, email: session.user.email },
+        reasonCode,
+        reasonNote,
+      };
+      // One transaction: the columns, the follow-up's history line and images,
+      // and a stage move's history row and event (#1680) land together or not
+      // at all. `relation` still holds the pre-update row, so `move` carries the
+      // old stage.
+      const updated = await prisma.$transaction(async (tx) => {
+        const row = await tx.mentorshipRelation.update({
+          where: { id },
+          data,
+          include: {
+            mentor: { select: { id: true, fullName: true, email: true } },
+            mentee: { select: { id: true, fullName: true, email: true } },
+            company: { select: { id: true, name: true } },
+          },
         });
+        if (followUpEvent) {
+          await followUpEventWrite({ relationId: id, facts: followUpEvent, recordUpdatedAt: relation.updatedAt, actorId: session.user.id }, tx);
+        }
+        for (const op of imageOps?.(tx) ?? []) await op;
+        if (stageChanging) await commitStageMove(tx, move);
+        return row;
+      });
+
+      // The activity entry and the notification/SLA effects, after the commit.
+      if (stageChanging) {
+        // A deadline set by hand in this request is not overwritten with the
+        // stage's default (#817).
+        await recordStageMove({ ...move, deadlineSetByCaller: stageDeadline !== undefined });
       }
 
       return NextResponse.json({ relation: updated });

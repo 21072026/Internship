@@ -175,7 +175,6 @@ test.describe('notification router', () => {
       // THE POINT: the suppressed attempt did not burn the identity. Turn the
       // category back on and the same call — same dedupe key — still delivers.
       await prisma.user.update({ where: { id: user.id }, data: { notificationPrefs: {} } });
-      await prisma.notificationDelivery.deleteMany({ where: { userId: user.id } });
 
       const delivered = await notifyEvent(
         user.id,
@@ -185,6 +184,15 @@ test.describe('notification router', () => {
       );
       expect(delivered).toMatchObject({ sent: 1, skipped: 0 });
       expect(await prisma.notification.count({ where: { userId: user.id } })).toBe(1);
+      // The same ledger row, now SENT — and from here on it is a send like any other.
+      expect((await ledgerFor(user.id)).find((r) => r.channel === 'inApp')).toMatchObject({ status: 'SENT', skipReason: null });
+      const again = await notifyEvent(
+        user.id,
+        'deadline.stagePassed',
+        { menteeName: 'Aylin', relationId: 'rel-1' },
+        { dedupeKey: 'relation-1-2026-09-07', channels: ['inApp'] }
+      );
+      expect(again).toMatchObject({ sent: 0, deduped: 1 });
     } finally {
       await cleanup(email);
     }

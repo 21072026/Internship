@@ -1,0 +1,129 @@
+import { test, expect } from '@playwright/test';
+import { cleanupByEmail, prisma, seedUser, uniqueEmail } from './helpers/db';
+import { startFakeSmtp, type FakeSmtp } from './helpers/fakeSmtp';
+import { recipientHash } from '@/lib/mailDeliveryRule';
+import { drainOnce } from '@/lib/mailOutbox';
+import { notifyEvent } from '@/lib/notifications/router';
+import { runNotificationEmail } from '@/lib/notifications/emailJob';
+import { mailDrainDeps, mailMeterIdleForTests, resetMailTransportsForTests } from '@/services/emailService';
+import type { JobRecord } from '@/lib/jobs/queue';
+// Loaded with the spec: emailService reaches it lazily (see mail-queue.spec.ts).
+import '@/lib/notifications/emailRender';
+
+// What the ledger says about a notification mail that did not arrive. The row is
+// what an operator reads to answer "was this person told?", so it must not stay
+// QUEUED or SENT once the mail is known to be lost.
+//
+// In-process against a fake SMTP server, like mail-queue.spec.ts, and local only
+// for the same reason: it drives the shared queue and budget rows.
+const local = !process.env.BASE_URL;
+const ENV = ['SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASS', 'SMTP_FROM', 'MAIL_METER_MODE', 'MAIL_QUEUE_LANES'];
+const GONE = '550 5.1.1 No such mailbox';
+
+test.describe('notification mail outcome', () => {
+  test.skip(!local, 'drives the queue against the local database and a local fake SMTP server');
+
+  let smtp: FakeSmtp;
+  const saved: Record<string, string | undefined> = {};
+
+  const clearBudget = async () => {
+    await mailMeterIdleForTests();
+    await prisma.mailBudget.deleteMany({ where: { name: { in: ['smtp', 'smtp:bulk'] } } });
+  };
+
+  test.beforeAll(async () => {
+    smtp = await startFakeSmtp();
+    for (const k of ENV) saved[k] = process.env[k];
+    Object.assign(process.env, { SMTP_HOST: '127.0.0.1', SMTP_PORT: String(smtp.port), SMTP_USER: 'notif-e2e', SMTP_PASS: 'notif-e2e', SMTP_FROM: 'noreply@example.test' });
+    process.env.NEXTAUTH_SECRET ||= 'e2e-mail-queue-secret';
+    delete process.env.MAIL_METER_MODE;
+    delete process.env.MAIL_QUEUE_LANES;
+    resetMailTransportsForTests();
+  });
+
+  test.afterAll(async () => {
+    for (const k of ENV) {
+      if (saved[k] === undefined) delete process.env[k];
+      else process.env[k] = saved[k];
+    }
+    resetMailTransportsForTests();
+    await clearBudget().catch(() => {});
+    await smtp?.close();
+    await prisma.$disconnect();
+  });
+
+  test.beforeEach(async () => {
+    smtp.mode = { kind: 'accept' };
+    delete process.env.MAIL_QUEUE_LANES;
+    await clearBudget();
+  });
+
+  /** One routed mail, its job row held far in the future so only the spec runs it. */
+  async function routedMail(label: string) {
+    const email = uniqueEmail(label);
+    const user = await seedUser(email, 'NotifyOutcome123!', 'MENTOR', 'Notify Outcome');
+    await notifyEvent(user.id, 'evaluation.dueInterim', { menteeName: 'Aylin', relationId: 'rel-1' }, {
+      channels: ['email'],
+      dedupeKey: `${label}-${user.id}`,
+      email: { subject: `Outcome ${user.id}`, html: '<p>Outcome</p>', category: 'goals-evaluation', locale: 'en' },
+    });
+    const rows = await prisma.job.findMany({ where: { name: 'notification.email' }, orderBy: { createdAt: 'desc' }, take: 20 });
+    const job = rows.find((j) => (j.payload as { userId?: string }).userId === user.id)! as unknown as JobRecord;
+    const run = (over: Partial<JobRecord> = {}) =>
+      runNotificationEmail(job.payload as Parameters<typeof runNotificationEmail>[0], { ...job, ...over });
+    const ledger = () => prisma.notificationDelivery.findFirstOrThrow({ where: { userId: user.id, channel: 'email' } });
+    const queued = async () =>
+      (await prisma.job.findMany({ where: { name: 'email.send' } })).filter((j) => (j.payload as { rcpt?: string }).rcpt === recipientHash(email));
+    const cleanup = async () => {
+      await prisma.notificationDelivery.deleteMany({ where: { userId: user.id } });
+      await prisma.job.deleteMany({ where: { id: { in: [job.id, ...(await queued()).map((j) => j.id)] } } });
+      await prisma.emailLog.deleteMany({ where: { to: email } });
+      await cleanupByEmail(email);
+    };
+    return { email, job, run, ledger, queued, cleanup };
+  }
+
+  test('a mailbox that does not exist is tried once and recorded FAILED', async () => {
+    const m = await routedMail('notif-gone');
+    try {
+      smtp.mode = { kind: 'refuse', stage: 'RCPT', reply: GONE };
+      // Resolves: a throw would make the worker try the same address again.
+      expect(await m.run()).toBe('failed');
+      expect(await m.ledger()).toMatchObject({ status: 'FAILED', error: expect.stringContaining('550') });
+      expect(await m.queued()).toHaveLength(0);
+    } finally {
+      await m.cleanup();
+    }
+  });
+
+  test('a mail that dies on the mail queue corrects the ledger row', async () => {
+    const m = await routedMail('notif-queued');
+    try {
+      process.env.MAIL_QUEUE_LANES = 'TRANSACTIONAL,BULK';
+      expect(await m.run()).toBe('sent');
+      expect((await m.ledger()).status).toBe('SENT');
+      expect(await m.queued()).toHaveLength(1);
+
+      smtp.mode = { kind: 'refuse', stage: 'RCPT', reply: GONE };
+      await drainOnce({ maxMs: 5_000, deps: mailDrainDeps() });
+      expect((await m.queued())[0].status).toBe('FAILED');
+      expect((await m.ledger()).status).toBe('FAILED');
+    } finally {
+      await m.cleanup();
+    }
+  });
+
+  test('an address suppressed while its mail waited is recorded SKIPPED with the reason', async () => {
+    const m = await routedMail('notif-suppressed');
+    try {
+      process.env.MAIL_QUEUE_LANES = 'TRANSACTIONAL,BULK';
+      expect(await m.run()).toBe('sent');
+      await prisma.emailSuppression.create({ data: { email: m.email.toLowerCase(), reason: 'HARD_BOUNCE' } });
+      await drainOnce({ maxMs: 5_000, deps: mailDrainDeps() });
+      expect(await m.ledger()).toMatchObject({ status: 'SKIPPED', skipReason: 'suppressed' });
+    } finally {
+      await prisma.emailSuppression.deleteMany({ where: { email: m.email.toLowerCase() } });
+      await m.cleanup();
+    }
+  });
+});

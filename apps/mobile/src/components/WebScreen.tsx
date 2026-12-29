@@ -1,13 +1,15 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, BackHandler, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { WebView, type WebViewMessageEvent, type WebViewNavigation } from 'react-native-webview';
 import { restoreSession } from '../lib/authClient';
 import { useSession } from '../lib/session';
 import { strings } from '../lib/i18n';
-import { nativeRouteFor, NAV_HOOK_JS, parseOpenMessage, type NativeRoute } from '../lib/nativeRoutes';
+import { NAV_HOOK_JS, parseOpenMessage, type NativeRoute } from '../lib/nativeRoutes';
 import { openNative } from '../lib/openNative';
 import { isSameOrigin } from '../lib/products';
 import { useAppTheme } from '../lib/theme';
+import { afterCrash, decideLoad, isGatewayError, resumableUrl } from '../lib/webLoad';
 import { AFTER_LOAD_JS, parsePageMeta, pageTitle, type PageMeta } from '../lib/webMeta';
 
 /**
@@ -18,7 +20,11 @@ import { AFTER_LOAD_JS, parsePageMeta, pageTitle, type PageMeta } from '../lib/w
  *
  * Rules:
  *  - it never leaves the product's origin — any other URL goes to the system
- *    browser, because this view carries the product's session;
+ *    browser, because this view carries the product's session
+ *    (lib/webLoad.ts); a frame inside a page, such as the video call, is part
+ *    of that page and stays;
+ *  - a load that fails, a server that is restarting (502/503/504) or a web view
+ *    the phone killed to free memory comes back to the page the person was on;
  *  - it notices a lost session (the page lands on /auth/signin) and hands
  *    control back to the native sign-in instead of showing the web form;
  *  - the page knows it is inside the app (the User-Agent marker; see
@@ -53,22 +59,51 @@ export function WebScreen({
   const renewing = useRef(false);
   const renewed = useRef(false);
 
-  // Android's back button walks the page history before leaving the screen.
-  useEffect(() => {
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (canGoBack) {
+  // What the web view shows: a new `key` builds a new one, at `uri`.
+  const [view, setView] = useState({ key: 0, uri: `${origin}${path}` });
+  const lastUrl = useRef<string | null>(null);
+  const lastCrash = useRef<number | null>(null);
+
+  const rebuild = useCallback(
+    (url: string | null) => {
+      loadedRef.current = false;
+      canGoBackRef.current = false;
+      setCanGoBack(false);
+      setFailed(false);
+      setView((v) => ({ key: v.key + 1, uri: url ?? `${origin}${path}` }));
+    },
+    [origin, path],
+  );
+
+  // The phone kills a background web view to free memory. Left alone it is a
+  // white page (iOS) or a dead one (Android) until the app is restarted.
+  const onProcessGone = useCallback(() => {
+    const now = Date.now();
+    const next = afterCrash(lastCrash.current, now);
+    lastCrash.current = now;
+    if (next === 'rebuild') rebuild(lastUrl.current);
+    else setFailed(true);
+  }, [rebuild]);
+
+  // Android's back button walks the page history before leaving the screen —
+  // only while this screen is the one on display: a tab's web view stays
+  // mounted behind the other tabs and the screens pushed over it.
+  useFocusEffect(
+    useCallback(() => {
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        if (!canGoBack) return false;
         ref.current?.goBack();
         return true;
-      }
-      return false;
-    });
-    return () => sub.remove();
-  }, [canGoBack]);
+      });
+      return () => sub.remove();
+    }, [canGoBack]),
+  );
 
   const onNav = useCallback(
     (nav: WebViewNavigation) => {
       setCanGoBack(nav.canGoBack);
       canGoBackRef.current = nav.canGoBack;
+      if (origin) lastUrl.current = resumableUrl(nav.url, origin) ?? lastUrl.current;
       if (origin && isSameOrigin(nav.url, origin) && new URL(nav.url).pathname.startsWith('/auth/signin')) {
         // The page found no session. Usually the site has already tried the
         // remembered device itself (/auth/resume), but a page can also get here
@@ -82,7 +117,7 @@ export function WebScreen({
             // the session is live must not reload forever.
             renewed.current = true;
             renewing.current = false;
-            ref.current?.injectJavaScript(`location.replace(${JSON.stringify(`${origin}${path}`)}); true;`);
+            rebuild(lastUrl.current);
           } else if (s.status === 'unreachable') {
             renewing.current = false;
             setFailed(true);
@@ -90,7 +125,7 @@ export function WebScreen({
         });
       }
     },
-    [origin, path, sessionEnded],
+    [origin, rebuild, sessionEnded],
   );
 
   // A way into a native screen: open it there, and leave nothing of it in the
@@ -136,10 +171,7 @@ export function WebScreen({
         <Text style={{ color: c.muted, textAlign: 'center' }}>{t.offline}</Text>
         <Pressable
           accessibilityRole="button"
-          onPress={() => {
-            setFailed(false);
-            ref.current?.reload();
-          }}
+          onPress={() => rebuild(lastUrl.current)}
           style={[styles.retry, { backgroundColor: product?.color ?? '#1D4ED8' }]}
         >
           <Text style={styles.retryText}>{t.retry}</Text>
@@ -150,8 +182,9 @@ export function WebScreen({
 
   return (
     <WebView
+      key={view.key}
       ref={ref}
-      source={{ uri: `${origin}${path}` }}
+      source={{ uri: view.uri }}
       style={{ backgroundColor: c.bg }}
       sharedCookiesEnabled
       thirdPartyCookiesEnabled={false}
@@ -169,24 +202,33 @@ export function WebScreen({
         </View>
       )}
       onNavigationStateChange={onNav}
+      // Every address is judged by decideLoad(); the library's own whitelist
+      // would open or refuse some of them before we are asked.
+      originWhitelist={['*']}
       onShouldStartLoadWithRequest={(req) => {
-        if (isSameOrigin(req.url, origin)) {
-          // A full load of a native path (location.href = …, a server
-          // redirect): never let the web view render it.
-          const u = new URL(req.url);
-          const route = req.isTopFrame === false ? null : nativeRouteFor(u.pathname + u.search);
-          if (!route) return true;
-          handOver(route, false);
-          return false;
-        }
-        if (req.url === 'about:blank') return true;
-        void Linking.openURL(req.url);
-        return false;
+        const decision = decideLoad(req.url, req.isTopFrame, origin);
+        // A full load of a native path (location.href = …, a server redirect):
+        // never let the web view render it.
+        if (decision.kind === 'native') handOver(decision.route, false);
+        // No app for it on this phone (a tablet has no dialler): nothing opens.
+        if (decision.kind === 'external') Linking.openURL(req.url).catch(() => {});
+        return decision.kind === 'load';
       }}
       onLoadEnd={() => {
         loadedRef.current = true;
       }}
       onError={() => setFailed(true)}
+      onHttpError={(e) => {
+        if (isGatewayError(e.nativeEvent.statusCode)) setFailed(true);
+      }}
+      onContentProcessDidTerminate={onProcessGone}
+      onRenderProcessGone={onProcessGone}
+      // The video call runs inside the page: picture in the page rather than in
+      // the iOS full-screen player, sound without a tap, and one permission
+      // question (the phone's own) instead of one per call.
+      allowsInlineMediaPlayback
+      mediaPlaybackRequiresUserAction={false}
+      mediaCapturePermissionGrantType="grantIfSameHostElsePrompt"
       setSupportMultipleWindows={false}
       allowsBackForwardNavigationGestures
     />

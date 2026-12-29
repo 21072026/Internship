@@ -4,13 +4,13 @@ import { z } from 'zod';
 import { authOptions } from '@/lib/auth';
 import { enforceRateLimit } from '@/lib/rateLimit';
 import { withRequestScope } from '@/lib/requestContext';
-import { captureError, errorTrackingEnabled } from '@/lib/errorTracking';
+import { captureError } from '@/lib/errorTracking';
 
 // Browser error relay (#1600): `lib/browserErrorReporter.ts` POSTs here, and
 // this route forwards through the one sender `lib/errorTracking.ts`. The body
 // is never trusted — every string is masked again by the event builder
 // (`errorTrackingRule.ts`), and role/org come from the session, not the body.
-// With no ERROR_TRACKING_DSN it answers 204 and does nothing.
+// It reaches the in-app ledger always and an external tracker where one is set.
 
 const MAX_BODY_BYTES = 16 * 1024;
 
@@ -27,7 +27,6 @@ export async function POST(request: Request) {
   return withRequestScope(request, async () => {
     const session = await getServerSession(authOptions);
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    if (!errorTrackingEnabled()) return new NextResponse(null, { status: 204 });
     const limited = enforceRateLimit(request, 'telemetry-errors', { limit: 30, windowMs: 10 * 60 * 1000, subject: session.user.id });
     if (limited) return limited;
 

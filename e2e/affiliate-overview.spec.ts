@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { test, expect, type APIRequestContext } from '@playwright/test';
-import { prisma, seedUser, uniqueEmail, cleanupByEmail } from './helpers/db';
+import { prisma, seedUser, uniqueEmail, cleanupByEmail, setOrgFeature } from './helpers/db';
 import { signInViaApi, signInAndSettle, gotoSettled, MARKETING_HOST, asHost } from './helpers/auth';
 import { prisma as appPrisma } from '../src/lib/prisma';
 import { recordAffiliatePayment, createPayout } from '../src/lib/affiliatePaymentWriter';
@@ -111,6 +111,9 @@ test('the overview totals are the Commissions and Payouts tabs\' totals; affilia
   expect(ov.payouts).toEqual({ count: payouts.total, amountMinor: payouts.rows.reduce((n: number, r: { amountMinor: number }) => n + r.amountMinor, 0) });
   expect(ov.partners).toEqual({ ACTIVE: 2, SUSPENDED: 1, TERMINATED: 1 });
   expect(ov.customers).toBe(4);
+  // One APPROVED row, due in March 2026, of a partner without bank details.
+  expect(ov.overdue).toEqual({ count: 1, amountMinor: 1_000 });
+  expect(ov.withoutBankDetails).toEqual({ count: 1, amountMinor: 1_000 });
   expect(ov.setup).toEqual({ plan: true, contract: true, partners: true });
 
   const prog = await signedIn(playwright, baseURL, await user(busy, 'ADMIN', 'PROGRAM_ADMIN'));
@@ -148,7 +151,7 @@ test('a fixed number of queries whatever the number of partners', async () => {
   const ov = await affiliateOverview(big, large.client);
   expect(ov.partners.ACTIVE).toBe(25);
   expect(large.calls()).toBe(small.calls());
-  expect(large.calls()).toBeLessThanOrEqual(6);
+  expect(large.calls()).toBeLessThanOrEqual(8);
 });
 
 test('the screen: setup steps for an empty programme, cards and shortcuts for a running one', async ({ page }) => {
@@ -181,10 +184,54 @@ test('the screen: setup steps for an empty programme, cards and shortcuts for a 
   await expect(page.getByTestId('affiliate-overview-commissions-PENDING-amount')).toHaveText(eur(ov.commissions.PENDING.amountMinor));
   await expect(page.getByTestId('affiliate-overview-commissions-PENDING-count')).toHaveText(n(ov.commissions.PENDING.count, 'commission', 'commissions'));
   await expect(page.locator('main')).not.toContainText(' · €');
+  await expect(page.getByTestId('affiliate-overview-no-details')).toHaveAttribute('href', '/admin/affiliates/partners?payout=none');
+  await page.getByTestId('affiliate-overview-overdue').click();
+  await expect(page).toHaveURL(/\/commissions\?status=APPROVED&to=\d{4}-\d{2}-\d{2}$/, { timeout: 60_000 });
+  await expect(page.getByTestId('affiliate-commissions-APPROVED-total')).toHaveText(`${eur(ov.overdue.amountMinor)} (1 commission)`, { timeout: 30_000 });
+  await gotoSettled(page, '/admin/affiliates');
   await page.getByTestId('affiliate-overview-to-approve').click();
   await expect(page).toHaveURL(/\/admin\/affiliates\/commissions\?status=PENDING$/, { timeout: 60_000 }); // a cold dev compile
   await expect(page.getByTestId('affiliate-commissions-PENDING')).toHaveAttribute('aria-pressed', 'true', { timeout: 30_000 });
   await expect(page.getByTestId('affiliate-commissions-PENDING-total')).toHaveText(
     `${eur(ov.commissions.PENDING.amountMinor)} (${n(ov.commissions.PENDING.count, 'commission', 'commissions')})`,
   );
+});
+
+test('the lists export as CSV with their own filters, behind the plan and the org (#4363)', async ({ playwright, baseURL, page }) => {
+  test.slow();
+  const adminEmail = await user(busy, 'ADMIN');
+  const api = await signedIn(playwright, baseURL, adminEmail);
+  const file = (dataset: string, qs = '') => api.get(`/api/admin/export/affiliate-${dataset}${qs}`, { headers: host });
+  const lines = async (dataset: string, qs = '') => {
+    const res = await file(dataset, qs);
+    expect(res.status(), await res.text()).toBe(200);
+    expect(res.headers()['content-type']).toContain('text/csv');
+    return (await res.text()).split('\r\n').slice(1);
+  };
+
+  await setOrgFeature(busy, 'REPORT_EXPORT', false);
+  for (const d of ['commissions', 'payments', 'payouts']) expect((await file(d)).status(), d).toBe(403);
+  await setOrgFeature(busy, 'REPORT_EXPORT', true);
+
+  expect(await lines('commissions')).toHaveLength(await prisma.affiliateCommission.count({ where: { orgId: busy } }));
+  const rejected = await lines('commissions', '?status=REJECTED');
+  expect(rejected).toHaveLength(1);
+  expect(rejected[0]).toContain('Overview Partner Two');
+  expect(await lines('payments', '?q=INV-ov-0')).toHaveLength(1);
+  const payouts = await lines('payouts');
+  expect(payouts).toHaveLength(await prisma.affiliatePayout.count({ where: { orgId: busy } }));
+  expect(payouts[0]).toContain('"2026-03-20"');
+  expect((await file('commissions', '?status=NOPE')).status()).toBe(400);
+
+  // Another organisation's admin gets its own empty list, whatever partner id it names.
+  await setOrgFeature(empty, 'REPORT_EXPORT', true);
+  const other = await signedIn(playwright, baseURL, await user(empty, 'ADMIN'));
+  const partner = await prisma.affiliatePartner.findFirstOrThrow({ where: { orgId: busy, code: 'ov-1' } });
+  const foreign = await other.get(`/api/admin/export/affiliate-commissions?partnerId=${partner.id}`, { headers: host });
+  expect((await foreign.text()).split('\r\n')).toHaveLength(1); // the header alone
+
+  await page.context().setExtraHTTPHeaders(host);
+  await signInAndSettle(page, adminEmail, PW, '/admin');
+  await gotoSettled(page, '/admin/affiliates/commissions?status=REJECTED');
+  await expect(page.getByTestId('affiliate-export')).toHaveAttribute('href', '/api/admin/export/affiliate-commissions?status=REJECTED');
 });

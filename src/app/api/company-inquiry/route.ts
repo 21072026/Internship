@@ -8,7 +8,7 @@ import { requestHostHeader, resolvePublicInquiryTarget } from '@/lib/publicHostO
 import { readInquiryAttribution } from '@/lib/inquiryAttribution';
 import { resolveDefaultLeadOwner } from '@/lib/leadOwner';
 import { convertInquiryToMarketingLead } from '@/lib/inquiryLead';
-import { inquiryPlan, inquirySubjectLine } from '@/lib/inquiryPlan';
+import { INQUIRY_REACH, inquiryPlan, inquirySubjectLine } from '@/lib/inquiryPlan';
 import { enforceRateLimit } from '@/lib/rateLimit';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { notify } from '@/lib/notify';
@@ -46,6 +46,8 @@ const schema = z.object({
   // the enquiry.
   topic: z.enum(['program']).optional(),
   plan: z.string().max(40).optional(),
+  // How they want to hear back. A call without a number is read as "by e-mail".
+  reach: z.enum(INQUIRY_REACH).optional(),
   // Consent to the privacy notice. Checked server-side too — a UI-only check is
   // not a consent record (GDPR Art. 7).
   consent: z.boolean(),
@@ -108,7 +110,7 @@ export async function POST(request: Request) {
   // notification mail both show it without a column of its own.
   const isProgram = !isMarketing && parsed.data.topic === 'program';
   const audience = isMarketing ? 'MARKETING' : isProgram ? 'PROGRAM' : 'EMPLOYER';
-  const subject = inquirySubjectLine(isProgram, inquiryPlan(parsed.data.plan, audience));
+  const subject = inquirySubjectLine(isProgram, inquiryPlan(parsed.data.plan, audience), phone?.trim() ? parsed.data.reach : 'email');
   const message = [subject, parsed.data.message?.trim()].filter(Boolean).join('\n\n');
   const marketplaces = isMarketing ? parsed.data.marketplaces?.trim() || null : null;
 

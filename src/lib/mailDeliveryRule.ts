@@ -27,7 +27,7 @@
 import { createHash } from 'node:crypto';
 import { groupForCategory, isBulkGroup, isEssentialGroup, type EmailGroupId } from './emailGroups';
 // Dependency-free like emailGroups: the two generated-address domains.
-import { ERASED_EMAIL_DOMAIN, PLACEHOLDER_EMAIL_DOMAIN } from './menteeAccount';
+import { ERASED_EMAIL_DOMAIN, PLACEHOLDER_EMAIL_DOMAIN, SAMPLE_EMAIL_DOMAIN } from './menteeAccount';
 
 // ── Lanes ────────────────────────────────────────────────────────────────────
 
@@ -540,18 +540,20 @@ export function bulkWorldOrder(last: string | null | undefined): MailWorld[] {
 // Some recipients are generated, not typed: a lead the importer, an account
 // event or a mentor created without a known address gets a STAND-IN on
 // `import.local` (`leadStandInEmail()`, src/lib/menteeAccount.ts), and an
-// erased account is rewritten to `erased.local`. Neither is a mailbox. Mail to
+// erased account is rewritten to `erased.local`; the starter pack's sample
+// people live on `sample.invalid`. None is a mailbox. Mail to
 // one can only bounce — or, worse, become a draft an operator could approve —
 // so `prepareEmail()` refuses it before anything else: recorded SKIPPED with
 // the reason below, never queued, never held, whatever the org's settings.
 
-export type UnmailableReason = 'placeholder_address' | 'erased_address';
+export type UnmailableReason = 'placeholder_address' | 'erased_address' | 'sample_address';
 
 // A Map, not an object literal: a domain is input, and `constructor` must not
 // find Object.prototype.
 const UNMAILABLE_DOMAINS: ReadonlyMap<string, UnmailableReason> = new Map([
   [PLACEHOLDER_EMAIL_DOMAIN, 'placeholder_address'],
   [ERASED_EMAIL_DOMAIN, 'erased_address'],
+  [SAMPLE_EMAIL_DOMAIN, 'sample_address'],
 ]);
 
 /** The domain of one address, lower-cased; `Name <a@b>` and stray spaces allowed. */

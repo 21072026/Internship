@@ -7,6 +7,7 @@
 // by the API (`canManage`, the join link it returns or withholds); this
 // component only renders what it was given.
 
+import { tabKeys } from '@/components/ui/rovingKeys';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { ExternalLink, MapPin, Users, Video } from 'lucide-react';
@@ -181,9 +182,9 @@ export function GroupEventsBoard({ canCreate = false, isAdmin = false }: { canCr
         />
       )}
 
-      <div className="mb-4 flex gap-2" role="tablist">
+      <div className="mb-4 flex gap-2" role="tablist" onKeyDown={tabKeys}>
         {(['upcoming', 'past'] as const).map((w) => (
-          <Button key={w} size="sm" role="tab" aria-selected={when === w} variant={when === w ? 'primary' : 'outline'} onClick={() => show(w)} data-testid={`event-tab-${w}`}>
+          <Button key={w} size="sm" role="tab" aria-selected={when === w} tabIndex={when === w ? 0 : -1} variant={when === w ? 'primary' : 'outline'} onClick={() => show(w)} data-testid={`event-tab-${w}`}>
             {w === 'upcoming' ? g.upcoming : g.past}
           </Button>
         ))}

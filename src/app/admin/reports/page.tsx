@@ -10,7 +10,8 @@ import { PremiumAnalyticsLocked } from '@/components/admin/PremiumAnalyticsLocke
 import { parseGateError } from '@/lib/upgradePrompt';
 import type { PremiumFeature } from '@/lib/entitlementsCatalog';
 import { useT, useLocale } from '@/i18n/client';
-import { REPORT_DEFINITIONS } from '@/lib/reports/definitions';
+import { availableReports } from '@/lib/reports/definitions';
+import { useCapabilities } from '@/lib/capabilitiesClient';
 import { pick } from '@/lib/reports/render';
 import { attributeLabel } from '@/lib/orgAttributesRule';
 import { useLatestRequest } from '@/lib/useLatestRequest';
@@ -45,7 +46,11 @@ export default function AdminReportsPage() {
   const t = useT();
   const locale = useLocale();
   const L = t.reportsExplorer;
-  const [reportKey, setReportKey] = useState(REPORT_DEFINITIONS[0].key);
+  const capabilities = useCapabilities();
+  const reports = useMemo(() => availableReports(capabilities), [capabilities]);
+  const [reportKey, setReportKey] = useState(reports[0].key);
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
   const [attributes, setAttributes] = useState<Attribute[]>([]);
   const [segmentBy, setSegmentBy] = useState('');
   const [segment, setSegment] = useState('');
@@ -62,20 +67,28 @@ export default function AdminReportsPage() {
       .catch(() => setAttributes([]));
   }, []);
 
-  const def = REPORT_DEFINITIONS.find((d) => d.key === reportKey)!;
+  const def = reports.find((d) => d.key === reportKey) ?? reports[0];
   const attr = attributes.find((a) => a.key === segmentBy);
   // The query string, built only from trusted parts: the attribute's key as
   // the server listed it (never the raw <select> value) and the typed segment
   // percent-encoded, so nothing a viewer types can change the URL's shape.
   const query = useMemo(() => {
-    if (!attr || !def.segmentSubject) return '';
-    const value = segment.trim();
-    return `segmentBy=${encodeURIComponent(attr.key)}${value ? `&segment=${encodeURIComponent(value)}` : ''}`;
-  }, [attr, segment, def.segmentSubject]);
+    const params = new URLSearchParams();
+    if (attr && def.segmentSubject) {
+      params.set('segmentBy', attr.key);
+      if (segment.trim()) params.set('segment', segment.trim());
+    }
+    if (def.dateRange && from) params.set('from', from);
+    if (def.dateRange && to) params.set('to', to);
+    return params.toString();
+  }, [attr, segment, def.segmentSubject, def.dateRange, from, to]);
+  const badRange = !!def.dateRange && !!from && !!to && from > to;
   const base = `/api/admin/reports/${encodeURIComponent(def.key)}`;
 
   const beginRequest = useLatestRequest();
   const load = useCallback(async () => {
+    // The field says what is wrong; the last good report stays on screen.
+    if (badRange) return;
     const isLatest = beginRequest();
     setLoading(true);
     setError('');
@@ -94,7 +107,7 @@ export default function AdminReportsPage() {
       setError(res.status === 404 ? L.unavailable : t.common.error);
     }
     setLoading(false);
-  }, [base, query, L, t.common.error, beginRequest]);
+  }, [base, query, badRange, L, t.common.error, beginRequest]);
   useEffect(() => { load(); }, [load]);
 
   const exportHref = (format: 'csv' | 'xlsx') => `${base}?${query ? `${query}&` : ''}format=${format}`;
@@ -118,7 +131,7 @@ export default function AdminReportsPage() {
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           <Select
             label={L.report}
-            options={REPORT_DEFINITIONS.map((d) => ({ value: d.key, label: pick(t.reports, d.titleKey) ?? d.key }))}
+            options={reports.map((d) => ({ value: d.key, label: pick(t.reports, d.titleKey) ?? d.key }))}
             value={reportKey}
             onChange={(e) => setReportKey(e.target.value)}
             data-testid="report-picker"
@@ -154,6 +167,28 @@ export default function AdminReportsPage() {
               data-testid="segment-input"
             />
           )}
+        </div>
+        <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-3">
+          <Input
+            type="date"
+            label={L.from}
+            value={from}
+            max={to || undefined}
+            disabled={!def.dateRange}
+            hint={def.dateRange ? L.rangeHint : L.noRange}
+            onChange={(e) => setFrom(e.target.value)}
+            data-testid="report-from"
+          />
+          <Input
+            type="date"
+            label={L.to}
+            value={to}
+            min={from || undefined}
+            disabled={!def.dateRange}
+            error={badRange ? L.badRange : undefined}
+            onChange={(e) => setTo(e.target.value)}
+            data-testid="report-to"
+          />
         </div>
         {attributes.length === 0 && <p className="mt-3 text-xs text-gray-500">{L.noAttributes}</p>}
       </Card>

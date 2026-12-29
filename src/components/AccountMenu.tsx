@@ -1,8 +1,9 @@
 'use client';
 
+import { menuKeys } from '@/components/ui/rovingKeys';
 import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
-import { LogOut, Settings, ChevronUp, MessageSquareWarning, Handshake } from 'lucide-react';
+import { LogOut, Settings, ChevronUp, MessageSquareWarning, Handshake, HelpCircle } from 'lucide-react';
 import { signOutEverywhere } from '@/lib/signOutClient';
 import { SidebarAvatar } from '@/components/SidebarAvatar';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
@@ -27,6 +28,7 @@ export function AccountMenu({
   locale,
   version,
   partnerPortal = false,
+  helpHref = '/help',
 }: {
   name?: string | null;
   email?: string | null;
@@ -38,10 +40,14 @@ export function AccountMenu({
   version: string;
   /** The account is linked to an affiliate partner record (#4015): offer the way into the partner portal. */
   partnerPortal?: boolean;
+  /** The guide for this shell (#4287); the partner portal has its own. */
+  helpHref?: string;
 }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -49,8 +55,13 @@ export function AccountMenu({
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key !== 'Escape') return;
+      setOpen(false);
+      trigger.current?.focus();
     };
+    // The panel sits BEFORE its trigger in the page, so without this Tab would
+    // leave the menu instead of entering it.
+    menu.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
     document.addEventListener('mousedown', onClick);
     document.addEventListener('keydown', onKey);
     return () => {
@@ -63,9 +74,12 @@ export function AccountMenu({
     <div ref={ref} className="relative p-4 border-t border-gray-200 dark:border-gray-800">
       {open && (
         <div
-          role="menu"
+          data-testid="account-menu-panel"
           className="absolute bottom-full left-4 right-4 mb-2 rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-lg p-2 z-50"
         >
+          {/* The menu is its items; the language, theme and size controls below are
+              ordinary buttons, which a `role="menu"` may not contain. */}
+          <div ref={menu} role="menu" aria-label={t.accountChrome.nav} onKeyDown={menuKeys}>
           <Link
             href={accountHref}
             role="menuitem"
@@ -74,6 +88,16 @@ export function AccountMenu({
           >
             <Settings className="h-4 w-4" />
             {t.accountChrome.nav}
+          </Link>
+          <Link
+            href={helpHref}
+            role="menuitem"
+            onClick={() => setOpen(false)}
+            className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+            data-testid="account-menu-help"
+          >
+            <HelpCircle className="h-4 w-4" />
+            {t.accountChrome.help}
           </Link>
           {/* The reports this person sent with the feedback button (#3877), one
               click from every role's shell (#3910) — it used to be findable only
@@ -113,6 +137,7 @@ export function AccountMenu({
             <LogOut className="h-4 w-4" />
             {t.nav.signOut}
           </button>
+          </div>
           <div className="my-1 border-t border-gray-100 dark:border-gray-800" />
           <div className="flex items-center justify-between gap-2 px-3 py-1.5">
             <LanguageSwitcher current={locale} />
@@ -133,6 +158,7 @@ export function AccountMenu({
       )}
 
       <button
+        ref={trigger}
         type="button"
         data-testid="account-menu-button"
         onClick={() => setOpen((o) => !o)}

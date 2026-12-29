@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { captureError } from '@/lib/errorTracking';
+import { flushErrorLedger } from '@/lib/errorLedger';
 import { createWorker, concurrencyFromEnv, workerEnabled, type JobWorker } from '@/lib/jobs/worker';
 import { jobRegistry } from '@/lib/jobs/registry';
 import { prismaQueueStore } from '@/lib/jobs/queueStore';
@@ -83,6 +84,7 @@ function worker(): JobWorker {
   holder.__jobWorker = w;
   process.once('SIGTERM', () => {
     void w.shutdown(SHUTDOWN_GRACE_MS);
+    void flushErrorLedger();
   });
   void w.checkHandlers();
   return w;
@@ -95,6 +97,10 @@ async function handlePost(request: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
   if (!workerEnabled(process.env.JOBS_WORKER_ENABLED)) return NextResponse.json({ ok: true, skipped: 'disabled' });
+
+  // The errors captured in this process since the last tick (src/lib/errorLedger.ts).
+  // Before the jobs: a tick stays open until they settle, which can be minutes.
+  await flushErrorLedger();
 
   const summary = await worker().tick();
   // Quiet when idle — this runs every few seconds.

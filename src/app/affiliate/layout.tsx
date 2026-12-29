@@ -81,6 +81,7 @@ async function AffiliateLayout({ children }: { children: React.ReactNode }) {
               fallback="P"
               avatarClassName="bg-blue-100 text-blue-700"
               accountHref="/account"
+              helpHref="/affiliate/help"
               locale={locale}
               version={APP_VERSION}
             />

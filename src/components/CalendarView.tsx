@@ -293,7 +293,9 @@ export function CalendarView({
                 : e.type === 'trial'
                   ? `${t.calendar.trialEnd} · ${e.who}`
                   : label,
-          start: eventDay(e),
+          // An all-day entry with a time (a follow-up "at 14:30") is on the reader's clock.
+          start: e.allDay && e.wallTime ? new Date(`${e.date.slice(0, 10)}T${e.wallTime}:00`) : eventDay(e),
+          day: e.allDay && !e.wallTime ? e.date.slice(0, 10) : undefined,
           durationMinutes: marker ? DEADLINE_EVENT_MINUTES : e.durationMinutes ?? null,
         };
       })
@@ -367,7 +369,7 @@ export function CalendarView({
       </span>
     );
     return (
-      <div title={`${detail(e)} · ${e.who}`} className={`rounded px-1 py-0.5 text-[10px] ${cls}`}>
+      <div title={[detail(e), e.who].filter(Boolean).join(' · ')} className={`rounded px-1 py-0.5 text-[10px] ${cls}`}>
         {e.link ? (
           <a href={e.link} target={e.link.startsWith('http') ? '_blank' : undefined} rel="noopener noreferrer">
             {inner}

@@ -1,0 +1,18 @@
+{
+  "bump": "patch",
+  "changelog": "- **Meeting list** — `/mentor/meetings` and `/admin/meetings` list what is still to come first, soonest on top, with past and cancelled meetings folded away below and marked; a colliding reschedule offers \"Move anyway\" instead of booking the form above, the reschedule field starts at the current time, and the candidate page's scheduler says why a booking failed (#4284).",
+  "notes": {
+    "en": [
+      "The meeting list now shows upcoming meetings first and keeps past and cancelled ones apart, clearly marked.",
+      "Rescheduling starts from the current time, and a conflicting move no longer books a second meeting."
+    ],
+    "tr": [
+      "Toplantı listesi artık önce yaklaşanları gösteriyor; geçmiş ve iptal edilenler ayrı ve işaretli duruyor.",
+      "Yeniden planlama mevcut saatten başlıyor ve çakışan bir taşıma artık ikinci bir toplantı oluşturmuyor."
+    ],
+    "de": [
+      "Die Meetingliste zeigt jetzt zuerst die anstehenden Meetings; vergangene und abgesagte stehen getrennt und markiert darunter.",
+      "Beim Verschieben ist die bisherige Zeit vorausgefüllt, und eine Kollision legt kein zweites Meeting mehr an."
+    ]
+  }
+}

@@ -14,7 +14,8 @@ import { parseGateError } from '@/lib/upgradePrompt';
 import type { PremiumFeature } from '@/lib/entitlementsCatalog';
 import { PremiumAnalyticsLocked } from '@/components/admin/PremiumAnalyticsLocked';
 import { useLocale, useT } from '@/i18n/client';
-import { REPORT_DEFINITIONS } from '@/lib/reports/definitions';
+import { availableReports, REPORT_DEFINITIONS } from '@/lib/reports/definitions';
+import { useCapabilities } from '@/lib/capabilitiesClient';
 import { CADENCES, FORMATS, SUBSCRIPTION_LOCALES } from '@/lib/reportSubscriptions';
 
 // /admin/reports/subscriptions (#1905): the org's scheduled reports. The
@@ -66,6 +67,7 @@ const BLANK = {
 };
 
 export default function ReportSubscriptionsPage() {
+  const capabilities = useCapabilities();
   const t = useT();
   const locale = useLocale();
   const U = t.reportSubscriptions.ui;
@@ -274,7 +276,7 @@ export default function ReportSubscriptionsPage() {
             label={U.report}
             value={form.reportKey}
             onChange={(e) => set('reportKey', e.target.value)}
-            options={REPORT_DEFINITIONS.map((d) => ({ value: d.key, label: pick(t.reports, d.titleKey) }))}
+            options={availableReports(capabilities).map((d) => ({ value: d.key, label: pick(t.reports, d.titleKey) }))}
           />
           <Select
             label={U.recipientKind}

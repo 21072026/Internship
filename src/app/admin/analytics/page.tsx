@@ -720,8 +720,8 @@ export default function AdminAnalyticsPage() {
           <div className="space-y-1.5">
             {stages.map((s) => {
               const n = data.funnel[s.key] || 0;
-              return (
-                <div key={s.key} className="flex items-center gap-2 text-sm">
+              const row = (
+                <>
                   {/* Half the row on a phone, a fixed 192px from `sm` up — the
                       fixed width left the bar a few pixels wide (#1305). */}
                   <span className="w-1/2 sm:w-48 truncate text-gray-600 flex-shrink-0">{s.label}</span>
@@ -729,7 +729,16 @@ export default function AdminAnalyticsPage() {
                     <div className="bg-blue-500 h-full" style={{ width: `${(n / maxFunnel) * 100}%` }} />
                   </div>
                   <span className="w-8 text-right text-gray-700 flex-shrink-0">{n}</span>
-                </div>
+                </>
+              );
+              // The people behind the bar, as on the dashboard. The list has no
+              // programme filter, so a filtered bar leads nowhere.
+              return program === 'all' ? (
+                <Link key={s.key} href={`/admin/candidates?status=${encodeURIComponent(s.key)}`} className="flex items-center gap-2 rounded text-sm transition-colors hover:bg-blue-50" data-testid={`funnel-bar-${s.key}`}>
+                  {row}
+                </Link>
+              ) : (
+                <div key={s.key} className="flex items-center gap-2 text-sm">{row}</div>
               );
             })}
           </div>

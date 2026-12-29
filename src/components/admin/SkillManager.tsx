@@ -1,5 +1,6 @@
 'use client';
 
+import { tabKeys } from '@/components/ui/rovingKeys';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { useCallback, useEffect, useState } from 'react';
 import { Check, GitMerge, Link2, Loader2, Pencil, Plus, X } from 'lucide-react';
@@ -59,13 +60,14 @@ export function SkillManager() {
 
   return (
     <div>
-      <div role="tablist" aria-label={m.title} className="mb-4 flex gap-1 border-b border-gray-200 dark:border-gray-800">
+      <div role="tablist" onKeyDown={tabKeys} aria-label={m.title} className="mb-4 flex gap-1 border-b border-gray-200 dark:border-gray-800">
         {(['vocabulary', 'queue'] as const).map((key) => (
           <button
             key={key}
             type="button"
             role="tab"
             aria-selected={tab === key}
+            tabIndex={tab === key ? 0 : -1}
             data-testid={`skill-admin-tab-${key}`}
             onClick={() => setTab(key)}
             className={`-mb-px border-b-2 px-4 py-2 text-sm font-medium ${

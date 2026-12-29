@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "- **Solution pages** — `/solutions/<slug>` in EN/TR/DE: internship management, mentoring software and universities on the internship product, sales pipeline and spreadsheet-to-CRM on the marketing product. Copy in `src/lib/solutions.ts`, figures from the price list, FAQPage data, own share card, a footer column, sitemap and llms.txt per product. Breadcrumb data on a language URL now names that language's addresses (#4293).",
+  "notes": {
+    "en": ["New pages explain what the product does for one job at a time, for example running internships, a mentoring programme or moving a lead list out of Excel, and also say what it does not do."],
+    "tr": ["Yeni sayfalar ürünün tek bir iş için ne yaptığını anlatıyor: staj yönetimi, mentorluk programı ya da müşteri listesini Excel’den taşımak gibi. Ne yapmadığını da yazıyor."],
+    "de": ["Neue Seiten erklären, was das Produkt für eine bestimmte Aufgabe leistet, etwa Praktika verwalten, ein Mentoring-Programm führen oder eine Leadliste aus Excel holen. Sie sagen auch, was es nicht kann."]
+  }
+}

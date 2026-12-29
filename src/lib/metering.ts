@@ -67,6 +67,8 @@ export function activeMatchedPairsWhere(orgId: string, period: Period): Prisma.M
     // (#1768). A state that is not in it — COMPLETED, PAUSED, a later BENCHED —
     // is excluded without this line changing.
     ...billableRelationWhere(),
+    // The starter pack's sample pairs are made up: nobody is billed for them.
+    sampleData: false,
     // "any logged activity in the calendar month". One OR over `some` filters,
     // so this is a single query and not seven round trips per tenant.
     OR: ACTIVITY_SIGNALS.map((signal) => ACTIVITY_FILTERS[signal.relation](window)),

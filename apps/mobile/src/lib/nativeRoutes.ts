@@ -10,7 +10,7 @@
 
 export type NativeRoute =
   | { kind: 'thread'; id: string }
-  | { kind: 'tab'; tab: 'messages' | 'notifications' };
+  | { kind: 'tab'; tab: 'messages' | 'notifications' | 'todos' };
 
 /**
  * The native screen for a same-site path, or null for a page that stays on the
@@ -24,11 +24,22 @@ export function nativeRouteFor(path: string | null | undefined): NativeRoute | n
   const thread = /^\/messages\/c\/([A-Za-z0-9_-]+)$/.exec(pathname);
   if (thread) return { kind: 'thread', id: thread[1] };
   if (pathname === '/messages') return { kind: 'tab', tab: 'messages' };
+  // The bare path only: a query names a view of the web page (FULL_TODOS_PATH).
+  if (path.split('#')[0].replace(/\/+$/, '') === '/todos') return { kind: 'tab', tab: 'todos' };
   if (pathname === '/notifications') return { kind: 'tab', tab: 'notifications' };
   return null;
 }
 
-/** The same rule as a regular expression the page can run on its own. */
+/**
+ * The web's whole to-do page (team view, dates, archive), which the native list
+ * links to. The query keeps nativeRouteFor() from sending it back to the tab.
+ */
+export const FULL_TODOS_PATH = '/todos?view=full';
+
+/**
+ * The rule as a regular expression the page can run on its own. Without /todos:
+ * inside the web app that link belongs to the page the person is working on.
+ */
 export const NATIVE_PATH_SOURCE = '^/(messages(/c/[A-Za-z0-9_-]+)?|notifications)/?$';
 
 /**

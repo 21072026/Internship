@@ -63,7 +63,7 @@
 // `data` block that moves the stage — the board, the backdatable status-change
 // endpoint, the bulk advance, the marketing import (create and update) — and
 // the mentor transfer copies the window it already has. The stamp is NOT made
-// in `emitStageChange()`: that runs after the write, returns early on
+// in `runStageChangeEffects()`: that runs after the write, returns early on
 // from === to, and the import deliberately never calls it (stand-in leads must
 // not be notified), so a stamp there would miss exactly the imported trials.
 // scripts/test/trial-window-writers.test.mjs is the ratchet that holds every
@@ -389,7 +389,7 @@ export type TrialEndChangePlan =
       /**
        * The record sits in TRIAL_EXPIRED and the new end is today or later, so
        * it goes back to TRIAL_ACTIVE — as a HUMAN stage move (StatusChange +
-       * emitStageChange). The never-move-back rule of #2451 binds the machine
+       * runStageChangeEffects). The never-move-back rule of #2451 binds the machine
        * writers only; a person extending a trial is exactly the move it leaves
        * to people.
        */

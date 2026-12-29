@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { fillTemplate } from '@/components/ui/fillTemplate';
+import { ApplicationErrors } from '@/components/admin/ApplicationErrors';
 import { useLocale, useT } from '@/i18n/client';
 import { formatDateTime } from '@/lib/relativeTime';
 
@@ -57,6 +58,8 @@ export function OperationsConsole() {
   const [connectors, setConnectors] = useState<{ state: ConnectorState }[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const [reloads, setReloads] = useState(0);
 
   const load = useCallback(() => {
     fetch('/api/admin/operations')
@@ -121,7 +124,7 @@ export function OperationsConsole() {
             </p>
           )}
         </div>
-        <Button variant="outline" size="sm" onClick={load}>
+        <Button variant="outline" size="sm" onClick={() => { load(); setReloads((n) => n + 1); }}>
           {o.refresh}
         </Button>
       </div>
@@ -196,6 +199,8 @@ export function OperationsConsole() {
           </Link>
         </Card>
       </div>
+
+      <ApplicationErrors reloadKey={reloads} />
 
       <Card>
         <CardHeader>
