@@ -4,6 +4,7 @@ import { Suspense, useEffect, useRef, useState } from 'react';
 import { signIn, useSession } from 'next-auth/react';
 import { useSearchParams } from 'next/navigation';
 import { absoluteHere } from '@/lib/safeRedirect';
+import { takeSignInTarget } from '@/lib/signInTarget';
 import { useT } from '@/i18n/client';
 
 // Landing page the ACS route redirects to after verifying the SAML assertion.
@@ -38,7 +39,7 @@ function Complete() {
       setFailed(true);
       return;
     }
-    signIn('sso', { grant: token, callbackUrl: absoluteHere('/'), redirect: true }).catch(() => setFailed(true));
+    signIn('sso', { grant: token, callbackUrl: absoluteHere(takeSignInTarget('/')), redirect: true }).catch(() => setFailed(true));
   }, [params, sessionStatus]);
 
   return (
