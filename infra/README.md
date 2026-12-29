@@ -282,9 +282,12 @@ its helpers send the `X-Forwarded-For` a one-hop proxy would
 `deploy-prod.sh` passes on only the variables it lists (`app_env_args()` and
 `OPTIONAL_APP_ENV`). One that is set in the env file, known to `.env.example` and
 missing from both has no effect; the deploy says so with a warning that names it.
-Add it to the list, or remove it from the file. `ALERT_EMAIL_TO` is one of these:
-until it is listed, the app's own operator alerts have no recipient on a deployed
-host (the CI workflows read theirs from the GitHub secret).
+Add it to the list, or remove it from the file.
+
+Operator alerts are on in production: `deploy-prod.yml` passes `ALERT_EMAIL_TO`
+(the GitHub secret) and `ERROR_ALERT_ENABLED=1` into the script. A deploy or a
+`--rollback` started by hand on the server has neither unless the env file does,
+and the app then sends no alerts until the next deploy.
 
 ### Where the rate-limit counters live (`RATE_LIMIT_REDIS_URL`, #1696)
 

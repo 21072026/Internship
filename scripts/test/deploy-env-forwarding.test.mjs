@@ -27,7 +27,6 @@ const NOT_FORWARDED = [
   [/^(NEXT_PUBLIC|SEED)_/, 'fixed at build time / read by the seeder'],
   [/^REPLICA_ID$/, 'set per container by the deploy itself'],
   [/^(DEMO_MODE|APP_ROOT_DOMAIN|MAIL_SINK_(HOST|PORT)|MAIL_RECIPIENT_ALLOWLIST|MARKETING_HOSTS_NONE)$/, 'demo and topic environments only'],
-  [/^ALERT_EMAIL_TO$|^ERROR_ALERT_ENABLED$/, 'switches on operator mail: the operator decides first'],
   [/^ERROR_TRACKING_/, 'sends error data to an outside service: the operator decides first'],
   [/^(AI_MODEL_|ANTHROPIC_)/, 'AI provider, not switched on for the hosted deployment'],
   [/^(GOOGLE|MICROSOFT|GRAPH)_/, 'calendar connection, not switched on for the hosted deployment'],
@@ -80,10 +79,10 @@ function runDeployFunctions(envFile, body) {
 
 test('the deploy names a set variable it does not forward, and never its value', () => {
   const out = runDeployFunctions(
-    ["ALERT_EMAIL_TO='ops@demo.example.com'", 'SMTP_HOST=relay.example', 'SLACK_CLIENT_ID=', 'BACKUP_KEEP_DAYS=14', 'SEED_ADMIN_NAME=x', 'export APP_TIMEZONE=UTC'].join('\n'),
+    ["ANTHROPIC_API_KEY='not a real key'", 'SMTP_HOST=relay.example', 'SLACK_CLIENT_ID=', 'BACKUP_KEEP_DAYS=14', 'SEED_ADMIN_NAME=x', 'export APP_TIMEZONE=UTC'].join('\n'),
     'unforwarded_env_names ENV_FILE .env.example',
   );
-  assert.deepEqual(out.trim().split('\n'), ['ALERT_EMAIL_TO', 'APP_TIMEZONE']);
+  assert.deepEqual(out.trim().split('\n'), ['ANTHROPIC_API_KEY', 'APP_TIMEZONE']);
 });
 
 test('nothing is reported when every set variable is forwarded', () => {

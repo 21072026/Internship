@@ -139,7 +139,8 @@ if [ ! -f "$ENV_FILE" ] && docker inspect "$CONTAINER" >/dev/null 2>&1; then
            MAIL_RATE_PER_MIN MAIL_BURST MAIL_URGENT_RESERVE MAIL_BULK_RATE_PER_MIN MAIL_BULK_BURST MAIL_BULK_URGENT_RESERVE \
            MAIL_METER_MODE MAIL_THROTTLE_LADDER_SEC MAIL_QUEUE_LANES MAIL_WORKER_ENABLED MAIL_INLINE_TIMEOUT_MS \
            MAIL_DAILY_CAP MAIL_BULK_DAILY_CAP JOBS_WORKER_ENABLED JOBS_CONCURRENCY MAIL_FAILOVER_AFTER \
-           RATE_LIMIT_REDIS_URL REALTIME_REDIS_URL LOG_LEVEL DB_SLOW_QUERY_MS DB_QUERY_WARN_CEILING; do
+           RATE_LIMIT_REDIS_URL REALTIME_REDIS_URL LOG_LEVEL DB_SLOW_QUERY_MS DB_QUERY_WARN_CEILING \
+           ALERT_EMAIL_TO ERROR_ALERT_ENABLED; do
     v=$(docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$CONTAINER" | sed -n "s/^$k=//p" | head -1)
     # Single-quote the value so `. "$ENV_FILE"` sources it verbatim — a
     # DATABASE_URL/password can contain characters ($, spaces, @, :) that the
@@ -305,7 +306,7 @@ run_tool() { # run a one-off tool container against the DB (network per $NETWORK
 # Forwarded only when the env file gives them a value (#4401). They are apart from
 # the list below because that one hands an unset variable over as an empty string,
 # and each of these has a default in the app that should stay the default.
-OPTIONAL_APP_ENV="RATE_LIMIT_REDIS_URL REALTIME_REDIS_URL LOG_LEVEL DB_SLOW_QUERY_MS DB_QUERY_WARN_CEILING"
+OPTIONAL_APP_ENV="RATE_LIMIT_REDIS_URL REALTIME_REDIS_URL LOG_LEVEL DB_SLOW_QUERY_MS DB_QUERY_WARN_CEILING ALERT_EMAIL_TO ERROR_ALERT_ENABLED"
 optional_app_env_args() {
   local k
   for k in $OPTIONAL_APP_ENV; do
