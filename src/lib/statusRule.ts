@@ -49,6 +49,22 @@ export function gradeJobs(h: { oldestPendingAgeSec: number | null }): Grade {
   return h.oldestPendingAgeSec !== null && h.oldestPendingAgeSec > 15 * 60 ? 'degraded' : 'ok';
 }
 
+/**
+ * Whether the scheduler is alive, read from the newest sample — for the external
+ * monitor (`/api/health?scheduler=1`). A stopped scheduler takes every reminder,
+ * digest and the dead-letter alert with it, and none of those can report their
+ * own absence, so something outside the app has to ask.
+ *
+ * `idle` is a deployment that has never sampled: preview, demo and topic
+ * environments run no scheduler on purpose. That is not a fault.
+ */
+export const SCHEDULER_STALE_MS = 20 * 60 * 1000;
+export type SchedulerState = 'ok' | 'stale' | 'idle';
+export function schedulerState(newestSample: Date | null, now: Date): SchedulerState {
+  if (!newestSample) return 'idle';
+  return now.getTime() - newestSample.getTime() > SCHEDULER_STALE_MS ? 'stale' : 'ok';
+}
+
 export interface Sample {
   at: Date;
   mail: string;

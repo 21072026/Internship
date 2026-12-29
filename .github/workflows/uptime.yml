@@ -14,12 +14,13 @@ name: Uptime
 #
 # WHAT IT DOES NOT DO — read this before trusting it as your only monitor.
 #   GitHub's scheduled workflows are best-effort. `*/5` is the floor, not a
-#   promise: runs are routinely 5-20 minutes late and can be dropped entirely
-#   when the platform is busy. So this detects an outage within roughly a
-#   quarter of an hour, not within a minute. That is fine for "the site has
-#   been down since lunch" and useless for an SLA. A dedicated monitoring
-#   service is the right tool if minute-level detection matters; this is the
-#   zero-account, zero-third-party-ToS layer that works today.
+#   promise: measured over the 100 runs up to 2026-12-29, the median gap between
+#   two scheduled runs was 6.2 HOURS (p90 8.4 h). The schedule alone therefore
+#   finds an outage the same working day, not within minutes. `workflow_run`
+#   below adds a check whenever CI or a production deploy finishes, which makes
+#   it frequent on a busy day and leaves a quiet night to the schedule. A
+#   dedicated monitoring service is the right tool if minute-level detection
+#   matters; this is the zero-account layer that works today.
 #
 # ALERTS ON STATE CHANGE, NOT ON EVERY FAILURE
 #   A five-minute monitor that mails on every failed check sends twelve emails
@@ -54,6 +55,14 @@ name: Uptime
 on:
   schedule:
     - cron: '*/5 * * * *'
+  # Extra checks between the late scheduled ones (see the header). Nothing of the
+  # triggering run is used: no ref, no artifact, no input. The checkouts below
+  # take the default branch.
+  workflow_run:
+    workflows:
+      - CI
+      - Deploy prod (hosted build → server swap, auto on main)
+    types: [completed]
   workflow_dispatch:
 
 concurrency:
@@ -118,19 +127,18 @@ jobs:
           # their URLs from this secret (see the header).
           MARKETING_PROBE_URLS: ${{ secrets.MARKETING_PROBE_URLS }}
           CONTENT_PROBE: .content-probe/scripts/marketing-content-probe.mjs
-          # Readiness (#1603): production's `/api/health?db=1` with the token,
-          # asserting the BODY says `db: "ok"` — a process that answers 200
-          # while its database is gone is down for every user. Needs the
-          # HEALTH_TOKEN secret (the same value the server has); without it the
-          # check is skipped with a notice, because the anonymous answer
-          # carries no `db` field to assert on.
-          HEALTH_TOKEN: ${{ secrets.HEALTH_TOKEN }}
+          # Readiness (#1603): `?db=1` answers 503 when the database does not,
+          # to an anonymous caller too, so the status code is all it takes. This
+          # used to need a HEALTH_TOKEN secret that was never set, and skipped.
           READINESS_URL: https://interncrm.com/api/health?db=1
+          # The background scheduler: 503 when it has not ticked for 20 minutes.
+          # Reminders, digests and the dead-letter alert all stop with it and
+          # none of them can say so.
+          SCHEDULER_URL: https://interncrm.com/api/health?scheduler=1
         run: |
           set -uo pipefail
           MARKETING_PROBE_URLS="${MARKETING_PROBE_URLS:-}"
           MARKETING_ON=1
-          [ -n "${HEALTH_TOKEN:-}" ] || echo "::notice title=Readiness not checked::The HEALTH_TOKEN secret is not set, so production's database was not checked — only that the process answers."
           if [ -z "${MARKETING_PROBE_URLS//[[:space:]]/}" ]; then
             MARKETING_ON=0
             echo "::notice title=Marketing hosts not probed::The MARKETING_PROBE_URLS secret is not set, so this run checked neither the reachability nor the content of the marketing hosts."
@@ -150,11 +158,14 @@ jobs:
           }
 
           probe_all() {
-            local failed="" n=0 origin
-            if [ -n "${HEALTH_TOKEN:-}" ]; then
-              db="$(curl -sS --max-time 20 -H "X-Health-Token: $HEALTH_TOKEN" "$READINESS_URL" 2>/dev/null | jq -r '.db // "missing"' 2>/dev/null)" || true
-              [ -n "$db" ] || db=unreachable
-              if [ "$db" != "ok" ]; then failed="${failed}production database (readiness) -> ${db}"$'\n'; fi
+            local failed="" n=0 origin code
+            code="$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$READINESS_URL" 2>/dev/null)" || true
+            if [ "$code" != 200 ]; then
+              failed="${failed}production database (readiness) -> ${code:-000}"$'\n'
+            else
+              # Only with the database up: without it this probe fails for the same reason.
+              code="$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$SCHEDULER_URL" 2>/dev/null)" || true
+              if [ "$code" != 200 ]; then failed="${failed}production scheduler -> ${code:-000}"$'\n'; fi
             fi
             for url in $TARGETS; do
               # `|| echo 000` here would APPEND to curl's own output: curl exits
@@ -226,15 +237,16 @@ jobs:
           }
 
           probe_everything
-          # One retry before declaring an outage. A single failed probe is
-          # usually a deploy swapping containers or a transient network blip,
-          # and paging on those is how a monitor gets muted. The content probe
-          # is retried with it: mid-deploy a page can briefly be a 502.
-          if [ -n "${DOWN_PART}${CONTENT_PART}" ]; then
-            echo "first pass failed, retrying in 30s:"; printf '%s' "${DOWN_PART}${CONTENT_PART}"
-            sleep 30
+          # Two retries before declaring an outage. A failed probe is usually a
+          # deploy swapping containers or a transient network blip, and paging on
+          # those is how a monitor gets muted. The content probe is retried with
+          # it: mid-deploy a page can briefly be a 502.
+          for wait in 30 60; do
+            [ -n "${DOWN_PART}${CONTENT_PART}" ] || break
+            echo "probe failed, retrying in ${wait}s:"; printf '%s' "${DOWN_PART}${CONTENT_PART}"
+            sleep "$wait"
             probe_everything
-          fi
+          done
 
           # One status + detail per alert class; each has its own state below.
           emit() { # <name> <detail>
@@ -313,7 +325,7 @@ jobs:
             if [ "$status" = down ] && [ -z "$num" ]; then
               gh label create "$label" --repo "$GITHUB_REPOSITORY" \
                 --color B60205 --description "Automatic uptime alert" 2>/dev/null || true
-              body="$(printf 'Automatic uptime check failed twice, 30 seconds apart.\n\n```\n%s```\n\nRun: %s/%s/actions/runs/%s\n\nThis issue is the alert state: it closes itself when the checks pass again.\n' \
+              body="$(printf 'Automatic uptime check failed three times within two minutes.\n\n```\n%s```\n\nRun: %s/%s/actions/runs/%s\n\nThis issue is the alert state: it closes itself when the checks pass again.\n' \
                       "$detail" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID")"
               url="$(gh issue create --repo "$GITHUB_REPOSITORY" --label "$label" \
                       --title "$title" --body "$body")"
@@ -408,13 +420,13 @@ jobs:
           send() { ALERT_SUBJECT="$1" ALERT_BODY="$2" node scripts/send-alert-email.mjs || rc=1; }
           case "${REACH_T:-}" in
             open)  send "🔴 InternCRM erişilemiyor" \
-                     "$(printf 'Otomatik uptime kontrolü 30 saniye arayla iki kez başarısız oldu.\n\n%s\nOlay kaydı: %s\n' "$REACH_DETAIL" "$REACH_URL")" ;;
+                     "$(printf 'Otomatik uptime kontrolü iki dakika içinde üç kez başarısız oldu.\n\n%s\nOlay kaydı: %s\n' "$REACH_DETAIL" "$REACH_URL")" ;;
             close) send "🟢 InternCRM tekrar erişilebilir" \
                      "Bütün adresler yeniden 200 dönüyor. Erişim olay kaydı kapatıldı." ;;
           esac
           case "${CONTENT_T:-}" in
             open)  send "🔴 Marketing host yanlış ürünü gösteriyor" \
-                     "$(printf 'Bir marketing sayfasının <title> etiketi kendi host adresinin manifest adını içermiyor ya da o ad Internship CRM veya coreCRM (30 saniye arayla iki kez). Host numaraları, MARKETING_PROBE_URLS secret içindeki sıradır.\n\n%s\nOlay kaydı: %s\nİlk bakılacak yer: MARKETING_HOSTS ve o host için ayarlı marka (infra/README.md § The marketing hosts).\n' "$CONTENT_DETAIL" "$CONTENT_URL")" ;;
+                     "$(printf 'Bir marketing sayfasının <title> etiketi kendi host adresinin manifest adını içermiyor ya da o ad Internship CRM veya coreCRM (iki dakika içinde üç kez). Host numaraları, MARKETING_PROBE_URLS secret içindeki sıradır.\n\n%s\nOlay kaydı: %s\nİlk bakılacak yer: MARKETING_HOSTS ve o host için ayarlı marka (infra/README.md § The marketing hosts).\n' "$CONTENT_DETAIL" "$CONTENT_URL")" ;;
             close) send "🟢 Marketing host yeniden doğru ürünü gösteriyor" \
                      "Marketing sayfalarının başlıkları yeniden doğru. İçerik olay kaydı kapatıldı." ;;
           esac
