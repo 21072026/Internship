@@ -376,6 +376,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       auth: {
         signinSubtitle: 'Sign in to your {product} account',
         registerSubtitle: 'Register with your invitation',
+        invitedRoles: { MENTOR: 'a sales rep', MENTEE: 'a lead' },
         tokenHint: 'Paste the invitation token from your e-mail. Accounts on this product are created by invitation.',
         dataSharingTitle: 'How your data is shared',
         dataSharingBody: 'Depending on your role, the details you add may be visible to others: a lead’s details and activity history are seen by the assigned rep and by admins. Reps see only their own leads and accounts. See the privacy notice for details.',
@@ -1555,6 +1556,8 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       auth: {
         signinSubtitle: '{product} hesabınıza giriş yapın',
         registerSubtitle: 'Davetinizle kaydolun',
+        invitedSubtitle: '{inviter} sizi {role} olarak davet etti.',
+        invitedRoles: { MENTOR: 'satış temsilcisi', MENTEE: 'müşteri adayı' },
         tokenHint: 'E-postanızdaki davet kodunu yapıştırın. Bu üründe hesaplar davetle açılır.',
         dataSharingTitle: 'Verileriniz nasıl paylaşılır',
         dataSharingBody: 'Rolünüze göre eklediğiniz bilgiler başkalarınca görülebilir: bir müşteri adayının bilgileri ve etkinlik geçmişi atanan temsilci ve yöneticiler tarafından görülür. Temsilciler yalnızca kendi müşteri adaylarını ve hesaplarını görür. Ayrıntılar için gizlilik bildirimine bakın.',
@@ -2670,6 +2673,8 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         },
         signinSubtitle: 'Melden Sie sich bei Ihrem {product}-Konto an',
         registerSubtitle: 'Mit Ihrer Einladung registrieren',
+        invitedSubtitle: '{inviter} hat Sie als {role} eingeladen.',
+        invitedRoles: { MENTOR: 'Vertriebsmitarbeiter', MENTEE: 'Lead' },
         tokenHint: 'Fügen Sie den Einladungscode aus Ihrer E-Mail ein. Konten in diesem Produkt werden per Einladung angelegt.',
         dataSharingTitle: 'Wie Ihre Daten geteilt werden',
         dataSharingBody: 'Je nach Rolle können die von Ihnen hinzugefügten Angaben für andere sichtbar sein: Angaben und Aktivitätsverlauf eines Leads sehen der zuständige Vertriebsmitarbeiter und Administratoren. Vertriebsmitarbeiter sehen nur ihre eigenen Leads und Accounts. Einzelheiten im Datenschutzhinweis.',

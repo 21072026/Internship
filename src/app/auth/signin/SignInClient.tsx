@@ -24,6 +24,7 @@ import { useVertical } from '@/lib/verticalClient';
 import { verticalCapabilities, verticalHasCapability } from '@/lib/verticals';
 import { useProductName } from '@/lib/brandClient';
 import { apiFailure } from '@/lib/apiFailure';
+import { takeSignInEmail } from '@/lib/signInEmailHint';
 import { sendRequest } from '@/lib/sendRequest';
 
 // Whether the "keep me signed in" box was ticked last time, per browser. A UI
@@ -128,10 +129,18 @@ export function SignInClient({ demo, tenantSso = null, social = [], offerDemo = 
     register,
     handleSubmit,
     getValues,
+    setValue,
     formState: { errors },
   } = useForm<SignInData>({
     resolver: zodResolver(signinSchema),
   });
+
+  // Straight from the registration form: the address was typed there a moment
+  // ago (WCAG 3.3.7), unless the visitor is already typing another one.
+  useEffect(() => {
+    const email = takeSignInEmail();
+    if (email && !getValues('email')) setValue('email', email);
+  }, [getValues, setValue]);
 
   // Resend the email-verification link for a locked-out (unverified) account.
   const resendVerification = async () => {

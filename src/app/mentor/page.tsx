@@ -134,7 +134,7 @@ async function MentorDashboard() {
       <OnboardingChecklist />
       <div className="mb-8">
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-          {t.mentor.welcomeBack}, {session.user.name}
+          {relations.length > 0 ? t.mentor.welcomeBack : t.mentor.welcome}, {session.user.name}
         </h1>
         <p className="text-gray-500 mt-1">{t.mentor.dashSubtitle}</p>
       </div>

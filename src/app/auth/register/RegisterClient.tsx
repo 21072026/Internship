@@ -10,6 +10,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { signIn, useSession } from 'next-auth/react';
 import Link from 'next/link';
 import { BrandTile } from '@/components/BrandMark';
 import { Input } from '@/components/ui/Input';
@@ -18,11 +19,16 @@ import { Suspense } from 'react';
 import { PRIVACY_POLICY_VERSION } from '@/lib/privacy';
 import { browserTimeZone } from '@/lib/timezone';
 import { useProductName } from '@/lib/brandClient';
+import { interpolate } from '@/lib/interpolate';
 import { useMemo } from 'react';
 import { PasswordRules } from '@/components/auth/PasswordRules';
 import { passwordPolicyError, passwordRefusalText, usePasswordPolicy, type PasswordPolicyDict } from '@/lib/passwordPolicyClient';
 import type { PasswordPolicy } from '@/lib/passwordPolicyRule';
 import { randomPartnerCode, type CodeAvailability } from '@/lib/affiliateCodeRule';
+import { roleHome } from '@/lib/roleHome';
+import { landsOnSalesAfterSignIn, SALES_HOME } from '@/lib/salesSurface';
+import { verticalCapabilities } from '@/lib/verticals';
+import { rememberSignInEmail } from '@/lib/signInEmailHint';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 
 // The password rule is the org's policy (#1544), fetched once and applied with
@@ -49,10 +55,24 @@ function registerSchemaFor(policy: PasswordPolicy, dict: PasswordPolicyDict) {
 
 type RegisterData = z.infer<ReturnType<typeof registerSchemaFor>>;
 
-function RegisterForm({ social, offerDemo }: { social: { id: string; label: string }[]; offerDemo: boolean }) {
+/** What a live invitation says about itself (src/lib/invitationBrand.ts). */
+interface Invitation {
+  inviter: string;
+  role: string;
+  boundToEmail: boolean;
+}
+
+interface RegisterProps {
+  social?: { id: string; label: string }[];
+  offerDemo?: boolean;
+  invitation?: Invitation | null;
+}
+
+function RegisterForm({ social = [], offerDemo = false, invitation = null }: RegisterProps) {
   const t = useT();
   const locale = useLocale();
   const router = useRouter();
+  const { status } = useSession();
   const searchParams = useSearchParams();
   // A marketing host is invitation-only (#2501): the token field is open by
   // default and the mentor application is not offered.
@@ -228,6 +248,21 @@ function RegisterForm({ social, offerDemo }: { social: { id: string; label: stri
       // Open sign-up: the account opens itself when the emailed link is
       // clicked ('verify'), unless the org runs manual approval ('pending').
       const next = body.pending ? 'pending' : body.selfRegistered ? 'verify' : 'registered';
+      // An invited account is usable at once, so the person who just chose this
+      // password is not asked for it again. The credentials provider decides,
+      // exactly as on the sign-in page; a refusal (or somebody else's session in
+      // this browser, which must not be replaced) falls through to that page.
+      const signedIn =
+        next === 'registered' && status === 'unauthenticated'
+          ? await signIn('credentials', { redirect: false, email: data.email, password: data.password, totp: '' }).catch(() => null)
+          : null;
+      if (signedIn && !signedIn.error) {
+        // A full navigation: the fresh cookie accompanies the next request.
+        const role: string | undefined = body.user?.role;
+        window.location.assign(landsOnSalesAfterSignIn(role, verticalCapabilities(vertical)) ? SALES_HOME : roleHome(role));
+        return;
+      }
+      rememberSignInEmail(data.email);
       router.push(`/auth/signin?${next}=true`);
     } catch (err) {
       setError(shownMessage(err, t.common.error));
@@ -244,7 +279,14 @@ function RegisterForm({ social, offerDemo }: { social: { id: string; label: stri
             <BrandTile />
           </div>
           <h1 className="text-3xl font-bold text-gray-900">{t.auth.createAccount}</h1>
-          <p className="text-gray-500 mt-2">{t.auth.registerSubtitle}</p>
+          <p className="text-gray-500 mt-2 break-words" data-testid="register-subtitle">
+            {invitation
+              ? interpolate(t.auth.invitedSubtitle, {
+                  inviter: invitation.inviter,
+                  role: (t.auth.invitedRoles as Record<string, string>)[invitation.role] ?? invitation.role,
+                })
+              : t.auth.registerSubtitle}
+          </p>
         </div>
 
         {partnerHasAccount && inviteToken ? (
@@ -268,7 +310,7 @@ function RegisterForm({ social, offerDemo }: { social: { id: string; label: stri
           )}
 
           <form method="post" onSubmit={onSubmit} className="space-y-4">
-            {showToken ? (
+            {invitation ? null : showToken ? (
               <Input
                 label={t.auth.invitationToken}
                 hint={t.auth.tokenHint}
@@ -286,7 +328,7 @@ function RegisterForm({ social, offerDemo }: { social: { id: string; label: stri
                 {t.auth.haveInviteToggle}
               </button>
             )}
-            {!isMarketing && (
+            {!isMarketing && !invitation && (
             <p className="text-xs text-gray-500">
               {t.auth.wantMentor}{' '}
               <Link href="/apply-as-mentor" className="text-blue-600 hover:underline font-medium" data-testid="apply-as-mentor-link">
@@ -306,7 +348,7 @@ function RegisterForm({ social, offerDemo }: { social: { id: string; label: stri
               type="email"
               required
               autoComplete="email"
-              hint={showToken ? t.auth.emailMatchHint : undefined}
+              hint={(invitation ? invitation.boundToEmail : showToken) ? t.auth.emailMatchHint : undefined}
               {...register('email')}
               error={errors.email?.message}
             />
@@ -428,11 +470,11 @@ function RegisterForm({ social, offerDemo }: { social: { id: string; label: stri
   );
 }
 
-export default function RegisterClient({ social = [], offerDemo = false }: { social?: { id: string; label: string }[]; offerDemo?: boolean }) {
+export default function RegisterClient(props: RegisterProps) {
   const t = useT();
   return (
     <Suspense fallback={<div className="min-h-screen flex items-center justify-center">{t.common.loading}</div>}>
-      <RegisterForm social={social} offerDemo={offerDemo} />
+      <RegisterForm {...props} />
     </Suspense>
   );
 }
