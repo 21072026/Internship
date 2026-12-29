@@ -1,5 +1,5 @@
 /**
- * The request-body ceiling for JSON writes to /api/* (#3210) — pure, so the
+ * The request-body ceiling for writes to /api/* (#3210) — pure, so the
  * edge middleware and a browserless unit spec read the same rule.
  *
  * WHY
@@ -26,13 +26,18 @@
  *   migration: 10 M chars, up to 3 bytes each in UTF-8) and are ADMIN-only.
  *   Both are overridable per deployment, never loosened by a request.
  *
- * Only JSON and text bodies are judged: multipart uploads carry their own
- * per-file limits in their handlers (documents, CV, avatar, attachments), and
- * the feedback replay is multipart with its own 80 MB decode ceiling.
+ * Every type is judged, because `request.json()` parses a body whatever type it
+ * is sent with. A multipart body gets the upload ceiling: the per-file limits
+ * live in the handlers (documents, CV, avatar, attachments), but those run after
+ * `formData()` has buffered the whole request. The routes a visitor reaches
+ * without a session (`/api/auth/*`, `/api/public/*`) take no uploads, so a
+ * multipart body gets no extra room there.
  */
 
 export const DEFAULT_JSON_BODY_MAX_BYTES = 1024 * 1024;
 export const DEFAULT_ADMIN_JSON_BODY_MAX_BYTES = 32 * 1024 * 1024;
+/** Ten attachments of 10 MB (the support composer, the largest upload) plus the form around them. */
+export const MULTIPART_BODY_MAX_BYTES = 110 * 1024 * 1024;
 
 const WRITE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
@@ -49,10 +54,9 @@ export function jsonBodyLimitFor(pathname: string, env: Env): number {
     : positiveInt(env.JSON_BODY_MAX_BYTES, DEFAULT_JSON_BODY_MAX_BYTES);
 }
 
-function isJudgedContentType(contentType: string | null): boolean {
+function isUpload(contentType: string | null, pathname: string): boolean {
   const type = (contentType ?? '').split(';')[0].trim().toLowerCase();
-  // An absent type is judged too: `request.json()` parses whatever arrives.
-  return type === '' || type === 'application/json' || type.endsWith('+json') || type.startsWith('text/');
+  return type === 'multipart/form-data' && !pathname.startsWith('/api/auth/') && !pathname.startsWith('/api/public/');
 }
 
 export type BodyLimitVerdict = { ok: true } | { ok: false; status: 413; limit: number };
@@ -65,10 +69,9 @@ export function bodyLimitVerdict(input: {
   env: Env;
 }): BodyLimitVerdict {
   if (!input.pathname.startsWith('/api/') || !WRITE_METHODS.has(input.method.toUpperCase())) return { ok: true };
-  if (!isJudgedContentType(input.contentType)) return { ok: true };
   const declared = Number(input.contentLength);
   // No length (chunked) or a malformed one: not ours to judge — see the header.
   if (input.contentLength === null || !Number.isFinite(declared) || declared < 0) return { ok: true };
-  const limit = jsonBodyLimitFor(input.pathname, input.env);
+  const limit = isUpload(input.contentType, input.pathname) ? MULTIPART_BODY_MAX_BYTES : jsonBodyLimitFor(input.pathname, input.env);
   return declared > limit ? { ok: false, status: 413, limit } : { ok: true };
 }
