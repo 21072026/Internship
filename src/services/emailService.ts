@@ -1,3 +1,4 @@
+import { sweepFailures } from '@/lib/jobs/sweepFailures';
 import { subscriberDeliveryAllowed } from '@/lib/subscriberDelivery';
 import nodemailer from 'nodemailer';
 import type { PrerenderedEmail } from '@/lib/notifications/adapters/types';
@@ -7044,7 +7045,7 @@ export async function sendWeeklyMissingDocumentReminders(now = new Date()) {
   let notified = 0;
   let emailed = 0;
 
-  for (const org of orgs) {
+  const remindTenant = async (org: { id: string }) => {
     let page = 1;
     let eligibleUserCount = 0;
     do {
@@ -7143,7 +7144,11 @@ export async function sendWeeklyMissingDocumentReminders(now = new Date()) {
       }
       page++;
     } while ((page - 1) * 100 < eligibleUserCount);
-  }
+  };
+
+  const failures = sweepFailures('documents.missingReminders');
+  for (const org of orgs) await failures.step({ orgId: org.id }, () => remindTenant(org));
+  failures.rethrow();
   return { organizations: orgs.length, claims, notified, emailed, weekStart };
 }
 

@@ -1,0 +1,4 @@
+{
+  "bump": "patch",
+  "changelog": "**A failing tenant no longer stops a scheduled sweep** (#1572). The evaluation reminders, the weekly missing-document reminders and the roster-feed sweep go on with the next tenant when one tenant's step fails. The two reminder jobs still end as failed, so the queue retries what was missed and a tenant that keeps failing stays visible."
+}
