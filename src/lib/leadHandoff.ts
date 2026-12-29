@@ -17,6 +17,7 @@ import { composeHandoffNote, handoffStepText, isHandoffAction, leadNamesLine, ma
 import { handoffActionLabelsByLocale } from '@/lib/handoffLabels';
 import { channelCounts, type FollowUpChannelCounts } from '@/lib/salesTeamRule';
 import { applyImagePlan, clearCurrentImages, moveCurrentImages, planFollowUpImages } from '@/lib/followUpImages';
+import { logger } from '@/lib/logger';
 
 export interface SalesTeamMember {
   id: string;
@@ -399,7 +400,7 @@ export async function tellAboutHandoffs(session: Session, orgId: string, moved: 
       userId: recipient.id,
       locale: recipient.locale,
       dedupeKey: `lead-handoff:${first.relationId}:${recipient.id}:${first.version}`,
-    }).catch(() => {});
+    }).catch((e) => logger.error('Lead hand-off mail could not be handed over', { relationId: first.relationId, error: e }));
   }
   // An admin moved somebody else's record: its previous owner hears it left
   // their book. The MARKETING overlay says only that an admin took it (#3872):

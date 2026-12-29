@@ -37,6 +37,7 @@ import { logActivity } from '@/lib/activity';
 import { enforceRateLimit } from '@/lib/rateLimit';
 import { apiError } from '@/lib/api/v1';
 import type { ApiKeyContext } from '@/lib/apiKey';
+import { logger } from '@/lib/logger';
 
 /** Per key, per minute — a quarter of the read window (V1_RATE_LIMIT). */
 export const WRITE_RATE_LIMIT = { limit: 30, windowMs: 60 * 1000 };
@@ -126,11 +127,11 @@ export async function apiWrite<T>(
   try {
     response = await handler(parsed.data);
   } catch (error) {
-    await prisma.apiIdempotencyKey.delete({ where: { id: claim } }).catch(() => {});
+    await releaseClaim(claim);
     throw error;
   }
   if (response.status < 200 || response.status >= 300) {
-    await prisma.apiIdempotencyKey.delete({ where: { id: claim } }).catch(() => {});
+    await releaseClaim(claim);
     return response;
   }
   const body = await response.clone().text();
@@ -203,4 +204,9 @@ async function record(request: Request, key: ApiKeyContext, response: NextRespon
 export async function purgeExpiredIdempotencyKeys(now: Date = new Date()): Promise<number> {
   const r = await prisma.apiIdempotencyKey.deleteMany({ where: { createdAt: { lt: new Date(now.getTime() - IDEMPOTENCY_TTL_MS) } } });
   return r.count;
+}
+
+// A claim that stays answers the caller's retry as still in progress.
+async function releaseClaim(id: string): Promise<void> {
+  await prisma.apiIdempotencyKey.delete({ where: { id } }).catch((e) => logger.error('Idempotency claim could not be released', { claimId: id, error: e }));
 }
