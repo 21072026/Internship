@@ -6074,6 +6074,8 @@ const en = {
     remove: 'Remove',
   },
   mentorDirectory: {
+    emptyHint: 'You do not need to pick somebody: ask for a mentor and the programme team matches you.',
+    emptyAction: 'Ask for a mentor',
     title: 'Mentors',
     subtitle: 'Mentors who chose to be listed — see who could accompany you',
     filterSkill: 'Expertise',
@@ -11481,6 +11483,7 @@ const en = {
     steps: {
       profile: 'Complete your profile',
       cv: 'Upload your CV',
+      requestMentor: 'Ask for a mentor',
       public: 'Make your profile public',
       bio: 'Write a short bio',
       interestsOrSkills: 'Add your interests or skills',
@@ -11502,6 +11505,7 @@ const en = {
     guides: {
       profile: 'Your field of study and your skills are what a mentor reads before you ever speak. A profile with a subject and two or three honest skills gets matched; an empty one waits. You are not selling yourself here — you are telling the programme what kind of help would fit you. Five minutes now saves a first meeting spent on questions you could have answered in writing.',
       cv: 'The CV is what your mentor, and any interested company, actually reads. Upload the version you would send today even if it is not perfect — telling you what to fix in it is often a mentor’s first useful job. Keep it to work and study that is true and checkable.',
+      requestMentor: 'With a mentor the programme really starts: goals, feedback, meetings and introductions to companies all run through that pairing. Say in a sentence or two what you want help with. The programme team reads it and matches you, and you hear from us as soon as it is decided. It opens once your profile basics and your CV are in.',
       public: 'A public profile is a page others can find that carries no phone number, no e-mail and no address. Turning it on is how a company or a mentor comes across you without you applying anywhere. It is optional and reversible: switch it off and the page is gone the same second.',
       bio: 'Two or three sentences about what you do and what you can help with are enough. A mentee choosing between mentors reads this before anything else, and “I have been building web apps for eight years and I am good at first interviews” helps more than a job title. Write it the way you would say it out loud.',
       interestsOrSkills: 'Matching runs on this. Naming the areas you know — and the ones you enjoy — is what puts a fitting mentee in front of you instead of a random one. Two or three specific entries beat ten vague ones.',
@@ -21211,6 +21215,8 @@ const tr: Dict = {
     remove: 'Kaldır',
   },
   mentorDirectory: {
+    emptyHint: 'Birini seçmen gerekmiyor: mentor talep et, program ekibi seni eşleştirsin.',
+    emptyAction: 'Mentor talep et',
     title: 'Mentorlar',
     subtitle: 'Listelenmeyi seçen mentorlar — sana kimin eşlik edebileceğini gör',
     filterSkill: 'Uzmanlık',
@@ -26511,6 +26517,7 @@ const tr: Dict = {
     steps: {
       profile: 'Profilini tamamla',
       cv: 'CV’ni yükle',
+      requestMentor: 'Mentor talep et',
       public: 'Profilini herkese açık yap',
       bio: 'Kısa bir biyografi yaz',
       interestsOrSkills: 'İlgi alanlarını veya yeteneklerini ekle',
@@ -26532,6 +26539,7 @@ const tr: Dict = {
     guides: {
       profile: 'Bir mentor seninle konuşmadan önce bölümünü ve yeteneklerini okur. Bölümü ve iki üç dürüst yeteneği yazılmış bir profil eşleşir; boş profil bekler. Burada kendini pazarlamıyorsun, programa nasıl bir desteğin işine yarayacağını anlatıyorsun. Şimdi ayıracağın beş dakika, ilk görüşmenin yazıyla cevaplanabilecek sorulara harcanmasını önler.',
       cv: 'CV, mentorunun ve ilgilenen şirketin gerçekten okuduğu şeydir. Mükemmel olmasa da bugün gönderebileceğin sürümü yükle; neyi düzelteceğini söylemek çoğu zaman bir mentorun ilk faydalı işidir. İçinde yalnızca doğru ve doğrulanabilir iş ve eğitim bilgisi olsun.',
+      requestMentor: 'Program asıl bir mentorla başlar: hedefler, geri bildirim, görüşmeler ve şirketlerle tanışma hep bu eşleşme üzerinden yürür. Hangi konuda destek istediğini bir iki cümleyle yaz. Program ekibi talebini okuyup seni eşleştirir, karar çıkınca haberin olur. Profil temellerin ve CV’n tamamlanınca açılır.',
       public: 'Herkese açık profil; telefon, e-posta ve adres içermeyen, dışarıdan bulunabilen bir sayfadır. Açtığında bir şirket ya da mentor, sen hiçbir yere başvurmadan seni bulabilir. İsteğe bağlıdır ve geri alınabilir: kapattığın anda sayfa da kaybolur.',
       bio: 'Ne yaptığını ve neyde yardımcı olabileceğini anlatan iki üç cümle yeter. Mentorlar arasında seçim yapan bir mentee her şeyden önce burayı okur; “sekiz yıldır web uygulaması geliştiriyorum ve ilk mülakatlarda iyiyim” bir unvandan daha çok işe yarar. Sesli söyleyeceğin gibi yaz.',
       interestsOrSkills: 'Eşleştirme buradan çalışır. Bildiğin ve keyif aldığın alanları yazman, karşına rastgele biri yerine sana uygun bir mentee çıkmasını sağlar. İki üç somut madde, on muğlak maddeden iyidir.',
@@ -36186,6 +36194,8 @@ const de: Dict = {
     remove: 'Entfernen',
   },
   mentorDirectory: {
+    emptyHint: 'Du musst niemanden auswählen: Stelle eine Anfrage, dann ordnet dich das Programmteam zu.',
+    emptyAction: 'Mentoring anfragen',
     title: 'Mentoren',
     subtitle: 'Mentoren, die gelistet werden möchten — sieh, wer dich begleiten könnte',
     filterSkill: 'Fachgebiet',
@@ -41487,6 +41497,7 @@ const de: Dict = {
     steps: {
       profile: 'Vervollständige dein Profil',
       cv: 'Lade deinen Lebenslauf hoch',
+      requestMentor: 'Frage eine Mentorin oder einen Mentor an',
       public: 'Mache dein Profil öffentlich',
       bio: 'Schreibe eine kurze Bio',
       interestsOrSkills: 'Füge deine Interessen oder Skills hinzu',
@@ -41509,6 +41520,7 @@ const de: Dict = {
     guides: {
       profile: 'Dein Studienfach und deine Skills sind das, was eine Mentorin liest, bevor ihr je miteinander sprecht. Ein Profil mit Fach und zwei, drei ehrlichen Skills wird vermittelt, ein leeres wartet. Du verkaufst dich hier nicht — du sagst dem Programm, welche Art von Hilfe zu dir passt. Fünf Minuten jetzt ersparen dir ein erstes Gespräch voller Fragen, die schriftlich längst beantwortet wären.',
       cv: 'Der Lebenslauf ist das, was deine Mentorin und ein interessiertes Unternehmen tatsächlich lesen. Lade die Fassung hoch, die du heute abschicken würdest, auch wenn sie nicht perfekt ist — dir zu sagen, was daran zu ändern ist, ist oft die erste nützliche Aufgabe einer Mentorin. Halte dich an Arbeit und Ausbildung, die stimmen und überprüfbar sind.',
+      requestMentor: 'Mit einer Mentorin oder einem Mentor beginnt das Programm erst richtig: Ziele, Feedback, Gespräche und Kontakte zu Unternehmen laufen über diese Zuordnung. Schreib in ein, zwei Sätzen, wobei du Hilfe möchtest. Das Programmteam liest es und ordnet dich zu, und du erfährst, sobald es entschieden ist. Die Anfrage öffnet sich, sobald dein Profil in den Grundzügen steht und dein Lebenslauf da ist.',
       public: 'Ein öffentliches Profil ist eine auffindbare Seite ohne Telefonnummer, ohne E-Mail-Adresse und ohne Anschrift. Wenn du es einschaltest, können ein Unternehmen oder eine Mentorin auf dich stoßen, ohne dass du dich irgendwo bewirbst. Es ist freiwillig und umkehrbar: Schaltest du es aus, ist die Seite in derselben Sekunde weg.',
       bio: 'Zwei oder drei Sätze dazu, was du machst und wobei du helfen kannst, reichen. Ein Mentee, der zwischen Mentorinnen wählt, liest das als Erstes, und „Ich baue seit acht Jahren Web-Anwendungen und bin gut in ersten Vorstellungsgesprächen“ hilft mehr als eine Positionsbezeichnung. Schreib es so, wie du es aussprechen würdest.',
       interestsOrSkills: 'Die Vermittlung läuft darüber. Die Felder zu benennen, die du kennst — und die, die dir Spaß machen —, sorgt dafür, dass ein passender Mentee vor dir sitzt und nicht ein zufälliger. Zwei, drei konkrete Einträge schlagen zehn vage.',

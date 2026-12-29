@@ -180,7 +180,7 @@ async function PortalDashboard({
         <Suspense fallback={null}>
           {/* Mentor Offers (#1809): the opt-in and any open offers. */}
           <MentorOffersPortalPanel />
-          <MentorshipRequestPanel />
+          <div id="mentor-request" className="scroll-mt-20"><MentorshipRequestPanel /></div>
         </Suspense>
       ) : requestedMentorId ? (
         <div

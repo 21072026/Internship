@@ -45,7 +45,13 @@ export async function GET() {
     if (role === 'MENTEE') {
       const user = await prisma.user.findUnique({
         where: { id },
-        select: { university: true, skills: true, publicProfile: true, cvFile: { select: { id: true } } },
+        select: {
+          university: true,
+          skills: true,
+          publicProfile: true,
+          cvFile: { select: { id: true } },
+          _count: { select: { menteeRelations: true, mentorshipRequests: { where: { status: 'PENDING' } } } },
+        },
       });
       const skills = Array.isArray(user?.skills) ? (user!.skills as unknown[]) : [];
       return NextResponse.json({
@@ -54,7 +60,10 @@ export async function GET() {
         steps: withGuides([
           { key: 'profile', done: !!(user?.university && skills.length > 0), href: '/portal/profile' },
           { key: 'cv', done: !!user?.cvFile, href: '/portal/profile' },
-          { key: 'public', done: !!user?.publicProfile, href: '/portal/profile' },
+          // What the first two are for. Assigned by an admin counts as well.
+          { key: 'requestMentor', done: !!user && user._count.menteeRelations + user._count.mentorshipRequests > 0, href: '/portal#mentor-request' },
+          // Optional, as its own guide says: publishing oneself is a choice.
+          { key: 'public', done: !!user?.publicProfile, href: '/portal/profile', optional: true },
         ]),
       });
     }
