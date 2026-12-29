@@ -279,22 +279,22 @@ function Vocabulary() {
         </p>
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900">
-          <table className="w-full text-sm" data-testid="skill-admin-table">
-            <thead>
-              <tr className="border-b border-gray-200 dark:border-gray-800 text-left text-gray-500 dark:text-gray-400">
-                <th className="px-4 py-3 font-medium">{m.colSkill}</th>
-                <th className="px-4 py-3 font-medium">{m.colAliases}</th>
-                <th className="px-4 py-3 font-medium">{m.colNeighbours}</th>
-                <th className="px-4 py-3 font-medium">{m.colUsage}</th>
-                <td className="px-4 py-3" />
+          <table role="table" className="stack-table w-full text-sm" data-testid="skill-admin-table">
+            <thead role="rowgroup">
+              <tr role="row" className="border-b border-gray-200 dark:border-gray-800 text-left text-gray-500 dark:text-gray-400">
+                <th role="columnheader" className="px-4 py-3 font-medium">{m.colSkill}</th>
+                <th role="columnheader" className="px-4 py-3 font-medium">{m.colAliases}</th>
+                <th role="columnheader" className="px-4 py-3 font-medium">{m.colNeighbours}</th>
+                <th role="columnheader" className="px-4 py-3 font-medium">{m.colUsage}</th>
+                <td role="cell" className="px-4 py-3" />
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {rows.slice(0, visible).map((row) => {
                 const merged = !!row.mergedIntoId;
                 return (
-                  <tr key={row.id} data-testid={`skill-row-${row.key}`} className="border-b border-gray-100 dark:border-gray-800/60 last:border-0 align-top">
-                    <td className="px-4 py-3">
+                  <tr role="row" key={row.id} data-testid={`skill-row-${row.key}`} className="border-b border-gray-100 dark:border-gray-800/60 last:border-0 align-top">
+                    <td role="cell" className="px-4 py-3">
                       <div lang="en" className="font-medium text-gray-900 dark:text-gray-100">{row.labelEn}</div>
                       <div className="text-xs text-gray-500 dark:text-gray-400">
                         <span lang="tr">{row.labelTr}</span> · <span lang="de">{row.labelDe}</span>
@@ -399,7 +399,7 @@ function Vocabulary() {
                       )}
                     </td>
 
-                    <td className="px-4 py-3">
+                    <td role="cell" data-label={m.colAliases} className="px-4 py-3">
                       <div className="flex max-w-xs flex-wrap gap-1">
                         {row.aliases.map((a) => (
                           <span key={a.id} data-testid="skill-alias-chip" className="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-700 dark:bg-gray-800 dark:text-gray-300">
@@ -445,7 +445,7 @@ function Vocabulary() {
                       )}
                     </td>
 
-                    <td className="px-4 py-3">
+                    <td role="cell" data-label={m.colNeighbours} className="px-4 py-3">
                       {panel?.id === row.id && panel.kind === 'edges' ? (
                         <div className="max-w-sm space-y-2" data-testid="skill-edges-panel">
                           {edgeDraft.map((e, i) => (
@@ -532,11 +532,11 @@ function Vocabulary() {
                       )}
                     </td>
 
-                    <td className="px-4 py-3 text-gray-600 dark:text-gray-300" data-testid={`skill-usage-${row.key}`}>
+                    <td role="cell" data-label={m.colUsage} className="px-4 py-3 text-gray-600 dark:text-gray-300" data-testid={`skill-usage-${row.key}`}>
                       {interpolate(m.usage, { users: String(row.usageUsers), requisitions: String(row.usageRequisitions) })}
                     </td>
 
-                    <td className="px-4 py-3">
+                    <td role="cell" className="px-4 py-3">
                       {!merged && (
                         <div className="flex justify-end gap-1">
                           {busy === row.id && <Loader2 className="h-4 w-4 animate-spin text-gray-400" />}

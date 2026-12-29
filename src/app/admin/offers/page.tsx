@@ -312,43 +312,43 @@ function OffersIndex() {
       ) : (
         <>
           <div className="overflow-x-auto rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900">
-            <table className="w-full text-sm" data-testid="admin-offers-table">
-              <thead>
-                <tr className="border-b border-gray-200 dark:border-gray-800 text-left text-gray-500">
-                  <th className="px-4 py-3 font-medium">{a.columns.candidate}</th>
-                  <th className="px-4 py-3 font-medium">{a.columns.company}</th>
-                  <th className="px-4 py-3 font-medium">{a.columns.position}</th>
-                  <th className="px-4 py-3 font-medium">{a.columns.status}</th>
-                  <th className="px-4 py-3 font-medium">{a.columns.sent}</th>
-                  <th className="px-4 py-3 font-medium">{a.columns.expires}</th>
-                  <th className="px-4 py-3 font-medium">{a.columns.decided}</th>
-                  <th className="px-4 py-3 font-medium">{a.columns.declineReason}</th>
+            <table role="table" className="stack-table w-full text-sm" data-testid="admin-offers-table">
+              <thead role="rowgroup">
+                <tr role="row" className="border-b border-gray-200 dark:border-gray-800 text-left text-gray-500">
+                  <th role="columnheader" className="px-4 py-3 font-medium">{a.columns.candidate}</th>
+                  <th role="columnheader" className="px-4 py-3 font-medium">{a.columns.company}</th>
+                  <th role="columnheader" className="px-4 py-3 font-medium">{a.columns.position}</th>
+                  <th role="columnheader" className="px-4 py-3 font-medium">{a.columns.status}</th>
+                  <th role="columnheader" className="px-4 py-3 font-medium">{a.columns.sent}</th>
+                  <th role="columnheader" className="px-4 py-3 font-medium">{a.columns.expires}</th>
+                  <th role="columnheader" className="px-4 py-3 font-medium">{a.columns.decided}</th>
+                  <th role="columnheader" className="px-4 py-3 font-medium">{a.columns.declineReason}</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup">
                 {rows.map((offer) => (
-                  <tr
+                  <tr role="row"
                     key={offer.id}
                     data-testid={`offer-row-${offer.id}`}
                     className="border-b border-gray-100 dark:border-gray-800/60 last:border-0 hover:bg-gray-50 dark:hover:bg-gray-800/40"
                   >
-                    <td className="px-4 py-3">
+                    <td role="cell" className="px-4 py-3">
                       <Link href={`/admin/candidates/${offer.relation.menteeId}`} className="font-medium text-blue-600 hover:underline">
                         {offer.relation.mentee?.fullName ?? '—'}
                       </Link>
                     </td>
-                    <td className="px-4 py-3 text-gray-600 dark:text-gray-300">{offer.company?.name ?? '—'}</td>
-                    <td className="px-4 py-3 text-gray-600 dark:text-gray-300">
+                    <td role="cell" data-label={a.columns.company} data-empty={!offer.company?.name || undefined} className="px-4 py-3 text-gray-600 dark:text-gray-300">{offer.company?.name ?? '—'}</td>
+                    <td role="cell" data-label={a.columns.position} className="px-4 py-3 text-gray-600 dark:text-gray-300">
                       {offer.position}
                       {offer.requisitionTitle && <div className="text-xs text-gray-400">{offer.requisitionTitle}</div>}
                     </td>
-                    <td className="px-4 py-3">
+                    <td role="cell" data-label={a.columns.status} className="px-4 py-3">
                       <Badge variant={STATUS_VARIANT[offer.status] ?? 'default'}>
                         {t.offers.status[offer.status as keyof typeof t.offers.status] ?? offer.status}
                       </Badge>
                     </td>
-                    <td className="px-4 py-3 text-gray-600 dark:text-gray-300">{offer.sentAt ? <RelativeTime date={offer.sentAt} className="whitespace-nowrap" /> : '—'}</td>
-                    <td className="px-4 py-3 text-gray-600 dark:text-gray-300">
+                    <td role="cell" data-label={a.columns.sent} data-empty={!offer.sentAt || undefined} className="px-4 py-3 text-gray-600 dark:text-gray-300">{offer.sentAt ? <RelativeTime date={offer.sentAt} className="whitespace-nowrap" /> : '—'}</td>
+                    <td role="cell" data-label={a.columns.expires} data-empty={(!offer.expiresAt) || undefined} className="px-4 py-3 text-gray-600 dark:text-gray-300">
                       {offer.expiresAt ? (
                         <span className="whitespace-nowrap">
                           {formatDate(offer.expiresAt, locale)}{' '}
@@ -356,8 +356,8 @@ function OffersIndex() {
                         </span>
                       ) : '—'}
                     </td>
-                    <td className="px-4 py-3 text-gray-600 dark:text-gray-300">{offer.decidedAt ? <RelativeTime date={offer.decidedAt} className="whitespace-nowrap" /> : '—'}</td>
-                    <td className="px-4 py-3 text-gray-500">
+                    <td role="cell" data-label={a.columns.decided} data-empty={!offer.decidedAt || undefined} className="px-4 py-3 text-gray-600 dark:text-gray-300">{offer.decidedAt ? <RelativeTime date={offer.decidedAt} className="whitespace-nowrap" /> : '—'}</td>
+                    <td role="cell" data-label={a.columns.declineReason} data-empty={(!offer.declineReasonCode && !offer.declineNote) || undefined} className="px-4 py-3 text-gray-500">
                       {offer.declineReasonCode
                         ? t.offerDeclineReasons[offer.declineReasonCode as keyof typeof t.offerDeclineReasons] ?? offer.declineReasonCode
                         : '—'}

@@ -797,27 +797,27 @@ export default function AdminOrganizationsPage() {
           <p className="text-center py-10 text-gray-400">{t.organizations.none}</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-left text-gray-500 border-b border-gray-100">
-                  <th className="py-2 pr-4">{t.organizations.name}</th>
-                  <th className="py-2 pr-4">{t.organizations.slug}</th>
-                  <th className="py-2 pr-4">{t.organizations.plan}</th>
-                  <th className="py-2 pr-4">{t.organizations.vertical}</th>
-                  <th className="py-2 pr-4">{t.organizations.users}</th>
-                  <th className="py-2 pr-4">{t.organizations.relations}</th>
-                  <th className="py-2 pr-4">{t.organizations.projects}</th>
-                  <th className="py-2 pr-4">{t.organizations.companies}</th>
-                  <th className="py-2 pr-4">{t.organizations.cohorts}</th>
-                  <th className="py-2 pr-4">{t.organizations.sources}</th>
-                  <th className="py-2 pr-4">{t.organizations.orgSettingsOpen}</th>
-                  {superAdmin && <th className="py-2 pr-4">{t.organizations.admins}</th>}
+            <table role="table" className="stack-table w-full text-sm">
+              <thead role="rowgroup">
+                <tr role="row" className="text-left text-gray-500 border-b border-gray-100">
+                  <th role="columnheader" className="py-2 pr-4">{t.organizations.name}</th>
+                  <th role="columnheader" className="py-2 pr-4">{t.organizations.slug}</th>
+                  <th role="columnheader" className="py-2 pr-4">{t.organizations.plan}</th>
+                  <th role="columnheader" className="py-2 pr-4">{t.organizations.vertical}</th>
+                  <th role="columnheader" className="py-2 pr-4">{t.organizations.users}</th>
+                  <th role="columnheader" className="py-2 pr-4">{t.organizations.relations}</th>
+                  <th role="columnheader" className="py-2 pr-4">{t.organizations.projects}</th>
+                  <th role="columnheader" className="py-2 pr-4">{t.organizations.companies}</th>
+                  <th role="columnheader" className="py-2 pr-4">{t.organizations.cohorts}</th>
+                  <th role="columnheader" className="py-2 pr-4">{t.organizations.sources}</th>
+                  <th role="columnheader" className="py-2 pr-4">{t.organizations.orgSettingsOpen}</th>
+                  {superAdmin && <th role="columnheader" className="py-2 pr-4">{t.organizations.admins}</th>}
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup">
                 {filtered.map((o) => (
-                  <tr key={o.id} data-testid={`org-row-${o.id}`} className="border-b border-gray-50">
-                    <td className="py-2 pr-4 font-medium text-gray-900 dark:text-gray-100">
+                  <tr role="row" key={o.id} data-testid={`org-row-${o.id}`} className="border-b border-gray-50">
+                    <td role="cell" className="py-2 pr-4 font-medium text-gray-900 dark:text-gray-100">
                       {o.name}
                       {o.archivedAt && (
                         <span data-testid={`org-archived-${o.id}`} className="ml-2 rounded bg-gray-100 px-1.5 py-0.5 text-xs font-normal text-gray-600">
@@ -825,8 +825,8 @@ export default function AdminOrganizationsPage() {
                         </span>
                       )}
                     </td>
-                    <td className="py-2 pr-4 text-gray-500"><code className="text-xs">{o.slug}</code></td>
-                    <td className="py-2 pr-4">
+                    <td role="cell" data-label={t.organizations.slug} className="py-2 pr-4 text-gray-500"><code className="text-xs">{o.slug}</code></td>
+                    <td role="cell" data-label={t.organizations.plan} className="py-2 pr-4">
                       <select
                         aria-label={t.organizations.plan}
                         data-testid={`org-plan-${o.id}`}
@@ -842,7 +842,7 @@ export default function AdminOrganizationsPage() {
                         {plans.map((p) => <option key={p} value={p}>{p}</option>)}
                       </select>
                     </td>
-                    <td className="py-2 pr-4">
+                    <td role="cell" data-label={t.organizations.vertical} className="py-2 pr-4">
                       <select
                         aria-label={t.organizations.vertical}
                         data-testid={`org-vertical-${o.id}`}
@@ -857,13 +857,13 @@ export default function AdminOrganizationsPage() {
                         {verticals.map((v) => <option key={v} value={v}>{v}</option>)}
                       </select>
                     </td>
-                    <td className="py-2 pr-4"><Usage used={o.counts.users} limit={o.limits.maxUsers} /></td>
-                    <td className="py-2 pr-4"><Usage used={o.counts.relations} limit={o.limits.maxActiveRelations} /></td>
-                    <td className="py-2 pr-4"><Usage used={o.counts.projects} limit={o.limits.maxProjects} /></td>
-                    <td className="py-2 pr-4">{o.counts.companies}</td>
-                    <td className="py-2 pr-4">{o.counts.cohorts}</td>
-                    <td className="py-2 pr-4">{o.counts.sources}</td>
-                    <td className="py-2 pr-4">
+                    <td role="cell" data-label={t.organizations.users} className="py-2 pr-4"><Usage used={o.counts.users} limit={o.limits.maxUsers} /></td>
+                    <td role="cell" data-label={t.organizations.relations} className="py-2 pr-4"><Usage used={o.counts.relations} limit={o.limits.maxActiveRelations} /></td>
+                    <td role="cell" data-label={t.organizations.projects} className="py-2 pr-4"><Usage used={o.counts.projects} limit={o.limits.maxProjects} /></td>
+                    <td role="cell" data-label={t.organizations.companies} className="py-2 pr-4">{o.counts.companies}</td>
+                    <td role="cell" data-label={t.organizations.cohorts} className="py-2 pr-4">{o.counts.cohorts}</td>
+                    <td role="cell" data-label={t.organizations.sources} className="py-2 pr-4">{o.counts.sources}</td>
+                    <td role="cell" data-label={t.organizations.orgSettingsOpen} className="py-2 pr-4">
                       <button
                         type="button"
                         data-testid={`org-settings-open-${o.id}`}
@@ -880,7 +880,7 @@ export default function AdminOrganizationsPage() {
                       </Link>
                     </td>
                     {superAdmin && (
-                      <td className="py-2 pr-4">
+                      <td role="cell" data-label={t.organizations.admins} className="py-2 pr-4">
                         <button
                           type="button"
                           data-testid={`org-invite-admin-${o.id}`}
