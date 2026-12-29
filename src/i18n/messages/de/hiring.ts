@@ -8,6 +8,7 @@ const messages: typeof en = {
     starts: 'Beginn {date}', seatsLeft: '{n} freie Plätze', seatLeftOne: '1 freier Platz', skills: 'Kompetenzen', about: 'Über das Unternehmen', back: 'Alle Stellen', notFound: 'Diese Stelle ist nicht mehr offen.',
     applyTitle: 'Auf diese Stelle bewerben', applyCta: 'Bewerben', coverNote: 'Anschreiben (optional)', required: 'Pflichtfeld', yes: 'Ja', no: 'Nein', choose: 'Auswählen…',
     applied: 'Du hast dich auf diese Stelle beworben.', viewApplications: 'Meine Bewerbungen', applyFailed: 'Deine Bewerbung konnte nicht gesendet werden.', requiredMissing: 'Bitte beantworte alle Pflichtfragen.',
+    profileGaps: 'Das Unternehmen sieht zu deiner Bewerbung auch dein Profil. Ergänze es zuerst, das erhöht deine Chancen:', gapCv: 'Lebenslauf hochladen', gapSkills: 'Kompetenzen eintragen',
     previous: 'Zurück', next: 'Weiter', page: 'Seite {page} von {total}', loadFailed: 'Stellen konnten nicht geladen werden.',
   },
   portalApplications: {

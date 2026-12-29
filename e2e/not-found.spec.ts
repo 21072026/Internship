@@ -1,4 +1,7 @@
 import { test, expect } from '@playwright/test';
+import bcrypt from 'bcryptjs';
+import { prisma, uniqueEmail } from './helpers/db';
+import { signInAsFreshUser } from './helpers/auth';
 
 // EPIC E (#418): the 404 page must be localized (was hardcoded English) and
 // render our own styled page rather than Next's default.
@@ -17,6 +20,27 @@ test('unknown routes render the localized 404 page with a home link', async ({ p
   await expect(
     page.getByRole('link', { name: /^(back to home|ana sayfaya dön|zurück zur startseite)$/i })
   ).toBeVisible();
+});
+
+// Somebody who is signed in has an account: the way out is their dashboard, not
+// the public home page and three offers to register.
+test('a signed-in visitor is led back to their dashboard, not to registration', async ({ page }) => {
+  const email = uniqueEmail('not-found');
+  const password = 'NotFound123!';
+  const org = await prisma.organization.findFirstOrThrow({ where: { vertical: 'INTERNSHIP' }, orderBy: { createdAt: 'asc' }, select: { id: true } });
+  await prisma.user.create({ data: { email, password: await bcrypt.hash(password, 10), role: 'MENTEE', fullName: 'Lost Person', skills: [], orgId: org.id } });
+  try {
+    await page.goto('/this-route-truly-does-not-exist-xyz');
+    await expect(page.getByTestId('not-found-back')).toHaveAttribute('href', '/');
+    await expect(page.locator('main a[href="/auth/register"]')).toBeVisible();
+
+    await signInAsFreshUser(page, email, password, '/portal');
+    await page.goto('/this-route-truly-does-not-exist-xyz');
+    await expect(page.getByTestId('not-found-back')).toHaveAttribute('href', '/portal');
+    await expect(page.locator('main a[href="/auth/register"], main a[href="/apply-as-mentor"]')).toHaveCount(0);
+  } finally {
+    await prisma.user.deleteMany({ where: { email } });
+  }
 });
 
 // The 404 screen is a client component with its own chrome (src/app/not-found.tsx),
