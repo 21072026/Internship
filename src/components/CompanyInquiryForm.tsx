@@ -10,6 +10,7 @@ import { Textarea } from '@/components/ui/Textarea';
 import { Button } from '@/components/ui/Button';
 import { useT, useLocale } from '@/i18n/client';
 import { landingAttribution } from '@/lib/landingAttribution';
+import { useFormTimer } from '@/lib/useFormTimer';
 import { INQUIRY_REACH, inquiryPlan, type InquiryPlan, type InquiryReach } from '@/lib/inquiryPlan';
 
 // Demo/contact form for companies (#1104). Anti-spam is server-side (honeypot +
@@ -30,7 +31,7 @@ export function CompanyInquiryForm({ variant = 'internship' }: { variant?: 'inte
   const demoHref = usePublicHref('/demo');
   const locale = useLocale();
   const c = t.forCompanies;
-  const renderedAt = useRef(Date.now());
+  const timer = useFormTimer();
   const [companyName, setCompanyName] = useState('');
   const [contactName, setContactName] = useState('');
   const [email, setEmail] = useState('');
@@ -94,7 +95,7 @@ export function CompanyInquiryForm({ variant = 'internship' }: { variant?: 'inte
           consent,
           locale,
           website,
-          renderedAt: renderedAt.current,
+          elapsedMs: timer.elapsedMs(),
         }),
       });
       if (res.ok) {

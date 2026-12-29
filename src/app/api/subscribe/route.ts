@@ -11,6 +11,7 @@ import { PRIVACY_POLICY_VERSION } from '@/lib/privacy';
 import { subscriberToken, subscriberTokenHash } from '@/lib/subscriberTokens';
 import { sendSubscriberMail } from '@/lib/subscriberMail';
 import { logger } from '@/lib/logger';
+import { looksAutomated } from '@/lib/formTiming';
 
 const value = z.string().max(300).optional();
 const schema = z.object({
@@ -19,7 +20,9 @@ const schema = z.object({
   locale: z.enum(locales),
   consent: z.literal(true),
   website: z.string().max(500).optional(),
-  renderedAt: z.number().int(),
+  // Milliseconds the form was open; `renderedAt` is the same signal from an older page (@/lib/formTiming).
+  elapsedMs: z.number().optional(),
+  renderedAt: z.number().int().optional(),
   utm: z.object({ source: value, medium: value, campaign: value, term: value, content: value }).optional(),
   referrer: z.string().max(2000).optional(),
 });
@@ -30,7 +33,7 @@ export async function POST(request: Request) {
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
   const input = parsed.data;
-  if (input.website || Date.now() - input.renderedAt < 3000) return NextResponse.json({ ok: true });
+  if (looksAutomated({ ...input, honeypot: input.website })) return NextResponse.json({ ok: true });
   const target = await resolvePublicInquiryTarget(requestHostHeader(request.headers));
   if (!target.open || !target.orgId) return NextResponse.json({ error: 'Form unavailable' }, { status: 503 });
   const id = randomUUID();
