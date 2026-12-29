@@ -2,6 +2,10 @@ import { test, expect } from '@playwright/test';
 import { randomBytes } from 'crypto';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { gotoSettled, settleStreamedSuspense } from './helpers/auth';
+import { freshIp } from './helpers/rateLimit';
+
+// Scheduling is limited to 20 a minute per address: this file spends its own.
+test.use({ extraHTTPHeaders: freshIp('mentee-meetings') });
 
 // Story #874: meetings become visible to mentees. #913 opens GET /api/meetings
 // to MENTEE (fail-closed for unlisted roles, own relations only), #914 puts an

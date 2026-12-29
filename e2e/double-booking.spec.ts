@@ -2,6 +2,10 @@ import { test, expect } from '@playwright/test';
 import { randomBytes } from 'crypto';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { signInAsFreshUser } from './helpers/auth';
+import { freshIp } from './helpers/rateLimit';
+
+// Scheduling is limited to 20 a minute per address: this file spends its own.
+test.use({ extraHTTPHeaders: freshIp('double-booking') });
 
 // Nobody gets double-booked (#1995). Every write path that puts a meeting on a
 // calendar — schedule, move, request, accept — refuses an hour one of the pair

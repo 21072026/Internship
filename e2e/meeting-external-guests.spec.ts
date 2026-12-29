@@ -3,6 +3,10 @@ import { randomBytes } from 'crypto';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail, markSuperAdmin } from './helpers/db';
 import { signInAndSettle } from './helpers/auth';
 import { acceptConfirmDialog } from './helpers/confirm';
+import { freshIp } from './helpers/rateLimit';
+
+// Scheduling is limited to 20 a minute per address: this file spends its own.
+test.use({ extraHTTPHeaders: freshIp('meeting-external-guests') });
 
 /** A meeting that is over takes no guest and no answer (#4280), so every one here is ahead. */
 const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();

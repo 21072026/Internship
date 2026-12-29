@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { FlaskConical } from 'lucide-react';
 import { getServerDictionary } from '@/i18n/server';
+import { mainSiteUrl } from '@/lib/demoHandoff';
 
 // Shown on every page of the public demo (#966). A server component so the
 // DEMO_MODE flag stays server-side — the layout only renders this at all when
@@ -10,7 +11,7 @@ import { getServerDictionary } from '@/i18n/server';
 // retint: this bar has to read as "not the real thing" in both themes, and the
 // flat `bg-*-50` override in globals.css would dim it into the page.
 export async function DemoModeBanner() {
-  const { t } = await getServerDictionary();
+  const { t, locale } = await getServerDictionary();
 
   return (
     <div
@@ -20,10 +21,14 @@ export async function DemoModeBanner() {
     >
       <FlaskConical className="inline h-4 w-4 mb-0.5 mr-1.5" aria-hidden="true" />
       <span className="font-medium">{t.demo.bannerTitle}</span>{' '}
-      <span className="text-amber-800 dark:!text-amber-200">{t.demo.bannerBody}</span>{' '}
+      <span className="hidden text-amber-800 dark:!text-amber-200 sm:inline">{t.demo.bannerBody}</span>{' '}
       <Link href="/demo" className="underline font-medium hover:no-underline">
         {t.demo.bannerLink}
       </Link>
+      <span aria-hidden="true"> · </span>
+      <a href={mainSiteUrl('/signup', locale, 'banner')} className="underline font-medium hover:no-underline" data-testid="demo-banner-own-data">
+        {t.demo.bannerOwnData}
+      </a>
     </div>
   );
 }

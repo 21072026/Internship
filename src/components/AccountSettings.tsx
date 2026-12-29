@@ -108,6 +108,7 @@ export function AccountSettings() {
   // them, or killing every device they are signed in on. The endpoints behind
   // them now 400 during impersonation, so the cards go with them.
   const impersonating = Boolean(session?.user?.impersonatorId);
+  const userId = session?.user?.id ?? null;
   const [email, setEmail] = useState('');
   const [emailPassword, setEmailPassword] = useState('');
   const [currentPassword, setCurrentPassword] = useState('');
@@ -344,13 +345,15 @@ export function AccountSettings() {
     // The device list is loaded by the effect above; re-asserting the
     // subscription can create the row a moment later, so reload it afterwards
     // or this browser is missing from its own list until the next visit.
-    if (on && pushSupported()) {
-      void registerPushSubscription().then((active) => {
+    // Not while impersonating: this browser is the admin's.
+    if (on && userId && !impersonating && pushSupported()) {
+      void registerPushSubscription(userId).then((active) => {
         setPushActive(active);
         if (active) void loadPushDevices();
       });
     }
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId, impersonating]);
 
   // One switch covers both halves of "notify me" (#1464): the foreground
   // notification a poll fires while a tab is open (#675 Kademe 1) and the Web
@@ -378,7 +381,7 @@ export function AccountSettings() {
       setBrowserNotifDenied(false);
       // Best effort by design: no VAPID keys on this deployment, or a browser
       // that cannot do push, leaves the foreground notifications working.
-      const subscribed = await registerPushSubscription();
+      const subscribed = userId && !impersonating ? await registerPushSubscription(userId) : false;
       setPushActive(subscribed);
       await loadPushDevices();
     } else {

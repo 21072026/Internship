@@ -5,8 +5,9 @@ import { recipientHash } from '@/lib/mailDeliveryRule';
 import { drainOnce } from '@/lib/mailOutbox';
 import { notifyEvent } from '@/lib/notifications/router';
 import { runNotificationEmail } from '@/lib/notifications/emailJob';
-import { mailDrainDeps, mailMeterIdleForTests, resetMailTransportsForTests, sendMeetingRequestDecisionEmail } from '@/services/emailService';
-import { drainNotificationMail } from './helpers/notificationMail';
+import { mailDrainDeps, mailMeterIdleForTests, resetMailTransportsForTests, sendMeetingInviteEmail, sendMeetingRequestDecisionEmail, sendProjectJoinRequestEmail, sendPublicContactEmail, sendRoleChangeEmail } from '@/services/emailService';
+import { drainNotificationMail, holdNotificationMail } from './helpers/notificationMail';
+import { emailGroupPrefKey } from '@/lib/emailGroups';
 import { applyDraftAction, type OutboxActor } from '@/lib/outboundDrafts';
 import type { JobRecord } from '@/lib/jobs/queue';
 // Loaded with the spec: emailService reaches it lazily (see mail-queue.spec.ts).
@@ -70,6 +71,7 @@ test.describe('notification mail outcome', () => {
       dedupeKey: `${label}-${user.id}`,
       email: { subject: `Outcome ${user.id}`, html: '<p>Outcome</p>', category: 'goals-evaluation', locale: 'en' },
     });
+    await holdNotificationMail([user.id]);
     const rows = await prisma.job.findMany({ where: { name: 'notification.email' }, orderBy: { createdAt: 'desc' }, take: 20 });
     const job = rows.find((j) => (j.payload as { userId?: string }).userId === user.id)! as unknown as JobRecord;
     const run = (over: Partial<JobRecord> = {}) =>
@@ -189,6 +191,92 @@ test.describe('notification mail outcome', () => {
       await prisma.user.deleteMany({ where: { id: admin.id } });
       await prisma.setting.deleteMany({ where: { orgId: org.id } });
       await prisma.organization.delete({ where: { id: org.id } });
+    }
+  });
+
+  /** A throwaway account, its routed mails and their clean-up (#4473). */
+  async function person(label: string, prefs?: Record<string, boolean>) {
+    const email = uniqueEmail(label);
+    const user = await seedUser(email, 'NotifyOutcome123!', 'MENTOR', 'Notify Outcome');
+    if (prefs) await prisma.user.update({ where: { id: user.id }, data: { notificationPrefs: prefs } });
+    const jobs = async () => (await prisma.job.findMany({ where: { name: 'notification.email' }, orderBy: { createdAt: 'desc' }, take: 50 })).filter((j) => (j.payload as { userId?: string }).userId === user.id);
+    const ledger = () => prisma.notificationDelivery.findMany({ where: { userId: user.id, channel: 'email' }, orderBy: { createdAt: 'asc' }, select: { eventKey: true, status: true, skipReason: true } });
+    const cleanup = async () => {
+      await prisma.notificationDelivery.deleteMany({ where: { userId: user.id } });
+      await prisma.job.deleteMany({ where: { id: { in: (await jobs()).map((j) => j.id) } } });
+      await prisma.emailLog.deleteMany({ where: { to: email } });
+      await cleanupByEmail(email);
+    };
+    return { email, id: user.id, jobs, ledger, cleanup };
+  }
+
+  test('a meeting invitation is routed once, with its calendar file, and not after the meeting', async () => {
+    const p = await person('notif-invite');
+    const invite = (icsUid: string, scheduledAt: Date) =>
+      sendMeetingInviteEmail({ attendeeEmail: p.email, title: 'Routed invite', scheduledAt, meetLink: 'https://meet.example.com/r', rsvpToken: `tok-${icsUid}`, userId: p.id, icsUid, durationMinutes: 30, locale: 'en' }).then(() => holdNotificationMail([p.id]));
+    try {
+      const soon = new Date(Date.now() + 24 * 3600_000);
+      await invite(`mtg-a-${p.id}`, soon);
+      await invite(`mtg-a-${p.id}`, soon);
+      await drainNotificationMail([p.id]);
+      expect(smtp.to(p.email)).toHaveLength(1);
+      expect(smtp.to(p.email)[0].data).toMatch(/content-type: text\/calendar/i);
+      expect(await p.ledger()).toEqual([{ eventKey: 'meeting.scheduled', status: 'SENT', skipReason: null }]);
+
+      // Still running: the link is worth having. Over: it is not.
+      await invite(`mtg-b-${p.id}`, new Date(Date.now() - 10 * 60_000));
+      await invite(`mtg-c-${p.id}`, new Date(Date.now() - 60 * 60_000));
+      await drainNotificationMail([p.id]);
+      expect(smtp.to(p.email)).toHaveLength(2);
+      expect((await p.ledger()).filter((r) => r.skipReason === 'expired')).toHaveLength(1);
+    } finally {
+      await p.cleanup();
+    }
+  });
+
+  test('a profile enquiry replies to its sender, whose address is not in the clear part of the job', async () => {
+    const p = await person('notif-enquiry');
+    try {
+      await sendPublicContactEmail({ ownerName: 'Owner', fromName: 'Outside Person', fromEmail: 'outside.person@example.test', message: 'A private line', userId: p.id, locale: 'en' });
+      await holdNotificationMail([p.id]);
+      const [job] = await p.jobs();
+      expect(JSON.stringify(job.payload)).not.toMatch(/outside\.person|private line|Outside Person/i);
+      await drainNotificationMail([p.id]);
+      expect(smtp.to(p.email)).toHaveLength(1);
+      expect(smtp.to(p.email)[0].data).toMatch(/^Reply-To: outside\.person@example\.test/im);
+    } finally {
+      await p.cleanup();
+    }
+  });
+
+  test('a join request honours the mail group: an old opt-out silences it, a newer opt-in brings it back', async () => {
+    const off = await person('notif-join-off', { mentorship: false });
+    const back = await person('notif-join-back', { mentorship: false, [emailGroupPrefKey('inbound_requests')]: true });
+    try {
+      for (const p of [off, back]) await sendProjectJoinRequestEmail({ projectId: 'project-x', projectName: 'Project X', requesterName: 'Aylin', userId: p.id, locale: 'en' });
+      await holdNotificationMail([off.id, back.id]);
+      await drainNotificationMail([off.id, back.id]);
+      expect(smtp.to(off.email)).toHaveLength(0);
+      expect((await off.ledger())[0].status).toBe('SKIPPED');
+      expect(smtp.to(back.email)).toHaveLength(1);
+    } finally {
+      await off.cleanup();
+      await back.cleanup();
+    }
+  });
+
+  test('a role change is mailed whatever the person switched off, and every change is news', async () => {
+    const p = await person('notif-role', { announcements: false });
+    await prisma.user.update({ where: { id: p.id }, data: { emailNotifications: false } });
+    try {
+      for (const newRole of ['MENTEE', 'MENTOR', 'MENTEE'] as const) {
+        await sendRoleChangeEmail({ fullName: 'Notify Outcome', newRole, userId: p.id, locale: 'en' });
+        await holdNotificationMail([p.id]);
+      }
+      await drainNotificationMail([p.id]);
+      expect(smtp.to(p.email)).toHaveLength(3);
+    } finally {
+      await p.cleanup();
     }
   });
 });

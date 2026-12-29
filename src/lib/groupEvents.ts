@@ -337,7 +337,7 @@ export async function noticeEvent(eventId: string, userIds: string[], kind: Even
     if (!event) return;
     const people = await prisma.user.findMany({
       where: { id: { in: userIds } },
-      select: { id: true, role: true, email: true, fullName: true, timezone: true, preferredLanguage: true, orgId: true },
+      select: { id: true, role: true, fullName: true, timezone: true, preferredLanguage: true, orgId: true },
     });
     const mailKind = kind === 'event.promoted' ? 'promoted' : kind === 'event.cancelled' ? 'cancelled' : null;
     for (const p of people) {
@@ -347,7 +347,6 @@ export async function noticeEvent(eventId: string, userIds: string[], kind: Even
       if (!mailKind) continue;
       try {
         await sendGroupEventEmail({
-          to: p.email,
           fullName: p.fullName,
           kind: mailKind,
           title: event.title,

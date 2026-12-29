@@ -116,11 +116,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const [owners, admins] = await Promise.all([
       prisma.projectMember.findMany({
         where: { projectId: id, role: 'OWNER' },
-        select: { user: { select: { id: true, email: true, fullName: true, emailNotifications: true, notificationPrefs: true } } },
+        select: { user: { select: { id: true, fullName: true } } },
       }),
       prisma.user.findMany({
         where: await tenantAdminWhere(project.orgId),
-        select: { id: true, email: true, fullName: true, emailNotifications: true, notificationPrefs: true },
+        select: { id: true, fullName: true },
       }),
     ]);
     const recipients = [...owners.map((o) => o.user), ...admins].filter(
@@ -134,18 +134,15 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     for (const r of recipients) {
       try {
         await sendProjectJoinRequestEmail({
-          to: r.email,
           fullName: r.fullName,
           projectId: id,
           projectName: project.name,
           requesterName: joinRequest.user.fullName,
           message: joinRequest.message,
-          recipient: r,
           orgId: project.orgId,
           // The owner/admin being told about the request. `joinRequest.user` is
           // the applicant and is filtered out of `recipients` above precisely
-          // because they are not one. The wrapper's own guard already reads `r`
-          // via `recipient`, so this id must name the same person.
+          // because they are not one.
           userId: r.id,
         });
       } catch (e) {

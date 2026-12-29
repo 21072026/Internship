@@ -241,7 +241,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
       try {
         await sendMeetingInviteEmail({
-          to: current.mentee.email,
+          attendeeEmail: current.mentee.email,
           fullName: current.mentee.fullName,
           title,
           scheduledAt: when,

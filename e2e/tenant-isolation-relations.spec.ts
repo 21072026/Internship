@@ -3,6 +3,10 @@ import { test, expect, type Page } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { signInAsFreshUser } from './helpers/auth';
 import { seedTwoTenants, signInAsTenantActor, putOnWorld, type SeededTenant, type TwoTenants } from './helpers/tenants';
+import { freshIp } from './helpers/rateLimit';
+
+// Scheduling is limited to 20 a minute per address: this file spends its own.
+test.use({ extraHTTPHeaders: freshIp('tenant-isolation-relations') });
 
 /**
  * Relations, meetings and the calendar are one tenant's, never the other's —

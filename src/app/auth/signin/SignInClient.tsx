@@ -83,12 +83,11 @@ export function SignInClient({ demo, tenantSso = null, social = [], offerDemo = 
   const homeAfterSignIn = (role?: string) =>
     landsOnSalesAfterSignIn(role, verticalCapabilities(vertical)) ? SALES_HOME : roleHome(role);
 
-  // Already signed in → go straight to the role dashboard.
+  // Already signed in → the page that was asked for, else the role dashboard.
   useEffect(() => {
     if (status === 'authenticated') {
-      router.replace(
-        landsOnSalesAfterSignIn(session?.user?.role, verticalCapabilities(vertical)) ? SALES_HOME : roleHome(session?.user?.role),
-      );
+      const home = landsOnSalesAfterSignIn(session?.user?.role, verticalCapabilities(vertical)) ? SALES_HOME : roleHome(session?.user?.role);
+      router.replace(sameOriginPath(new URLSearchParams(window.location.search).get('callbackUrl'), home));
     }
   }, [status, session, router, vertical]);
 

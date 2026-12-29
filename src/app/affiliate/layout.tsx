@@ -19,6 +19,7 @@ import { I18nScope } from '@/i18n/scope';
 import { contractState, linkedPartner } from '@/lib/affiliateContract';
 import { TourProvider } from '@/components/guidance/TourProvider';
 import { roleHome } from '@/lib/roleHome';
+import { signInHere } from '@/lib/signInHere';
 
 // The partner portal shell (docs/affiliate-module.md). AFFILIATE accounts and
 // accounts linked to a partner record (#4015), and only in a vertical that
@@ -26,7 +27,7 @@ import { roleHome } from '@/lib/roleHome';
 async function AffiliateLayout({ children }: { children: React.ReactNode }) {
   const session = await getServerSession(authOptions);
 
-  if (!session) redirect('/auth/signin');
+  if (!session) redirect(await signInHere());
   // An AFFILIATE account, or any other account linked to a partner record
   // (#4015: an admin or a rep who accepted a partner invitation). The pages and
   // the API ask the linked record again; this only decides who sees the shell.

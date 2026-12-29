@@ -464,7 +464,7 @@ export default function AdminUsersPage() {
               filter === r ? 'bg-blue-600 text-white' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
             }`}
           >
-            {r === 'ALL' ? t.usersAdmin.all : t.usersAdmin[r.toLowerCase() as RoleLabel]}
+            {r === 'ALL' ? t.common.all : t.roleNames[r.toLowerCase() as RoleLabel]}
           </button>
         ))}
         <input

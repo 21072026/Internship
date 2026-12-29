@@ -8,12 +8,13 @@ import { programRelationWhere } from '@/lib/programScopeRule';
 import type { Prisma } from '@prisma/client';
 import { tenantWhere } from '@/lib/tenantFilter';
 import { ActivityReportView } from '@/components/ActivityReportView';
+import { signInHere } from '@/lib/signInHere';
 
 const ALLOWED_DAYS = [1, 7, 30];
 
 export default async function AdminMenteeActivityPage({ searchParams }: { searchParams: Promise<{ days?: string }> }) {
   const session = await getServerSession(authOptions);
-  if (!session) redirect('/auth/signin');
+  if (!session) redirect(await signInHere());
   const { locale, t } = await getServerDictionary();
 
   const sp = await searchParams;

@@ -89,7 +89,7 @@ test('no file that composes an e-mail reads adminNote', () => {
 });
 
 test('the rejection e-mail is built from the decision alone, not from stored free text', () => {
-  const emailService = read('src/services/emailService.ts');
+  const emailService = read('src/services/email/applicationMails.ts');
   const body = functionBody(emailService, 'sendMentorApplicationRejectedEmail');
 
   // Guard the slice itself: the bug this replaced was a body that scanned

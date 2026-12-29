@@ -34,7 +34,7 @@ export function SsoRoleMappings({ orgId, locked }: { orgId: string; locked: bool
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const base = `/api/admin/organizations/${encodeURIComponent(orgId)}/sso-role-mappings`;
-  const roleLabel = (r: string) => (t.usersAdmin as Record<string, string>)[r.toLowerCase()] ?? r;
+  const roleLabel = (r: string) => (t.roleNames as Record<string, string>)[r.toLowerCase()] ?? r;
 
   const load = useCallback(async () => {
     const res = await fetch(base);

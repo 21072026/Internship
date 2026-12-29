@@ -4,6 +4,7 @@ import { authOptions } from '@/lib/auth';
 import { getThreadIfAllowed } from '@/lib/messaging';
 import { conversationForRelation } from '@/lib/conversations';
 import { MessageThreadView } from '@/components/MessageThreadView';
+import { signInHere } from '@/lib/signInHere';
 
 // A mentorship thread, addressed by its relation id.
 //
@@ -15,7 +16,7 @@ import { MessageThreadView } from '@/components/MessageThreadView';
 export default async function ThreadPage({ params }: { params: Promise<{ relationId: string }> }) {
   const { relationId } = await params;
   const session = await getServerSession(authOptions);
-  if (!session) redirect('/auth/signin');
+  if (!session) redirect(await signInHere());
 
   // Same authorization as the thread API: participants and admins only. An
   // unauthorized (or unknown) relation falls through to the view below, which

@@ -27,6 +27,8 @@ import { LeadPoolCard } from '@/components/sales/LeadPoolCard';
 import { SalesTodayCard } from '@/components/SalesTodayCard';
 import { AssignedToYouCard } from '@/components/sales/AssignedToYouCard';
 import { StatTiles } from '@/components/ui/StatTiles';
+import { I18nScope } from '@/i18n/scope';
+import { signInHere } from '@/lib/signInHere';
 
 // The sales rep's dashboard (#2580): their own attention queue and their own
 // records. Every read is the rep's rows only (`mentorId = self`) AND the rep's
@@ -37,10 +39,10 @@ import { StatTiles } from '@/components/ui/StatTiles';
  *  board lists everything. */
 const RECORD_LIMIT = 100;
 
-export default async function SalesDashboard() {
+async function SalesDashboard() {
   const session = await getServerSession(authOptions);
   // The layout gates this, but a session can be revoked between the two.
-  if (!session?.user?.id) redirect('/auth/signin');
+  if (!session?.user?.id) redirect(await signInHere());
   // The second door, like the detail pages: Next renders a layout and its page
   // in parallel, so the layout's redirect is not what stops these queries.
   const capabilities = await shellCapabilities(session.user.orgId);
@@ -212,5 +214,15 @@ export default async function SalesDashboard() {
         )}
       </Card>
     </div>
+  );
+}
+
+// The home screen's own dictionary namespaces (#4445): the sales layout ships
+// only its chrome, and this page has no directory of its own to put a layout in.
+export default function ScopedSalesDashboard() {
+  return (
+    <I18nScope scope="sales/index">
+      <SalesDashboard />
+    </I18nScope>
   );
 }

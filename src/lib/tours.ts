@@ -1,10 +1,10 @@
-// i18n-scopes: no-dictionary — step keys index t.guidance.tours in TourProvider, not namespaces (#3599).
+// i18n-scopes: no-dictionary — step keys index the `tourCopy` block on the server, not namespaces (#3599).
 // In-app tours (#2067) — the registry. Client-safe and dependency-free; unit-
 // tested in scripts/test/tours.test.mjs.
 //
 // A tour is DATA: which role gets it, and an ordered list of steps, each
 // anchored to an element by its `data-tour-id` attribute (never a CSS selector
-// a refactor breaks) and worded by keys of the `guidance.tours` dictionary
+// a refactor breaks) and worded by keys of the `tourCopy.tours` dictionary
 // block. Adding a tour is an entry here plus its EN/TR/DE strings — no new
 // component. The runtime is src/components/guidance/TourProvider.tsx.
 //
@@ -18,7 +18,7 @@ export type TourPlacement = 'right' | 'bottom' | 'left' | 'top';
 export interface TourStep {
   /** The `data-tour-id` of the element the step points at. */
   targetId: string;
-  /** Key under `guidance.tours.<tourId>.steps` holding `{ title, body }`. */
+  /** Key under `tourCopy.tours.<tourId>.steps` holding `{ title, body }`. */
   key: string;
   placement: TourPlacement;
 }
@@ -33,6 +33,12 @@ export interface TourDef {
    */
   role: 'ADMIN' | 'MENTOR' | 'SALES' | 'AFFILIATE';
   steps: readonly TourStep[];
+}
+
+/** What GET /api/guidance/tour answers: one tour's words and the bubble's buttons. */
+export interface TourCopy {
+  labels: { next: string; back: string; skip: string; done: string; progress: string };
+  steps: Record<string, { title: string; body: string }>;
 }
 
 export const TOURS = [

@@ -5,7 +5,6 @@ import {
   TRIAL_ACTIVE_STAGE_KEY,
   TRIAL_EXPIRED_STAGE_KEY,
   programTemplate,
-  programTemplateCopy,
   templateApplyBlockers,
   staleSlaKeys,
   templateSlaPayload,
@@ -15,6 +14,7 @@ import {
   validateProgramTemplates,
   type ProgramTemplate,
 } from '@/lib/programTemplates';
+import { programTemplateCopy } from '@/lib/programTemplateCopy';
 import { dictionaries } from '@/i18n/dictionaries';
 import { startStageKey } from '@/lib/pipeline';
 

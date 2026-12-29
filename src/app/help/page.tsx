@@ -7,6 +7,7 @@ import type { Dictionary } from '@/i18n/dictionaries';
 import { GuideBody, type GuideSectionCopy } from '@/components/guide/GuideBody';
 import { shellCapabilities } from '@/lib/shellCapabilities';
 import { HELP_COMMON_SECTIONS, HELP_GUIDES, guidesFor, sectionForPage, type HelpGuideId } from '@/lib/helpGuides';
+import { signInHere } from '@/lib/signInHere';
 
 // The in-app help (#4287): the guide for the reader's own role in the reader's own
 // product, then the part every role shares. Static text only — no record is read.
@@ -45,7 +46,7 @@ function guideCopy(t: Dictionary, id: HelpGuideId): GuideCopy {
 
 export default async function HelpPage({ searchParams }: { searchParams: Promise<{ guide?: string | string[]; from?: string | string[] }> }) {
   const session = await getServerSession(authOptions);
-  if (!session?.user?.id) redirect('/auth/signin?callbackUrl=/help');
+  if (!session?.user?.id) redirect(await signInHere());
   const [{ t }, capabilities, { guide: asked, from }] = await Promise.all([
     getServerDictionary(),
     shellCapabilities(session.user.orgId),

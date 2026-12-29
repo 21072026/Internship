@@ -722,7 +722,7 @@ export default function MentorshipPage() {
             }`}
           >
             {sf === 'ALL'
-              ? t.usersAdmin.all
+              ? t.common.all
               : sf === 'ACTIVE'
                 ? t.mentorships.active
                 : sf === 'COMPLETED'
