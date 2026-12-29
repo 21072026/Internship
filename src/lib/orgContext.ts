@@ -672,6 +672,7 @@ export function assertApiKeyRequestContext(caller: string): void {
     `${caller} ran outside runAsApiKeyRequest(): an API-key request must establish a tenant ` +
     'context before it reads anything. Route it through withApiKey() in src/lib/apiKey.ts (#1546).';
   if (process.env.NODE_ENV === 'production') {
+    // eslint-disable-next-line no-console -- no logger in here: it reads the org from this file's seam
     console.error(message);
     return;
   }

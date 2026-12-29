@@ -24,6 +24,7 @@ import { recordMatchDecision } from '@/lib/matching/decision';
 import { scheduleCreateData, type RelationScheduleInput } from '@/lib/relationSchedule';
 import { isBenched, MENTOR_BENCHED_ERROR } from '@/lib/participantState';
 import { relationScheduleDefaults } from '@/lib/relationScheduleDefaults';
+import { logger } from '@/lib/logger';
 
 // Deciding a MentorshipRequest — extracted from the admin queue route (#590)
 // so the mentor's own accept/reject step (#1188) shares one behavior: same
@@ -340,7 +341,7 @@ export async function decideMentorshipRequest(opts: {
           userId: req.menteeId,
         });
       } catch (e) {
-        console.error('Mentorship approval email failed:', e);
+        logger.error('Mentorship approval email failed', { error: e });
       }
     }
     if (
@@ -359,7 +360,7 @@ export async function decideMentorshipRequest(opts: {
           userId: mentor.id,
         });
       } catch (e) {
-        console.error('Mentee assignment email failed:', e);
+        logger.error('Mentee assignment email failed', { error: e });
       }
     }
     // The outgoing mentor (#1801). They are told the pairing ended and who it
@@ -389,7 +390,7 @@ export async function decideMentorshipRequest(opts: {
             userId: outgoing.id,
           });
         } catch (e) {
-          console.error('Re-match mentor notice email failed:', e);
+          logger.error('Re-match mentor notice email failed', { error: e });
         }
       }
     }
@@ -446,7 +447,7 @@ export async function decideMentorshipRequest(opts: {
         userId: req.menteeId,
       });
     } catch (e) {
-      console.error('Mentorship rejection email failed:', e);
+      logger.error('Mentorship rejection email failed', { error: e });
     }
   }
   return { status: 200, body: { ok: true } };

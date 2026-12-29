@@ -8,6 +8,7 @@ import { lastMeetingDay, type SeriesCadence } from '@/lib/seriesRule';
 import { resolveTimeZone } from '@/lib/timezone';
 import { weeklyRrule } from '@/lib/seriesRrule';
 import { productNameForOrg } from '@/lib/orgBrand';
+import { logger } from '@/lib/logger';
 
 /**
  * A recurring project meeting on its members' own Google Calendars (#2654).
@@ -170,7 +171,7 @@ export async function syncSeries(series: SyncableSeries): Promise<number> {
  */
 export async function syncSeriesBounded(series: SyncableSeries, timeoutMs = CALENDAR_WITHDRAW_MS): Promise<void> {
   if (!isGoogleCalendarEnabled()) return;
-  const work = syncSeries(series).catch((e) => console.error('Google Calendar series sync failed:', e));
+  const work = syncSeries(series).catch((e) => logger.error('Google Calendar series sync failed', { error: e }));
   let timer: ReturnType<typeof setTimeout> | undefined;
   const deadline = new Promise<void>((resolve) => {
     timer = setTimeout(resolve, timeoutMs);
@@ -182,5 +183,5 @@ export async function syncSeriesBounded(series: SyncableSeries, timeoutMs = CALE
 /** Fire-and-forget, for a create or a schedule change: the save never waits on Google. */
 export function syncSeriesInBackground(series: SyncableSeries): void {
   if (!isGoogleCalendarEnabled()) return;
-  void syncSeries(series).catch((e) => console.error('Google Calendar series sync failed:', e));
+  void syncSeries(series).catch((e) => logger.error('Google Calendar series sync failed', { error: e }));
 }

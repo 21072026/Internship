@@ -18,6 +18,7 @@ import { worldOfOrg } from '@/lib/userWorld';
 import { originForWorld, worldForHostHeader } from '@/lib/hostWorld';
 import { servedOrigin } from '@/lib/servedHosts';
 import { verifiedTenantHosts } from '@/lib/hostOrg';
+import { logger } from '@/lib/logger';
 
 export const ssoBase = () => (process.env.NEXTAUTH_URL || 'http://localhost:3000').replace(/\/$/, '');
 
@@ -95,7 +96,7 @@ export async function completeSsoSignIn(
     return { response: NextResponse.redirect(`${origin}/auth/sso/complete?token=${token}`, 303), userId: user.id };
   } catch (e) {
     // e.g. the email already belongs to a different tenant.
-    console.error('SSO provisioning failed:', e);
+    logger.error('SSO provisioning failed', { error: e });
     return { response: ssoFail('sso_conflict', origin), userId: null };
   }
 }
@@ -109,10 +110,10 @@ async function refreshFromDirectory(userId: string, org: { id: string; ssoAuthor
     const synced = await syncSsoProfile(userId, org, claims);
     const photo = synced?.photo;
     if (photo) {
-      after(() => syncSsoPhoto(userId, org, photo).catch((e) => console.error('SSO photo sync failed:', e)));
+      after(() => syncSsoPhoto(userId, org, photo).catch((e) => logger.error('SSO photo sync failed', { error: e })));
     }
   } catch (e) {
-    console.error('SSO directory sync failed:', e);
+    logger.error('SSO directory sync failed', { error: e });
   }
 }
 

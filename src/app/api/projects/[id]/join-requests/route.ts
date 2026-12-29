@@ -12,6 +12,7 @@ import { requireCapability } from '@/lib/capabilityGate';
 import { isProjectOwner, projectInCallerTenant } from '@/lib/projectAccess';
 import { createOrGetProjectConversation } from '@/lib/conversations';
 import { sendProjectJoinRequestEmail } from '@/services/emailService';
+import { logger } from '@/lib/logger';
 
 // Requests to join a project (#51). Only *public* projects accept them — a
 // private project is not advertised, so asking to join one is meaningless. The
@@ -147,7 +148,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
           userId: r.id,
         });
       } catch (e) {
-        console.error('Join request email failed:', e);
+        logger.error('Join request email failed', { error: e });
       }
     }
 

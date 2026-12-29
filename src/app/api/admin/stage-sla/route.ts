@@ -14,6 +14,7 @@ import { inheritedSla, resolveSlaDays, resolveSlaEscalations, slaScopeKey, type 
 import { loadStageSlaRows, resolveSlaDayRule } from '@/lib/stageSla';
 import { fillOrgStageDeadlines } from '../../../../../prisma/stage-deadline-fill.mjs';
 import { z } from 'zod';
+import { logger } from '@/lib/logger';
 
 // The org's own rows. Per-cohort / per-mentor overrides (#1640) are other
 // scopes of the same table; this form edits the org scope only.
@@ -96,7 +97,7 @@ async function fillDeadlines(orgId: string): Promise<number> {
     // Each relation's deadline in its programme's day mode (#1638).
     return (await fillOrgStageDeadlines(prisma, orgId, { apply: true, dayRuleFor: (cohortId: string | null) => resolveSlaDayRule({ orgId, cohortId }) })).total;
   } catch (e) {
-    console.error('Stage deadline fill after SLA save failed:', e);
+    logger.error('Stage deadline fill after SLA save failed', { error: e });
     return 0;
   }
 }

@@ -32,6 +32,7 @@ import {
   type EndedRelation,
   type OpenMenteeRelation,
 } from '@/lib/promotionRelations';
+import { logger } from '@/lib/logger';
 
 // Admin decide endpoint for #904 mentor applications (#933): take into review,
 // approve (creates or upgrades the MENTOR account), or reject. Mirrors the
@@ -174,7 +175,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         fullName: application.fullName,
         locale: application.locale,
         orgId: application.orgId,
-      }).catch((e) => console.error('Mentor application under-review email failed:', e));
+      }).catch((e) => logger.error('Mentor application under-review email failed', { error: e }));
       await logActivity({
         action: 'mentor_application.decided',
         actorId: session.user.id,
@@ -200,7 +201,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         fullName: application.fullName,
         locale: application.locale,
         orgId: application.orgId,
-      }).catch((e) => console.error('Mentor application rejection email failed:', e));
+      }).catch((e) => logger.error('Mentor application rejection email failed', { error: e }));
       await logActivity({
         action: 'mentor_application.decided',
         actorId: session.user.id,
@@ -382,7 +383,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
           // with no user yet, so there is nothing to unsubscribe and the
           // register link is the only way they get in.
           userId: user.id,
-        }).catch((e) => console.error('Mentor application approval email failed:', e));
+        }).catch((e) => logger.error('Mentor application approval email failed', { error: e }));
       }
       await notify(user.id, 'mentor_application.approved', {}, '/mentor');
     } else {
@@ -397,7 +398,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         // InvitationToken, not a User, so there is no id to mint an unsubscribe
         // token from and nothing to gate on. The promoted branch above passes
         // `user.id` precisely because there a User does exist.
-      }).catch((e) => console.error('Mentor application approval email failed:', e));
+      }).catch((e) => logger.error('Mentor application approval email failed', { error: e }));
     }
 
     await logActivity({

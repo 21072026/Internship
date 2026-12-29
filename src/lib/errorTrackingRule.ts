@@ -323,10 +323,13 @@ export function newEventId(): string {
  */
 export class EventThrottle {
   private seen = new Map<string, { count: number; since: number }>();
-  constructor(
-    private readonly limit = 10,
-    private readonly windowMs = 60_000,
-  ) {}
+  private readonly limit: number;
+  private readonly windowMs: number;
+  // Written out: the node unit tests strip types and refuse a parameter property.
+  constructor(limit = 10, windowMs = 60_000) {
+    this.limit = limit;
+    this.windowMs = windowMs;
+  }
   allow(key: string, nowMs: number): boolean {
     const e = this.seen.get(key);
     if (!e || nowMs - e.since >= this.windowMs) {

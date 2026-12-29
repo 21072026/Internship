@@ -19,6 +19,7 @@ import {
   stageClockPatch,
   statusForLifecycle,
 } from '@/lib/relationLifecycle';
+import { logger } from '@/lib/logger';
 
 // POST /api/mentorship/<id>/lifecycle — the ONE writer of a pairing's lifecycle
 // state (#1770): pause, resume, end with a reason, or (admin) reopen.
@@ -169,7 +170,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       return NextResponse.json({ ok: true, from, to, status: statusForLifecycle(to) });
     });
   } catch (error) {
-    console.error('Relation lifecycle error:', error);
+    logger.error('Relation lifecycle error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
@@ -215,7 +216,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       });
     });
   } catch (error) {
-    console.error('Relation lifecycle history error:', error);
+    logger.error('Relation lifecycle history error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

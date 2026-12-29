@@ -31,6 +31,7 @@ import { shellCapabilities } from '@/lib/shellCapabilities';
 import { recordMatchDecision, type MatchDecisionInput } from '@/lib/matching/decision';
 import { writePairSeats } from '@/lib/relationParticipants';
 import { introducePairInChat } from '@/lib/chat/pairingInChat';
+import { logger } from '@/lib/logger';
 
 export const NEW_RELATION_INCLUDE = {
   mentor: { select: { id: true, fullName: true, email: true } },
@@ -107,14 +108,14 @@ export async function announceNewRelation({ relation, mentor, mentee, companyId,
     try {
       await sendMentorAssignedEmail({ menteeName: mentee.fullName, mentorName: mentor.fullName, orgId: mentee.orgId, userId: mentee.id });
     } catch (e) {
-      console.error('Mentor assignment email failed:', e);
+      logger.error('Mentor assignment email failed', { error: e });
     }
   }
   if (mentor.email && emailAllowed(mentor, 'mentorship') && emailGroupAllowedForCategory(mentor, 'mentee-assigned')) {
     try {
       await sendMenteeAssignedEmail({ mentorName: mentor.fullName, menteeName: mentee.fullName, orgId: mentor.orgId, userId: mentor.id });
     } catch (e) {
-      console.error('Mentee assignment email failed:', e);
+      logger.error('Mentee assignment email failed', { error: e });
     }
   }
 }

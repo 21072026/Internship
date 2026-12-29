@@ -16,6 +16,7 @@ import {
   isInvitationRevocable,
   isSyntheticInviteEmail,
 } from '@/lib/invitationStatus';
+import { logger } from '@/lib/logger';
 
 // Bulk actions behind the invitation status board (#2071).
 //
@@ -227,7 +228,7 @@ export async function POST(request: Request) {
             // The token is still valid and the expiry is already refreshed, so a
             // failed send costs the batch nothing — it is reported as
             // "refreshed, not mailed" rather than failing the whole action.
-            console.error('Bulk invitation resend failed (token still valid):', mailErr);
+            logger.error('Bulk invitation resend failed (token still valid)', { error: mailErr });
           }
           return {
             id: row.id,
@@ -267,7 +268,7 @@ export async function POST(request: Request) {
       });
     });
   } catch (error) {
-    console.error('Invitation bulk action error:', error);
+    logger.error('Invitation bulk action error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
