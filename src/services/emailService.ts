@@ -62,6 +62,7 @@ import { mailAccentFor } from '@/lib/accent';
 import { formatInTimeZone, readingsByZone, resolveTimeZone, sameWallClock, zoneLabel, type ZonedPerson } from '@/lib/timezone';
 import { ruleOccurrences, SERIES_RULE_SELECT, type SeriesRule } from '@/lib/meetingSeriesOccurrences';
 import { buildMeetingIcs } from '@/lib/ics';
+import { meetingEnd } from '@/lib/meetingDuration';
 import { loadProjectTeam } from '@/lib/projectTeam';
 import { getDictionary, type Dictionary } from '@/i18n/dictionaries';
 import { emailDictionary, emailDictionaryMemo } from '@/i18n/emailDictionary';
@@ -2035,7 +2036,7 @@ export async function sendVerificationEmail({
 }
 
 export async function sendMeetingInviteEmail({
-  to,
+  attendeeEmail,
   fullName,
   title,
   scheduledAt,
@@ -2050,8 +2051,10 @@ export async function sendMeetingInviteEmail({
   durationMinutes,
   locale,
   orgId,
+  startedNow,
 }: {
-  to: string;
+  /** The invitee's own address, for the calendar file; the router resolves where the mail goes. */
+  attendeeEmail: string;
   fullName?: string | null;
   title: string;
   scheduledAt: Date | null;
@@ -2067,9 +2070,9 @@ export async function sendMeetingInviteEmail({
   // so both sides can confirm they agreed on the same instant.
   organizerTimeZone?: string | null;
   organizerName?: string | null;
-  // The invitee's User.id when they are one, so the invite carries a working
-  // per-group unsubscribe. Omitted by callers that only hold an address.
-  userId?: string | null;
+  // The invitee. Never the organizer: the preferences asked are this account's.
+  // A guest without an account gets sendMeetingGuestInviteEmail() instead.
+  userId: string;
   // Identity of the event in the recipient's calendar (#2015). Supplying it is
   // what turns on the .ics attachment; the same value must be reused for every
   // later mail about the same meeting, or a reschedule lands as a second event
@@ -2088,9 +2091,10 @@ export async function sendMeetingInviteEmail({
   locale?: string | null;
   // The invitee's organization (`User.orgId`), for the origin of the RSVP buttons
   // and the time-zone link (#2590). Trailing and optional so existing callers
-  // keep compiling: when it is omitted the account behind `userId` is asked, and
-  // with neither (an address-only caller) the mail gets the default product.
+  // keep compiling: when it is omitted the account behind `userId` is asked.
   orgId?: string | null;
+  // The call is running right now ("Meet now"): the mail is worthless once it is over.
+  startedNow?: boolean;
 }) {
   // WORLDS (#2590): an RSVP button must open the product the invitee's account
   // lives in. The token in the URL is the credential, but the page it opens is
@@ -2100,15 +2104,13 @@ export async function sendMeetingInviteEmail({
   const recipientOrg =
     orgId !== undefined
       ? orgId
-      : userId
-        ? ((await prisma.user.findUnique({ where: { id: userId }, select: { orgId: true } }))?.orgId ?? null)
-        : null;
+      : ((await prisma.user.findUnique({ where: { id: userId }, select: { orgId: true } }))?.orgId ?? null);
   const brand = await emailBrand(recipientOrg);
   const base = recipientOrg ? brand.appUrl : appUrl();
   const yes = `${base}/rsvp/${rsvpToken}?r=yes`;
   const no = `${base}/rsvp/${rsvpToken}?r=no`;
   const resolved = resolveLocale(locale);
-  const M = getDictionary(resolved).notifications.meetingInviteEmail;
+  const M = (await emailDictionary(resolved, recipientOrg)).notifications.meetingInviteEmail;
   // A meeting with no set time is just a shared link — skip the "when" line and
   // the RSVP ask entirely.
   // The date is the payload of an invitation, so it follows the body's language
@@ -2130,19 +2132,19 @@ export async function sendMeetingInviteEmail({
           meetLink,
           sequence,
           durationMinutes,
-          attendeeEmail: to,
+          attendeeEmail,
           attendeeName: fullName,
           organizerName,
         })
       : null;
 
-  await sendEmail({
-    to,
-    userId,
-    orgId: recipientOrg,
+  // Worth reading until the meeting ends: a mail held by quiet hours past that is dropped.
+  const endsAt = scheduledAt ? meetingEnd(scheduledAt, { durationMinutes }) : startedNow ? meetingEnd(new Date(), {}) : null;
+  const mail = {
     category: 'meeting-invite',
     locale: resolved,
-    ...(ics ? { attachments: [ics] } : {}),
+    notAfter: endsAt?.toISOString() ?? null,
+    ...(ics ? { attachments: [textAttachment(ics)] } : {}),
     subject: M.subject.replace('{title}', title),
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
@@ -2159,7 +2161,20 @@ export async function sendMeetingInviteEmail({
         ${when ? timeZoneNote(timeZone, resolved, base) : ''}
       </div>
     `,
-  });
+  };
+  // The meeting's own identity; an instant or link-only row is named by its RSVP
+  // token (the ledger stores a hash of the key, never the key).
+  const identity = icsUid ?? rsvpToken;
+  const opts = {
+    channels: ['email'] as const,
+    orgId: recipientOrg,
+    ...(identity ? { dedupeKey: `meeting-invite:${identity}` } : {}),
+    email: mail,
+  };
+  if (startedNow && organizerName) await notifyEvent(userId, 'meeting.started', { organizer: organizerName, title }, opts);
+  else if (startedNow) await notifyEvent(userId, 'meeting.startedGeneric', { title }, opts);
+  else if (when) await notifyEvent(userId, 'meeting.scheduled', { title, when }, opts);
+  else await notifyEvent(userId, 'meeting.scheduledNoTime', { title }, opts);
 }
 
 // The same invitation, addressed to someone who has no account here (#1446).
@@ -2386,7 +2401,8 @@ export async function sendMeetingGuestInviteEmail({
 // meeting invites is not mailed about it — the in-app notice still reaches them
 // (src/lib/meetingChangeNotices.ts).
 export async function sendMeetingRescheduledEmail({
-  to,
+  changeKey,
+  attendeeEmail,
   fullName,
   title,
   previousAt,
@@ -2400,8 +2416,12 @@ export async function sendMeetingRescheduledEmail({
   locale,
   orgId,
   calendar,
+  durationMinutes,
 }: {
-  to: string;
+  /** Identity of THIS move, shared with the bell's line: one mail per person per move. */
+  changeKey: string;
+  /** The recipient's own address, for the calendar file; the router resolves where the mail goes. */
+  attendeeEmail: string;
   fullName?: string | null;
   title: string;
   previousAt: Date | null;
@@ -2413,10 +2433,11 @@ export async function sendMeetingRescheduledEmail({
   timeZone?: string | null;
   organizerTimeZone?: string | null;
   organizerName?: string | null;
-  userId?: string | null;
+  userId: string;
   locale?: string | null;
   orgId?: string | null;
   calendar?: CalendarChange | null;
+  durationMinutes?: number | null;
 }) {
   const brand = await emailBrand(orgId ?? null);
   const base = orgId ? brand.appUrl : appUrl();
@@ -2433,18 +2454,16 @@ export async function sendMeetingRescheduledEmail({
         title,
         start: scheduledAt,
         meetLink,
-        attendeeEmail: to,
+        attendeeEmail,
         attendeeName: fullName,
         organizerName,
       })
     : null;
-  await sendEmail({
-    to,
-    userId,
-    orgId: orgId ?? null,
+  const mail = {
     category: 'meeting-invite',
     locale: resolved,
-    ...(ics ? { attachments: [ics] } : {}),
+    notAfter: meetingEnd(scheduledAt, { durationMinutes }).toISOString(),
+    ...(ics ? { attachments: [textAttachment(ics)] } : {}),
     subject: C.movedSubject.replace('{title}', title),
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
@@ -2462,11 +2481,18 @@ export async function sendMeetingRescheduledEmail({
         ${timeZoneNote(timeZone, resolved, base)}
       </div>
     `,
-  });
+  };
+  await notifyEvent(
+    userId,
+    'meeting.rescheduled',
+    { title, from: previousAt ? fmt(previousAt) : '—', to: fmt(scheduledAt) },
+    { channels: ['email'], orgId: orgId ?? null, dedupeKey: changeKey, email: mail },
+  );
 }
 
 export async function sendMeetingCancelledEmail({
-  to,
+  changeKey,
+  attendeeEmail,
   fullName,
   title,
   scheduledAt,
@@ -2479,7 +2505,9 @@ export async function sendMeetingCancelledEmail({
   orgId,
   calendar,
 }: {
-  to: string;
+  /** Identity of this call-off, shared with the bell's line. */
+  changeKey: string;
+  attendeeEmail: string;
   fullName?: string | null;
   title: string;
   scheduledAt: Date | null;
@@ -2487,7 +2515,7 @@ export async function sendMeetingCancelledEmail({
   timeZone?: string | null;
   organizerTimeZone?: string | null;
   organizerName?: string | null;
-  userId?: string | null;
+  userId: string;
   locale?: string | null;
   orgId?: string | null;
   calendar?: CalendarChange | null;
@@ -2505,31 +2533,33 @@ export async function sendMeetingCancelledEmail({
         product: await productNameForRecipient(orgId, userId),
         title,
         start: scheduledAt,
-        attendeeEmail: to,
+        attendeeEmail,
         attendeeName: fullName,
         organizerName,
       })
     : null;
-  await sendEmail({
-    to,
-    userId,
-    orgId: orgId ?? null,
+  const when = scheduledAt ? formatInTimeZone(scheduledAt, timeZone, { dateStyle: 'full', timeStyle: 'short' }, dateLocale(resolved)) : null;
+  const mail = {
     category: 'meeting-invite',
     locale: resolved,
-    ...(ics ? { attachments: [ics] } : {}),
+    ...(ics ? { attachments: [textAttachment(ics)] } : {}),
     subject: C.cancelledSubject.replace('{title}', title),
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
         ${worldHeading(brand, esc(title), `<h2 style="color: #2563eb;">${esc(title)}</h2>`)}
         ${fullName ? `<p>${esc(M.greeting.replace('{name}', fullName))}</p>` : ''}
         <p>${esc(C.cancelledBody)}</p>
-        ${scheduledAt ? `<p><strong>${esc(C.plannedFor)}</strong> <s>${formatInTimeZone(scheduledAt, timeZone, { dateStyle: 'full', timeStyle: 'short' }, dateLocale(resolved))}</s></p>` : ''}
+        ${when ? `<p><strong>${esc(C.plannedFor)}</strong> <s>${when}</s></p>` : ''}
         ${scheduledAt ? organizerTimeLine(scheduledAt, organizerTimeZone, timeZone, organizerName, resolved) : ''}
         ${reason ? `<p><strong>${esc(C.reason)}</strong> ${esc(reason)}</p>` : ''}
         ${scheduledAt ? timeZoneNote(timeZone, resolved, base) : ''}
       </div>
     `,
-  });
+  };
+  // No notAfter: a late call-off still takes the event off the calendar.
+  const opts = { channels: ['email'] as const, orgId: orgId ?? null, dedupeKey: changeKey, email: mail };
+  if (reason) await notifyEvent(userId, 'meeting.cancelledReason', { title, when: when ?? '—', reason }, opts);
+  else await notifyEvent(userId, 'meeting.cancelled', { title, when: when ?? '—' }, opts);
 }
 
 // Group sessions (#1856): a waitlist promotion, or the session called off.
@@ -2537,7 +2567,6 @@ export async function sendMeetingCancelledEmail({
 // same opt-out a person already chose for meeting invitations, and it reuses
 // that category's outbound-approval and lane entries instead of adding one.
 export async function sendGroupEventEmail({
-  to,
   fullName,
   kind,
   title,
@@ -2548,7 +2577,6 @@ export async function sendGroupEventEmail({
   locale,
   orgId,
 }: {
-  to: string;
   fullName?: string | null;
   kind: 'promoted' | 'cancelled';
   title: string;
@@ -2568,12 +2596,11 @@ export async function sendGroupEventEmail({
   const M = D.notifications.meetingInviteEmail;
   const subject = (kind === 'promoted' ? E.promotedSubject : E.cancelledSubject).replace('{title}', title);
   const when = formatInTimeZone(startsAt, timeZone, { dateStyle: 'full', timeStyle: 'short' }, dateLocale(resolved));
-  await sendEmail({
-    to,
-    userId,
-    orgId: orgId ?? null,
+  const mail = {
     category: 'meeting-invite',
     locale: resolved,
+    // A seat, or a call-off, is news until the session starts.
+    notAfter: startsAt.toISOString(),
     subject,
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
@@ -2585,7 +2612,10 @@ export async function sendGroupEventEmail({
         ${timeZoneNote(timeZone, resolved, base)}
       </div>
     `,
-  });
+  };
+  const opts = { channels: ['email'] as const, orgId: orgId ?? null, email: mail };
+  if (kind === 'promoted') await notifyEvent(userId, 'event.promoted', { title, when }, opts);
+  else await notifyEvent(userId, 'event.cancelled', { title, when }, opts);
 }
 
 /** The reminder before a group session (#4222), rendered for one person; src/lib/groupEventReminders.ts sends it. */
@@ -2788,6 +2818,11 @@ function bareAddress(header: string): string {
  * recipient whose invitation carried a file — the row's invitee and its guests.
  */
 type CalendarChange = { uid: string; sequence: number; durationMinutes?: number | null };
+
+/** The calendar file as text, the form a routed mail carries (PrerenderedEmail.attachments). */
+function textAttachment(file: ReturnType<typeof meetingIcsAttachment>) {
+  return { ...file, content: file.content.toString('utf-8') };
+}
 
 // The calendar file that rides along with a meeting mail (#2015). METHOD:REQUEST
 // is what makes a client treat it as an invitation rather than a read-only copy;
@@ -4015,27 +4050,26 @@ export async function renderOfferDecisionEmail({
 // emailAllowed(): the conversion signs the person out of every device — an
 // account-level notice like a password reset, not an opt-out-able digest.
 export async function sendRoleChangeEmail({
-  to,
   fullName,
   newRole,
+  userId,
   locale,
   orgId,
 }: {
-  to: string;
   fullName: string;
   newRole: 'MENTOR' | 'MENTEE';
+  userId: string;
   locale?: string | null;
   orgId?: string | null;
 }) {
   const brand = await emailBrand(orgId);
-  // WORLDS (#2590): the CTA opens the product the RECIPIENT'S account lives in. No userId here, so `orgId` is the whole answer (none ⇒ the default product).
+  // WORLDS (#2590): the CTA opens the product the RECIPIENT'S account lives in.
   const base = await appUrlFor(orgId);
-  const M = (await emailDictionary(resolveLocale(locale), orgId)).roleChangeEmail;
+  const loc = resolveLocale(locale);
+  const M = (await emailDictionary(loc, orgId)).roleChangeEmail;
   const mentor = newRole === 'MENTOR';
-  await sendEmail({
-    to,
-    // The recipient's tenant: an archived one is not mailed (#1582).
-    orgId,
+  const mail = {
+    locale: loc,
     fromName: brand.name,
     subject: mentor ? M.subjectMentor : M.subjectMentee,
     category: 'account',
@@ -4047,7 +4081,9 @@ export async function sendRoleChangeEmail({
         ${ctaBlock(brand, `${base}/auth/signin`, M.cta)}
       </div>
     `,
-  });
+  };
+  // Essential (account_security): the router asks no preference and holds it for no quiet hour.
+  await notifyEvent(userId, mentor ? 'role_changed.toMentor' : 'role_changed.toMentee', {}, { channels: ['email'], orgId: orgId ?? null, email: mail });
 }
 
 // An organization's IdP signing certificate is about to lapse (#1933). Sent by
@@ -4363,7 +4399,7 @@ export async function sendMeetingRequestDecisionEmail({
     locale: loc,
     notAfter: accepted ? (scheduledAt?.toISOString() ?? null) : null,
     fromName: brand.name,
-    ...(ics ? { attachments: [{ ...ics, content: ics.content.toString('utf-8') }] } : {}),
+    ...(ics ? { attachments: [textAttachment(ics)] } : {}),
     subject: interpolate(accepted ? M.acceptedSubject : M.declinedSubject, { topic }),
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
@@ -4390,7 +4426,6 @@ export async function sendMeetingRequestDecisionEmail({
 // sender so the owner can answer straight from their inbox.
 
 export async function sendPublicContactEmail({
-  to,
   ownerName,
   fromName,
   fromEmail,
@@ -4399,22 +4434,19 @@ export async function sendPublicContactEmail({
   userId,
   locale,
 }: {
-  to: string;
   ownerName?: string | null;
   fromName: string;
   fromEmail: string;
   message: string;
   orgId?: string | null;
-  userId?: string | null;
+  userId: string;
   locale?: string | null;
 }) {
   const brand = await emailBrand(orgId);
   const loc = await assignedEmailLocale(locale, userId);
   const copy = (await emailDictionary(loc, orgId)).personMail;
   const M = copy.publicContact;
-  await sendEmail({
-    to,
-    userId,
+  const mail = {
     category: 'public-contact',
     locale: loc,
     fromName: brand.name,
@@ -4429,7 +4461,8 @@ export async function sendPublicContactEmail({
         <p style="color:#6b7280;font-size:14px;">${esc(M.reply)}</p>
       </div>
     `,
-  });
+  };
+  await notifyEvent(userId, 'public_contact.message', { name: fromName, email: fromEmail, preview: message.slice(0, 300) }, { channels: ['email'], orgId: orgId ?? null, email: mail });
 }
 
 // A new in-app bug / feedback report (#3132), to one admin of the reporter's
@@ -4645,48 +4678,31 @@ export async function sendContactPermissionConfirmationEmail({
 // --- Project join requests (#51) --------------------------------------------
 
 export async function sendProjectJoinRequestEmail({
-  to,
   fullName,
   projectId,
   projectName,
   requesterName,
   message,
-  recipient,
   orgId,
   userId,
   locale,
 }: {
-  to: string;
   fullName?: string | null;
   projectId: string;
   projectName: string;
   requesterName: string;
   message?: string | null;
-  // Preferences are honoured here rather than at the call site so no caller can
-  // forget: this is an inbound request (someone wants in), group
-  // inbound_requests.
-  recipient: { emailNotifications?: boolean | null; notificationPrefs?: unknown };
   orgId?: string | null;
-  userId?: string | null;
+  userId: string;
   locale?: string | null;
 }) {
-  // One conjunct, on this mail's own group: 'project-join-request' is
-  // inbound_requests. The legacy 'mentorship' check that used to stand alongside
-  // it maps to mentorship_lifecycle, a different group, so it silently dropped
-  // mail that both preference surfaces reported as enabled. 'mentorship' is now
-  // listed in inbound_requests.legacy, which is where an old opt-out belongs:
-  // honoured, displayed, and overridable by an explicit opt-in (see the note on
-  // `legacy` in src/lib/emailGroups.ts).
-  if (!to || !emailGroupAllowedForCategory(recipient, 'project-join-request')) return;
   const brand = await emailBrand(orgId);
   // WORLDS (#2590): the CTA opens the product the RECIPIENT'S account lives in.
   const base = await appUrlForRecipient(orgId, userId);
   const loc = await assignedEmailLocale(locale, userId);
   const copy = (await emailDictionary(loc, orgId)).personMail;
   const M = copy.joinRequest;
-  await sendEmail({
-    to,
-    userId,
+  const mail = {
     category: 'project-join-request',
     locale: loc,
     fromName: brand.name,
@@ -4700,7 +4716,10 @@ export async function sendProjectJoinRequestEmail({
         ${ctaBlock(brand, `${base}/projects/${projectId}`, esc(M.cta))}
       </div>
     `,
-  });
+  };
+  // The router asks the reader's preferences (group inbound_requests). No dedupe
+  // key: a declined request may be made again, and that is a new request.
+  await notifyEvent(userId, 'project.joinRequested', { from: requesterName, project: projectName }, { channels: ['email'], orgId: orgId ?? null, email: mail });
 }
 
 export async function checkMentorInteractionReminders() {

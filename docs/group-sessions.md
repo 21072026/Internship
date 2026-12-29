@@ -50,9 +50,9 @@ first. `GET /api/events` lists a session as upcoming until it **ends**, then und
 In-app (`notifyIfAllowed`, category `meetingReminders`): `event.published` to the audience,
 `event.promoted`, `event.cancelled`, `event.updated` (a new time) and `event.placeChanged` (a new
 place or link; one notice when both change). A **promotion** and a **call-off** are
-also mailed through `sendEmail()` (`sendGroupEventEmail()`, category `meeting-invite`, so the
-person's meeting-invitation opt-out, the lane and the outbound-approval entry all already
-apply). A publish is never mailed: the audience can be the whole org.
+also mailed (`sendGroupEventEmail()`, category `meeting-invite`, through the notification
+router, so the person's meeting-invitation opt-out, quiet hours, the lane and the
+outbound-approval entry all apply; a mail held past the start is dropped). A publish is never mailed: the audience can be the whole org.
 
 **Reminders** (#4222): the quarter-hourly job `meetings.groupSessionReminders`
 (`src/lib/groupEventReminders.ts`) tells the host and every REGISTERED person at the
