@@ -170,7 +170,7 @@ export function activityDigestTable(
           : A.onSiteMinutes.replace('{m}', String(mins))
       } · ${A.onSitePages.replace('{n}', String(m.pageViews))}`;
       return `<tr>
-        <td style="padding:6px 8px;border-bottom:1px solid #eee;">${m.menteeName}${flag}</td>
+        <td style="padding:6px 8px;border-bottom:1px solid #eee;">${esc(m.menteeName)}${flag}</td>
         <td style="padding:6px 8px;border-bottom:1px solid #eee;">${esc(login)}</td>
         <td style="padding:6px 8px;border-bottom:1px solid #eee;">${esc(onSite)}</td>
         <td style="padding:6px 8px;border-bottom:1px solid #eee;">${m.goalsCompleted}</td>

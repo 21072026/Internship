@@ -338,8 +338,8 @@ export async function checkStageDeadlineReminders() {
             const locale = isLocale(preferredLanguage) ? preferredLanguage : defaultLocale;
             const emailText = (await dictionaryOf(locale, rel.orgId)).notifications.deadlineEmail;
             const subject = emailText.subject.replace('{mentee}', rel.mentee.fullName);
-            const greeting = emailText.greeting.replace('{mentor}', rel.mentor.fullName);
-            const body = emailText.body.replace('{mentee}', `<strong>${rel.mentee.fullName}</strong>`);
+            const greeting = mailHtml(emailText.greeting, { mentor: rel.mentor.fullName });
+            const body = mailHtml(emailText.body, { mentee: rel.mentee.fullName }, ['mentee']);
             // Say which day mode produced the date, so a mentor questioning it can see why (#1638).
             const dayNote = (await dayRuleOf(rel)).mode === 'business' ? `<p style="color:#6b7280;font-size:13px;">${esc(emailText.businessDays)}</p>` : '';
             // Through the router (#1711), the same event and key as the bell above:
