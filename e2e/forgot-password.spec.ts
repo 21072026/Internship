@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import bcrypt from 'bcryptjs';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
+import { linkTokenFor } from './helpers/mailedToken';
 
 test.afterAll(async () => {
   await prisma.$disconnect();
@@ -32,7 +33,7 @@ test('user can reset password via the forgot-password flow and sign in', async (
     expect(record).not.toBeNull();
 
     // 3. Follow the reset link and set a new password.
-    await page.goto(`/auth/reset?token=${record!.token}`);
+    await page.goto(`/auth/reset?token=${await linkTokenFor('passwordResetToken', record!.id)}`);
     await page.getByLabel(/New password/).fill(newPw);
     await page.getByLabel(/Confirm Password/i).fill(newPw);
     const done = page.waitForResponse(
