@@ -20,11 +20,12 @@ export interface PayoutRow {
 /** Newest transfer first by default, paged. `q` finds the transfer reference (#3539). */
 export async function listPayouts(
   orgId: string,
-  opts: { partnerId?: string | null; page?: number; q?: string | null; from?: string | null; to?: string | null; sort?: ListQuery['sort']; dir?: ListQuery['dir'] } = {},
+  opts: { partnerId?: string | null; page?: number; q?: string | null; from?: string | null; to?: string | null; sort?: ListQuery['sort']; dir?: ListQuery['dir']; perPage?: number } = {},
 ): Promise<{ rows: PayoutRow[]; total: number; page: number; perPage: number }> {
   // Bounded: a huge or non-finite page would overflow Prisma's `skip`.
   const raw = Math.floor(opts.page ?? 1);
   const page = Number.isFinite(raw) ? Math.min(10_000, Math.max(1, raw)) : 1;
+  const perPage = opts.perPage ?? PAYOUTS_PER_PAGE; // more only for the file export
   const paidAt = listDateRange({ from: opts.from ?? null, to: opts.to ?? null });
   const where = {
     orgId,
@@ -37,8 +38,8 @@ export async function listPayouts(
       where,
       // Built from the rule's constant table; the cast only names Prisma's type.
       orderBy: payoutOrderBy({ sort: opts.sort ?? 'date', dir: opts.dir ?? 'desc' }) as Prisma.AffiliatePayoutOrderByWithRelationInput[],
-      skip: (page - 1) * PAYOUTS_PER_PAGE,
-      take: PAYOUTS_PER_PAGE,
+      skip: (page - 1) * perPage,
+      take: perPage,
       select: {
         id: true,
         amountMinor: true,
@@ -63,6 +64,6 @@ export async function listPayouts(
     })),
     total,
     page,
-    perPage: PAYOUTS_PER_PAGE,
+    perPage,
   };
 }

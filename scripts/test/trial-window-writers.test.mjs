@@ -162,7 +162,10 @@ test('the known stage writers are recognised, and every one of them stamps', () 
     ['src/lib/marketingImportStore.ts', /\bfunnelRelationUpdateData\(/],
     ['src/lib/mentorTransfer.ts', /\.\.\.carriedOverFields\(relation\)/],
     ['src/app/api/mentorship/[id]/route.ts', /\bstageMoveData\(relation, pipelineStatus!\)/],
-    ['src/lib/offerAutoAdvance.ts', /data: await stageMoveData\(relation, decision\.to\)/],
+    // The one guarded move (#1680) builds its columns itself; its callers only
+    // name the stage.
+    ['src/lib/stageMove.ts', /const data = await stageMoveData\(relation, toStatus\)/],
+    ['src/lib/offerAutoAdvance.ts', /\bmoveStage\(\{ relation, toStatus: decision\.to\b/],
     // Bulk advance goes through the shared stage write path since #1637.
     ['src/app/api/admin/candidates/bulk/route.ts', /\bstageMoveData\(rel, nextStatus\)/],
   ]) {

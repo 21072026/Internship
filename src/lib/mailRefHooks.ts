@@ -13,7 +13,8 @@ import { logger } from '@/lib/logger';
 // WHY A PREFIX TABLE AND NOT A CALLBACK. The drain runs in another tick — often
 // another process — than the request that queued the mail, so there is no
 // callback to call: the ref is data, and this module maps its prefix to one
-// guarded write. It imports Prisma and nothing of the senders, so the outbox
+// guarded write: a newsletter copy, or a routed notification's ledger row
+// (NotificationDelivery, whose ref is its dedupe key). It imports Prisma and nothing of the senders, so the outbox
 // can call it without the import cycle a call into newsletterDispatch.ts would
 // close (that module imports emailService, which imports the outbox).
 //
@@ -25,7 +26,37 @@ import { logger } from '@/lib/logger';
 export type MailRefOutcome = 'SENT' | 'FAILED' | 'SKIPPED';
 
 const NEWSLETTER_PREFIX = 'nlsend:';
+const NOTIFICATION_PREFIX = 'notif:';
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
+
+/** The ref a routed notification's mail carries: its ledger row's `dedupeKey`. */
+export function notificationMailRef(dedupeKey: string): string {
+  return `${NOTIFICATION_PREFIX}${dedupeKey}`;
+}
+
+function parseNotificationRef(ref: string): string | null {
+  if (!ref.startsWith(NOTIFICATION_PREFIX)) return null;
+  const key = ref.slice(NOTIFICATION_PREFIX.length);
+  return ID.test(key) ? key : null;
+}
+
+/**
+ * The ledger row of a notification mail that did not arrive after all. The
+ * e-mail job recorded SENT when it handed the mail over; only that is corrected.
+ */
+async function settleNotification(dedupeKey: string, outcome: MailRefOutcome, error?: string | null): Promise<boolean> {
+  if (outcome === 'SENT') return false;
+  try {
+    const { count } = await prisma.notificationDelivery.updateMany({
+      where: { dedupeKey, channel: 'email', status: 'SENT' },
+      data: outcome === 'SKIPPED' ? { status: 'SKIPPED', skipReason: (error ?? 'send_skipped').slice(0, 64) } : { status: 'FAILED', error: error?.slice(0, 2000) ?? null },
+    });
+    return count === 1;
+  } catch (e) {
+    logger.warning('mail_outbox.ref_settle_failed', { kind: 'notification', error: e instanceof Error ? e.name : 'unknown' });
+    return false;
+  }
+}
 
 /** The ref a newsletter recipient's queued copy carries. */
 export function newsletterSendRef(newsletterId: string, userId: string): string {
@@ -39,17 +70,21 @@ function parseNewsletterRef(ref: string): { newsletterId: string; userId: string
   return { newsletterId, userId };
 }
 
+/** Cancellations that mean "must not be sent", as the drain settles them. */
+const SKIPPED_REASONS = new Set(['unsubscribed', 'unmailable', 'suppressed', 'customer_mail_locked']);
+
 /**
  * A queued `Job` row's terminal state as a sender's outcome: delivered (or
  * delivered inline after all) is SENT, cancelled because the reader opted out
- * in the meantime (or addressed to a generated address, #2970) is SKIPPED, everything else that ended it is FAILED. Null
+ * in the meantime (or because the address may not be mailed at all) is SKIPPED,
+ * everything else that ended it is FAILED. Null
  * while the row is still on its way.
  */
 export function outcomeOfJob(status: string, lastError: string | null | undefined): MailRefOutcome | null {
   if (status === 'SUCCEEDED') return 'SENT';
   if (status === 'FAILED' || status === 'DEAD_LETTER') return 'FAILED';
   if (status === 'CANCELLED') {
-    if (lastError === 'unsubscribed' || lastError === 'unmailable') return 'SKIPPED';
+    if (lastError && SKIPPED_REASONS.has(lastError)) return 'SKIPPED';
     if (lastError === 'sent_inline') return 'SENT';
     return 'FAILED';
   }
@@ -63,6 +98,8 @@ export function outcomeOfJob(status: string, lastError: string | null | undefine
  */
 export async function settleMailRef(ref: string | null | undefined, outcome: MailRefOutcome, error?: string | null): Promise<boolean> {
   if (!ref) return false;
+  const delivery = parseNotificationRef(ref);
+  if (delivery) return settleNotification(delivery, outcome, error);
   const nl = parseNewsletterRef(ref);
   if (!nl) return false;
   try {
@@ -124,7 +161,7 @@ async function settleHeldNewsletterSend(
 }
 
 /** The client `reopenMailRef()` writes through: Prisma, or a transaction. */
-type RefClient = Pick<typeof prisma, 'newsletterSend' | 'newsletter'>;
+type RefClient = Pick<typeof prisma, 'newsletterSend' | 'newsletter' | 'notificationDelivery'>;
 
 /**
  * Undo a FAILED settle because an operator put the mail back on the queue
@@ -134,11 +171,18 @@ type RefClient = Pick<typeof prisma, 'newsletterSend' | 'newsletter'>;
  * and the archive says what really happened. Called INSIDE the retry's
  * transaction with that transaction's client: the queue row and the record
  * move together or not at all. One guarded statement on a record still
- * FAILED; a ref with no record of its own (every non-newsletter mail) changes
- * nothing. True when a record changed.
+ * FAILED; a ref with no record of its own changes nothing. True when a record changed.
  */
 export async function reopenMailRef(ref: string | null | undefined, client: RefClient = prisma): Promise<boolean> {
   if (!ref) return false;
+  const delivery = parseNotificationRef(ref);
+  if (delivery) {
+    const { count } = await client.notificationDelivery.updateMany({
+      where: { dedupeKey: delivery, channel: 'email', status: 'FAILED' },
+      data: { status: 'SENT', error: null },
+    });
+    return count === 1;
+  }
   const nl = parseNewsletterRef(ref);
   if (!nl) return false;
   const { count } = await client.newsletterSend.updateMany({

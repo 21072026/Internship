@@ -3,6 +3,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState, useMemo } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { apiGet, SessionLostError } from '../../lib/api';
+import { useBrand } from '../../lib/brand';
 import { deviceLocale, strings } from '../../lib/i18n';
 import { previewLine, type Inbox, type InboxThread } from '../../lib/messages';
 import { useSession } from '../../lib/session';
@@ -14,7 +15,8 @@ import { useUnread } from '../../lib/unread';
 export default function MessagesTab() {
   const { c } = useAppTheme();
   const styles = useMemo(() => makeStyles(c), [c]);
-  const { origin, product, user, sessionEnded } = useSession();
+  const { origin, user, sessionEnded } = useSession();
+  const { accent: tint } = useBrand();
   const { refresh: refreshBadges } = useUnread();
   const t = strings();
   const [inbox, setInbox] = useState<Inbox | null>(null);
@@ -49,7 +51,6 @@ export default function MessagesTab() {
     );
   }
 
-  const tint = product?.color ?? '#1D4ED8';
   const fmt = new Intl.DateTimeFormat(deviceLocale(), { dateStyle: 'short', timeStyle: 'short' });
   const me = user?.id ?? '';
 

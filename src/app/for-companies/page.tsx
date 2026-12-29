@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { pageMetadata } from '@/lib/pageMetadata';
-import Link from 'next/link';
+import { PublicLink as Link } from '@/components/landing/PublicLink';
 import { CheckCircle, Code2, ScrollText, Languages, ShieldCheck } from 'lucide-react';
 import { getServerDictionary } from '@/i18n/server';
 import { CompanyInquiryForm } from '@/components/CompanyInquiryForm';
@@ -13,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
   // Next emits this on the page's 404 too — no placement pitch in the head of
   // a host whose product does not place anyone.
   if (!(await requestVerticalHas('placements'))) return {};
-  return pageMetadata((t) => ({ title: t.landing.audCompanyMetaTitle, description: t.landing.audCompanySubtitle }), '/for-companies/opengraph-image');
+  return pageMetadata((t) => ({ title: t.landing.audCompanyMetaTitle, description: t.landing.audCompanyMetaDescription }), '/for-companies/opengraph-image');
 }
 
 

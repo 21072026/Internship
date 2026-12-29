@@ -114,8 +114,11 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       // #1376: the MARKETING home title comes from the root layout's own
       // branch; these keep the internship copy out of the resolved dictionary.
       seo: {
-        homeTitle: '{product} — Marketing CRM',
-        homeDescription: 'A CRM for tracking customers through a marketing pipeline — from first contact to close.',
+        homeTitle: '{product} — Marketing CRM for sales teams',
+        homeDescription: 'The CRM for small sales teams: leads from form, import or phone, one shared pipeline, reminders for the next step and reports on what was won.',
+        pricingTitle: 'Pricing for sales teams',
+        pricingDescription: 'Plans for sales teams, billed per user. No hidden add-ons — and if you would rather run it yourself, the code is open source.',
+        featuresDescription: 'Every feature of the sales CRM: lead capture and import, deal board, tasks and reminders, e-mail, meetings, reports and roles for the whole team.',
         applyAsMentorTitle: 'Apply',
         applyAsMentorDescription: 'Apply to join the programme.',
         profileMentorTitle: '{name}',
@@ -351,6 +354,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       },
       candidates: {
         title: 'Leads',
+        found: 'leads found',
         subtitle: 'Browse and search leads',
         // `mentor` is the "Mentor: {name}" line on a candidate row AND inside the
         // person hover card, which the board renders on every card's owner chip.
@@ -665,8 +669,20 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       // pages #2426/#2427 name, so the acceptance "no mentorship word on
       // /admin/companies or the board" is not met without them): a fresh tenant
       // reads these before anything else, so they must not explain internships.
+      firstRun: {
+        title: 'Welcome — three steps to your first deal',
+        subtitle: 'Your organization is ready. Here is the shortest way to a working pipeline.',
+        step1Title: 'Import your list',
+        step1Body: 'Upload your leads as a CSV. You see row by row what will be created before anything is saved.',
+        step2Title: 'Add a lead',
+        step2Body: 'One company and one contact. That is enough to start.',
+        step3Title: 'Invite your team',
+        step3Body: 'Sales reps get their own view with their leads and tasks.',
+      },
       emptyStates: {
+        mentorship: { adminBody: 'A deal connects one rep with one lead. From then on the board, the reminders and the reports follow the two of them.' },
         board: {
+          adminCta: 'Add a lead',
           adminBody: 'Every deal shows up here as a card, in the stage it has reached. Add the first leads and their cards appear as soon as a rep owns them.',
           // The rep's own board on /sales (#2580).
           mentorBody: 'Your leads appear here as cards once they are assigned to you.',
@@ -675,7 +691,9 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           adminBody: 'Companies are the accounts you sell to: once one exists you can attach what it needs, its contact people and the deals open against it.',
         },
         candidates: {
-          adminBody: 'Everyone who signs up or accepts an invitation lands in this list, together with their rep, account and stage. Send the first invitation and the list fills itself.',
+          title: 'No leads yet',
+          adminBody: 'Every lead you add or import lands in this list, together with their rep, account and stage.',
+          adminCta: 'Add a lead',
         },
         requisitions: {
           companyBody: 'A requisition tells the reps which position you are hiring for, how many people you need and which skills matter. Create one and matching people can be proposed to you.',
@@ -749,6 +767,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         pickMenteeT: 'I am looking for a solution',
         pickCompanyD: 'Meet the lead through the rep who has worked with them for months.',
         audCompanyTitle: 'Meet the lead through the sales rep who worked with them for months, not through a CV.',
+        audCompanyMetaDescription: 'Follow your leads from day one and decide from months of written record instead of two calls.',
         audCompanySubtitle: 'Follow your leads from day one and make the decision from a written record spanning months instead of two calls. We are in a pilot: we open the account, we charge nothing, there is no contract.',
         audCompany1T: 'Where is your lead, and how is it going?',
         audCompany1D: 'One screen shows every lead linked to your account: which stage they are at, who their sales rep is, and the shape of the funnel. Meeting notes and goals are kept by the rep; you read the status and the rep’s periodic evaluation. You do not get write access — so the side keeping the record stays impartial.',
@@ -1024,6 +1043,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         mergeErrors: {
           linked_by_mentorship: 'These two records are linked by a deal, so they are not the same person. Resolve that first.',
           active_mentor_conflict: 'Both records have an active rep ({a} and {b}). Close one of the two deals first, then merge — we will not decide for you which rep is the real one.',
+          placement_conflict: 'Both records have a running deal with the same rep, and a placement on each. Close one of the two first, then merge.',
         },
       },
       availability: {
@@ -1298,8 +1318,11 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         },
       },
       seo: {
-        homeTitle: '{product} — Pazarlama CRM',
-        homeDescription: 'Müşterileri ilk temastan kapanışa kadar bir pazarlama hattında izleyen CRM.',
+        homeTitle: '{product} — Satış ekipleri için pazarlama CRM’i',
+        homeDescription: 'Küçük satış ekipleri için CRM: formdan, listeden ya da telefondan gelen müşteri adayları, ortak bir satış hattı, sıradaki adım için hatırlatma ve kazanılanların raporu.',
+        pricingTitle: 'Satış ekipleri için fiyatlar',
+        pricingDescription: 'Satış ekipleri için kullanıcı başına faturalanan paketler. Gizli ek ücret yok — kendiniz çalıştırmak isterseniz kod açık kaynak.',
+        featuresDescription: 'Satış CRM’inin tüm özellikleri: aday toplama ve içe aktarma, fırsat panosu, görev ve hatırlatmalar, e-posta, toplantılar, raporlar ve ekip rolleri.',
         applyAsMentorTitle: 'Başvur',
         applyAsMentorDescription: 'Programa katılmak için başvurun.',
         profileMentorTitle: '{name}',
@@ -1518,6 +1541,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       },
       candidates: {
         title: 'Müşteri Adayları',
+        found: 'müşteri adayı bulundu',
         subtitle: 'Müşteri adaylarını görüntüle ve ara',
         mentor: 'Temsilci',
         mineFilter: 'Benim müşterilerim',
@@ -1742,8 +1766,20 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         menteeCreated: 'Müşteri adayı oluşturuldu',
         setPwLinkHint: 'Müşteri adayına parolasını belirleyip hesabını aktifleştirmesi için bir bağlantı e-postaladık. Ulaşmazsa bu bağlantıyı doğrudan onunla paylaşabilirsin:',
       },
+      firstRun: {
+        title: 'Hoş geldiniz — ilk fırsatınıza üç adım',
+        subtitle: 'Organizasyonunuz hazır. Çalışan bir satış hattına en kısa yol şu:',
+        step1Title: 'Listenizi içe aktarın',
+        step1Body: 'Müşteri adaylarınızı CSV olarak yükleyin. Kaydedilmeden önce satır satır nelerin oluşacağını görürsünüz.',
+        step2Title: 'Müşteri adayı ekleyin',
+        step2Body: 'Bir firma ve bir kişi. Başlamak için bu yeter.',
+        step3Title: 'Ekibinizi davet edin',
+        step3Body: 'Satış temsilcileri kendi adayları ve görevleriyle kendi ekranlarını alır.',
+      },
       emptyStates: {
+        mentorship: { adminBody: 'Bir fırsat, bir temsilciyi bir müşteri adayıyla bağlar. Pano, hatırlatmalar ve raporlar bundan sonra bu ikiliyi izler.' },
         board: {
+          adminCta: 'Müşteri adayı ekle',
           adminBody: 'Her fırsat burada, ulaştığı aşamada bir kart olarak görünür. İlk müşteri adaylarını ekle; bir temsilci sahiplendiği anda kartları burada belirir.',
           mentorBody: 'Sana atanan müşteri adayları burada kart olarak görünür.',
         },
@@ -1751,7 +1787,9 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           adminBody: 'Şirketler sattığın müşteri hesaplarıdır: bir şirket eklediğinde ona ihtiyaçlarını, iletişim kişilerini ve açık fırsatlarını bağlayabilirsin.',
         },
         candidates: {
-          adminBody: 'Kaydolan ya da daveti kabul eden herkes; temsilcisi, hesabı ve aşamasıyla birlikte bu listeye düşer. İlk daveti gönder, liste kendiliğinden dolsun.',
+          title: 'Henüz müşteri adayı yok',
+          adminBody: 'Eklediğin ya da içe aktardığın her müşteri adayı; temsilcisi, hesabı ve aşamasıyla birlikte bu listeye düşer.',
+          adminCta: 'Müşteri adayı ekle',
         },
         requisitions: {
           companyBody: 'Bir talep, temsilcilere hangi pozisyon için işe aldığını, kaç kişiye ihtiyacın olduğunu ve hangi yetkinliklerin önemli olduğunu anlatır. Birini oluştur ki sana uygun kişiler önerilebilsin.',
@@ -1819,6 +1857,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         pickMenteeT: 'Bir çözüm arıyorum',
         pickCompanyD: 'Müşteri adayını, onunla aylarca çalışmış temsilcisinden tanı.',
         audCompanyTitle: 'Müşteri adayını CV’sinden değil, onunla aylarca çalışan satış temsilcisinden tanıyın.',
+        audCompanyMetaDescription: 'Müşteri adaylarınızı ilk günden izleyin, kararı iki görüşmeye değil aylara yayılan kayda dayandırın.',
         audCompanySubtitle: 'Müşteri adaylarınızı ilk günden izleyin, kararı iki görüşmeye değil aylara yayılmış yazılı bir kayda bakarak verin. Pilot dönemdeyiz: hesabı biz açıyoruz, ücret almıyoruz, sözleşme yok.',
         audCompany1T: 'Müşteri adayınız nerede, ne durumda?',
         audCompany1D: 'Hesabınıza bağlı her müşteri adayının hangi aşamada olduğunu, satış temsilcisinin kim olduğunu ve sürecin hunisini tek ekranda görürsünüz. Görüşme notlarını ve hedefleri temsilci tutar; siz durumu ve temsilcinin dönemsel değerlendirmesini okursunuz. Yazma yetkisi sizde değil — kaydı tutan tarafın tarafsız kalması için.',
@@ -2064,6 +2103,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         mergeErrors: {
           linked_by_mentorship: 'Bu iki kayıt bir fırsatla bağlı, yani aynı kişi değiller. Önce bunu çözün.',
           active_mentor_conflict: 'İki kaydın da aktif bir temsilcisi var ({a} ve {b}). Önce bu iki fırsattan birini kapatın, sonra birleştirin — hangi temsilcinin gerçek olduğuna sizin yerinize karar vermeyiz.',
+          placement_conflict: 'İki kaydın da aynı temsilciyle açık bir fırsatı ve birer yerleştirmesi var. Önce ikisinden birini kapatın, sonra birleştirin.',
         },
       },
       availability: {
@@ -2343,8 +2383,11 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         },
       },
       seo: {
-        homeTitle: '{product} — Marketing-CRM',
-        homeDescription: 'Ein CRM, das Kunden durch eine Marketing-Pipeline begleitet – vom ersten Kontakt bis zum Abschluss.',
+        homeTitle: '{product} — Marketing-CRM für Vertriebsteams',
+        homeDescription: 'Das CRM für kleine Vertriebsteams: Leads aus Formular, Liste oder Telefonat, eine gemeinsame Pipeline, Erinnerungen an den nächsten Schritt und Berichte über Gewonnenes.',
+        pricingTitle: 'Preise für Vertriebsteams',
+        pricingDescription: 'Pläne für Vertriebsteams, abgerechnet pro Nutzer. Keine versteckten Zusatzkosten — und wer es selbst betreiben will: Der Code ist Open Source.',
+        featuresDescription: 'Alle Funktionen des Vertriebs-CRM: Leads erfassen und importieren, Deal-Board, Aufgaben und Erinnerungen, E-Mail, Termine, Berichte und Rollen fürs Team.',
         applyAsMentorTitle: 'Bewerben',
         applyAsMentorDescription: 'Bewerben Sie sich für das Programm.',
         profileMentorTitle: '{name}',
@@ -2560,6 +2603,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       },
       candidates: {
         title: 'Leads',
+        found: 'Leads gefunden',
         subtitle: 'Leads durchsuchen',
         mentor: 'Vertriebsmitarbeiter',
         mineFilter: 'Meine Kunden',
@@ -2835,8 +2879,20 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         menteeCreated: 'Lead erstellt',
         setPwLinkHint: 'Wir haben dem Lead einen Link gesendet, um sein Passwort zu setzen und sein Konto zu aktivieren. Falls er nicht ankommt, teile diesen Link direkt mit ihm:',
       },
+      firstRun: {
+        title: 'Willkommen — drei Schritte zu Ihrem ersten Deal',
+        subtitle: 'Ihre Organisation ist bereit. Das ist der kürzeste Weg zu einer laufenden Pipeline.',
+        step1Title: 'Liste importieren',
+        step1Body: 'Laden Sie Ihre Leads als CSV hoch. Sie sehen Zeile für Zeile, was angelegt wird, bevor etwas gespeichert ist.',
+        step2Title: 'Lead anlegen',
+        step2Body: 'Ein Unternehmen und ein Kontakt. Das genügt für den Anfang.',
+        step3Title: 'Team einladen',
+        step3Body: 'Vertriebsmitarbeiter bekommen eine eigene Ansicht mit ihren Leads und Aufgaben.',
+      },
       emptyStates: {
+        mentorship: { adminBody: 'Ein Deal verbindet einen Vertriebsmitarbeiter mit einem Lead. Board, Erinnerungen und Berichte folgen ab dann beiden.' },
         board: {
+          adminCta: 'Lead anlegen',
           adminBody: 'Jeder Deal erscheint hier als Karte, in der Phase, die er erreicht hat. Lege die ersten Leads an — sobald ein Vertriebsmitarbeiter sie übernimmt, taucht ihre Karte auf.',
           mentorBody: 'Deine Leads erscheinen hier als Karten, sobald sie dir zugewiesen sind.',
         },
@@ -2844,7 +2900,9 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           adminBody: 'Unternehmen sind die Accounts, an die du verkaufst: sobald eines existiert, kannst du ihm seinen Bedarf, Ansprechpersonen und die offenen Deals zuordnen.',
         },
         candidates: {
-          adminBody: 'Wer sich anmeldet oder eine Einladung annimmt, landet in dieser Liste — mit Vertriebsmitarbeiter, Account und Phase. Sende die erste Einladung, dann füllt sich die Liste von selbst.',
+          title: 'Noch keine Leads',
+          adminBody: 'Jeder Lead, den du anlegst oder importierst, landet in dieser Liste — mit Vertriebsmitarbeiter, Account und Phase.',
+          adminCta: 'Lead anlegen',
         },
         requisitions: {
           companyBody: 'Eine Anforderung sagt den Vertriebsmitarbeitern, für welche Stelle ihr einstellt, wie viele Leute ihr braucht und welche Skills zählen. Lege eine an, damit euch passende Personen vorgeschlagen werden.',
@@ -2912,6 +2970,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         pickMenteeT: 'Ich suche eine Lösung',
         pickCompanyD: 'Lernen Sie den Lead über den Mitarbeiter kennen, der monatelang mit ihm gearbeitet hat.',
         audCompanyTitle: 'Lernen Sie den Lead nicht über seinen Lebenslauf kennen, sondern über den Vertriebsmitarbeiter, der monatelang mit ihm gearbeitet hat.',
+        audCompanyMetaDescription: 'Begleiten Sie Leads ab dem ersten Tag und entscheiden Sie auf Basis monatelanger Aufzeichnungen statt zweier Gespräche.',
         audCompanySubtitle: 'Begleiten Sie Ihre Leads ab dem ersten Tag und treffen Sie die Entscheidung anhand einer über Monate gewachsenen schriftlichen Aufzeichnung statt anhand zweier Gespräche. Wir sind im Pilotbetrieb: Wir legen den Zugang an, wir berechnen nichts, es gibt keinen Vertrag.',
         audCompany1T: 'Wo steht Ihr Lead, und wie läuft es?',
         audCompany1D: 'Ein Bildschirm zeigt jeden mit Ihrem Account verknüpften Lead: in welcher Phase er ist, wer sein Vertriebsmitarbeiter ist und wie der Funnel aussieht. Gesprächsnotizen und Ziele führt der Mitarbeiter; Sie lesen den Status und die periodische Bewertung des Mitarbeiters. Schreibrechte haben Sie nicht — damit die Seite, die die Aufzeichnung führt, unabhängig bleibt.',
@@ -3161,6 +3220,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         mergeErrors: {
           linked_by_mentorship: 'Diese beiden Datensätze sind über einen Deal verbunden, sind also nicht dieselbe Person. Kläre das zuerst.',
           active_mentor_conflict: 'Beide Datensätze haben einen aktiven Vertriebsmitarbeiter ({a} und {b}). Schließe zuerst einen der beiden Deals, dann führe zusammen — wir entscheiden nicht für dich, welcher Vertriebsmitarbeiter der richtige ist.',
+          placement_conflict: 'Beide Datensätze haben einen offenen Deal mit demselben Vertriebsmitarbeiter und je eine Vermittlung. Schließe zuerst einen der beiden, dann führe zusammen.',
         },
       },
       availability: {

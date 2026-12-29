@@ -35,7 +35,8 @@ The text both sides of a pairing accept at kickoff. It copies the contributor-te
 - **Prompted on creation:** `POST /api/mentorship` sends each side an in-app `agreement.review`.
 - **Admin:** an "Agreement" badge and filter (signed / mentor only / mentee only / unsigned) on
   `/admin/mentorship` (`?agreement=` on `GET /api/mentorship`, one SQL predicate on the
-  acceptance's recorded side), and `GET /api/admin/agreements/acceptances` for the whole programme.
+  acceptance's recorded side), and `GET /api/admin/agreements/acceptances` for the whole programme (the same list, with a
+  count and a filter for the missing ones, is on `/admin/agreements`).
 - **Re-consent:** publishing a new version never invalidates an earlier acceptance; a pairing
   simply owes the version in force, and a person who accepted an older one sees "the agreement
   has been updated".

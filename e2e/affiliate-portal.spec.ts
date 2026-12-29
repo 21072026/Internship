@@ -162,6 +162,37 @@ test('a partner sees its own rows only; another partner’s payout is 404', { ta
   await expect(page.locator('body')).not.toContainText('TRX-CUST-THEIRS');
 });
 
+test('open commissions without bank details ask for them, and the first due day shows', async ({ page }) => {
+  const notice = page.getByTestId('affiliate-needs-payout-details');
+  await page.context().setExtraHTTPHeaders({ ...asHost(MARKETING_HOST), 'accept-language': 'en' });
+  await signInAndSettle(page, theirsEmail, PW, '/affiliate');
+  // Everything is paid so far: nothing to ask for.
+  await expect(page.getByTestId('affiliate-total-APPROVED')).toBeVisible();
+  await expect(notice).toHaveCount(0);
+
+  const customer = await prisma.affiliateCustomer.findFirstOrThrow({ where: { orgId, partnerId: ids.theirs }, select: { id: true } });
+  const payment = await prisma.affiliatePayment.create({
+    data: { orgId, customerId: customer.id, amountMinor: 1_000, currency: 'EUR', receivedAt: new Date(), externalPaymentRef: 'DUE-INV' },
+  });
+  const commission = await prisma.affiliateCommission.create({
+    data: {
+      orgId, partnerId: ids.theirs, customerId: customer.id, paymentId: payment.id, kind: 'TIER', amountMinor: 100, currency: 'EUR',
+      accruedAt: new Date(), dueAt: new Date(Date.now() + 10 * 24 * 60 * 60 * 1000), planVersion: 1, status: 'APPROVED',
+    },
+  });
+  await gotoSettled(page, '/affiliate');
+  await expect(notice.getByRole('link')).toHaveAttribute('href', '/affiliate/payout-details');
+  await expect(page.getByTestId('affiliate-next-due')).toBeVisible();
+
+  // Past its day: the notice stays, the date goes.
+  await prisma.affiliateCommission.update({ where: { id: commission.id }, data: { dueAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000) } });
+  await gotoSettled(page, '/affiliate');
+  await expect(notice).toBeVisible();
+  await expect(page.getByTestId('affiliate-next-due')).toHaveCount(0);
+  await prisma.affiliateCommission.delete({ where: { id: commission.id } });
+  await prisma.affiliatePayment.delete({ where: { id: payment.id } });
+});
+
 test('bank details are entered in the portal and shown masked', { tag: '@smoke' }, async ({ page }) => {
   await page.context().setExtraHTTPHeaders(asHost(MARKETING_HOST));
   await signInAndSettle(page, mineEmail, PW, '/affiliate');

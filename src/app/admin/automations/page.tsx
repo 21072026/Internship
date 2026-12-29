@@ -1,5 +1,6 @@
 'use client';
 
+import { tabKeys } from '@/components/ui/rovingKeys';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, FlaskConical, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -365,13 +366,14 @@ export default function AdminAutomationsPage() {
           <CardDescription>{A.subtitle}</CardDescription>
           <FirstContactAdvanceNote />
         </CardHeader>
-        <div className="flex gap-2" role="tablist">
+        <div className="flex gap-2" role="tablist" onKeyDown={tabKeys}>
           {(['rules', 'runs'] as const).map((k) => (
             <button
               key={k}
               type="button"
               role="tab"
               aria-selected={tab === k}
+              tabIndex={tab === k ? 0 : -1}
               data-testid={`automation-tab-${k}`}
               onClick={() => setTab(k)}
               className={`rounded-md px-3 py-1.5 text-sm font-medium ${tab === k ? 'bg-blue-600 text-white' : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200'}`}

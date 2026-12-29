@@ -7,7 +7,43 @@ function toICSDate(d: Date): string {
 }
 
 function escapeText(s: string): string {
-  return s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
+  return s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r\n?|\n/g, '\\n');
+}
+
+/**
+ * The lines as a file: CRLF after every one, the last included, and no line
+ * over 75 octets — a longer one continues after CRLF + one space (RFC 5545
+ * §3.1). Counted in UTF-8 bytes and split between characters, so a Turkish or
+ * German title never breaks in the middle of a letter.
+ */
+function serialize(lines: string[]): string {
+  const bytes = (c: string) => {
+    const code = c.codePointAt(0)!;
+    return code < 0x80 ? 1 : code < 0x800 ? 2 : code < 0x10000 ? 3 : 4;
+  };
+  const fold = (line: string) => {
+    let out = '';
+    let used = 0;
+    for (const c of line) {
+      if (used + bytes(c) > 75) {
+        out += '\r\n ';
+        used = 1;
+      }
+      out += c;
+      used += bytes(c);
+    }
+    return out;
+  };
+  return lines.map((l) => `${fold(l)}\r\n`).join('');
+}
+
+/**
+ * The SEQUENCE of a change to a meeting whose invitation went out as 0: whole
+ * seconds since the row was created, so every later change is higher than the
+ * one before it without a counter column (#4281).
+ */
+export function changeSequence(createdAt: Date, now = Date.now()): number {
+  return Math.max(1, Math.floor((now - createdAt.getTime()) / 1000) + 1);
 }
 
 // One side of an iTIP exchange. `email` must be a bare address (no display
@@ -109,14 +145,30 @@ export function buildMeetingIcs(opts: {
     'END:VEVENT',
     'END:VCALENDAR',
   ];
-  return lines.join('\r\n');
+  return serialize(lines);
 }
+
+export interface FeedEvent {
+  uid: string;
+  title: string;
+  start: Date;
+  durationMinutes?: number | null;
+  /**
+   * `YYYY-MM-DD` when the entry is a DAY, not a moment (a follow-up, a date-only
+   * deadline). Written as an all-day event that keeps nobody busy: as an instant
+   * it landed at 01:00 or 02:00 at night in Berlin, and a day early in New York (#4281).
+   */
+  day?: string;
+}
+
+const nextDay = (day: string) => new Date(Date.parse(`${day}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+const icsDay = (day: string) => day.replace(/-/g, '');
 
 // The personal subscription feed (#915). Deliberately PII-minimal: title and
 // time only, no join links, no names — if the feed token leaks, this is all it
 // buys. X-WR-CALNAME labels the subscription in the calendar app, so it names
 // the feed owner's product (`productNameForOrg` of their organization).
-export function buildFeedIcs(product: string, events: { uid: string; title: string; start: Date; durationMinutes?: number | null }[]): string {
+export function buildFeedIcs(product: string, events: FeedEvent[]): string {
   const name = compactProduct(product);
   const lines = [
     'BEGIN:VCALENDAR',
@@ -125,6 +177,9 @@ export function buildFeedIcs(product: string, events: { uid: string; title: stri
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     `X-WR-CALNAME:${escapeText(name)}`,
+    // How often a client should ask again; without it Outlook decides alone.
+    'REFRESH-INTERVAL;VALUE=DURATION:PT1H',
+    'X-PUBLISHED-TTL:PT1H',
     ...events.flatMap((e) => {
       const end = meetingEnd(e.start, e);
       return [
@@ -132,13 +187,14 @@ export function buildFeedIcs(product: string, events: { uid: string; title: stri
         // Frozen domain — see the UID comment in buildMeetingIcs above.
         `UID:${e.uid}@crm.ersah.in`,
         `DTSTAMP:${toICSDate(new Date())}`,
-        `DTSTART:${toICSDate(e.start)}`,
-        `DTEND:${toICSDate(end)}`,
+        ...(e.day
+          ? [`DTSTART;VALUE=DATE:${icsDay(e.day)}`, `DTEND;VALUE=DATE:${icsDay(nextDay(e.day))}`, 'TRANSP:TRANSPARENT']
+          : [`DTSTART:${toICSDate(e.start)}`, `DTEND:${toICSDate(end)}`]),
         `SUMMARY:${escapeText(e.title)}`,
         'END:VEVENT',
       ];
     }),
     'END:VCALENDAR',
   ];
-  return lines.join('\r\n');
+  return serialize(lines);
 }

@@ -435,6 +435,11 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
     const targets = await resolveTargets(row, scopeParam === 'batch' ? 'batch' : 'one', { scheduledOnly: false });
     const ids = targets.map((t) => t.id);
 
+    // A meeting that was still to come must not vanish without a word (#4283).
+    // Read before the rows are gone.
+    const ahead = targets.filter((t) => t.status === 'SCHEDULED' && (!t.scheduledAt || t.scheduledAt.getTime() > Date.now()));
+    await noticeMeetingsCancelled(ahead.map((t) => t.id), session.user.id, null, { inAppOnly: true });
+
     // Before the delete, not after: the link rows cascade away with the meeting,
     // and a withdrawal with nothing left to read leaves a ghost event behind.
     await withdrawMeetings(ids);

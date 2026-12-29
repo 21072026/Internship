@@ -1,6 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import { usePublicHref } from '@/components/landing/PublicClientLink';
 import { track, ANALYTICS_EVENTS } from '@/lib/track';
 import type { DemoLinkPlacement } from '@/lib/demoMode';
 
@@ -43,7 +44,7 @@ export function DemoLink({
 }) {
   return (
     <a
-      href={href}
+      href={usePublicHref(href)}
       data-testid={testId}
       className={className}
       target={target}

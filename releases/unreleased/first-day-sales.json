@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "**First day of a sales organization** — `/admin` shows the first-run panel in a vertical without `mentorship` too, with its own three steps (import the list, add a lead, invite the team), instead of a pipeline of zeros.",
+  "notes": {
+    "en": [
+      "A new sales organization starts with three clear steps on its dashboard: import the list, add a lead, invite the team."
+    ],
+    "tr": [
+      "Yeni bir satış kurumu panosunda üç net adımla başlar: listeyi aktar, müşteri adayı ekle, ekibi davet et."
+    ],
+    "de": [
+      "Eine neue Vertriebsorganisation startet im Dashboard mit drei klaren Schritten: Liste importieren, Lead anlegen, Team einladen."
+    ]
+  }
+}

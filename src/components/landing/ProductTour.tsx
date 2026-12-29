@@ -1,6 +1,6 @@
 import { getImageProps } from 'next/image';
 import type { Dictionary } from '@/i18n/dictionaries';
-import { MARKETING_TOUR_SHOTS, PRODUCT_TOUR_SHOTS, TOUR_SIZE, clipPath, shotPath, type TourLocale, type TourShotName } from './productTourShots';
+import { MARKETING_TOUR_SHOTS, PRODUCT_TOUR_SHOTS, TOUR_SIZE, clipPath, shotPath, type TourLocale, type TourShot, type TourShotName } from './productTourShots';
 import { TourClip } from './TourClip';
 import { primaryMarketingHost } from '@/lib/hostWorld';
 
@@ -53,6 +53,39 @@ function Shot({ name, alt, theme, locale }: { name: TourShotName; alt: string; t
   );
 }
 
+/**
+ * One capture in its frame: a phone (black bezel, rounded screen) below sm, a
+ * browser window from sm up. Also used by the solution pages.
+ */
+export function ScreenFrame({ shot, alt, host, locale }: { shot: TourShot; alt: string; host: string; locale: TourLocale }) {
+  return (
+    <div className="mt-8 mx-auto w-full max-w-[18rem] sm:max-w-none overflow-hidden rounded-[2.25rem] border-[10px] border-gray-900 bg-gray-900 shadow-2xl ring-1 ring-black/5 dark:ring-white/15 sm:rounded-xl sm:border sm:border-gray-200 sm:bg-white">
+      <div aria-hidden="true" className="hidden sm:flex items-center gap-2 h-9 px-4 border-b border-gray-200 bg-gray-50">
+        <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]" />
+        <span className="h-2.5 w-2.5 rounded-full bg-[#febc2e]" />
+        <span className="h-2.5 w-2.5 rounded-full bg-[#28c840]" />
+        <span className="mx-auto -translate-x-6 rounded-md bg-white px-3 py-0.5 text-xs text-gray-500 border border-gray-200">
+          {host}{shot.path}
+        </span>
+      </div>
+      <div className="relative overflow-hidden rounded-[1.6rem] sm:rounded-none">
+        <Shot name={shot.name} alt={alt} theme="light" locale={locale} />
+        <Shot name={shot.name} alt={alt} theme="dark" locale={locale} />
+        <TourClip
+          webm={clipPath(shot.name, 'light', 'webm', locale)}
+          mp4={clipPath(shot.name, 'light', 'mp4', locale)}
+          className="hidden sm:block dark:sm:hidden"
+        />
+        <TourClip
+          webm={clipPath(shot.name, 'dark', 'webm', locale)}
+          mp4={clipPath(shot.name, 'dark', 'mp4', locale)}
+          className="hidden dark:sm:block"
+        />
+      </div>
+    </div>
+  );
+}
+
 // The captures exist in every landing language (#2808): a German visitor sees
 // the product's German screens, not the English ones under a German caption.
 export function ProductTour({ t, locale, marketing = false }: { t: Dictionary; locale: TourLocale; marketing?: boolean }) {
@@ -92,32 +125,7 @@ export function ProductTour({ t, locale, marketing = false }: { t: Dictionary; l
                   <h3 className="text-xl font-semibold text-gray-900">{c.title}</h3>
                   <p className="mt-2 text-gray-600 leading-relaxed">{c.body}</p>
                 </figcaption>
-                {/* One frame, two shapes: a phone (black bezel, rounded screen)
-                    below sm, a browser window from sm up. */}
-                <div className="mt-8 mx-auto w-full max-w-[18rem] sm:max-w-none overflow-hidden rounded-[2.25rem] border-[10px] border-gray-900 bg-gray-900 shadow-2xl ring-1 ring-black/5 dark:ring-white/15 sm:rounded-xl sm:border sm:border-gray-200 sm:bg-white">
-                  <div aria-hidden="true" className="hidden sm:flex items-center gap-2 h-9 px-4 border-b border-gray-200 bg-gray-50">
-                    <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]" />
-                    <span className="h-2.5 w-2.5 rounded-full bg-[#febc2e]" />
-                    <span className="h-2.5 w-2.5 rounded-full bg-[#28c840]" />
-                    <span className="mx-auto -translate-x-6 rounded-md bg-white px-3 py-0.5 text-xs text-gray-500 border border-gray-200">
-                      {host}{shot.path}
-                    </span>
-                  </div>
-                  <div className="relative overflow-hidden rounded-[1.6rem] sm:rounded-none">
-                    <Shot name={shot.name} alt={c.alt} theme="light" locale={locale} />
-                    <Shot name={shot.name} alt={c.alt} theme="dark" locale={locale} />
-                    <TourClip
-                      webm={clipPath(shot.name, 'light', 'webm', locale)}
-                      mp4={clipPath(shot.name, 'light', 'mp4', locale)}
-                      className="hidden sm:block dark:sm:hidden"
-                    />
-                    <TourClip
-                      webm={clipPath(shot.name, 'dark', 'webm', locale)}
-                      mp4={clipPath(shot.name, 'dark', 'mp4', locale)}
-                      className="hidden dark:sm:block"
-                    />
-                  </div>
-                </div>
+                <ScreenFrame shot={shot} alt={c.alt} host={host} locale={locale} />
               </figure>
             );
           })}

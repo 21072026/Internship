@@ -2,6 +2,8 @@
 // Pure, unit-tested (scripts/test/sales-lead-list.test.mjs); the page adds the
 // tenant and the viewer's read scope around `where`, never this file.
 
+import { searchWhere } from './searchText';
+
 export const LEAD_VIEWS = ['open', 'overdue', 'noNextStep', 'quiet', 'closed', 'all'] as const;
 export type LeadView = (typeof LEAD_VIEWS)[number];
 export const LEAD_SORTS = ['name', 'company', 'next', 'value', 'newest'] as const;
@@ -98,14 +100,14 @@ export function leadListWhere(state: LeadListState, closedStages: readonly strin
   if (state.stage) and.push({ pipelineStatus: state.stage });
   if (state.owner) and.push({ mentorId: state.owner });
   if (state.q) {
-    const contains = { contains: state.q };
-    and.push({
-      OR: [
-        { mentee: { fullName: contains } },
-        { company: { name: contains } },
-        { AND: [parts.contactReadable, { OR: [{ mentee: { email: contains } }, { mentee: { phone: contains } }, { company: { contactEmail: contains } }, { company: { contactPhone: contains } }] }] },
-      ],
-    });
+    // The one search rule (docs/search.md): every word, in any of the fields.
+    and.push(
+      searchWhere<Record<string, unknown>>(state.q, (text) => [
+        { mentee: { fullName: text } },
+        { company: { name: text } },
+        { AND: [parts.contactReadable, { OR: [{ mentee: { email: text } }, { mentee: { phone: text } }, { company: { contactEmail: text } }, { company: { contactPhone: text } }] }] },
+      ]),
+    );
   }
   return { AND: and };
 }

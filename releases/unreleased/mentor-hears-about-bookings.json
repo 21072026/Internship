@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **Meetings somebody else books or deletes** — when an admin or a sales dispatcher schedules on a mentor's record, the mentor gets one in-app notice per batch and the meeting reaches their connected calendar; deleting a meeting that was still to come rings the bell for its participants. No additional e-mail (#4283).",
+  "notes": {
+    "en": [
+      "When someone else schedules a meeting for you, you now get a notification and the meeting appears in your connected calendar."
+    ],
+    "tr": [
+      "Senin adına başka biri görüşme planladığında artık bildirim alıyorsun ve görüşme bağlı takvimine de düşüyor."
+    ],
+    "de": [
+      "Plant jemand anderes ein Meeting für dich, bekommst du jetzt eine Benachrichtigung, und das Meeting erscheint in deinem verbundenen Kalender."
+    ]
+  }
+}

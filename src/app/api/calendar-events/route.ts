@@ -6,11 +6,12 @@ import { withTenantScope } from '@/lib/orgContext';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { ruleOccurrences, SERIES_RULE_SELECT } from '@/lib/meetingSeriesOccurrences';
 import { rangeEnd, rangeStart } from '@/lib/dateRange';
-import { resolvePipelineStages } from '@/lib/pipelineStages';
+import { resolvePipelineStages, stageLabel } from '@/lib/pipelineStages';
 import { resolveOrgId } from '@/lib/orgScope';
 import { isStageOverdue } from '@/lib/stageClock';
 import { interviewRequestActorWhere } from '@/lib/interviewRequests';
 import { eventLinkFor } from '@/lib/groupEvents';
+import { getLocale } from '@/i18n/server';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Widest window a single request may ask for, so month-hopping can't pull a decade. */
@@ -87,7 +88,8 @@ export async function GET(request: Request) {
 
   // "Overdue" is the one stage-clock rule (#1724) fed the caller's tenant's own
   // stages (#1884), not three default keys a renamed pipeline does not have.
-  const stages = await resolvePipelineStages(resolveOrgId(session));
+  const locale = await getLocale();
+  const stages = await resolvePipelineStages(resolveOrgId(session), locale);
 
   // Group sessions (#1856): the ones this person hosts or holds a confirmed
   // place at — an admin sees every live session of the org. Never a company's,
@@ -139,7 +141,7 @@ export async function GET(request: Request) {
             }
           : { relation: relWhere }),
       },
-      include: { relation: { include: { mentee: { select: { fullName: true } } } } },
+      include: { relation: { include: { mentee: { select: { fullName: true } }, mentor: { select: { fullName: true } } } } },
       orderBy: { scheduledAt: 'asc' },
     }),
     isCompany
@@ -161,7 +163,7 @@ export async function GET(request: Request) {
       ? Promise.resolve([])
       : prisma.interactionLog.findMany({
           where: { type: 'Meeting', meetingId: null, ...(from || to ? { date: inWindow } : {}), relation: relWhere },
-          include: { relation: { include: { mentee: { select: { fullName: true } } } } },
+          include: { relation: { include: { mentee: { select: { fullName: true } }, mentor: { select: { fullName: true } } } } },
           orderBy: { date: 'asc' },
         }),
     // The recurring project meetings this user is expected at: every active rule
@@ -209,13 +211,17 @@ export async function GET(request: Request) {
     groupEventsQuery,
   ]);
 
+  // The OTHER person: a mentee's calendar full of their own name says nothing (#4282).
+  const otherName = (rel: { mentee: { fullName: string }; mentor: { fullName: string } }) =>
+    role === 'MENTEE' ? rel.mentor.fullName : rel.mentee.fullName;
+
   const events = [
     // No-time meetings (nullable scheduledAt) don't belong on a calendar.
     ...meetings.filter((m) => m.scheduledAt && m.relation).map((m) => ({
       id: `meeting-${m.id}`,
       type: 'meeting' as const,
       title: m.title,
-      who: m.relation!.mentee.fullName,
+      who: otherName(m.relation!),
       date: m.scheduledAt!.toISOString(),
       // How long it runs, for the .ics download (#2005); null = the one default.
       durationMinutes: m.durationMinutes ?? null,
@@ -232,7 +238,7 @@ export async function GET(request: Request) {
         // A standing 1:1 names the other participant, like a one-off meeting.
         who:
           s.project?.name ??
-          (s.relation ? (role === 'MENTEE' ? s.relation.mentor.fullName : s.relation.mentee.fullName) : null) ??
+          (s.relation ? otherName(s.relation) : null) ??
           s.title,
         date: when.toISOString(),
         durationMinutes: s.durationMinutes ?? null,
@@ -244,7 +250,7 @@ export async function GET(request: Request) {
       id: `logged-${i.id}`,
       type: 'logged' as const,
       title: i.notes.slice(0, 80) || 'Meeting',
-      who: i.relation.mentee.fullName,
+      who: otherName(i.relation),
       date: i.date.toISOString(),
       link:
         admin
@@ -267,13 +273,22 @@ export async function GET(request: Request) {
     ...relations.map((r) => ({
       id: `deadline-${r.id}`,
       type: 'deadline' as const,
-      title: r.pipelineStatus,
-      who: r.mentee.fullName,
+      // The stage as this tenant and this reader's language call it. A mentee's
+      // own deadline is named by the stage alone, not by their own name.
+      ...(role === 'MENTEE'
+        ? { title: '', who: stageLabel(stages, r.pipelineStatus, locale) }
+        : { title: stageLabel(stages, r.pipelineStatus, locale), who: r.mentee.fullName }),
       date: r.stageDeadline!.toISOString(),
       overdue: isStageOverdue({ stageDeadline: r.stageDeadline, pipelineStatus: r.pipelineStatus }, stages),
       // A mentee sees their own deadline but has no admin page to land on
       // (#915) — a dead /admin link would 403/redirect.
-      link: role === 'MENTEE' ? '/portal/journey' : `/admin/candidates/${r.menteeId}`,
+      // A mentor's own page for the pair, for the same reason (#4282).
+      link:
+        role === 'MENTEE'
+          ? '/portal/journey'
+          : admin
+            ? `/admin/candidates/${r.menteeId}`
+            : `/mentor/mentees/${r.id}`,
     })),
   ].sort((a, b) => a.date.localeCompare(b.date));
 

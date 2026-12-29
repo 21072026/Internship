@@ -8,6 +8,7 @@ import { shellCapabilities } from '@/lib/shellCapabilities';
 import { hasSalesSurface } from '@/lib/salesSurface';
 import { myAccountsWhere } from '@/lib/accountOwner';
 import { getServerDictionary } from '@/i18n/server';
+import { searchWhere } from '@/lib/searchText';
 import type { Prisma } from '@prisma/client';
 import { resolvePipelineStages } from '@/lib/pipelineStages';
 import { getLastContacts } from '@/lib/lastContact';
@@ -60,17 +61,16 @@ export default async function SalesAccountsPage({
   const mine = myAccountsWhere(session.user.id, tenant);
   const and: Prisma.CompanyWhereInput[] = [mine];
   if (q) {
-    const contains = { contains: q };
-    and.push({
-      OR: [
-        { name: contains },
+    and.push(
+      searchWhere<Prisma.CompanyWhereInput>(q, (text) => [
+        { name: text },
         // The addresses are what a rep reads on the account page
         // (src/lib/companyVisibility.ts); a match on a name or a phone would
         // confirm what that page keeps back.
-        { contactEmail: contains },
-        { contacts: { some: { email: contains } } },
-      ],
-    });
+        { contactEmail: text },
+        { contacts: { some: { email: text } } },
+      ]),
+    );
   }
   // The query filter checks the stored permission row; it cannot check that the
   // row's address is still the contact e-mail (Prisma does not compare two

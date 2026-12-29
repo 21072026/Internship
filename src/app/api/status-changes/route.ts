@@ -6,7 +6,8 @@ import { withTenantScope } from '@/lib/orgContext';
 import { resolveOrgId } from '@/lib/orgScope';
 import { inCallerTenant } from '@/lib/tenantFilter';
 import { isStageTransition, statusChangeData, validateDropoffReason, validateEmploymentAttribution } from '@/lib/stageChange';
-import { emitStageChange } from '@/lib/stageChangeEffects';
+import { runStageChangeEffects } from '@/lib/stageChangeEffects';
+import { commitStageMove } from '@/lib/stageMove';
 import { stageTrialWindow } from '@/lib/trialWindow';
 import { recordPairActivity } from '@/lib/metering';
 
@@ -98,25 +99,25 @@ export async function POST(request: Request) {
     const trialWindow = applyToRelation
       ? await stageTrialWindow({ orgId: relation.orgId, toStage: toStatus, enteredAt: new Date(), existing: relation })
       : {};
-    const [change] = await prisma.$transaction([
-      prisma.statusChange.create({ data: changeData }),
-      ...(applyToRelation
-        ? [
-            prisma.mentorshipRelation.update({
-              where: { id: relationId },
-              data: {
-                pipelineStatus: toStatus,
-                ...trialWindow,
-                // Stored only on a live move into the hire stage, where it belongs (#1503).
-                ...(attributionCheck.hireStage && employmentAttribution ? { employmentAttribution } : {}),
-              },
-            }),
-          ]
-        : []),
-    ]);
+    // A live move writes its history row and its event with the stage (#1680);
+    // a backdated correction is the history row alone.
+    const change = applyToRelation
+      ? await prisma.$transaction(async (tx) => {
+          await tx.mentorshipRelation.update({
+            where: { id: relationId },
+            data: {
+              pipelineStatus: toStatus,
+              ...trialWindow,
+              // Stored only on a live move into the hire stage, where it belongs (#1503).
+              ...(attributionCheck.hireStage && employmentAttribution ? { employmentAttribution } : {}),
+            },
+          });
+          return commitStageMove(tx, { relation, toStatus, actor: { id: session.user.id }, reasonCode, reasonNote });
+        })
+      : await prisma.statusChange.create({ data: changeData });
 
     if (applyToRelation) {
-      await emitStageChange({
+      await runStageChangeEffects({
         relationId,
         menteeId: relation.menteeId,
         orgId: relation.orgId,

@@ -22,7 +22,7 @@ export function SalesLeadSearchField({ defaultValue, label, total, filtered, tes
         aria-label={label}
         placeholder={label}
         data-testid={testId}
-        className="min-h-11 w-full rounded-lg border border-gray-300 py-1.5 pl-9 pr-3 text-sm focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100"
+        className="min-h-11 w-full rounded-lg border border-gray-300 py-1.5 pl-9 pr-3 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
       />
     </div>
   );

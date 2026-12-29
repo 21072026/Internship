@@ -1,5 +1,6 @@
 'use client';
 
+import { tabKeys } from '@/components/ui/rovingKeys';
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -451,7 +452,7 @@ export function TargetedEmailComposer() {
                   if (e.target.value) applyTemplate(e.target.value);
                   e.target.value = '';
                 }}
-                className="block w-full rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm focus:border-blue-400 focus:ring-2 focus:ring-blue-100 focus:outline-none"
+                className="block w-full rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none"
               >
                 <option value="">{t.mentorEmail.templatePlaceholder}</option>
                 {TEMPLATE_KEYS.map((k) => (
@@ -461,13 +462,14 @@ export function TargetedEmailComposer() {
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-sm font-medium text-gray-700">{t.mentorEmail.languages}</span>
-              <div className="flex gap-1" role="tablist">
+              <div className="flex gap-1" role="tablist" onKeyDown={tabKeys}>
                 {locales.map((l) => (
                   <button
                     key={l}
                     type="button"
                     role="tab"
                     aria-selected={tab === l}
+                    tabIndex={tab === l ? 0 : -1}
                     data-testid={`email-tab-${l}`}
                     data-filled={isWritten(drafts[l]) ? 'true' : 'false'}
                     onClick={() => setTab(l)}

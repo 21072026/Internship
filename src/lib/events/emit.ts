@@ -41,13 +41,14 @@ function fanOutThrough(db: Prisma.TransactionClient) {
   };
 }
 
-function emitThrough(db: Prisma.TransactionClient) {
+function emitThrough(db: Prisma.TransactionClient, strict = false) {
   return createEmitter({
     ...fanOutThrough(db),
     insertEvent: (row) => db.domainEvent.create({ data: { ...row, payload: row.payload as Prisma.InputJsonValue }, select: { id: true } }),
     ambientOrgId: currentOrgId,
     ambientCorrelationId: ambientRequestId,
     production: process.env.NODE_ENV === 'production',
+    strict,
   });
 }
 
@@ -69,6 +70,7 @@ export function emit<N extends DomainEventName>(name: N, payload: EventPayload<N
  * a refused write later in the unit, an import's dry run — takes the event
  * with it, and the worker sees it only once the transaction commits. For
  * producers that already run in a transaction; everything else calls `emit()`.
+ * A write that fails here REJECTS, so the caller's change rolls back with it.
  */
 export function emitInTransaction<N extends DomainEventName>(
   tx: Prisma.TransactionClient,
@@ -76,7 +78,7 @@ export function emitInTransaction<N extends DomainEventName>(
   payload: EventPayload<N>,
   ctx?: EmitContext,
 ): Promise<string | null> {
-  return emitThrough(tx)(name, payload as Record<string, unknown>, ctx);
+  return emitThrough(tx, true)(name, payload as Record<string, unknown>, ctx);
 }
 
 /** An event younger than this may still be fanning out in the request that raised it. */

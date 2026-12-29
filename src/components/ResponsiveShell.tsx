@@ -8,6 +8,7 @@ import { NotificationBell } from '@/components/NotificationBell';
 import { MessagesButton } from '@/components/MessagesButton';
 import { BetaBadge } from '@/components/BetaBadge';
 import { JoinMeetingPill } from '@/components/JoinMeetingPill';
+import { useModalFocus } from '@/components/ui/useModalFocus';
 import { useT } from '@/i18n/client';
 
 // App shell: sidebar is a static column on desktop and an off-canvas drawer
@@ -39,6 +40,16 @@ export function ResponsiveShell({
 }) {
   const t = useT();
   const [open, setOpen] = useState(false);
+  // On a phone (or a zoomed-in desktop window) the open drawer is a dialog: focus
+  // moves into it, stays there, and Escape or closing returns it to the menu button.
+  const drawerRef = useModalFocus<HTMLDivElement>(open, () => setOpen(false));
+  useEffect(() => {
+    if (!open) return;
+    const desktop = window.matchMedia('(min-width: 1024px)');
+    const close = () => { if (desktop.matches) setOpen(false); };
+    desktop.addEventListener('change', close);
+    return () => desktop.removeEventListener('change', close);
+  }, [open]);
   const [searchOpen, setSearchOpen] = useState(false);
   const pathname = usePathname();
   // Picking a result navigates; the box has done its job.
@@ -89,8 +100,8 @@ export function ResponsiveShell({
             <NotificationBell />
             {/* No negative margin: `-mr-2` pushed the icon 8px past the bar's px-4 and
                 made the page 2px wider than a 320px phone (#936). */}
-            <button onClick={() => setOpen(true)} aria-label={t.a11y.openMenu} className="inline-flex min-h-11 min-w-11 items-center justify-center text-gray-600 hover:text-gray-900">
-              <Menu className="h-6 w-6" />
+            <button onClick={() => setOpen(true)} aria-label={t.a11y.openMenu} aria-haspopup="dialog" aria-expanded={open} className="inline-flex min-h-11 min-w-11 items-center justify-center text-gray-600 hover:text-gray-900">
+              <Menu className="h-6 w-6" aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -109,10 +120,16 @@ export function ResponsiveShell({
 
       {/* Sidebar: drawer on mobile, sticky column on desktop */}
       <div
+        ref={drawerRef}
+        {...(open ? { role: 'dialog', 'aria-modal': true, 'aria-label': t.a11y.mainMenu } : {})}
+        tabIndex={-1}
         data-testid="app-drawer"
         data-app-chrome
-        className={`no-print fixed inset-y-0 left-0 z-50 w-64 transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen lg:z-auto lg:translate-x-0 ${
-          open ? 'translate-x-0' : '-translate-x-full'
+        className={`no-print fixed inset-y-0 left-0 z-50 w-64 duration-200 lg:sticky lg:top-0 lg:h-screen lg:z-auto lg:translate-x-0 ${
+          // Closed means out of the tab order too, not only out of sight. The
+          // visibility waits for the slide on the way out and is instant on the way
+          // in, because focus moves into the drawer the moment it opens.
+          open ? 'translate-x-0 transition-transform' : '-translate-x-full transition-[transform,visibility] max-lg:invisible'
         }${mobileChrome ? '' : ' max-lg:hidden'}`}
       >
         <button
@@ -120,7 +137,7 @@ export function ResponsiveShell({
           aria-label={t.a11y.closeMenu}
           className="lg:hidden absolute top-1 right-1 z-10 inline-flex min-h-11 min-w-11 items-center justify-center text-gray-500 hover:text-gray-800"
         >
-          <X className="h-5 w-5" />
+          <X className="h-5 w-5" aria-hidden="true" />
         </button>
         {/* Close the drawer only when a navigation link is tapped — NOT on any
             click. A blanket handler also caught the account-menu toggle button,

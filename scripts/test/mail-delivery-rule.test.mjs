@@ -464,6 +464,7 @@ test('unmailable: a stand-in lead address and an erased account are refused, wit
   assert.equal(R.unmailableRecipient(leadStandInEmail('lena@acme-sales.example.test', 'org-1')), 'placeholder_address');
   assert.equal(R.unmailableRecipient('mentee.someone.1a2b@import.local'), 'placeholder_address');
   assert.equal(R.unmailableRecipient('erased-abc@erased.local'), 'erased_address');
+  assert.equal(R.unmailableRecipient('sample-mentor-1.org-1@sample.invalid'), 'sample_address');
   // Case, spaces, a display name and a trailing root dot do not slip past it.
   assert.equal(R.unmailableRecipient('  Lead@IMPORT.LOCAL '), 'placeholder_address');
   assert.equal(R.unmailableRecipient('Lead Person <lead@import.local>'), 'placeholder_address');

@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "**Public links keep the language of the address** — on `/de/…` and `/tr/…` every link to a page that has that language stays in it (`PublicLink` on the server, `PublicClientLink` through `PublicShell` in the browser); before, buttons in the page body dropped the reader and the crawler onto the English address. The landing and `/features` link to the solution pages.",
+  "notes": {
+    "en": ["Links on the German and Turkish public pages now stay in that language."],
+    "tr": ["Almanca ve Türkçe tanıtım sayfalarındaki bağlantılar artık aynı dilde kalıyor."],
+    "de": ["Links auf den deutschen und türkischen öffentlichen Seiten bleiben jetzt in derselben Sprache."]
+  }
+}

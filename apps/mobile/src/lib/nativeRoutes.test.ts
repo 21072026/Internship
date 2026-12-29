@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { NATIVE_PATH_SOURCE, nativeRouteFor, parseOpenMessage } from './nativeRoutes.ts';
+import { FULL_TODOS_PATH, NATIVE_PATH_SOURCE, nativeRouteFor, parseOpenMessage } from './nativeRoutes.ts';
 
 test('a conversation opens the native thread', () => {
   assert.deepEqual(nativeRouteFor('/messages/c/cmabc123'), { kind: 'thread', id: 'cmabc123' });
@@ -34,4 +34,10 @@ test('only a well-formed open message to a native path is honoured', () => {
   assert.equal(parseOpenMessage('{"type":"open","path":"/portal"}'), null);
   assert.equal(parseOpenMessage('{"type":"meta","title":"x"}'), null);
   assert.equal(parseOpenMessage('not json'), null);
+});
+
+test('a to-do notification opens the native list; the full web view stays on the web', () => {
+  assert.deepEqual(nativeRouteFor('/todos'), { kind: 'tab', tab: 'todos' });
+  assert.equal(nativeRouteFor(FULL_TODOS_PATH), null);
+  assert.equal(new RegExp(NATIVE_PATH_SOURCE).test('/todos'), false);
 });

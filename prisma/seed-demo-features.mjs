@@ -18,6 +18,8 @@ import { interestToApplication } from '../scripts/applications-backfill-lib.mjs'
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const daysFromNow = (days) => new Date(Date.now() + days * DAY_MS);
+/** The calendar day `days` from today, at UTC midnight — how payment and click days are stored. */
+const utcMidnight = (days) => new Date(Math.floor(Date.now() / DAY_MS + days) * DAY_MS);
 
 /** 'YYYY-MM' of the UTC month `back` months before the current one. */
 function periodBack(back) {
@@ -287,6 +289,7 @@ export async function seedInternshipFeatures({ prisma, orgId, adminId, mentorIds
  * the marketing tenant. Two partners, three referred customers, payments with
  * their commissions in every state, and one payout. Commission amounts follow
  * the seeded plan's first tier; they are history rows, not engine output.
+ * The partner who can sign in is seeded by seedPortalPartner() below.
  */
 export async function seedAffiliateDemo({ prisma, orgId, domain }) {
   const counts = { partners: 0, customers: 0, payments: 0, commissions: 0, payouts: 0 };
@@ -374,5 +377,84 @@ export async function seedAffiliateDemo({ prisma, orgId, domain }) {
       counts.commissions++;
     }
   }
+  await seedPortalPartner({ prisma, orgId, counts });
   return counts;
+}
+
+/**
+ * The partner who can SIGN IN (`demo-partner`, seed-demo-marketing.mjs) gets a
+ * history too, or the portal's demo is a contract wall and then a page of zeros.
+ * Unlike the two partners above, the amounts are what that seeder's plan pays: a
+ * one-off per new customer by the size of the first payment, nothing on the
+ * repeat one. Only when that plan is the one in force — on an environment whose
+ * plan somebody edited the rows would read as drift. Idempotent per row.
+ */
+async function seedPortalPartner({ prisma, orgId, counts }) {
+  const partner = await prisma.affiliatePartner.findUnique({ where: { orgId_code: { orgId, code: 'demo-partner' } } });
+  const settings = await prisma.affiliateProgramSettings.findUnique({ where: { orgId } });
+  const plan = settings?.plan;
+  if (!partner || settings.planVersion !== 1 || plan?.topCommissionMinor !== 16_000) return;
+
+  // Example host: the link is shown and copied, never a real product.
+  if (settings.referralUrl === null) {
+    await prisma.affiliateProgramSettings.update({ where: { orgId }, data: { referralUrl: 'https://www.example.com/signup' } });
+  }
+  await prisma.affiliateContractAcceptance.upsert({
+    where: { partnerId_version: { partnerId: partner.id, version: 1 } },
+    update: {},
+    create: { orgId, partnerId: partner.id, version: 1, acceptedAt: daysFromNow(-150) },
+  });
+
+  const customers = [
+    { ref: 'demo-portal-001', label: 'Acme Sample GmbH', since: 140, payments: [{ n: 1, ago: 125, amountMinor: 14_900, earns: 16_000, status: 'PAID' }, { n: 2, ago: 35, amountMinor: 14_900 }] },
+    { ref: 'demo-portal-002', label: 'Sample Shop Ltd', since: 100, payments: [{ n: 1, ago: 85, amountMinor: 7_900, earns: 9_000, status: 'PAID' }] },
+    { ref: 'demo-portal-003', label: 'Example Store AG', since: 60, payments: [{ n: 1, ago: 45, amountMinor: 2_900, earns: 4_000, status: 'APPROVED' }] },
+    { ref: 'demo-portal-004', label: 'Demo Handel GmbH', since: 25, payments: [{ n: 1, ago: 10, amountMinor: 7_900, earns: 9_000, status: 'PENDING' }] },
+    // Registered, not paying yet.
+    { ref: 'demo-portal-005', label: null, since: 6, payments: [] },
+  ];
+  const paid = customers.flatMap((c) => c.payments).filter((p) => p.status === 'PAID');
+  let payout = await prisma.affiliatePayout.findFirst({ where: { orgId, partnerId: partner.id, reference: 'DEMO-PAYOUT-2' } });
+  if (!payout) {
+    payout = await prisma.affiliatePayout.create({
+      data: { orgId, partnerId: partner.id, amountMinor: paid.reduce((n, p) => n + p.earns, 0), currency: 'EUR', reference: 'DEMO-PAYOUT-2', paidAt: daysFromNow(-50) },
+    });
+    counts.payouts++;
+  }
+  for (const spec of customers) {
+    let customer = await prisma.affiliateCustomer.findUnique({ where: { orgId_externalRef: { orgId, externalRef: spec.ref } } });
+    if (!customer) {
+      customer = await prisma.affiliateCustomer.create({ data: { orgId, partnerId: partner.id, externalRef: spec.ref, partnerLabel: spec.label, createdAt: daysFromNow(-spec.since) } });
+      counts.customers++;
+    }
+    for (const p of spec.payments) {
+      const externalPaymentRef = `${spec.ref}-pay-${p.n}`;
+      if (await prisma.affiliatePayment.findUnique({ where: { orgId_externalPaymentRef: { orgId, externalPaymentRef } } })) continue;
+      const receivedAt = utcMidnight(-p.ago);
+      const payment = await prisma.affiliatePayment.create({
+        data: { orgId, customerId: customer.id, amountMinor: p.amountMinor, currency: 'EUR', receivedAt, source: 'MANUAL', externalPaymentRef },
+      });
+      counts.payments++;
+      if (!p.earns) continue;
+      await prisma.affiliateCommission.create({
+        data: {
+          orgId, partnerId: partner.id, customerId: customer.id, paymentId: payment.id, kind: 'TIER',
+          amountMinor: p.earns, currency: 'EUR', accruedAt: receivedAt,
+          dueAt: new Date(receivedAt.getTime() + plan.payoutDays * DAY_MS),
+          planVersion: 1, status: p.status,
+          payoutId: p.status === 'PAID' ? payout.id : null, paidAt: p.status === 'PAID' ? payout.paidAt : null,
+        },
+      });
+      counts.commissions++;
+    }
+  }
+
+  // Link clicks, a slowly growing week-by-week trail; every other week through a tagged link.
+  if ((await prisma.affiliateClickDaily.count({ where: { orgId, partnerId: partner.id } })) === 0) {
+    const weeks = Array.from({ length: 20 }, (_, i) => ({ day: utcMidnight(-(140 - i * 7)), clicks: 4 + i, uniqueClicks: 3 + Math.floor(i * 0.7), tagged: i % 2 === 1 ? 2 + Math.floor(i / 3) : 0 }));
+    await prisma.affiliateClickDaily.createMany({ data: weeks.map(({ day, clicks, uniqueClicks }) => ({ orgId, partnerId: partner.id, day, clicks, uniqueClicks })) });
+    await prisma.affiliateClickCampaignDaily.createMany({
+      data: weeks.filter((w) => w.tagged > 0).map((w, i) => ({ orgId, partnerId: partner.id, day: w.day, campaign: i % 2 ? 'newsletter' : 'linkedin', clicks: w.tagged, uniqueClicks: w.tagged - 1 })),
+    });
+  }
 }

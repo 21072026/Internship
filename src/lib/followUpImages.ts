@@ -8,6 +8,7 @@
 //     admins), plus writers. The lead never.
 // A record the caller may not read answers like a missing one (404).
 import type { Session } from 'next-auth';
+import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { actorFromSession, can, dispatcherMay } from '@/lib/authz';
 import { relationSubject } from '@/lib/authzRule';
@@ -64,18 +65,18 @@ export async function planFollowUpImages(relationId: string, wanted: readonly st
 }
 
 /** The writes that carry out a plan — for the caller's transaction. */
-export function applyImagePlan(plan: { attach: string[]; clear: string[] }, now: Date, moveTo?: string) {
+export function applyImagePlan(plan: { attach: string[]; clear: string[] }, now: Date, moveTo?: string, db: Prisma.TransactionClient = prisma) {
   return [
     ...(plan.attach.length
-      ? [prisma.followUpImage.updateMany({ where: { id: { in: plan.attach }, attachedAt: null }, data: { attachedAt: now, ...(moveTo ? { relationId: moveTo } : {}) } })]
+      ? [db.followUpImage.updateMany({ where: { id: { in: plan.attach }, attachedAt: null }, data: { attachedAt: now, ...(moveTo ? { relationId: moveTo } : {}) } })]
       : []),
-    ...(plan.clear.length ? [prisma.followUpImage.updateMany({ where: { id: { in: plan.clear }, clearedAt: null }, data: { clearedAt: now } })] : []),
+    ...(plan.clear.length ? [db.followUpImage.updateMany({ where: { id: { in: plan.clear }, clearedAt: null }, data: { clearedAt: now } })] : []),
   ];
 }
 
 /** The follow-up was cleared or completed: its images leave the panel, and stay in the history. */
-export function clearCurrentImages(relationId: string, now: Date) {
-  return prisma.followUpImage.updateMany({ where: { relationId, attachedAt: { not: null }, clearedAt: null }, data: { clearedAt: now } });
+export function clearCurrentImages(relationId: string, now: Date, db: Prisma.TransactionClient = prisma) {
+  return db.followUpImage.updateMany({ where: { relationId, attachedAt: { not: null }, clearedAt: null }, data: { clearedAt: now } });
 }
 
 /** A kept follow-up travels to the new record with its images (hand-off, #3873). */
