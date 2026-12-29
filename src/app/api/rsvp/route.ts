@@ -6,6 +6,7 @@ import { notify } from '@/lib/notify';
 import { recordMeetingRsvp, rsvpCreatorLink } from '@/lib/meetingRsvp';
 import { formatInTimeZone, isValidTimeZone, parseUserDateTime } from '@/lib/timezone';
 import { intlLocaleFor } from '@/lib/interviewRequests';
+import { meetingClosed } from '@/lib/meetingClosed';
 
 // Public endpoint — an invitee responds to a meeting invite via the token in
 // their email. No auth: the unguessable token is the credential.
@@ -50,10 +51,14 @@ export async function GET(request: Request) {
 
   const row = await prisma.meeting.findUnique({
     where: { id: resolved.meetingId },
-    select: { title: true, scheduledAt: true, meetLink: true, rsvp: true, relationId: true, status: true, endedAt: true },
+    select: { title: true, scheduledAt: true, meetLink: true, rsvp: true, relationId: true, status: true, endedAt: true, durationMinutes: true },
   });
   if (!row) return NextResponse.json({ error: 'Not found' }, { status: 404 });
-  const { relationId, status, endedAt, ...meeting } = row;
+  const { relationId, status, endedAt, durationMinutes, ...open } = row;
+  // Called off or over (#4280): the page says so instead of asking, and a room
+  // nobody should walk into any more is not handed out.
+  const closed = meetingClosed({ status, endedAt, durationMinutes, scheduledAt: open.scheduledAt });
+  const meeting = { ...open, meetLink: closed ? null : open.meetLink };
 
   // A guest's own answer, not the host row's — the host row's `rsvp` belongs to
   // the participant that meeting row was written for, and showing it to a guest
@@ -66,13 +71,14 @@ export async function GET(request: Request) {
     return NextResponse.json({
       meeting: { ...meeting, rsvp: guest?.rsvp ?? 'PENDING' },
       guest: { name: guest?.name ?? null },
+      closed,
       // A guest has no relation to file a counter-proposal in (#1982).
       canCounter: false,
     });
   }
   // Whether "suggest another time" is offered (#1982): only a participant of a
   // relation meeting that is still on — see counterable() in POST.
-  return NextResponse.json({ meeting, canCounter: !!relationId && status === 'SCHEDULED' && !endedAt && !!meeting.scheduledAt });
+  return NextResponse.json({ meeting, closed, canCounter: !!relationId && !closed && !!meeting.scheduledAt });
 }
 
 const schema = z.object({
@@ -104,6 +110,11 @@ export async function POST(request: Request) {
     include: { relation: { select: { mentorId: true, menteeId: true } } },
   });
   if (!meeting) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+
+  // An old mail's link stays clickable for ever; an answer to a meeting that is
+  // off or over would only ring the organiser's bell for nothing (#4280).
+  const closed = meetingClosed(meeting);
+  if (closed) return NextResponse.json({ error: 'This meeting no longer takes answers', code: 'meeting_closed', closed }, { status: 409 });
 
   const creatorLink = rsvpCreatorLink(meeting);
 

@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth';
 import { z } from 'zod';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { syncProjectSeriesInBackground } from '@/lib/googleCalendarSeriesSync';
 import { logActivity } from '@/lib/activity';
 import { notify } from '@/lib/notify';
 import { projectInCallerTenant } from '@/lib/projectAccess';
@@ -109,6 +110,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       select: { role: true, functionalRole: true, user: { select: { id: true, fullName: true } } },
     });
     await createOrGetProjectConversation(id);
+    syncProjectSeriesInBackground(id);
     if (userId !== session.user.id) {
       await notify(userId, 'project.memberAdded', { project: project.name }, notificationLink(target.role, 'project', { projectId: id }));
     }
@@ -145,6 +147,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
 
     await prisma.projectMember.delete({ where: { projectId_userId: { projectId: id, userId } } });
     await removeProjectConversationParticipant(id, userId);
+    syncProjectSeriesInBackground(id);
 
     // Keep the legacy single-owner pointer valid: if the removed user was the
     // legacy owner, repoint it at a remaining OWNER member.

@@ -168,6 +168,13 @@ export function wallClockToInstantISO(date: string, time: string): string {
   return Number.isNaN(local.getTime()) ? '' : local.toISOString();
 }
 
+/** Its inverse: the instant as a `datetime-local` value on this browser's clock. */
+export function viewerWallClock(instant: string): string {
+  const d = new Date(instant);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
 // ---------------------------------------------------------------------------
 // Who reads this instant as what? (#1210)
 // ---------------------------------------------------------------------------

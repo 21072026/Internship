@@ -10,6 +10,7 @@ import { suggestedTimesFor } from '@/lib/suggestedTimesFor';
 import { createMeetingRequest } from '@/lib/meetingRequestCreate';
 import { decideMeetingRequest } from '@/lib/meetingRequestDecision';
 import { recordMeetingRsvp } from '@/lib/meetingRsvp';
+import { meetingClosed } from '@/lib/meetingClosed';
 import { decideInterviewRequest } from '@/lib/interviewRequestDecision';
 import { INTERVIEW_DECLINE_REASON_CODES, isInterviewDeclineReasonCode } from '@/lib/interviewDeclineReasons';
 import { submitSurveyResponse, SurveyAnswerInvalid, SurveyConflict, surveyAcceptsAnswers } from '@/lib/surveys';
@@ -196,10 +197,10 @@ for (const answer of ['yes', 'no'] as const) {
     if (!value || !SAFE_ID.test(value)) return { text: t.unavailable };
     const meeting = await prisma.meeting.findFirst({
       where: { id: value, relation: { is: { menteeId: user.id } } },
-      select: { id: true, title: true, createdById: true, projectId: true, conversationId: true, status: true, endedAt: true, relation: { select: { menteeId: true } } },
+      select: { id: true, title: true, createdById: true, projectId: true, conversationId: true, status: true, endedAt: true, scheduledAt: true, durationMinutes: true, relation: { select: { menteeId: true } } },
     });
     if (!meeting) return { text: t.unavailable };
-    if (meeting.status !== 'SCHEDULED' || meeting.endedAt) return { text: t.rsvpClosed, replaceOriginal: true };
+    if (meetingClosed(meeting)) return { text: t.rsvpClosed, replaceOriginal: true };
     await recordMeetingRsvp(meeting, answer === 'yes' ? 'ACCEPTED' : 'DECLINED');
     return { text: answer === 'yes' ? t.rsvpYesDone : t.rsvpNoDone, replaceOriginal: true };
   });

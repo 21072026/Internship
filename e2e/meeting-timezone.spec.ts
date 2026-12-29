@@ -5,7 +5,7 @@ test.afterAll(async () => {
   await prisma.$disconnect();
 });
 
-// #1061: the Date + Time inputs produce a bare wall clock ("2026-08-03T16:30")
+// #1061: the Date + Time inputs produce a bare wall clock ("2036-08-04T16:30")
 // with no zone. That used to be POSTed as-is and read with `new Date()` on a
 // server running UTC, so an organizer in Germany who picked 16:30 got a meeting
 // stored at 16:30Z — 18:30 on their own clock, which is what the reminder email
@@ -35,7 +35,7 @@ test.describe('meeting times are stored in the organizer’s zone', () => {
       await page.goto('/mentor/meetings');
       await page.getByRole('checkbox').first().check();
       await page.getByLabel('Title').fill('Timezone check-in');
-      await page.getByLabel('Date', { exact: true }).fill('2026-08-03');
+      await page.getByLabel('Date', { exact: true }).fill('2036-08-04');
       await page.getByLabel('Time', { exact: true }).fill('16:30');
       await page.getByRole('button', { name: /send invite/i }).click();
       await expect(page.getByText(/invite sent to 1/i)).toBeVisible({ timeout: 10_000 });
@@ -43,7 +43,7 @@ test.describe('meeting times are stored in the organizer’s zone', () => {
       const meeting = await prisma.meeting.findFirst({
         where: { relationId: relation.id, title: 'Timezone check-in' },
       });
-      expect(meeting?.scheduledAt?.toISOString()).toBe('2026-08-03T14:30:00.000Z');
+      expect(meeting?.scheduledAt?.toISOString()).toBe('2036-08-04T14:30:00.000Z');
 
       // …and the mentor reads back the clock time they picked. The list renders
       // via Intl in the browser's locale, so accept either 24h or 12h form.
