@@ -7,6 +7,7 @@
 // that rolled back. `createMany({ skipDuplicates })` is the dedupe — on MySQL
 // an INSERT IGNORE against the unique (relationId, dedupeKey), so the racing
 // copy of a request neither writes a second row nor fails the transaction.
+import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import {
   followUpDedupeKey,
@@ -22,9 +23,9 @@ export function followUpEventWrite(opts: {
   recordUpdatedAt: Date;
   actorId: string | null;
   owners?: { from?: string | null; to?: string | null };
-}) {
+}, db: Prisma.TransactionClient = prisma) {
   const { relationId, facts, recordUpdatedAt, actorId, owners } = opts;
-  return prisma.followUpEvent.createMany({
+  return db.followUpEvent.createMany({
     data: [
       {
         relationId,

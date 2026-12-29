@@ -150,6 +150,18 @@ commit with it or not at all. Use it where the producer already holds the
 transaction and the post-commit note would be one more wrapper — the first user
 is `createUser()` below.
 
+A write that fails inside the transaction **rejects**, so the caller's change
+rolls back with it; only `emit()` swallows a failed write.
+
+### `pipeline.stage_change`: in the move's own transaction (#1680)
+
+`commitStageMove(tx, …)` (`src/lib/stageMove.ts`) writes the `StatusChange` row
+and the event through the transaction that writes `pipelineStatus`. A committed
+move always has its event, and a rolled-back one never does. The activity line,
+the mentee notification and the SLA deadline follow the commit
+(`recordStageMove()` → `runStageChangeEffects()`). `moveStage()` does all of it for a
+single guarded update.
+
 ### `user.created`: one writer for User rows
 
 `createUser(db, args, { source, actorId })` (`src/lib/userCreate.ts`) is the only
@@ -213,7 +225,7 @@ Every event the product raises today goes through `emit()`; the ten former
 direct `dispatchWebhook` callers moved over one-for-one with the same payload
 and the same `orgId` (the unit spec pins byte-identical webhook `data`):
 `application.created` (`/api/apply`, no actor), `pipeline.stage_change`
-(`emitStageChange()`, after its `from === to` no-op guard), `mentorship.created`
+(`commitStageMove()`, below), `mentorship.created`
 (`POST /api/mentorship`), `interaction.logged` (`createInteraction()` — actor
 `user`, or `apikey` through `/api/v1`; and the auto-log in `meetingAutoLog.ts`,
 actor `system`), `evaluation.added`, `meeting.scheduled` (batch invite, instant

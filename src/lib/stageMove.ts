@@ -1,7 +1,8 @@
-import type { Prisma } from '@prisma/client';
+import type { Prisma, StatusChange } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { logActivity } from '@/lib/activity';
-import { emitStageChange } from '@/lib/stageChangeEffects';
+import { emitInTransaction } from '@/lib/events/emit';
+import { runStageChangeEffects } from '@/lib/stageChangeEffects';
 import { stageTrialWindow } from '@/lib/trialWindow';
 import { statusChangeData } from '@/lib/stageChange';
 
@@ -14,12 +15,15 @@ import { statusChangeData } from '@/lib/stageChange';
 // extracted so that a second caller, the accepted-offer auto-advance, does not
 // hand-roll a fork of it (#1880 is what those forks cost).
 //
-// It is two halves on purpose, because callers write differently. The PUT
-// merges the stage into a bigger update inside its own #419 transaction; the
-// auto-advance issues a guarded `updateMany`. Both callers take the patch, write
-// it however they must, and only then call `recordStageMove`. The drop-off
-// reason check (`validateDropoffReason`) stays with the caller, BEFORE any
-// write, because a refused reason must never leave a moved relation behind.
+// It has three parts, because callers write differently:
+//   stageMoveData()    the columns, merged into whatever update the caller does;
+//   commitStageMove()  IN the caller's transaction: the StatusChange row and
+//                      the `pipeline.stage_change` event (#1680), so stage,
+//                      history and event land together or not at all;
+//   recordStageMove()  AFTER the commit: the activity line and the effects.
+// `moveStage()` is all three for the common case, one guarded update. The
+// drop-off reason check (`validateDropoffReason`) stays with the caller, BEFORE
+// any write, because a refused reason must never leave a moved relation behind.
 
 export interface StageMoveRelation {
   id: string;
@@ -48,48 +52,65 @@ export async function stageMoveData(
   };
 }
 
-/**
- * Everything that follows a committed move: the StatusChange row, the activity
- * entry, and the notification, webhook and SLA effects. Call it only after the
- * write committed. `relation` still carries the old stage.
- */
-export async function recordStageMove(opts: {
+type StageMoveActor = { id: string; email?: string | null } | null;
+
+interface StageMove {
+  /** Still carries the OLD stage. */
   relation: StageMoveRelation;
   toStatus: string;
   /** `null` for a move the system made on its own (#2527): never a stand-in person. */
-  actor: { id: string; email?: string | null } | null;
+  actor: StageMoveActor;
   reasonCode?: string | null;
   reasonNote?: string | null;
+}
+
+/**
+ * The durable half, inside the transaction that writes the stage: the history
+ * row and the event. A failure rejects and rolls the move back. A from === to
+ * entry writes nothing (`statusChangeData` refuses it).
+ */
+export async function commitStageMove(tx: Prisma.TransactionClient, move: StageMove): Promise<StatusChange | null> {
+  const { relation, toStatus, actor } = move;
+  const row = statusChangeData({
+    relationId: relation.id,
+    fromStatus: relation.pipelineStatus,
+    toStatus,
+    changedById: actor?.id ?? null,
+    reasonCode: move.reasonCode ?? undefined,
+    reasonNote: move.reasonNote ?? undefined,
+  });
+  if (!row) return null;
+  const change = await tx.statusChange.create({ data: row });
+  await emitInTransaction(
+    tx,
+    'pipeline.stage_change',
+    { relationId: relation.id, from: relation.pipelineStatus, to: toStatus },
+    { orgId: relation.orgId, actor: actor ? { id: actor.id, type: 'user' } : { type: 'system' } },
+  );
+  return change;
+}
+
+/**
+ * Everything that follows a COMMITTED move: the activity entry, and the
+ * notification and SLA effects. The caller has run `commitStageMove()` in the
+ * transaction that wrote the stage.
+ */
+export async function recordStageMove(opts: StageMove & {
   /** The same request set `stageDeadline` by hand, so the stage default must not overwrite it (#817). */
   deadlineSetByCaller?: boolean;
   /** Extra words for the activity line, e.g. what caused a move nobody dragged. */
   cause?: string;
   /**
-   * The caller wrote the StatusChange row itself, in the same transaction as
-   * the stage (the account-event feed, #2966): only the activity line and the
-   * effects follow. Everything else about the move is unchanged.
-   */
-  historyWritten?: boolean;
-  /**
-   * Suppress the mentee notification (the webhook still fires): bulk advance
+   * Suppress the mentee notification (the event is untouched): bulk advance
    * guarantees one notification per PERSON when a mentee has two active
    * relations in the batch (#886).
    */
   skipNotify?: boolean;
+  /** The request a person made, for the activity entry's address. */
+  request?: Request;
 }): Promise<void> {
   const { relation, toStatus, actor } = opts;
-  const auditRow = statusChangeData({
-    relationId: relation.id,
-    fromStatus: relation.pipelineStatus,
-    toStatus,
-    changedById: actor?.id ?? null,
-    reasonCode: opts.reasonCode ?? undefined,
-    reasonNote: opts.reasonNote ?? undefined,
-  });
-  // statusChangeData refuses a from === to entry, so this is the same no-op
-  // guard every stage write path shares.
-  if (!auditRow) return;
-  if (!opts.historyWritten) await prisma.statusChange.create({ data: auditRow });
+  if (relation.pipelineStatus === toStatus) return;
   await logActivity({
     // A move nobody made (the account-event feed, the auto-advance) has no
     // actor to read the org from, and a sessionless caller binds no tenant
@@ -99,11 +120,12 @@ export async function recordStageMove(opts: {
     action: 'pipeline.stage_change',
     actorId: actor?.id ?? null,
     actorEmail: actor?.email ?? null,
+    request: opts.request,
     targetType: 'relation',
     targetId: relation.id,
     detail: `${relation.pipelineStatus} → ${toStatus}${opts.cause ? ` (${opts.cause})` : ''}`,
   });
-  await emitStageChange({
+  await runStageChangeEffects({
     relationId: relation.id,
     menteeId: relation.menteeId,
     orgId: relation.orgId,
@@ -113,4 +135,28 @@ export async function recordStageMove(opts: {
     deadlineSetByCaller: opts.deadlineSetByCaller,
     skipNotify: opts.skipNotify,
   });
+}
+
+/**
+ * One guarded move, start to finish. `where` narrows the row further than its
+ * id and its current stage (an org, `status: 'ACTIVE'`). False when nothing
+ * matched: somebody moved the record first, and nothing was written or told.
+ */
+export async function moveStage(
+  opts: Parameters<typeof recordStageMove>[0] & { where?: Prisma.MentorshipRelationWhereInput },
+): Promise<boolean> {
+  const { where, ...move } = opts;
+  const { relation, toStatus } = move;
+  const data = await stageMoveData(relation, toStatus);
+  const moved = await prisma.$transaction(async (tx) => {
+    const { count } = await tx.mentorshipRelation.updateMany({
+      where: { ...where, id: relation.id, pipelineStatus: relation.pipelineStatus },
+      data,
+    });
+    if (count === 0) return false;
+    await commitStageMove(tx, move);
+    return true;
+  });
+  if (moved) await recordStageMove(move);
+  return moved;
 }
