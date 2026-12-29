@@ -24,7 +24,9 @@ test('unknown routes render the localized 404 page with a home link', async ({ p
 test('the 404 page is server-rendered with the public header and footer', async ({ request }) => {
   const res = await request.get('/this-route-truly-does-not-exist-xyz');
   expect(res.status()).toBe(404);
-  const markup = (await res.text()).replace(/<script[\s\S]*?<\/script>/g, '');
+  // Attribute syntax occurs in markup only: the inline payload scripts carry the
+  // same names as escaped JSON (`\"data-testid\":…`), which these do not match.
+  const markup = await res.text();
   expect(markup).toContain('data-testid="public-header"');
   expect(markup).toContain('data-testid="public-footer"');
   expect(markup).toContain('id="main-content"');

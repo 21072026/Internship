@@ -135,7 +135,7 @@ function namespaceAliases(text) {
     else rejected.add(m[1]);
   }
   for (const name of aliases) {
-    const id = name.replace(/\$/g, '\\$');
+    const id = name.replace(/[\\$]/g, '\\$&');
     // Bound some other way: a destructured name, a parameter, an arrow's bare
     // parameter, an import, or a typed prop.
     const elsewhere = new RegExp(
