@@ -39,7 +39,7 @@ import { DEFAULT_VERTICAL, verticalHasCapability, type VerticalCapability, type 
  * renders but tells the other product's story (the mentorship code of conduct,
  * the mentee success stories). Absent = every vertical.
  */
-export type RouteNeeds = VerticalCapability | 'default-vertical';
+export type RouteNeeds = VerticalCapability | 'default-vertical' | 'marketing-vertical';
 
 export const PUBLIC_ROUTES: readonly {
   path: string;
@@ -59,6 +59,14 @@ export const PUBLIC_ROUTES: readonly {
   // pages. `monthly` is honest: a published price list that changed weekly
   // would not be a published price list.
   { path: '/pricing', llms: 'Pricing: plans, how paying works, and free self-hosting under AGPL-3.0', priority: 0.8, changeFrequency: 'monthly' },
+  // The solution pages (src/lib/solutions.ts holds their copy): one per job a
+  // buyer searches for. Listed by hand because the edge middleware reads this
+  // file; scripts/test/solutions.test.mjs fails when the two lists differ.
+  { path: '/solutions/internship-management', llms: 'Internship management: applications, stages with deadlines, weekly reports and offers', priority: 0.8, changeFrequency: 'monthly', needs: 'default-vertical' },
+  { path: '/solutions/mentoring-software', llms: 'Mentoring software: matching by rule, goals, meetings and which pairs need attention', priority: 0.8, changeFrequency: 'monthly', needs: 'default-vertical' },
+  { path: '/solutions/universities', llms: 'For universities: student internships, weekly reports and partner companies, and what is not integrated', priority: 0.7, changeFrequency: 'monthly', needs: 'default-vertical' },
+  { path: '/solutions/sales-pipeline', llms: 'Sales pipeline: one board, next steps with a date, deadlines per stage', priority: 0.8, changeFrequency: 'monthly', needs: 'marketing-vertical' },
+  { path: '/solutions/spreadsheet-to-crm', llms: 'Moving a lead list from a spreadsheet: import with a preview, duplicates, export', priority: 0.8, changeFrequency: 'monthly', needs: 'marketing-vertical' },
   // The public ROI calculator (#1755): the business case beside the price.
   { path: '/roi-calculator', llms: 'ROI calculator: build a business case with your own numbers and the published price', priority: 0.7, changeFrequency: 'monthly', needs: 'mentorship' },
   { path: '/apply-as-mentor', llms: 'Apply to mentor a student or graduate', priority: 0.8, changeFrequency: 'monthly', needs: 'mentorship' },
@@ -83,5 +91,6 @@ export const PUBLIC_ROUTES: readonly {
 export function routeListedFor(vertical: VerticalKey, needs: RouteNeeds | undefined): boolean {
   if (!needs) return true;
   if (needs === 'default-vertical') return vertical === DEFAULT_VERTICAL;
+  if (needs === 'marketing-vertical') return vertical === 'MARKETING';
   return verticalHasCapability(vertical, needs);
 }
