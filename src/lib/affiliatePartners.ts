@@ -15,6 +15,7 @@ import { filterPartnerRows, sortPartnerRows, type ListQuery } from '@/lib/affili
 export { PARTNER_CODE_RE } from '@/lib/affiliateCodeRule';
 import { PARTNER_CODE_RE } from '@/lib/affiliateCodeRule';
 import { searchWhere } from '@/lib/searchText';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 
 export type PartnerInputIssue = 'code' | 'displayName' | 'contactEmail';
 
@@ -79,7 +80,7 @@ export async function createPartner(orgId: string, input: PartnerInput, actorId:
     });
   } catch (e) {
     // The code is unique per organisation; case-insensitively, like every reference (collation).
-    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') throw new PartnerCodeTakenError();
+    if (isUniqueViolation(e)) throw new PartnerCodeTakenError();
     throw e;
   }
 }

@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/Button';
 import { useLocale, useT } from '@/i18n/client';
 import { formatDate } from '@/lib/relativeTime';
 import type { SurveyCompletion } from '@/lib/surveyCompletion';
+import { interpolate } from '@/lib/interpolate';
 
 // A survey's completion console (#1889): who still owes an answer, and the
 // nudge. What the server leaves out stays out — an anonymous survey's payload
@@ -18,9 +19,6 @@ import type { SurveyCompletion } from '@/lib/surveyCompletion';
 type Wire = Omit<SurveyCompletion, 'pending'> & {
   pending: { invitationId: string; name: string | null; email: string; remindersSent: number; lastRemindedAt: string | null; cannotRemind: string | null }[] | null;
 };
-
-const fill = (template: string, values: Record<string, string | number>) =>
-  template.replace(/\{(\w+)\}/g, (m, k: string) => (k in values ? String(values[k]) : m));
 
 export default function SurveyCompletionPage() {
   const t = useT();
@@ -58,7 +56,7 @@ export default function SurveyCompletionPage() {
       });
       if (!res.ok) throw new Error(String(res.status));
       const { result } = await res.json();
-      setStatus(fill(c.sent, { n: result.sent }));
+      setStatus(interpolate(c.sent, { n: result.sent }));
       await load();
     } catch {
       setStatus(t.common.error);
@@ -94,24 +92,24 @@ export default function SurveyCompletionPage() {
           </div>
 
           <Card data-testid="completion-progress">
-            <p className="text-sm text-gray-600 dark:text-gray-300">{fill(c.invited, { n: data.invited })}</p>
+            <p className="text-sm text-gray-600 dark:text-gray-300">{interpolate(c.invited, { n: data.invited })}</p>
             {answeredPct !== null ? (
               <>
                 <p className="mt-1 text-2xl font-bold text-gray-900 dark:text-gray-100" data-testid="completion-rate">
-                  {fill(c.answeredOf, { responded: data.responded ?? 0, invited: data.invited, rate: answeredPct })}
+                  {interpolate(c.answeredOf, { responded: data.responded ?? 0, invited: data.invited, rate: answeredPct })}
                 </p>
                 <div className="mt-3 h-3 overflow-hidden rounded bg-gray-100 dark:bg-gray-800" aria-hidden="true">
                   <span className="block h-3 bg-green-500" style={{ width: `${answeredPct}%` }} />
                 </div>
               </>
             ) : (
-              <p className="mt-1 text-sm text-gray-600 dark:text-gray-300" data-testid="completion-below-floor">{fill(c.belowFloor, { floor: data.floor })}</p>
+              <p className="mt-1 text-sm text-gray-600 dark:text-gray-300" data-testid="completion-below-floor">{interpolate(c.belowFloor, { floor: data.floor })}</p>
             )}
             <h2 className="mt-4 text-sm font-medium text-gray-700 dark:text-gray-200">{c.byReminders}</h2>
             <ul className="mt-1 flex flex-wrap gap-2 text-sm" data-testid="completion-by-reminders">
               {data.pendingByReminders.map((count, k) => (
                 <li key={k} className="rounded-lg border border-gray-200 px-2 py-1 dark:border-gray-700">
-                  {fill(c.reminderBucket, { k, max: data.maxReminders })}: <span className="font-medium">{count}</span>
+                  {interpolate(c.reminderBucket, { k, max: data.maxReminders })}: <span className="font-medium">{count}</span>
                 </li>
               ))}
             </ul>
@@ -120,7 +118,7 @@ export default function SurveyCompletionPage() {
                 <BellRing className="mr-1 h-4 w-4" /> {c.remindAll}
               </Button>
             )}
-            <p className="mt-2 text-xs text-gray-500">{fill(c.capNote, { max: data.maxReminders })}</p>
+            <p className="mt-2 text-xs text-gray-500">{interpolate(c.capNote, { max: data.maxReminders })}</p>
             {status && <p className="mt-2 text-sm text-gray-700 dark:text-gray-200" role="status" data-testid="remind-status">{status}</p>}
           </Card>
 
@@ -140,8 +138,8 @@ export default function SurveyCompletionPage() {
                       <div className="min-w-0 flex-1">
                         <p className="truncate font-medium text-gray-900 dark:text-gray-100">{p.name ?? p.email}</p>
                         <p className="text-xs text-gray-500">
-                          {fill(c.reminderState, { n: p.remindersSent, max: data.maxReminders })}
-                          {p.lastRemindedAt && ` · ${fill(c.lastReminded, { date: formatDate(p.lastRemindedAt, locale) })}`}
+                          {interpolate(c.reminderState, { n: p.remindersSent, max: data.maxReminders })}
+                          {p.lastRemindedAt && ` · ${interpolate(c.lastReminded, { date: formatDate(p.lastRemindedAt, locale) })}`}
                         </p>
                       </div>
                       {p.cannotRemind ? (

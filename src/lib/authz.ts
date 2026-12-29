@@ -119,6 +119,17 @@ export async function can(
   return (await decideFor(actor, action, subject, session)).decision.allow;
 }
 
+/**
+ * `can()` for a route that has a session and needs only the answer: the live
+ * actor behind it, then the rule. False for no session, a deleted account or an
+ * inactive one. It writes no denial row; a route that refuses on the permission
+ * alone uses `requirePermission()`.
+ */
+export async function sessionCan(session: Session | null | undefined, action: Permission, subject?: Subject): Promise<boolean> {
+  const actor = await actorFromSession(session);
+  return !!actor && (await can(actor, action, subject, session));
+}
+
 /** One warning-level `authz.capability_denied` row per refusal. Never throws (logActivity). */
 export async function logPermissionDenial(
   actor: Pick<Actor, 'id' | 'role' | 'adminLevel' | 'orgId'> & { email?: string | null },

@@ -6,9 +6,6 @@ export const MARGIN = { top: 16, right: 4, bottom: 20, left: 4 } as const;
 export const MAX_BAR_WIDTH = 24;
 export const LABEL_STYLE = { fill: 'var(--chart-label)', fontSize: 10 } as const;
 
-export const defaultFormat = (value: number) =>
-  Number.isInteger(value) ? String(value) : value.toFixed(1);
-
 /** The top of the value axis: the caller's, else the largest value, at least 1
  *  so an all-zero series draws a flat baseline rather than dividing by zero. */
 export function valueMax(yMax: number | undefined, series: { values: (number | null)[] }[]): number {

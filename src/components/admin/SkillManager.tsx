@@ -5,6 +5,8 @@ import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnno
 import { useCallback, useEffect, useState } from 'react';
 import { Check, GitMerge, Link2, Loader2, Pencil, Plus, X } from 'lucide-react';
 import { useT } from '@/i18n/client';
+import { useNumberFormat } from '@/lib/useNumberFormat';
+import { interpolate } from '@/lib/interpolate';
 
 interface Edge {
   id: string;
@@ -41,11 +43,6 @@ type Panel = { id: string; kind: 'edit' | 'merge' | 'alias' | 'edges' } | null;
 /** Rows shown at once; the rest comes with "show more". */
 const PAGE = 25;
 const STATUS_FILTERS = ['ACTIVE', 'RETIRED', 'MERGED', 'ALL'] as const;
-
-/** `{slot}` substitution for plain-text copy (counts, names). */
-function fmt(template: string, slots: Record<string, string>): string {
-  return template.replace(/\{(\w+)\}/g, (whole, key: string) => slots[key] ?? whole);
-}
 
 /**
  * /admin/skills (#1817): the org's canonical skill vocabulary, as something an
@@ -105,6 +102,7 @@ function errorText(m: ReturnType<typeof useT>['skillAdmin'], code: string | unde
 
 function Vocabulary() {
   const t = useT();
+  const nf = useNumberFormat();
   const m = t.skillAdmin;
   const [rows, setRows] = useState<SkillRow[]>([]);
   const [total, setTotal] = useState(0);
@@ -215,7 +213,7 @@ function Vocabulary() {
     }
   };
 
-  const counter = fmt(m.count, { n: String(orgTotal), max: String(limit) });
+  const counter = interpolate(m.count, { n: String(orgTotal), max: String(limit) });
 
   return (
     <div>
@@ -267,7 +265,7 @@ function Vocabulary() {
       </div>
 
       <p className="mb-3 text-xs text-gray-500 dark:text-gray-400" data-testid="skill-admin-count">
-        {counter} · {fmt(m.showing, { n: String(total) })}
+        {counter} · {interpolate(m.showing, { n: String(total) })}
       </p>
       {error && (
         <p role="alert" data-testid="skill-admin-error" className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">
@@ -306,7 +304,7 @@ function Vocabulary() {
                       </div>
                       {merged ? (
                         <span data-testid="skill-merged-badge" className="mt-1 inline-block rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-700 dark:bg-gray-800 dark:text-gray-300">
-                          {fmt(m.mergedInto, { name: row.mergedIntoLabel ?? '' })}
+                          {interpolate(m.mergedInto, { name: row.mergedIntoLabel ?? '' })}
                         </span>
                       ) : row.status === 'RETIRED' ? (
                         <span data-testid="skill-retired-badge" className="mt-1 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">
@@ -376,7 +374,7 @@ function Vocabulary() {
                           </select>
                           {mergeInfo && (
                             <p data-testid="skill-merge-preview" className="text-xs text-gray-700 dark:text-gray-300">
-                              {fmt(m.mergePreview, {
+                              {interpolate(m.mergePreview, {
                                 users: String(mergeInfo.users),
                                 requisitions: String(mergeInfo.requisitions),
                                 both: String(mergeInfo.alreadyBoth),
@@ -529,7 +527,7 @@ function Vocabulary() {
                         <div className="flex max-w-xs flex-wrap gap-1">
                           {row.edges.map((e) => (
                             <span key={e.id} className="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-700 dark:bg-gray-800 dark:text-gray-300">
-                              {e.label} <span className="text-gray-400">{e.weight.toFixed(1)}</span>
+                              {e.label} <span className="text-gray-400">{nf.score(e.weight)}</span>
                             </span>
                           ))}
                         </div>
@@ -537,7 +535,7 @@ function Vocabulary() {
                     </td>
 
                     <td className="px-4 py-3 text-gray-600 dark:text-gray-300" data-testid={`skill-usage-${row.key}`}>
-                      {fmt(m.usage, { users: String(row.usageUsers), requisitions: String(row.usageRequisitions) })}
+                      {interpolate(m.usage, { users: String(row.usageUsers), requisitions: String(row.usageRequisitions) })}
                     </td>
 
                     <td className="px-4 py-3">
@@ -585,7 +583,7 @@ function Vocabulary() {
                 data-testid="skill-admin-more"
                 className="min-h-11 rounded-lg px-4 py-2 text-sm font-medium text-blue-600 hover:bg-gray-50 dark:text-blue-400 dark:hover:bg-gray-800"
               >
-                {fmt(m.showMore, { shown: String(visible), total: String(rows.length) })}
+                {interpolate(m.showMore, { shown: String(visible), total: String(rows.length) })}
               </button>
             </div>
           )}
@@ -630,7 +628,7 @@ function Queue() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) return setError(errorText(m, data?.code));
       setAliasFor(null);
-      setNotice(fmt(m.queueDone, { term: term.term, n: String(data.linkedUsers ?? 0) }));
+      setNotice(interpolate(m.queueDone, { term: term.term, n: String(data.linkedUsers ?? 0) }));
       load();
     } finally {
       setBusy(null);

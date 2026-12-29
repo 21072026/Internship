@@ -4,7 +4,6 @@
  * read only through the user it belongs to; the security notice that reads the
  * answer lives in src/lib/securityNotices.ts.
  */
-import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { clientIp, type HeaderSource } from '@/lib/clientIp';
 import { deviceLabel } from '@/lib/deviceLabel';
@@ -15,6 +14,7 @@ import {
   staleSignInDeviceBefore,
   type SignInDeviceObservation,
 } from '@/lib/signInDeviceRule';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 
 export interface NotedSignInDevice extends SignInDeviceObservation {
   /** "Chrome on macOS", or null when the agent is not one the allowlist knows. */
@@ -57,7 +57,7 @@ export async function noteSignInDevice(userId: string, request: HeaderSource): P
     });
   } catch (e) {
     // P2002: the other tab got there first — the browser is on file now.
-    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
+    if (isUniqueViolation(e)) {
       return { created: false, priorDevices, label, ip };
     }
     throw e;

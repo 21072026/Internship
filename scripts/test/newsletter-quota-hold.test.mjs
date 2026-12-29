@@ -212,7 +212,7 @@ test('one tick’s newly held issues are one mail, grouped by what holds them', 
 
   const otherOrg = { ...second, orgName: 'Beta Kurs', orgSlug: 'beta' };
   const twoOrgs = buildNewsletterQuotaHoldAlert([facts, otherOrg]);
-  assert.equal(twoOrgs.subject, '[CRM] 2 bülten beklemede — 2 organizasyonun yayın kotası dolu');
+  assert.equal(twoOrgs.subject, '[CRM] 2 bülten beklemede — 2 kurumun yayın kotası dolu');
   assert.match(twoOrgs.html, /Acme Akademi \(acme\)/);
   assert.match(twoOrgs.html, /Beta Kurs \(beta\)/);
 });
@@ -240,5 +240,5 @@ test('the org is described by whatever is known about it', () => {
   assert.equal(describeHoldingOrg({ orgName: 'Acme', orgSlug: 'acme' }), 'Acme (acme)');
   assert.equal(describeHoldingOrg({ orgName: null, orgSlug: 'acme' }), 'acme');
   assert.equal(describeHoldingOrg({ orgName: 'Acme', orgSlug: null }), 'Acme');
-  assert.equal(describeHoldingOrg({ orgName: null, orgSlug: null }), 'bilinmeyen organizasyon');
+  assert.equal(describeHoldingOrg({ orgName: null, orgSlug: null }), 'bilinmeyen kurum');
 });

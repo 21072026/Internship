@@ -10,6 +10,7 @@ import { TERM_DEFAULTS, TERM_TOKENS, parseTerminology, serializeTerminology } fr
 import { resolveTerminology } from '@/lib/terminology.server';
 import { requireCapability } from '@/lib/capabilityGate';
 import { resolveSettingRaw, resolveSettings } from '@/lib/settingsResolver';
+import { settingsProgram } from '@/lib/settingsProgram';
 
 // The org's (or one programme's) nouns (#1629, #1631): GET reads the document
 // for a scope, PUT replaces it. One `terminology` setting row per layer, written
@@ -24,20 +25,13 @@ import { resolveSettingRaw, resolveSettings } from '@/lib/settingsResolver';
 // machine-readable 403. Clearing is always allowed, so a downgraded tenant can
 // still go back to the default words.
 
-async function scopeOf(orgId: string, programId: string | null): Promise<{ programId: string | null } | null> {
-  if (!programId) return { programId: null };
-  const program = await prisma.cohort.findFirst({ where: { id: programId, orgId }, select: { id: true } });
-  // Another tenant's programme reads as missing, never as forbidden.
-  return program ? { programId: program.id } : null;
-}
-
 export async function GET(request: Request) {
   const gate = await requirePermission('org.settings.write', { request });
   if ('error' in gate) return gate.error;
   const orgId = await settingsOrgOf(gate.session);
   const programId = new URL(request.url).searchParams.get('programId');
   return withTenantScope(gate.session, async () => {
-    const scope = await scopeOf(orgId, programId);
+    const scope = await settingsProgram(orgId, programId);
     if (!scope) return NextResponse.json({ error: 'Not found' }, { status: 404 });
     const [org, programs, terminology, orgTerminology] = await Promise.all([
       prisma.organization.findUnique({ where: { id: orgId }, select: { plan: true } }),
@@ -82,7 +76,7 @@ export async function PUT(request: Request) {
   if (refused) return refused;
 
   return withTenantScope(session, async () => {
-    const scope = await scopeOf(orgId, parsed.data.programId ?? null);
+    const scope = await settingsProgram(orgId, parsed.data.programId ?? null);
     if (!scope) return NextResponse.json({ error: 'Not found' }, { status: 404 });
     const value = serializeTerminology(parseTerminology(parsed.data.terminology));
     const opts = {

@@ -601,6 +601,17 @@ log "Deploying ${GIT_SHA:0:7} — $(node -p "require('./package.json').version" 
 # leave FORWARD_ONLY unset so they can still deploy arbitrary/older PR refs.
 # Set FORCE=1 for a deliberate rollback.
 
+clone_is_shallow() { [ "$(git rev-parse --is-shallow-repository 2>/dev/null)" = "true" ]; }
+# The gate job fetches with --depth=1 into the clone this job shares, and a plain
+# fetch never deepens a commit already recorded as shallow (#4444): the commits are
+# all there, but the live one looks parentless and every ancestry answer is "no".
+ensure_full_history() { # ensure_full_history <live sha>
+  if clone_is_shallow || ! git cat-file -e "$1^{commit}" 2>/dev/null; then
+    git fetch --quiet --unshallow origin 2>/dev/null \
+      || git fetch --quiet --deepen=500 origin 2>/dev/null || true
+  fi
+}
+
 LIVE_SHA="$(health_curl "http://127.0.0.1:$PORT/api/health" 2>/dev/null \
             | sed -n 's/.*"sha"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' || true)"
 if [ "${FORWARD_ONLY:-0}" = "1" ] && [ "${FORCE:-0}" != "1" ]; then
@@ -609,14 +620,11 @@ if [ "${FORWARD_ONLY:-0}" = "1" ] && [ "${FORCE:-0}" != "1" ]; then
     LAST_SHA="$(cat "$STATE_FILE" 2>/dev/null || true)"
   fi
   if [ -n "$LAST_SHA" ] && [ "${LAST_SHA:0:7}" != "${GIT_SHA:0:7}" ] && [ "$LAST_SHA" != dev ]; then
-    # The ancestry questions below need real history. actions/checkout defaults
-    # to fetch-depth 1, and on a shallow clone `cat-file`/`merge-base` fail —
-    # which used to make the whole guard fail OPEN, silently allowing exactly
-    # the regression it exists to prevent. Deepen before asking.
-    if ! git cat-file -e "${LAST_SHA}^{commit}" 2>/dev/null; then
-      git fetch --quiet --unshallow origin 2>/dev/null \
-        || git fetch --quiet --deepen=500 origin 2>/dev/null || true
-    fi
+    # The ancestry questions below need real history. On a shallow clone
+    # `cat-file`/`merge-base` fail or answer "no" — which used to make the whole
+    # guard fail OPEN, silently allowing exactly the regression it exists to
+    # prevent. Deepen before asking.
+    ensure_full_history "$LAST_SHA"
     if ! git cat-file -e "${LAST_SHA}^{commit}" 2>/dev/null; then
       # Fail CLOSED: we cannot prove this is a forward move, so refuse loudly
       # rather than deploy and hope. FORCE=1 is the deliberate override.
@@ -628,6 +636,11 @@ if [ "${FORWARD_ONLY:-0}" = "1" ] && [ "${FORCE:-0}" != "1" ]; then
       exit 0
     fi
     if ! git merge-base --is-ancestor "$LAST_SHA" "$GIT_SHA" 2>/dev/null; then
+      if clone_is_shallow; then
+        # "No" from a shallow clone is not an answer (see ensure_full_history).
+        warn "$CONTAINER: this clone is shallow, so whether ${GIT_SHA:0:7} is older than the live commit ${LAST_SHA:0:7} is unknown. Refusing to deploy (set FORCE=1 to override)."
+        exit 1
+      fi
       # Neither an ancestor nor a descendant: the live container is on a commit
       # that is not on this branch at all (e.g. a dispatch of a feature branch).
       # Left alone this deadlocks — the drift gate wants to deploy, this guard

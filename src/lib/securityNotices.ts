@@ -33,6 +33,7 @@ import { getDictionary } from '@/i18n/dictionaries';
 import { defaultLocale, isLocale, type Locale } from '@/i18n/config';
 import { noteSignInDevice } from '@/lib/signInDevice';
 import { newDeviceNoticeDue } from '@/lib/signInDeviceRule';
+import { interpolate } from '@/lib/interpolate';
 
 export const SECURITY_NOTICE_KINDS = [
   'newDevice',
@@ -64,10 +65,6 @@ export interface SecurityNoticeInput {
   /** `emailChanged` only: both addresses get the mail. */
   emailChange?: { from: string; to: string };
   now?: Date;
-}
-
-function fill(template: string, vars: Record<string, string>): string {
-  return template.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? vars[k] : m));
 }
 
 function localeOf(preferred?: string | null): Locale {
@@ -116,15 +113,15 @@ export async function sendSecurityNotice(kind: SecurityNoticeKind, input: Securi
     const vars = { device, from: change?.from ?? '', to: change?.to ?? '' };
     const when = formatDateTimeWithZone(now, locale, user.timezone);
     const context = [
-      fill(M.when, { when }),
-      ...(label ? [fill(M.device, { device: label })] : []),
-      ...(ip && ip !== 'unknown' ? [fill(M.ip, { ip })] : []),
+      interpolate(M.when, { when }),
+      ...(label ? [interpolate(M.device, { device: label })] : []),
+      ...(ip && ip !== 'unknown' ? [interpolate(M.ip, { ip })] : []),
     ];
     const html = `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-        ${brandHeader(brand, esc(fill(K.heading, vars)))}
-        ${user.fullName ? `<p>${esc(fill(M.greeting, { name: user.fullName }))}</p>` : ''}
-        <p>${esc(fill(K.body, vars))}</p>
+        ${brandHeader(brand, esc(interpolate(K.heading, vars)))}
+        ${user.fullName ? `<p>${esc(interpolate(M.greeting, { name: user.fullName }))}</p>` : ''}
+        <p>${esc(interpolate(K.body, vars))}</p>
         <p style="color: #374151; font-size: 14px;">${context.map(esc).join('<br>')}</p>
         ${ctaBlock(brand, `${brand.appUrl}/account`, esc(M.cta))}
         <p style="color: #6b7280; font-size: 14px;">${esc(M.notYou)}</p>
@@ -139,7 +136,7 @@ export async function sendSecurityNotice(kind: SecurityNoticeKind, input: Securi
         userId: user.id,
         orgId: user.orgId,
         locale,
-        subject: fill(K.subject, vars),
+        subject: interpolate(K.subject, vars),
         html,
       });
     }

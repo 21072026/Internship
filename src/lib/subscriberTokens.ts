@@ -1,4 +1,5 @@
-import { createHash, createHmac, timingSafeEqual } from 'crypto';
+import { createHash, createHmac } from 'crypto';
+import { safeEqual } from '@/lib/secretBox';
 import { requireServerSecret } from '@/lib/serverSecret';
 
 export type SubscriberAction = 'confirm' | 'unsubscribe';
@@ -14,5 +15,5 @@ export function subscriberTokenId(token: string, action: SubscriberAction): stri
   if (!/^[a-f0-9-]{36}\.[a-f0-9]{64}$/.test(token)) return null;
   const id = token.split('.')[0];
   const expected = subscriberToken(id, action);
-  return timingSafeEqual(Buffer.from(token), Buffer.from(expected)) ? id : null;
+  return safeEqual(token, expected) ? id : null;
 }

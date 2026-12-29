@@ -128,7 +128,7 @@ export function AuditDrainsCard({ onLocked }: { onLocked?: () => void }) {
       )}
       <form onSubmit={add} className="space-y-2 mb-4" data-testid="audit-drain-form">
         <Input
-          aria-label={t.integrations.auditStreamUrlPlaceholder}
+          label={t.integrations.auditStreamUrl}
           placeholder={t.integrations.auditStreamUrlPlaceholder}
           value={url}
           onChange={(e) => setUrl(e.target.value)}

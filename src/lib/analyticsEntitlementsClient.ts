@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 // Client-side read of the analytics tiers this tenant may use (#1442, #1740).
 //
 // One request that answers the question, instead of four that fail: the screen
-// used to learn the tier was off by calling `/api/admin/analytics/cohorts` and
+// used to learn the tier was off by calling a premium endpoint and
 // reading the 403 back. `/api/admin/analytics/entitlements` says so directly —
 // from the org's plan or grants, the same resolver (entitled()) every gate uses.
 //

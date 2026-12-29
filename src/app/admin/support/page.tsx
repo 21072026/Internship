@@ -23,6 +23,7 @@ import { PersonHoverCard } from '@/components/PersonHoverCard';
 import { SupportTabs } from '@/components/SupportTabs';
 import { RecordChip } from '@/components/affiliate/RecordChip';
 import type { RecordSummary } from '@/lib/affiliateRecordRefRule';
+import { adminFailure } from '@/lib/adminFailure';
 
 type Status = 'OPEN' | 'IN_PROGRESS' | 'CLOSED';
 
@@ -95,7 +96,7 @@ export default function AdminSupportPage() {
         if (fileRef.current) fileRef.current.value = '';
         await load();
       } else {
-        setErr((await res.json().catch(() => null))?.error || t.common.error);
+        setErr(adminFailure(res, await res.json().catch(() => null), t));
       }
     } catch {
       setErr(t.common.error);

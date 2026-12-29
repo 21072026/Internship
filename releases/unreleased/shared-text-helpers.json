@@ -1,0 +1,4 @@
+{
+  "bump": "patch",
+  "changelog": "- **One copy of the small text helpers** — HTML/XML escaping (`src/lib/escapeHtml.ts`), `{placeholder}` substitution (`src/lib/interpolate.ts`) and the UI class joiner (`src/components/ui/cn.ts`) each had up to eleven private copies. Same output as before."
+}

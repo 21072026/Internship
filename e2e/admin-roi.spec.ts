@@ -158,10 +158,11 @@ test.describe('programme ROI', () => {
   test('prints to one A4 page in EN, TR and DE', async ({ page, browserName, baseURL }) => {
     test.skip(browserName !== 'chromium', 'page.pdf() is Chromium-only');
     await signInAndSettle(page, admin, PW, '/admin');
-    for (const locale of ['en', 'tr', 'de']) {
+    for (const locale of ['en', 'tr', 'de'] as const) {
       await page.context().addCookies([{ name: 'locale', value: locale, url: baseURL! }]);
       await page.goto('/admin/analytics/roi');
-      await expect(page.getByTestId('roi-percent')).toHaveText('217%');
+      // The reader's own notation: 217% · %217 · 217 % (a no-break space in German).
+      await expect(page.getByTestId('roi-percent')).toHaveText({ en: '217%', tr: '%217', de: /^217\s%$/ }[locale]);
       await expect(page.getByTestId('roi-assumptions')).toBeVisible();
       const pdf = await page.pdf({ format: 'A4', preferCSSPageSize: true, printBackground: true });
       const pages = (pdf.toString('latin1').match(/\/Type\s*\/Page(?!s)/g) ?? []).length;

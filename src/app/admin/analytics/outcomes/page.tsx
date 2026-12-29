@@ -9,6 +9,7 @@ import { Select } from '@/components/ui/Select';
 import { useT, useLocale } from '@/i18n/client';
 import { formatDate } from '@/lib/relativeTime';
 import { DESTINATIONS, OUTCOME_DEFAULT_OFFSET, OUTCOME_OFFSETS, destinationLabels, type OutcomeBucket, type OutcomeSummary } from '@/lib/outcomeDestination';
+import { useNumberFormat } from '@/lib/useNumberFormat';
 
 // First destination (#1912): where participants ended up, and — on the same
 // line, always — how many of them we know about. The page doubles as the
@@ -24,10 +25,11 @@ interface Setup {
 type Report = OutcomeSummary & { from: string; to: string; setup: Setup | null };
 
 const isoDay = (d: Date) => d.toISOString().slice(0, 10);
-const pct = (v: number | null) => (v === null ? '—' : `${Math.round(v * 100)}%`);
 
 export default function OutcomesPage() {
   const t = useT();
+  const nf = useNumberFormat();
+  const pct = (v: number | null) => (v === null ? '—' : nf.percent(v));
   const o = t.outcomes;
   const locale = useLocale();
   const labels = destinationLabels(locale === 'tr' || locale === 'de' ? locale : 'en');

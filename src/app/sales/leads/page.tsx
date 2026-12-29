@@ -34,6 +34,7 @@ import { Card } from '@/components/ui/Card';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { StageBadge } from '@/components/ui/StageBadge';
 import { LeadBulk, LeadSelectAll, LeadSelectBox } from '@/components/sales/LeadBulk';
+import { RememberLeadTrail } from '@/components/sales/LeadTrail';
 import { LeadSavedViews } from '@/components/sales/LeadSavedViews';
 import { NewSalesLeadButton } from '@/components/sales/NewSalesLeadButton';
 import { SalesLeadSearchField } from '@/components/sales/SalesLeadSearchField';
@@ -230,6 +231,7 @@ export default async function SalesLeadsPage({ searchParams }: { searchParams: P
           <p className="py-8 text-center text-sm text-gray-500" data-testid="sales-leads-empty">{s.empty}</p>
         ) : (
           <LeadBulk key={leadListHref(state, { page })} leads={writable}>
+          <RememberLeadTrail userId={session.user.id} href={leadListHref(state, { page })} ids={rows.map((r) => r.id)} />
           <div className="overflow-x-auto" tabIndex={0} aria-label={s.title} role="region">
             <table className="w-full text-left text-sm" data-testid="sales-leads-table">
               <thead>

@@ -13,6 +13,8 @@ import { Button } from '@/components/ui/Button';
 import { Clock } from 'lucide-react';
 import { useT } from '@/i18n/client';
 import { DEFAULT_BOARD_WIP_LIMIT } from '@/lib/boardWip';
+import { adminFailure } from '@/lib/adminFailure';
+import { ShownError, shownMessage } from '@/lib/apiFailure';
 
 interface StageRow {
   key: string;
@@ -93,11 +95,11 @@ export function StageSlaEditor() {
         }),
       });
       const body = await res.json();
-      if (!res.ok) throw new Error(body.details?.formErrors?.[0] || body.error || 'Failed');
+      if (!res.ok) throw new ShownError(adminFailure(res, body, t));
       setFlash(t.stageSla.saved);
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed');
+      setError(shownMessage(e, t.common.error));
     } finally {
       setSaving(false);
     }

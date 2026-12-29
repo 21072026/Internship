@@ -20,6 +20,7 @@ import { logger } from '@/lib/logger';
 import { selfServeSignupEnabled, SIGNUP_ORG_RATE_LIMIT } from '@/lib/selfServeSignup';
 import { withRequestScope } from '@/lib/requestContext';
 import { createUser } from '@/lib/userCreate';
+import { escapeHtmlStrict as escapeHtml } from '@/lib/escapeHtml';
 
 // Self-serve tenant signup (#1749, story #1747): one unauthenticated POST that
 // turns a form into a working tenant — an INTERNSHIP organization (Community =
@@ -64,10 +65,6 @@ const SLUG_ATTEMPTS = 4;
 function withSuffix(base: string): string {
   const suffix = randomBytes(3).toString('hex').slice(0, 5);
   return `${base.slice(0, ORG_SLUG_MAX - suffix.length - 1).replace(/-+$/g, '')}-${suffix}`;
-}
-
-function escapeHtml(s: string): string {
-  return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 }
 
 export async function POST(request: Request) {

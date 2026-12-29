@@ -23,10 +23,10 @@
 //
 // SERVER-ONLY (Prisma).
 
-import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { orgWhere, withinTenant } from '@/lib/tenantFilter';
 import type { Db } from '@/lib/dbHandle';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 
 export interface SourceRef {
   id: string;
@@ -66,7 +66,7 @@ export async function findOrCreateSource(
     });
     return { ...row, created: true };
   } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+    if (isUniqueViolation(error)) {
       const winner = await findSourceByName(orgId, name, db);
       if (winner) return { ...winner, created: false };
     }

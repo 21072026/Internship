@@ -384,7 +384,7 @@ Wired into `ci.yml` next to the other `check:*` gates. It fails on:
 5. an `/api/admin/*` operation that does not resolve to an ADMIN guard — either a
    real authorization hole or a guard shape the analyser cannot follow, and both
    need a human. `role-session` counts when ADMIN is among the roles:
-   `POST /api/admin/duplicates/check` is intentionally ADMIN-or-MENTOR.
+   `/api/admin/outbox` is intentionally ADMIN-or-MENTOR.
 6. redacted text that leaked into a generated summary or description
 7. non-deterministic output
 8. the public `/api/v1/openapi.json` route being removed or losing its own

@@ -42,6 +42,7 @@ import {
 import { emailDictionary } from '@/i18n/emailDictionary';
 import { defaultLocale, isLocale, type Locale } from '@/i18n/config';
 import { ctaBlock, emailBrand } from '@/services/emailService';
+import { escapeHtml as esc } from '@/lib/escapeHtml';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -178,7 +179,6 @@ async function remindMentor(
   const org = await settingsOrgOfRow(rel.orgId);
   const t = (await emailDictionary(locale, org)).evaluationDue;
   const brand = await emailBrand(org);
-  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const subject = (type === 'FINAL' ? t.subjectFinal : t.subjectInterim).replace('{mentee}', rel.mentee.fullName);
   const body = (type === 'FINAL' ? t.bodyFinal : t.bodyInterim).replace('{mentor}', rel.mentor.fullName).replace('{mentee}', rel.mentee.fullName);
   const html = `<div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto;">

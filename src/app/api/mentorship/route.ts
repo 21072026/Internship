@@ -254,7 +254,7 @@ export async function GET(request: Request) {
       rows: T[]
     ) =>
       rows.map(({ statusChanges, mentee, ...rest }) => {
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars -- stripped on purpose: read only for the affiliate badge
+        // `source` is stripped on purpose: read only for the affiliate badge.
         const { reEngageAt, source: _source, ...menteeRest } = mentee;
         return {
           // The owner's next action (#2563) rides along for the owner and ADMIN

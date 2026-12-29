@@ -23,6 +23,7 @@ import { adminTierFor } from '@/lib/authzRule';
 import { adminReceives, ORG_LEVEL_ADMIN_WHERE } from '@/lib/programScopeRule';
 import { Prisma, type ReportSubscription } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 import { logger } from '@/lib/logger';
 import { entitled } from '@/lib/entitlements';
 import { settingsOrgOfRow } from '@/lib/settingsOrg';
@@ -37,6 +38,7 @@ import { isCadence, isDue, periodKey, type Cadence } from '@/lib/reportSubscript
 import { reportUnsubscribeUrl } from '@/lib/reportSubscriptionTokens';
 import { suppressionHash } from '@/lib/postCampaign';
 import { emailBrand, recordOptOut, sendEmail } from '@/services/emailService';
+import { escapeHtml as esc } from '@/lib/escapeHtml';
 
 export type SendOutcome = 'SENT' | 'SKIPPED' | 'FAILED' | 'DUPLICATE';
 
@@ -45,8 +47,6 @@ export interface SendResult {
   /** A reason code — never recipient data. */
   reason?: string;
 }
-
-const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /** A recipient other than the subscription's own: the admin asking for a test. */
 export interface RecipientOverride {
@@ -67,7 +67,7 @@ export async function sendReportSubscription(
       data: { subscriptionId: sub.id, orgId: sub.orgId, periodKey: opts.periodKey, status: 'CLAIMED', sentAt: now },
     });
   } catch (error) {
-    if ((error as { code?: string }).code === 'P2002') return { outcome: 'DUPLICATE' };
+    if (isUniqueViolation(error)) return { outcome: 'DUPLICATE' };
     throw error;
   }
   const finish = async (outcome: Exclude<SendOutcome, 'DUPLICATE'>, reason?: string): Promise<SendResult> => {

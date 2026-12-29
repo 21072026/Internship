@@ -16,7 +16,7 @@ import { INTERVIEW_DECLINE_REASON_CODES, isInterviewDeclineReasonCode } from '@/
 import { submitSurveyResponse, SurveyAnswerInvalid, SurveyConflict, surveyAcceptsAnswers } from '@/lib/surveys';
 import { mintInvitationReminderToken, surveyInviteUrl } from '@/lib/surveyTokens';
 import { pickLocalized } from '@/lib/surveySchema';
-import { actorFromSession, can } from '@/lib/authz';
+import { sessionCan } from '@/lib/authz';
 import { andScope, scopeForRole } from '@/lib/authzScope';
 import { orgScoped } from '@/lib/orgScope';
 import { resolvePipelineStages } from '@/lib/pipelineStages';
@@ -364,8 +364,7 @@ registerChatAction('survey.answer', async ({ user, value }) => {
 async function editableInteraction(user: ChatActor, id: string | null) {
   if (!id || !SAFE_ID.test(id)) return null;
   const session = await sessionFor(user);
-  const actor = await actorFromSession(session);
-  const isAdmin = !!actor && (await can(actor, 'relation.write', undefined, session));
+  const isAdmin = await sessionCan(session, 'relation.write');
   const { interaction, authorized } = await interactionAccess(id, user.id, isAdmin, user.orgId);
   return interaction && authorized ? interaction : null;
 }

@@ -39,6 +39,7 @@ import {
 } from '@/lib/affiliateCustomerStatusRule';
 import { parseWindowNoticeDays, readWindowNoticeDays } from '@/lib/affiliateWindowNoticeRule';
 import { canonicalPriceList, parsePriceList, readStoredPriceList, type PriceList, type PriceListIssue } from '@/lib/affiliatePriceListRule';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 
 /**
  * The currencies a programme may run in. EUR only in the first release; every
@@ -131,7 +132,7 @@ export async function savePlan(orgId: string, raw: unknown, actorId: string): Pr
     if (!outcome.changed) return { changed: false, planVersion: outcome.version, resync: null };
     version = outcome.version;
   } catch (e) {
-    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') throw new AffiliateSettingsError('conflict');
+    if (isUniqueViolation(e)) throw new AffiliateSettingsError('conflict');
     throw e;
   }
 
@@ -182,7 +183,7 @@ export async function saveReferralUrl(
     });
   } catch (e) {
     // Two first saves of one organisation: the loser hits the unique orgId; the value is the winner's.
-    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') throw new AffiliateSettingsError('conflict');
+    if (isUniqueViolation(e)) throw new AffiliateSettingsError('conflict');
     throw e;
   }
 }
@@ -228,7 +229,7 @@ export async function saveLanding(
     });
   } catch (e) {
     // Two first saves of one organisation: the loser hits the unique orgId.
-    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') throw new AffiliateSettingsError('conflict');
+    if (isUniqueViolation(e)) throw new AffiliateSettingsError('conflict');
     throw e;
   }
 }
@@ -267,7 +268,7 @@ export async function saveCustomerStatusSettings(
     });
   } catch (e) {
     // Two first saves of one organisation: the loser hits the unique orgId.
-    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') throw new AffiliateSettingsError('conflict');
+    if (isUniqueViolation(e)) throw new AffiliateSettingsError('conflict');
     throw e;
   }
 }
@@ -300,7 +301,7 @@ export async function saveWindowNoticeDays(
     });
   } catch (e) {
     // Two first saves of one organisation: the loser hits the unique orgId.
-    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') throw new AffiliateSettingsError('conflict');
+    if (isUniqueViolation(e)) throw new AffiliateSettingsError('conflict');
     throw e;
   }
 }
@@ -328,7 +329,7 @@ export async function saveAutoApprovePartners(
       return { ok: true as const, autoApprovePartners: raw, changed: true };
     });
   } catch (e) {
-    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') throw new AffiliateSettingsError('conflict');
+    if (isUniqueViolation(e)) throw new AffiliateSettingsError('conflict');
     throw e;
   }
 }
@@ -366,7 +367,7 @@ export async function savePriceList(
     });
   } catch (e) {
     // Two first saves of one organisation: the loser hits the unique orgId.
-    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') throw new AffiliateSettingsError('conflict');
+    if (isUniqueViolation(e)) throw new AffiliateSettingsError('conflict');
     throw e;
   }
 }

@@ -46,7 +46,7 @@ export async function POST(request: Request) {
   // /api/admin/company-users: an account under the same address in the other
   // product is a different person-record, not a conflict.
   if (await emailTakenInOrgWorld(email, orgId)) {
-    return NextResponse.json({ error: 'An account with this email already exists' }, { status: 409 });
+    return NextResponse.json({ error: 'An account with this email already exists', code: 'email_taken' }, { status: 409 });
   }
 
   const user = await createUser(prisma, {

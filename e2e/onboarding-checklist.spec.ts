@@ -49,6 +49,24 @@ test('a fresh mentor sees the profile/availability checklist on the dashboard (#
   }
 });
 
+test('a completed step is folded away until it is asked for', async ({ page }) => {
+  const email = uniqueEmail('checklist-folded');
+  const mentor = await seedUser(email, 'CheckPass123', 'MENTOR', 'Folded Mentor');
+  await prisma.user.update({ where: { id: mentor.id }, data: { bio: 'I love mentoring.' } });
+  try {
+    await signIn(page, email, 'CheckPass123', '/mentor');
+    const checklist = page.getByTestId('onboarding-checklist');
+    await expect(checklist.getByTestId('onboarding-step-availability')).toBeVisible({ timeout: 10_000 });
+    await expect(checklist.getByTestId('onboarding-step-bio')).toHaveCount(0);
+    await checklist.getByRole('button', { name: 'Show completed steps (1)' }).click();
+    await expect(checklist.getByTestId('onboarding-step-bio')).toBeVisible();
+    await checklist.getByRole('button', { name: 'Hide completed steps (1)' }).click();
+    await expect(checklist.getByTestId('onboarding-step-bio')).toHaveCount(0);
+  } finally {
+    await cleanupByEmail(email);
+  }
+});
+
 test('the mentor checklist hides once bio, skills, capacity and availability are all set (#912)', async ({ page }) => {
   const email = uniqueEmail('checklist-mentor-done');
   const mentor = await seedUser(email, 'CheckPass123', 'MENTOR', 'Done Mentor');
@@ -92,6 +110,14 @@ test('a fresh admin sees the whole launch list, with a guide behind each step (#
     await signIn(page, email, 'CheckPass123', '/admin');
     const checklist = page.getByTestId('onboarding-checklist');
     await expect(checklist).toBeVisible({ timeout: 10_000 });
+    // Other rows in this database may have completed steps already: those are
+    // folded until asked for, and only the open ones are listed at first.
+    const { steps } = (await (await page.request.get('/api/onboarding')).json()) as { steps: { key: string; done: boolean }[] };
+    const done = steps.filter((s) => s.done);
+    await expect(checklist.locator('[data-testid^="onboarding-step-"]')).toHaveCount(steps.length - done.length);
+    const toggle = checklist.getByTestId('onboarding-toggle-done');
+    await expect(toggle).toHaveCount(done.length ? 1 : 0);
+    if (done.length) await toggle.click();
     for (const key of [
       'configurePipeline',
       'setStageSlas',

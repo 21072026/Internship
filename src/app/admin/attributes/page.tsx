@@ -13,6 +13,7 @@ import { AttributeValueImport } from '@/components/AttributeValueImport';
 import { useT, useLocale } from '@/i18n/client';
 import { locales, type Locale } from '@/i18n/config';
 import { ATTRIBUTE_TYPES, MAX_LABEL_LENGTH, attributeLabel, type AttributeType } from '@/lib/orgAttributesRule';
+import { adminFailure } from '@/lib/adminFailure';
 
 // The org's segmentation attributes (#1920): the dimensions a report can be
 // sliced by — a department, a level, a location, a start date. The admin names
@@ -66,7 +67,7 @@ export default function AdminAttributesPage() {
   }, []);
   useEffect(() => { load(); }, [load]);
 
-  const messageFor = (body: { code?: string; error?: string }) => {
+  const messageFor = (status: number, body: { code?: string }) => {
     const known: Record<string, string> = {
       label_required: L.needLabel,
       invalid_key: L.invalidKey,
@@ -74,7 +75,7 @@ export default function AdminAttributesPage() {
       duplicate: L.duplicate,
       too_many: L.tooMany,
     };
-    return (body.code && known[body.code]) || body.error || t.common.error;
+    return adminFailure({ status }, body, t, { codes: known });
   };
 
   const call = async (method: string, body: unknown, key: string) => {
@@ -99,7 +100,7 @@ export default function AdminAttributesPage() {
       'create'
     );
     if (result.ok) setDraft(emptyDraft());
-    else setError(messageFor(result.json));
+    else setError(messageFor(result.status, result.json));
   };
 
   const save = async (a: Attribute) => {
@@ -109,7 +110,7 @@ export default function AdminAttributesPage() {
       a.id
     );
     if (result.ok) setEditingId(null);
-    else setError(messageFor(result.json));
+    else setError(messageFor(result.status, result.json));
   };
 
   const move = async (index: number, delta: -1 | 1) => {
@@ -117,7 +118,7 @@ export default function AdminAttributesPage() {
     const [moved] = order.splice(index, 1);
     order.splice(index + delta, 0, moved);
     const result = await call('PATCH', { order }, `move-${moved}`);
-    if (!result.ok) setError(messageFor(result.json));
+    if (!result.ok) setError(messageFor(result.status, result.json));
   };
 
   const remove = async (confirmed: boolean) => {
@@ -127,7 +128,7 @@ export default function AdminAttributesPage() {
       setPendingDelete({ attr: pendingDelete.attr, refs: { views: result.json.views ?? 0, subscriptions: result.json.subscriptions ?? 0 } });
       return;
     }
-    if (!result.ok) setError(messageFor(result.json));
+    if (!result.ok) setError(messageFor(result.status, result.json));
     setPendingDelete(null);
   };
 

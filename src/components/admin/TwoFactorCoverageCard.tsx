@@ -6,6 +6,7 @@ import { fillTemplate } from '@/components/ui/fillTemplate';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { Button } from '@/components/ui/Button';
 import type { RoleCoverage, TwoFactorRole } from '@/lib/twoFactorPolicyRule';
+import { useNumberFormat } from '@/lib/useNumberFormat';
 
 // The two-factor enrolment coverage of the tenant (#1644), rendered next to
 // the policy select on /admin/settings: per role, how many active accounts
@@ -36,6 +37,7 @@ export function TwoFactorCoverageCard({
   reloadKey?: number;
 }) {
   const t = useT();
+  const nf = useNumberFormat();
   const [data, setData] = useState<CoverageResponse | null>(null);
   const [page, setPage] = useState(1);
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -94,7 +96,7 @@ export function TwoFactorCoverageCard({
                 <tr key={r.role} data-testid={`two-factor-coverage-role-${r.role}`} className="border-t border-gray-100 dark:border-gray-800">
                   <td className="py-1 pr-2 text-gray-700 dark:text-gray-300">{roleLabel(r.role)}</td>
                   <td className="py-1 pr-2 tabular-nums text-gray-700 dark:text-gray-300">{r.enabled} / {r.total}</td>
-                  <td className="py-1 tabular-nums text-gray-700 dark:text-gray-300">{r.percentage}%</td>
+                  <td className="py-1 tabular-nums text-gray-700 dark:text-gray-300">{nf.rate(r.percentage)}</td>
                 </tr>
               ))}
             </tbody>

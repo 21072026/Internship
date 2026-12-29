@@ -8,6 +8,7 @@ import { statusReport } from '@/lib/statusSample';
 import { STATUS_INCIDENTS } from '@/lib/statusIncidents';
 import { slaTarget, type ComponentState, type DayState, type StatusReport } from '@/lib/statusRule';
 import { logger } from '@/lib/logger';
+import { formatRate } from '@/lib/money';
 
 // Read per request: the component rows must change without a deploy (#1604).
 export const dynamic = 'force-dynamic';
@@ -54,7 +55,7 @@ export default async function StatusPage() {
   const sla = slaTarget(process.env.STATUS_SLA_TARGET);
   const overall: ComponentState = report?.overall ?? 'unknown';
   const lang = (locale === 'tr' || locale === 'de' ? locale : 'en') as 'en' | 'tr' | 'de';
-  const pct = (n: number | null) => (n === null ? p.noData : `${n.toFixed(n === 100 ? 0 : 2)} %`);
+  const pct = (n: number | null) => (n === null ? p.noData : formatRate(n, lang, 2));
 
   return (
     <PublicShell breadcrumb={{ name: p.title, path: '/status' }}>

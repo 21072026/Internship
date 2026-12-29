@@ -6,7 +6,7 @@ import { withTenantScope } from '@/lib/orgContext';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { requireCapability } from '@/lib/capabilityGate';
 import { canSeeCompensation } from '@/lib/offers';
-import { actorFromSession, can } from '@/lib/authz';
+import { sessionCan } from '@/lib/authz';
 import { renderLetterForOffer } from '@/lib/offerLetterServer';
 import { generateOfferLetterPdf } from '@/lib/offerLetterPdf';
 import { getOrgBranding } from '@/lib/orgBranding';
@@ -32,8 +32,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const cap = await requireCapability(session.user.orgId, 'placements');
   if (cap) return cap;
   const role = session.user.role;
-  const actor = await actorFromSession(session);
-  const isAdmin = !!actor && (await can(actor, 'company.read', undefined, session));
+  const isAdmin = await sessionCan(session, 'company.read');
 
   return withTenantScope(session, async () => {
     const offer = await prisma.offer.findFirst({

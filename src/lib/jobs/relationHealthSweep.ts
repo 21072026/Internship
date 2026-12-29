@@ -25,6 +25,7 @@ import { emailDictionary } from '@/i18n/emailDictionary';
 import { defaultLocale, isLocale, type Locale } from '@/i18n/config';
 import { emailBrand } from '@/services/emailService';
 import { notifyEvent } from '@/lib/notifications/router';
+import { escapeHtml as esc } from '@/lib/escapeHtml';
 
 const DAY = 24 * 60 * 60 * 1000;
 const BATCH = 500;
@@ -180,7 +181,6 @@ async function mailCrossingDigests(crossings: Crossing[], today: Date): Promise<
     const t = await emailDictionary(locale, org);
     const H = t.relationHealth;
     const brand = await emailBrand(org);
-    const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     const reasonText = (c: Crossing, reason: HealthReason) =>
       reason === 'inactive'
         ? c.daysSinceContact === null

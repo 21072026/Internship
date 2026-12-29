@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { timingSafeEqual } from 'crypto';
+import { safeEqual } from '@/lib/secretBox';
 import { z } from 'zod';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
@@ -38,14 +38,7 @@ function secretOk(request: Request): { ok: boolean; configured: boolean } {
   // The console offers no custom-header field on every plan, so the secret may
   // ride in the URL instead; both spellings are ours, not JaaS-defined.
   const got = request.headers.get('x-webhook-secret') || new URL(request.url).searchParams.get('secret') || '';
-  try {
-    return {
-      ok: got.length === expected.length && timingSafeEqual(Buffer.from(got), Buffer.from(expected)),
-      configured: true,
-    };
-  } catch {
-    return { ok: false, configured: true };
-  }
+  return { ok: safeEqual(got, expected), configured: true };
 }
 
 // The room name out of an fqn, with the same strictness as

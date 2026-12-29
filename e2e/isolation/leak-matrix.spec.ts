@@ -67,7 +67,6 @@ const MATRIX: Case[] = [
   // reports carry the tenant's own stage labels (seeded "Iso A · …").
   { name: 'GET /api/admin/analytics/aging', actor: 'admin', path: () => '/api/admin/analytics/aging', markers: (t) => [t.mentee.id, t.relation.id] },
   { name: 'GET /api/admin/analytics/funnel', actor: 'admin', path: () => '/api/admin/analytics/funnel', markers: (t) => [t.mentor.id] },
-  { name: 'GET /api/admin/analytics/cohorts', actor: 'admin', path: () => '/api/admin/analytics/cohorts', markers: (_t, r) => [r.cohort.id, r.cohort.name] },
   { name: 'GET /api/admin/analytics/programs', actor: 'admin', path: () => '/api/admin/analytics/programs', markers: (_t, r) => [r.cohort.id, r.cohort.name] },
   { name: 'GET /api/admin/analytics/executive', actor: 'admin', path: () => '/api/admin/analytics/executive', markers: (_t, r) => [r.cohort.id, r.cohort.name] },
   { name: 'GET /api/admin/analytics/roi', actor: 'admin', path: () => '/api/admin/analytics/roi', markers: (_t, r) => [r.cohort.id, r.cohort.name] },

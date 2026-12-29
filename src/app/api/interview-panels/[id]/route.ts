@@ -14,7 +14,7 @@ import { settingsOrgOf } from '@/lib/settingsOrg';
 import { logActivity } from '@/lib/activity';
 import { notifyIfAllowed } from '@/lib/notify';
 import { findActiveMentorship } from '@/lib/activeMentorship';
-import { actorFromSession, can } from '@/lib/authz';
+import { sessionCan } from '@/lib/authz';
 import { z } from 'zod';
 
 // Panel detail — and the place blind scoring is actually enforced (#824).
@@ -27,8 +27,7 @@ import { z } from 'zod';
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  const actor = await actorFromSession(session);
-  const isAdmin = !!actor && (await can(actor, 'company.read', undefined, session));
+  const isAdmin = await sessionCan(session, 'company.read');
 
   return await withTenantScope(session, async () => {
     const { id } = await params;
@@ -175,8 +174,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   // panel lookup, like every other capability gate.
   const capGate = await requireCapability(session.user.orgId, 'placements');
   if (capGate) return capGate;
-  const actor = await actorFromSession(session);
-  const isAdmin = !!actor && (await can(actor, 'company.write', undefined, session));
+  const isAdmin = await sessionCan(session, 'company.write');
 
   return await withTenantScope(session, async () => {
     const { id } = await params;

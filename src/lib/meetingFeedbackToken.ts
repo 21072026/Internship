@@ -1,5 +1,5 @@
-import { createHmac, timingSafeEqual } from 'crypto';
-import { requireServerSecret } from '@/lib/serverSecret';
+import { signToken, openToken } from '@/lib/signedToken';
+import { mailLinkOrigin } from '@/lib/mailLinkOrigin';
 
 // Signed one-click links for the "how was the meeting?" e-mail (#1896). The
 // same construction and trust argument as src/lib/emailActionToken.ts — the
@@ -29,28 +29,15 @@ export interface MeetingFeedbackAction {
   rating: number;
 }
 
-function sign(payload: string): string {
-  return createHmac('sha256', requireServerSecret()).update(DOMAIN + payload).digest('hex').slice(0, 32);
-}
-
 export function makeMeetingFeedbackToken(a: MeetingFeedbackAction, day: number = today()): string {
   const payload = ['f', a.meetingId, a.userId, String(a.rating), day.toString(36)].join(SEP);
-  return `${payload}.${sign(payload)}`;
+  return signToken(DOMAIN, payload);
 }
 
 /** null when it does not verify; 'expired' when genuine but too old. */
 export function verifyMeetingFeedbackToken(token: string): MeetingFeedbackAction | 'expired' | null {
-  const dot = token.lastIndexOf('.');
-  if (dot <= 0) return null;
-  const payload = token.slice(0, dot);
-  const sig = token.slice(dot + 1);
-  const expected = sign(payload);
-  if (sig.length !== expected.length) return null;
-  try {
-    if (!timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
-  } catch {
-    return null;
-  }
+  const payload = openToken(DOMAIN, token);
+  if (payload === null) return null;
   const parts = payload.split(SEP);
   if (parts.length !== 5 || parts[0] !== 'f') return null;
   const [, meetingId, userId, rawRating, stamp] = parts;
@@ -62,6 +49,5 @@ export function verifyMeetingFeedbackToken(token: string): MeetingFeedbackAction
 }
 
 export function meetingFeedbackUrl(a: MeetingFeedbackAction, origin?: string | null): string {
-  const base = origin || process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
-  return `${base}/meeting-feedback/${encodeURIComponent(makeMeetingFeedbackToken(a))}`;
+  return `${mailLinkOrigin(origin)}/meeting-feedback/${encodeURIComponent(makeMeetingFeedbackToken(a))}`;
 }

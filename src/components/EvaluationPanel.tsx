@@ -20,6 +20,7 @@ import { useT } from '@/i18n/client';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { fillTemplate } from '@/components/ui/fillTemplate';
 import { sendRequest } from '@/lib/sendRequest';
+import { useNumberFormat } from '@/lib/useNumberFormat';
 
 interface EvaluationsAnswer {
   evaluations?: Evaluation[];
@@ -56,6 +57,7 @@ export function EvaluationPanel({
   audience?: 'MENTEE' | 'MENTOR';
 }) {
   const t = useT();
+  const nf = useNumberFormat();
   const [items, setItems] = useState<Evaluation[]>([]);
   // The criteria of every rubric these evaluations were written against —
   // retired ones included, so an old record keeps its own labels (#822).
@@ -258,7 +260,7 @@ export function EvaluationPanel({
               <div className="rounded-lg bg-gray-50 border border-gray-100 p-3">
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-xs font-medium text-gray-600">{t.evaluation.averageScore}</span>
-                  <span className="text-sm font-semibold text-gray-900">{latest.toFixed(1)}/5</span>
+                  <span className="text-sm font-semibold text-gray-900">{nf.score(latest)}/5</span>
                 </div>
                 <div
                   className="flex items-end gap-1 h-10"
@@ -266,7 +268,7 @@ export function EvaluationPanel({
                   aria-label={`${t.evaluation.averageScore}: ${series.map((v) => v.toFixed(1)).join(', ')}`}
                 >
                   {series.map((v, i) => (
-                    <div key={i} className="flex-1 bg-blue-400 rounded-t" style={{ height: `${(v / 5) * 100}%` }} title={`${v.toFixed(1)}/5`} />
+                    <div key={i} className="flex-1 bg-blue-400 rounded-t" style={{ height: `${(v / 5) * 100}%` }} title={`${nf.score(v)}/5`} />
                   ))}
                 </div>
               </div>

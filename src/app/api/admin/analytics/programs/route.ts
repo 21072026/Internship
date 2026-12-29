@@ -11,8 +11,7 @@ import { requireCapability } from '@/lib/capabilityGate';
 // conversion, time-to-hire and engagement per programme, plus the
 // "unassigned" bucket so the rows add up to the tenant total. The single-
 // programme FILTER (?program= on /api/admin/analytics and /funnel) is free;
-// only this comparison is gated. /api/admin/analytics/cohorts is its alias
-// for one release. Gated by the
+// only this comparison is gated. Gated by the
 // org's ADVANCED_ANALYTICS entitlement — its plan or a grant (#1740). Off by
 // default: basic analytics stay free.
 //
@@ -26,7 +25,7 @@ export async function GET(request: Request) {
   const gate = await requirePermission('analytics.read', { request });
   if ('error' in gate) return gate.error;
   const { session } = gate;
-  const callerOrgId = (session.user as { orgId?: string | null }).orgId ?? null;
+  const callerOrgId = session.user.orgId ?? null;
   // Programme cohorts are the internship product (the /admin/cohorts link is
   // tagged `mentorship` in navLinks.ts); hiding the card is not access control,
   // so a vertical without the module is refused here too.

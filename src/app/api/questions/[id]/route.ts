@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { requireCapability } from '@/lib/capabilityGate';
 import { authOptions } from '@/lib/auth';
-import { actorFromSession, can } from '@/lib/authz';
+import { sessionCan } from '@/lib/authz';
 import { prisma } from '@/lib/prisma';
 import { z } from 'zod';
 import { notify } from '@/lib/notify';
@@ -32,8 +32,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   const allowed =
     q.relation.mentorId === session.user.id ||
     (await (async () => {
-      const actor = await actorFromSession(session);
-      return !!actor && (await can(actor, 'relation.write', undefined, session));
+      return await sessionCan(session, 'relation.write');
     })());
   if (!allowed) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 

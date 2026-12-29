@@ -10,6 +10,7 @@ import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
 import { useT } from '@/i18n/client';
 import { exportXlsxSheets } from '@/lib/excel';
+import { useNumberFormat } from '@/lib/useNumberFormat';
 
 // The employer's recruiting report (#1911): funnel, time-to-hire, time-to-fill,
 // source and trend for a date window and optionally one role, all from
@@ -32,6 +33,7 @@ const day = (iso: string) => iso.slice(0, 10);
 
 export function RecruitingReport() {
   const t = useT();
+  const nf = useNumberFormat();
   const R = t.companyAnalytics.recruiting;
   const [data, setData] = useState<Recruiting | null>(null);
   const [canExport, setCanExport] = useState(false);
@@ -73,7 +75,7 @@ export function RecruitingReport() {
 
   const submit = (e: FormEvent) => { e.preventDefault(); setApplied(draft); };
   const days = (n: number | null) => (n === null ? R.none : R.days.replace('{n}', String(n)));
-  const pct = (n: number | null) => (n === null ? R.none : `${n} %`);
+  const pct = (n: number | null) => (n === null ? R.none : nf.rate(n));
 
   const exportWorkbook = async () => {
     if (!data) return;

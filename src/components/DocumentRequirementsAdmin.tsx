@@ -11,6 +11,7 @@ import { APPROVAL_MODES, MAX_REVIEW_STEPS, REVIEWER_ROLES, type ReviewerRole } f
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { sendRequest } from '@/lib/sendRequest';
 import { useSave } from '@/lib/useSave';
+import { adminFailure } from '@/lib/adminFailure';
 
 interface Organization { id: string; name: string }
 interface Stage { key: string; label: string }
@@ -103,7 +104,7 @@ export function DocumentRequirementsAdmin() {
       method: editingId ? 'PATCH' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
     });
     if (res.ok) { setForm(emptyForm); setEditingId(''); await load(); }
-    else setError((await res.json().catch(() => ({}))).error || d.saveFailed);
+    else setError(adminFailure(res, await res.json().catch(() => ({})), t, { fallback: d.saveFailed }));
     setSaving(false);
   };
 
@@ -185,8 +186,8 @@ export function DocumentRequirementsAdmin() {
     <Card data-testid="admin-missing-documents">
       <CardHeader><CardTitle>{d.missingTitle}</CardTitle></CardHeader>
       <div className="mb-4 flex flex-wrap gap-3">
-        <select aria-label={d.stageFilter} value={stageFilter} onChange={(e) => { setPage(1); setStageFilter(e.target.value); }} className="rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2 text-sm"><option value="">{d.allStages}</option>{stages.map((stage) => <option key={stage.key} value={stage.key}>{stage.label}</option>)}</select>
-        <select aria-label={d.role} value={roleFilter} onChange={(e) => { setPage(1); setRoleFilter(e.target.value); }} className="rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2 text-sm">{ROLES.map((role) => <option key={role} value={role}>{d.roles[role]}</option>)}</select>
+        <select aria-label={d.stageFilter} value={stageFilter} onChange={(e) => { setPage(1); setStageFilter(e.target.value); }} className="max-w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2 text-sm"><option value="">{d.allStages}</option>{stages.map((stage) => <option key={stage.key} value={stage.key}>{stage.label}</option>)}</select>
+        <select aria-label={d.role} value={roleFilter} onChange={(e) => { setPage(1); setRoleFilter(e.target.value); }} className="max-w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2 text-sm">{ROLES.map((role) => <option key={role} value={role}>{d.roles[role]}</option>)}</select>
         <Input aria-label={d.search} placeholder={d.search} value={search} onChange={(e) => { setPage(1); setSearch(e.target.value); }} className="max-w-xs" />
       </div>
       {missing.length === 0 ? <p className="text-sm text-gray-500">{d.noneMissing}</p> : <div className="divide-y divide-gray-100 dark:divide-gray-800">{missing.map((row) => <div key={row.user.id} className="py-3">

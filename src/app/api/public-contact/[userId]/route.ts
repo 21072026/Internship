@@ -8,6 +8,7 @@ import { emailGroupAllowedForCategory } from '@/lib/emailGroups';
 import { notify } from '@/lib/notify';
 import { sendPublicContactEmail } from '@/services/emailService';
 import { logger } from '@/lib/logger';
+import { looksAutomated } from '@/lib/formTiming';
 
 // Public contact form → a notification to the profile owner (EPIC: public
 // profile). Anti-spam without an external captcha (blocked by our CSP): a
@@ -19,7 +20,8 @@ const schema = z.object({
   // Honeypot — accept any string so a filled value passes validation and is
   // dropped silently by the handler (a 400 here would leak the trap to bots).
   website: z.string().max(500).optional(),
-  // Client-stamped render time (ms epoch) to reject instant/bot submits.
+  // Milliseconds the form was open; `renderedAt` is the same signal from an older page (@/lib/formTiming).
+  elapsedMs: z.number().optional(),
   renderedAt: z.number().int().optional(),
 });
 
@@ -31,12 +33,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ use
   const { userId } = await params;
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
-  const { name, email, message, website, renderedAt } = parsed.data;
+  const { name, email, message, website } = parsed.data;
 
   // Honeypot filled, or submitted implausibly fast (<3s) → silently accept
   // (200) so bots get no signal, but drop the message.
-  const tooFast = typeof renderedAt === 'number' && Date.now() - renderedAt < 3000;
-  if (website || tooFast) return NextResponse.json({ ok: true });
+  if (looksAutomated({ ...parsed.data, honeypot: website })) return NextResponse.json({ ok: true });
 
   // Only owners with a public profile can be contacted.
   const owner = await prisma.user.findFirst({

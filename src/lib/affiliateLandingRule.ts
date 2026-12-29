@@ -542,7 +542,7 @@ export function legalLinks(landing: Pick<Landing, LegalLinkKey>): Record<LegalLi
 export const THEME_COLOR_KEYS = ['primary', 'secondary', 'heading', 'text', 'background', 'surface'] as const;
 export type ThemeColorKey = (typeof THEME_COLOR_KEYS)[number];
 
-/** The fonts a theme may name; each is self-hosted by next/font (src/app/partner/fonts.ts). */
+/** The fonts a theme may name; each is self-hosted by next/font (src/lib/partnerThemeFonts.ts). */
 export const FONT_KEYS = [
   'inter',
   'roboto',

@@ -21,6 +21,7 @@ import {
   type FormEditCode,
 } from '@/lib/forms/definitionRule';
 import { missingLocales, type BuilderField } from '@/lib/forms/builderRule';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 
 /** A write the rules refuse — `status` is what the route answers. */
 export class FormWriteError extends Error {
@@ -115,7 +116,7 @@ export async function createFormDefinition(orgId: string | null, input: z.infer<
       include: FORM_INCLUDE,
     });
   } catch (error) {
-    if ((error as { code?: string })?.code === 'P2002') throw new FormWriteError('draft_exists', 409);
+    if (isUniqueViolation(error)) throw new FormWriteError('draft_exists', 409);
     throw error;
   }
 }

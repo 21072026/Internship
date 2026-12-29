@@ -10,6 +10,7 @@ import { useLocale, useT } from '@/i18n/client';
 import { formatDate } from '@/lib/relativeTime';
 import { exportXlsx } from '@/lib/excel';
 import { sendRequest } from '@/lib/sendRequest';
+import { useNumberFormat } from '@/lib/useNumberFormat';
 
 // The SOURCE outcome panel (#1914): the referral partner's own referrals, what
 // they became. Every number is computed by GET /api/source/outcomes
@@ -57,6 +58,7 @@ function Stat({ label, value, note, testId }: { label: string; value: string | n
 
 export default function SourceOutcomesPage() {
   const t = useT();
+  const nf = useNumberFormat();
   const s = t.sourceOutcomes;
   const locale = useLocale();
   const [data, setData] = useState<Outcomes | null>(null);
@@ -136,7 +138,7 @@ export default function SourceOutcomesPage() {
             <Stat label={s.placed} value={data.placed} testId="outcomes-placed" />
             <Stat
               label={s.conversion}
-              value={data.conversion === null ? '—' : `${data.conversion}%`}
+              value={data.conversion === null ? '—' : nf.rate(data.conversion)}
               note={
                 data.suppressed
                   ? fill(s.suppressed, { n: data.minCohort })

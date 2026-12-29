@@ -60,7 +60,6 @@ function safeCodePoint(n: number): string {
  * browsers ignore them inside a scheme (`java\tscript:`).
  */
 export function safeHref(raw: string): string | null {
-  // eslint-disable-next-line no-control-regex
   const v = decodeEntities(raw).replace(/[\u0000- \u007f-\u009f]/g, '');
   if (!v) return null;
   const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(v);

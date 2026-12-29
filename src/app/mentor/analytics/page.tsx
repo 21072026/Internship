@@ -11,6 +11,8 @@ import { exportXlsx } from '@/lib/excel';
 import { useResolvedStages, useStageLabel } from '@/lib/pipelineStagesClient';
 import { useT } from '@/i18n/client';
 import { useLatestRequest } from '@/lib/useLatestRequest';
+import { useNumberFormat } from '@/lib/useNumberFormat';
+import { rangeQuery, type RangePreset } from '@/lib/rangePreset';
 
 interface MentorAnalyticsRow {
   menteeId: string;
@@ -40,22 +42,6 @@ interface MentorAnalytics {
   finishedLabelIsCustom?: boolean;
 }
 
-type RangePreset = '30' | '90' | '6m' | '12m' | 'all';
-
-// Same helper as the admin analytics page: "all time" has to be asked for, with
-// no bounds the API answers its default window (#4387).
-function rangeQuery(preset: RangePreset): string {
-  if (preset === 'all') return '?from=all';
-  const to = new Date();
-  const from = new Date(to);
-  if (preset === '30') from.setDate(from.getDate() - 30);
-  else if (preset === '90') from.setDate(from.getDate() - 90);
-  else if (preset === '6m') from.setMonth(from.getMonth() - 6);
-  else if (preset === '12m') from.setMonth(from.getMonth() - 12);
-  const iso = (d: Date) => d.toISOString().slice(0, 10);
-  return `?from=${iso(from)}&to=${iso(to)}`;
-}
-
 function StatCard({ icon: Icon, value, label, color }: { icon: React.ElementType; value: string | number; label: string; color: string }) {
   return (
     <Card>
@@ -78,6 +64,7 @@ function StatCard({ icon: Icon, value, label, color }: { icon: React.ElementType
 // stats for the signed-in mentor (EPIC: mentor analytics, roadmap #370).
 export default function MentorAnalyticsPage() {
   const t = useT();
+  const nf = useNumberFormat();
   const stages = useResolvedStages();
   const stageLabel = useStageLabel();
   const [range, setRange] = useState<RangePreset>('6m');
@@ -201,7 +188,7 @@ export default function MentorAnalyticsPage() {
           {/* Summary stats */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 mb-3">
             <StatCard icon={Users} value={data.totalRelations} label={ma.totalMentees} color="bg-blue-500" />
-            <StatCard icon={TrendingUp} value={`${data.conversionToHired}%`} label={outcomeRateLabel} color="bg-green-500" />
+            <StatCard icon={TrendingUp} value={nf.rate(data.conversionToHired)} label={outcomeRateLabel} color="bg-green-500" />
             <StatCard icon={BookOpen} value={data.interactions} label={ma.totalInteractions} color="bg-purple-500" />
             <StatCard icon={ArrowRightLeft} value={data.statusChanges} label={ma.stageMoves} color="bg-indigo-500" />
           </div>

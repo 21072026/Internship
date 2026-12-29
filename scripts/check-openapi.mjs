@@ -91,9 +91,9 @@ for (const { urlPath, method, op } of operations) {
 }
 
 // 5 - the classification that must never be wrong.
-// role-session counts only when ADMIN is one of the roles: POST
-// /api/admin/duplicates/check is deliberately ADMIN-or-MENTOR (mentors get
-// duplicate detection while inviting). "any-session" or "public" under
+// role-session counts only when ADMIN is one of the roles: the outbox routes
+// (/api/admin/outbox) are deliberately ADMIN-or-MENTOR (a sales rep approves
+// their own drafts). "any-session" or "public" under
 // /api/admin/ never counts.
 //
 // The set is deliberately just 'admin-session'. It used to also accept

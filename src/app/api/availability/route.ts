@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
-import { actorFromSession, can, requireRoleOrPermission } from '@/lib/authz';
+import { requireRoleOrPermission, sessionCan } from '@/lib/authz';
 import { prisma } from '@/lib/prisma';
 import { withTenantScope } from '@/lib/orgContext';
 import { resolveOrgId } from '@/lib/orgScope';
@@ -93,8 +93,7 @@ export async function GET(request: Request) {
   // SOURCE have their own separately-consented surfaces and no business reading
   // a mentor's calendar.
   // "Admin" is the permission layer's answer (#1571), asked once.
-  const actor = await actorFromSession(session);
-  const isAdmin = !!actor && (await can(actor, 'program.read', undefined, session));
+  const isAdmin = await sessionCan(session, 'program.read');
   if (!isAdmin && !['MENTEE', 'MENTOR'].includes(session.user.role)) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }

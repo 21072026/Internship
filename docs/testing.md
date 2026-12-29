@@ -617,7 +617,7 @@ emulated, so a clean baseline said nothing at all about any of this.
 
 | Media feature | What the app does | Where |
 |---------------|-------------------|-------|
-| `prefers-reduced-motion: reduce` | Blanket `animation-duration`/`transition-duration` collapse on `*, *::before, *::after`, plus `scroll-behavior: auto`. Behaviour is untouched: the mobile drawer still opens and closes, it just arrives instantly. Skeleton placeholders (whose only affordance is the pulse) switch to a static fill + inset ring. The two *scripted* scrolls (message thread → newest bubble, project editor → its form) ask in JS, because an explicit `ScrollOptions.behavior` beats any CSS `scroll-behavior`. | `src/app/globals.css` (media-preference block at the end of the file), `src/components/ui/Skeleton.tsx`, `src/lib/reducedMotion.ts` |
+| `prefers-reduced-motion: reduce` | Blanket `animation-duration`/`transition-duration` collapse on `*, *::before, *::after`, plus `scroll-behavior: auto`. Behaviour is untouched: the mobile drawer still opens and closes, it just arrives instantly. Skeleton placeholders (whose only affordance is the pulse) switch to a static fill + inset ring. The two *scripted* scrolls (message thread → newest bubble, project editor → its form) ask in JS, because an explicit `ScrollOptions.behavior` beats any CSS `scroll-behavior`. | `src/app/globals.css` (media-preference block at the end of the file), `src/components/ui/Skeleton.tsx`, `src/lib/motion.ts` |
 | `prefers-contrast: more` | Hairline borders (`border-gray-100/200`, `divide-gray-50/100`) and secondary text (`text-gray-400/500`) are re-tinted through the same flat-utility remap the dark-mode layer uses — every rule duplicated for `html.dark`, because the dark layer scores (0,2,0) and would otherwise swallow a bare utility selector. | `src/app/globals.css` |
 | `forced-colors: active` (Windows High Contrast) | The focus ring names the system `Highlight` colour instead of a hardcoded `#2563eb`; `forced-color-adjust: none` is applied **only** to the `/account` accent swatches, where the fill *is* the content; badges get an inset outline and board drop targets a `Highlight` outline, so no state is carried by background colour alone. | `src/app/globals.css`, `src/components/ui/Badge.tsx`, `src/components/AccountSettings.tsx`, `src/app/{admin,mentor}/board/page.tsx` |
 
@@ -656,13 +656,29 @@ By hand, in Chrome DevTools: **Rendering** panel → *Emulate CSS media feature
 prefers-reduced-motion / prefers-contrast / forced-colors*.
 
 Two things the spec deliberately does **not** cover, so nobody goes looking for them:
-the JS side (`prefersReducedMotion()` / `scrollBehavior()` in `src/lib/reducedMotion.ts`)
+the JS side (`prefersReducedMotion()` / `scrollBehavior()` in `src/lib/motion.ts`)
 would need a seeded conversation and a thread long enough to scroll to assert anything
 real, and the *visual* result of `prefers-contrast: more` is a colour judgement, not a
 threshold — the spec only proves the layout survives it.
 
 VPAT rows (#2037) can cite this section for WCAG 2.3.3 (Animation from Interactions),
 1.4.11 (Non-text Contrast) and 2.4.7 (Focus Visible) under forced colors.
+
+## Affected specs on a PR (#4312)
+
+A PR runs the core `@smoke` files. That subset cannot see a change that breaks the spec of the
+very screen it changes, so such a change merged green and went red on `main`: #4251 added a help
+button to a card whose spec says "no button here", and #4264 added a second select to a form that
+two specs addressed by role. `scripts/affected-specs.mjs` closes that gap. It reduces the diff to
+what a spec can name (test ids, URLs, imported modules, removed copy), ranks the specs that name
+it, and the two smoke shards run the best 80 files, all tests of each file.
+Replayed on those two PRs it picks all three specs that broke.
+
+- `node scripts/affected-specs.mjs --base origin/main` prints the list; the reasons go to stderr.
+- A token that more than 40 specs name (a shell id) and a module that more than 15 files import
+  (the dictionary) pick nothing on their own. What went over the cap is printed in the job log.
+- It is a heuristic on top of the gate. The push to `main` still runs all of `@smoke`, and the
+  scheduled suite still runs everything.
 
 ## Flaky tests: quarantine, history, fix-or-delete (#1610)
 
