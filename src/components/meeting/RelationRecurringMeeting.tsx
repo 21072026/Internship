@@ -139,7 +139,8 @@ export function RelationRecurringMeeting({ relationId, canManage }: { relationId
           title: form.title || S.defaultTitle,
           daysOfWeek: form.days,
           timeOfDay: form.timeOfDay,
-          meetLink: form.meetLink || undefined,
+          // Emptying the field on an edit removes the link; undefined would keep it (#4347).
+          meetLink: form.meetLink || (editing ? '' : undefined),
           durationMinutes: form.durationMinutes,
           intervalWeeks: form.intervalWeeks,
           // Exactly one end, or none: switching the mode clears the other.
@@ -329,7 +330,7 @@ export function RelationRecurringMeeting({ relationId, canManage }: { relationId
             <p className="text-xs text-gray-400">{S.reminderHint}</p>
             {error && <p className="text-xs text-red-600">{error}</p>}
             <div className="flex gap-2">
-              <Button type="button" size="sm" loading={saving} onClick={save} data-testid="relation-series-save">{t.common.save}</Button>
+              <Button type="button" size="sm" loading={saving} disabled={form.endMode === 'until' && !form.untilDate} onClick={save} data-testid="relation-series-save">{t.common.save}</Button>
               <Button type="button" size="sm" variant="outline" onClick={() => { setForm(null); setEditing(null); }}>{t.common.cancel}</Button>
             </div>
           </div>

@@ -1,3 +1,4 @@
+import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { isGoogleCalendarEnabled } from '@/lib/googleCalendar';
 import { accessTokenFor, calendarFetch, noteError } from '@/lib/googleCalendarClient';
@@ -183,4 +184,19 @@ export async function syncSeriesBounded(series: SyncableSeries, timeoutMs = CALE
 export function syncSeriesInBackground(series: SyncableSeries): void {
   if (!isGoogleCalendarEnabled()) return;
   void syncSeries(series).catch((e) => console.error('Google Calendar series sync failed:', e));
+}
+
+/**
+ * Reconcile the active series of a relation or a project after its PEOPLE
+ * changed (#4347): the audience is read live, so a leaver's event is withdrawn
+ * and a joiner gets one.
+ */
+export async function syncSeriesOf(where: Pick<Prisma.MeetingSeriesWhereInput, 'relationId' | 'projectId'>): Promise<void> {
+  if (!isGoogleCalendarEnabled()) return;
+  for (const series of await prisma.meetingSeries.findMany({ where: { ...where, active: true } })) await syncSeries(series);
+}
+
+/** The same for a project's member change; the request never waits on Google. */
+export function syncProjectSeriesInBackground(projectId: string): void {
+  void syncSeriesOf({ projectId }).catch((e) => console.error('Google Calendar series sync failed:', e));
 }

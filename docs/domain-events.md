@@ -118,6 +118,10 @@ harmless.
 - **`automation`** (`subscribers/automation.ts`, #1703): `pipeline.stage_change`
   → the org's enabled stage automation rules for that move, one `AutomationRun` per
   (rule, event) — unique, so a rerun creates none. `docs/automation-rules.md`.
+- **`series-calendar`** (`subscribers/seriesCalendar.ts`, #4347):
+  `mentorship.lifecycle_changed` / `mentorship.transferred` → the relation's recurring
+  1:1s are reconciled with their people's Google Calendars, read live, so a rerun
+  changes nothing.
 
 ### Inside a transaction: never `emit()` directly (#1998)
 
