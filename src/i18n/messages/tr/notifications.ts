@@ -690,7 +690,6 @@ const messages: typeof en = {
   // The notification template editor (#1719, /admin/notification-templates).
   notificationTemplates: {
     search: 'E-posta ara…',
-    noMatch: 'Eşleşen e-posta yok.',
     title: 'Bildirim e-postaları',
     subtitle: 'Platformun gönderdiği e-postaların metnini her dil için değiştir. Dokunmadığın her şey varsayılan metinle kalır.',
     scope: 'Kapsam',

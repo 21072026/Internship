@@ -7,6 +7,8 @@ import { ListSortSelect } from '@/components/ListSortSelect';
 import { SavedViews } from '@/components/SavedViews';
 import { AssignMentorInline } from '@/components/admin/AssignMentorInline';
 import type { MentorAvailability } from '@/lib/mentorAvailability';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { NoMatches } from '@/components/ui/NoMatches';
 import { EmptyState } from '@/components/ui/EmptyState';
 import Link from "next/link";
 import { useVertical } from '@/lib/verticalClient';
@@ -105,6 +107,7 @@ export default function CandidatesPage() {
   const [bulkTagId, setBulkTagId] = useState('');
   const [bulkNote, setBulkNote] = useState('');
   const [error, setError] = useState('');
+  const [loadFailed, setLoadFailed] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkBusy, setBulkBusy] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -181,6 +184,9 @@ export default function CandidatesPage() {
     return params;
   }, [skillFilter, yearFilter, search, statusFilter, cityFilter, projectFilter, sourceFilter, archived, orphanOnly, mine, tagFilter, tagMode]);
 
+  const filtered = Boolean(search || skillFilter || yearFilter || cityFilter || projectFilter || sourceFilter || statusFilter || tagFilter.length > 0);
+  const clearFilters = () => setFilter({ search: '', skills: '', graduationYear: '', city: '', project: '', source: '', status: '', tags: '' });
+
   const beginRequest = useLatestRequest();
   const fetchCandidates = useCallback(async () => {
     const isLatest = beginRequest();
@@ -195,16 +201,16 @@ export default function CandidatesPage() {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       if (!isLatest()) return;
-      setError('');
+      setLoadFailed(false);
       setCandidates(data.candidates || []);
       setTotal(typeof data.total === 'number' ? data.total : (data.candidates?.length ?? 0));
     } catch {
       if (!isLatest()) return;
-      setError(t.common.error);
+      setLoadFailed(true);
     } finally {
       if (isLatest()) setLoading(false);
     }
-  }, [buildFilterParams, sort, page, beginRequest, t.common.error]);
+  }, [buildFilterParams, sort, page, beginRequest]);
 
   useEffect(() => {
     fetch('/api/tags')
@@ -452,14 +458,14 @@ export default function CandidatesPage() {
             onChange={(e) => setFilter({ status: e.target.value })}
           />
         </div>
-        {(search || skillFilter || yearFilter || cityFilter || projectFilter || sourceFilter || statusFilter || tagFilter.length > 0) && (
+        {filtered && (
           <Button
             variant="ghost"
             size="sm"
             className="mt-3"
-            onClick={() => setFilter({ search: '', skills: '', graduationYear: '', city: '', project: '', source: '', status: '', tags: '' })}
+            onClick={clearFilters}
           >
-            {t.candidates.clearFilters}
+            {t.common.clearFilters}
           </Button>
         )}
         <TagFilter
@@ -676,9 +682,13 @@ export default function CandidatesPage() {
       {/* Candidates Grid */}
       {loading ? (
         <Card><SkeletonRows rows={6} /></Card>
+      ) : loadFailed ? (
+        <LoadErrorCard onRetry={() => void fetchCandidates()} />
       ) : candidates.length === 0 ? (
         <Card>
-          {archived ? (
+          {filtered ? (
+            <NoMatches onClear={clearFilters} />
+          ) : archived ? (
             <EmptyState
               testId="admin-candidates-archived"
               icon={Users}

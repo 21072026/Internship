@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -15,6 +15,9 @@ import { DATA_SHEETS, type DataIssue, type DataSheet } from '@/lib/affiliateData
 import { AffiliateTabs } from '../AffiliateTabs';
 import { HelpTip } from '@/components/guidance/HelpTip';
 import { affiliateGuideHref } from '@/lib/affiliateGuide';
+import { sendRequest } from '@/lib/sendRequest';
+import { adminFailure } from '@/lib/adminFailure';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 
 // The unified affiliate data import (#4080, docs/affiliate-module.md § Unified data
 // import): one workbook → a check (what each sheet would do, every issue) → the
@@ -51,14 +54,16 @@ export default function AffiliateDataImportPage() {
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
 
-  useEffect(() => {
-    void (async () => {
-      const res = await fetch('/api/admin/affiliate/settings');
-      if (res.status === 403) setForbidden(true);
-      else if (res.ok) setCanWrite(Boolean((await res.json()).canWrite));
-      else setCanWrite(false);
-    })();
+  // An unanswered question is not "you may only look": say so and ask again.
+  const [failed, setFailed] = useState(false);
+  const loadAccess = useCallback(async () => {
+    setFailed(false);
+    const res = await sendRequest('/api/admin/affiliate/settings');
+    if (res.status === 403) setForbidden(true);
+    else if (res.ok) setCanWrite(Boolean((await res.json()).canWrite));
+    else setFailed(true);
   }, []);
+  useEffect(() => { void loadAccess(); }, [loadAccess]);
 
   const key = file ? `${file.name}|${file.size}|${file.lastModified}|${cutoff}` : null;
 
@@ -70,10 +75,10 @@ export default function AffiliateDataImportPage() {
       form.set('file', file);
       form.set('cutoff', cutoff);
       form.set('dryRun', dryRun ? 'true' : 'false');
-      const res = await fetch('/api/admin/affiliate/data-import', { method: 'POST', body: form });
+      const res = await sendRequest('/api/admin/affiliate/data-import', { method: 'POST', body: form });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
-        toast(L.errors[body.code as keyof typeof L.errors] ?? L.failed, 'error');
+        toast(L.errors[body.code as keyof typeof L.errors] ?? adminFailure(res, body, t, { fallback: L.failed }), 'error');
         return;
       }
       setResult(body as Result);
@@ -86,6 +91,7 @@ export default function AffiliateDataImportPage() {
   }
 
   if (forbidden) return <p className="text-sm text-gray-600 dark:text-gray-400">{t.affiliateAdmin.noAccess}</p>;
+  if (failed) return <LoadErrorCard onRetry={() => void loadAccess()} />;
   if (canWrite === null) return <SkeletonRows rows={4} />;
 
   const ready = result?.dryRun === true && !result.blocked && checkedKey === key;

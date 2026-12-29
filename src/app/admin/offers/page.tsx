@@ -1,5 +1,7 @@
 'use client';
 
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { NoMatches } from '@/components/ui/NoMatches';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -80,6 +82,7 @@ function OffersIndex() {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [companies, setCompanies] = useState<{ id: string; name: string }[]>([]);
   // The search box is UNCONTROLLED, keyed by the URL's own `q` (#2161). It used
   // to be React state that other handlers reset imperatively — `applyPreset`
@@ -108,7 +111,7 @@ function OffersIndex() {
       .catch(() => { if (!cancelled) setFailed(true); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [query]);
+  }, [query, attempt]);
 
   useEffect(() => {
     let cancelled = false;
@@ -306,9 +309,13 @@ function OffersIndex() {
       {loading ? (
         <SkeletonRows rows={5} />
       ) : failed ? (
-        <p className="text-sm text-red-600 dark:text-red-400">{a.loadError}</p>
+        <LoadErrorCard onRetry={() => setAttempt((n) => n + 1)} />
       ) : rows.length === 0 ? (
-        <EmptyState testId="admin-offers" icon={FileSignature} title={a.emptyTitle} body={a.emptyBody} />
+        FILTER_KEYS.some((key) => searchParams.get(key)) ? (
+          <NoMatches onClear={() => navigate(new URLSearchParams())} />
+        ) : (
+          <EmptyState testId="admin-offers" icon={FileSignature} title={a.emptyTitle} body={a.emptyBody} />
+        )
       ) : (
         <>
           <div className="overflow-x-auto rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900">

@@ -1,5 +1,6 @@
 'use client';
 
+import { NoMatches } from '@/components/ui/NoMatches';
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
@@ -103,7 +104,11 @@ export default function AdminActivityPage() {
         ) : failed ? (
           <LoadErrorLine onRetry={() => void load()} />
         ) : items.length === 0 ? (
-          <p className="text-center py-12 text-gray-400">{level || action || q ? t.common.noMatches : t.activity.none}</p>
+          level || action || q ? (
+            <NoMatches onClear={() => { setPage(1); setLevel(''); setAction(''); setQ(''); }} />
+          ) : (
+            <p className="text-center py-12 text-gray-400">{t.activity.none}</p>
+          )
         ) : (
           <div className="divide-y divide-gray-50">
             {items.map((e) => (

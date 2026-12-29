@@ -1,5 +1,6 @@
 'use client';
 
+import { NoMatches } from '@/components/ui/NoMatches';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { scrollBehavior } from '@/lib/motion';
 import { useCallback, useEffect, useState } from 'react';
@@ -804,7 +805,7 @@ export default function AdminOrganizationsPage() {
         ) : orgs.length === 0 ? (
           <p className="text-center py-10 text-gray-400">{t.organizations.none}</p>
         ) : filtered.length === 0 ? (
-          <p className="text-center py-10 text-gray-400">{t.common.noMatches}</p>
+          <NoMatches onClear={() => setSearch('')} />
         ) : (
           <div className="overflow-x-auto">
             <table role="table" className="stack-table w-full text-sm">

@@ -691,7 +691,6 @@ const messages: typeof en = {
   // The notification template editor (#1719, /admin/notification-templates).
   notificationTemplates: {
     search: 'E-Mail suchen…',
-    noMatch: 'Keine passende E-Mail.',
     title: 'Benachrichtigungs-E-Mails',
     subtitle: 'Ändere den Text der E-Mails, die die Plattform verschickt, je Sprache. Was du nicht anfasst, behält den Standardtext.',
     scope: 'Gilt für',

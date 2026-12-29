@@ -153,7 +153,6 @@ const messages: typeof en = {
     title: 'Vermittlungen',
     subtitle: 'Eine Zeile pro Einstellung: wer wohin vermittelt wurde, welcher Mentorin bzw. welchem Mentor und welcher Quelle sie zugerechnet wird und ob sie abgerechnet ist. Die Zeile entsteht automatisch, wenn eine Beziehung deine Einstellungsphase erreicht, und wird als storniert markiert — nie gelöscht —, wenn sie diese wieder verlässt.',
     empty: 'Keine Vermittlungen für diese Filter.',
-    loadFailed: 'Die Vermittlungen konnten nicht geladen werden.',
     exportCsv: 'CSV exportieren',
     reversed: 'storniert',
     refPrompt: 'Rechnungsnummer oder Referenz',
@@ -361,7 +360,6 @@ const messages: typeof en = {
     showing: '{from}–{to} von {total}',
     prev: 'Zurück',
     next: 'Weiter',
-    loadError: 'Angebote konnten nicht geladen werden.',
     emptyTitle: 'Keine Angebote passen zu diesen Filtern',
     emptyBody: 'Erweitere die Filter oder erstelle ein Angebot über die Mentoring-Karte eines Kandidaten.',
     benchmark: {

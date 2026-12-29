@@ -1,5 +1,6 @@
 'use client';
 
+import { NoMatches } from '@/components/ui/NoMatches';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { AlarmClock } from 'lucide-react';
@@ -209,9 +210,13 @@ export default function AdminSlaPage() {
         ) : !data ? (
           <SkeletonRows />
         ) : data.items.length === 0 ? (
-          <p className="text-sm text-gray-500 py-6 text-center" data-testid="sla-empty">
-            {S.empty}
-          </p>
+          q || stage || level || owner || ack ? (
+            <NoMatches onClear={() => set({ q: '', stage: '', level: '', owner: '', ack: '' })} />
+          ) : (
+            <p className="text-sm text-gray-500 py-6 text-center" data-testid="sla-empty">
+              {S.empty}
+            </p>
+          )
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm" data-testid="sla-table">

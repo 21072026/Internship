@@ -224,6 +224,7 @@ const messages = {
     error: 'Something went wrong',
     delete: 'Delete',
     clearFilter: 'Clear filter',
+    clearFilters: 'Clear filters',
     noMatches: 'Nothing matches these filters.',
     edit: 'Edit',
     save: 'Save',

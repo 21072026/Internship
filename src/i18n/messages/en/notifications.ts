@@ -733,7 +733,6 @@ const messages = {
   // The notification template editor (#1719, /admin/notification-templates).
   notificationTemplates: {
     search: 'Search e-mails…',
-    noMatch: 'No e-mail matches.',
     title: 'Notification e-mails',
     subtitle: 'Change the words of the e-mails the platform sends, per language. Anything you leave alone keeps the shipped wording.',
     scope: 'Applies to',

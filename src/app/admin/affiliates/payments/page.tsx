@@ -26,6 +26,9 @@ import Link from 'next/link';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { HelpTip } from '@/components/guidance/HelpTip';
 import { affiliateGuideHref } from '@/lib/affiliateGuide';
+import { sendRequest } from '@/lib/sendRequest';
+import { adminFailure } from '@/lib/adminFailure';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 
 // Customer payments (docs/affiliate-module.md, #3116): record one by hand, see
 // the commission the plan gave it. The writer decides everything; the amount is
@@ -113,7 +116,7 @@ function AffiliatePayments() {
   const beginRequest = useLatestRequest();
   const load = useCallback(async () => {
     const isLatest = beginRequest();
-    const [p, q] = await Promise.all([fetch(`/api/admin/affiliate/payments?${qs}`), fetch('/api/admin/affiliate/partners')]);
+    const [p, q] = await Promise.all([sendRequest(`/api/admin/affiliate/payments?${qs}`), sendRequest('/api/admin/affiliate/partners')]);
     if (!isLatest()) return;
     if (p.status === 403 || q.status === 403) {
       setForbidden(true);
@@ -137,7 +140,7 @@ function AffiliatePayments() {
     if (!labelFor) return;
     setBusy(true);
     try {
-      const res = await fetch(`/api/admin/affiliate/customers/${encodeURIComponent(labelFor.customerId)}`, {
+      const res = await sendRequest(`/api/admin/affiliate/customers/${encodeURIComponent(labelFor.customerId)}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ partnerLabel: labelFor.draft, reverseCharge: labelFor.reverseCharge }),
@@ -181,7 +184,7 @@ function AffiliatePayments() {
     const { base } = pending;
     setBusy(true);
     try {
-      const res = await fetch('/api/admin/affiliate/payments', {
+      const res = await sendRequest('/api/admin/affiliate/payments', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -214,7 +217,7 @@ function AffiliatePayments() {
         // A commission-base refusal names its issue (#3553); say which one.
         const issue = Array.isArray(body.issues) ? (body.issues as string[]).find((i): i is keyof typeof L.baseErrors => i in L.baseErrors) : undefined;
         setPending(null);
-        toast(issue ? L.baseErrors[issue] : code && code in L.errors ? L.errors[code] : L.failed, 'error');
+        toast(issue ? L.baseErrors[issue] : code && code in L.errors ? L.errors[code] : adminFailure(res, body, t, { fallback: L.failed }), 'error');
       }
     } finally {
       setBusy(false);
@@ -231,7 +234,7 @@ function AffiliatePayments() {
   }
 
   if (forbidden) return <p className="text-sm text-gray-600 dark:text-gray-400">{t.affiliateAdmin.noAccess}</p>;
-  if (failed) return <p className="text-sm text-red-600" role="alert">{L.failed}</p>;
+  if (failed) return <LoadErrorCard onRetry={() => { setFailed(false); void load(); }} />;
   const pages = data ? Math.max(1, Math.ceil(data.total / data.perPage)) : 1;
   // What the server will receive, before saving: "1.000" is a thousand euro.
   const parsedAmount = parseMinorUnits(form.amount);

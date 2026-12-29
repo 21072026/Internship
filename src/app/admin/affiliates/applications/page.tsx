@@ -17,6 +17,9 @@ import { AffiliateTabs, APPLICATIONS_CHANGED } from '../AffiliateTabs';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { HelpTip } from '@/components/guidance/HelpTip';
 import { affiliateGuideHref } from '@/lib/affiliateGuide';
+import { sendRequest } from '@/lib/sendRequest';
+import { adminFailure } from '@/lib/adminFailure';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 
 // Partner applications from the public form (docs/affiliate-module.md, #3362):
 // the pending ones first, approve with a referral code (creates the partner and
@@ -63,7 +66,7 @@ export default function AffiliateApplicationsPage() {
   async function saveAutoApprove(next: boolean) {
     setBusy(true);
     try {
-      const res = await fetch('/api/admin/affiliate/settings/auto-approve', {
+      const res = await sendRequest('/api/admin/affiliate/settings/auto-approve', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ autoApprovePartners: next }),
@@ -71,7 +74,7 @@ export default function AffiliateApplicationsPage() {
       if (res.ok) {
         setAutoApprove(next);
         toast(next ? L.autoApproveOn : L.autoApproveOff);
-      } else toast(t.affiliateSettings.loadFailed, 'error');
+      } else toast(adminFailure(res, await res.json().catch(() => ({})), t), 'error');
     } finally {
       setBusy(false);
     }
@@ -80,7 +83,7 @@ export default function AffiliateApplicationsPage() {
   const beginRequest = useLatestRequest();
   const load = useCallback(async () => {
     const isLatest = beginRequest();
-    const res = await fetch(`/api/admin/affiliate/applications${filter ? `?status=${filter}` : ''}`);
+    const res = await sendRequest(`/api/admin/affiliate/applications${filter ? `?status=${filter}` : ''}`);
     if (!isLatest()) return;
     if (res.status === 403) return setForbidden(true);
     if (!res.ok) return setFailed(true);
@@ -99,7 +102,7 @@ export default function AffiliateApplicationsPage() {
   async function approve(id: string) {
     setBusy(true);
     try {
-      const res = await fetch(`/api/admin/affiliate/applications/${id}/approve`, {
+      const res = await sendRequest(`/api/admin/affiliate/applications/${id}/approve`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ code: codes[id] ?? '' }),
@@ -114,7 +117,7 @@ export default function AffiliateApplicationsPage() {
         } else toast(L.approved);
         window.dispatchEvent(new Event(APPLICATIONS_CHANGED));
         await load();
-      } else toast(L.errors[body.code as keyof typeof L.errors] ?? t.affiliateSettings.loadFailed, 'error');
+      } else toast(L.errors[body.code as keyof typeof L.errors] ?? adminFailure(res, body, t), 'error');
     } finally {
       setBusy(false);
     }
@@ -124,7 +127,7 @@ export default function AffiliateApplicationsPage() {
     if (!rejecting) return;
     setBusy(true);
     try {
-      const res = await fetch(`/api/admin/affiliate/applications/${rejecting.id}/reject`, {
+      const res = await sendRequest(`/api/admin/affiliate/applications/${rejecting.id}/reject`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ reason: rejecting.reason, note: rejecting.note }),
@@ -135,7 +138,7 @@ export default function AffiliateApplicationsPage() {
         setRejecting(null);
         window.dispatchEvent(new Event(APPLICATIONS_CHANGED));
         await load();
-      } else toast(L.errors[body.code as keyof typeof L.errors] ?? t.affiliateSettings.loadFailed, 'error');
+      } else toast(L.errors[body.code as keyof typeof L.errors] ?? adminFailure(res, body, t), 'error');
     } finally {
       setBusy(false);
     }
@@ -193,7 +196,7 @@ export default function AffiliateApplicationsPage() {
       )}
 
       {failed ? (
-        <p className="text-sm text-red-600" role="alert">{t.affiliateSettings.loadFailed}</p>
+        <LoadErrorCard onRetry={() => { setFailed(false); void load(); }} />
       ) : !rows ? (
         <SkeletonRows rows={4} />
       ) : rows.length === 0 ? (

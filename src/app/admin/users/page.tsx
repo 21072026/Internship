@@ -1,5 +1,6 @@
 'use client';
 
+import { NoMatches } from '@/components/ui/NoMatches';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { signIn, useSession } from 'next-auth/react';
@@ -523,7 +524,7 @@ export default function AdminUsersPage() {
         ) : failed ? (
           <LoadErrorLine onRetry={() => void load()} />
         ) : shown.length === 0 ? (
-          <p className="text-center py-12 text-gray-400">{t.common.noMatches}</p>
+          <NoMatches onClear={values.search || values.role !== 'ALL' ? () => set({ search: '', role: 'ALL' }) : undefined} />
         ) : (
           <div className="divide-y divide-gray-50">
             {shown.map((u) => (

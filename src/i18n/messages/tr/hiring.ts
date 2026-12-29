@@ -153,7 +153,6 @@ const messages: typeof en = {
     title: 'Yerleştirmeler',
     subtitle: 'Her işe alım için bir satır: kim, nereye yerleşti, hangi mentora ve kaynağa yazıldı, faturalandı mı. Bir ilişki işe alım aşamanıza ulaştığında satır kendiliğinden oluşur; aşamadan geri çıkarsa silinmez, geri alındı olarak işaretlenir.',
     empty: 'Bu filtrelere uyan yerleştirme yok.',
-    loadFailed: 'Yerleştirmeler yüklenemedi.',
     exportCsv: 'CSV dışa aktar',
     reversed: 'geri alındı',
     refPrompt: 'Fatura numarası veya referansı',
@@ -361,7 +360,6 @@ const messages: typeof en = {
     showing: '{total} teklifin {from}–{to} arası',
     prev: 'Önceki',
     next: 'Sonraki',
-    loadError: 'Teklifler yüklenemedi.',
     emptyTitle: 'Bu filtrelere uyan teklif yok',
     emptyBody: 'Filtreleri genişlet veya bir adayın Mentorluk kartından teklif oluştur.',
     benchmark: {

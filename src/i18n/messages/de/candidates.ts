@@ -29,7 +29,6 @@ const messages: typeof en = {
     allYears: 'Alle Jahre',
     graduationYearFilterLabel: 'Nach Abschlussjahr filtern',
     sourceFilterLabel: 'Nach Quelle filtern',
-    clearFilters: 'Filter zurücksetzen',
     found: 'Kandidaten gefunden',
     viewLabel: 'Ansicht',
     activeTab: 'Aktiv',

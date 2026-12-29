@@ -29,7 +29,6 @@ const messages: typeof en = {
     allYears: 'Tüm Yıllar',
     graduationYearFilterLabel: 'Mezuniyet yılına göre filtrele',
     sourceFilterLabel: 'Kaynağa göre filtrele',
-    clearFilters: 'Filtreleri temizle',
     found: 'aday bulundu',
     viewLabel: 'Görünüm',
     activeTab: 'Aktif',

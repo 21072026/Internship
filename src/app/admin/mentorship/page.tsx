@@ -1,4 +1,5 @@
 'use client';
+import { NoMatches } from '@/components/ui/NoMatches';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { useT, useLocale } from "@/i18n/client";
 import { UNASSIGNED_PROGRAM } from '@/lib/programFilterRule';
@@ -797,17 +798,17 @@ export default function MentorshipPage() {
         <Card>
           {/* The explanation is for an empty programme; a filter that matches
               nothing only says so. */}
-          <EmptyState
-            testId="admin-mentorship"
-            icon={BookOpen}
-            role="ADMIN"
-            title={search || statusFilter !== 'ALL' || agreementFilter || programFilter ? t.common.noMatches : t.mentorships.none}
-            byRole={
-              search || statusFilter !== 'ALL' || agreementFilter || programFilter
-                ? {}
-                : { ADMIN: { body: t.emptyStates.mentorship.adminBody, action: { label: t.mentorships.assign, onClick: openAssign } } }
-            }
-          />
+          {search || statusFilter !== 'ALL' || agreementFilter || programFilter ? (
+            <NoMatches onClear={() => set({ search: '', status: 'ALL', agreement: '', program: '' })} />
+          ) : (
+            <EmptyState
+              testId="admin-mentorship"
+              icon={BookOpen}
+              role="ADMIN"
+              title={t.mentorships.none}
+              byRole={{ ADMIN: { body: t.emptyStates.mentorship.adminBody, action: { label: t.mentorships.assign, onClick: openAssign } } }}
+            />
+          )}
         </Card>
       ) : (() => {
         const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));

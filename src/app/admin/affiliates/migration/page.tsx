@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -15,6 +15,9 @@ import { MIGRATION_COLUMNS, type MigrationFile, type MigrationIssue, type Reconc
 import { AffiliateTabs } from '../AffiliateTabs';
 import { HelpTip } from '@/components/guidance/HelpTip';
 import { affiliateGuideHref } from '@/lib/affiliateGuide';
+import { sendRequest } from '@/lib/sendRequest';
+import { adminFailure } from '@/lib/adminFailure';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 
 // Taking over a previous system's affiliate history (#3118, docs/affiliate-module.md).
 // Three CSV files → a dry run (issues + the reconciliation per partner) → the real
@@ -47,14 +50,16 @@ export default function AffiliateMigrationPage() {
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
 
-  useEffect(() => {
-    void (async () => {
-      const res = await fetch('/api/admin/affiliate/settings');
-      if (res.status === 403) setForbidden(true);
-      else if (res.ok) setCanWrite(Boolean((await res.json()).canWrite));
-      else setCanWrite(false);
-    })();
+  // An unanswered question is not "you may only look": say so and ask again.
+  const [failed, setFailed] = useState(false);
+  const loadAccess = useCallback(async () => {
+    setFailed(false);
+    const res = await sendRequest('/api/admin/affiliate/settings');
+    if (res.status === 403) setForbidden(true);
+    else if (res.ok) setCanWrite(Boolean((await res.json()).canWrite));
+    else setFailed(true);
   }, []);
+  useEffect(() => { void loadAccess(); }, [loadAccess]);
 
   const filesKey = JSON.stringify(FILES.map((f) => texts[f]?.text ?? ''));
   const money = (minor: number) => formatMinorAmount(minor, 'EUR', locale);
@@ -78,13 +83,13 @@ export default function AffiliateMigrationPage() {
   async function run(dryRun: boolean) {
     setBusy(true);
     try {
-      const res = await fetch('/api/admin/affiliate/migration', {
+      const res = await sendRequest('/api/admin/affiliate/migration', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ partners: texts.partners?.text ?? '', commissions: texts.commissions?.text ?? '', payouts: texts.payouts?.text ?? '', dryRun }),
       });
       if (!res.ok) {
-        toast(L.failed, 'error');
+        toast(adminFailure(res, await res.json().catch(() => ({})), t, { fallback: L.failed }), 'error');
         return;
       }
       const body = (await res.json()) as Result;
@@ -98,6 +103,7 @@ export default function AffiliateMigrationPage() {
   }
 
   if (forbidden) return <p className="text-sm text-gray-600 dark:text-gray-400">{t.affiliateAdmin.noAccess}</p>;
+  if (failed) return <LoadErrorCard onRetry={() => void loadAccess()} />;
   if (canWrite === null) return <SkeletonRows rows={4} />;
 
   const ready = result?.dryRun === true && result.blocked === null && checkedKey === filesKey;

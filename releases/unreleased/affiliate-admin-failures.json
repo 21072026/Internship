@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "- **Affiliate admin screens recover from a failed request (#4530).** The eleven screens under `/admin/affiliates` load through `sendRequest()` and show `LoadErrorCard` with a retry; a failed access check no longer reads as \"view only\", and a refused save names its reason. Saving the commission plan re-reads only the plan, so contract and referral text being written on another tab survives, and all settings sections ask before unsaved work is left (`useUnsavedChanges`).",
+  "notes": {
+    "en": ["Affiliate programme: when a page cannot load, you can try again right there, and saving the commission plan no longer clears contract text you are still writing."],
+    "tr": ["Affiliate programı: Bir sayfa yüklenemezse artık orada tekrar deneyebilirsin; komisyon planını kaydetmek de yazmakta olduğun sözleşme metnini silmiyor."],
+    "de": ["Affiliate-Programm: Lädt eine Seite nicht, kannst du es direkt dort erneut versuchen, und das Speichern des Provisionsplans löscht keinen Vertragstext mehr, den du gerade schreibst."]
+  }
+}
