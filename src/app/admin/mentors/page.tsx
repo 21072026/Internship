@@ -15,6 +15,7 @@ import { SavedViews } from '@/components/SavedViews';
 import { MentorLimitsImport } from '@/components/MentorLimitsImport';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { matchesSearch } from '@/lib/searchText';
+import { useListState, useListScroll } from '@/lib/useListState';
 
 interface MentorUser {
   id: string;
@@ -31,7 +32,9 @@ export default function MentorsPage() {
   const t = useT();
   const [mentors, setMentors] = useState<MentorUser[]>([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
+  // In the address (docs/lists.md), so Back returns to the same rows.
+  const { values, set } = useListState({ search: '', view: 'ACTIVE' });
+  const { search } = values;
   const [editing, setEditing] = useState<MentorUser | null>(null);
   // A list, not a comma-joined string (@/lib/skills, #2314).
   const [skillsText, setSkillsText] = useState<string[]>([]);
@@ -39,7 +42,8 @@ export default function MentorsPage() {
   const [saving, setSaving] = useState(false);
   // Archived = deactivated (isActive=false). Default view hides them, mirroring
   // the Users admin page (#570).
-  const [statusView, setStatusView] = useState<'ACTIVE' | 'ARCHIVED'>('ACTIVE');
+  const statusView = values.view === 'ARCHIVED' ? 'ARCHIVED' : 'ACTIVE';
+  useListScroll(!loading);
   const [busyId, setBusyId] = useState<string | null>(null);
   const editDialogRef = useModalFocus<HTMLDivElement>(editing !== null, () => setEditing(null));
 
@@ -122,7 +126,7 @@ export default function MentorsPage() {
         type="search"
         data-testid="mentors-search"
         value={search}
-        onChange={(e) => setSearch(e.target.value)}
+        onChange={(e) => set({ search: e.target.value })}
         aria-label={t.mentors.searchPlaceholder}
         placeholder={t.mentors.searchPlaceholder}
         className="mb-4 w-full sm:w-80 rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
@@ -132,10 +136,7 @@ export default function MentorsPage() {
           storageKey="mentors-views"
           surface="mentors"
           current={{ search, statusView }}
-          onApply={(f) => {
-            setSearch(f.search || '');
-            setStatusView(f.statusView === 'ARCHIVED' ? 'ARCHIVED' : 'ACTIVE');
-          }}
+          onApply={(f) => set({ search: f.search || '', view: f.statusView === 'ARCHIVED' ? 'ARCHIVED' : 'ACTIVE' })}
         />
       </div>
 
@@ -143,7 +144,7 @@ export default function MentorsPage() {
         {(['ACTIVE', 'ARCHIVED'] as const).map((s) => (
           <button
             key={s}
-            onClick={() => setStatusView(s)}
+            onClick={() => set({ view: s })}
             className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
               statusView === s
                 ? 'bg-blue-600 text-white'

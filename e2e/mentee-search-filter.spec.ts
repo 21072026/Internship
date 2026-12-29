@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { gotoSettled } from './helpers/auth';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 
 /**
@@ -195,6 +196,52 @@ test('a dormant mentee is still findable by name — the empty state offers the 
     await prisma.mentorshipRelation.deleteMany({ where: { id: { in: [relQuiet.id, relLoud.id] } } });
     await cleanupByEmail(quiet.email);
     await cleanupByEmail(loud.email);
+    await cleanupByEmail(mentorEmail);
+  }
+});
+
+test('the mentee list sorts by last contact and next step, and keeps the order on Back', async ({ page }) => {
+  const mentorEmail = uniqueEmail('mso-mentor');
+  const mentor = await seedUser(mentorEmail, PASSWORD, 'MENTOR', 'Order Mentor');
+  const day = 86_400_000;
+  const make = async (name: string, data: { contactDaysAgo?: number; nextInDays?: number }) => {
+    const mentee = await seedUser(uniqueEmail('mso'), 'x', 'MENTEE', name);
+    const rel = await prisma.mentorshipRelation.create({
+      data: { mentorId: mentor.id, menteeId: mentee.id, status: 'ACTIVE', nextActionAt: data.nextInDays ? new Date(Date.now() + data.nextInDays * day) : null },
+    });
+    if (data.contactDaysAgo) {
+      await prisma.interactionLog.create({ data: { relationId: rel.id, type: 'Meeting', date: new Date(Date.now() - data.contactDaysAgo * day), notes: 'x' } });
+    }
+    return { rel, email: mentee.email };
+  };
+  const recent = await make('Aylin Recent', { contactDaysAgo: 2 });
+  const long = await make('Berk Longago', { contactDaysAgo: 40, nextInDays: 9 });
+  const never = await make('Cem Never', { nextInDays: 3 });
+  try {
+    await signInAsMentor(page, mentorEmail);
+    await gotoSettled(page, '/mentor/mentees');
+    const order = () =>
+      page.getByTestId('mentee-list').locator('[data-testid^="mentee-card-"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')!.slice('mentee-card-'.length)));
+    const sort = page.getByTestId('mentee-sort');
+    await expect(async () => {
+      await sort.selectOption('contact');
+      expect(await order()).toEqual([never.rel.id, long.rel.id, recent.rel.id]);
+    }).toPass({ timeout: 20_000 });
+    await sort.selectOption('next');
+    await expect.poll(order).toEqual([never.rel.id, long.rel.id, recent.rel.id]);
+    await sort.selectOption('name');
+    await expect.poll(order).toEqual([recent.rel.id, long.rel.id, never.rel.id]);
+    await expect(page.getByTestId(`mentee-contact-${long.rel.id}`).getByTestId('follow-up-chip')).toBeVisible();
+    await expect(page.getByTestId(`mentee-contact-${recent.rel.id}`).locator('time')).toBeVisible();
+
+    await expect(page).toHaveURL(/sort=name/);
+    await page.locator(`a[href="/mentor/mentees/${long.rel.id}"]`).last().click();
+    await page.waitForURL((u) => u.pathname.startsWith('/mentor/mentees/'));
+    await page.goBack();
+    await expect(sort).toHaveValue('name');
+    await expect.poll(order).toEqual([recent.rel.id, long.rel.id, never.rel.id]);
+  } finally {
+    for (const m of [recent, long, never]) await cleanupByEmail(m.email);
     await cleanupByEmail(mentorEmail);
   }
 });

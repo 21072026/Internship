@@ -36,7 +36,7 @@ export async function GET(request: Request) {
       );
       const [total, rows] = await Promise.all([
         prisma.matchDecision.count({ where }),
-        prisma.matchDecision.findMany({ where, orderBy: { decidedAt: 'desc' }, skip: (page - 1) * pageSize, take: pageSize }),
+        prisma.matchDecision.findMany({ where, orderBy: [{ decidedAt: 'desc' }, { id: 'desc' }], skip: (page - 1) * pageSize, take: pageSize }),
       ]);
       // Names for the bare ids (the row outlives the people it names; a gone
       // person reads as null, never as an error).
