@@ -236,6 +236,10 @@ marketing names redirect there, and their apex now serves **mail only**.
 
 ## Conventions & gotchas for agents
 
+- **One search rule** ([`docs/search.md`](docs/search.md)): what a typed text matches is `src/lib/searchText.ts` —
+  `matchesSearch()` for loaded rows, `searchWhere()` for a Prisma `where`. Never a bare
+  `{ contains: q }` or `toLowerCase().includes(q)` for a search box: the column collation does not
+  read ı as i or ß as ss.
 - **Schema first**: change `prisma/schema.prisma`, run `prisma format && prisma validate &&
   prisma generate`. This project uses **`db push`**, there is **no `migrations/` folder** — do
   not author SQL migrations. Expand/contract, rollback, a half-applied push and the

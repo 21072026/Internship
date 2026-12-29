@@ -5,6 +5,7 @@ import { readPrLinks } from '@/lib/supportReportPrLinks';
 import { prisma } from '@/lib/prisma';
 import { withTenantScope } from '@/lib/orgContext';
 import { reportAdminOrg, SUPPORT_REPORT_STATUSES } from '@/lib/supportReportAccess';
+import { searchWhere } from '@/lib/searchText';
 
 // The bug-report inbox (#3130): the caller's org only, newest first by default.
 // ?type=BUG|FEEDBACK ?status=NEW|… ?from=YYYY-MM-DD ?to=YYYY-MM-DD (inclusive) ?pr=with|without
@@ -37,7 +38,7 @@ export async function GET(request: Request) {
   const pr = p.get('pr');
   if (pr === 'with') where.prLinks = { not: Prisma.DbNull };
   else if (pr === 'without') where.prLinks = { equals: Prisma.DbNull };
-  if (q) where.user = { is: { OR: [{ fullName: { contains: q } }, { email: { contains: q } }] } };
+  if (q) where.user = { is: searchWhere<Prisma.UserWhereInput>(q, (text) => [{ fullName: text }, { email: text }]) };
 
   return withTenantScope(admin.session, async () => {
     const reports = await prisma.supportReport.findMany({

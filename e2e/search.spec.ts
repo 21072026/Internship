@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { gotoSettled } from './helpers/auth';
+import { gotoSettled, signInAndSettle } from './helpers/auth';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 
 test.afterAll(async () => {
@@ -35,5 +35,40 @@ test('global search finds a mentee and saved views can be created', async ({ pag
   } finally {
     await cleanupByEmail(menteeEmail);
     await cleanupByEmail(adminEmail);
+  }
+});
+
+// The tables' collation reads neither ı as i nor (in a LIKE) ß as ss, and rows
+// come back alphabetically: docs/search.md.
+test('search finds a name however it is typed, best match first, and Enter opens it', async ({ page }) => {
+  const stamp = Date.now().toString(36);
+  const emails = ['srchadm', 'srcha', 'srchb', 'srchc'].map((p) => uniqueEmail(p));
+  await seedUser(emails[0], 'AdminPass123', 'ADMIN', 'Search Admin');
+  const target = await seedUser(emails[1], 'x', 'MENTEE', `Işık${stamp} Großmüller`);
+  await seedUser(emails[2], 'x', 'MENTEE', `Ada Xışık${stamp}`);
+  await prisma.user.update({ where: { id: target.id }, data: { phone: `+49 170 ${stamp}` } });
+  try {
+    await signInAndSettle(page, emails[0], 'AdminPass123', '/admin');
+    const ids = async (path: string, key: string) =>
+      ((await (await page.request.get(path)).json())[key] as { id: string }[]).map((r) => r.id);
+
+    for (const typed of [`isik${stamp}`, `grossmueller isik${stamp}`, `ISIK${stamp.toUpperCase()} großmuller`, `170 ${stamp}`]) {
+      expect((await ids(`/api/search?q=${encodeURIComponent(typed)}`, 'users'))[0], typed).toBe(target.id);
+    }
+    const typed = encodeURIComponent(`grossmueller isik${stamp}`);
+    expect(await ids(`/api/candidates?search=${typed}`, 'candidates')).toEqual([target.id]);
+    expect(await ids(`/api/users?view=directory&search=${typed}`, 'users')).toEqual([target.id]);
+    expect(await ids('/api/users?view=directory&search=%25%25', 'users')).toEqual([]);
+
+    // Enter right after typing, before the answer is in, still opens the first row.
+    const input = page.getByTestId('global-search-input');
+    await expect(async () => {
+      await input.fill('');
+      await input.fill(`isik${stamp}`);
+      await input.press('Enter');
+      await page.waitForURL((u) => u.pathname === `/admin/candidates/${target.id}`, { timeout: 8_000 });
+    }).toPass({ timeout: 40_000 });
+  } finally {
+    for (const e of emails) await cleanupByEmail(e);
   }
 });

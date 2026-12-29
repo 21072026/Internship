@@ -10,6 +10,7 @@ import { useT } from '@/i18n/client';
 import { groupNavLinks, isNavGroup, navFamilyOf, type NavGroup, type NavLink, type NavRow } from '@/lib/navLinks';
 import { useAdminNav } from '@/components/AdminNavProvider';
 import { AdminNavBadge } from '@/components/AdminNavBadge';
+import { matchesSearch } from '@/lib/searchText';
 
 // The route list itself lives in lib/navLinks — shared with the command
 // palette's "Go to" group (#2079), so the two can never drift apart.
@@ -50,12 +51,11 @@ export function AdminNav() {
   const familyLabels = t.navFamilies as Record<string, string>;
 
   const items = useMemo(() => {
-    const needle = q.trim().toLowerCase();
-    if (!needle) return LINKS;
+    if (!q.trim()) return LINKS;
     // The section's name finds its pages too: a row's label is what people remember.
     return LINKS.filter((l) => {
       const family = navFamilyOf(l);
-      return [nav[l.key] ?? l.key, (family && familyLabels[family]) ?? ''].some((s) => s.toLowerCase().includes(needle));
+      return matchesSearch(q, [nav[l.key] ?? l.key, family && familyLabels[family]]);
     });
   }, [q, nav, familyLabels, LINKS]);
   // WCAG 4.1.3 (#2864): the list is rewritten in place without moving focus,

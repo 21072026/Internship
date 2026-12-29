@@ -31,6 +31,7 @@ import { isWipSaturated, type WipColumn } from '@/lib/boardWip';
 import { HelpTip } from '@/components/guidance/HelpTip';
 import { HandoffCardButton, useLeadHandoff } from '@/components/board/LeadHandoff';
 import { BoardOwnerFilter, useOwnerOptions } from '@/components/board/BoardOwnerFilter';
+import { matchesSearch } from '@/lib/searchText';
 
 interface Relation {
   id: string;
@@ -46,6 +47,7 @@ interface Relation {
   trialEndsAt?: string | null;
   mentee: { id: string; fullName: string; university?: string };
   mentor: { id: string; fullName: string };
+  company?: { name: string } | null;
   /** The affiliate partner behind the lead, named by GET /api/mentorship (#3647). */
   affiliatePartner?: string | null;
   _count: { interactions: number };
@@ -259,7 +261,7 @@ export default function AdminBoardPage() {
   // WCAG 4.1.3: the search box re-filters every column in place and moves no
   // focus, so the result count is a visual-only change. Announce it once the
   // typing settles (the hook debounces and de-duplicates).
-  const q = search.trim().toLowerCase();
+  const q = search.trim();
   // The server's total for the search, not the cards loaded.
   const matchCount = useMemo(() => (q ? Object.values(counts).reduce((a, b) => a + b, 0) : 0), [counts, q]);
   useFilterAnnouncement(
@@ -279,7 +281,7 @@ export default function AdminBoardPage() {
     relations.filter(
       (r) => r.pipelineStatus === status &&
         (owners.length === 0 || owners.includes(r.mentor.id)) &&
-        (!q || r.mentee.fullName.toLowerCase().includes(q) || r.mentor.fullName.toLowerCase().includes(q))
+        matchesSearch(q, [r.mentee.fullName, r.mentor.fullName, r.company?.name])
     );
 
   // A column's true size (#1438) — after the search, which the server applies.
@@ -364,7 +366,7 @@ export default function AdminBoardPage() {
   // "Show more" under a column whose cards are not all loaded (#1438).
   const renderLoadMore = (status: string, shown: number) =>
     // Hidden only while a typed search has not reached the server yet.
-    (!q || q === serverSearch.toLowerCase()) && shown < countFor(status) ? (
+    (!q || q === serverSearch) && shown < countFor(status) ? (
       <button
         type="button"
         data-testid={`board-load-more-${status}`}

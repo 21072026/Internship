@@ -6,6 +6,8 @@ import { prisma } from '@/lib/prisma';
 import { getServerDictionary } from '@/i18n/server';
 import { renderNotification } from '@/lib/notificationText';
 import { notificationTypeLabel } from '@/lib/notificationTypeLabel';
+import { searchWhere } from '@/lib/searchText';
+import type { Prisma } from '@prisma/client';
 
 const markReadSchema = z.object({
   id: z.string().min(1).optional(),
@@ -79,7 +81,7 @@ export async function GET(request: Request) {
     ...(read === 'unread' ? { read: false } : read === 'read' ? { read: true } : {}),
     ...(type ? { type } : {}),
     // See the note above: only rows that actually store their sentence.
-    ...(q ? { text: { contains: q } } : {}),
+    ...searchWhere<Prisma.NotificationWhereInput>(q ?? '', (text) => [{ text }]),
   };
 
   const [items, total, unread, typeRows] = await Promise.all([

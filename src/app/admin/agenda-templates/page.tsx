@@ -13,6 +13,7 @@ import { locales, type Locale } from '@/i18n/config';
 import { resolveTemplateText } from '@/lib/agendasRule';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
+import { matchesSearch } from '@/lib/searchText';
 
 // Management for the guided-conversation library (#1843): the session guides
 // a pair picks from (AgendaPanel, #1841). A guide is a title, a "when to use
@@ -223,13 +224,10 @@ export default function AdminAgendaTemplatesPage() {
     </div>
   );
 
-  const q = search.trim().toLowerCase();
+  const q = search.trim();
   const filtered = templates.filter(
     (tpl) =>
-      !q ||
-      [tpl.title, ...Object.values(tpl.translations), ...tpl.items.flatMap((i) => [i.prompt, ...Object.values(i.translations)])].some(
-        (v) => v?.toLowerCase().includes(q)
-      )
+      matchesSearch(q, [tpl.title, ...Object.values(tpl.translations), ...tpl.items.flatMap((i) => [i.prompt, ...Object.values(i.translations)])])
   );
 
   // WCAG 4.1.3 (#2864): the list is rewritten in place without moving focus,

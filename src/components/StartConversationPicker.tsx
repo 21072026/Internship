@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { UserPlus, Search } from 'lucide-react';
 import { useT } from '@/i18n/client';
+import { matchesSearch } from '@/lib/searchText';
 
 export interface MessageableUser {
   id: string;
@@ -29,9 +30,9 @@ export function StartConversationPicker({ candidates, salesTeam = false }: { can
   const [error, setError] = useState('');
 
   const shown = useMemo(() => {
-    const q = filter.trim().toLowerCase();
+    const q = filter.trim();
     if (!q) return candidates;
-    return candidates.filter((c) => c.fullName.toLowerCase().includes(q) || c.projectName.toLowerCase().includes(q));
+    return candidates.filter((c) => matchesSearch(q, [c.fullName, c.projectName]));
   }, [candidates, filter]);
   // WCAG 4.1.3 (#2864): the list is rewritten in place without moving focus,
   // so the new result count is spoken (debounced) while a filter is active.

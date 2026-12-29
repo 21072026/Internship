@@ -15,6 +15,7 @@ import { outcomeStageKeysFrom } from '@/lib/pipeline';
 import { useResolvedStages } from '@/lib/pipelineStagesClient';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { nextTerm, suggestCloneName } from '@/lib/programCloneRule';
+import { matchesSearch } from '@/lib/searchText';
 
 interface Cohort {
   id: string;
@@ -131,8 +132,8 @@ export default function AdminCohortsPage() {
   const finished = outcomeStageKeysFrom(useResolvedStages()).finished;
   const hiredOf = (d: Record<string, number>) => finished.reduce((n, s) => n + (d[s] || 0), 0);
 
-  const q = search.trim().toLowerCase();
-  const filtered = cohorts.filter((c) => !q || c.name.toLowerCase().includes(q));
+  const q = search.trim();
+  const filtered = cohorts.filter((c) => matchesSearch(q, [c.name]));
 
   // WCAG 4.1.3 (#2864): the list is rewritten in place without moving focus,
   // so the new result count is spoken (debounced) while a filter is active.

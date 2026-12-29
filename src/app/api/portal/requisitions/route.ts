@@ -7,6 +7,7 @@ import { resolveOrgId } from '@/lib/orgScope';
 import { requireCapability } from '@/lib/capabilityGate';
 import { REQUISITION_LIMITS } from '@/lib/requisitions';
 import { PORTAL_JOB_SELECT, jobIdsWithSkill, visibleJobsWhere } from '@/lib/portalJobs';
+import { searchWhere } from '@/lib/searchText';
 
 // GET — the open roles a mentee can browse (#1830). MENTEE only (ADMIN for
 // support); a COMPANY or MENTOR session is refused here, server-side, so no
@@ -35,8 +36,8 @@ export async function GET(request: Request) {
     const where: Prisma.RequisitionWhereInput = {
       AND: [
         visibleJobsWhere(orgId),
-        ...(q ? [{ OR: [{ title: { contains: q } }, { company: { name: { contains: q } } }] }] : []),
-        ...(city ? [{ city: { contains: city } }] : []),
+        searchWhere<Prisma.RequisitionWhereInput>(q ?? '', (text) => [{ title: text }, { company: { name: text } }]),
+        searchWhere<Prisma.RequisitionWhereInput>(city ?? '', (text) => [{ city: text }]),
         ...(workMode ? [{ workMode: { contains: workMode } }] : []),
         ...(skill ? [{ id: { in: await jobIdsWithSkill(orgId, skill) } }] : []),
       ],
