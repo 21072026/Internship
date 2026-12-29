@@ -917,6 +917,10 @@ marketing names redirect there, and their apex now serves **mail only**.
   calling a failure "flaky". The two specs this paragraph used to list
   (`account-self-service`, `sign-out-all`) were hardened since, and the scheduled run of
   2026-10-27 shows neither flaky nor the `reading 'user'` warning.
+- **The bundled React carries one patch** (#4460): the App Router renders with `next/dist/compiled/react-dom`,
+  and the build in Next 15.5 can drop a finished `router.refresh()` / navigation. `next.config.js` runs
+  `scripts/react-dom-ping-loader.cjs` (facebook/react#36134) over it in the client bundle; it fails the
+  build when a Next upgrade changes that code. Then check for the upstream fix and delete the loader.
 - **zsh gotcha**: `for f in $(cmd)` does **not** split on newlines in zsh (unlike bash), so
   iterating multi-line command output silently processes it as one word. Use
   `cmd | while IFS= read -r f; do ...; done` instead.

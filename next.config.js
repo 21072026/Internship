@@ -114,6 +114,17 @@ const nextConfig = {
   // and a local build still check.
   typescript: { ignoreBuildErrors: process.env.NEXT_SKIP_BUILD_CHECKS === '1' },
   eslint: { ignoreDuringBuilds: process.env.NEXT_SKIP_BUILD_CHECKS === '1' },
+  // The React that Next bundles can lose a finished refresh or navigation
+  // (facebook/react#36134); see the loader for what it changes and when it goes.
+  webpack(config, { isServer }) {
+    if (!isServer) {
+      config.module.rules.push({
+        test: /[\\/]next[\\/]dist[\\/]compiled[\\/]react-dom[\\/]cjs[\\/]react-dom-client\.(production|development)\.js$/,
+        use: [require.resolve('./scripts/react-dom-ping-loader.cjs')],
+      });
+    }
+    return config;
+  },
   // The admin sidebar's group hub pages (#3752) became tabs (#4138); an old
   // bookmark lands on the dashboard, whose sidebar shows every section.
   async redirects() {
