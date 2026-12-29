@@ -30,6 +30,9 @@ export async function GET(request: Request) {
       include: {
         company: { select: { name: true } },
         source: { select: { name: true } },
+        // Counted through the person: `Application.orgId` is required, so the
+        // default organization's "or no org" filter is not valid on that table.
+        _count: { select: { applications: true, documents: true } },
         menteeRelations: {
           orderBy: { startDate: 'desc' },
           select: {
@@ -45,11 +48,7 @@ export async function GET(request: Request) {
     const b = records.find((r) => r.id === bId);
     if (!a || !b) return NextResponse.json({ error: 'not_found' }, { status: 404 });
 
-    const [stages, applications, documents] = await Promise.all([
-      resolvePipelineStages(resolveOrgId(session), locale),
-      prisma.application.groupBy({ by: ['menteeId'], where: withinTenant({ menteeId: { in: [aId, bId] } }, tenant), _count: { _all: true } }),
-      prisma.document.groupBy({ by: ['ownerId'], where: { ownerId: { in: [aId, bId] } }, _count: { _all: true } }),
-    ]);
+    const stages = await resolvePipelineStages(resolveOrgId(session), locale);
 
     // Ids are shown by name; a date as its calendar day.
     const shown = (record: typeof a, field: (typeof MERGE_CHOICE_FIELDS)[number]): string | null => {
@@ -78,8 +77,8 @@ export async function GET(request: Request) {
           interactions: sum('interactions'),
           messages: sum('messages'),
           meetings: sum('meetings'),
-          applications: applications.find((x) => x.menteeId === record.id)?._count._all ?? 0,
-          documents: documents.find((x) => x.ownerId === record.id)?._count._all ?? 0,
+          applications: record._count.applications,
+          documents: record._count.documents,
         },
       };
     };
