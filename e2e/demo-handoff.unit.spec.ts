@@ -35,6 +35,9 @@ test('the product itself, and links made inside the demo, stay on the demo', () 
   }
   expect(demoHandoff('/auth/register', '?token=abc', undefined)).toBeNull();
   expect(demoHandoff('/auth/register', '?ref=abc', undefined)).toBeNull();
+  // A demo record to come back to does not exist on the main site.
+  const register = new URL(demoHandoff('/auth/register', '?callbackUrl=%2Fprojects%2Fdemo&utm_source=x', undefined)!);
+  expect([...register.searchParams]).toEqual([['utm_source', 'x']]);
 });
 
 test('a link to the main site names the control it came from', () => {

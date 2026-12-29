@@ -1009,6 +1009,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       share: { title: 'Shared with {product}' },
       publicProfile: {
         poweredBy: '{product}',
+        requestHint: 'Would you like to work with {name}? Sign in or create an account and send a request.',
         mentor: 'Sales rep',
         activeMentees: 'Active leads',
         evaluationTitle: 'Sales rep evaluation',
@@ -2192,6 +2193,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       share: { title: '{product} ile paylaşıldı' },
       publicProfile: {
         poweredBy: '{product}',
+        requestHint: '{name} ile çalışmak ister misin? Giriş yap ya da hesap aç ve isteğini gönder.',
         mentor: 'Satış temsilcisi',
         activeMentees: 'Aktif müşteri adayı sayısı',
         evaluationTitle: 'Temsilci değerlendirmesi',
@@ -3427,6 +3429,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       share: { title: 'Mit {product} geteilt' },
       publicProfile: {
         poweredBy: '{product}',
+        requestHint: 'Möchtest du mit {name} arbeiten? Melde dich an oder erstelle ein Konto und schicke eine Anfrage.',
         mentor: 'Vertriebsmitarbeiter',
         activeMentees: 'Aktive Leads',
         evaluationTitle: 'Bewertung des Vertriebsmitarbeiters',

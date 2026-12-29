@@ -252,6 +252,7 @@ const messages = {
     copied: 'Copied!',
   },
   publicProfile: {
+    requestHint: 'Would you like {name} as your mentor? Sign in or create a free account and send a request.',
     mentor: 'Mentor',
     expertise: 'Expertise',
     languages: 'Languages spoken',

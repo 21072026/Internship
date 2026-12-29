@@ -100,7 +100,7 @@ test('the page renders the open roles only, without contact details', async ({ p
   await expect(page.locator('meta[property="og:description"]')).toHaveAttribute('content', 'We make glass. And robots.');
   const hint = page.getByTestId('employer-apply-hint');
   await expect(hint.getByRole('link', { name: 'Sign In' })).toHaveAttribute('href', `/auth/signin?callbackUrl=${encodeURIComponent(`/portal/jobs/${ids.open}`)}`);
-  await expect(hint.getByRole('link', { name: 'Create Account' })).toHaveAttribute('href', '/auth/register');
+  await expect(hint.getByRole('link', { name: 'Create Account' })).toHaveAttribute('href', `/auth/register?callbackUrl=${encodeURIComponent(`/portal/jobs/${ids.open}`)}`);
 });
 
 test('an unverified or unpublished company is a 404, not an empty page', async ({ request, page }) => {

@@ -247,6 +247,7 @@ const messages: typeof en = {
     copied: 'Kopyalandı!',
   },
   publicProfile: {
+    requestHint: '{name} mentorun olsun ister misin? Giriş yap ya da ücretsiz hesap aç ve isteğini gönder.',
     mentor: 'Mentor',
     expertise: 'Uzmanlık',
     languages: 'Konuşulan diller',

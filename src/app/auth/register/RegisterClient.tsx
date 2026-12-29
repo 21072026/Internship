@@ -26,6 +26,7 @@ import { passwordPolicyError, passwordRefusalText, usePasswordPolicy, type Passw
 import type { PasswordPolicy } from '@/lib/passwordPolicyRule';
 import { randomPartnerCode, type CodeAvailability } from '@/lib/affiliateCodeRule';
 import { roleHome } from '@/lib/roleHome';
+import { rememberSignInTarget, takeSignInTarget, withTarget } from '@/lib/signInTarget';
 import { landsOnSalesAfterSignIn, SALES_HOME } from '@/lib/salesSurface';
 import { verticalCapabilities } from '@/lib/verticals';
 import { rememberSignInEmail } from '@/lib/signInEmailHint';
@@ -91,6 +92,9 @@ function RegisterForm({ social = [], offerDemo = false, invitation = null }: Reg
   // Record that the invitation link was opened (once), so admins see the invite
   // progress from "sent" to "link opened" before the invitee finishes signing up.
   const inviteToken = searchParams.get('token');
+  // The page a signed-out visitor came from ("ask this mentor", a public project).
+  const target = searchParams.get('callbackUrl');
+  useEffect(() => { rememberSignInTarget(target); }, [target]);
   // The invitation decides the account's org, and the org decides the policy.
   const pw = usePasswordPolicy(inviteToken);
   const registerSchema = useMemo(() => registerSchemaFor(pw.policy, t.passwordPolicy), [pw.policy, t.passwordPolicy]);
@@ -268,11 +272,11 @@ function RegisterForm({ social = [], offerDemo = false, invitation = null }: Reg
       if (signedIn && !signedIn.error) {
         // A full navigation: the fresh cookie accompanies the next request.
         const role: string | undefined = body.user?.role;
-        window.location.assign(landsOnSalesAfterSignIn(role, verticalCapabilities(vertical)) ? SALES_HOME : roleHome(role));
+        window.location.assign(takeSignInTarget(landsOnSalesAfterSignIn(role, verticalCapabilities(vertical)) ? SALES_HOME : roleHome(role)));
         return;
       }
       rememberSignInEmail(data.email);
-      router.push(`/auth/signin?${next}=true`);
+      router.push(withTarget(`/auth/signin?${next}=true`, target));
     } catch (err) {
       setError(shownMessage(err, t.common.error));
     } finally {
@@ -452,7 +456,7 @@ function RegisterForm({ social = [], offerDemo = false, invitation = null }: Reg
 
           <p className="text-center text-sm text-gray-500 mt-6">
             {t.auth.alreadyAccount}{' '}
-            <Link href="/auth/signin" className="text-blue-600 underline font-medium">
+            <Link href={withTarget('/auth/signin', target)} className="text-blue-600 underline font-medium">
               {t.auth.signinLink}
             </Link>
           </p>
