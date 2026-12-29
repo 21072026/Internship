@@ -34,7 +34,7 @@ export async function advanceOnAcceptedOffer(offer: { id: string; relationId: st
 
   const relation = await prisma.mentorshipRelation.findUnique({
     where: { id: offer.relationId },
-    select: { id: true, menteeId: true, orgId: true, pipelineStatus: true, status: true, trialStartedAt: true, trialEndsAt: true },
+    select: { id: true, menteeId: true, orgId: true, pipelineStatus: true, status: true, lifecycleState: true, trialStartedAt: true, trialEndsAt: true },
   });
   if (!relation) return { move: false, reason: 'not_active' };
 

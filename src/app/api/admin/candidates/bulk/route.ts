@@ -300,7 +300,7 @@ export async function POST(request: Request) {
     // Find active relations for these mentees.
     const relations = await prisma.mentorshipRelation.findMany({
       where: withinTenant({ menteeId: { in: candidateIds }, status: 'ACTIVE' as const }, tenant),
-      select: { id: true, menteeId: true, pipelineStatus: true, orgId: true, cohortId: true, companyId: true, kind: true, trialStartedAt: true, trialEndsAt: true },
+      select: { id: true, menteeId: true, status: true, lifecycleState: true, pipelineStatus: true, orgId: true, cohortId: true, companyId: true, kind: true, trialStartedAt: true, trialEndsAt: true },
     });
 
     // The RESOLVED stage order of each relation's own org (#1637), not the

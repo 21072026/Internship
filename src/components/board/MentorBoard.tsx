@@ -46,6 +46,7 @@ interface Mentee {
 interface Relation {
   id: string;
   status?: string;
+  lifecycleState?: string | null;
   // The record's owner (GET /api/mentorship includes it). Shown on the card only
   // when the board holds more than one owner's records — a sales dispatcher's
   // board (#3656); a rep's own board is all theirs and shows no name.
@@ -87,6 +88,7 @@ function teamRowToRelation(row: SalesTeamBook['rows'][number]): Relation {
   return {
     id: row.id,
     status: row.status,
+    lifecycleState: row.lifecycleState,
     mentor: { id: row.ownerId, fullName: row.ownerName },
     pipelineStatus: row.pipelineStatus,
     daysInStage: row.daysInStage,

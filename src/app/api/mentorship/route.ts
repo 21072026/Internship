@@ -16,6 +16,7 @@ import { isBenched, MENTOR_BENCHED_ERROR } from '@/lib/participantState';
 import { DEFAULT_RELATION_KIND, isRelationKind } from '@/lib/placementKind';
 import { checkActiveRelationLimit, planLimitError } from '@/lib/planGate';
 import { getMentorAvailability } from '@/lib/mentorAvailability';
+import { openOrStandingLossWhere } from '@/lib/winBackRule';
 import { withTenantScope } from '@/lib/orgContext';
 import { scopeForRole, logScopeDenial, andScope } from '@/lib/authzScope';
 import { resolveOrgId } from '@/lib/orgScope';
@@ -176,7 +177,9 @@ export async function GET(request: Request) {
         : undefined,
       // Unvalidated on purpose, exactly as before: an unknown value is a Prisma
       // error, not a silently wider list.
-      status ? { status: status as Prisma.MentorshipRelationWhereInput['status'] } : undefined,
+      // The sales board keeps the lost column: a loss closes the record (#2847),
+      // and its owner still moves it back or wins it back from there.
+      salesBook && status === 'ACTIVE' ? openOrStandingLossWhere() : status ? { status: status as Prisma.MentorshipRelationWhereInput['status'] } : undefined,
       lifecycleWhere,
       programWhere,
       search

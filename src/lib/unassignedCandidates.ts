@@ -4,7 +4,8 @@
 // (COMPLETED) pairing does not count: that person can be matched again, and an
 // admin looking for "who is waiting?" wants them in the queue. Only the LIST
 // semantics change here; the portal's own reading of a finished pairing
-// (#1397/#1408) is untouched.
+// (#1397/#1408) is untouched. The one closed record that does count is a lost
+// deal (#2847): the lead is not waiting for an owner, its deal was lost.
 //
 // The stage filter of /admin/candidates and `GET /api/candidates?status=`
 // carry this value in the same parameter as a stage key. It is not a stage key
@@ -12,6 +13,7 @@
 // `[A-Za-z0-9_]+`), and this value is reserved lower-case.
 
 import { parseListSort, type ListSort } from './listSort';
+import { openOrStandingLossWhere } from './winBackRule';
 
 export const UNASSIGNED_FILTER = 'unassigned';
 
@@ -19,9 +21,9 @@ export function isUnassignedFilter(value: string | null | undefined): boolean {
   return value === UNASSIGNED_FILTER;
 }
 
-/** The User `where` fragment: no relation in ACTIVE status. */
+/** The User `where` fragment: no open relation and no lost deal. */
 export function unassignedMenteeWhere() {
-  return { menteeRelations: { none: { status: 'ACTIVE' as const } } };
+  return { menteeRelations: { none: openOrStandingLossWhere() } };
 }
 
 /** List order. The unassigned queue reads oldest-registered first: the longest wait. */

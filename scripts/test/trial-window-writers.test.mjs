@@ -146,7 +146,6 @@ test('the known stage writers are recognised, and every one of them stamps', () 
     'src/app/api/admin/match-rounds/[id]/publish/route.ts',
     'src/app/api/mentor/mentees/route.ts',
     'src/app/api/register/route.ts',
-    'src/app/api/status-changes/route.ts',
     'src/lib/mentorshipDecision.ts',
   ]) {
     const f = byFile.get(file);
@@ -166,6 +165,7 @@ test('the known stage writers are recognised, and every one of them stamps', () 
     // name the stage.
     ['src/lib/stageMove.ts', /const data = await stageMoveData\(relation, toStatus\)/],
     ['src/lib/offerAutoAdvance.ts', /\bmoveStage\(\{ relation, toStatus: decision\.to\b/],
+    ['src/app/api/status-changes/route.ts', /\bstageMoveData\(relation, toStatus\)/],
     // Bulk advance goes through the shared stage write path since #1637.
     ['src/app/api/admin/candidates/bulk/route.ts', /\bstageMoveData\(rel, nextStatus\)/],
   ]) {

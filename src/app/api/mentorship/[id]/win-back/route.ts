@@ -15,7 +15,7 @@ import { planWinBack } from '@/lib/winBackRule';
 import { winBack, WinBackConflictError } from '@/lib/winBack';
 
 // POST /api/mentorship/<id>/win-back — a lost customer came back (#2842). Body `{ toStage: 'TRIAL_ACTIVE' | 'DEAL_WON' }`.
-// The lost journey closes as COMPLETED + ENDED_CHURNED and a new one opens,
+// The lost journey becomes COMPLETED + ENDED_CHURNED and a new one opens,
 // linked by previousRelationId (src/lib/winBack.ts). WHO: the record's owner
 // or an ADMIN of its tenant, like every other edit of a funnel record.
 
@@ -35,7 +35,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     return withTenantScope(session, async () => {
       const relation = await prisma.mentorshipRelation.findFirst({
         where: withinTenant({ id }, await tenantWhere(session)),
-        select: { id: true, orgId: true, status: true, mentorId: true, pipelineStatus: true },
+        select: { id: true, orgId: true, status: true, lifecycleState: true, mentorId: true, pipelineStatus: true },
       });
       if (!relation) return NextResponse.json({ error: 'Relation not found' }, { status: 404 });
       // The owner, or the org's sales dispatcher on this record (#3656).
@@ -52,7 +52,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       }
 
       try {
-        const { newRelationId } = await winBack({ relationId: relation.id, toStage: plan.toStage, expect: { pipelineStatus: relation.pipelineStatus }, actorId: session.user.id });
+        const { newRelationId } = await winBack({ relationId: relation.id, toStage: plan.toStage, expect: { pipelineStatus: relation.pipelineStatus, closed: plan.closed }, actorId: session.user.id });
         await logActivity({
           action: 'pipeline.win_back',
           actorId: session.user.id,

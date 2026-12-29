@@ -195,4 +195,16 @@ export const BACKFILLS = [
     optional: true,
     why: 'A derived column with a fallback: every reader still reads the note when the type is empty, so a failed run changes nothing anyone sees.',
   },
+  // A lost sales record is closed (#2847): the ones that reached DEAL_LOST while
+  // the stage left the record open. Guarded on ACTIVE + DEAL_LOST, dated from
+  // the move itself; a re-run finds nothing. AFTER 0018, whose mapping keeps
+  // the ENDED_EARLY this writes.
+  {
+    id: '0040-close-lost-records',
+    script: 'prisma/backfill-close-lost-records.mjs',
+    args: ['--apply'],
+    once: false,
+    optional: true,
+    why: 'Every reader accepts an open lost record too (isStandingLoss), so a failed run leaves the old counts, not a broken screen.',
+  },
 ];

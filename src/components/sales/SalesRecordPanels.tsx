@@ -30,6 +30,7 @@ import type { InteractionType } from '@/lib/interactionTypes';
 export function SalesRecordPanels({
   relationId,
   status,
+  lifecycleState,
   pipelineStatus,
   nextActionAt,
   nextActionNote,
@@ -51,6 +52,7 @@ export function SalesRecordPanels({
 }: {
   relationId: string;
   status: string;
+  lifecycleState: string | null;
   pipelineStatus: string;
   nextActionAt: string | null;
   nextActionNote: string | null;
@@ -101,7 +103,7 @@ export function SalesRecordPanels({
         <div className="empty:hidden">
           <LostTrialOpenNotice
             relationId={relationId}
-            record={{ pipelineStatus, status, trialEndsAt }}
+            record={{ pipelineStatus, status, lifecycleState, trialEndsAt }}
             canRestore={!readOnly}
             onRestored={refresh}
           />
@@ -145,13 +147,14 @@ export function SalesRecordPanels({
             onSaved={refresh}
           />
         </div>
-        {/* A lost customer came back (#2842); renders on an open DEAL_LOST record only. */}
+        {/* A lost customer came back (#2842); renders on a DEAL_LOST record nobody won back yet. */}
         {!readOnly && (
         <div className="empty:hidden">
           <WinBackPanel
             relationId={relationId}
             pipelineStatus={pipelineStatus}
             status={status}
+            lifecycleState={lifecycleState}
             hrefFor={(id) => `/sales/leads/${id}`}
           />
         </div>

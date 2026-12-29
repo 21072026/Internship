@@ -71,7 +71,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
           select: {
             id: true,
             orgId: true,
-            status: true,
+            status: true, lifecycleState: true,
             mentorId: true,
             menteeId: true,
             pipelineStatus: true,

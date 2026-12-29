@@ -97,6 +97,7 @@ export default async function SalesLeadPage({ params }: { params: Promise<{ id: 
       cohortId: true,
       mentor: { select: { fullName: true } },
       status: true,
+      lifecycleState: true,
       pipelineStatus: true,
       startDate: true,
       nextActionAt: true,
@@ -440,6 +441,7 @@ export default async function SalesLeadPage({ params }: { params: Promise<{ id: 
       <SalesRecordPanels
         relationId={relation.id}
         status={relation.status}
+        lifecycleState={relation.lifecycleState}
         pipelineStatus={relation.pipelineStatus}
         nextActionAt={ownersView ? iso(relation.nextActionAt) : null}
         // The words alone: the pick reads as its own label, in the reader's language (#3903).
