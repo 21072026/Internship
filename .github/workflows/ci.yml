@@ -567,3 +567,30 @@ jobs:
         run: npm run seed:demo
       - name: Every differentiating screen has demo data behind it (#2063)
         run: npm run check:demo-fidelity
+
+  # `checks` is not a required check, so auto-merge does not wait for it and a
+  # red one can land. This run on main is then the only place it shows: record
+  # it as the same `ci-alert` issue every other net uses, closed by the next
+  # green push.
+  main-alert:
+    name: Record a red main as an issue
+    needs: [checks, demo-fidelity]
+    if: ${{ !cancelled() && github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Record the result as an issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ALERT_KEY: ci-main
+          ALERT_SIGNATURE: ${{ github.sha }}
+          ALERT_TITLE: '🚨 CI on main is red'
+          ALERT_SUMMARY: |
+            Commit `${{ github.sha }}`. Lint, types, checks, unit tests and build: **${{ needs.checks.result }}**, demo seed fidelity: **${{ needs.demo-fidelity.result }}**. The failing step is in the run log.
+        run: node scripts/ci-alert-issue.mjs ${{ (needs.checks.result == 'success' && needs.demo-fidelity.result == 'success') && 'green' || 'red' }}
