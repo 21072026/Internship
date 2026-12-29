@@ -90,6 +90,20 @@ test('the range moves the event counts and leaves the distribution alone', async
   expect(excluding.hired).toBe(covering.hired);
 });
 
+test('"all time" reaches the first record', async ({ page }) => {
+  await signInAndSettle(page, mentorEmail, PASSWORD, '/mentor');
+
+  const all = await (await page.request.get('/api/mentor/analytics?from=all')).json();
+  expect(all.range.from).toBe('2019-03-01');
+  expect(all).toMatchObject({ interactions: 1, statusChanges: 1, goals: { doneInRange: 1 } });
+  // No bounds is still the default window, not everything.
+  expect((await (await page.request.get('/api/mentor/analytics')).json()).interactions).toBe(0);
+
+  await gotoSettled(page, '/mentor/analytics');
+  await page.getByTestId('mentor-analytics-range').selectOption('all');
+  await expect(page.getByTestId('mentor-analytics-window')).toContainText('2019-03-01');
+});
+
 test('a malformed or inverted range falls back instead of failing', async ({ page }) => {
   await signInAndSettle(page, mentorEmail, PASSWORD, '/mentor');
 
