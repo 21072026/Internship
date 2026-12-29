@@ -12,7 +12,7 @@ import { searchWhere } from '@/lib/searchText';
 import type { Prisma } from '@prisma/client';
 import { resolvePipelineStages } from '@/lib/pipelineStages';
 import { getLastContacts } from '@/lib/lastContact';
-import { formatMinorAmount } from '@/lib/money';
+import { openValueText } from '@/lib/openDealValue';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { SalesLeadSearchField } from '@/components/sales/SalesLeadSearchField';
 import { Card } from '@/components/ui/Card';
@@ -112,18 +112,7 @@ export default async function SalesAccountsPage({
     resolvePipelineStages(session.user.orgId, locale),
     getLastContacts(companies.flatMap((c) => c.mentorships)),
   ]);
-  const closedStages = new Set(stages.filter((st) => st.isTerminal || st.isOffPath).map((st) => st.key));
   type Records = (typeof companies)[number]['mentorships'];
-  /** The open deals' estimates, one amount per currency: they are never added across. */
-  const openValue = (records: Records) => {
-    const sums = new Map<string, number>();
-    for (const r of records) {
-      if (r.value && r.status === 'ACTIVE' && !closedStages.has(r.pipelineStatus)) {
-        sums.set(r.value.currency, (sums.get(r.value.currency) ?? 0) + r.value.valueMinor);
-      }
-    }
-    return [...sums].map(([currency, minor]) => formatMinorAmount(minor, currency, locale)).join(' · ');
-  };
   const lastContact = (records: Records) =>
     records.reduce<Date | null>((latest, r) => {
       const at = lastContacts.get(r.id)?.at ?? null;
@@ -218,7 +207,7 @@ export default async function SalesAccountsPage({
                     </td>
                     <td className="py-2 pr-4 text-gray-600">{c.mentorships.length}</td>
                     <td className="hidden whitespace-nowrap py-2 pr-4 text-gray-600 md:table-cell" data-testid={`sales-account-value-${c.id}`}>
-                      {openValue(c.mentorships) || '—'}
+                      {openValueText(c.mentorships, stages, locale) || '—'}
                     </td>
                     <td className="hidden whitespace-nowrap py-2 pr-4 text-gray-600 lg:table-cell" data-testid={`sales-account-contact-${c.id}`}>
                       {contacted ? <RelativeTime date={contacted} /> : '—'}
