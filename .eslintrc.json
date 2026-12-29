@@ -4,6 +4,39 @@
     "next/typescript"
   ],
   "rules": {
-    "@typescript-eslint/no-unused-vars": ["error", { "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" }]
-  }
+    "@typescript-eslint/no-unused-vars": [
+      "error",
+      {
+        "argsIgnorePattern": "^_",
+        "varsIgnorePattern": "^_"
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": [
+        "src/app/api/**/*.ts",
+        "src/lib/**/*.ts",
+        "src/services/**/*.ts",
+        "src/jobs/**/*.ts"
+      ],
+      "excludedFiles": [
+        "src/lib/logger.ts",
+        "src/lib/feedbackCollector.ts"
+      ],
+      "rules": {
+        "no-console": [
+          "error",
+          {
+            "allow": [
+              "log",
+              "info",
+              "warn",
+              "debug"
+            ]
+          }
+        ]
+      }
+    }
+  ]
 }

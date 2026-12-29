@@ -20,6 +20,7 @@ import { meetingEnd } from '@/lib/meetingDuration';
 import { bookWithoutConflict, conflictBody } from '@/lib/busyWindows';
 import { findPolicyViolation, loadBookingPolicy, policyBody, policyExempt } from '@/lib/bookingPolicy';
 import { PORTAL_LINKS } from '@/lib/portalLinks';
+import { logger } from '@/lib/logger';
 import { isPastTime } from '@/lib/pastTime';
 
 const schema = z.object({ action: z.enum(['accept', 'decline']) });
@@ -49,7 +50,7 @@ async function emailDecision(
     // answer. The accepting mentor/admin is the actor, not the recipient.
     await sendMeetingRequestDecisionEmail({ to: user.email, fullName: user.fullName, orgId: user.orgId, timeZone: user.timezone, userId: requestedById, ...args });
   } catch (e) {
-    console.error('Meeting request decision email failed:', e);
+    logger.error('Meeting request decision email failed', { error: e });
   }
 }
 

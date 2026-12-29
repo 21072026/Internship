@@ -14,6 +14,7 @@ import { createInteraction } from '@/lib/interactionWrite';
 import { createInteractionSchema, interactionInstant } from '@/lib/interactionSchema';
 import { isFutureLog } from '@/lib/futureLogRule';
 import { z } from 'zod';
+import { logger } from '@/lib/logger';
 
 
 export async function GET(request: Request) {
@@ -71,7 +72,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ interactions });
     });
   } catch (error) {
-    console.error('Get interactions error:', error);
+    logger.error('Get interactions error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
@@ -146,7 +147,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ interaction, stageAdvance: interaction.stageAdvance }, { status: 201 });
     });
   } catch (error) {
-    console.error('Create interaction error:', error);
+    logger.error('Create interaction error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

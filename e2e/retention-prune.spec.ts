@@ -233,6 +233,8 @@ test('old telemetry rows are pruned and recent ones survive', async () => {
         'domainEvent',
         'emailDeliveryEvent',
         'emailLog',
+        // The error ledger (#4307): 90 days after an error was last seen.
+        'errorGroup',
         'job',
         'mailOutbox',
         'message',

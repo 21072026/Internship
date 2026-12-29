@@ -11,6 +11,7 @@ import { runAiGated } from '@/lib/aiGate';
 import { enforceRateLimit } from '@/lib/rateLimit';
 import { AI_RATE_LIMITS } from '@/lib/ai/limits';
 import { settingsOrgOf } from '@/lib/settingsOrg';
+import { logger } from '@/lib/logger';
 
 // POST — AI-assisted extraction of profile fields from the stored CV (EPIC B3).
 // Runs through the central AI gate (#537): CV-owner consent → configured
@@ -84,7 +85,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ use
     }
     return NextResponse.json({ suggestions: gated.result });
   } catch (e) {
-    console.error('AI CV extract error:', e);
+    logger.error('AI CV extract error', { error: e });
     return NextResponse.json({ error: 'AI extraction failed' }, { status: 502 });
   }
 }

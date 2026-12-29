@@ -17,6 +17,7 @@ import {
 } from '@/lib/invitationStatus';
 import { searchWhere } from '@/lib/searchText';
 import type { Prisma } from '@prisma/client';
+import { logger } from '@/lib/logger';
 
 // The invitation status board's data source (#2071).
 //
@@ -202,7 +203,7 @@ export async function GET(request: Request) {
       });
     });
   } catch (error) {
-    console.error('Invitation board error:', error);
+    logger.error('Invitation board error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
