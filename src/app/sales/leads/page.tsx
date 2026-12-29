@@ -33,6 +33,7 @@ import { getServerDictionary } from '@/i18n/server';
 import { Card } from '@/components/ui/Card';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { StageBadge } from '@/components/ui/StageBadge';
+import { LeadBulk, LeadSelectAll, LeadSelectBox } from '@/components/sales/LeadBulk';
 import { NewSalesLeadButton } from '@/components/sales/NewSalesLeadButton';
 import { SalesLeadSearchField } from '@/components/sales/SalesLeadSearchField';
 
@@ -109,6 +110,11 @@ export default async function SalesLeadsPage({ searchParams }: { searchParams: P
     getLastContacts(rows),
     state.team && session.user.orgId ? listSalesTeam(session.user.orgId, session.user.id) : [],
   ]);
+
+  // Whose records the selection bar may act on; the route asks the same rule per lead.
+  const writable = rows
+    .filter((r) => r.status === 'ACTIVE' && (r.mentorId === session.user.id || session.user.role === 'ADMIN' || dispatcher))
+    .map((r) => ({ id: r.id, name: r.mentee.fullName }));
 
   const canSort = (key: LeadSort) => !state.team || teamDetail || (key !== 'next' && key !== 'value');
   const header = (key: LeadSort, label: string, className = '') => {
@@ -220,10 +226,12 @@ export default async function SalesLeadsPage({ searchParams }: { searchParams: P
         {rows.length === 0 ? (
           <p className="py-8 text-center text-sm text-gray-500" data-testid="sales-leads-empty">{s.empty}</p>
         ) : (
+          <LeadBulk key={leadListHref(state, { page })} leads={writable}>
           <div className="overflow-x-auto" tabIndex={0} aria-label={s.title} role="region">
             <table className="w-full text-left text-sm" data-testid="sales-leads-table">
               <thead>
                 <tr className="border-b border-gray-200 text-xs text-gray-500">
+                  {writable.length > 0 && <th scope="col" className="w-8 py-2 pr-3"><LeadSelectAll /></th>}
                   {header('name', s.columns.lead)}
                   {header('company', s.columns.account, 'hidden sm:table-cell')}
                   <th scope="col" className="py-2 pr-4 font-medium">{s.columns.stage}</th>
@@ -241,6 +249,7 @@ export default async function SalesLeadsPage({ searchParams }: { searchParams: P
                   const late = isOpen && !!r.nextActionAt && r.nextActionAt < today;
                   return (
                     <tr key={r.id} className="border-b border-gray-100 align-top last:border-0 hover:bg-gray-50" data-testid={`sales-leads-row-${r.id}`}>
+                      {writable.length > 0 && <td className="py-2.5 pr-3"><LeadSelectBox id={r.id} /></td>}
                       <td className="py-2.5 pr-4">
                         <Link href={salesLeadHref(r.id)} className="font-medium text-blue-600 hover:underline">{r.mentee.fullName}</Link>
                         {r.company && <span className="block text-xs text-gray-500 sm:hidden">{r.company.name}</span>}
@@ -280,6 +289,7 @@ export default async function SalesLeadsPage({ searchParams }: { searchParams: P
               </tbody>
             </table>
           </div>
+          </LeadBulk>
         )}
         {pages > 1 && (
           <nav aria-label={s.paging} className="mt-4 flex items-center justify-between text-sm" data-testid="sales-leads-paging">
