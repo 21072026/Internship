@@ -252,6 +252,10 @@ jobs:
           GHCR_USER: ${{ github.actor }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           MARKETING_PROBE_HOST: ${{ secrets.MARKETING_PROBE_HOST_PROD }}
+          # The app's operator alerts, production only (#4401). The same recipient
+          # as this workflow's own alert below; a value in the env file wins.
+          ALERT_EMAIL_TO: ${{ secrets.ALERT_EMAIL_TO || 'mehmetersahin@gmail.com' }}
+          ERROR_ALERT_ENABLED: '1'
         run: |
           chmod +x infra/deploy-prod.sh
           # --pull-image: the image was built on the hosted runner, so this box

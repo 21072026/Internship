@@ -1,0 +1,4 @@
+{
+  "bump": "patch",
+  "changelog": "**Failures that lose something leave a trace** (#4404) — a claim that could not be released (integration event, API idempotency key, nudge), a lead hand-off or lead note mail that could not be handed over, an undelivered invitation that could not be withdrawn, an import row without a job, a missing audit row and a confirmation-mail slot not given back were swallowed silently. They are logged now and therefore counted on `/admin/operations`."
+}
