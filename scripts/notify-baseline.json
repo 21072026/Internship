@@ -52,7 +52,6 @@
   },
   "pending": {
     "src/app/api/admin/newsletters/[id]/send/route.ts": 1,
-    "src/app/api/messages/route.ts": 1,
     "src/app/api/public/signup/org/route.ts": 1,
     "src/lib/announcementMail.ts": 1,
     "src/lib/announcementSend.ts": 1,

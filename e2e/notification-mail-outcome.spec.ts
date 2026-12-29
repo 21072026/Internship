@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { cleanupByEmail, prisma, seedUser, uniqueEmail } from './helpers/db';
+import { cleanupByEmail, cleanupMenteeWithRelation, prisma, seedMenteeWithRelation, seedUser, uniqueEmail } from './helpers/db';
 import { startFakeSmtp, type FakeSmtp } from './helpers/fakeSmtp';
 import { recipientHash } from '@/lib/mailDeliveryRule';
 import { drainOnce } from '@/lib/mailOutbox';
@@ -129,6 +129,31 @@ test.describe('notification mail outcome', () => {
     } finally {
       await prisma.emailSuppression.deleteMany({ where: { email: m.email.toLowerCase() } });
       await m.cleanup();
+    }
+  });
+
+  test('the mail copy of a message carries its files, read when it is sent (#4516)', async () => {
+    const pair = await seedMenteeWithRelation(`msgfile-${Date.now()}`, 'NotifyOutcome123!');
+    const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x00, 0xff, 0x10, 0x80]);
+    try {
+      const m = await prisma.message.create({
+        data: { relationId: pair.relationId, senderId: pair.menteeId, body: 'see file', attachments: { create: [{ filename: 'plan.png', contentType: 'image/png', size: png.length, data: png }] } },
+      });
+      await notifyEvent(pair.mentorId, 'message.new', { from: 'Aylin', relationId: pair.relationId }, {
+        channels: ['email'],
+        dedupeKey: `message:${m.id}`,
+        messageId: m.id,
+        email: { subject: 'New message', html: '<p>see file</p>', category: 'message', locale: 'en', filesOfMessage: m.id },
+      });
+      await holdNotificationMail([pair.mentorId]);
+      await drainNotificationMail([pair.mentorId]);
+      const [mail] = smtp.to(pair.mentorEmail);
+      expect(mail.data).toContain('plan.png');
+      expect(mail.data).toContain(png.toString('base64'));
+    } finally {
+      await prisma.notificationDelivery.deleteMany({ where: { userId: pair.mentorId } });
+      await prisma.emailLog.deleteMany({ where: { to: pair.mentorEmail } });
+      await cleanupMenteeWithRelation(pair);
     }
   });
 

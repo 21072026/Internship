@@ -149,6 +149,12 @@ async function settleSendResult(key: string | null, result: Awaited<ReturnType<t
   return 'sent';
 }
 
+/** The files of a message, for the mail that mirrors it. */
+async function messageFiles(messageId: string) {
+  const rows = await prisma.messageAttachment.findMany({ where: { messageId }, orderBy: { id: 'asc' }, select: { filename: true, contentType: true, data: true } });
+  return rows.map((f) => ({ filename: f.filename, contentType: f.contentType, content: Buffer.from(f.data) }));
+}
+
 /**
  * The pre-rendered path (#1711, option 2a): the call site built the mail, the
  * router decided it may leave, and this hands sendEmail() exactly the fields the
@@ -179,6 +185,7 @@ async function sendPrerendered(payload: Payload, sealed: string, key: string | n
   }
   if ((await settle(key, CLAIMABLE, 'SENT')) === 0) return 'claimed_elsewhere';
   try {
+    const files = [...(mail.attachments ?? []).map((f) => ({ ...f, content: Buffer.from(f.content, 'utf-8') })), ...(mail.filesOfMessage ? await messageFiles(mail.filesOfMessage) : [])];
     const result = await sendEmail({
       to: user.email,
       userId: user.id,
@@ -189,7 +196,7 @@ async function sendPrerendered(payload: Payload, sealed: string, key: string | n
       ...(mail.fromName !== undefined ? { fromName: mail.fromName } : {}),
       ...(mail.replyTo ? { replyTo: mail.replyTo } : {}),
       ...(mail.locale !== undefined ? { locale: mail.locale } : {}),
-      ...(mail.attachments?.length ? { attachments: mail.attachments.map((f) => ({ ...f, content: Buffer.from(f.content, 'utf-8') })) } : {}),
+      ...(files.length ? { attachments: files } : {}),
       ...(notAfter && !Number.isNaN(notAfter.getTime()) ? { notAfter } : {}),
       ...(key ? { dedupeKey: notificationMailKey(key), ref: notificationMailRef(key) } : {}),
     });

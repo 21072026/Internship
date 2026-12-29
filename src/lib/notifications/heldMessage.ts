@@ -1,4 +1,4 @@
-// Is a new-message push that waited for quiet hours still news (#4513)?
+// Is a new-message push or mail that waited for quiet hours still news (#4513)?
 //
 // Unlike a push sent at once, this one can be overtaken: the thread was read or
 // muted meanwhile, the message was deleted, or a later message in the same
@@ -10,6 +10,7 @@ export type HeldMessageSkip = 'already_read' | 'muted' | 'superseded';
 export async function heldMessageSkip(
   messageId: string,
   userId: string,
+  channel: string,
   /** The ledger identities a push about this message can have (router.ts). */
   ledgerKeys: (messageId: string) => string[],
   now: Date = new Date(),
@@ -31,6 +32,9 @@ export async function heldMessageSkip(
   } else if (message.readAt) {
     return 'already_read';
   }
+
+  // Each mail carries its own message (#4516); a later one does not replace it.
+  if (channel === 'email') return null;
 
   const newer = await prisma.message.findMany({
     where: {

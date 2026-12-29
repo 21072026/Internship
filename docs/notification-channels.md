@@ -94,6 +94,16 @@ thread read or muted meanwhile is `already_read` / `muted` (`heldMessage.ts`).
   `notificationBlackoutWeekends`. A failed settings read holds nothing.
 - Nothing is held longer than 16 days: a calendar that is never open releases.
 
+## Outside the router (#4516)
+
+- `notify()`, the direct bell write, asks the same two questions itself: the category
+  switch and the "In-app" box. Essential events and unknown types always reach the bell.
+- The mail copy of a new message goes through the router with `messageId`. Held overnight,
+  it is dropped when the thread was read or muted; a later mail does not replace it, each
+  carries its own message. Its files are read from the message when it is sent.
+- The hourly unread digest leaves out a person whose window is closed and picks the lines
+  up at the next run.
+
 ## Where people set it
 
 - `/account` → Notifications → *Where to reach you*: `src/components/NotificationChannelMatrix.tsx`

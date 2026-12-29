@@ -146,8 +146,8 @@ export interface NotifyOptions {
    */
   reminderOf?: ReminderOf;
   /**
-   * The message a push is about (#4513); its `dedupeKey` is `message:<id>`. A
-   * push held by quiet hours looks at the thread again before it leaves.
+   * The message a push or mail is about (#4513); its `dedupeKey` is
+   * `message:<id>`. Held by quiet hours, it looks at the thread again before it leaves.
    */
   messageId?: string;
 }
@@ -311,6 +311,14 @@ async function calendarFor(user: NotifyRecipient, orgId: string | null, blackout
   return { quiet, tz, blackoutDates: b.dates, blackoutWeekends: b.weekends };
 }
 
+/**
+ * Is this person's calendar closed right now? For a sweep that builds its own
+ * mail (#4516) and can simply leave the person to its next run.
+ */
+export async function closedNow(user: Pick<NotifyRecipient, 'id' | 'notificationPrefs' | 'timezone'>, orgId: string | null, now: Date = new Date()): Promise<boolean> {
+  return nextOpenInstant(now, await calendarFor(user, orgId, blackoutMemo())) !== null;
+}
+
 export interface DeferredDelivery {
   deliveryId: string;
   channel: NotificationChannel;
@@ -372,7 +380,7 @@ export async function runDeferredDelivery(d: DeferredDelivery): Promise<'sent' |
   const stale = d.reminderOf
     ? await heldReminderSkip(d.reminderOf)
     : d.messageId
-      ? await heldMessageSkip(d.messageId, d.userId, (id) => MESSAGE_NOTIFICATION_TYPES.map((k) => deliveryDedupeKey(k, d.userId, d.channel, `message:${id}`)))
+      ? await heldMessageSkip(d.messageId, d.userId, d.channel, (id) => MESSAGE_NOTIFICATION_TYPES.map((k) => deliveryDedupeKey(k, d.userId, d.channel, `message:${id}`)))
       : null;
   if (stale) {
     await settleDelivery(d.deliveryId, 'SKIPPED', { skipReason: stale, templateId });
