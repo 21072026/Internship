@@ -142,6 +142,6 @@ test('on a phone the way out of the wizard stays on the screen, in the longest l
     expect(box.x + box.width).toBeLessThanOrEqual(320);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   } finally {
-    await cleanupByEmail([email]);
+    await cleanupByEmail(email);
   }
 });
