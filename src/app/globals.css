@@ -65,6 +65,11 @@
     html:not([data-embedded-app]) {
       scroll-padding-top: calc(var(--top-banner-inset) + 3.5rem);
     }
+    /* The field a refused form jumps to: with its label, and below the public
+       header, which is a little taller than the shell bar. */
+    form :is(input, select, textarea) {
+      scroll-margin-top: 2.75rem;
+    }
   }
 }
 

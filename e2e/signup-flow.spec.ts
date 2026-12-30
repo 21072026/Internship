@@ -120,3 +120,11 @@ test('signup → check your email → verify → the new admin sees the first-ru
   await expect(page.getByText('Mentees per stage').filter({ visible: true }).first()).toBeVisible();
   await expect(page.getByTestId('first-run-panel')).toHaveCount(0);
 });
+
+test('/signup names the empty field instead of asking for the privacy box first', async ({ page }) => {
+  await gotoSettled(page, '/signup');
+  const form = page.getByTestId('signup-form');
+  await form.locator('button[type="submit"]').click();
+  await expect(form.locator('input[name="orgName"]')).toBeFocused();
+  await expect(page.getByTestId('signup-error')).toHaveCount(0);
+});

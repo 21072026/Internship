@@ -493,6 +493,8 @@ const messages: typeof en = {
     successBody: 'Talebiniz bize ulaştı ve tüm yöneticilere bildirildi. İki iş günü içinde e-postayla dönüyoruz.',
     errorRate: 'Kısa sürede birkaç talep geldi. Lütfen bir saat sonra tekrar deneyin ya da doğrudan e-posta gönderin.',
     errorGeneric: 'Bizim tarafımızda bir şeyler ters gitti. Lütfen birazdan tekrar deneyin.',
+    errorConnection: 'Bağlantı yok. Talebiniz gönderilmedi, yazdıklarınız duruyor. Lütfen tekrar deneyin.',
+    contactDetails: 'İletişim bilgilerimiz',
     errorConsent: 'Devam etmek için gizlilik metnini kabul edin.',
     errorEmail: 'E-posta adresini kontrol edin, örneğin ad@firma.com.',
     fieldMarketplaces: 'Satış yaptığınız pazaryerleri (isteğe bağlı)',

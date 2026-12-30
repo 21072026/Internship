@@ -341,12 +341,6 @@ function RegisterForm({ social = [], offerDemo = false, invitation = null, deadI
           </div>
         ) : (
         <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-8">
-          {error && (
-            <div role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
-              {error}
-            </div>
-          )}
-
           <form method="post" onSubmit={onSubmit} className="space-y-4">
             {invitation ? null : showToken ? (
               <Input
@@ -470,6 +464,11 @@ function RegisterForm({ social = [], offerDemo = false, invitation = null, deadI
               </span>
             </label>
             {errors.consent && <p role="alert" className="text-xs text-red-600">{t.auth.consentRequired}</p>}
+            {error && (
+              <div role="alert" className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
+                {error}
+              </div>
+            )}
             <Button type="submit" className="w-full" size="lg" loading={loading}>
               {t.auth.createAccount}
             </Button>
