@@ -405,7 +405,8 @@ Two tests stop a field rename from shipping green and silently breaking an integ
   `src/lib/events/payloadSchema.ts`). `scripts/test/webhook-contract.test.mjs` compares them
   with the committed `scripts/test/fixtures/webhook-payloads.json` and checks the delivery
   itself: body `{ event, data, sentAt }`, `X-Signature` = hex HMAC-SHA256 of exactly that body
-  under the hook secret, `X-Event`, `X-Delivery-Id`.
+  under the hook secret, `X-Event`, `X-Delivery-Id` (and `X-Signature-Previous` for 24 h after a
+  secret rotation).
 
 When one of them goes red, the fix is never to edit the test until it agrees with the code:
 

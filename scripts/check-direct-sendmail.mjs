@@ -4,7 +4,7 @@
 // WHY THIS EXISTS
 //   Every mail the app sends shares one relay allowance, one send budget
 //   (`MailBudget`), one lane taxonomy, one opt-out gate and one retry queue —
-//   and all of that lives behind `sendEmail()` in src/services/emailService.ts.
+//   and all of that lives behind `sendEmail()` in src/services/email/send.ts.
 //   A transporter's own sendMail call anywhere else compiles, delivers in a test and
 //   looks fine, while skipping the budget (so it can trip the relay's throttle
 //   for everybody), the queue (so a temporary refusal loses the mail), the
@@ -21,7 +21,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
 const ALLOWED = new Map([
-  ['src/services/emailService.ts', 'the transmit module itself: the only place the app hands a mail to SMTP'],
+  ['src/services/email/send.ts', 'the transmit module itself: the only place the app hands a mail to SMTP'],
   [
     'scripts/send-alert-email.mjs',
     'GitHub Actions deploy/uptime alerts: runs on a runner, outside the app and its database, so it has no queue or budget to go through',
@@ -59,7 +59,7 @@ const stale = [...ALLOWED.keys()].filter((f) => !seen.has(f));
 
 if (offenders.length || stale.length) {
   if (offenders.length) {
-    console.error('A mail is handed to SMTP outside src/services/emailService.ts:');
+    console.error('A mail is handed to SMTP outside src/services/email/send.ts:');
     for (const o of offenders) console.error(`  ${o}`);
     console.error(
       '\nSend it with sendEmail() instead — that is what applies the send budget, the retry queue, the opt-out gate and the EmailLog row (docs/mail-queue.md).',

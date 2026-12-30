@@ -11,6 +11,7 @@ import { settingsOrgOf } from '@/lib/settingsOrg';
 import { I18nScope } from '@/i18n/scope';
 import { shellCapabilities } from '@/lib/shellCapabilities';
 import { NEUTRAL_HOME } from '@/lib/salesSurface';
+import { signInHere } from '@/lib/signInHere';
 
 // Signed-in area: never in a search result (#1376).
 export const metadata = NO_INDEX;
@@ -18,7 +19,7 @@ export const metadata = NO_INDEX;
 async function CompanyLayout({ children }: { children: React.ReactNode }) {
   const session = await getServerSession(authOptions);
 
-  if (!session) redirect('/auth/signin');
+  if (!session) redirect(await signInHere());
   if (session.user.role !== 'COMPANY' && session.user.role !== 'ADMIN') redirect('/');
 
   const me = await prisma.user.findUnique({ where: { id: session.user.id }, select: { twoFactorEnabled: true } });

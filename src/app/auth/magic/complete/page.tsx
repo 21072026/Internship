@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { AUTH_SSO_REQUIRED, INTENTIONAL_AUTH_ERRORS } from '@/lib/authErrors';
 import { roleHome } from '@/lib/roleHome';
+import { takeSignInTarget } from '@/lib/signInTarget';
 import { useT } from '@/i18n/client';
 
 // The page a sign-in link opens (#1959). It redeems the link through the
@@ -77,7 +78,7 @@ function Complete() {
       if (role) break;
       await new Promise((r) => setTimeout(r, 200));
     }
-    window.location.assign(roleHome(role));
+    window.location.assign(takeSignInTarget(roleHome(role)));
   };
 
   useEffect(() => {

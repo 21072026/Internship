@@ -6,6 +6,7 @@ import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
 import { useT } from '@/i18n/client';
+import { sendRequest } from '@/lib/sendRequest';
 
 interface GapRow {
   skillId: string;
@@ -63,7 +64,7 @@ export function SkillsGapPanel({ canExport }: { canExport: boolean }) {
   const exportFile = async () => {
     setExportFailed(false);
     const q = cohortId ? `?cohortId=${encodeURIComponent(cohortId)}` : '';
-    const res = await fetch(`/api/admin/export/skills-gap${q}`);
+    const res = await sendRequest(`/api/admin/export/skills-gap${q}`);
     if (!res.ok) return setExportFailed(true);
     const { sheets } = await res.json();
     const { exportXlsxSheets } = await import('@/lib/excel');

@@ -1,5 +1,6 @@
 'use client';
 
+import { NoMatches } from '@/components/ui/NoMatches';
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
@@ -17,6 +18,11 @@ import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnno
 import { nextTerm, suggestCloneName } from '@/lib/programCloneRule';
 import { matchesSearch } from '@/lib/searchText';
 import { useNumberFormat } from '@/lib/useNumberFormat';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
+import { useAdminWrite } from '@/hooks/useAdminWrite';
+import { useAskText } from '@/components/ui/ConfirmProvider';
+import { sendRequest } from '@/lib/sendRequest';
 
 interface Cohort {
   id: string;
@@ -28,12 +34,15 @@ interface Cohort {
 
 export default function AdminCohortsPage() {
   const t = useT();
+  const askText = useAskText();
+  const write = useAdminWrite();
   const nf = useNumberFormat();
   const [cohorts, setCohorts] = useState<Cohort[]>([]);
   const [name, setName] = useState('');
   const [term, setTerm] = useState('');
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [search, setSearch] = useState('');
   const [pendingDelete, setPendingDelete] = useState<{ id: string; name: string } | null>(null);
   // The clone dialog (#1643): the source, and the name/term the new programme gets.
@@ -43,8 +52,9 @@ export default function AdminCohortsPage() {
   const [notice, setNotice] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
 
   const load = useCallback(async () => {
-    const res = await fetch('/api/cohorts');
-    if (res.ok) setCohorts((await res.json()).cohorts ?? []);
+    const got = await loadJson<{ cohorts?: Cohort[] }>('/api/cohorts');
+    setFailed(got.state !== 'ok');
+    if (got.state === 'ok') setCohorts(got.data.cohorts ?? []);
     setLoading(false);
   }, []);
   useEffect(() => { load(); }, [load]);
@@ -56,7 +66,7 @@ export default function AdminCohortsPage() {
     if (!name.trim()) return;
     setSaving(true);
     try {
-      const res = await fetch('/api/cohorts', {
+      const res = await sendRequest('/api/cohorts', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name, term }),
       });
@@ -69,13 +79,13 @@ export default function AdminCohortsPage() {
   };
 
   const rename = async (c: Cohort) => {
-    const next = window.prompt(t.cohorts.name, c.name);
-    if (next === null || !next.trim() || next === c.name) return;
+    const next = await askText({ label: t.cohorts.name, confirmLabel: t.common.save, defaultValue: c.name });
+    if (!next || next === c.name) return;
     setSaving(true);
     try {
-      const res = await fetch(`/api/cohorts/${c.id}`, {
+      const res = await write(`/api/cohorts/${c.id}`, {
         method: 'PATCH', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: next.trim() }),
+        body: JSON.stringify({ name: next }),
       });
       if (res.ok) await load();
     } finally {
@@ -96,7 +106,7 @@ export default function AdminCohortsPage() {
     if (!cloning || saving || !cloneName.trim()) return;
     setSaving(true);
     try {
-      const res = await fetch(`/api/cohorts/${cloning.id}/clone`, {
+      const res = await sendRequest(`/api/cohorts/${cloning.id}/clone`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: cloneName.trim(), term: cloneTerm.trim() || null }),
       });
@@ -121,7 +131,7 @@ export default function AdminCohortsPage() {
     if (!pendingDelete || saving) return;
     setSaving(true);
     try {
-      const res = await fetch(`/api/cohorts/${pendingDelete.id}`, { method: 'DELETE' });
+      const res = await write(`/api/cohorts/${pendingDelete.id}`, { method: 'DELETE' });
       if (res.ok) await load();
     } finally {
       setSaving(false);
@@ -185,35 +195,37 @@ export default function AdminCohortsPage() {
         <CardHeader><CardTitle>{t.cohorts.comparison} ({filtered.length})</CardTitle></CardHeader>
         {loading ? (
           <SkeletonRows rows={5} />
+        ) : failed ? (
+          <LoadErrorLine onRetry={() => void load()} />
         ) : cohorts.length === 0 ? (
           <p className="text-center py-10 text-gray-400">{t.cohorts.none}</p>
         ) : filtered.length === 0 ? (
-          <p className="text-center py-10 text-gray-400">{t.common.noMatches}</p>
+          <NoMatches onClear={() => setSearch('')} />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-left text-gray-500 border-b border-gray-100">
-                  <th className="py-2 pr-4">{t.cohorts.name}</th>
-                  <th className="py-2 pr-4">{t.cohorts.term}</th>
-                  <th className="py-2 pr-4">{t.cohorts.interns}</th>
-                  <th className="py-2 pr-4">{t.cohorts.hired}</th>
-                  <th className="py-2 pr-4">{t.cohorts.hireRate}</th>
-                  <td className="py-2 text-right" />
+            <table role="table" className="stack-table w-full text-sm">
+              <thead role="rowgroup">
+                <tr role="row" className="text-left text-gray-500 border-b border-gray-100">
+                  <th role="columnheader" className="py-2 pr-4">{t.cohorts.name}</th>
+                  <th role="columnheader" className="py-2 pr-4">{t.cohorts.term}</th>
+                  <th role="columnheader" className="py-2 pr-4">{t.cohorts.interns}</th>
+                  <th role="columnheader" className="py-2 pr-4">{t.cohorts.hired}</th>
+                  <th role="columnheader" className="py-2 pr-4">{t.cohorts.hireRate}</th>
+                  <td role="cell" className="py-2 text-right" />
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup">
                 {filtered.map((c) => {
                   const hired = hiredOf(c.distribution);
                   const rate = c.interns ? Math.round((hired / c.interns) * 100) : 0;
                   return (
-                    <tr key={c.id} data-testid={`cohort-row-${c.id}`} className="border-b border-gray-50">
-                      <td className="py-2 pr-4 font-medium text-gray-900">{c.name}</td>
-                      <td className="py-2 pr-4 text-gray-500">{c.term || '—'}</td>
-                      <td className="py-2 pr-4">{c.interns}</td>
-                      <td className="py-2 pr-4">{hired}</td>
-                      <td className="py-2 pr-4">{nf.rate(rate)}</td>
-                      <td className="py-2 text-right whitespace-nowrap">
+                    <tr role="row" key={c.id} data-testid={`cohort-row-${c.id}`} className="border-b border-gray-50">
+                      <td role="cell" className="py-2 pr-4 font-medium text-gray-900">{c.name}</td>
+                      <td role="cell" data-label={t.cohorts.term} data-empty={!c.term || undefined} className="py-2 pr-4 text-gray-500">{c.term || '—'}</td>
+                      <td role="cell" data-label={t.cohorts.interns} className="py-2 pr-4">{c.interns}</td>
+                      <td role="cell" data-label={t.cohorts.hired} className="py-2 pr-4">{hired}</td>
+                      <td role="cell" data-label={t.cohorts.hireRate} className="py-2 pr-4">{nf.rate(rate)}</td>
+                      <td role="cell" className="py-2 text-right whitespace-nowrap">
                         <Link href={`/admin/cohorts/eligibility?programId=${encodeURIComponent(c.id)}`} aria-label={t.eligibility.link} title={t.eligibility.link} data-testid={`cohort-eligibility-${c.id}`} className="text-gray-400 hover:text-blue-600 mr-3"><ShieldCheck className="h-4 w-4 inline" /></Link>
                         <Link href={`/admin/programs/${c.id}/journey`} aria-label={t.programJourney.journeyLink} title={t.programJourney.journeyLink} data-testid={`cohort-journey-${c.id}`} className="text-gray-400 hover:text-blue-600 mr-3"><Route className="h-4 w-4 inline" /></Link>
                         <button onClick={() => startClone(c)} disabled={saving} aria-label={t.cohorts.clone} title={t.cohorts.clone} data-testid={`cohort-clone-${c.id}`} className="text-gray-400 hover:text-blue-600 mr-3"><Copy className="h-4 w-4 inline" /></button>

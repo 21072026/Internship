@@ -1,5 +1,6 @@
 'use client';
 
+import { NoMatches } from '@/components/ui/NoMatches';
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
@@ -8,6 +9,8 @@ import { SkeletonRows } from '@/components/ui/Skeleton';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useT } from '@/i18n/client';
 import { useLatestRequest } from '@/lib/useLatestRequest';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
 
 interface Entry {
   id: string;
@@ -35,6 +38,7 @@ export default function AdminActivityPage() {
   const [action, setAction] = useState('');
   const [q, setQ] = useState('');
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);
 
   // Deep links from the audit trail (#1583): `?action=impersonate.start` opens
@@ -58,11 +62,13 @@ export default function AdminActivityPage() {
     if (action) params.set('action', action);
     if (q) params.set('q', q);
     params.set('page', String(page));
-    const res = await fetch(`/api/admin/activity?${params}`);
-    const data = await res.json();
+    const got = await loadJson<{ items?: Entry[]; total?: number }>(`/api/admin/activity?${params}`);
     if (!isLatest()) return;
-    setItems(data.items ?? []);
-    setTotal(data.total ?? 0);
+    setFailed(got.state !== 'ok');
+    if (got.state === 'ok') {
+      setItems(got.data.items ?? []);
+      setTotal(got.data.total ?? 0);
+    }
     setLoading(false);
   }, [level, action, q, page, beginRequest]);
 
@@ -87,16 +93,22 @@ export default function AdminActivityPage() {
           <option value="WARNING">WARNING</option>
           <option value="ERROR">ERROR</option>
         </select>
-        <input aria-label={t.activity.actionFilter} placeholder={t.activity.actionFilter} value={action} onChange={(e) => { setPage(1); setAction(e.target.value); }} className="px-3 py-2 border border-gray-300 rounded-lg text-sm" />
-        <input aria-label={t.activity.userFilter} placeholder={t.activity.userFilter} value={q} onChange={(e) => { setPage(1); setQ(e.target.value); }} className="px-3 py-2 border border-gray-300 rounded-lg text-sm" />
+        <input aria-label={t.activity.actionFilter} placeholder={t.activity.actionFilter} value={action} onChange={(e) => { setPage(1); setAction(e.target.value); }} className="w-full sm:w-auto px-3 py-2 border border-gray-300 rounded-lg text-sm" />
+        <input aria-label={t.activity.userFilter} placeholder={t.activity.userFilter} value={q} onChange={(e) => { setPage(1); setQ(e.target.value); }} className="w-full sm:w-auto px-3 py-2 border border-gray-300 rounded-lg text-sm" />
       </div>
 
       <Card>
         <CardHeader><CardTitle>{t.activity.title} ({total})</CardTitle></CardHeader>
         {loading ? (
           <SkeletonRows rows={8} />
+        ) : failed ? (
+          <LoadErrorLine onRetry={() => void load()} />
         ) : items.length === 0 ? (
-          <p className="text-center py-12 text-gray-400">{level || action || q ? t.common.noMatches : t.activity.none}</p>
+          level || action || q ? (
+            <NoMatches onClear={() => { setPage(1); setLevel(''); setAction(''); setQ(''); }} />
+          ) : (
+            <p className="text-center py-12 text-gray-400">{t.activity.none}</p>
+          )
         ) : (
           <div className="divide-y divide-gray-50">
             {items.map((e) => (

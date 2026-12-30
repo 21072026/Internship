@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "**The company list exports to Excel** (#4376) — `/admin/companies` → `GET /api/admin/export/companies`: every row the filters match, behind `audit.export` + `REPORT_EXPORT`. A MARKETING tenant's file carries the newest funnel record and uses the import mapping's column names, so it can be corrected and imported again.",
+  "notes": {
+    "en": [
+      "You can export the company list to Excel, with the filters you have set. In marketingCRM you can correct the file and import it again."
+    ],
+    "tr": [
+      "Şirket listesini, seçtiğin filtrelerle Excel'e aktarabilirsin. marketingCRM'de dosyayı düzeltip yeniden içe aktarabilirsin."
+    ],
+    "de": [
+      "Du kannst die Unternehmensliste mit deinen Filtern nach Excel exportieren. In marketingCRM kannst du die Datei korrigieren und wieder importieren."
+    ]
+  }
+}

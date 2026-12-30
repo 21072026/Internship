@@ -41,6 +41,7 @@ const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
 const SRC = path.join(ROOT, 'src');
 const APP = path.join(SRC, 'app');
 const DICT = path.join(SRC, 'i18n', 'dictionaries.ts');
+const MESSAGES = path.join(SRC, 'i18n', 'messages') + path.sep;
 const OUT = path.join(SRC, 'i18n', 'scopes.generated.ts');
 const CHECK = process.argv.includes('--check');
 
@@ -50,21 +51,25 @@ const OPAQUE = new Set(
     path.join(SRC, p),
   ),
 );
+const isOpaque = (file) => OPAQUE.has(file) || file.startsWith(MESSAGES);
 
 // ── Namespaces, read from the source (no TS import: see the header) ──────────
 function readNamespaces() {
-  const lines = fs.readFileSync(DICT, 'utf8').split('\n');
-  const start = lines.findIndex((l) => /^const en = \{/.test(l));
-  if (start < 0) throw new Error('i18n-scopes: `const en = {` not found in dictionaries.ts');
   const names = [];
-  for (let i = start + 1; i < lines.length && !/^\};/.test(lines[i]); i++) {
-    const m = /^ {2}([A-Za-z_$][\w$]*): /.exec(lines[i]);
-    if (m) names.push(m[1]);
+  const en = path.join(MESSAGES, 'en');
+  for (const file of fs.readdirSync(en).filter((f) => f !== 'index.ts')) {
+    const lines = fs.readFileSync(path.join(en, file), 'utf8').split('\n');
+    const start = lines.findIndex((l) => /^const messages = \{/.test(l));
+    if (start < 0) throw new Error(`i18n-scopes: \`const messages = {\` not found in messages/en/${file}`);
+    for (let i = start + 1; i < lines.length && !/^\};/.test(lines[i]); i++) {
+      const m = /^ {2}([A-Za-z_$][\w$]*): /.exec(lines[i]);
+      if (m) names.push(m[1]);
+    }
   }
-  const so = /SERVER_ONLY_NAMESPACES = \[([^\]]*)\]/.exec(lines.join('\n'));
+  const so = /SERVER_ONLY_NAMESPACES = \[([^\]]*)\]/.exec(fs.readFileSync(DICT, 'utf8'));
   if (!so) throw new Error('i18n-scopes: SERVER_ONLY_NAMESPACES not found in dictionaries.ts');
   const serverOnly = new Set([...so[1].matchAll(/'([^']+)'/g)].map((m) => m[1]));
-  if (names.length < 50) throw new Error(`i18n-scopes: read only ${names.length} namespaces — has the en block moved?`);
+  if (names.length < 50) throw new Error(`i18n-scopes: read only ${names.length} namespaces — have the messages moved?`);
   return { client: new Set(names.filter((n) => !serverOnly.has(n))), serverOnly };
 }
 
@@ -98,7 +103,7 @@ const TOKEN_RE = [/(?:\?\.|\.)\s*([A-Za-z_$][\w$]*)/g, /['"`]([A-Za-z_$][\w$]*)(
 
 // A file opts out of the token scan with this line in a comment; see scanFile.
 const NO_DICTIONARY = /^\s*\/\/\s*i18n-scopes: no-dictionary\b/m;
-const READS_DICTIONARY = /\buseT\s*\(|\bgetServerDictionary\b|\bClientDictionary\b|\bDictionary\b|from\s+['"]@\/i18n\//;
+const READS_DICTIONARY = /\buseT\s*\(|\bgetServerDictionary\b|\bClientDictionary\b|\bDictionary\b|from\s+['"]@\/i18n\/(?!config['"])/;
 
 // A property read straight off a namespace is a KEY of that namespace, not a
 // namespace of its own (#4069): `t.cookies.analytics` reads `cookies`, and
@@ -108,14 +113,22 @@ const READS_DICTIONARY = /\buseT\s*\(|\bgetServerDictionary\b|\bClientDictionary
 // read off the dictionary ROOT (`t.ns`, `dict.ns`, `useT().ns`), whose name is
 // never itself a namespace, so skipping `<ns>.<name>` loses no real read.
 const PRECEDING_MEMBER = /(?:\?\.|\.)\s*([A-Za-z_$][\w$]*)\s*$/;
+// The same one level deeper (#4445): `t.commandPalette.actions.invite` is a key
+// of `commandPalette` however long the path. Only a path that visibly starts at
+// the dictionary (`t.`, `useT().`) and goes straight into a namespace counts;
+// any other path is scanned name by name, as before.
+const DICTIONARY_CHAIN = /(?:^|[^\w$.?])(?:t|useT\(\))\.([A-Za-z_$][\w$]*)(?:\??\.[A-Za-z_$][\w$]*)+$/;
 let ALL_NAMESPACES = null;
 function readsInsideNamespace(text, index) {
   ALL_NAMESPACES ??= (() => {
     const { client, serverOnly } = readNamespaces();
     return new Set([...client, ...serverOnly]);
   })();
-  const before = PRECEDING_MEMBER.exec(text.slice(Math.max(0, index - 80), index));
-  return !!before && ALL_NAMESPACES.has(before[1]);
+  const lead = text.slice(Math.max(0, index - 160), index);
+  const before = PRECEDING_MEMBER.exec(lead);
+  if (before && ALL_NAMESPACES.has(before[1])) return true;
+  const chain = DICTIONARY_CHAIN.exec(lead);
+  return !!chain && ALL_NAMESPACES.has(chain[1]);
 }
 
 // The same rule through a local name (#4368): after `const n = t.publicNav`,
@@ -156,7 +169,7 @@ function scanFile(file) {
   const imports = new Set();
   for (const re of IMPORT_RE) for (const m of text.matchAll(re)) {
     const r = resolveImport(file, m[1]);
-    if (r && !OPAQUE.has(r)) imports.add(r);
+    if (r && !isOpaque(r)) imports.add(r);
   }
   const tokens = new Set();
   if (NO_DICTIONARY.test(text)) {
@@ -194,7 +207,7 @@ function scanFile(file) {
 const USE_CLIENT = /^(?:\s|\/\/[^\n]*\n|\/\*[\s\S]*?\*\/)*['"]use client['"]/;
 function reachableTokens(entries, why) {
   const seen = new Set();
-  const stack = entries.filter((f) => !OPAQUE.has(f)).map((f) => [f, false]);
+  const stack = entries.filter((f) => !isOpaque(f)).map((f) => [f, false]);
   const tokens = new Set();
   while (stack.length) {
     const [f, parentClient] = stack.pop();
@@ -252,10 +265,24 @@ const SHELL_FILES = ['layout.tsx', 'providers.tsx', 'not-found.tsx', 'error.tsx'
 // pages sat at the 2500 ms p95 budget, and two of them were the mentor and
 // mentee dashboards — each carrying every section's namespaces (/mentor 265 KB
 // of dictionary JSON, /portal 212 KB). Split, the dashboards ship 119 / 138 KB.
-const NESTED = new Set(['admin', 'auth', 'mentor', 'portal']);
+//
+// `sales` and `affiliate` follow (#4445): the sales shell's one scope was 115 KB
+// on every screen of a rep — the calendar's subscription card alone brought the
+// mentee portal's and the privacy page's namespaces to the lead list.
+const NESTED = new Set(['admin', 'affiliate', 'auth', 'mentor', 'portal', 'sales']);
+
+// A section whose list page is light and whose record pages are heavy. Its own
+// layout then carries what the files directly in it use (the list), and every
+// sub-directory with a page adds the rest from a layout of its own. The two add
+// up, so a record page gets what it always got while the list stops paying for it.
+const SPLIT_SECTIONS = new Set(['admin/affiliates', 'admin/candidates', 'mentor/mentees']);
 
 const hasPage = (files) => files.some((f) => /\/page\.(tsx|ts|jsx|js)$/.test(f));
 const isPage = (f) => /\/page\.(tsx|ts|jsx|js)$/.test(f);
+// What Next itself renders around a nested directory's pages. A component kept
+// beside them (portal/…, affiliate/CopyLink.tsx) belongs to whoever imports it:
+// the import graph finds it from there (#4445).
+const isChrome = (f) => /\/(?:layout|template|error|loading|not-found|default)\.(tsx|ts|jsx|js)$/.test(f);
 
 function scopeRoots() {
   const roots = [];
@@ -269,7 +296,7 @@ function scopeRoots() {
       continue;
     }
     const own = fs.readdirSync(dir, { withFileTypes: true }).filter((x) => x.isFile()).map((x) => path.join(dir, x.name));
-    const chrome = { id: e.name, dir, layout: path.join(dir, 'layout.tsx'), entries: own.filter((f) => isRendered(f) && !isPage(f)) };
+    const chrome = { id: e.name, dir, layout: path.join(dir, 'layout.tsx'), entries: own.filter(isChrome) };
     roots.push(chrome);
     const page = own.find(isPage);
     if (page) roots.push({ id: `${e.name}/index`, dir, layout: page, parent: chrome, entries: [page] });
@@ -278,7 +305,18 @@ function scopeRoots() {
       const subDir = path.join(dir, sub.name);
       const subFiles = walk(subDir);
       if (!hasPage(subFiles)) continue;
-      roots.push({ id: `${e.name}/${sub.name}`, dir: subDir, layout: path.join(subDir, 'layout.tsx'), parent: chrome, entries: subFiles.filter(isRendered) });
+      const id = `${e.name}/${sub.name}`;
+      const section = { id, dir: subDir, layout: path.join(subDir, 'layout.tsx'), parent: chrome, entries: subFiles.filter(isRendered) };
+      roots.push(section);
+      if (!SPLIT_SECTIONS.has(id)) continue;
+      section.entries = section.entries.filter((f) => path.dirname(f) === subDir);
+      for (const deep of fs.readdirSync(subDir, { withFileTypes: true })) {
+        if (!deep.isDirectory()) continue;
+        const deepDir = path.join(subDir, deep.name);
+        const deepFiles = walk(deepDir);
+        if (!hasPage(deepFiles)) continue;
+        roots.push({ id: `${id}/${deep.name}`, dir: deepDir, layout: path.join(deepDir, 'layout.tsx'), parent: section, entries: deepFiles.filter(isRendered) });
+      }
     }
   }
   roots.sort((a, b) => (a.id < b.id ? -1 : 1));
@@ -294,14 +332,13 @@ function build() {
   const home = path.join(APP, 'page.tsx');
   if (fs.existsSync(home)) scopes.home = pick(reachableTokens([home])).filter((n) => !shellSet.has(n));
   const roots = scopeRoots();
-  const chromeOf = new Map();
-  for (const r of roots.filter((x) => !x.parent)) {
-    scopes[r.id] = pick(reachableTokens(r.entries)).filter((n) => !shellSet.has(n));
-    chromeOf.set(r, new Set(scopes[r.id]));
-  }
-  for (const r of roots.filter((x) => x.parent)) {
-    const above = chromeOf.get(r.parent);
-    scopes[r.id] = pick(reachableTokens(r.entries)).filter((n) => !shellSet.has(n) && !above.has(n));
+  // Parents come first in `roots` (sorted by id), so what a scope's ancestors
+  // already ship is known when it is reached.
+  const shippedBy = new Map();
+  for (const r of roots) {
+    const above = r.parent ? shippedBy.get(r.parent) : shellSet;
+    scopes[r.id] = pick(reachableTokens(r.entries)).filter((n) => !above.has(n));
+    shippedBy.set(r, new Set([...above, ...scopes[r.id]]));
   }
   return { shell, scopes, roots, total: client.size };
 }

@@ -27,6 +27,10 @@ import {
 import { adminFailure } from '@/lib/adminFailure';
 import { importReasonText } from '@/lib/importReasonText';
 import { interpolate } from '@/lib/interpolate';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
+import { useAdminWrite } from '@/hooks/useAdminWrite';
+import { sendRequest } from '@/lib/sendRequest';
 
 // The roster feeds console (#1967): what each feed is, when it runs, what its
 // last run did, and every row it touched. Schedules are stored and evaluated in
@@ -178,6 +182,7 @@ const STATUS_VARIANT: Record<string, 'success' | 'danger' | 'warning' | 'info' |
 
 export default function AdminRosterFeedsPage() {
   const t = useT();
+  const write = useAdminWrite();
   const locale = useLocale();
   const L = t.rosterFeedsAdmin;
   const zone = useMemo(() => viewerTimeZone(), []);
@@ -188,6 +193,7 @@ export default function AdminRosterFeedsPage() {
 
   const [feeds, setFeeds] = useState<Feed[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
@@ -208,8 +214,9 @@ export default function AdminRosterFeedsPage() {
   const [rowPageSize, setRowPageSize] = useState(50);
 
   const load = useCallback(async () => {
-    const res = await fetch('/api/admin/roster-feeds');
-    if (res.ok) setFeeds((await res.json()).feeds);
+    const got = await loadJson<{ feeds: Feed[] }>('/api/admin/roster-feeds');
+    setFailed(got.state !== 'ok');
+    if (got.state === 'ok') setFeeds(got.data.feeds);
     setLoading(false);
   }, []);
   useEffect(() => {
@@ -217,7 +224,7 @@ export default function AdminRosterFeedsPage() {
   }, [load]);
 
   const loadRuns = useCallback(async (feed: Feed) => {
-    const res = await fetch(`/api/admin/roster-feeds/${feed.id}/runs`);
+    const res = await sendRequest(`/api/admin/roster-feeds/${feed.id}/runs`);
     if (res.ok) setRuns((await res.json()).runs);
   }, []);
 
@@ -228,7 +235,7 @@ export default function AdminRosterFeedsPage() {
     const seq = ++rowsRequest.current;
     const q = new URLSearchParams({ page: String(page) });
     if (status) q.set('status', status);
-    const res = await fetch(`/api/admin/roster-feeds/${feed.id}/runs/${run.id}?${q}`);
+    const res = await sendRequest(`/api/admin/roster-feeds/${feed.id}/runs/${run.id}?${q}`);
     if (!res.ok || seq !== rowsRequest.current) return;
     const body = await res.json();
     if (seq !== rowsRequest.current) return;
@@ -281,7 +288,7 @@ export default function AdminRosterFeedsPage() {
       secret: draft.secret || undefined,
       clearSecret: draft.clearSecret || undefined,
     };
-    const res = await fetch(editingId ? `/api/admin/roster-feeds/${editingId}` : '/api/admin/roster-feeds', {
+    const res = await sendRequest(editingId ? `/api/admin/roster-feeds/${editingId}` : '/api/admin/roster-feeds', {
       method: editingId ? 'PATCH' : 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
@@ -302,8 +309,9 @@ export default function AdminRosterFeedsPage() {
   };
 
   const remove = async (f: Feed) => {
-    await fetch(`/api/admin/roster-feeds/${f.id}`, { method: 'DELETE' });
+    const res = await write(`/api/admin/roster-feeds/${f.id}`, { method: 'DELETE' });
     setPendingDelete(null);
+    if (!res.ok) return;
     if (historyFeed?.id === f.id) setHistoryFeed(null);
     await load();
   };
@@ -311,7 +319,7 @@ export default function AdminRosterFeedsPage() {
   const run = async (f: Feed, dryRun: boolean) => {
     setBusy(`${dryRun ? 'dry' : 'run'}-${f.id}`);
     setNotice('');
-    const res = await fetch(`/api/admin/roster-feeds/${f.id}/run`, {
+    const res = await sendRequest(`/api/admin/roster-feeds/${f.id}/run`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ dryRun }),
@@ -337,7 +345,7 @@ export default function AdminRosterFeedsPage() {
   const approve = async (f: Feed, r: RunSummary) => {
     setPendingApprove(null);
     setBusy(`approve-${r.id}`);
-    const res = await fetch(`/api/admin/roster-feeds/${f.id}/runs/${r.id}/approve`, { method: 'POST' });
+    const res = await sendRequest(`/api/admin/roster-feeds/${f.id}/runs/${r.id}/approve`, { method: 'POST' });
     const data = await res.json().catch(() => ({}));
     setBusy('');
     setNotice(res.ok ? interpolate(L.runDone, { status: statusLabel(data.status ?? data.outcome) }) : adminFailure(res, data, t));
@@ -346,7 +354,7 @@ export default function AdminRosterFeedsPage() {
   };
 
   const acknowledge = async (f: Feed, r: RunSummary) => {
-    await fetch(`/api/admin/roster-feeds/${f.id}/runs/${r.id}/acknowledge`, { method: 'POST' });
+    await write(`/api/admin/roster-feeds/${f.id}/runs/${r.id}/acknowledge`, { method: 'POST' });
     await load();
   };
 
@@ -620,6 +628,8 @@ export default function AdminRosterFeedsPage() {
         </CardHeader>
         {loading ? (
           <SkeletonRows rows={3} />
+        ) : failed ? (
+          <LoadErrorLine onRetry={() => void load()} />
         ) : feeds.length === 0 ? (
           <EmptyState testId="roster-feeds" title={L.none} />
         ) : (

@@ -10,9 +10,8 @@ import { requireCapability } from '@/lib/capabilityGate';
 
 const patchSchema = z.object({ body: z.string().min(1).max(5000) });
 
-// PATCH — only the note's own author (or an admin) may edit it. `updatedAt`
-// bumps automatically (schema @updatedAt).
-export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
+/** The answer to give a caller who may not change this note: only its own author (or an admin) may. */
+async function refuseNoteChange(id: string): Promise<NextResponse | null> {
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   // A mentor's private notes on a mentorship (MKT-6a).
@@ -21,7 +20,6 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   // Admin reach from the permission rule, not the role string (#1571).
   const isAdmin = await sessionCan(session, 'relation.write');
 
-  const { id } = await params;
   const note = await prisma.relationNote.findUnique({
     where: { id },
     select: { authorId: true, relation: { select: { orgId: true } } },
@@ -34,6 +32,15 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (note.authorId !== session.user.id && !isAdmin) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
+  return null;
+}
+
+// PATCH — only the note's own author (or an admin) may edit it. `updatedAt`
+// bumps automatically (schema @updatedAt).
+export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const refusal = await refuseNoteChange(id);
+  if (refusal) return refusal;
 
   const parsed = patchSchema.safeParse(await request.json().catch(() => ({})));
   if (!parsed.success) return NextResponse.json({ error: 'Invalid body' }, { status: 400 });
@@ -48,27 +55,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
 // DELETE — only the note's own author (or an admin) may remove it.
 export async function DELETE(_request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const session = await getServerSession(authOptions);
-  if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  // A mentor's private notes on a mentorship (MKT-6a).
-  const capGate = await requireCapability(session.user.orgId, 'mentorship');
-  if (capGate) return capGate;
-  // Admin reach from the permission rule, not the role string (#1571).
-  const isAdmin = await sessionCan(session, 'relation.write');
-
   const { id } = await params;
-  const note = await prisma.relationNote.findUnique({
-    where: { id },
-    select: { authorId: true, relation: { select: { orgId: true } } },
-  });
-  // RelationNote has no orgId; its tenant is its relation's. Another tenant's
-  // note reads as not found, before any write (#2542).
-  if (!note || !(await inCallerTenant(note.relation.orgId, resolveOrgId(session)))) {
-    return NextResponse.json({ error: 'Not found' }, { status: 404 });
-  }
-  if (note.authorId !== session.user.id && !isAdmin) {
-    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-  }
+  const refusal = await refuseNoteChange(id);
+  if (refusal) return refusal;
 
   await prisma.relationNote.delete({ where: { id } });
   return NextResponse.json({ ok: true });

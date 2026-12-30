@@ -121,10 +121,10 @@ interface AnalyticsSources {
 
 // First destination (#1912): the knowledge rate first, then the table — and a
 // bucket under the floor says so in words instead of showing counts.
-function outcomesSheet(src: OutcomeSummary | null | undefined, t: Dictionary, locale: string): Sheet[] {
+function outcomesSheet(src: OutcomeSummary | null | undefined, t: Dictionary): Sheet[] {
   if (!src || src.overall.eligible === 0) return [];
   const o = t.outcomes;
-  const labels = destinationLabels(locale === 'tr' || locale === 'de' ? locale : 'en');
+  const labels = destinationLabels(t.surveyTemplates);
   const pct = (v: number | null) => (v === null ? '—' : `${Math.round(v * 100)}%`);
   const below = o.belowFloor.replace('{n}', String(src.floor));
   const bucketRow = (kind: string, b: OutcomeBucket): Cell[] => [
@@ -307,7 +307,7 @@ export async function analyticsWorkbook(src: AnalyticsSources, ctx: ReportContex
   return [
     ...scorecardSheet(src.scorecard, t),
     ...surveysSheet(src.surveys, t),
-    ...outcomesSheet(src.outcomes, t, ctx.locale),
+    ...outcomesSheet(src.outcomes, t),
     ...(funnel ? [funnel] : []),
     ...kpiSheets(src.funnel, t, stageLabel),
     ...dealValueSheet(src.dealValue, t),
@@ -332,7 +332,7 @@ export async function fullAnalyticsWorkbook(src: AnalyticsSources, ctx: ReportCo
   return [
     ...scorecardSheet(src.scorecard, t),
     ...surveysSheet(src.surveys, t),
-    ...outcomesSheet(src.outcomes, t, ctx.locale),
+    ...outcomesSheet(src.outcomes, t),
     ...(funnel ? [funnel] : []),
     ...kpiSheets(src.funnel, t, stageLabel),
     ...dealValueSheet(src.dealValue, t),

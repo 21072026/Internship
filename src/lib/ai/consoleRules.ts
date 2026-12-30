@@ -6,8 +6,6 @@
 // task for the latency percentiles) — a month of 50 000 calls never becomes
 // 50 000 objects. What arrives here is already one row per (task, outcome).
 
-export type AiOutcome = 'ok' | 'parse_error' | 'provider_error';
-
 /** One `groupBy({ by: ['scope', 'outcome'] })` row, flattened. */
 export interface UsageGroup {
   scope: string;

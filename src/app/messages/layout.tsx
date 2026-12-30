@@ -12,6 +12,7 @@ import { requestBrand } from '@/lib/hostBrand';
 import { I18nScope } from '@/i18n/scope';
 import { shellCapabilities } from '@/lib/shellCapabilities';
 import { hasSalesSurface, SALES_HOME } from '@/lib/salesSurface';
+import { signInHere } from '@/lib/signInHere';
 
 // Signed-in area: never in a search result (#1376).
 export const metadata = NO_INDEX;
@@ -51,7 +52,7 @@ async function MessagesLayout({ children }: { children: React.ReactNode }) {
   const session = await getServerSession(authOptions);
   // The callbackUrl is what makes the manifest's "Messages" shortcut (#2084)
   // land here after signing in, instead of on the role's home page.
-  if (!session) redirect('/auth/signin?callbackUrl=/messages');
+  if (!session) redirect(await signInHere());
 
   // A sales rep's home is /sales, not the mentor shell that would only bounce there.
   const salesRep =

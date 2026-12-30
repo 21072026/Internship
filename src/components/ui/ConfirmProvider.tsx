@@ -26,6 +26,8 @@ interface TextQuestion {
   label: string;
   confirmLabel: string;
   maxLength?: number;
+  /** What the field starts with, for a rename. */
+  defaultValue?: string;
 }
 type Question = { kind: 'confirm'; q: ConfirmQuestion } | { kind: 'text'; q: TextQuestion };
 
@@ -54,8 +56,8 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
 
   const open = useCallback((next: Question) => {
     settle.current?.(false);
-    textRef.current = '';
-    setText('');
+    textRef.current = next.kind === 'text' ? next.q.defaultValue ?? '' : '';
+    setText(textRef.current);
     setQuestion(next);
     return new Promise<boolean>((resolve) => { settle.current = resolve; });
   }, []);

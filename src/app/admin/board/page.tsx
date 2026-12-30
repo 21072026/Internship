@@ -33,6 +33,8 @@ import { HelpTip } from '@/components/guidance/HelpTip';
 import { HandoffCardButton, useLeadHandoff } from '@/components/board/LeadHandoff';
 import { BoardOwnerFilter, useOwnerOptions } from '@/components/board/BoardOwnerFilter';
 import { matchesSearch } from '@/lib/searchText';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
 
 interface Relation {
   id: string;
@@ -96,6 +98,7 @@ export default function AdminBoardPage() {
   const [pagesLoaded, setPagesLoaded] = useState<Record<string, number>>({});
   const [loadingMore, setLoadingMore] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [dragOver, setDragOver] = useState<string | null>(null);
   const { search, setSearch, hideEmpty, setHideEmpty } = useBoardFilters();
   // The owner filter (#3658): which owners' records the board shows. Kept in
@@ -139,12 +142,15 @@ export default function AdminBoardPage() {
   );
 
   const fetchRelations = useCallback(async () => {
-    const res = await fetch(boardUrl());
-    const data = await res.json();
+    const got = await loadJson<{ relations?: Relation[]; counts?: Record<string, number> }>(boardUrl());
+    setLoading(false);
+    setFailed(got.state !== 'ok');
+    // The cards already on screen stay; an empty board would read as "nobody here".
+    if (got.state !== 'ok') return;
+    const data = got.data;
     setRelations(data.relations ?? []);
     setCounts(data.counts ?? {});
     setPagesLoaded({});
-    setLoading(false);
   }, [boardUrl]);
 
   // One more page of one column, appended without duplicates (a card moved in
@@ -432,6 +438,7 @@ export default function AdminBoardPage() {
         </h1>
         <p className="text-gray-500 mt-1">{t.adminBoard.subtitle}</p>
       </div>
+      {failed && <LoadErrorCard onRetry={() => void fetchRelations()} />}
       {/* One toolbar row above the colleague strip (#3838): saved views, the
           owner filter and "hide empty stages", with the search at the far
           right. Wraps on a narrow screen. */}

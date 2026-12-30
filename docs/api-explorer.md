@@ -307,6 +307,14 @@ What an integrator's receiver can rely on — the contract behind the
   The body (`{ event, data, sentAt }`), `X-Signature` (HMAC-SHA256 of exactly
   that body with the subscription's secret) and `X-Event` are unchanged;
   `sentAt` is the time of *this* attempt.
+- **Secret rotation.** *Rotate secret* on `/admin/integrations` changes what
+  `X-Signature` is made with at once. For 24 hours each delivery also carries
+  **`X-Signature-Previous`**, the same HMAC under the replaced secret (#4440). A
+  receiver that accepts either header (`verifyDelivery()` in the recipe on
+  `/developers`) loses nothing while it is redeployed; one that reads only
+  `X-Signature` refuses deliveries until it has the new secret, as before. Only
+  the directly replaced secret is kept: a second rotation within the day drops
+  the older one.
 - **What retries.** A `5xx`, `408`, `429`, a timeout (5 s) or a network error
   is retried with exponential backoff and jitter (30 s doubling, capped at
   1 h) for up to 8 attempts, then the delivery is `DEAD`. A `Retry-After` on a

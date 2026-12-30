@@ -15,6 +15,7 @@
 //
 // Playwright (not `node --test`) because it resolves the tsconfig `@/` paths.
 import { test, expect } from '@playwright/test';
+import { mailServiceSource } from './support/mailServiceSource';
 import fs from 'node:fs';
 import path from 'node:path';
 import { __testable } from '@/services/emailService';
@@ -38,8 +39,7 @@ const {
   assignedEmailParts,
 } = __testable;
 
-const SERVICE = path.join(process.cwd(), 'src/services/emailService.ts');
-const source = fs.readFileSync(SERVICE, 'utf8');
+const source = mailServiceSource();
 
 /** The `notifications.<x>Email` blocks this issue introduced, per locale. */
 const MAIL_BLOCKS = [
@@ -247,6 +247,14 @@ test.describe('the fragments every meeting mail shares follow the body', () => {
       expect(html).not.toMatch(/\{[a-zA-Z]+\}/);
     }
     expect(activityDigestTable(items, 'tr')).not.toBe(activityDigestTable(items, 'en'));
+  });
+
+  test('a mentee name in the activity table is text, never markup', () => {
+    const row = { menteeName: '<a href="https://evil.example">Mia</a>', daysSinceLogin: 0, timeOnSiteSec: 0, pageViews: 0, goalsCompleted: 0, interactions: 0, meetings: 0, pipelineChanges: 0, messagesSent: 0, messagesReceived: 0 };
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const html = activityDigestTable([row] as any, 'en');
+    expect(html).not.toContain('<a href="https://evil.example">');
+    expect(html).toContain('&lt;a href=');
   });
 });
 

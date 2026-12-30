@@ -7,7 +7,7 @@ test.afterAll(async () => {
 
 test('a fresh mentee sees the first-run checklist on the dashboard', async ({ page }) => {
   const email = uniqueEmail('checklist');
-  await seedUser(email, 'CheckPass123', 'MENTEE', 'Checklist Mentee');
+  const mentee = await seedUser(email, 'CheckPass123', 'MENTEE', 'Checklist Mentee');
 
   try {
     await page.goto('/auth/signin');
@@ -22,7 +22,23 @@ test('a fresh mentee sees the first-run checklist on the dashboard', async ({ pa
     const checklist = page.getByTestId('onboarding-checklist');
     await expect(checklist.getByText('Upload your CV')).toBeVisible();
     await expect(checklist.getByText('Make your profile public')).toBeVisible();
+
+    // The list leads to the mentor request, and so do the pages that stay
+    // empty without a mentor.
+    await checklist.getByTestId('onboarding-step-requestMentor').click();
+    await expect(page.getByTestId('mentorship-request')).toBeInViewport();
+    await page.goto('/portal/requests');
+    await page.getByTestId('empty-portal-requests').getByRole('link').click();
+    await page.waitForURL((u) => u.pathname === '/portal' && u.hash === '#mentor-request');
+    await page.goto('/portal/journey');
+    await expect(page.getByTestId('no-mentor-request')).toHaveAttribute('href', '/portal#mentor-request');
+
+    // A waiting request ticks the step off.
+    await prisma.mentorshipRequest.create({ data: { menteeId: mentee.id } });
+    const { steps } = (await (await page.request.get('/api/onboarding')).json()) as { steps: { key: string; done: boolean }[] };
+    expect(steps.find((s) => s.key === 'requestMentor')?.done).toBe(true);
   } finally {
+    await prisma.mentorshipRequest.deleteMany({ where: { menteeId: mentee.id } });
     await cleanupByEmail(email);
   }
 });

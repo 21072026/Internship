@@ -36,6 +36,7 @@ import { AgreementCard } from '@/components/AgreementCard';
 import { agreementBlockFor } from '@/lib/mentoringAgreement';
 import { shellCapabilities } from '@/lib/shellCapabilities';
 import { RelationLifecycleBadge } from '@/components/ui/RelationLifecycleBadge';
+import { signInHere } from '@/lib/signInHere';
 
 // #916: the dashboard is a SUMMARY. The heavier panels live on sub-routes so
 // deep links and the back button work and the phone page stays short:
@@ -109,7 +110,7 @@ async function PortalDashboard({
   // The layout gates unauthenticated users, but the session can be revoked
   // between the layout check and this render (e.g. "sign out of all devices"),
   // in which case session is null here — redirect instead of crashing.
-  if (!session?.user?.id) redirect('/auth/signin');
+  if (!session?.user?.id) redirect(await signInHere());
   const { t, locale } = await getServerDictionary();
   const { user, relation, isArchived, visibilityDecided, projects, missingDocuments } = await getMenteeData(session.user.id, locale);
   // The mentoring agreement (#1792): a prompt on the live pairing, never a gate
@@ -179,7 +180,7 @@ async function PortalDashboard({
         <Suspense fallback={null}>
           {/* Mentor Offers (#1809): the opt-in and any open offers. */}
           <MentorOffersPortalPanel />
-          <MentorshipRequestPanel />
+          <div id="mentor-request" className="scroll-mt-20"><MentorshipRequestPanel /></div>
         </Suspense>
       ) : requestedMentorId ? (
         <div

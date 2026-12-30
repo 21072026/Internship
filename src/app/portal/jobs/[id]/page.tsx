@@ -14,6 +14,8 @@ import { Textarea } from '@/components/ui/Textarea';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { SCREENING_LIMITS, type ScreeningQuestion } from '@/lib/screeningQuestions';
+import type { ProfileGap } from '@/lib/applicationProfileGaps';
+import { profileFieldAnchor } from '@/lib/profileCompleteness';
 import type { Locale } from '@/i18n/config';
 import { PageLoading } from '@/components/ui/Skeleton';
 import { sendRequest } from '@/lib/sendRequest';
@@ -31,14 +33,16 @@ export default function PortalJobDetailPage() {
   const locale = useLocale();
   const [job, setJob] = useState<(PortalJob & { screeningQuestions: ScreeningQuestion[] }) | null | undefined>(undefined);
   const [mine, setMine] = useState<{ id: string; stage: string } | null>(null);
+  const [gaps, setGaps] = useState<ProfileGap[]>([]);
   const [loadFailed, setLoadFailed] = useState(false);
 
   const load = useCallback(() => {
     setLoadFailed(false);
-    void loadJson<{ job?: PortalJob & { screeningQuestions: ScreeningQuestion[] }; myApplication?: { id: string; stage: string } | null }>(`/api/portal/requisitions/${id}`).then((got) => {
+    void loadJson<{ job?: PortalJob & { screeningQuestions: ScreeningQuestion[] }; myApplication?: { id: string; stage: string } | null; profileGaps?: ProfileGap[] }>(`/api/portal/requisitions/${id}`).then((got) => {
       if (got.state === 'failed') { setLoadFailed(true); return; }
       setJob(got.state === 'ok' ? got.data.job ?? null : null);
       setMine(got.state === 'ok' ? got.data.myApplication ?? null : null);
+      setGaps(got.state === 'ok' ? got.data.profileGaps ?? [] : []);
     });
   }, [id]);
   useEffect(() => { load(); }, [load]);
@@ -84,7 +88,7 @@ export default function PortalJobDetailPage() {
               <Link href="/portal/applications" className="mt-2 inline-block text-sm text-blue-700 hover:underline dark:text-blue-300">{J.viewApplications}</Link>
             </Card>
           ) : (
-            <ApplyForm jobId={job.id} questions={job.screeningQuestions} locale={locale} onApplied={load} />
+            <ApplyForm jobId={job.id} questions={job.screeningQuestions} locale={locale} gaps={gaps} onApplied={load} />
           )}
           {job.company.description && (
             <Card>
@@ -98,7 +102,7 @@ export default function PortalJobDetailPage() {
   );
 }
 
-function ApplyForm({ jobId, questions, locale, onApplied }: { jobId: string; questions: ScreeningQuestion[]; locale: Locale; onApplied: () => void }) {
+function ApplyForm({ jobId, questions, locale, gaps, onApplied }: { jobId: string; questions: ScreeningQuestion[]; locale: Locale; gaps: ProfileGap[]; onApplied: () => void }) {
   const t = useT();
   const J = t.portalJobs;
   const [note, setNote] = useState('');
@@ -129,6 +133,22 @@ function ApplyForm({ jobId, questions, locale, onApplied }: { jobId: string; que
   return (
     <Card data-testid="portal-job-apply">
       <CardHeader><CardTitle>{J.applyTitle}</CardTitle></CardHeader>
+      {/* A hint, never a gate: the company opens the profile behind an
+          application, and an empty one says nothing about the person. */}
+      {gaps.length > 0 && (
+        <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800" data-testid="portal-job-profile-gaps">
+          <p>{J.profileGaps}</p>
+          <ul className="mt-1 list-disc pl-4">
+            {gaps.map((gap) => (
+              <li key={gap}>
+                <Link href={`/portal/profile#${profileFieldAnchor(gap)}`} className="inline-block py-1.5 font-medium underline" data-testid={`portal-job-gap-${gap}`}>
+                  {gap === 'cv' ? J.gapCv : J.gapSkills}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <form onSubmit={submit} className="space-y-4">
         {questions.map((q) => {
           const label = `${q.label[locale] ?? q.label.en}${q.required ? ` (${J.required})` : ''}`;

@@ -137,6 +137,15 @@ test('one soft bounce does not suppress; the threshold inside the window does', 
     if (i < SOFT_BOUNCE_THRESHOLD) expect(row, `after ${i} soft bounce(s)`).toBeNull();
     else expect(row?.reason).toBe('SOFT_BOUNCE_REPEATED');
   }
+
+  // Back on the list by an admin: the old bounces are judged, the count starts again.
+  await prisma.emailSuppression.update({ where: { email: a }, data: { releasedAt: new Date(), releaseReason: 'mailbox emptied' } });
+  for (let i = 1; i <= SOFT_BOUNCE_THRESHOLD; i++) {
+    await hook(request, { id: `soft-again-${RUN}-${i}`, email: a, type: 'bounce', hard: false, detail: '452 mailbox full' });
+    const row = await prisma.emailSuppression.findUniqueOrThrow({ where: { email: a } });
+    if (i < SOFT_BOUNCE_THRESHOLD) expect(row.releasedAt, `after ${i} new soft bounce(s)`).not.toBeNull();
+    else expect(row.releasedAt).toBeNull();
+  }
 });
 
 test('a complaint suppresses AND turns off the account\'s e-mail', async ({ request }) => {

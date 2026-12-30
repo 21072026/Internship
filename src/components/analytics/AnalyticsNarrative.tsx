@@ -8,6 +8,7 @@ import { AiBadge } from '@/components/AiBadge';
 import { AiText } from '@/components/ai/AiText';
 import { ArtifactMeta, type ArtifactInfo } from '@/components/ai/ArtifactMeta';
 import { useT } from '@/i18n/client';
+import { sendRequest } from '@/lib/sendRequest';
 
 // "What changed" on /admin/analytics (#2046): a paragraph written from the
 // figures on this page and kept only if every number it cites is one of them.
@@ -50,7 +51,7 @@ export function AnalyticsNarrative({ query }: { query: string }) {
     setBusy(true);
     try {
       const params = Object.fromEntries(new URLSearchParams(query.replace(/^\?/, '')));
-      const res = await fetch('/api/admin/analytics/narrative', {
+      const res = await sendRequest('/api/admin/analytics/narrative', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...params, regenerate }),

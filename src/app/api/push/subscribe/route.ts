@@ -69,6 +69,11 @@ export async function POST(request: Request) {
   if (limited) return limited;
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  // The browser is the admin's: registered here, it would show the other
+  // person's messages long after the impersonation ended.
+  if (session.user.impersonatorId) {
+    return NextResponse.json({ error: 'Cannot turn on push while impersonating', code: 'impersonating' }, { status: 400 });
+  }
   if (!pushConfigured()) return NextResponse.json({ error: 'Push not configured' }, { status: 503 });
 
   const parsed = subscribeSchema.safeParse(await request.json().catch(() => null));

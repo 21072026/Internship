@@ -1,5 +1,6 @@
 'use client';
 
+import { NoMatches } from '@/components/ui/NoMatches';
 import { useCallback, useEffect, useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -11,6 +12,10 @@ import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnno
 import { matchesSearch } from '@/lib/searchText';
 import { adminFailure } from '@/lib/adminFailure';
 import { useNumberFormat } from '@/lib/useNumberFormat';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
+import { useAdminWrite } from '@/hooks/useAdminWrite';
+import { sendRequest } from '@/lib/sendRequest';
 
 interface Source {
   id: string;
@@ -24,6 +29,7 @@ interface Source {
 
 export default function AdminSourcesPage() {
   const t = useT();
+  const write = useAdminWrite();
   const nf = useNumberFormat();
   const [sources, setSources] = useState<Source[]>([]);
   const [name, setName] = useState('');
@@ -31,12 +37,14 @@ export default function AdminSourcesPage() {
   const [contactEmail, setContactEmail] = useState('');
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
 
   const load = useCallback(async () => {
-    const res = await fetch('/api/admin/sources');
-    if (res.ok) setSources((await res.json()).sources ?? []);
+    const got = await loadJson<{ sources?: Source[] }>('/api/admin/sources');
+    setFailed(got.state !== 'ok');
+    if (got.state === 'ok') setSources(got.data.sources ?? []);
     setLoading(false);
   }, []);
   useEffect(() => { load(); }, [load]);
@@ -51,7 +59,7 @@ export default function AdminSourcesPage() {
     if (!loginSourceId || !loginEmail.trim()) return;
     setSaving(true); setLoginMsg(null);
     try {
-      const res = await fetch('/api/admin/source-users', {
+      const res = await sendRequest('/api/admin/source-users', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ sourceId: loginSourceId, email: loginEmail, fullName: loginName || loginEmail }),
       });
@@ -77,7 +85,7 @@ export default function AdminSourcesPage() {
     setSaving(true);
     setError(null);
     try {
-      const res = await fetch('/api/admin/sources', {
+      const res = await sendRequest('/api/admin/sources', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name, contactName, contactEmail }),
       });
@@ -91,7 +99,7 @@ export default function AdminSourcesPage() {
   const remove = async (id: string) => {
     setSaving(true);
     try {
-      const res = await fetch(`/api/admin/sources/${id}`, { method: 'DELETE' });
+      const res = await write(`/api/admin/sources/${id}`, { method: 'DELETE' });
       if (res.ok) await load();
     } finally {
       setSaving(false);
@@ -130,36 +138,38 @@ export default function AdminSourcesPage() {
         <CardHeader><CardTitle>{t.sources.title} ({filtered.length})</CardTitle></CardHeader>
         {loading ? (
           <SkeletonRows rows={5} />
+        ) : failed ? (
+          <LoadErrorLine onRetry={() => void load()} />
         ) : sources.length === 0 ? (
           <p className="text-center py-10 text-gray-400">{t.sources.none}</p>
         ) : filtered.length === 0 ? (
-          <p className="text-center py-10 text-gray-400">{t.common.noMatches}</p>
+          <NoMatches onClear={() => setSearch('')} />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-left text-gray-500 border-b border-gray-100">
-                  <th className="py-2 pr-4">{t.sources.name}</th>
-                  <th className="py-2 pr-4">{t.sources.contact}</th>
-                  <th className="py-2 pr-4">{t.sources.mentees}</th>
-                  <th className="py-2 pr-4">{t.sources.hired}</th>
-                  <th className="py-2 pr-4">{t.sources.conversion}</th>
-                  <td className="py-2" />
+            <table role="table" className="stack-table w-full text-sm">
+              <thead role="rowgroup">
+                <tr role="row" className="text-left text-gray-500 border-b border-gray-100">
+                  <th role="columnheader" className="py-2 pr-4">{t.sources.name}</th>
+                  <th role="columnheader" className="py-2 pr-4">{t.sources.contact}</th>
+                  <th role="columnheader" className="py-2 pr-4">{t.sources.mentees}</th>
+                  <th role="columnheader" className="py-2 pr-4">{t.sources.hired}</th>
+                  <th role="columnheader" className="py-2 pr-4">{t.sources.conversion}</th>
+                  <td role="cell" className="py-2" />
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup">
                 {filtered.map((s) => (
-                  <tr key={s.id} data-testid={`source-row-${s.id}`} className="border-b border-gray-50">
-                    <td className="py-2 pr-4 font-medium text-gray-900">{s.name}</td>
-                    <td className="py-2 pr-4 text-gray-500">
+                  <tr role="row" key={s.id} data-testid={`source-row-${s.id}`} className="border-b border-gray-50">
+                    <td role="cell" className="py-2 pr-4 font-medium text-gray-900">{s.name}</td>
+                    <td role="cell" data-label={t.sources.contact} className="py-2 pr-4 text-gray-500">
                       {s.contactName || s.contactEmail ? (
                         <span>{s.contactName}{s.contactName && s.contactEmail ? ' · ' : ''}{s.contactEmail}</span>
                       ) : '—'}
                     </td>
-                    <td className="py-2 pr-4">{s.mentees}</td>
-                    <td className="py-2 pr-4">{s.hired}</td>
-                    <td className="py-2 pr-4">{nf.rate(s.conversion)}</td>
-                    <td className="py-2 text-right">
+                    <td role="cell" data-label={t.sources.mentees} className="py-2 pr-4">{s.mentees}</td>
+                    <td role="cell" data-label={t.sources.hired} className="py-2 pr-4">{s.hired}</td>
+                    <td role="cell" data-label={t.sources.conversion} className="py-2 pr-4">{nf.rate(s.conversion)}</td>
+                    <td role="cell" className="py-2 text-right">
                       <button
                         onClick={() => remove(s.id)}
                         disabled={saving}

@@ -214,33 +214,34 @@ export function OperationsConsole() {
           <p className="text-sm text-gray-500">{o.loading}</p>
         ) : (
           <div className="overflow-x-auto" tabIndex={0}>
-            <table className="w-full text-xs" data-testid="operations-schedules">
-              <thead>
-                <tr className="text-left text-gray-500">
-                  <th className="py-1 pr-3 font-medium">{o.colSchedule}</th>
-                  <th className="py-1 pr-3 font-medium">{o.colAlarms}</th>
-                  <th className="py-1 pr-3 font-medium">{o.colLastRun}</th>
-                  <th className="py-1 pr-3 font-medium">{o.colOutcome}</th>
-                  <th className="py-1 pr-3 font-medium">{o.colDuration}</th>
-                  <th className="py-1 pr-3 font-medium">{o.colNext}</th>
-                  <th className="py-1 font-medium">{o.colAction}</th>
+            <table role="table" className="block w-full text-xs md:table" data-testid="operations-schedules">
+              <thead role="rowgroup" className="hidden md:table-header-group">
+                <tr role="row" className="text-left text-gray-500">
+                  <th role="columnheader" className="py-1 pr-3 font-medium">{o.colSchedule}</th>
+                  <th role="columnheader" className="py-1 pr-3 font-medium">{o.colAlarms}</th>
+                  <th role="columnheader" className="py-1 pr-3 font-medium">{o.colLastRun}</th>
+                  <th role="columnheader" className="py-1 pr-3 font-medium">{o.colOutcome}</th>
+                  <th role="columnheader" className="py-1 pr-3 font-medium">{o.colDuration}</th>
+                  <th role="columnheader" className="py-1 pr-3 font-medium">{o.colNext}</th>
+                  <th role="columnheader" className="py-1 font-medium">{o.colAction}</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup" className="block md:table-row-group">
                 {view.schedules.map((s) => {
                   const run = s.lastRun;
                   return (
                     <tr
+                      role="row"
                       key={s.key}
-                      className="border-t border-gray-100 align-top dark:border-gray-800"
+                      className="block border-t border-gray-100 py-2 md:table-row md:py-0 md:align-top dark:border-gray-800"
                       data-testid={`operations-schedule-${s.key}`}
                       data-alarm={s.alarms.length > 0 ? 'true' : 'false'}
                     >
-                      <td className="py-1.5 pr-3">
+                      <td role="cell" className="block py-0.5 md:table-cell md:py-1.5 pr-3">
                         <span className="font-mono text-gray-900 dark:text-gray-100">{s.key}</span>
                         <div className="font-mono text-[11px] text-gray-500">{s.cron}</div>
                       </td>
-                      <td className="py-1.5 pr-3">
+                      <td role="cell" className="block py-0.5 md:table-cell md:py-1.5 pr-3">
                         <div className="flex flex-wrap gap-1">
                           {s.alarms.length === 0 ? (
                             <Badge variant="success">{o.healthy}</Badge>
@@ -253,7 +254,7 @@ export function OperationsConsole() {
                           )}
                         </div>
                       </td>
-                      <td className="py-1.5 pr-3 whitespace-nowrap">
+                      <td role="cell" className="block py-0.5 md:table-cell md:py-1.5 pr-3 whitespace-nowrap"><PhoneLabel>{o.colLastRun}</PhoneLabel>
                         {run ? (
                           <>
                             <RelativeTime date={run.startedAt} locale={locale} title={formatDateTime(run.startedAt, locale)} />
@@ -263,7 +264,7 @@ export function OperationsConsole() {
                           <span className="text-gray-500">{o.never}</span>
                         )}
                       </td>
-                      <td className="py-1.5 pr-3">
+                      <td role="cell" className={`${run ? 'block' : 'hidden'} py-0.5 md:table-cell md:py-1.5 pr-3`}><PhoneLabel>{o.colOutcome}</PhoneLabel>
                         {run && (
                           <>
                             <span className={!run.finishedAt ? 'text-gray-600' : run.ok ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-400'}>
@@ -278,9 +279,9 @@ export function OperationsConsole() {
                           </>
                         )}
                       </td>
-                      <td className="py-1.5 pr-3 whitespace-nowrap">{run?.durationMs != null ? `${nf.score(run.durationMs / 1000)} s` : '—'}</td>
-                      <td className="py-1.5 pr-3 whitespace-nowrap">{s.nextSlot ? formatDateTime(s.nextSlot, locale) : '—'}</td>
-                      <td className="py-1.5">
+                      <td role="cell" className={`${run ? 'block' : 'hidden'} py-0.5 md:table-cell md:py-1.5 pr-3 whitespace-nowrap`}><PhoneLabel>{o.colDuration}</PhoneLabel>{run?.durationMs != null ? `${nf.score(run.durationMs / 1000)} s` : '—'}</td>
+                      <td role="cell" className="block py-0.5 md:table-cell md:py-1.5 pr-3 whitespace-nowrap"><PhoneLabel>{o.colNext}</PhoneLabel>{s.nextSlot ? formatDateTime(s.nextSlot, locale) : '—'}</td>
+                      <td role="cell" className="block py-0.5 md:table-cell md:py-1.5">
                         {s.rerunKey && (
                           <Button size="sm" variant="outline" disabled={busy !== null} onClick={() => rerun(s.rerunKey!)} data-testid={`operations-rerun-${s.key}`}>
                             {o.rerun}
@@ -314,4 +315,9 @@ export function OperationsConsole() {
       )}
     </div>
   );
+}
+
+/** The column's name on a phone, where each schedule is a block and the header row is hidden. */
+function PhoneLabel({ children }: { children: React.ReactNode }) {
+  return <span className="mr-1.5 text-gray-500 md:hidden">{children}:</span>;
 }

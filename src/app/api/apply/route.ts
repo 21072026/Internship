@@ -8,7 +8,7 @@ import { createPasswordResetToken } from '@/lib/passwordReset';
 import { sendPasswordResetEmail } from '@/services/emailService';
 import { notify } from '@/lib/notify';
 import { dictionaryFor, emailDictionary } from '@/i18n/emailDictionary';
-import { defaultLocale, isLocale, type Locale } from '@/i18n/config';
+import { defaultLocale, isLocale, locales, type Locale } from '@/i18n/config';
 import { interpolate } from '@/lib/interpolate';
 import { mailHtml } from '@/lib/mailText';
 import { notifyEvent } from '@/lib/notifications/router';
@@ -27,6 +27,7 @@ import { requireCapability } from '@/lib/capabilityGate';
 import { isEligible } from '@/lib/eligibility';
 import { checkPublicAnswers, publicAnswersSchema, writeStagedAnswers } from '@/lib/forms/publicAnswers';
 import { logger } from '@/lib/logger';
+import { looksAutomated } from '@/lib/formTiming';
 
 // The binding capacity rule (#1188): the link is CLOSED when the mentor said
 // "not right now" (acceptingMentees=false), or when a set mentorCapacity is
@@ -83,6 +84,11 @@ const schema = z.object({
   skills: z.union([z.string(), z.array(z.string())]).optional(),
   // Answers to the org's REGISTRATION questions for mentees (#1803).
   formAnswers: publicAnswersSchema,
+  // The language the applicant was reading; absent from an older page.
+  locale: z.enum(locales).optional(),
+  // Anti-spam, the same pair as every public form (@/lib/formTiming).
+  website: z.string().max(500).optional(),
+  elapsedMs: z.number().optional(),
 });
 
 // POST — public application: creates a mentee linked to the mentor, emails the
@@ -95,7 +101,11 @@ export async function POST(request: Request) {
   if (!parsed.success) {
     return NextResponse.json({ error: 'Validation failed' }, { status: 400 });
   }
-  const { mentorId, fullName, email, phone, city, university, department, skills } = parsed.data;
+  const { mentorId, fullName, email, phone, city, university, department, skills, locale, website } = parsed.data;
+
+  // Before anything is looked up: a submission here opens an account, mails the
+  // typed address and rings the mentor, so a bot must reach none of it.
+  if (looksAutomated({ honeypot: website, elapsedMs: parsed.data.elapsedMs })) return NextResponse.json({ ok: true });
 
   const state = await mentorApplyState(mentorId);
   if (!state) return NextResponse.json({ error: 'Invalid application link' }, { status: 404 });
@@ -172,6 +182,7 @@ export async function POST(request: Request) {
       city: city || null,
       university: university || null,
       department: department || null,
+      preferredLanguage: locale ?? null,
       // The lossy variant on purpose: a public application must not be
       // refused over a skills field, so an over-long entry is shortened
       // rather than rejected.
@@ -215,18 +226,15 @@ export async function POST(request: Request) {
   // Let the applicant set a password so they can sign in to the portal.
   const token = await createPasswordResetToken(mentee.id, 'SET_INITIAL');
   try {
-    // #1720: the applicant's account is brand new, so the mail is written in the
-    // language of the MENTOR whose application link they used — a mentor running
-    // a Turkish cohort hands out a Turkish link. The public apply form does not
-    // capture the applicant's own UI language (unlike /apply-as-mentor, which
-    // does); wiring that through would be a better signal still.
+    // #1720: written in the language the applicant applied in, else in the
+    // MENTOR's, whose link they used (a page opened before a deploy sends none).
     await sendPasswordResetEmail({
       to: mentee.email,
       token,
       fullName: mentee.fullName,
       purpose: 'SET_INITIAL',
       orgId: mentee.orgId,
-      locale: mentor.preferredLanguage,
+      locale: locale ?? mentor.preferredLanguage,
     });
   } catch (e) {
     logger.error('Applicant set-password email failed', { error: e });

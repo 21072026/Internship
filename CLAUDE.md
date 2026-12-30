@@ -146,7 +146,7 @@ src/
   components/ui/    # Button, Card, Input, Select, Badge, ...
   components/forms/ # OnboardingForm, ...
   lib/              # auth.ts (NextAuth config), prisma.ts (client singleton)
-  services/         # emailService.ts (SMTP + cron reminders)
+  services/         # emailService.ts (the mail door) re-exporting email/*.ts (send, mails, sweeps by subject)
 prisma/
   schema.prisma     # source of truth for the DB
   seed.mjs          # first-admin seeder
@@ -349,7 +349,12 @@ marketing names redirect there, and their apex now serves **mail only**.
   so walk every create path, and remember that sessionless ones (register, invite
   acceptance, the public company-inquiry form, crons, deploy backfills) bind no context at
   all and must keep passing their own `orgId`.
-- **Landing page copy** lives in the three `landing:` blocks of `src/i18n/dictionaries.ts`
+- **The texts are one file per area and locale**: `src/i18n/messages/{en,tr,de}/<area>.ts`, merged by the
+  `index.ts` beside them; `src/i18n/dictionaries.ts` stays the only import path (`getDictionary()`). Find a
+  namespace with `grep -rn "^  <ns>: {" src/i18n/messages/`; a new one goes into the same, best-fitting area
+  of every locale. `scripts/test/dictionary-structure.test.mjs` fails on a namespace in two areas or an area
+  file no index merges. Imports inside `messages/` keep their `.ts` extension (plain Node loads them).
+- **Landing page copy** lives in the `landing:` block of `src/i18n/messages/<locale>/landing.ts`
   (EN/TR/DE — key parity is enforced by `npm run check:i18n` and CI). Several e2e specs
   assert exact landing strings (e.g. "Companies that want experience", "Everything you need",
   "Pipeline tracking", TR "ve arada duran mentorlar." in `e2e/landing-i18n.spec.ts`) — keep them or
@@ -368,7 +373,7 @@ marketing names redirect there, and their apex now serves **mail only**.
   `'en' | 'tr' | 'de'` — a hand copy (a `z.enum` on a route above all) silently refuses the next
   language. `npm run check:locale-list` (CI) fails on a new copy; the older ones are pinned in
   `scripts/locale-list-baseline.json` (only shrinks, `-- --shrink`). Translators work through
-  `npm run i18n:export` / `i18n:import` (a new locale: `--create`), never in `dictionaries.ts`.
+  `npm run i18n:export` / `i18n:import` (a new locale: `--create`), never in `messages/`.
 - **The browser gets the dictionary per segment** (#2987): the root layout ships only
   `SHELL_NAMESPACES`; every top-level directory of `src/app` (route groups too) mounts
   `<I18nScope scope="<dir>">` (`src/i18n/scope.tsx`) around its WHOLE layout, and the root page
@@ -377,7 +382,7 @@ marketing names redirect there, and their apex now serves **mail only**.
   `.ns` / `'ns…'`) on `npm install` (postinstall), `npm run dev` and `npm run build` — it is
   **gitignored, never committed**, so parallel PRs cannot conflict on it or leave it stale.
   `npm run check:i18n-scopes` (CI) fails on an unmounted scope. A new
-  top-level directory therefore needs a layout with its `<I18nScope>`. `admin` is split one level deeper (#3599, `NESTED` in the script): `scope="admin"` is only its chrome (layout/error/loading), every `src/app/admin/<section>/layout.tsx` mounts `scope="admin/<section>"` and the dashboard page mounts `admin/index` — so a new admin section needs that layout too (the check names it). `auth` is split the same way (#4069): every `src/app/auth/<page>/layout.tsx` mounts `scope="auth/<page>"` — the shared scope had put `notifications` (32 KB) on /auth/signin, and on a production build the dictionary JSON was ~35 % of that page's server time. `mentor` and `portal` follow the same rule (#4116): every `src/app/<area>/<section>/layout.tsx` mounts `scope="<area>/<section>"` and the dashboard page mounts `<area>/index` (the dashboards had carried 265 / 212 KB of dictionary). A file whose namespace-looking strings are something else (nav keys, permission names) may say `// i18n-scopes: no-dictionary`; the scan refuses that line on a file that reads the dictionary. Never trim by path in the
+  top-level directory therefore needs a layout with its `<I18nScope>`. `admin` is split one level deeper (#3599, `NESTED` in the script): `scope="admin"` is only its chrome (layout/error/loading), every `src/app/admin/<section>/layout.tsx` mounts `scope="admin/<section>"` and the dashboard page mounts `admin/index` — so a new admin section needs that layout too (the check names it). `auth` is split the same way (#4069): every `src/app/auth/<page>/layout.tsx` mounts `scope="auth/<page>"` — the shared scope had put `notifications` (32 KB) on /auth/signin, and on a production build the dictionary JSON was ~35 % of that page's server time. A section whose record page is much heavier than its list is split once more (#4470, `SPLIT_SECTIONS`): the section layout carries the list's part and each sub-directory with a page mounts `scope="<area>/<section>/<dir>"` for the rest. `mentor`, `portal` (#4116), `sales` and `affiliate` (#4445) follow the same rule: every `src/app/<area>/<section>/layout.tsx` mounts `scope="<area>/<section>"` and the dashboard page mounts `<area>/index` (the dashboards had carried 265 / 212 KB of dictionary). A file whose namespace-looking strings are something else (nav keys, permission names) may say `// i18n-scopes: no-dictionary`; the scan refuses that line on a file that reads the dictionary. Never trim by path in the
   root layout — it survives client navigations, so a trimmed root dict outlives its page. Server
   components are unaffected (`getServerDictionary()` is still the whole dictionary). A bare quoted `'ns'` does not count as a use (only `t.ns` and `'ns.key'` do, #4116): capabilities, e-mail groups and route keys share namespace names. The bell's sentences come from the server (`/api/notifications?view=bell&display=1`, #4116) so the
   shell does not carry `notifications`; `{placeholder}` substitution is `src/lib/interpolate.ts`, not

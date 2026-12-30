@@ -24,6 +24,10 @@ import {
   type StepPayload,
   type StepStatus,
 } from '@/lib/programJourneyRule';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
+import { sendRequest } from '@/lib/sendRequest';
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 
 // The journey builder (#1853): a programme's steps in order, grouped under
 // their milestones, edited in three languages, previewed against a real pair
@@ -91,6 +95,7 @@ export default function ProgramJourneyPage() {
   const stages = useResolvedStages();
   const { id } = useParams<{ id: string }>();
   const [program, setProgram] = useState<{ name: string; term: string | null } | null>(null);
+  const [failed, setFailed] = useState(false);
   const [steps, setSteps] = useState<Step[]>([]);
   const [pairings, setPairings] = useState<Pairing[]>([]);
   const [loading, setLoading] = useState(true);
@@ -103,13 +108,14 @@ export default function ProgramJourneyPage() {
   const [timeline, setTimeline] = useState<Map<string, TimelineRow>>(new Map());
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/admin/programs/${id}/journey`);
-    if (!res.ok) {
-      setMissing(true);
+    const got = await loadJson<{ program: { name: string; term: string | null }; steps: Step[]; relations: Pairing[] }>(`/api/admin/programs/${id}/journey`);
+    setFailed(got.state === 'failed');
+    if (got.state !== 'ok') {
+      setMissing(got.state === 'closed');
       setLoading(false);
       return;
     }
-    const body = await res.json();
+    const body = got.data;
     setProgram(body.program);
     setSteps(body.steps);
     setPairings(body.relations);
@@ -130,7 +136,7 @@ export default function ProgramJourneyPage() {
 
   const loadPreview = useCallback(async () => {
     if (!relationId) { setTimeline(new Map()); return; }
-    const res = await fetch(`/api/admin/programs/${id}/journey/preview?relationId=${encodeURIComponent(relationId)}`);
+    const res = await sendRequest(`/api/admin/programs/${id}/journey/preview?relationId=${encodeURIComponent(relationId)}`);
     if (!res.ok) { setTimeline(new Map()); return; }
     const rows: TimelineRow[] = (await res.json()).timeline;
     setTimeline(new Map(rows.map((r) => [r.stepId, r])));
@@ -139,11 +145,13 @@ export default function ProgramJourneyPage() {
 
   const errorText = (code: unknown) => (typeof code === 'string' && code in T.errors ? T.errors[code as keyof typeof T.errors] : T.errors.generic);
 
+  const markSaved = useUnsavedChanges(draft);
+
   const call = async (url: string, method: string, body?: unknown) => {
     setSaving(true);
     setError(null);
     try {
-      const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
+      const res = await sendRequest(url, { method, headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
       if (!res.ok) {
         setError(errorText((await res.json().catch(() => ({}))).code));
         return false;
@@ -173,7 +181,7 @@ export default function ProgramJourneyPage() {
     const ok = editing
       ? await call(`/api/admin/programs/${id}/journey/${editing}`, 'PATCH', body)
       : await call(`/api/admin/programs/${id}/journey`, 'POST', body);
-    if (ok) { setDraft(EMPTY); setEditing(null); }
+    if (ok) { setDraft(EMPTY); setEditing(null); markSaved(); }
   };
 
   const live = useMemo(() => steps.filter((s) => !s.archivedAt), [steps]);
@@ -191,6 +199,7 @@ export default function ProgramJourneyPage() {
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setDraft((d) => ({ ...d, [k]: v }));
   const statusVariant = (s: StepStatus) => (s === 'delivered' || s === 'due' ? 'success' : s === 'missed' || s === 'unresolved' ? 'danger' : s === 'skipped' || s === 'would_skip' ? 'warning' : 'default');
 
+  if (failed && !program) return <LoadErrorCard onRetry={() => void load()} />;
   if (missing) return <p className="py-10 text-center text-gray-500">{T.errors.generic}</p>;
 
   return (
@@ -238,7 +247,7 @@ export default function ProgramJourneyPage() {
           {error && <p role="alert" className="text-sm text-red-600 sm:col-span-2" data-testid="journey-error">{error}</p>}
           <div className="flex gap-2 sm:col-span-2">
             <Button type="submit" loading={saving} data-testid="journey-save">{editing ? t.common.save : T.addStep}</Button>
-            {editing && <Button type="button" variant="ghost" onClick={() => { setEditing(null); setDraft(EMPTY); setError(null); }}>{t.common.cancel}</Button>}
+            {editing && <Button type="button" variant="ghost" onClick={() => { setEditing(null); setDraft(EMPTY); markSaved(); setError(null); }}>{t.common.cancel}</Button>}
           </div>
         </form>
       </Card>
@@ -299,7 +308,7 @@ export default function ProgramJourneyPage() {
                     <div className="flex items-center gap-1">
                       <button type="button" onClick={() => move(i, -1)} disabled={saving || i === 0} aria-label={T.moveUp} className="p-1 text-gray-400 hover:text-blue-600 disabled:opacity-30"><ArrowUp className="h-4 w-4" /></button>
                       <button type="button" onClick={() => move(i, 1)} disabled={saving || i === live.length - 1} aria-label={T.moveDown} className="p-1 text-gray-400 hover:text-blue-600 disabled:opacity-30"><ArrowDown className="h-4 w-4" /></button>
-                      <button type="button" onClick={() => { setEditing(s.id); setDraft(draftOf(s)); setError(null); }} aria-label={T.editStep} className="p-1 text-gray-400 hover:text-blue-600"><Pencil className="h-4 w-4" /></button>
+                      <button type="button" onClick={() => { setEditing(s.id); setDraft(draftOf(s)); markSaved(); setError(null); }} aria-label={T.editStep} className="p-1 text-gray-400 hover:text-blue-600"><Pencil className="h-4 w-4" /></button>
                       <Button size="sm" variant="outline" disabled={saving} onClick={() => call(`/api/admin/programs/${id}/journey/${s.id}`, 'PATCH', { published: !s.publishedAt })} data-testid={`journey-toggle-${s.id}`}>
                         {s.publishedAt ? T.unpublish : T.publish}
                       </Button>

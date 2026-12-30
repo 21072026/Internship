@@ -44,6 +44,12 @@ forced with `--delimiter`), CRLF, a UTF-8 BOM, quoted fields with embedded newli
 Header matching is **case- and whitespace-insensitive**, and each column accepts a few
 aliases (below), so `E-Mail`, `email ` and `contact_email` are one column.
 
+**The admin panel takes more than the CLI** (#4371). It reads an `.xlsx` workbook (its first
+sheet with rows; date cells become ISO dates) and a CSV in UTF-8, UTF-16 or a Turkish/German
+Windows code page, and shows which of the file's columns became which field
+(`src/lib/importFile.ts`, `src/lib/importColumns.ts`). A wrong or missing match is corrected
+there with a select, so the file itself never needs editing. The CLI reads UTF-8 text only.
+
 ## The columns
 
 Only `name` is required. Everything else may be blank, and a blank cell means *"this file
@@ -56,16 +62,16 @@ checked per field: a value past its cap is a row-level `ERROR`, never a silent t
 | --- | --- | --- | --- |
 | `name` (`company`, `firma`, `firma adi`) | **yes** | free text, ≤ 191 chars | `Company.name` |
 | `legal_name` (`legal name`, `firmenname`) | no | free text, ≤ 191 | *nothing yet* — see "Columns with no home" |
-| `country` (`land`, `ulke`) | no | **ISO-3166-1 alpha-2**, e.g. `DE`, `TR`, `AT`; stored upper case | `Company.country`, and the lead's `User.country` |
+| `country` (`land`, `ulke`) | no | **ISO-3166-1 alpha-2**, e.g. `DE`, `TR`, `AT`, or the country's name in English, German or Turkish (`Deutschland`, `Türkiye`); the code is stored, upper case | `Company.country`, and the lead's `User.country` |
 | `city` (`stadt`, `sehir`) | no | free text, ≤ 191 | the lead's `User.city` (there is no `Company.city` column) |
 | `vat_id` (`vat`, `ustid`, `vergi no`) | no | as written; matched with separators and case removed (`DE 123.456-789` = `de123456789`); ≥ 4 alphanumerics, ≤ 64 | `Company.vatId` |
 | `website` (`url`, `web`) | no | free text, ≤ 191 | *nothing yet* |
 | `industry` (`branche`, `sektor`) | no | free text, ≤ 191 | `Company.industry` |
 | `locale` (`language`, `sprache`, `dil`) | no | exactly `de`, `en` or `tr` | the lead's `User.preferredLanguage` |
-| `stage` (`funnel_stage`, `status`) | no | a stage **key** of this organisation's own pipeline | `MentorshipRelation.pipelineStatus` |
+| `stage` (`funnel_stage`, `status`) | no | a stage **key** of this organisation's own pipeline, or the stage's name as the app shows it | `MentorshipRelation.pipelineStatus` |
 | `source` (`quelle`, `kaynak`) | no | free text, ≤ 191 | the lead's `User.referralSource` |
 | `monthly_transactions` (`transactions`, `bestellungen`) | no | whole number; `.`/`,`/spaces allowed as grouping | *nothing yet* |
-| `mrr` (`monthly_revenue`) | no | money; `1.250,00` and `1,250.50` both read, parsed to integer minor units | *nothing yet* |
+| `mrr` (`monthly_revenue`) | no | money; `1.250,00` and `1,250.50` both read, parsed to integer minor units; euros only (`€` or `EUR` may stand beside it, another currency is refused) | *nothing yet* |
 | `owner_email` (`owner`, `betreuer`) | no | e-mail of an `ADMIN`/`MENTOR` in this org; blank = `--owner` | `MentorshipRelation.mentorId` |
 | `channels` (`kanale`, `kanallar`) | no | `;`-separated list, trimmed and de-duplicated (`Amazon;eBay;OTTO`). Each name must resolve to the vocabulary in `src/lib/salesChannels.ts` (aliases: `Amazon FBA`, `ebay.de`, `Shopware 6` …); an unknown one fails the row with the valid list | `CompanyChannel` rows, status `USING` — **additive**: a re-run adds what is missing and never removes a channel or changes a status set on the account page (#2408) |
 | `contact_name` (`ansprechpartner`) | no | free text, ≤ 191 | `Company.contactName` **and** the lead's `User.fullName` |
@@ -506,7 +512,7 @@ Rows: 4
 
 Rows needing attention (2):
   row 3 [SKIP] name:acme handel gmbh DE — duplicate account in file (first seen at row 1)
-  row 4 [ERROR] Beispiel AG — country must be an ISO-3166-1 alpha-2 code, got "Deutschland"
+  row 4 [ERROR] Beispiel AG — country must be an ISO-3166-1 alpha-2 code, got "Deutschlnd"
 
 Sample of what would be written:
   row 1 [CREATE] Acme Handel GmbH → name, vatId, country
@@ -558,7 +564,7 @@ remaining reason is one you accept.
 | The reason says | What to do |
 | --- | --- |
 | `name is required` | the row has no account name: fill it in, or delete the row |
-| `country must be an ISO-3166-1 alpha-2 code, got "Deutschland"` | two letters: `DE`, `AT`, `TR`, `CH` |
+| `country must be an ISO-3166-1 alpha-2 code, got "Deutschlnd"` | two letters (`DE`, `AT`, `TR`, `CH`) or the country's name, spelled correctly |
 | `vat_id is too short to be an identity` | usually a placeholder (`-`, `n/a`): correct it or blank the cell |
 | `locale must be one of en/tr/de, got "…"` | one of those three, or blank |
 | `stage "…" is not one of this organization's pipeline stages (…)` | use a **key** from the list in the message, never the label on the board. If *every* staged row says this, see step 4: the owner is in the wrong organisation |

@@ -80,3 +80,44 @@ test('after an open sign-up the mail can be asked for again without typing the a
   expect((await sent).postDataJSON()).toEqual({ email });
   await expect(page.getByText('a new link is on its way')).toBeVisible();
 });
+
+test('an open sign-up from a shared page comes back to it after the mail is confirmed', async ({ page, context }) => {
+  const email = uniqueEmail('verify-edge-back');
+  const mentorEmail = uniqueEmail('verify-edge-mentor');
+  emails.push(email, mentorEmail);
+  const mentor = await seedUser(mentorEmail, PASSWORD, 'MENTOR', 'Shared Profile Mentor');
+  await prisma.user.update({ where: { id: mentor.id }, data: { publicProfile: true } });
+  await page.context().setExtraHTTPHeaders(freshIp('verify-edge back'));
+
+  // Not in the directory: the request form would refuse this mentor, so nothing is promised.
+  await page.goto(`/p/${mentor.id}`);
+  await expect(page.getByRole('heading', { name: 'Shared Profile Mentor' })).toBeVisible();
+  await expect(page.getByTestId('public-profile-join')).toHaveCount(0);
+  await prisma.userConsent.create({ data: { userId: mentor.id, type: 'MENTOR_DIRECTORY_VISIBILITY', grantedAt: new Date() } });
+  await page.reload();
+  const back = `/portal?mentor=${mentor.id}`;
+  await page.getByTestId('public-profile-join').getByRole('link', { name: 'Create Account' }).click();
+  await page.waitForURL((u) => u.pathname === '/auth/register' && u.searchParams.get('callbackUrl') === back);
+
+  await page.fill('input[name="fullName"]', 'Verify Edge Back');
+  await page.fill('input[name="email"]', email);
+  await page.fill('input[name="password"]', PASSWORD);
+  await page.fill('input[name="confirmPassword"]', PASSWORD);
+  await page.check('input[name="consent"]');
+  await page.locator('form button[type="submit"]').click();
+  await page.waitForURL((u) => u.pathname === '/auth/signin' && u.searchParams.get('verify') === 'true' && u.searchParams.get('callbackUrl') === back, { timeout: 20_000 });
+
+  // The mail opens in a tab of its own.
+  const user = await prisma.user.findFirstOrThrow({ where: { email } });
+  const token = randomBytes(16).toString('hex');
+  await prisma.emailVerificationToken.create({ data: { token, userId: user.id, expiresAt: new Date(Date.now() + 3_600_000) } });
+  const mail = await context.newPage();
+  await mail.goto(`/auth/verify?token=${token}`);
+  await expect(mail.getByRole('heading', { name: 'Email verified' })).toBeVisible();
+  await mail.getByRole('link', { name: 'Sign In' }).click();
+  await mail.waitForURL((u) => u.pathname === '/auth/signin');
+  await mail.fill('input[name="email"]', email);
+  await mail.fill('input[type="password"]', PASSWORD);
+  await mail.click('button[type="submit"]');
+  await mail.waitForURL((u) => u.pathname === '/portal' && u.searchParams.get('mentor') === mentor.id, { timeout: 20_000 });
+});

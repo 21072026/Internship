@@ -32,7 +32,7 @@ export default function OutcomesPage() {
   const pct = (v: number | null) => (v === null ? '—' : nf.percent(v));
   const o = t.outcomes;
   const locale = useLocale();
-  const labels = destinationLabels(locale === 'tr' || locale === 'de' ? locale : 'en');
+  const labels = destinationLabels(t.surveyTemplates);
   const [to, setTo] = useState(() => isoDay(new Date()));
   const [from, setFrom] = useState(() => isoDay(new Date(Date.now() - 364 * 24 * 60 * 60 * 1000)));
   const [data, setData] = useState<Report | null>(null);

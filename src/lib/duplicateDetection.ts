@@ -223,6 +223,33 @@ export function rankDuplicates(input: DuplicateInput, pool: CandidateRecord[]): 
   return matches.sort((a, b) => b.score - a.score).slice(0, 10);
 }
 
+/**
+ * rankDuplicates() for a whole file (#4371): the pool is indexed once by the
+ * same blocking keys as the scan below, so a 5 000-row list against 5 000
+ * records compares the few that could match instead of 25 million pairs.
+ */
+export function duplicateLookup(pool: CandidateRecord[]): (input: DuplicateInput) => DuplicateMatch[] {
+  const index = new Map<string, CandidateRecord[]>();
+  for (const record of pool) {
+    for (const key of lookupKeys(record)) {
+      const bucket = index.get(key);
+      if (bucket) bucket.push(record);
+      else index.set(key, [record]);
+    }
+  }
+  // rankDuplicates keeps the pool's order among equal scores.
+  const position = new Map(pool.map((r, i) => [r.id, i]));
+  return (input) => {
+    const near = new Set(lookupKeys(input).flatMap((key) => index.get(key) ?? []));
+    return rankDuplicates(input, [...near].sort((a, b) => position.get(a.id)! - position.get(b.id)!));
+  };
+}
+
+function lookupKeys(r: DuplicateInput): string[] {
+  const { exact, uni, name } = blockingKeys(matchKeysOf(r));
+  return uni ? [...exact, ...[...deletionVariants(name)].map((v) => `${uni}|${v}`)] : exact;
+}
+
 export interface DuplicatePair {
   a: CandidateRecord;
   b: CandidateRecord;

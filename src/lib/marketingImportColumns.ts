@@ -1,0 +1,87 @@
+// ── The column contract ──────────────────────────────────────────────────────
+// One declaration, read by the validator, printed by the CLI and written out
+// column by column in docs/marketing-import.md. `aliases` exist because the
+// source file is a German/Turkish export: header lookup is already
+// case/space-insensitive (`headerIndex`), these add the other spellings.
+//
+// There is deliberately NO tenant/org column. One run imports into ONE
+// organization — the one that owns `--owner` — and a column that could name a
+// different tenant would be a cross-tenant write with a spreadsheet as its
+// authorization (docs/tenant-isolation.md).
+
+export interface MarketingColumnSpec {
+  /** The field name in the report and in this module's types. */
+  field: string;
+  /** The canonical header. */
+  header: string;
+  required: boolean;
+  aliases: readonly string[];
+  /** Where the value lands today; `null` means "no column yet" (see below). */
+  target: string | null;
+}
+
+export const MARKETING_IMPORT_COLUMNS: readonly MarketingColumnSpec[] = [
+  { field: 'name', header: 'name', required: true, aliases: ['company', 'company name', 'account', 'firma', 'firma adi', 'unternehmen', 'şirket', 'şirket adı', 'hesap', 'hesap adı', 'account name', 'name des kontos'], target: 'Company.name' },
+  { field: 'legalName', header: 'legal_name', required: false, aliases: ['legal name', 'firmenname', 'ticari unvan', 'unvan', 'rechtlicher name'], target: null },
+  { field: 'country', header: 'country', required: false, aliases: ['land', 'ulke'], target: 'Company.country + User.country' },
+  { field: 'city', header: 'city', required: false, aliases: ['stadt', 'sehir'], target: 'User.city (the lead)' },
+  { field: 'vatId', header: 'vat_id', required: false, aliases: ['vat', 'ustid', 'ust-idnr', 'umsatzsteuer-id', 'vergi no', 'vergi numarası'], target: 'Company.vatId' },
+  { field: 'website', header: 'website', required: false, aliases: ['url', 'web', 'webseite', 'web sitesi'], target: null },
+  { field: 'industry', header: 'industry', required: false, aliases: ['branche', 'sektor'], target: 'Company.industry' },
+  { field: 'locale', header: 'locale', required: false, aliases: ['language', 'sprache', 'dil'], target: 'User.preferredLanguage' },
+  { field: 'stage', header: 'stage', required: false, aliases: ['funnel_stage', 'status', 'aşama', 'phase'], target: 'MentorshipRelation.pipelineStatus' },
+  { field: 'source', header: 'source', required: false, aliases: ['quelle', 'kaynak'], target: 'User.referralSource' },
+  { field: 'monthlyTransactions', header: 'monthly_transactions', required: false, aliases: ['transactions', 'bestellungen', 'aylık işlem', 'transaktionen pro monat'], target: null },
+  { field: 'mrr', header: 'mrr', required: false, aliases: ['monthly_revenue', 'aylık gelir', 'monatlicher umsatz'], target: null },
+  { field: 'ownerEmail', header: 'owner_email', required: false, aliases: ['owner', 'betreuer', 'owner’s email', 'sorumlunun e-postası', 'e-mail der zuständigen person'], target: 'MentorshipRelation.mentorId' },
+  { field: 'channels', header: 'channels', required: false, aliases: ['kanale', 'kanallar'], target: 'CompanyChannel (USING, additive)' },
+  { field: 'contactName', header: 'contact_name', required: false, aliases: ['contact', 'contact person', 'ansprechpartner', 'ansprechperson', 'kontakt', 'ilgili kişi', 'yetkili'], target: 'Company.contactName + User.fullName' },
+  { field: 'contactEmail', header: 'contact_email', required: false, aliases: ['email', 'e-mail', 'e-mail-adresse', 'e-posta', 'eposta', 'ilgili kişinin e-postası', 'e-mail der ansprechperson'], target: 'Company.contactEmail + User.email' },
+  { field: 'contactPhone', header: 'contact_phone', required: false, aliases: ['telefon', 'phone', 'telefonnummer', 'telefon numarası', 'ilgili kişinin telefonu', 'telefon der ansprechperson'], target: 'Company.contactPhone + User.phone' },
+  // #2554. The account's id in the product the tenant sells — its stable,
+  // never-changing key (#2565). It is the key the usage feed matches on
+  // (docs/usage-feed.md), and the first half of the match key below. Only the
+  // generic spellings live here; a header that names the tenant's own product
+  // is that organization's data (`importExternalIdAliases`, parseHeaderAliases()).
+  {
+    field: 'externalId',
+    header: 'external_id',
+    required: false,
+    aliases: ['external id', 'externalid', 'externe_id', 'externe id', 'harici_id', 'harici id', 'harici kimlik'],
+    target: 'Company.externalId',
+  },
+  // #2554. The funnel record's dates, so an imported trial is reminded about and
+  // expires like any other, and the cohort reports read when the customer
+  // arrived rather than the day of the import. ISO dates only (see
+  // parseImportDate). A file date always wins over the automatic trial stamp.
+  {
+    field: 'trialStartedAt',
+    header: 'trial_started_at',
+    required: false,
+    aliases: ['trial_start', 'trial start', 'testbeginn', 'test_beginn', 'deneme_baslangic', 'deneme başlangıç', 'deneme başlangıcı'],
+    target: 'MentorshipRelation.trialStartedAt',
+  },
+  {
+    field: 'trialEndsAt',
+    header: 'trial_ends_at',
+    required: false,
+    aliases: ['trial_end', 'trial end', 'testende', 'test_ende', 'deneme_bitis', 'deneme bitiş', 'deneme bitişi'],
+    target: 'MentorshipRelation.trialEndsAt',
+  },
+  {
+    field: 'customerSince',
+    header: 'customer_since',
+    required: false,
+    aliases: ['customer since', 'kunde_seit', 'kunde seit', 'musteri_tarihi', 'müşteri tarihi', 'müşteri olma tarihi'],
+    target: 'MentorshipRelation.startDate',
+  },
+  // #2844: a won customer who has already given notice
+  // carries the day the contract ends. Only on a DEAL_WON row.
+  {
+    field: 'contractEndsAt',
+    header: 'contract_ends_at',
+    required: false,
+    aliases: ['contract_end', 'contract end', 'vertragsende', 'vertrag_ende', 'sozlesme_bitis', 'sözleşme bitiş', 'sözleşme bitişi'],
+    target: 'MentorshipRelation.contractEndsAt',
+  },
+];

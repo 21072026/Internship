@@ -24,6 +24,7 @@ import { useVertical } from '@/lib/verticalClient';
 import { verticalCapabilities, verticalHasCapability } from '@/lib/verticals';
 import { useProductName } from '@/lib/brandClient';
 import { apiFailure } from '@/lib/apiFailure';
+import { rememberSignInTarget, withTarget } from '@/lib/signInTarget';
 import { takeSignInEmail } from '@/lib/signInEmailHint';
 import { sendRequest } from '@/lib/sendRequest';
 
@@ -83,14 +84,24 @@ export function SignInClient({ demo, tenantSso = null, social = [], offerDemo = 
   const homeAfterSignIn = (role?: string) =>
     landsOnSalesAfterSignIn(role, verticalCapabilities(vertical)) ? SALES_HOME : roleHome(role);
 
-  // Already signed in → go straight to the role dashboard.
+  // Already signed in → the page that was asked for, else the role dashboard.
   useEffect(() => {
     if (status === 'authenticated') {
-      router.replace(
-        landsOnSalesAfterSignIn(session?.user?.role, verticalCapabilities(vertical)) ? SALES_HOME : roleHome(session?.user?.role),
-      );
+      const home = landsOnSalesAfterSignIn(session?.user?.role, verticalCapabilities(vertical)) ? SALES_HOME : roleHome(session?.user?.role);
+      router.replace(sameOriginPath(new URLSearchParams(window.location.search).get('callbackUrl'), home));
     }
   }, [status, session, router, vertical]);
+
+  // Whoever has no account yet keeps the page they were on their way to.
+  const [registerHref, setRegisterHref] = useState('/auth/register');
+  useEffect(() => setRegisterHref(withTarget('/auth/register', new URLSearchParams(window.location.search).get('callbackUrl'))), []);
+
+  // For the ways in that leave this page (SSO, a social account, a mailed link).
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    // A refused attempt comes back with ?error= and no target: the next try keeps the first one.
+    if (!params.has('error')) rememberSignInTarget(params.get('callbackUrl'));
+  }, []);
 
   // Applied after mount, not during render: reading localStorage while
   // rendering would disagree with the server-rendered HTML. Skipped if the
@@ -468,7 +479,7 @@ export function SignInClient({ demo, tenantSso = null, social = [], offerDemo = 
 
           <p className="text-center text-sm text-gray-500 mt-6">
             {t.auth.haveInvite}{' '}
-            <Link href="/auth/register" className="text-blue-600 underline font-medium">
+            <Link href={registerHref} className="text-blue-600 underline font-medium">
               {t.auth.registerHere}
             </Link>
           </p>

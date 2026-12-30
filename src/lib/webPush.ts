@@ -6,6 +6,7 @@ import { sendNativePushToUser } from '@/lib/expoPush';
 import { notificationCategoryAllowed, type NotificationCategory } from '@/lib/notificationPrefs';
 import { worldOfOrg } from '@/lib/userWorld';
 import { toVerticalKey, type VerticalKey } from '@/lib/verticals';
+import { failureCeiling } from '@/lib/pushSessionRule';
 import { brandAssetPath, isBrandVersion } from '@/lib/brandRule';
 
 /**
@@ -25,7 +26,8 @@ import { brandAssetPath, isBrandVersion } from '@/lib/brandRule';
  *     cleared, app uninstalled, token rotated). 404/410 is the push service
  *     telling us the endpoint is gone for good, so the row goes immediately;
  *     anything else is treated as transient until it has failed
- *     {@link MAX_FAILURES} times in a row.
+ *     `failureCeiling()` times in a row — few for a refusal, many for a push
+ *     service that could not be reached: an outage is not the device's fault.
  */
 
 // Payload the service worker's `push` handler expects (see public/sw.js). Kept
@@ -84,7 +86,13 @@ async function pushIconFor(orgId: string | null | undefined): Promise<string> {
   return PUSH_ICON[await worldOfOrg(orgId)];
 }
 
-const MAX_FAILURES = 5;
+/** Devices a push was tried on, and how many of them accepted it. */
+export interface PushReach {
+  devices: number;
+  reached: number;
+}
+const NO_DEVICES: PushReach = { devices: 0, reached: 0 };
+
 // A push service that is slow is not worth holding a request open for.
 const TTL_SECONDS = 12 * 60 * 60;
 
@@ -129,14 +137,14 @@ export function vapidPublicKey(): string | null {
  * needs nothing (src/lib/expoPush.ts), so a deployment without VAPID still
  * reaches phones.
  *
- * Returns how many endpoints accepted the push, which is what the tests assert
- * on; callers are free to ignore it.
+ * Returns how many devices there are and how many accepted the push, so the
+ * ledger can tell "nobody to reach" from "could not reach them".
  */
 export async function sendPushToUser(
   userId: string,
   category: NotificationCategory,
   payload: PushPayload,
-): Promise<number> {
+): Promise<PushReach> {
   try {
     const user = await prisma.user.findUnique({
       where: { id: userId },
@@ -144,26 +152,26 @@ export async function sendPushToUser(
     });
     // A category the user switched off on /account is off on every channel,
     // push included (#886).
-    if (user && !notificationCategoryAllowed(user, category)) return 0;
+    if (user && !notificationCategoryAllowed(user, category)) return NO_DEVICES;
 
     const [web, native] = await Promise.all([
-      pushConfigured() ? sendWebPush(userId, user?.orgId, payload) : 0,
+      pushConfigured() ? sendWebPush(userId, user?.orgId, payload) : NO_DEVICES,
       sendNativePushToUser(userId, { title: payload.title, body: payload.body, url: payload.url, tag: payload.tag }),
     ]);
-    return web + native;
+    return { devices: web.devices + native.devices, reached: web.reached + native.reached };
   } catch (e) {
     logger.error('Push delivery failed', { userId, error: String(e) });
-    return 0;
+    return NO_DEVICES;
   }
 }
 
-async function sendWebPush(userId: string, orgId: string | null | undefined, payload: PushPayload): Promise<number> {
+async function sendWebPush(userId: string, orgId: string | null | undefined, payload: PushPayload): Promise<PushReach> {
   try {
     const subscriptions = await prisma.pushSubscription.findMany({
       where: { userId },
       select: { id: true, endpoint: true, p256dh: true, auth: true },
     });
-    if (subscriptions.length === 0) return 0;
+    if (subscriptions.length === 0) return NO_DEVICES;
 
     const icon = await pushIconFor(orgId);
     const body = JSON.stringify({ icon, badge: icon, ...payload });
@@ -189,10 +197,10 @@ async function sendWebPush(userId: string, orgId: string | null | undefined, pay
         }
       }),
     );
-    return results.filter(Boolean).length;
+    return { devices: results.length, reached: results.filter(Boolean).length };
   } catch (e) {
     logger.error('Web push delivery failed', { userId, error: String(e) });
-    return 0;
+    return NO_DEVICES;
   }
 }
 
@@ -207,7 +215,7 @@ async function retireOrCount(id: string, error: unknown) {
   const row = await prisma.pushSubscription
     .update({ where: { id }, data: { failureCount: { increment: 1 } }, select: { failureCount: true } })
     .catch(() => null);
-  if (row && row.failureCount >= MAX_FAILURES) {
+  if (row && row.failureCount >= failureCeiling(status)) {
     await prisma.pushSubscription.delete({ where: { id } }).catch(() => {});
     logger.warning('Dropped a push subscription after repeated failures', { id, status: status ?? null });
   }

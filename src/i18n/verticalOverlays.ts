@@ -81,7 +81,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       },
       // The mentor shell's first-run tour (#2067). A MARKETING MENTOR is a sales
       // rep and is sent to /sales, so this is a safety net, not a screen.
-      guidance: { tours: { 'admin-first-run': { steps: {
+      tourCopy: { tours: { 'admin-first-run': { steps: {
         candidates: { title: 'Leads', body: 'Every lead with its owner and stage. Give the ones nobody looks after to a rep here.' },
         settings: { body: 'Your sales team, deadlines, e-mails and branding live here. You can come back to them at any time.' },
       } }, 'mentor-first-run': { steps: {
@@ -325,9 +325,8 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         },
       },
       search: { roles: { MENTOR: 'Rep', MENTEE: 'Lead' } },
+      roleNames: { mentor: 'Rep', mentee: 'Lead' },
       usersAdmin: {
-        mentor: 'Rep',
-        mentee: 'Lead',
         makeMentor: 'Make rep',
         makeMentee: 'Make lead',
         convertToMentorConfirm: '{name} will be signed out of every device and becomes a rep at their next sign-in. Their existing records are kept.',
@@ -444,6 +443,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       },
       checklist: {
         steps: {
+          requestMentor: 'Ask for a sales rep',
           inviteMentors: 'Invite your first reps',
           inviteMentees: 'Add your first leads',
           assignMentorship: 'Create the first deal',
@@ -451,6 +451,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           mentorCapacity: 'Set your lead capacity',
         },
         guides: {
+          requestMentor: 'A sales rep is your one contact for questions, meetings and next steps. Say in a sentence or two what you need. The team reads it and assigns somebody, and you hear from us as soon as it is decided.',
           profile: 'Your details and your skills are what a sales rep reads before you ever speak. A filled-in profile gets routed to the right person; an empty one waits. Five minutes now saves a first call spent on questions you could have answered in writing.',
           cv: 'A CV or company profile is what your sales rep actually reads. Upload the version you would send today even if it is not perfect. Keep it to facts that are true and checkable.',
           public: 'A public profile is a page others can find that carries no phone number, no e-mail and no address. It is optional and reversible: switch it off and the page is gone the same second.',
@@ -603,6 +604,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         externalId: { hint: 'The id this account carries in the product you sell. It is how usage data finds this account, so it must be unique within your organization.' },
       },
       companiesPage: {
+        exportSheet: 'Accounts',
         subtitle: 'Manage the accounts you sell to and what each one needs',
         addLoginHint: 'Create a read-only login for a company to follow its linked leads.',
         mentorships: 'deals',
@@ -1008,6 +1010,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       share: { title: 'Shared with {product}' },
       publicProfile: {
         poweredBy: '{product}',
+        requestHint: 'Would you like to work with {name}? Sign in or create an account and send a request.',
         mentor: 'Sales rep',
         activeMentees: 'Active leads',
         evaluationTitle: 'Sales rep evaluation',
@@ -1220,6 +1223,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         },
       },
       relationTimeline: {
+        description: 'Stage moves, interactions, call attempts, meetings and notes in one chronological record.',
         actorRole: {
           MENTOR: 'the rep',
           MENTEE: 'the lead',
@@ -1233,6 +1237,8 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         subtitle: 'Everything on your list: what your contact person asked for, what your projects need, and what you wrote yourself.',
       },
       mentorDirectory: {
+        emptyHint: 'You do not need to pick somebody: ask for a sales rep and the team assigns one.',
+        emptyAction: 'Ask for a sales rep',
         title: 'Sales reps',
         subtitle: 'Sales reps who chose to be listed — see who could work with you',
         acceptingOnly: 'Accepting new leads',
@@ -1272,6 +1278,10 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         roles: {
           mentor: 'Sales rep',
           mentee: 'Lead',
+        },
+        roleHints: {
+          mentor: 'Looks after their leads: next steps, meetings, notes and goals.',
+          mentee: 'The view of a lead: contact person, tasks, meetings and documents.',
         },
       },
       testimonials: {
@@ -1386,7 +1396,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         scores: { placement: { name: 'Kazanılan anlaşmalar' } },
         forecast: { title: 'Ufka kadar kazanımlar' },
       },
-      guidance: { tours: { 'admin-first-run': { steps: {
+      tourCopy: { tours: { 'admin-first-run': { steps: {
         candidates: { title: 'Müşteri adayları', body: 'Bütün müşteri adayları, sahibi ve aşamasıyla. Kimsenin ilgilenmediklerini buradan bir temsilciye ver.' },
         settings: { body: 'Satış ekibin, süreler, e-postalar ve marka ayarların burada. İstediğin zaman geri dönebilirsin.' },
       } }, 'mentor-first-run': { steps: {
@@ -1618,9 +1628,8 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         },
       },
       search: { roles: { MENTOR: 'Temsilci', MENTEE: 'Müşteri adayı' } },
+      roleNames: { mentor: 'Temsilci', mentee: 'Müşteri adayı' },
       usersAdmin: {
-        mentor: 'Temsilci',
-        mentee: 'Müşteri adayı',
         makeMentor: 'Temsilci yap',
         makeMentee: 'Müşteri adayı yap',
         convertToMentorConfirm: '{name} tüm cihazlardan çıkış yaptırılır ve bir sonraki girişinde temsilci olur. Mevcut kayıtları korunur.',
@@ -1717,6 +1726,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       },
       checklist: {
         steps: {
+          requestMentor: 'Satış temsilcisi talep et',
           inviteMentors: 'İlk temsilcilerini davet et',
           inviteMentees: 'İlk müşteri adaylarını ekle',
           assignMentorship: 'İlk fırsatı oluştur',
@@ -1724,6 +1734,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           mentorCapacity: 'Müşteri adayı kapasiteni belirle',
         },
         guides: {
+          requestMentor: 'Satış temsilcisi; soruların, görüşmelerin ve sonraki adımların için tek muhatabındır. Neye ihtiyacın olduğunu bir iki cümleyle yaz. Ekip talebini okuyup birini atar, karar çıkınca haberin olur.',
           profile: 'Bilgilerin ve yeteneklerin, bir satış temsilcisinin seninle konuşmadan önce okuduğu şeydir. Doldurulmuş bir profil doğru kişiye yönlendirilir; boş profil bekler. Şimdi ayıracağın beş dakika, ilk görüşmenin yazıyla cevaplanabilecek sorulara harcanmasını önler.',
           cv: 'CV ya da şirket profili, satış temsilcinin gerçekten okuduğu şeydir. Mükemmel olmasa da bugün gönderebileceğin sürümü yükle. İçinde yalnızca doğru ve doğrulanabilir bilgi olsun.',
           public: 'Herkese açık profil; telefon, e-posta ve adres içermeyen, dışarıdan bulunabilen bir sayfadır. İsteğe bağlıdır ve geri alınabilir: kapattığın anda sayfa da kaybolur.',
@@ -1848,6 +1859,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         externalId: { hint: 'Bu hesabın sattığın üründeki kimliği. Kullanım verisi hesabı bununla bulur; bu yüzden kurumun içinde benzersiz olmalı.' },
       },
       companiesPage: {
+        exportSheet: 'Hesaplar',
         subtitle: 'Sattığın müşteri firmalarını ve ihtiyaçlarını yönet',
         addLoginHint: 'Bir şirketin kendi müşteri adaylarını izlemesi için salt-okunur giriş oluştur.',
         mentorships: 'fırsat',
@@ -2183,6 +2195,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       share: { title: '{product} ile paylaşıldı' },
       publicProfile: {
         poweredBy: '{product}',
+        requestHint: '{name} ile çalışmak ister misin? Giriş yap ya da hesap aç ve isteğini gönder.',
         mentor: 'Satış temsilcisi',
         activeMentees: 'Aktif müşteri adayı sayısı',
         evaluationTitle: 'Temsilci değerlendirmesi',
@@ -2393,6 +2406,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         },
       },
       relationTimeline: {
+        description: 'Aşama geçişleri, görüşmeler, arama denemeleri, toplantılar ve notlar tek bir kronolojik kayıtta.',
         actorRole: {
           MENTOR: 'temsilci',
           MENTEE: 'müşteri adayı',
@@ -2406,6 +2420,8 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         subtitle: 'Listendeki her şey: muhatabının istedikleri, projelerinden gelenler ve kendine yazdıkların.',
       },
       mentorDirectory: {
+        emptyHint: 'Birini seçmen gerekmiyor: satış temsilcisi talep et, ekip birini atasın.',
+        emptyAction: 'Satış temsilcisi talep et',
         title: 'Satış temsilcileri',
         subtitle: 'Listelenmeyi seçen satış temsilcileri — seninle kimin çalışabileceğini gör',
         acceptingOnly: 'Yeni müşteri adayı kabul edenler',
@@ -2424,7 +2440,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       },
       sourcePortal: {
         title: 'Müşteri adaylarım',
-        subtitle: 'Yönlendirdiğin müşteri adaylarını gönder; bir satış temsilcisi onları alıp atayacak.',
+        subtitle: 'Yönlendirdiğiniz müşteri adaylarını gönderin; bir satış temsilcisi onları alıp atayacak.',
         addMentee: 'Müşteri adayı ekle',
         submit: 'Müşteri adayı gönder',
         added: 'Müşteri adayı gönderildi',
@@ -2446,6 +2462,10 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         roles: {
           mentor: 'Satış temsilcisi',
           mentee: 'Müşteri adayı',
+        },
+        roleHints: {
+          mentor: 'Müşteri adaylarıyla ilgilenir: sıradaki adımlar, toplantılar, notlar ve hedefler.',
+          mentee: 'Müşteri adayının ekranı: temsilcisi, görevler, toplantılar ve belgeler.',
         },
       },
       testimonials: {
@@ -2563,7 +2583,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         scores: { placement: { name: 'Gewonnene Deals' } },
         forecast: { title: 'Abschlüsse bis zum Horizont' },
       },
-      guidance: { tours: { 'admin-first-run': { steps: {
+      tourCopy: { tours: { 'admin-first-run': { steps: {
         candidates: { title: 'Leads', body: 'Alle Leads mit Zuständigkeit und Phase. Leads ohne Betreuung gibst du hier an jemanden aus dem Vertrieb.' },
         settings: { body: 'Hier liegen Vertriebsteam, Fristen, E-Mails und dein Branding. Du kannst jederzeit zurückkommen.' },
       } }, 'mentor-first-run': { steps: {
@@ -2793,9 +2813,8 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         },
       },
       search: { roles: { MENTOR: 'Vertriebsmitarbeiter', MENTEE: 'Lead' } },
+      roleNames: { mentor: 'Vertriebsmitarbeiter', mentee: 'Lead' },
       usersAdmin: {
-        mentor: 'Vertriebsmitarbeiter',
-        mentee: 'Lead',
         makeMentor: 'Zum Vertriebsmitarbeiter machen',
         makeMentee: 'Zum Lead machen',
         convertToMentorConfirm: '{name} wird auf allen Geräten abgemeldet und ist bei der nächsten Anmeldung Vertriebsmitarbeiter. Bestehende Datensätze bleiben erhalten.',
@@ -2944,6 +2963,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       },
       checklist: {
         steps: {
+          requestMentor: 'Frage einen Vertriebsmitarbeiter an',
           inviteMentors: 'Lade deine ersten Mitarbeiter ein',
           inviteMentees: 'Füge deine ersten Leads hinzu',
           assignMentorship: 'Ersten Deal anlegen',
@@ -2951,6 +2971,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
           mentorCapacity: 'Lege deine Lead-Kapazität fest',
         },
         guides: {
+          requestMentor: 'Ein Vertriebsmitarbeiter ist dein Ansprechpartner für Fragen, Termine und nächste Schritte. Schreib in ein, zwei Sätzen, was du brauchst. Das Team liest es und weist jemanden zu, und du erfährst, sobald es entschieden ist.',
           profile: 'Deine Angaben und Skills sind das, was ein Vertriebsmitarbeiter liest, bevor ihr je miteinander sprecht. Ein ausgefülltes Profil wird an die richtige Person geleitet, ein leeres wartet. Fünf Minuten jetzt ersparen ein erstes Gespräch voller Fragen, die schriftlich längst beantwortet wären.',
           cv: 'Lebenslauf oder Firmenprofil ist das, was dein Vertriebsmitarbeiter tatsächlich liest. Lade die Fassung hoch, die du heute abschicken würdest, auch wenn sie nicht perfekt ist. Halte dich an Angaben, die stimmen und überprüfbar sind.',
           public: 'Ein öffentliches Profil ist eine auffindbare Seite ohne Telefonnummer, ohne E-Mail-Adresse und ohne Anschrift. Es ist freiwillig und umkehrbar: Schaltest du es aus, ist die Seite in derselben Sekunde weg.',
@@ -3076,6 +3097,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         externalId: { hint: 'Die ID dieses Accounts in dem Produkt, das du verkaufst. Nutzungsdaten finden den Account darüber, daher muss sie in deiner Organisation eindeutig sein.' },
       },
       companiesPage: {
+        exportSheet: 'Konten',
         subtitle: 'Kunden-Accounts und ihren Bedarf verwalten',
         addLoginHint: 'Erstelle einen Zugang mit Lesezugriff, damit ein Unternehmen seine verknüpften Leads einsehen kann.',
         mentorships: 'Deals',
@@ -3410,6 +3432,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       share: { title: 'Mit {product} geteilt' },
       publicProfile: {
         poweredBy: '{product}',
+        requestHint: 'Möchtest du mit {name} arbeiten? Melde dich an oder erstelle ein Konto und schicke eine Anfrage.',
         mentor: 'Vertriebsmitarbeiter',
         activeMentees: 'Aktive Leads',
         evaluationTitle: 'Bewertung des Vertriebsmitarbeiters',
@@ -3616,6 +3639,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         },
       },
       relationTimeline: {
+        description: 'Phasenwechsel, Interaktionen, Anrufversuche, Meetings und Notizen in einem chronologischen Verlauf.',
         actorRole: {
           MENTOR: 'vom Vertriebsmitarbeiter',
           MENTEE: 'vom Lead',
@@ -3629,6 +3653,8 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         subtitle: 'Alles auf deiner Liste: was deine Ansprechperson erwartet, was deine Projekte brauchen und was du dir selbst notiert hast.',
       },
       mentorDirectory: {
+        emptyHint: 'Du musst niemanden auswählen: Stelle eine Anfrage, dann weist dir das Team jemanden zu.',
+        emptyAction: 'Betreuung anfragen',
         title: 'Vertriebsmitarbeiter',
         subtitle: 'Vertriebsmitarbeiter, die gelistet werden möchten — sieh, wer dich betreuen könnte',
         acceptingOnly: 'Nimmt neue Leads an',
@@ -3646,7 +3672,7 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       },
       sourcePortal: {
         title: 'Meine Leads',
-        subtitle: 'Reiche von dir vermittelte Leads ein; ein Vertriebsmitarbeiter übernimmt und weist sie zu.',
+        subtitle: 'Reichen Sie von Ihnen vermittelte Leads ein; ein Vertriebsmitarbeiter übernimmt und weist sie zu.',
         addMentee: 'Lead hinzufügen',
         submit: 'Lead einreichen',
         added: 'Lead eingereicht',
@@ -3668,6 +3694,10 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         roles: {
           mentor: 'Vertriebsmitarbeiter:in',
           mentee: 'Lead',
+        },
+        roleHints: {
+          mentor: 'Betreut die eigenen Leads: nächste Schritte, Termine, Notizen und Ziele.',
+          mentee: 'Die Sicht eines Leads: Ansprechperson, Aufgaben, Termine und Dokumente.',
         },
       },
       testimonials: {

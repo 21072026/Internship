@@ -8,6 +8,7 @@ import { useLocale, useT } from '@/i18n/client';
 import { formatDateTime } from '@/lib/relativeTime';
 import { interpolate } from '@/lib/interpolate';
 import { SETTINGS_TRANSFER_MAX_BYTES, type TransferSection } from '@/lib/affiliateSettingsTransferRule';
+import { sendRequest } from '@/lib/sendRequest';
 
 // Moving the programme's settings between environments (#3622, docs/affiliate-module.md
 // § Moving the settings). Export is a download; import reads a file, asks the
@@ -90,7 +91,7 @@ export function SettingsTransfer({ readOnly }: { readOnly: boolean }) {
     }
     setBusy(true);
     try {
-      const res = await fetch('/api/admin/affiliate/settings/import?dryRun=1', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: f });
+      const res = await sendRequest('/api/admin/affiliate/settings/import?dryRun=1', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: f });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
         toast(refusal(body.code), 'error');
@@ -121,7 +122,7 @@ export function SettingsTransfer({ readOnly }: { readOnly: boolean }) {
     try {
       const qs = new URLSearchParams({ sections: [...selected].join(',') });
       if (selected.has('plan') && confirmPlan) qs.set('confirmPlan', '1');
-      const res = await fetch(`/api/admin/affiliate/settings/import?${qs}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: file });
+      const res = await sendRequest(`/api/admin/affiliate/settings/import?${qs}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: file });
       const body = await res.json().catch(() => ({}));
       if (res.ok) {
         toast(L.transferApplied);

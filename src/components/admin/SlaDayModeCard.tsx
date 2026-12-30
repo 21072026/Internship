@@ -15,6 +15,7 @@ import { fillTemplate } from '@/components/ui/fillTemplate';
 import { useLocale, useT } from '@/i18n/client';
 import { addBusinessDays, DEFAULT_WORKING_DAYS } from '@/lib/businessDays';
 import { formatInTimeZone, timeZoneOptions, viewerTimeZone } from '@/lib/timezone';
+import { sendRequest } from '@/lib/sendRequest';
 
 interface Option { id: string; name: string }
 interface ModeState {
@@ -57,8 +58,8 @@ export function SlaDayModeCard() {
 
   const load = useCallback(async () => {
     const [mode, cals] = await Promise.all([
-      fetch(`/api/admin/sla-day-mode${programId ? `?programId=${encodeURIComponent(programId)}` : ''}`),
-      fetch('/api/admin/holiday-calendars'),
+      sendRequest(`/api/admin/sla-day-mode${programId ? `?programId=${encodeURIComponent(programId)}` : ''}`),
+      sendRequest('/api/admin/holiday-calendars'),
     ]);
     if (mode.ok) setState(await mode.json());
     if (cals.ok) {
@@ -74,7 +75,7 @@ export function SlaDayModeCard() {
     setError('');
     setFlash('');
     try {
-      const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
+      const res = await sendRequest(url, { method, headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setError(data.code === 'invalid_lines' ? S.invalidLines.replace('{lines}', (data.invalidLines ?? []).join(', ')) : S.error);

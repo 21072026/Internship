@@ -2,9 +2,12 @@ import { NextResponse } from 'next/server';
 import { entitled } from '@/lib/entitlements';
 import { settingsOrgOf } from '@/lib/settingsOrg';
 import { withTenantScope } from '@/lib/orgContext';
-import { tenantWhere } from '@/lib/tenantFilter';
+import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { buildAcceptanceReport } from '@/lib/contributorTermsReport';
 import { GET as candidatesGET } from '@/app/api/candidates/route';
+import { GET as companiesGET } from '@/app/api/companies/route';
+import { prisma } from '@/lib/prisma';
+import { verticalFor } from '@/lib/verticalContext';
 import { GET as analyticsGET } from '@/app/api/admin/analytics/route';
 import { GET as agingGET } from '@/app/api/admin/analytics/aging/route';
 import { GET as funnelGET } from '@/app/api/admin/analytics/funnel/route';
@@ -12,6 +15,7 @@ import { GET as dealValueGET } from '@/app/api/admin/analytics/deal-value/route'
 import { GET as skillsGapGET } from '@/app/api/admin/analytics/skills-gap/route';
 import { getServerDictionary } from '@/i18n/server';
 import { resolvePipelineStages, stageLabel } from '@/lib/pipelineStages';
+import { accountsSheet, companiesSheet } from '@/lib/reports/companySheets';
 import { analyticsWorkbook, candidatesSheet, fullAnalyticsWorkbook, skillsGapSheet } from '@/lib/reports/workbooks';
 import { toCsv } from '@/lib/reports/render';
 import { relationProgramWhere, resolveProgramFilter } from '@/lib/programFilter';
@@ -48,7 +52,7 @@ import { AFFILIATE_ADMIN_EXPORTS, affiliateAdminCsv } from '@/lib/affiliateAdmin
 // paged candidate list, stay free to view. REPORT_EXPORT sells the file — the
 // whole filtered set in one workbook — not the right to read one's own data.
 
-const DATASETS = ['candidates', 'analytics', 'analytics-full', 'contributor-terms', 'skills-gap', 'placements', ...AFFILIATE_ADMIN_EXPORTS] as const;
+const DATASETS = ['candidates', 'analytics', 'analytics-full', 'contributor-terms', 'skills-gap', 'placements', 'companies', ...AFFILIATE_ADMIN_EXPORTS] as const;
 type Dataset = (typeof DATASETS)[number];
 
 /** Call another route handler in-process with the caller's query string. */
@@ -98,6 +102,44 @@ export async function GET(request: Request, { params }: { params: Promise<{ data
           });
         }
         return NextResponse.json({ sheets: [sheet] });
+      }
+      case 'companies': {
+        // The list the screen shows — its filters and its order, every page —
+        // and then the columns the list itself does not carry.
+        const res = await internal(companiesGET, request, '/api/companies', { all: '1' });
+        if (!res.ok) return NextResponse.json({ error: 'Export failed' }, { status: res.status });
+        const ids = ((res.body.companies ?? []) as { id: string }[]).map((c) => c.id);
+        const tenant = await tenantWhere(session);
+        const rows = await prisma.company.findMany({
+          where: withinTenant({ id: { in: ids } }, tenant),
+          select: {
+            id: true, name: true, vatId: true, country: true, industry: true, size: true, address: true,
+            contactName: true, contactEmail: true, contactPhone: true, externalId: true,
+            channels: { where: { status: 'USING' }, select: { channel: true }, orderBy: { channel: 'asc' } },
+            // The live record, else the newest one: ACTIVE sorts before COMPLETED.
+            mentorships: {
+              orderBy: [{ status: 'asc' }, { startDate: 'desc' }],
+              take: 1,
+              select: {
+                pipelineStatus: true, startDate: true,
+                value: { select: { valueMinor: true, currency: true } },
+                trialStartedAt: true, trialEndsAt: true, contractEndsAt: true,
+                mentor: { select: { email: true } },
+                mentee: { select: { city: true, preferredLanguage: true, referralSource: true } },
+              },
+            },
+          },
+        });
+        const byId = new Map(rows.map((r) => [r.id, r]));
+        const ordered = ids.flatMap((id) => byId.get(id) ?? []);
+        const marketing = !!orgId && (await verticalFor(orgId)) === 'MARKETING';
+        return NextResponse.json({
+          sheets: [
+            marketing
+              ? accountsSheet(ordered, t.companiesPage.exportSheet, t.importFile.accountFields, label)
+              : companiesSheet(ordered, t.companiesPage.exportSheet, { ...t.importFile.accountFields, ...t.companiesPage.exportColumns }),
+          ],
+        });
       }
       case 'skills-gap': {
         // The report route itself, every row (#1823): its ADMIN, `mentorship`

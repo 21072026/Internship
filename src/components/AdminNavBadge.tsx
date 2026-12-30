@@ -13,11 +13,11 @@ export function AdminNavBadge({ navKey, count, inTab = false }: { navKey: string
   if (navKey === 'outbox') return <OutboxBadge count={count} />;
   const badge =
     navKey === 'mentorApplications'
-      ? { testId: 'mentor-applications-badge', text: t.mentorApplicationsAdmin.pendingBadge, tone: RED }
+      ? { testId: 'mentor-applications-badge', text: t.navBadges.mentorApplications, tone: RED }
       : navKey === 'hiring'
-        ? { testId: 'admin-hiring-badge', text: t.hiringDesk.actionableBadge, tone: RED }
+        ? { testId: 'admin-hiring-badge', text: t.navBadges.hiring, tone: RED }
         : navKey === 'offers'
-          ? { testId: 'admin-offers-badge', text: t.offersAdmin.outstandingBadge, tone: AMBER }
+          ? { testId: 'admin-offers-badge', text: t.navBadges.offers, tone: AMBER }
           : null;
   if (!badge) return null;
   const label = badge.text.replace('{count}', String(count));

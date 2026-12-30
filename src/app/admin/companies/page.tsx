@@ -1,4 +1,5 @@
 'use client';
+import { NoMatches } from '@/components/ui/NoMatches';
 import { useT } from "@/i18n/client";
 import { UpgradePrompt } from '@/components/UpgradePrompt';
 import { parseGateBody, type GateInfo } from '@/lib/upgradePrompt';
@@ -26,6 +27,8 @@ import { COMPANY_VERIFICATION_STATUSES, isCompanyVerificationStatus } from '@/li
 import { useVertical } from '@/lib/verticalClient';
 import { marketingEmailAllowed, type PermissionRow } from '@/lib/contactPermissionRule';
 import { Building2, Plus, Pencil, Trash2, Search, Sparkles, UserPlus, Download } from 'lucide-react';
+import { useAnalyticsEntitlements } from '@/lib/analyticsEntitlementsClient';
+import { PhoneFilters } from '@/components/ui/PhoneFilters';
 import { SavedViews } from '@/components/SavedViews';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import type { OpenPosition } from '@/lib/openPositions';
@@ -34,6 +37,8 @@ import { ShownError } from '@/lib/apiFailure';
 import { useListState, useListScroll } from '@/lib/useListState';
 import { knownValue } from '@/lib/listUrlState';
 import { useLatestRequest } from '@/lib/useLatestRequest';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { sendRequest } from '@/lib/sendRequest';
 
 interface Company {
   id: string;
@@ -94,6 +99,7 @@ export default function CompaniesPage() {
   const { search } = values;
   const sort = knownValue(values.sort, COMPANY_SORT_KEYS, DEFAULT_COMPANY_SORT);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const permission: PermissionFilter = values.permission === 'email' ? 'email' : 'all';
   // "My accounts" (#2397) — MARKETING only, where an admin can own leads too.
   const owner = knownValue(values.owner, ['me', 'none'] as const, 'all');
@@ -112,6 +118,7 @@ export default function CompaniesPage() {
   // The verification queue filter (#1865), seeded from `?verification=` so the
   // review list can be linked to.
   const verification = isCompanyVerificationStatus(values.verification) ? values.verification : 'all';
+  const filtered = Boolean(search.trim()) || permission !== 'all' || owner !== 'all' || source !== 'all' || verification !== 'all';
   const [pendingDelete, setPendingDelete] = useState<{ id: string; name: string } | null>(null);
   const [impact, setImpact] = useState<{
     cascade: Record<string, number>;
@@ -174,7 +181,7 @@ export default function CompaniesPage() {
     setClBusy(true);
     setClMsg('');
     try {
-      const res = await fetch('/api/admin/company-users', {
+      const res = await sendRequest('/api/admin/company-users', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ companyId: clCompanyId, email: clEmail, fullName: clName }),
@@ -203,34 +210,39 @@ export default function CompaniesPage() {
   // There is deliberately no client-side `filter()` or re-sort left — with a
   // page of 24 rows, filtering in the browser would hide matches that are on
   // another page and quietly turn "search" into "search this screen".
+  const filterParams = useCallback(() => {
+    const params = new URLSearchParams({ sort });
+    if (search.trim()) params.set('search', search.trim());
+    if (permission === 'email') params.set('permission', 'email');
+    if (owner !== 'all') params.set('owner', owner);
+    if (source === 'klaviyo') params.set('source', 'klaviyo');
+    if (verification !== 'all') params.set('verification', verification);
+    return params;
+  }, [search, sort, permission, owner, source, verification]);
+
   const beginRequest = useLatestRequest();
   const fetchCompanies = useCallback(async () => {
     const isLatest = beginRequest();
     setLoading(true);
     try {
-      const params = new URLSearchParams({
-        page: String(page),
-        pageSize: String(PAGE_SIZE),
-        sort,
-      });
-      if (search.trim()) params.set('search', search.trim());
-      if (permission === 'email') params.set('permission', 'email');
-      if (owner !== 'all') params.set('owner', owner);
-      if (source === 'klaviyo') params.set('source', 'klaviyo');
-      if (verification !== 'all') params.set('verification', verification);
+      const params = filterParams();
+      params.set('page', String(page));
+      params.set('pageSize', String(PAGE_SIZE));
       const res = await fetch(`/api/companies?${params}`);
+      if (!res.ok) throw new Error('load');
       const data = await res.json();
       if (!isLatest()) return;
+      setFailed(false);
       // Only what is on screen can be acted on.
       setSelected([]);
       setCompanies(data.companies || []);
       setTotal(typeof data.total === 'number' ? data.total : (data.companies?.length ?? 0));
     } catch {
-      if (isLatest()) setError(t.companiesPage.loadFailed);
+      if (isLatest()) setFailed(true);
     } finally {
       if (isLatest()) setLoading(false);
     }
-  }, [beginRequest, page, search, sort, permission, owner, source, verification, t]);
+  }, [beginRequest, page, filterParams]);
 
   const fetchAllCompanies = useCallback(async () => {
     try {
@@ -259,6 +271,30 @@ export default function CompaniesPage() {
     return () => clearTimeout(timeout);
   }, [fetchCompanies]);
 
+  // Every company the filters match, not only this page (#4376). The file is
+  // built and gated on the server; the button only reflects the answer.
+  const entitlements = useAnalyticsEntitlements();
+  const canExport = entitlements?.reportExport === true;
+  const [exporting, setExporting] = useState(false);
+  const exportExcel = async () => {
+    setExporting(true);
+    setError('');
+    try {
+      const res = await fetch(`/api/admin/export/companies?${filterParams()}`);
+      if (!res.ok) {
+        setError(res.status === 403 ? t.common.exportLocked : t.common.error);
+        return;
+      }
+      const { sheets } = await res.json();
+      const { exportXlsxSheets } = await import('@/lib/excel');
+      await exportXlsxSheets(`companies-${new Date().toISOString().slice(0, 10)}`, sheets);
+    } catch {
+      setError(t.common.error);
+    } finally {
+      setExporting(false);
+    }
+  };
+
   const ownerName = (c: Company) => team.find((m) => m.id === c.accountOwnerId)?.fullName ?? '';
   useListScroll(!loading);
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -269,7 +305,7 @@ export default function CompaniesPage() {
     contactEmail?: string;
     industry?: string;
   }) => {
-    const res = await fetch('/api/companies', {
+    const res = await sendRequest('/api/companies', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data),
@@ -292,7 +328,7 @@ export default function CompaniesPage() {
     industry?: string;
   }) => {
     if (!editingCompany) return;
-    const res = await fetch(`/api/companies/${editingCompany.id}`, {
+    const res = await sendRequest(`/api/companies/${editingCompany.id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data),
@@ -345,7 +381,7 @@ export default function CompaniesPage() {
     if (!pendingDelete) return;
     setDeleting(true);
     try {
-      const res = await fetch(`/api/companies/${pendingDelete.id}`, { method: 'DELETE' });
+      const res = await sendRequest(`/api/companies/${pendingDelete.id}`, { method: 'DELETE' });
       if (!res.ok) setError(t.common.deleteFailed);
       closeDeleteDialog();
       await Promise.all([fetchCompanies(), refreshPickerIfLoaded()]);
@@ -389,6 +425,17 @@ export default function CompaniesPage() {
           <Button variant={isMarketing ? 'outline' : 'primary'} onClick={() => setShowForm(true)}>
             <Plus className="h-4 w-4" />
             {t.companiesPage.addCompany}
+          </Button>
+          <Button
+            variant="outline"
+            onClick={exportExcel}
+            loading={exporting}
+            disabled={total === 0 || !canExport}
+            title={entitlements && !canExport ? t.common.exportLocked : undefined}
+            data-testid="companies-export"
+          >
+            <Download className="h-4 w-4" />
+            {t.companiesPage.exportExcel}
           </Button>
         </div>
       </div>
@@ -591,6 +638,10 @@ export default function CompaniesPage() {
             </option>
           ))}
         </select>
+        <PhoneFilters
+          label={t.candidates.filters}
+          active={[permission, isMarketing ? owner : verification, isMarketing ? source : 'all'].filter((v) => v !== 'all').length}
+        >
         {/* "Has provable e-mail permission" (#2577) — a server-side filter
             like search and sort, never a filter of the page on screen. */}
         <select
@@ -645,6 +696,7 @@ export default function CompaniesPage() {
             <option value="klaviyo">{t.companiesPage.sourceFilter.klaviyo}</option>
           </select>
         )}
+        </PhoneFilters>
         {/* The filter checks the stored row; that its address is still the
             contact e-mail only the badge (and the send gate) can check —
             Prisma cannot compare two columns in a paginated query. */}
@@ -692,6 +744,12 @@ export default function CompaniesPage() {
       {/* Companies Grid */}
       {loading ? (
         <div className="text-center py-12 text-gray-400" data-testid="page-loading">{t.common.loading}</div>
+      ) : failed ? (
+        <LoadErrorCard onRetry={() => void fetchCompanies()} />
+      ) : companies.length === 0 && filtered ? (
+        <Card>
+          <NoMatches onClear={() => set({ search: '', permission: 'all', owner: 'all', source: 'all', verification: 'all' })} />
+        </Card>
       ) : companies.length === 0 ? (
         <Card>
           <EmptyState

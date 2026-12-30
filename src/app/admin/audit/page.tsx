@@ -1,5 +1,6 @@
 'use client';
 
+import { NoMatches } from '@/components/ui/NoMatches';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -10,6 +11,7 @@ import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useT } from '@/i18n/client';
 import { AUDIT_EXPORT_MAX_ROWS } from '@/lib/auditRetentionRule';
 import { useLatestRequest } from '@/lib/useLatestRequest';
+import { sendRequest } from '@/lib/sendRequest';
 
 interface Person {
   id: string;
@@ -69,7 +71,7 @@ export default function AdminAuditPage() {
     setLoading(true);
     const params = new URLSearchParams(filters);
     params.set('page', String(page));
-    const res = await fetch(`/api/admin/audit?${params}`);
+    const res = await sendRequest(`/api/admin/audit?${params}`);
     const data = await res.json().catch(() => ({}));
     if (!isLatest()) return;
     if (!res.ok) {
@@ -89,7 +91,7 @@ export default function AdminAuditPage() {
   }, [load]);
 
   const pages = Math.max(1, Math.ceil(total / 50));
-  const input = 'px-3 py-2 border border-gray-300 rounded-lg text-sm';
+  const input = 'w-full sm:w-auto px-3 py-2 border border-gray-300 rounded-lg text-sm';
 
   return (
     <div>
@@ -128,7 +130,11 @@ export default function AdminAuditPage() {
         ) : error ? (
           <p role="alert" className="text-center py-12 text-gray-500">{error}</p>
         ) : items.length === 0 ? (
-          <p className="text-center py-12 text-gray-400">{action || actor || targetId || from || to ? t.common.noMatches : t.audit.none}</p>
+          filters ? (
+            <NoMatches onClear={() => { setPage(1); setAction(''); setActor(''); setTargetId(''); setFrom(''); setTo(''); }} />
+          ) : (
+            <p className="text-center py-12 text-gray-400">{t.audit.none}</p>
+          )
         ) : (
           <div className="divide-y divide-gray-50" data-testid="audit-rows">
             {items.map((e) => (

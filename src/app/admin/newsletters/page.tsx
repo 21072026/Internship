@@ -40,6 +40,8 @@ import {
 import { loadJson, type LoadState } from '@/lib/loadJson';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { adminFailure } from '@/lib/adminFailure';
+import { sendRequest } from '@/lib/sendRequest';
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 
 /**
  * The newsletter composer and the issue history (#1469).
@@ -121,6 +123,7 @@ export default function AdminNewslettersPage() {
   const [previewHtml, setPreviewHtml] = useState<string | null>(null);
 
   const [history, setHistory] = useState<IssueRecord[]>([]);
+  const [historyFailed, setHistoryFailed] = useState(false);
   const [historyLoading, setHistoryLoading] = useState(true);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [rowBusy, setRowBusy] = useState(false);
@@ -143,9 +146,9 @@ export default function AdminNewslettersPage() {
   const fetchHistory = useCallback(async () => {
     setHistoryLoading(true);
     try {
-      const res = await fetch('/api/admin/newsletters');
-      const data = await res.json();
-      setHistory(data.newsletters ?? []);
+      const got = await loadJson<{ newsletters?: IssueRecord[] }>('/api/admin/newsletters');
+      setHistoryFailed(got.state !== 'ok');
+      if (got.state === 'ok') setHistory(got.data.newsletters ?? []);
     } finally {
       setHistoryLoading(false);
     }
@@ -171,6 +174,7 @@ export default function AdminNewslettersPage() {
     void loadCadence();
   }, [fetchHistory, loadCadence]);
 
+  const markSaved = useUnsavedChanges(bodies);
   const patch = (changes: Partial<NewsletterIssueContent>) =>
     setBodies((prev) => ({ ...prev, [tab]: { ...(prev[tab] ?? emptyIssue()), ...changes } }));
 
@@ -184,6 +188,7 @@ export default function AdminNewslettersPage() {
     // All three languages at once — the point of the library is that the issue
     // is already written for every reader.
     setBodies({ ...template.content });
+    markSaved(); // a library issue is not the reader's own typing
     setAudience(template.audience);
     setTemplateKey(template.key);
     setPreviewHtml(null);
@@ -208,7 +213,7 @@ export default function AdminNewslettersPage() {
 
   const loadPreview = async () => {
     setError(null);
-    const res = await fetch('/api/admin/newsletters/preview', {
+    const res = await sendRequest('/api/admin/newsletters/preview', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ content: bodies, audience, locale: tab, asRole: previewAs }),
@@ -252,6 +257,7 @@ export default function AdminNewslettersPage() {
         return null;
       }
 
+      markSaved();
       if (action === 'draft') setResult(n.savedDraft);
       else if (action === 'schedule') setResult(n.scheduled.replace('{when}', formatDateTime(scheduleAt, locale)));
       else if (data.dispatch) {
@@ -288,7 +294,7 @@ export default function AdminNewslettersPage() {
     if (!id) return;
     setBusy(true);
     try {
-      const res = await fetch(`/api/admin/newsletters/${id}/send`, {
+      const res = await sendRequest(`/api/admin/newsletters/${id}/send`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ mode: 'test' }),
@@ -304,7 +310,7 @@ export default function AdminNewslettersPage() {
   const rowAction = async (id: string, body: object, method: 'PATCH' | 'POST' | 'DELETE', path = '') => {
     setRowBusy(true);
     try {
-      const res = await fetch(`/api/admin/newsletters/${id}${path}`, {
+      const res = await sendRequest(`/api/admin/newsletters/${id}${path}`, {
         method,
         ...(method === 'DELETE' ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
       });
@@ -324,7 +330,7 @@ export default function AdminNewslettersPage() {
 
   const saveCadence = async () => {
     setCadenceSaved(false);
-    const res = await fetch('/api/admin/settings', {
+    const res = await sendRequest('/api/admin/settings', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -731,6 +737,8 @@ export default function AdminNewslettersPage() {
         <div className="p-4 pt-0">
           {historyLoading ? (
             <SkeletonRows rows={3} />
+          ) : historyFailed ? (
+            <LoadErrorLine onRetry={() => void fetchHistory()} />
           ) : history.length === 0 ? (
             <p className="text-sm text-gray-500">{n.historyEmpty}</p>
           ) : (

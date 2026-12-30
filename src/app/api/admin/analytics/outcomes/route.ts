@@ -7,7 +7,8 @@ import { withTenantScope } from '@/lib/orgContext';
 import { resolveOrgId } from '@/lib/orgScope';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { createSurvey, createSurveySchema } from '@/lib/surveys';
-import { OUTCOME_DEFAULT_OFFSET, OUTCOME_OFFSETS, OUTCOME_TEMPLATE_KEY, outcomeSurveyInput } from '@/lib/outcomeDestination';
+import { OUTCOME_DEFAULT_OFFSET, OUTCOME_OFFSETS, OUTCOME_TEMPLATE_KEY } from '@/lib/outcomeDestination';
+import { outcomeSurveyInput } from '@/lib/outcomeSurvey';
 import { defaultOutcomePeriod, loadOutcomeReport } from '@/lib/outcomesData';
 
 // First destination (#1912): where participants ended up after their relation

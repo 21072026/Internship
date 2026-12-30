@@ -178,8 +178,9 @@ test('the ledger screen lists a placement and marks it invoiced', async ({ page 
     const row = page.getByTestId(`placement-row-${s.relation.id}`);
     await expect(row).toBeVisible();
     await expect(row.getByText(s.company.name, { exact: true })).toBeVisible();
-    page.once('dialog', (dialog) => dialog.accept('INV-UI-1'));
     await row.getByTestId('placement-action-INVOICED').click();
+    await page.getByTestId('confirm-dialog-input').fill('INV-UI-1');
+    await page.getByTestId('confirm-dialog-confirm').click();
     await expect(row.getByTestId('placement-invoice-state')).toHaveText(/Invoiced/);
     await expect(row.getByText('INV-UI-1')).toBeVisible();
   } finally {

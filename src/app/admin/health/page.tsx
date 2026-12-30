@@ -218,20 +218,22 @@ export default function AdminHealthPage() {
         </div>
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900">
-          <table className="w-full text-sm" data-testid="health-table">
-            <thead>
-              <tr className="border-b border-gray-200 dark:border-gray-800 text-left text-gray-500">
-                <th className="px-4 py-3 font-medium">{h.colPair}</th>
-                <th className="px-4 py-3 font-medium">{h.colScore}</th>
-                <th className="px-4 py-3 font-medium">{h.colTrend}</th>
-                <th className="px-4 py-3 font-medium">{h.colReasons}</th>
-                <th className="px-4 py-3 font-medium">{h.colAction}</th>
+          {/* One block per pair on a phone: five columns in 390px left the names
+              one word wide and the action off screen. */}
+          <table role="table" className="block w-full text-sm md:table" data-testid="health-table">
+            <thead role="rowgroup" className="hidden md:table-header-group">
+              <tr role="row" className="border-b border-gray-200 dark:border-gray-800 text-left text-gray-500">
+                <th role="columnheader" className="px-4 py-3 font-medium">{h.colPair}</th>
+                <th role="columnheader" className="px-4 py-3 font-medium">{h.colScore}</th>
+                <th role="columnheader" className="px-4 py-3 font-medium">{h.colTrend}</th>
+                <th role="columnheader" className="px-4 py-3 font-medium">{h.colReasons}</th>
+                <th role="columnheader" className="px-4 py-3 font-medium">{h.colAction}</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup" className="block md:table-row-group">
               {data.rows.map((row) => (
-                <tr key={row.relationId} data-testid={`health-row-${row.relationId}`} className="border-b border-gray-100 dark:border-gray-800/60 last:border-0 align-top">
-                  <td className="px-4 py-3">
+                <tr role="row" key={row.relationId} data-testid={`health-row-${row.relationId}`} className="block border-b border-gray-100 py-3 last:border-0 md:table-row md:py-0 md:align-top dark:border-gray-800/60">
+                  <td role="cell" className="block px-4 py-1 md:table-cell md:py-3">
                     <Link href={`/admin/candidates/${row.mentee.id}`} className="font-medium text-gray-900 dark:text-gray-100 hover:underline">
                       {row.mentee.name}
                     </Link>
@@ -243,7 +245,7 @@ export default function AdminHealthPage() {
                       <div className="text-xs text-gray-400">{t.mentor.attention.daysAgo.replace('{d}', String(row.daysSinceLastInteraction))}</div>
                     )}
                   </td>
-                  <td className="px-4 py-3 whitespace-nowrap">
+                  <td role="cell" className="block whitespace-nowrap px-4 py-1 md:table-cell md:py-3">
                     <Badge variant={BAND_VARIANT[row.band]} data-testid={`health-band-${row.relationId}`}>
                       {row.band === 'AT_RISK' ? h.atRisk : row.band === 'WATCH' ? h.watch : h.healthy}
                     </Badge>
@@ -251,7 +253,7 @@ export default function AdminHealthPage() {
                       {row.score ?? h.noScore}
                     </span>
                   </td>
-                  <td className="px-4 py-3">
+                  <td role="cell" className="block px-4 py-1 md:table-cell md:py-3">
                     {row.series.length === 0 ? (
                       <span className="text-xs text-gray-400">{h.trendNone}</span>
                     ) : (
@@ -273,7 +275,7 @@ export default function AdminHealthPage() {
                       </div>
                     )}
                   </td>
-                  <td className="px-4 py-3">
+                  <td role="cell" className="block px-4 py-1 md:table-cell md:py-3">
                     <div className="flex flex-wrap gap-1">
                       {row.reasons.map((r) => (
                         <Badge key={r} variant={REASON_VARIANT[r]} className="text-xs">
@@ -289,7 +291,7 @@ export default function AdminHealthPage() {
                       )}
                     </div>
                   </td>
-                  <td className="px-4 py-3 whitespace-nowrap">
+                  <td role="cell" className="block whitespace-nowrap px-4 py-1 md:table-cell md:py-3">
                     {row.nextAction &&
                       (row.nextAction.kind === 'message_mentor' ? (
                         <button

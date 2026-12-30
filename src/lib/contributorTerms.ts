@@ -1,5 +1,6 @@
 import { createHmac } from 'crypto';
 import { prisma } from '@/lib/prisma';
+import { pickActiveText, type ActiveVersionedText } from '@/lib/versionedText';
 import { requireServerSecret } from '@/lib/serverSecret';
 import { clientIp, type HeaderSource } from '@/lib/clientIp';
 
@@ -25,19 +26,7 @@ import { clientIp, type HeaderSource } from '@/lib/clientIp';
 
 export const DEFAULT_TERMS_KEY = 'default';
 
-/** Locales a terms text may exist in. The authoritative one is a row flag. */
-export type TermsLocale = 'en' | 'tr' | 'de';
-
-export interface ActiveTerms {
-  key: string;
-  version: string;
-  locale: string;
-  isAuthoritative: boolean;
-  body: string;
-  effectiveFrom: Date;
-  /** The locale that actually binds, when the reader is shown a translation. */
-  authoritativeLocale: string | null;
-}
+export type ActiveTerms = ActiveVersionedText;
 
 /**
  * The terms in force for `key`, preferring the reader's locale.
@@ -55,23 +44,7 @@ export async function getActiveTerms(
     where: { key, effectiveFrom: { lte: now } },
     orderBy: [{ effectiveFrom: 'desc' }, { version: 'desc' }],
   });
-  if (rows.length === 0) return null;
-
-  // Newest effective version wins; within it, pick the reader's locale.
-  const newest = rows[0];
-  const sameVersion = rows.filter((r) => r.version === newest.version);
-  const authoritative = sameVersion.find((r) => r.isAuthoritative) ?? null;
-  const chosen = sameVersion.find((r) => r.locale === locale) ?? authoritative ?? newest;
-
-  return {
-    key: chosen.key,
-    version: chosen.version,
-    locale: chosen.locale,
-    isAuthoritative: chosen.isAuthoritative,
-    body: chosen.body,
-    effectiveFrom: chosen.effectiveFrom,
-    authoritativeLocale: authoritative && authoritative.locale !== chosen.locale ? authoritative.locale : null,
-  };
+  return pickActiveText(rows, locale);
 }
 
 /**

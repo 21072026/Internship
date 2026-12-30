@@ -52,24 +52,31 @@ import {
  *
  * ── WHY A PER-RECIPIENT ROW ────────────────────────────────────────────────
  * `NewsletterSend` is written before the counters are updated and is unique per
- * (issue, address). That single constraint buys three things at once:
+ * (issue, address). That single constraint buys two things at once:
  *
  *   1. A dispatch run that dies half-way can simply be re-run — everyone
  *      already mailed is skipped, nobody gets the issue twice.
  *   2. The sent history survives EmailLog's 90-day pruning, so "which issues
  *      has this person been sent?" stays answerable.
- *   3. Two overlapping runs (a cron tick and an admin pressing Send) cannot
- *      double-mail, even though the status claim below is not a distributed
- *      lock.
+ *
+ * The row is written AFTER the mail, so on its own it does not keep two runs that
+ * overlap from mailing the same person. The claim below does (#4506): a run
+ * that is still going keeps its issue fresh, and only a stale one is resumed.
  */
 
 // How many sends are in flight at once follows `MAIL_QUEUE_LANES` (#2951,
 // `fanOutWidth`): with BULK on the mail queue each recipient is one enqueue,
 // the drain paces the relay, and the fan-out goes one at a time. With BULK
 // still inline it keeps the four it always had — small, because this rides the
-// bulk SMTP channel, but not sequential: a large issue would then outlast the
-// 15-minute cron tick that resumes a SENDING issue, and an overlapping resume
-// mails the not-yet-recorded recipients twice.
+// bulk SMTP channel, but not sequential: an admin's "send now" waits for it.
+
+/**
+ * How a live run is told from a dead one (#4506). The run touches its issue
+ * (`updatedAt`) every HEARTBEAT_MS while it sends; a SENDING issue nobody has
+ * touched for STALE_RUN_MS was left behind by a process that died.
+ */
+const HEARTBEAT_MS = 60_000;
+export const STALE_RUN_MS = 5 * 60_000;
 
 export interface NewsletterDispatchResult {
   newsletterId: string;
@@ -363,7 +370,7 @@ export async function newsletterQuotaHold(
  * SENDING (resuming a run that died). A DRAFT is refused: the whole point of the
  * draft state is that the scheduler cannot touch it.
  */
-export async function dispatchNewsletter(newsletterId: string): Promise<NewsletterDispatchResult> {
+export async function dispatchNewsletter(newsletterId: string, now: Date = new Date()): Promise<NewsletterDispatchResult> {
   const issue = await prisma.newsletter.findUnique({
     where: { id: newsletterId },
     select: {
@@ -371,6 +378,7 @@ export async function dispatchNewsletter(newsletterId: string): Promise<Newslett
       subject: true,
       audience: true,
       status: true,
+      updatedAt: true,
       content: true,
       orgId: true,
       // Not the image: its bytes are loaded only once the issue is claimed
@@ -381,6 +389,12 @@ export async function dispatchNewsletter(newsletterId: string): Promise<Newslett
   if (!issue) return { newsletterId, recipients: 0, sent: 0, failed: 0, skipped: 0, noop: true, reason: 'not_found' };
   if (issue.status !== 'SCHEDULED' && issue.status !== 'SENDING') {
     return { newsletterId, recipients: 0, sent: 0, failed: 0, skipped: 0, noop: true, reason: `status_${issue.status.toLowerCase()}` };
+  }
+
+  // Another run is still sending it: this is not a resume.
+  const staleBefore = new Date(now.getTime() - STALE_RUN_MS);
+  if (issue.status === 'SENDING' && issue.updatedAt > staleBefore) {
+    return { newsletterId, recipients: 0, sent: 0, failed: 0, skipped: 0, noop: true, reason: 'in_progress' };
   }
 
   const variants = normalizeNewsletterContent(issue.content);
@@ -425,15 +439,34 @@ export async function dispatchNewsletter(newsletterId: string): Promise<Newslett
 
   // Claim it. `status: 'SCHEDULED'` in the filter makes this a compare-and-set,
   // so a second concurrent tick finds 0 rows and walks away. A resumed run
-  // (already SENDING) is claimed by the second branch.
+  // (already SENDING) is claimed by its staleness instead: the claim itself
+  // touches `updatedAt`, so of two resumes only one still finds it stale.
   const claimed = await prisma.newsletter.updateMany({
-    where: { id: newsletterId, status: issue.status },
+    where: { id: newsletterId, status: issue.status, ...(issue.status === 'SENDING' ? { updatedAt: { lte: staleBefore } } : {}) },
     data: { status: 'SENDING' },
   });
   if (claimed.count === 0) {
     return { newsletterId, recipients: 0, sent: 0, failed: 0, skipped: 0, noop: true, reason: 'claimed_elsewhere' };
   }
 
+  const heartbeat = setInterval(() => {
+    prisma.newsletter
+      .updateMany({ where: { id: newsletterId, status: 'SENDING' }, data: { status: 'SENDING' } })
+      .catch((e) => logger.warning('Newsletter heartbeat failed', { newsletterId, error: String(e) }));
+  }, HEARTBEAT_MS);
+  try {
+    return await sendClaimedIssue(issue, { variants, canonical, recipients });
+  } finally {
+    clearInterval(heartbeat);
+  }
+}
+
+/** The fan-out of an issue this process has claimed (`SENDING`). */
+async function sendClaimedIssue(
+  issue: { id: string; audience: string },
+  { variants, canonical, recipients }: { variants: NewsletterVariants; canonical: NewsletterIssueContent; recipients: Recipient[] },
+): Promise<NewsletterDispatchResult> {
+  const newsletterId = issue.id;
   const image = await prisma.newsletterImage.findUnique({
     where: { newsletterId },
     select: { contentType: true, data: true, altText: true },
@@ -724,7 +757,7 @@ export async function dispatchDueNewsletters(now: Date = new Date()): Promise<{
       OR: [
         { status: 'SCHEDULED', scheduledAt: { not: null, lte: now } },
         // A process that died mid-send leaves this behind. Re-running is safe
-        // (see the unique constraint) and the alternative is an issue that
+        // (dispatchNewsletter() leaves a run that is still going alone, #4506) and the alternative is an issue that
         // reached half its audience and then stopped forever.
         { status: 'SENDING' },
       ],
@@ -737,7 +770,7 @@ export async function dispatchDueNewsletters(now: Date = new Date()): Promise<{
     due,
     async (issue) => {
       try {
-        return await dispatchNewsletter(issue.id);
+        return await dispatchNewsletter(issue.id, now);
       } catch (e) {
         logger.error('Newsletter dispatch failed', { newsletterId: issue.id, error: String(e) });
         return null;

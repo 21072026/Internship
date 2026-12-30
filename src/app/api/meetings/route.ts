@@ -313,7 +313,7 @@ export async function POST(request: Request) {
       pushMeetingInBackground(meeting, [...new Set([session.user.id, rel.mentorId, rel.mentee.id])]);
       try {
         await sendMeetingInviteEmail({
-          to: rel.mentee.email,
+          attendeeEmail: rel.mentee.email,
           fullName: rel.mentee.fullName,
           title,
           scheduledAt: when,

@@ -171,7 +171,7 @@ they encoded is already carried natively. Reverted. Don't reintroduce them.)
 
 - **Stack:** Next.js 15 App Router · React 19 · TS · Prisma 5 → MySQL ·
   NextAuth 4 · Tailwind · Nodemailer + node-cron. **`prisma db push`, no
-  migrations folder.** i18n EN/TR/DE in `src/i18n/dictionaries.ts` +
+  migrations folder.** i18n EN/TR/DE in `src/i18n/messages/<locale>/<area>.ts` +
   `npm run check:i18n`. E2E in `e2e/` gate PRs.
 - **Roles:** ADMIN · MENTOR · MENTEE · COMPANY · SOURCE. Pipeline stages on
   `MentorshipRelation.pipelineStatus`.

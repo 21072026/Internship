@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import { pageMetadata } from '@/lib/pageMetadata';
+import { JoinHint } from '@/components/landing/JoinHint';
+import { PublicLink } from '@/components/landing/PublicLink';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { getServerSession } from 'next-auth';
@@ -125,13 +127,11 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
   // preferred mentor, and this page never bypasses that.
   // The session decode is skipped entirely when no session cookie is present —
   // this page is mostly served to signed-out visitors (#1197).
-  const viewerIsMentee =
-    hasMentorship &&
-    user.role === 'MENTOR' &&
-    user.isActive &&
-    user.consents.length > 0 &&
-    (await hasSessionCookie()) &&
-    (await getServerSession(authOptions))?.user?.role === 'MENTEE';
+  // A signed-out visitor gets the way in instead: this link is what a mentor
+  // shares, and most people who open it have no account yet.
+  const requestable = hasMentorship && user.role === 'MENTOR' && user.isActive && user.consents.length > 0;
+  const viewer = requestable && (await hasSessionCookie()) ? await getServerSession(authOptions) : null;
+  const viewerIsMentee = viewer?.user?.role === 'MENTEE';
 
   const skills = Array.isArray(user.skills) ? (user.skills as string[]) : [];
   const languages = Array.isArray(user.languages) ? (user.languages as string[]) : [];
@@ -286,7 +286,9 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
                 {memberships.map((m) => (
                   <li key={m.project.id} className="rounded-xl bg-gray-50 p-3">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-medium text-gray-900">{m.project.name}</span>
+                      <PublicLink href={`/projects/${m.project.id}`} className="text-sm font-medium text-gray-900 underline decoration-gray-300 underline-offset-2 hover:text-blue-700">
+                        {m.project.name}
+                      </PublicLink>
                       {m.functionalRole && (
                         <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[11px] text-blue-700">
                           {t.publicProfile.functionalRoles[m.functionalRole]}
@@ -339,6 +341,10 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
                 {t.mentorDirectory.requestMentor}
               </Link>
             </div>
+          )}
+
+          {requestable && !viewer && (
+            <JoinHint text={t.publicProfile.requestHint.replace('{name}', headline)} backTo={`/portal?mentor=${userId}`} testId="public-profile-join" />
           )}
 
           <PublicContactForm userId={userId} />

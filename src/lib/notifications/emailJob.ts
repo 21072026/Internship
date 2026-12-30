@@ -127,21 +127,32 @@ export async function runNotificationEmail(payload: Payload, job: JobRecord, now
       locale: mail.locale,
       ...(key ? { dedupeKey: notificationMailKey(key), ref: notificationMailRef(key) } : {}),
     });
-    if (result === 'SKIPPED' || result === 'BLOCKED') {
-      // BLOCKED (#3771): the org blocks automated mail to leads; final, no retry.
-      await settle(key, 'SENT', 'SKIPPED', { skipReason: result === 'BLOCKED' ? 'outbound_blocked' : 'send_skipped' });
-      return 'skipped_by_send';
-    }
-    if (result === 'HELD') {
-      // Waiting for an approval (#2960): nobody was told yet. The draft carries
-      // the ref, so its delivery turns the row into SENT (mailRefHooks.ts).
-      await settle(key, 'SENT', 'SKIPPED', { skipReason: HELD_FOR_APPROVAL });
-      return 'held';
-    }
-    return 'sent';
+    return await settleSendResult(key, result);
   } catch (e) {
     return settleFailedSend(key, payload.eventKey, job, e);
   }
+}
+
+/** Write what sendEmail() answered onto the claimed ledger row. */
+async function settleSendResult(key: string | null, result: Awaited<ReturnType<typeof sendEmail>>): Promise<NotificationEmailOutcome> {
+  if (result === 'SKIPPED' || result === 'BLOCKED') {
+    // BLOCKED (#3771): the org blocks automated mail to leads; final, no retry.
+    await settle(key, 'SENT', 'SKIPPED', { skipReason: result === 'BLOCKED' ? 'outbound_blocked' : 'send_skipped' });
+    return 'skipped_by_send';
+  }
+  if (result === 'HELD') {
+    // Waiting for an approval (#2960): nobody was told yet. The draft carries
+    // the ref, so its delivery turns the row into SENT (mailRefHooks.ts).
+    await settle(key, 'SENT', 'SKIPPED', { skipReason: HELD_FOR_APPROVAL });
+    return 'held';
+  }
+  return 'sent';
+}
+
+/** The files of a message, for the mail that mirrors it. */
+async function messageFiles(messageId: string) {
+  const rows = await prisma.messageAttachment.findMany({ where: { messageId }, orderBy: { id: 'asc' }, select: { filename: true, contentType: true, data: true } });
+  return rows.map((f) => ({ filename: f.filename, contentType: f.contentType, content: Buffer.from(f.data) }));
 }
 
 /**
@@ -174,6 +185,7 @@ async function sendPrerendered(payload: Payload, sealed: string, key: string | n
   }
   if ((await settle(key, CLAIMABLE, 'SENT')) === 0) return 'claimed_elsewhere';
   try {
+    const files = [...(mail.attachments ?? []).map((f) => ({ ...f, content: Buffer.from(f.content, 'utf-8') })), ...(mail.filesOfMessage ? await messageFiles(mail.filesOfMessage) : [])];
     const result = await sendEmail({
       to: user.email,
       userId: user.id,
@@ -184,22 +196,11 @@ async function sendPrerendered(payload: Payload, sealed: string, key: string | n
       ...(mail.fromName !== undefined ? { fromName: mail.fromName } : {}),
       ...(mail.replyTo ? { replyTo: mail.replyTo } : {}),
       ...(mail.locale !== undefined ? { locale: mail.locale } : {}),
-      ...(mail.attachments?.length ? { attachments: mail.attachments.map((f) => ({ ...f, content: Buffer.from(f.content, 'utf-8') })) } : {}),
+      ...(files.length ? { attachments: files } : {}),
       ...(notAfter && !Number.isNaN(notAfter.getTime()) ? { notAfter } : {}),
       ...(key ? { dedupeKey: notificationMailKey(key), ref: notificationMailRef(key) } : {}),
     });
-    if (result === 'SKIPPED' || result === 'BLOCKED') {
-      // BLOCKED (#3771): the org blocks automated mail to leads; final, no retry.
-      await settle(key, 'SENT', 'SKIPPED', { skipReason: result === 'BLOCKED' ? 'outbound_blocked' : 'send_skipped' });
-      return 'skipped_by_send';
-    }
-    if (result === 'HELD') {
-      // Waiting for an approval (#2960): nobody was told yet. The draft carries
-      // the ref, so its delivery turns the row into SENT (mailRefHooks.ts).
-      await settle(key, 'SENT', 'SKIPPED', { skipReason: HELD_FOR_APPROVAL });
-      return 'held';
-    }
-    return 'sent';
+    return await settleSendResult(key, result);
   } catch (e) {
     return settleFailedSend(key, payload.eventKey, job, e);
   }

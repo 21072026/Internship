@@ -17,9 +17,18 @@ export type SkipReason =
   // The person switched this channel off for this category (#1714).
   | 'channel_off'
   | 'no_address'
+  // Somebody switched the account off (#4498): no reminder or digest leaves for it.
+  | 'account_off'
   | 'no_adapter'
   | 'unknown_event'
   | 'invalid_payload'
+  // A reminder held by quiet hours (#4510): the meeting has begun, or was
+  // cancelled or moved meanwhile.
+  | 'expired'
+  | 'superseded'
+  // A held new-message push (#4513): the thread was read or muted meanwhile.
+  | 'already_read'
+  | 'muted'
   // The recipient's role is not in the event's catalogue `audience` (#1944).
   | 'audience'
   // The chat adapter's (#1939): the deployment switch is off, the person has no
@@ -78,6 +87,8 @@ export interface ChannelDelivery {
    * stored on the bell row or in the ledger — only the push adapter reads it.
    */
   preview?: string | null;
+  /** The tray entry this push replaces (#4525); absent = the adapter's own rule. */
+  pushTag?: string;
   /** A mail the call site already rendered (#1711) — see PrerenderedEmail. */
   email?: PrerenderedEmail | null;
 }
@@ -108,6 +119,8 @@ export interface PrerenderedEmail {
    * job payload, so a binary or a large file does not belong here.
    */
   attachments?: { filename: string; content: string; contentType?: string }[];
+  /** A message whose stored files go with the mail (#4516): read when it is sent, never copied into the job. */
+  filesOfMessage?: string;
 }
 
 export type ChannelOutcome =

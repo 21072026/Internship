@@ -1,10 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Card } from '@/components/ui/Card';
 import { Select } from '@/components/ui/Select';
 import { useT } from '@/i18n/client';
 import { AvailabilityEditor } from '@/components/availability/AvailabilityEditor';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
 
 interface MentorOption { id: string; fullName: string }
 
@@ -17,20 +19,20 @@ export default function AdminAvailabilityPage() {
   const t = useT();
   const a = t.adminAvailability;
   const [mentors, setMentors] = useState<MentorOption[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const [mentorId, setMentorId] = useState('');
 
-  useEffect(() => {
-    fetch('/api/users?view=picker&status=active&role=MENTOR')
-      .then((res) => (res.ok ? res.json() : { users: [] }))
-      .then((d) => {
-        const list: MentorOption[] = (d.users ?? []).sort((x: MentorOption, y: MentorOption) => x.fullName.localeCompare(y.fullName));
-        setMentors(list);
-        // A deep link (?mentorId=) opens on that mentor when they are in the list.
-        const wanted = new URLSearchParams(window.location.search).get('mentorId');
-        if (wanted && list.some((m) => m.id === wanted)) setMentorId(wanted);
-      })
-      .catch(() => setMentors([]));
+  const load = useCallback(async () => {
+    setFailed(false);
+    const got = await loadJson<{ users?: MentorOption[] }>('/api/users?view=picker&status=active&role=MENTOR');
+    if (got.state !== 'ok') { setFailed(true); return; }
+    const list = (got.data.users ?? []).sort((x, y) => x.fullName.localeCompare(y.fullName));
+    setMentors(list);
+    // A deep link (?mentorId=) opens on that mentor when they are in the list.
+    const wanted = new URLSearchParams(window.location.search).get('mentorId');
+    if (wanted && list.some((m) => m.id === wanted)) setMentorId(wanted);
   }, []);
+  useEffect(() => { void load(); }, [load]);
 
   const pick = (id: string) => {
     setMentorId(id);
@@ -48,7 +50,9 @@ export default function AdminAvailabilityPage() {
       </div>
 
       <Card className="mb-6 max-w-md">
-        {mentors && mentors.length === 0 ? (
+        {failed ? (
+          <LoadErrorLine onRetry={() => void load()} />
+        ) : mentors && mentors.length === 0 ? (
           <p data-testid="admin-availability-no-mentors" className="text-sm text-gray-500">{a.noMentors}</p>
         ) : (
           <Select

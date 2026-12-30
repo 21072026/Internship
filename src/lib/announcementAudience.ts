@@ -22,7 +22,6 @@ import { z } from 'zod';
 import type { Prisma } from '@prisma/client';
 
 export const AUDIENCE_ROLES = ['ADMIN', 'MENTOR', 'MENTEE', 'COMPANY'] as const;
-export type AudienceRole = (typeof AUDIENCE_ROLES)[number];
 
 const ids = z.array(z.string().min(1).max(64)).max(50);
 

@@ -21,7 +21,6 @@
 //                 the panel says so; no proxy metric stands in for it.
 
 export const EXECUTIVE_SCORE_KEYS = ['engagement', 'progression', 'placement', 'capability'] as const;
-export type ExecutiveScoreKey = (typeof EXECUTIVE_SCORE_KEYS)[number];
 
 /** How many periods the trend shows, the current one included. */
 export const TREND_PERIODS = 6;

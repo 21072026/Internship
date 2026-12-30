@@ -1,6 +1,6 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
-import { signInAndSettle } from './helpers/auth';
+import { gotoSettled, signInAndSettle } from './helpers/auth';
 
 /**
  * #935 — the cookie banner is `fixed bottom-0` and used to paint over the end of
@@ -80,6 +80,31 @@ test('mobile: the cookie banner never covers the end of the portal page', async 
     // No page-specific button here — assert the invariant instead: the whole
     // content area scrolls clear of the banner, so nothing on the page is buried.
     await expectClearOfBanner(page, page.locator('main#main-content'));
+  } finally {
+    await cleanupByEmail(email);
+  }
+});
+
+// The banner is painted above every dialog; on a first visit it sat on the
+// dialog's own Save button.
+test('the cookie banner steps aside while a dialog is open and comes back after it', async ({ page }) => {
+  const email = uniqueEmail('fixedbar-admin');
+  await seedUser(email, 'AdminPass123', 'ADMIN', 'Fixed Bar Admin');
+  try {
+    await page.context().clearCookies();
+    await signInAndSettle(page, email, 'AdminPass123', '/admin');
+    await gotoSettled(page, '/admin/requisitions');
+    const banner = page.getByTestId('cookie-banner');
+    await expect(banner).toBeVisible();
+    await page.getByTestId('admin-requisitions').getByRole('button', { name: /^Create requisition$/i }).first().click();
+    const dialog = page.getByRole('dialog', { name: /requisition/i });
+    await expect(dialog).toBeVisible();
+    await expect(banner).toBeHidden();
+    // Playwright fails this click if anything lies on top of the button.
+    await dialog.locator('button[type="submit"]').click({ trial: true });
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(banner).toBeVisible();
   } finally {
     await cleanupByEmail(email);
   }

@@ -34,6 +34,10 @@ import {
 } from '@/components/ui/BroadcastQuota';
 import { adminFailure } from '@/lib/adminFailure';
 import { ShownError, shownMessage } from '@/lib/apiFailure';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
+import { sendRequest } from '@/lib/sendRequest';
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 
 type Bodies = Partial<Record<Locale, string>>;
 
@@ -75,9 +79,11 @@ export default function AdminAnnouncementsPage() {
   // per language and a tab for the one being typed; each reader is served their
   // own, falling back to whichever was written.
   const [bodies, setBodies] = useState<Bodies>({});
+  const [link, setLink] = useState('');
+  // Sending empties the composer, which is its saved state again.
+  useUnsavedChanges(filledLocales(bodies).map((l) => bodies[l]).concat(link.trim() || []));
   const [machine, setMachine] = useState<Locale[]>([]);
   const [tab, setTab] = useState<Locale>(locale);
-  const [link, setLink] = useState('');
   const [email, setEmail] = useState(false);
   // Who it is for and when (#1721): criteria, never a list of people.
   const [audience, setAudience] = useState<Audience>({});
@@ -87,6 +93,7 @@ export default function AdminAnnouncementsPage() {
   const [result, setResult] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [history, setHistory] = useState<AnnouncementRecord[]>([]);
+  const [historyFailed, setHistoryFailed] = useState(false);
   const [historyLoading, setHistoryLoading] = useState(true);
   const fileRef = useRef<HTMLInputElement>(null);
   // Editing a published announcement (#1162): which row is open, and the draft
@@ -109,9 +116,9 @@ export default function AdminAnnouncementsPage() {
   const fetchHistory = useCallback(async () => {
     setHistoryLoading(true);
     try {
-      const res = await fetch('/api/admin/announcements');
-      const data = await res.json();
-      setHistory(data.announcements || []);
+      const got = await loadJson<{ announcements?: AnnouncementRecord[] }>('/api/admin/announcements');
+      setHistoryFailed(got.state !== 'ok');
+      if (got.state === 'ok') setHistory(got.data.announcements ?? []);
     } finally {
       setHistoryLoading(false);
     }
@@ -227,7 +234,7 @@ export default function AdminAnnouncementsPage() {
   const cancelScheduled = async (id: string) => {
     setError(null);
     setResult(null);
-    const res = await fetch(`/api/admin/announcements/${id}/cancel`, { method: 'POST' });
+    const res = await sendRequest(`/api/admin/announcements/${id}/cancel`, { method: 'POST' });
     if (res.ok) setResult(t.announcements.canceled);
     else setError(t.common.error);
     await fetchHistory();
@@ -488,6 +495,8 @@ export default function AdminAnnouncementsPage() {
           <CardHeader><CardTitle>{t.announcements.history}</CardTitle></CardHeader>
           {historyLoading ? (
             <SkeletonRows rows={4} />
+          ) : historyFailed ? (
+            <LoadErrorLine onRetry={() => void fetchHistory()} />
           ) : history.length === 0 ? (
             <p className="text-sm text-gray-400">{t.announcements.noHistory}</p>
           ) : (

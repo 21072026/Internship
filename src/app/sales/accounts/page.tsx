@@ -20,6 +20,7 @@ import { marketingEmailPermissionFilter } from '@/lib/contactPermission';
 import { marketingEmailAllowed } from '@/lib/contactPermissionRule';
 import { NewSalesLeadButton } from '@/components/sales/NewSalesLeadButton';
 import { salesLeadCreateAvailable } from '@/lib/salesLeadCreate';
+import { signInHere } from '@/lib/signInHere';
 
 // The rep's own accounts (#2580, #4162): the ones they look after, plus the
 // companies behind at least one of THEIR relations, in their tenant
@@ -50,7 +51,7 @@ export default async function SalesAccountsPage({
   const onlyPermitted = one(params.permission) === 'email';
   const q = one(params.q).trim().slice(0, 100);
   const session = await getServerSession(authOptions);
-  if (!session?.user?.id) redirect('/auth/signin');
+  if (!session?.user?.id) redirect(await signInHere());
   const capabilities = await shellCapabilities(session.user.orgId);
   // The second door, like the detail pages: Next renders a layout and its page
   // in parallel, so the layout's redirect is not what stops these queries.

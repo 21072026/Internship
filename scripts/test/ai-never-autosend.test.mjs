@@ -10,7 +10,7 @@
 //     notify or log a message: they return text to a composer.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 
@@ -19,6 +19,7 @@ const AUTO_SENDERS = [
   'src/lib/dormantFirstContact.ts',
   'src/app/api/cron/route.ts',
   'src/services/emailService.ts',
+  ...readdirSync(new URL('../../src/services/email/', import.meta.url)).map((f) => `src/services/email/${f}`),
 ];
 const AI_MODULES = /from ['"]@\/lib\/(aiOutreach|aiThread|aiSummary|aiGate|ai\/provider)['"]/;
 

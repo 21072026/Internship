@@ -176,6 +176,8 @@ export default function MentorDirectoryPage() {
             testId="mentor-directory"
             icon={Users}
             title={hasFilters ? t.mentorDirectory.noMatches : t.mentorDirectory.empty}
+            role={session?.user?.role}
+            byRole={{ MENTEE: { body: t.mentorDirectory.emptyHint, action: { label: t.mentorDirectory.emptyAction, href: '/portal#mentor-request' } } }}
           />
         </Card>
       ) : (

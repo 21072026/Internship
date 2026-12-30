@@ -214,6 +214,14 @@ export interface JobPayloadMap {
     sealedEmail?: string;
     /** The chat card (#1942), carried so a held reminder keeps its join button. */
     card?: { subjectKey: string; actionUrl: string | null; supersede: boolean } | null;
+    /** The meeting a held reminder is about (#4510): asked again when the window opens. */
+    reminderOf?: { kind: 'meeting' | 'event'; id: string; startsAt: string };
+    /** The message a held push is about (#4513). */
+    messageId?: string;
+    /** The same for a support message (#4525). */
+    supportMessageId?: string;
+    /** The tray entry the push replaces. */
+    pushTag?: string;
   };
 }
 
@@ -224,8 +232,6 @@ export interface ScopedPayload {
 }
 
 export type JobName = keyof JobPayloadMap;
-
-export type JobPayload<N extends JobName = JobName> = JobPayloadMap[N];
 
 export const JOB_NAMES: readonly JobName[] = [
   'jobs.pruneRuns',
@@ -291,7 +297,3 @@ export function isJobName(value: unknown): value is JobName {
 /// `Job.name` is `@db.VarChar(64)`. Kept here as a constant so a future name
 /// that does not fit fails a test rather than a MySQL insert at 03:00.
 export const JOB_NAME_MAX_LENGTH = 64;
-
-/// `Job.lockedBy` is `@db.VarChar(64)` — a worker id longer than this would be
-/// truncated by MySQL, and a truncated id can collide with another worker's.
-export const WORKER_ID_MAX_LENGTH = 64;

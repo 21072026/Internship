@@ -2,13 +2,15 @@
 
 import { use, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
+import { Card, CardHeader } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
 import { PIPELINE_PHASES, defaultPipelineStages, stageKeyFromLabel } from '@/lib/pipeline';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { GATE_CAPABILITY_CHOICES } from '@/lib/stageGateRule';
 import { adminFailure } from '@/lib/adminFailure';
+import { sendRequest } from '@/lib/sendRequest';
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 
 // Admin editor for a tenant's pipeline stages (#747, Slice A.2). Relabel /
 // reorder / recolor / mark on-path/terminal over the canonical keys; reset to
@@ -71,9 +73,11 @@ export default function PipelineStagesPage({ params }: { params: Promise<{ id: s
   // FREE (#1590): the stage set's look and shape is locked, the entry gates are not.
   const locked = plan === 'FREE';
 
+  const markSaved = useUnsavedChanges(loading ? null : stages);
+
   const load = useCallback(async () => {
     setLoading(true);
-    const res = await fetch(`/api/admin/organizations/${id}/pipeline-stages`);
+    const res = await sendRequest(`/api/admin/organizations/${id}/pipeline-stages`);
     if (res.ok) {
       const data = await res.json();
       setStages(withGates(data.stages, data.gates));
@@ -134,7 +138,7 @@ export default function PipelineStagesPage({ params }: { params: Promise<{ id: s
     const payload = {
       stages: stages.map(({ isNew: _isNew, uid: _uid, ...s }, idx) => ({ ...s, order: idx })),
     };
-    const res = await fetch(`/api/admin/organizations/${id}/pipeline-stages`, {
+    const res = await sendRequest(`/api/admin/organizations/${id}/pipeline-stages`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -151,21 +155,21 @@ export default function PipelineStagesPage({ params }: { params: Promise<{ id: s
 
   const reset = async () => {
     setSaving(true); setMsg(null); setErr(null); setErrDetail(null);
-    const res = await fetch(`/api/admin/organizations/${id}/pipeline-stages`, { method: 'DELETE' });
+    const res = await sendRequest(`/api/admin/organizations/${id}/pipeline-stages`, { method: 'DELETE' });
     const data = await res.json().catch(() => ({}));
-    if (res.ok) { setStages(withUid(data.stages)); setCustom(false); setMsg(t.pipelineStages.resetDone); }
+    if (res.ok) { setStages(withUid(data.stages)); setCustom(false); markSaved(); setMsg(t.pipelineStages.resetDone); }
     else { setErr(t.pipelineStages.resetFailed); setErrDetail(adminFailure(res, data, t)); }
     setSaving(false);
   };
 
   return (
-    <div className="max-w-3xl mx-auto p-6" data-testid="pipeline-stages-editor">
+    <div className="max-w-3xl mx-auto sm:p-6" data-testid="pipeline-stages-editor">
       <div className="mb-4">
         <Link href="/admin/organizations" className="text-sm text-blue-600 hover:underline">← {t.pipelineStages.backToOrganizations}</Link>
       </div>
       <Card>
         <CardHeader>
-          <CardTitle>{t.pipelineStages.title}</CardTitle>
+          <h1 className="text-lg font-semibold text-gray-900 dark:text-gray-100">{t.pipelineStages.title}</h1>
         </CardHeader>
 
         <p className="text-sm text-gray-500 mb-4">
@@ -207,7 +211,7 @@ export default function PipelineStagesPage({ params }: { params: Promise<{ id: s
                   disabled={locked}
                   aria-label={t.pipelineStages.labelFor.replace('{key}', s.key)}
                   data-testid={`stage-label-${s.key}`}
-                  className="flex-1 rounded-lg border border-gray-300 px-3 py-1.5 text-sm"
+                  className="min-w-[10rem] flex-1 rounded-lg border border-gray-300 px-3 py-1.5 text-sm"
                 />
                 <code className="text-[10px] text-gray-400 w-32 truncate" title={s.key}>{s.key}</code>
                 <input
@@ -263,22 +267,22 @@ export default function PipelineStagesPage({ params }: { params: Promise<{ id: s
                   placeholder={t.pipelineStages.descriptionPlaceholder}
                   aria-label={t.pipelineStages.descriptionFor.replace('{key}', s.key)}
                   data-testid={`stage-description-${s.key}`}
-                  className="basis-full rounded-lg border border-gray-300 px-3 py-1.5 text-xs"
+                  className="min-w-0 basis-full rounded-lg border border-gray-300 px-3 py-1.5 text-xs"
                 />
                 {/* Entry gates (#1590): never on an off-path stage — a move
                     there is never gated, so a rule would be a promise the
                     server does not keep. */}
                 {!s.isOffPath && (
-                  <fieldset className="basis-full mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-gray-100 pt-2" data-testid={`stage-gates-${s.key}`}>
+                  <fieldset className="min-w-0 basis-full mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-gray-100 pt-2" data-testid={`stage-gates-${s.key}`}>
                     <legend className="sr-only">{t.pipelineStages.gatesTitle}</legend>
                     <span className="text-xs font-medium text-gray-700">{t.pipelineStages.gatesTitle}</span>
-                    <label className="flex min-h-6 items-center gap-1.5 text-xs text-gray-600">
+                    <label className="flex min-h-6 max-w-full flex-wrap items-center gap-1.5 text-xs text-gray-600">
                       {t.pipelineStages.gateCapability}
                       <select
                         value={s.gateCapability ?? ''}
                         onChange={(e) => update(i, { gateCapability: e.target.value || null })}
                         data-testid={`stage-gate-capability-${s.key}`}
-                        className="rounded-lg border border-gray-300 px-2 py-1 text-xs"
+                        className="max-w-full rounded-lg border border-gray-300 px-2 py-1 text-xs"
                       >
                         <option value="">{t.pipelineStages.gateCapabilityAnyone}</option>
                         {GATE_CAPABILITY_CHOICES.map((c) => (

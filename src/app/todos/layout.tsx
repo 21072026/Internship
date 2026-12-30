@@ -3,6 +3,7 @@ import { authOptions } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import { RoleShell } from '@/components/RoleShell';
 import { I18nScope } from '@/i18n/scope';
+import { signInHere } from '@/lib/signInHere';
 
 async function TodosLayout({ children }: { children: React.ReactNode }) {
   const session = await getServerSession(authOptions);
@@ -10,7 +11,7 @@ async function TodosLayout({ children }: { children: React.ReactNode }) {
   // here after signing in, instead of on the role's home page. RoleShell's own
   // sign-in redirect doesn't carry one (#2358 dropped this route's dedicated
   // check in favor of RoleShell's generic one), so check here first.
-  if (!session) redirect('/auth/signin?callbackUrl=/todos');
+  if (!session) redirect(await signInHere());
 
   return <RoleShell>{children}</RoleShell>;
 }

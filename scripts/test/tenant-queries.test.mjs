@@ -65,3 +65,9 @@ test('library code: a query that names a tenant, a row or a parent is not', () =
   assert.deepEqual(wide(`await prisma.offer.findUnique({ where: { slug } });`), []);
   assert.deepEqual(wide(`const base = { orgId, status };\nawait prisma.offer.count({ where: { ...base, paid: true } });`), []);
 });
+
+test('importing a scoping helper scopes nothing by itself', () => {
+  const src = `import { orgWhere } from '@/lib/tenantFilter';\n\nawait prisma.offer.findMany({ where: { active: true, ...notBenched() } });`;
+  assert.deepEqual(wide(src), ['Offer.findMany']);
+  assert.deepEqual(sites(`import { orgWhere } from '@/lib/tenantFilter';\nconst rows = (where) => prisma.offer.findMany({ where });`), ['Offer.findMany']);
+});

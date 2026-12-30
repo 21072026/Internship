@@ -3534,6 +3534,11 @@ model Webhook {
   org                 Organization?     @relation(fields: [orgId], references: [id], onDelete: Cascade)
   url                 String
   secret              String
+  // The secret the last rotation replaced and when it stops signing (#4440):
+  // until then a delivery also carries `X-Signature-Previous`. Read only through
+  // livePreviousSecret() (src/lib/webhookDeliveryRule.ts); null = never rotated.
+  previousSecret      String?
+  previousSecretUntil DateTime?
   events              Json              @default("[]")
   active              Boolean           @default(true)
   createdAt           DateTime          @default(now())
@@ -8688,7 +8693,7 @@ model NotificationDelivery {
 
   status     NotificationDeliveryStatus @default(QUEUED)
   /// Why a SKIPPED row was skipped: 'category_off', 'group_off', 'email_off',
-  /// 'no_address', 'no_adapter', 'unknown_event', 'invalid_payload'.
+  /// 'no_address', 'account_off', 'no_adapter', 'unknown_event', 'invalid_payload'.
   skipReason String?                    @db.VarChar(64)
   /// What rendered it — the dictionary key for in-app, the mail template id for
   /// e-mail. Nullable: a SKIPPED row never reached a template.

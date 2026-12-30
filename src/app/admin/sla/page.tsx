@@ -1,5 +1,6 @@
 'use client';
 
+import { NoMatches } from '@/components/ui/NoMatches';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { AlarmClock } from 'lucide-react';
@@ -17,6 +18,7 @@ import { formatDate } from '@/lib/relativeTime';
 import { useLocale, useT } from '@/i18n/client';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { useListState, useListScroll } from '@/lib/useListState';
+import { useAdminWrite } from '@/hooks/useAdminWrite';
 
 // /admin/sla (#1723) — the work queue of stage deadlines that passed and were
 // not yet resolved by a stage move (SlaBreach, #1722), and the compliance rate
@@ -53,6 +55,7 @@ const DAY = 24 * 60 * 60 * 1000;
 
 export default function AdminSlaPage() {
   const t = useT();
+  const write = useAdminWrite();
   const S = t.slaQueue;
   const locale = useLocale();
   const stages = useResolvedStages();
@@ -102,7 +105,7 @@ export default function AdminSlaPage() {
     if (ids.length === 0) return;
     setBusy(true);
     try {
-      await fetch('/api/admin/sla/acknowledge', {
+      await write('/api/admin/sla/acknowledge', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ids }),
@@ -118,11 +121,12 @@ export default function AdminSlaPage() {
     if (!snoozeReason.trim() || !Number.isFinite(days) || days < 1) return;
     setBusy(true);
     try {
-      await fetch(`/api/admin/sla/${id}/snooze`, {
+      const res = await write(`/api/admin/sla/${id}/snooze`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ until: new Date(Date.now() + days * DAY).toISOString(), reason: snoozeReason.trim() }),
       });
+      if (!res.ok) return;
       setSnoozing(null);
       setSnoozeReason('');
       await load();
@@ -206,9 +210,13 @@ export default function AdminSlaPage() {
         ) : !data ? (
           <SkeletonRows />
         ) : data.items.length === 0 ? (
-          <p className="text-sm text-gray-500 py-6 text-center" data-testid="sla-empty">
-            {S.empty}
-          </p>
+          q || stage || level || owner || ack ? (
+            <NoMatches onClear={() => set({ q: '', stage: '', level: '', owner: '', ack: '' })} />
+          ) : (
+            <p className="text-sm text-gray-500 py-6 text-center" data-testid="sla-empty">
+              {S.empty}
+            </p>
+          )
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm" data-testid="sla-table">

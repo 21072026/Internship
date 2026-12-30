@@ -105,7 +105,12 @@ export async function POST(request: Request) {
   const isMarketing = target.vertical === 'MARKETING';
 
   const parsed = schema.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
+  if (!parsed.success) {
+    // A browser accepts `name@company`, we do not: say which field, so the form
+    // can, instead of blaming our side.
+    const code = parsed.error.issues.some((i) => i.path[0] === 'email') ? 'invalid_email' : undefined;
+    return NextResponse.json({ error: 'Invalid request', code }, { status: 400 });
+  }
   const { companyName, contactName, email, phone, consent, locale, website } = parsed.data;
   // Each vertical keeps only the field its own form shows.
   const openRoles = isMarketing ? null : parsed.data.openRoles || null;

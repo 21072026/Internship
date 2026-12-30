@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
+import { useAdminWrite } from '@/hooks/useAdminWrite';
+import { sendRequest } from '@/lib/sendRequest';
 
 // The tenant's IdP role mapping (#1940), inside the Enterprise SSO card. Reads
 // and writes /api/admin/organizations/[id]/sso-role-mappings; the rule that
@@ -22,6 +24,7 @@ interface Mapping {
 
 export function SsoRoleMappings({ orgId, locked }: { orgId: string; locked: boolean }) {
   const t = useT();
+  const write = useAdminWrite();
   const [mappings, setMappings] = useState<Mapping[]>([]);
   const [roles, setRoles] = useState<string[]>([]);
   const [syncRole, setSyncRole] = useState(false);
@@ -32,10 +35,10 @@ export function SsoRoleMappings({ orgId, locked }: { orgId: string; locked: bool
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const base = `/api/admin/organizations/${encodeURIComponent(orgId)}/sso-role-mappings`;
-  const roleLabel = (r: string) => (t.usersAdmin as Record<string, string>)[r.toLowerCase()] ?? r;
+  const roleLabel = (r: string) => (t.roleNames as Record<string, string>)[r.toLowerCase()] ?? r;
 
   const load = useCallback(async () => {
-    const res = await fetch(base);
+    const res = await sendRequest(base);
     if (!res.ok) return;
     const data = await res.json();
     setMappings(data.mappings ?? []);
@@ -51,7 +54,7 @@ export function SsoRoleMappings({ orgId, locked }: { orgId: string; locked: bool
     setBusy(true);
     setError('');
     try {
-      const res = await fetch(base, {
+      const res = await sendRequest(base, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ claim, matchValue, role, priority }),
@@ -70,7 +73,7 @@ export function SsoRoleMappings({ orgId, locked }: { orgId: string; locked: bool
   const remove = async (id: string) => {
     setBusy(true);
     try {
-      await fetch(`${base}?mappingId=${encodeURIComponent(id)}`, { method: 'DELETE' });
+      await write(`${base}?mappingId=${encodeURIComponent(id)}`, { method: 'DELETE' });
       await load();
     } finally {
       setBusy(false);
@@ -80,7 +83,7 @@ export function SsoRoleMappings({ orgId, locked }: { orgId: string; locked: bool
   const toggleSync = async (next: boolean) => {
     setBusy(true);
     try {
-      const res = await fetch(base, {
+      const res = await write(base, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ syncRole: next }),

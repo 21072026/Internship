@@ -12,6 +12,7 @@
 // Playwright (not `node --test`) because it resolves the tsconfig `@/` paths —
 // the same reason given in e2e/email-hardening.spec.ts.
 import { test, expect } from '@playwright/test';
+import { mailServiceFiles, mailServiceSource } from './support/mailServiceSource';
 import { __testable } from '@/services/emailService';
 import {
   EMAIL_GROUPS,
@@ -447,7 +448,7 @@ test.describe('the taxonomy covers what the app actually sends', () => {
   function routedSenderNames(): Set<string> {
     if (routedSenders) return routedSenders;
     routedSenders = new Set();
-    const src = fs.readFileSync(path.join(SRC, 'services', 'emailService.ts'), 'utf8');
+    const src = mailServiceSource();
     const fns = [...src.matchAll(TOP_LEVEL_FN)].map((m) => ({ name: m[1], at: m.index! }));
     fns.forEach((f, i) => {
       const body = src.slice(f.at, i + 1 < fns.length ? fns[i + 1].at : src.length);
@@ -600,18 +601,19 @@ test.describe('the taxonomy covers what the app actually sends', () => {
     //   • A sender that DOES forward it is the optional-parameter trap itself:
     //     the caller that leaves the argument out gets no gating, no footer and
     //     no List-Unsubscribe, and tsc, lint and this suite all stay green.
-    const SERVICE = path.join('src', 'services', 'emailService.ts');
-    const serviceSrc = fs.readFileSync(path.join(process.cwd(), SERVICE), 'utf8');
+    const SERVICE = path.join('src', 'services', 'email');
+    const serviceSrc = new Map(mailServiceFiles().map((f) => [f, fs.readFileSync(path.join(process.cwd(), f), 'utf8')]));
     const senders = new Map<string, { category: string | null; forwardsUserId: boolean; declaration: string }>();
     for (const s of sites) {
-      if (s.file !== SERVICE || s.fn !== 'sendEmail' || !s.owner || !s.owner.startsWith('send')) continue;
+      const src = serviceSrc.get(s.file);
+      if (src === undefined || s.fn !== 'sendEmail' || !s.owner || !s.owner.startsWith('send')) continue;
       if (senders.has(s.owner)) continue;
       senders.set(s.owner, {
         category: s.category,
         forwardsUserId: s.hasUserId,
         // The signature: everything from `function send…(` down to the
         // sendEmail call it wraps.
-        declaration: serviceSrc.slice(s.ownerAt, s.at),
+        declaration: src.slice(s.ownerAt, s.at),
       });
     }
     expect(senders.size).toBeGreaterThan(20);
@@ -714,7 +716,7 @@ test.describe('the taxonomy covers what the app actually sends', () => {
     // themselves (the guard sits at the call site, the `category:` literal lives
     // in the sender).
     const senderCategory = new Map<string, string>();
-    const service = strip(fs.readFileSync(path.join(SRC, 'services', 'emailService.ts'), 'utf8'));
+    const service = strip(mailServiceSource());
     for (const [, name, body] of service.matchAll(/export async function (send\w+)\(([\s\S]*?)(?=\nexport |$)/g)) {
       const cat = body.match(/\bcategory:\s*'([a-z0-9-]+)'/);
       if (cat) senderCategory.set(name, cat[1]);
@@ -793,6 +795,18 @@ test.describe('the taxonomy covers what the app actually sends', () => {
     // this test asserting that no send site used its category. Two definitions of
     // "what the app sends" is one more than the codebase can keep true.
     const used = new Set<string>(sendSites().map((site) => site.category).filter((c): c is string => !!c));
+    // A mail pre-rendered at its call site and handed to the router (#1711) is
+    // sent too: `notifyEvent(…, { email: { category: '…' } })`.
+    for (const file of walk(SRC)) {
+      const src = fs.readFileSync(file, 'utf8');
+      if (!src.includes('notifyEvent(')) continue;
+      for (const m of src.matchAll(/\bemail:\s*\{/g)) {
+        const open = m.index! + m[0].length - 1;
+        const end = literalAt(src, open);
+        const category = end === -1 ? null : src.slice(open, end + 1).match(/\bcategory:\s*'([a-z0-9-]+)'/)?.[1];
+        if (category) used.add(category);
+      }
+    }
     const reachable = new Set<EmailGroupId>();
     for (const category of used) {
       const g = groupForCategory(category);

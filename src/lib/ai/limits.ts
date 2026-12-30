@@ -12,11 +12,6 @@
 // Every limit carries its rationale below, matching the threshold documentation in
 // k6/nightly-load.js.
 
-export interface RateLimitConfig {
-  limit: number;
-  windowMs: number;
-}
-
 export const AI_RATE_LIMITS = {
   // Generative mentee CV feedback (POST /api/cv/feedback).
   // 6 calls / 10 minutes: Generates multi-section analysis on full CV text. A mentee

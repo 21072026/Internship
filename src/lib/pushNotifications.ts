@@ -15,6 +15,31 @@
  * handler — and this module only runs once permission is in hand.
  */
 
+import { browserNotificationsEnabled } from '@/lib/browserNotifications';
+import { pushSessionStep } from '@/lib/pushSessionRule';
+
+// The account this browser's subscription was made for, and whether a sign-out
+// has happened since (src/lib/pushSessionRule.ts).
+const OWNER_KEY = 'pushOwner';
+const PENDING_KEY = 'pushPending';
+
+function stored(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function store(key: string, value: string | null): void {
+  try {
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, value);
+  } catch {
+    /* storage unavailable — best effort */
+  }
+}
+
 export function pushSupported(): boolean {
   return (
     typeof window !== 'undefined' &&
@@ -47,10 +72,10 @@ async function readyRegistration(): Promise<ServiceWorkerRegistration | null> {
 }
 
 /**
- * Subscribe this browser and hand the subscription to the server.
+ * Subscribe this browser for `userId` and hand the subscription to the server.
  * Returns true only when the server has stored it.
  */
-export async function registerPushSubscription(): Promise<boolean> {
+export async function registerPushSubscription(userId: string): Promise<boolean> {
   if (!pushSupported() || Notification.permission !== 'granted') return false;
   try {
     const config = await fetch('/api/push/config').then((r) => (r.ok ? r.json() : null));
@@ -73,6 +98,10 @@ export async function registerPushSubscription(): Promise<boolean> {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(subscription.toJSON()),
     });
+    if (res.ok) {
+      store(OWNER_KEY, userId);
+      store(PENDING_KEY, null);
+    }
     return res.ok;
   } catch {
     return false;
@@ -98,8 +127,56 @@ export async function currentPushEndpoint(): Promise<string | null> {
   }
 }
 
-/** Drop this browser's subscription, on the device and on the server. */
+/** Notifications switched off here: drop the subscription and forget whose it was. */
 export async function unregisterPushSubscription(): Promise<void> {
+  store(OWNER_KEY, null);
+  store(PENDING_KEY, null);
+  await dropPushSubscription();
+}
+
+// A sign-out must not hang on a push service or a server that does not answer.
+const RELEASE_TIMEOUT_MS = 3_000;
+
+/**
+ * Signing out: this browser stops showing the account's pushes. The owner stays
+ * recorded, so the same person gets them back at the next sign-in here. Call it
+ * while the session still exists — the server only removes the caller's own row.
+ */
+export async function releasePushSubscription(): Promise<void> {
+  if (stored(OWNER_KEY)) store(PENDING_KEY, '1');
+  await Promise.race([dropPushSubscription(), new Promise<void>((resolve) => setTimeout(resolve, RELEASE_TIMEOUT_MS))]);
+}
+
+/** Act on who is signed in now (src/components/PushSession.tsx). */
+export async function syncPushSession(who: { signedIn: boolean; userId: string | null; impersonating: boolean }): Promise<void> {
+  if (!pushSupported()) return;
+  const step = pushSessionStep({
+    ...who,
+    wanted: browserNotificationsEnabled(),
+    owner: stored(OWNER_KEY),
+    pending: stored(PENDING_KEY) === '1',
+  });
+  if (step === 'hold') store(PENDING_KEY, '1');
+  else if (step === 'restore' && who.userId) await registerPushSubscription(who.userId);
+  else if (step === 'adopt' && who.userId && (await ownsThisBrowser())) store(OWNER_KEY, who.userId);
+}
+
+/** Does the server hold this browser's subscription for the signed-in account? */
+async function ownsThisBrowser(): Promise<boolean> {
+  const endpoint = await currentPushEndpoint();
+  if (!endpoint) return false;
+  try {
+    const res = await fetch('/api/push/subscribe', { headers: { 'x-push-endpoint': endpoint } });
+    if (!res.ok) return false;
+    const { devices } = (await res.json()) as { devices?: { current?: boolean }[] };
+    return (devices ?? []).some((d) => d.current);
+  } catch {
+    return false;
+  }
+}
+
+/** Drop this browser's subscription, on the device and on the server. */
+async function dropPushSubscription(): Promise<void> {
   if (!pushSupported()) return;
   try {
     const registration = await navigator.serviceWorker.getRegistration();

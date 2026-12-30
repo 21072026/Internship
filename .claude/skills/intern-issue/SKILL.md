@@ -58,9 +58,8 @@ avoidable mistake in the prior session.
 
 ## 3. i18n (if any user-facing string changed or was added)
 
-- New keys go in **all three** locale blocks in `src/i18n/dictionaries.ts` (EN → TR → DE, in
-  that file order). Find each block fresh via `grep -n "^  <section>: {" src/i18n/dictionaries.ts`
-  before every edit — line numbers shift after each insertion.
+- New keys go in the same area file of **all three** locales, `src/i18n/messages/{en,tr,de}/<area>.ts`.
+  Find the area via `grep -rn "^  <section>: {" src/i18n/messages/`.
 - Run `npm run check:i18n` — must report `i18n OK — N keys × 3 locales` with no missing/empty
   translations.
 

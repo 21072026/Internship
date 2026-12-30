@@ -56,6 +56,23 @@ test('a tenant admin sees, edits and deletes only its own webhooks', async ({ pa
     const ping = await page.request.post(`/api/admin/webhooks/test?id=${hookB.id}`);
     expect(ping.status()).toBe(404);
 
+    // A's own webhook rotates: the replaced secret is kept for the overlap (#4440).
+    const own = await page.request.post(`/api/admin/webhooks/rotate-secret?id=${hookA.id}`);
+    expect(own.status()).toBe(200);
+    const rotated = await own.json();
+    const row = await prisma.webhook.findUnique({ where: { id: hookA.id } });
+    expect(row?.secret).toBe(rotated.secret);
+    expect(row?.previousSecret).toBe(hookA.secret);
+    expect(row?.previousSecretUntil?.toISOString()).toBe(rotated.previousSecretUntil);
+    expect(row!.previousSecretUntil!.getTime()).toBeGreaterThan(Date.now() + 23 * 3_600_000);
+
+    // The page says until when the replaced secret still signs.
+    await page.goto('/admin/integrations?tab=api');
+    await page.getByRole('button', { name: 'Rotate secret' }).click();
+    await page.getByTestId('confirm-dialog-confirm').click();
+    await expect(page.getByTestId('webhook-old-secret-until')).toContainText('X-Signature-Previous');
+    await expect(page.getByTestId('webhook-old-secret-until')).toBeInViewport();
+
     // A's own webhook CAN be deleted.
     await page.request.delete(`/api/admin/webhooks?id=${hookA.id}`);
     expect(await prisma.webhook.findUnique({ where: { id: hookA.id } })).toBeNull();

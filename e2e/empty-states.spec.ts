@@ -5,8 +5,7 @@ import { signInAndSettle, gotoSettled } from './helpers/auth';
 // Role-aware empty states (#2077). A brand-new tenant's screens must say what
 // to do next, and the "what" depends on who is looking — so the two assertions
 // that matter are: the mentee is offered the one route they may actually use,
-// and the mentor is offered nothing at all (assigning a mentorship is an admin
-// action; a button here would walk straight into a 403).
+// and the mentor may add a mentee of their own while waiting for an assignment.
 //
 // Both users are freshly seeded with no relations of their own, so neither
 // screen depends on the rest of the suite's rows — unlike the admin board,
@@ -16,19 +15,20 @@ test.afterAll(async () => {
   await prisma.$disconnect();
 });
 
-test('an unassigned mentor sees an explanation and no action', async ({ page }) => {
+test('an unassigned mentor can add the first mentee from the home page and the board', async ({ page }) => {
   const email = uniqueEmail('esmentor');
   await seedUser(email, 'MentorPass123!', 'MENTOR', 'Empty State Mentor');
 
   try {
     await signInAndSettle(page, email, 'MentorPass123!', '/mentor');
+    await expect(page.getByTestId('empty-mentor-home-mentees').getByRole('link')).toHaveAttribute('href', '/mentor/mentees/new');
     await gotoSettled(page, '/mentor/board');
 
     const empty = page.getByTestId('empty-mentor-board');
     await expect(empty).toBeVisible();
-    await expect(empty).toContainText('once an admin assigns them');
-    // The role-aware contract: no entry in `byRole` means no rendered action.
-    await expect(empty.locator('a, button')).toHaveCount(0);
+    await expect(empty).toContainText('An admin can assign them to you');
+    await empty.getByRole('link').click();
+    await page.waitForURL((u) => u.pathname === '/mentor/mentees/new');
   } finally {
     await cleanupByEmail(email);
   }

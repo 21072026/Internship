@@ -20,6 +20,9 @@ import { AffiliateTabs } from '../AffiliateTabs';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { HelpTip } from '@/components/guidance/HelpTip';
 import { affiliateGuideHref } from '@/lib/affiliateGuide';
+import { sendRequest } from '@/lib/sendRequest';
+import { adminFailure } from '@/lib/adminFailure';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 
 // The programme's referred customers, one row each (docs/affiliate-module.md
 // § Customers, #3538). Payments are recorded, and the partner-facing label edited,
@@ -109,15 +112,15 @@ function AffiliateCustomers() {
     try {
       const res =
         action === 'delete'
-          ? await fetch(`/api/admin/affiliate/customers/${row.id}`, { method: 'DELETE' })
-          : await fetch(`/api/admin/affiliate/customers/${row.id}`, {
+          ? await sendRequest(`/api/admin/affiliate/customers/${row.id}`, { method: 'DELETE' })
+          : await sendRequest(`/api/admin/affiliate/customers/${row.id}`, {
               method: 'PATCH',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ archived: action === 'archive' }),
             });
       const body = await res.json().catch(() => ({}));
       if (res.ok) toast(action === 'delete' ? L.deleted : action === 'archive' ? L.archivedDone : L.restored);
-      else toast(body.code === 'has_payments' ? L.hasPayments : L.actionFailed, 'error');
+      else toast(body.code === 'has_payments' ? L.hasPayments : adminFailure(res, body, t, { fallback: L.actionFailed }), 'error');
       setPending(null);
       await load();
     } finally {
@@ -126,7 +129,7 @@ function AffiliateCustomers() {
   }
 
   if (forbidden) return <p className="text-sm text-gray-600 dark:text-gray-400">{t.affiliateAdmin.noAccess}</p>;
-  if (failed) return <p className="text-sm text-red-600" role="alert">{L.failed}</p>;
+  if (failed) return <LoadErrorCard onRetry={() => { setFailed(false); void load(); }} />;
   const pages = data ? Math.max(1, Math.ceil(data.total / data.perPage)) : 1;
   // Payment days are calendar days (UTC midnight), like the payments screen.
   const day = (iso: string | null) => (iso ? formatDate(iso, locale, { timeZone: 'UTC' }) : <span className="text-gray-500 dark:text-gray-400">{L.noPayment}</span>);

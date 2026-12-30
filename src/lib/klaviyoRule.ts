@@ -30,7 +30,6 @@
 
 export const KLAVIYO_PROVIDER = 'klaviyo';
 export const EXTERNAL_PROVIDERS = [KLAVIYO_PROVIDER] as const;
-export type ExternalProvider = (typeof EXTERNAL_PROVIDERS)[number];
 
 export const KLAVIYO_API_BASE = 'https://a.klaviyo.com';
 /**
@@ -102,7 +101,6 @@ export const KLAVIYO_PAGES_PER_MANUAL_RUN = 5;
 export const KLAVIYO_PREVIEW_MAX = 25;
 
 export const KLAVIYO_SYNC_STATUSES = ['ok', 'partial', 'error'] as const;
-export type KlaviyoSyncStatus = (typeof KLAVIYO_SYNC_STATUSES)[number];
 
 /**
  * What a failed run records on the connection. CODES ONLY: never a response

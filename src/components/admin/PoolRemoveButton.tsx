@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Loader2, UserMinus } from 'lucide-react';
+import { useAdminWrite } from '@/hooks/useAdminWrite';
 
 /**
  * Clear an admin-set reminder date (#834).
@@ -14,6 +15,7 @@ import { Loader2, UserMinus } from 'lucide-react';
 export function PoolRemoveButton({ userId, label }: { userId: string; label: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
+  const write = useAdminWrite();
   return (
     <button
       type="button"
@@ -22,7 +24,7 @@ export function PoolRemoveButton({ userId, label }: { userId: string; label: str
       onClick={async () => {
         setBusy(true);
         try {
-          await fetch('/api/re-engagement', {
+          await write('/api/re-engagement', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ userId, action: 'leave' }),

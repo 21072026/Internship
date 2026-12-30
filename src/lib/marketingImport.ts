@@ -54,6 +54,9 @@ import {
   type RowResult,
   type ValidatedRow,
 } from './importPreview';
+import { transliterate } from './transliterate';
+import { countryCodeFromName } from './countryNames';
+import { MARKETING_IMPORT_COLUMNS, type MarketingColumnSpec } from './marketingImportColumns';
 import { normalizeEmailKey, normalizeNameKey, normalizePhoneKey } from './duplicateDetection';
 import { isPlaceholderEmail, PLACEHOLDER_EMAIL_DOMAIN } from './menteeAccount';
 import { planFieldUpdates } from './externalSyncPolicy';
@@ -71,93 +74,9 @@ import {
   type TrialWindowData,
 } from './trialReminderRule';
 
-// ── The column contract ──────────────────────────────────────────────────────
-// One declaration, read by the validator, printed by the CLI and written out
-// column by column in docs/marketing-import.md. `aliases` exist because the
-// source file is a German/Turkish export: header lookup is already
-// case/space-insensitive (`headerIndex`), these add the other spellings.
-//
-// There is deliberately NO tenant/org column. One run imports into ONE
-// organization — the one that owns `--owner` — and a column that could name a
-// different tenant would be a cross-tenant write with a spreadsheet as its
-// authorization (docs/tenant-isolation.md).
-
-export interface MarketingColumnSpec {
-  /** The field name in the report and in this module's types. */
-  field: string;
-  /** The canonical header. */
-  header: string;
-  required: boolean;
-  aliases: readonly string[];
-  /** Where the value lands today; `null` means "no column yet" (see below). */
-  target: string | null;
-}
-
-export const MARKETING_IMPORT_COLUMNS: readonly MarketingColumnSpec[] = [
-  { field: 'name', header: 'name', required: true, aliases: ['company', 'firma', 'firma adi'], target: 'Company.name' },
-  { field: 'legalName', header: 'legal_name', required: false, aliases: ['legal name', 'firmenname'], target: null },
-  { field: 'country', header: 'country', required: false, aliases: ['land', 'ulke'], target: 'Company.country + User.country' },
-  { field: 'city', header: 'city', required: false, aliases: ['stadt', 'sehir'], target: 'User.city (the lead)' },
-  { field: 'vatId', header: 'vat_id', required: false, aliases: ['vat', 'ustid', 'vergi no'], target: 'Company.vatId' },
-  { field: 'website', header: 'website', required: false, aliases: ['url', 'web'], target: null },
-  { field: 'industry', header: 'industry', required: false, aliases: ['branche', 'sektor'], target: 'Company.industry' },
-  { field: 'locale', header: 'locale', required: false, aliases: ['language', 'sprache', 'dil'], target: 'User.preferredLanguage' },
-  { field: 'stage', header: 'stage', required: false, aliases: ['funnel_stage', 'status'], target: 'MentorshipRelation.pipelineStatus' },
-  { field: 'source', header: 'source', required: false, aliases: ['quelle', 'kaynak'], target: 'User.referralSource' },
-  { field: 'monthlyTransactions', header: 'monthly_transactions', required: false, aliases: ['transactions', 'bestellungen'], target: null },
-  { field: 'mrr', header: 'mrr', required: false, aliases: ['monthly_revenue'], target: null },
-  { field: 'ownerEmail', header: 'owner_email', required: false, aliases: ['owner', 'betreuer'], target: 'MentorshipRelation.mentorId' },
-  { field: 'channels', header: 'channels', required: false, aliases: ['kanale', 'kanallar'], target: 'CompanyChannel (USING, additive)' },
-  { field: 'contactName', header: 'contact_name', required: false, aliases: ['ansprechpartner'], target: 'Company.contactName + User.fullName' },
-  { field: 'contactEmail', header: 'contact_email', required: false, aliases: ['email', 'e-mail'], target: 'Company.contactEmail + User.email' },
-  { field: 'contactPhone', header: 'contact_phone', required: false, aliases: ['telefon', 'phone'], target: 'Company.contactPhone + User.phone' },
-  // #2554. The account's id in the product the tenant sells — its stable,
-  // never-changing key (#2565). It is the key the usage feed matches on
-  // (docs/usage-feed.md), and the first half of the match key below. Only the
-  // generic spellings live here; a header that names the tenant's own product
-  // is that organization's data (`importExternalIdAliases`, parseHeaderAliases()).
-  {
-    field: 'externalId',
-    header: 'external_id',
-    required: false,
-    aliases: ['external id', 'externalid', 'externe_id', 'externe id', 'harici_id', 'harici id'],
-    target: 'Company.externalId',
-  },
-  // #2554. The funnel record's dates, so an imported trial is reminded about and
-  // expires like any other, and the cohort reports read when the customer
-  // arrived rather than the day of the import. ISO dates only (see
-  // parseImportDate). A file date always wins over the automatic trial stamp.
-  {
-    field: 'trialStartedAt',
-    header: 'trial_started_at',
-    required: false,
-    aliases: ['trial_start', 'trial start', 'testbeginn', 'test_beginn', 'deneme_baslangic', 'deneme başlangıç'],
-    target: 'MentorshipRelation.trialStartedAt',
-  },
-  {
-    field: 'trialEndsAt',
-    header: 'trial_ends_at',
-    required: false,
-    aliases: ['trial_end', 'trial end', 'testende', 'test_ende', 'deneme_bitis', 'deneme bitiş'],
-    target: 'MentorshipRelation.trialEndsAt',
-  },
-  {
-    field: 'customerSince',
-    header: 'customer_since',
-    required: false,
-    aliases: ['customer since', 'kunde_seit', 'kunde seit', 'musteri_tarihi', 'müşteri tarihi'],
-    target: 'MentorshipRelation.startDate',
-  },
-  // #2844: a won customer who has already given notice
-  // carries the day the contract ends. Only on a DEAL_WON row.
-  {
-    field: 'contractEndsAt',
-    header: 'contract_ends_at',
-    required: false,
-    aliases: ['contract_end', 'contract end', 'vertragsende', 'vertrag_ende', 'sozlesme_bitis', 'sözleşme bitiş'],
-    target: 'MentorshipRelation.contractEndsAt',
-  },
-];
+// The column contract lives in ./marketingImportColumns, which the browser can
+// load too (this file reaches the database client).
+export { MARKETING_IMPORT_COLUMNS, type MarketingColumnSpec };
 
 /**
  * Columns the contract accepts, validates and reports — and that no column in
@@ -445,12 +364,30 @@ export interface MarketingValidateContext {
    * renamed its stages.
    */
   stageKeys: readonly string[];
+  /** What the org's people call those stages (stageNamesOf()), so a list may say "Qualified" (#4371). */
+  stageNames?: ReadonlyMap<string, string>;
   /**
    * Extra header spellings of the `external_id` column, from the org's
    * `importExternalIdAliases` setting (parseHeaderAliases()). Consulted after
    * the canonical header and the built-in aliases. Default: none.
    */
   externalIdAliases?: readonly string[];
+}
+
+const stageNameKey = (name: string) => transliterate(name).toLowerCase().replace(/[^a-z0-9]+/g, '');
+
+/** Label → key over the stage lists given (one per language); a label two stages share names neither. */
+export function stageNamesOf(lists: readonly (readonly { key: string; label: string }[])[]): Map<string, string> {
+  const names = new Map<string, string>();
+  const shared = new Set<string>();
+  for (const { key, label } of lists.flat()) {
+    const name = stageNameKey(label);
+    if (!name) continue;
+    if (names.has(name) && names.get(name) !== key) shared.add(name);
+    names.set(name, key);
+  }
+  for (const name of shared) names.delete(name);
+  return names;
 }
 
 /** At most this many extra aliases, each at most this long. */
@@ -521,7 +458,7 @@ export function makeMarketingValidator(context: MarketingValidateContext) {
     if (!name) return reject('name is required');
 
     const rawCountry = read('country');
-    const country = normalizeCountry(rawCountry);
+    const country = normalizeCountry(rawCountry) || countryCodeFromName(rawCountry);
     if (rawCountry && !country) return reject(`country must be an ISO-3166-1 alpha-2 code, got "${rawCountry}"`);
 
     const rawVat = read('vatId');
@@ -533,7 +470,8 @@ export function makeMarketingValidator(context: MarketingValidateContext) {
       return reject(`locale must be one of ${IMPORT_LOCALES.join('/')}, got "${rawLocale}"`);
     }
 
-    const stage = read('stage');
+    const rawStage = read('stage');
+    const stage = stageKeys.has(rawStage) ? rawStage : (context.stageNames?.get(stageNameKey(rawStage)) ?? rawStage);
     if (stage && !stageKeys.has(stage)) {
       return reject(
         `stage "${stage}" is not one of this organization's pipeline stages (${[...stageKeys].join(', ')})`,
@@ -549,6 +487,9 @@ export function makeMarketingValidator(context: MarketingValidateContext) {
     }
 
     const rawMrr = read('mrr');
+    // The column is euros. "49 CHF" read as 49 euros would be a wrong figure with
+    // nothing to show for it (#4376: the export writes other currencies this way).
+    if (/[$£₺¥]|\b(?!eur\b)[a-z]{3}\b|\btl\b/i.test(rawMrr)) return reject(`mrr is not in euros: "${rawMrr}"`);
     const mrrMinor = rawMrr ? parseMinorUnits(rawMrr) : null;
     if (mrrMinor !== null && !Number.isSafeInteger(mrrMinor)) return reject(`mrr is not a number: "${rawMrr}"`);
     if (mrrMinor !== null && mrrMinor < 0) return reject(`mrr must not be negative: "${rawMrr}"`);

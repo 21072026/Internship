@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { Badge } from '@/components/ui/Badge';
 import { useT } from '@/i18n/client';
 import { availableVerificationActions, type VerificationAction } from '@/lib/companyVerification';
+import { useAskText } from '@/components/ui/ConfirmProvider';
+import { sendRequest } from '@/lib/sendRequest';
 
 const STATUS_VARIANT: Record<string, 'success' | 'warning' | 'danger' | 'default'> = {
   VERIFIED: 'success',
@@ -31,6 +33,7 @@ export function CompanyVerificationControl({
   onChanged: () => void;
 }) {
   const t = useT();
+  const askText = useAskText();
   const v = t.companiesPage.verification;
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -38,14 +41,14 @@ export function CompanyVerificationControl({
   async function act(action: VerificationAction) {
     let body: { action: VerificationAction; reason?: string } = { action };
     if (NEEDS_REASON.has(action)) {
-      const typed = window.prompt(v.reasonPrompt)?.trim();
+      const typed = await askText({ label: v.reasonPrompt, confirmLabel: v.actions[action] });
       if (!typed) return;
       body = { action, reason: typed };
     }
     setBusy(true);
     setMessage(null);
     try {
-      const res = await fetch(`/api/admin/companies/${companyId}/verification`, {
+      const res = await sendRequest(`/api/admin/companies/${companyId}/verification`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),

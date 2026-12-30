@@ -13,6 +13,9 @@ import { ConvertInquiryModal, type ConvertibleInquiry } from '@/components/admin
 import { useVertical } from '@/lib/verticalClient';
 import { Building2, Mail, Phone, UserPlus, Kanban, Reply } from 'lucide-react';
 import { ContactForgetForm } from '@/components/ContactForgetForm';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
+import { useAdminWrite } from '@/hooks/useAdminWrite';
 
 interface InquiryRow {
   id: string;
@@ -55,11 +58,13 @@ const STATUS_VARIANT: Record<string, 'warning' | 'info' | 'success'> = {
 // unanswered.
 export default function CompanyInquiriesPage() {
   const t = useT();
+  const write = useAdminWrite();
   const a = t.companyInquiriesAdmin;
   const uiLocale = useLocale();
   const [statusFilter, setStatusFilter] = useState<(typeof STATUS_TABS)[number]>('NEW');
   const [rows, setRows] = useState<InquiryRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [converting, setConverting] = useState<ConvertibleInquiry | null>(null);
   // MARKETING (#2569): "convert" places the request on the pipeline — an
   // account, a lead and a funnel record — in one call, so there is no form to
@@ -68,19 +73,19 @@ export default function CompanyInquiriesPage() {
   const [placing, setPlacing] = useState<string | null>(null);
   const [placeResult, setPlaceResult] = useState<Record<string, { ok: boolean; text: string }>>({});
 
-  const load = useCallback(() => {
+  const load = useCallback(async () => {
     setLoading(true);
     const qs = statusFilter === 'ALL' ? '' : `?status=${statusFilter}`;
-    fetch(`/api/admin/company-inquiries${qs}`)
-      .then((res) => (res.ok ? res.json() : { items: [] }))
-      .then((d) => setRows(d.items ?? []))
-      .finally(() => setLoading(false));
+    const got = await loadJson<{ items?: InquiryRow[] }>(`/api/admin/company-inquiries${qs}`);
+    setFailed(got.state !== 'ok');
+    if (got.state === 'ok') setRows(got.data.items ?? []);
+    setLoading(false);
   }, [statusFilter]);
 
   useEffect(() => { load(); }, [load]);
 
   const setStatus = async (id: string, status: InquiryRow['status']) => {
-    const res = await fetch('/api/admin/company-inquiries', {
+    const res = await write('/api/admin/company-inquiries', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id, status }),
@@ -159,6 +164,8 @@ export default function CompanyInquiriesPage() {
 
       {loading ? (
         <SkeletonRows rows={4} />
+      ) : failed ? (
+        <LoadErrorCard onRetry={() => void load()} />
       ) : rows.length === 0 ? (
         <EmptyState testId="company-inquiries" icon={Building2} title={a.emptyTitle} body={a.emptyBody} />
       ) : (

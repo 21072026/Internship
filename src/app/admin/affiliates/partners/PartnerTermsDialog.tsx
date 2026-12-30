@@ -12,6 +12,7 @@ import { interpolate } from '@/lib/interpolate';
 import { HelpTip } from '@/components/guidance/HelpTip';
 import { affiliateGuideHref } from '@/lib/affiliateGuide';
 import { formatRate } from '@/lib/money';
+import { sendRequest } from '@/lib/sendRequest';
 
 // A partner's dated commission terms (#4075): the list, and adding / removing a
 // period. The rules (who may start when, what a period changes) are the server's
@@ -106,7 +107,7 @@ export function PartnerTermsDialog({ partnerId, partnerName, canWrite, onClose }
     setBusy(true);
     setIssues(new Set());
     try {
-      const res = await fetch(`/api/admin/affiliate/partners/${partnerId}/terms`, {
+      const res = await sendRequest(`/api/admin/affiliate/partners/${partnerId}/terms`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ effectiveFrom: form.effectiveFrom, kind: form.kind, counter: form.counter, percentBps, switchAtCustomer, windowMonths }),
@@ -134,7 +135,7 @@ export function PartnerTermsDialog({ partnerId, partnerName, canWrite, onClose }
   async function remove(id: string) {
     setBusy(true);
     try {
-      const res = await fetch(`/api/admin/affiliate/partners/${partnerId}/terms/${id}`, { method: 'DELETE' });
+      const res = await sendRequest(`/api/admin/affiliate/partners/${partnerId}/terms/${id}`, { method: 'DELETE' });
       const body = res.ok ? null : await res.json().catch(() => ({}));
       if (res.ok) toast(L.termsRemoved);
       else toast(body?.code === 'not_removable' ? L.termsErrLocked : body?.code === 'busy' ? L.termsErrBusy : L.invalid, 'error');

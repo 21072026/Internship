@@ -9,10 +9,12 @@
 // say different things. The URL is the router's relative deep link, which opens
 // the recipient's own product on the host they subscribed from (webPush.ts).
 // A `thread` event collapses per thread (`tag: thread:<link>`), so a burst of
-// messages replaces itself in the tray; one-shot events do not collapse. The
+// messages replaces itself in the tray; a one-shot event carries its own tag
+// (`event:<deliveryId>`), because public/sw.js gives every push without one the
+// same tag and each would replace the one before it. The
 // body is the caller's `preview` (a message's text, 140 chars), else empty.
 //
-// No device anywhere is a SKIPPED `no_device` row, not a silent no-op — the
+// Devices that all failed are FAILED. No device anywhere is a SKIPPED `no_device` row, not a silent no-op — the
 // ledger shows who could not be reached by push and why.
 import { getDictionary } from '@/i18n/dictionaries';
 import { renderNotification } from '@/lib/notificationText';
@@ -26,13 +28,14 @@ export const pushAdapter: ChannelAdapter = {
   deliver: async (d) => {
     try {
       const title = renderNotification({ type: d.def.key, params: d.params }, getDictionary(d.locale), d.locale);
-      const reached = await sendPushToUser(d.userId, d.def.category, {
+      const push = await sendPushToUser(d.userId, d.def.category, {
         title,
         body: pushPreview(d.preview),
         url: d.link,
-        ...(d.def.link === 'thread' ? { tag: `thread:${d.link}` } : {}),
+        tag: d.pushTag ?? (d.def.link === 'thread' ? `thread:${d.link}` : `event:${d.deliveryId}`),
       });
-      return reached > 0 ? { status: 'SENT' } : { status: 'SKIPPED', reason: 'no_device' };
+      if (push.devices > 0 && push.reached === 0) return { status: 'FAILED', error: 'no device accepted the push' };
+      return push.reached > 0 ? { status: 'SENT' } : { status: 'SKIPPED', reason: 'no_device' };
     } catch (e) {
       return { status: 'FAILED', error: String(e) };
     }

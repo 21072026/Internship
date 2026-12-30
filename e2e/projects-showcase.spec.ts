@@ -9,7 +9,7 @@ test('public project showcase shows public projects only', async ({ page }) => {
   const ownerEmail = uniqueEmail('show-mentor');
   const owner = await seedUser(ownerEmail, 'x', 'MENTOR', 'Showcase Mentor');
   const pub = await prisma.project.create({
-    data: { name: 'Aurora Showcase', isPublic: true, ownerType: 'MENTOR', ownerUserId: owner.id, technologies: ['React'] },
+    data: { name: 'Aurora Showcase', description: 'A crew that maps northern lights.', isPublic: true, status: 'ACTIVE', ownerType: 'MENTOR', ownerUserId: owner.id, technologies: ['React'] },
   });
   const priv = await prisma.project.create({
     data: { name: 'Hidden Secret', isPublic: false, ownerType: 'MENTOR', ownerUserId: owner.id },
@@ -24,6 +24,11 @@ test('public project showcase shows public projects only', async ({ page }) => {
     // Public detail renders.
     await page.goto(`/projects/${pub.id}`);
     await expect(page.getByRole('heading', { name: 'Aurora Showcase' })).toBeVisible();
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', 'A crew that maps northern lights.');
+    await expect(page.getByTestId('project-join-hint').getByRole('link', { name: 'Sign In' })).toHaveAttribute(
+      'href',
+      `/auth/signin?callbackUrl=${encodeURIComponent(`/projects/${pub.id}`)}`,
+    );
 
     // Private detail is not exposed (404).
     const res = await page.goto(`/projects/${priv.id}`);
