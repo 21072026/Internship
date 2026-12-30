@@ -1,0 +1,54 @@
+name: Erasure leftovers (count)
+
+# Runs prisma/count-erasure-leftovers.mjs inside the live production container:
+# a read-only count of the rows that earlier erasures and consent withdrawals
+# left behind (docs/trust/data-lifecycle.md § 3). By hand only, never scheduled.
+#
+# This repository is public and so are its run logs. The counts are not personal
+# data, but they are internal figures of a live system, so the log carries them
+# ENCRYPTED to a certificate the caller passes in. Without the matching key the
+# log says only whether the count ran. How to call it and read the answer:
+#
+#   openssl req -x509 -newkey rsa:3072 -nodes -days 2 -subj /CN=count \
+#     -keyout key.pem -out cert.pem
+#   gh workflow run erasure-leftovers.yml -f certificate="$(base64 -w0 cert.pem)"
+#   # then save the CMS block of the log, without its timestamps, as answer.pem
+#   openssl cms -decrypt -inform PEM -in answer.pem -inkey key.pem -recip cert.pem
+
+on:
+  workflow_dispatch:
+    inputs:
+      certificate:
+        description: 'base64 of the PEM certificate the answer is encrypted to (never the key)'
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  count:
+    name: Count, read-only
+    # One at a time, so production never queues behind it (infra/README.md).
+    concurrency:
+      group: server-runner-secondary
+      queue: max
+    runs-on: ${{ vars.DEPLOY_RUNNER || 'self-hosted' }}
+    timeout-minutes: 10
+    steps:
+      - name: Count and encrypt the answer
+        env:
+          CERTIFICATE: ${{ inputs.certificate }}
+        run: |
+          set -euo pipefail
+          umask 077
+          dir=$(mktemp -d)
+          trap 'rm -rf "$dir"' EXIT
+          printf '%s' "$CERTIFICATE" | base64 -d > "$dir/cert.pem"
+          # Checked before anything is counted: a bad certificate must not end in
+          # a run that has an answer and no safe way to print it.
+          openssl x509 -in "$dir/cert.pem" -noout || { echo '::error::The certificate input is not a base64 PEM certificate.'; exit 1; }
+          status=0
+          docker exec internship-crm node prisma/count-erasure-leftovers.mjs > "$dir/answer.txt" 2>&1 || status=$?
+          openssl cms -encrypt -aes256 -in "$dir/answer.txt" -outform PEM "$dir/cert.pem"
+          echo "count exit code: $status"
+          exit "$status"
