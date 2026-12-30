@@ -13,6 +13,7 @@
 
 import { defaultPipelineStages, type ResolvedStage } from './pipeline';
 import { DEFAULT_HIRED_STAGE_KEY } from './offers';
+import { startOfUtcDay } from './calendarDay';
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -204,7 +205,8 @@ export function stageClockTone(
   if (input.paused) return 'normal';
   if (stageClockStopped(input.pipelineStatus, stages)) return 'normal';
   if (input.stageDeadline == null) return 'normal';
-  return asTime(input.stageDeadline) < now ? 'overdue' : 'normal';
+  // The deadline names a day, and that whole day is still in time.
+  return asTime(input.stageDeadline) < startOfUtcDay(now).getTime() ? 'overdue' : 'normal';
 }
 
 /** Shorthand for the callers that only care about the breach state. */

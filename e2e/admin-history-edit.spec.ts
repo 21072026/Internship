@@ -29,6 +29,7 @@ test('admin can add and delete stage-history entries', async ({ page }) => {
     // Add a manual history entry; the form stays out of the way until it is asked for.
     await expect(page.getByTestId('stage-history-form')).toHaveCount(0);
     await page.getByTestId('stage-history-open').click();
+    await expect(page.getByRole('button', { name: 'Add entry' })).toBeDisabled();
     await page.getByLabel('To', { exact: true }).selectOption('HIRED_660');
     const added = page.waitForResponse(
       (r) => r.url().includes('/api/status-changes') && r.request().method() === 'POST'

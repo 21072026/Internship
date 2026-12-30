@@ -13,3 +13,13 @@ export function parseCalendarDay(value: unknown): Date | null {
   const date = new Date(Date.UTC(y, mo - 1, d));
   return date.getUTCFullYear() === y && date.getUTCMonth() === mo - 1 && date.getUTCDate() === d ? date : null;
 }
+
+/**
+ * Midnight UTC of `now`'s day. A typed deadline is stored as the midnight its day
+ * STARTS with, so it has passed only once it lies before this: comparing it with
+ * `now` itself ends a deadline on the morning of its last day.
+ */
+export function startOfUtcDay(now: Date | number): Date {
+  const d = new Date(now);
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+}

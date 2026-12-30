@@ -87,6 +87,7 @@ const messages: typeof en = {
     to: 'Sonraki',
     date: 'Tarih',
     addEntry: 'Kayıt ekle',
+    addEntryHint: 'Tarih boşsa kişi şimdi yeni aşamaya geçer, yukarıdaki aşama listesi gibi. Yalnız geçmişi düzeltmek için geçmiş bir tarih gir.',
     deleteEntry: 'Kaydı sil',
     nextAction: 'Sonraki aksiyon',
   },

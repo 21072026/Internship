@@ -7,6 +7,7 @@ import { pipelineGuidance, onPathKeys, outcomeStageKeysFrom } from '@/lib/pipeli
 import { OUTCOME_ACTIONS, isCelebratory, outcomeForStage } from '@/lib/outcomeComms';
 import { useResolvedStages, useStageLabel } from '@/lib/pipelineStagesClient';
 import { useT, useLocale } from '@/i18n/client';
+import { startOfUtcDay } from '@/lib/calendarDay';
 import { formatDate } from '@/lib/relativeTime';
 import { useNumberFormat } from '@/lib/useNumberFormat';
 
@@ -162,7 +163,7 @@ export function JourneyTracker({
                     A date that has already gone by would read as "your mentor
                     missed it", which is exactly the message this half of the
                     feature exists not to send. */}
-                {stageDeadline && new Date(stageDeadline).getTime() >= Date.now() && (
+                {stageDeadline && new Date(stageDeadline) >= startOfUtcDay(Date.now()) && (
                   <p className="text-sm text-gray-600 mt-0.5">
                     {t.stageClock.mentee.expectedBy.replace('{date}', formatDate(stageDeadline, locale))}
                   </p>

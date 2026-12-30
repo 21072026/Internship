@@ -27,6 +27,7 @@
 //
 // SERVER-ONLY (Prisma).
 
+import { startOfUtcDay } from '@/lib/calendarDay';
 import type { Session } from 'next-auth';
 import type { Locale } from '@/i18n/config';
 import { prisma } from '@/lib/prisma';
@@ -110,11 +111,6 @@ export interface SalesTeamView {
   /** null when the viewer may not see the ranked leaderboard. */
   leaderboard: { week: RankedEntry[]; month: RankedEntry[] } | null;
   leaderboardForReps: boolean;
-}
-
-/** Midnight UTC of `now`'s day — a next action due before it is overdue. */
-function startOfUtcDay(now: Date): Date {
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
 }
 
 /**

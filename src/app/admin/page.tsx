@@ -3,6 +3,7 @@ import { OnboardingChecklist } from '@/components/OnboardingChecklist';
 import { UpcomingMeetingBanner } from '@/components/UpcomingMeetingBanner';
 import type { Session } from 'next-auth';
 import { authOptions } from '@/lib/auth';
+import { startOfUtcDay } from '@/lib/calendarDay';
 import { prisma } from '@/lib/prisma';
 import { CURRENT_LINK_WHERE } from '@/lib/dealChainWhere';
 import { withTenantScope } from '@/lib/orgContext';
@@ -94,7 +95,7 @@ async function getStats(session: Session | null) {
       // analytics page, which is one click too far for the number that means
       // "somebody is waiting and nobody noticed".
       prisma.mentorshipRelation.count({
-        where: withinTenant<Prisma.MentorshipRelationWhereInput>({ AND: [{ status: 'ACTIVE', stageDeadline: { lt: new Date() } }, rel] }, tenant),
+        where: withinTenant<Prisma.MentorshipRelationWhereInput>({ AND: [{ status: 'ACTIVE', stageDeadline: { lt: startOfUtcDay(new Date()) } }, rel] }, tenant),
       }),
       // Any relation of its own, in any state (#1751): zero means a brand-new
       // tenant, which gets the first-run panel. A sample pair is not a first pair.

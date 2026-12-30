@@ -15,6 +15,7 @@
 // for anybody with a confirmed chat identity.
 
 import { prisma } from '@/lib/prisma';
+import { startOfUtcDay } from '@/lib/calendarDay';
 import { raiseOfferEvent } from '@/lib/offerEvents';
 import { notifyEvent } from '@/lib/notifications/router';
 import { companyUsersWhoMaySee } from '@/lib/companySeatGate';
@@ -133,7 +134,8 @@ export async function notifyOfferDecided(offerId: string, outcome: 'ACCEPTED' | 
 export async function expireOffers(): Promise<{ checked: number; expired: number }> {
   const now = new Date();
   const due = await prisma.offer.findMany({
-    where: { status: 'SENT', expiresAt: { lt: now } },
+    // "Decide by" names a day: the candidate has all of it.
+    where: { status: 'SENT', expiresAt: { lt: startOfUtcDay(now) } },
     select: { id: true, orgId: true, requisitionId: true, relation: { select: { menteeId: true } } },
   });
 

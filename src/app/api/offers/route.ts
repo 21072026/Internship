@@ -5,6 +5,8 @@ import { z } from 'zod';
 import { Prisma } from '@prisma/client';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { startOfUtcDay } from '@/lib/calendarDay';
+import { rangeStart, rangeEnd } from '@/lib/dateRange';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { defaultOrgId } from '@/lib/defaultOrg';
 import { withTenantScope } from '@/lib/orgContext';
@@ -72,20 +74,20 @@ function adminFilters(sp: URLSearchParams): Prisma.OfferWhereInput {
   const declineReasonCode = sp.get('declineReasonCode');
   if (declineReasonCode && isDeclineReasonCode(declineReasonCode)) where.declineReasonCode = declineReasonCode;
 
-  // "Expiring this week": a deadline still ahead of now and inside the window.
+  // "Expiring this week": a deadline day that is not over yet, inside the window.
   // Offers without an expiresAt drop out, which is the intent — they cannot
   // expire, so they are never about to.
   const days = Math.trunc(Number(sp.get('expiringWithinDays')));
   if (Number.isFinite(days) && days >= 1) {
     const window = Math.min(days, 90);
-    where.expiresAt = { gte: new Date(), lte: new Date(Date.now() + window * 86_400_000) };
+    where.expiresAt = { gte: startOfUtcDay(new Date()), lte: new Date(Date.now() + window * 86_400_000) };
   }
 
   const sentAt: Prisma.DateTimeNullableFilter = {};
-  const from = sp.get('from');
-  const to = sp.get('to');
-  if (from && !Number.isNaN(Date.parse(from))) sentAt.gte = new Date(from);
-  if (to && !Number.isNaN(Date.parse(to))) sentAt.lte = new Date(to);
+  const from = rangeStart(sp.get('from'));
+  const to = rangeEnd(sp.get('to'));
+  if (from) sentAt.gte = from;
+  if (to) sentAt.lte = to;
   if (sentAt.gte || sentAt.lte) where.sentAt = sentAt;
 
   const q = sp.get('q')?.trim();
