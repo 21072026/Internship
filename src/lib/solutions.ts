@@ -77,13 +77,13 @@ export const SOLUTIONS: readonly Solution[] = [
         ],
         steps: [
           { t: 'Open your organization', d: 'You become its administrator. No card, no trial clock.' },
-          { t: 'Bring your people', d: 'Invite mentors and interns by e-mail or link, or import your list as a CSV file.' },
+          { t: 'Bring your people', d: 'Invite mentors and interns by e-mail or link, or import your list from Excel or CSV.' },
           { t: 'Work from the board', d: 'Put each intern on the stage they are at today. From then on the board tells you what is due.' },
         ],
         limit: 'It is not payroll and not time recording, and the diary is not an officially recognised training record (Berichtsheft).',
         faq: [
           { q: 'What does it cost?', a: 'The Community plan is free for up to {pairs} active mentor–intern pairs and {admins} administrators. Mentors and interns never count as paid seats. Larger plans are on the pricing page.' },
-          { q: 'Can we move our spreadsheet over?', a: 'Yes. Export it as CSV and import it. You see what will be created before anything is written.' },
+          { q: 'Can we move our spreadsheet over?', a: 'Yes. Import the Excel or CSV file as it is; usual column names are recognized. You see what will be created before anything is written.' },
           { q: 'Can we run it on our own server?', a: 'Yes. The code is open source under AGPL-3.0 and runs with Docker and MySQL.' },
           { q: 'Which languages does it speak?', a: 'English, Turkish and German. Each person picks their own.' },
         ],
@@ -104,13 +104,13 @@ export const SOLUTIONS: readonly Solution[] = [
         ],
         steps: [
           { t: 'Kurumunuzu açın', d: 'Yöneticisi siz olursunuz. Kart istenmez, deneme süresi yoktur.' },
-          { t: 'Kişileri getirin', d: 'Mentorları ve stajyerleri e-postayla ya da bağlantıyla davet edin veya listenizi CSV olarak içe aktarın.' },
+          { t: 'Kişileri getirin', d: 'Mentorları ve stajyerleri e-postayla ya da bağlantıyla davet edin veya listenizi Excel ya da CSV dosyasından içe aktarın.' },
           { t: 'Panodan çalışın', d: 'Her stajyeri bugünkü aşamasına koyun. Sonrasında sırada ne olduğunu pano söyler.' },
         ],
         limit: 'Bordro ya da mesai takibi yapmaz. Öğrenciyseniz ve okulunuzun staj sistemini arıyorsanız burası değil; okulunuzun kendi sayfasına bakın.',
         faq: [
           { q: 'Ücreti nedir?', a: 'Community paketi {pairs} aktif mentor–stajyer eşleşmesine ve {admins} yöneticiye kadar ücretsizdir. Mentorlar ve stajyerler hiçbir zaman ücretli koltuk sayılmaz. Daha büyük paketler fiyatlandırma sayfasında.' },
-          { q: 'Mevcut tablomuzu taşıyabilir miyiz?', a: 'Evet. Tabloyu CSV olarak kaydedip içe aktarın. Hiçbir şey yazılmadan önce nelerin oluşacağını görürsünüz.' },
+          { q: 'Mevcut tablomuzu taşıyabilir miyiz?', a: 'Evet. Excel ya da CSV dosyasını olduğu gibi içe aktarın, yaygın sütun adları tanınır. Hiçbir şey yazılmadan önce nelerin oluşacağını görürsünüz.' },
           { q: 'Kendi sunucumuzda çalıştırabilir miyiz?', a: 'Evet. Kod AGPL-3.0 ile açık kaynaktır; Docker ve MySQL ile çalışır.' },
           { q: 'Hangi dilleri destekliyor?', a: 'Türkçe, İngilizce ve Almanca. Herkes kendi dilini seçer.' },
         ],
@@ -131,13 +131,13 @@ export const SOLUTIONS: readonly Solution[] = [
         ],
         steps: [
           { t: 'Organisation anlegen', d: 'Sie werden Administrator. Keine Kreditkarte, keine Testfrist.' },
-          { t: 'Menschen dazuholen', d: 'Laden Sie Mentoren und Praktikanten per E-Mail oder Link ein oder importieren Sie Ihre Liste als CSV-Datei.' },
+          { t: 'Menschen dazuholen', d: 'Laden Sie Mentoren und Praktikanten per E-Mail oder Link ein oder importieren Sie Ihre Liste aus Excel oder CSV.' },
           { t: 'Mit dem Board arbeiten', d: 'Setzen Sie jeden Praktikanten auf seine heutige Phase. Ab dann zeigt das Board, was ansteht.' },
         ],
         limit: 'Es ist keine Lohnabrechnung und keine Zeiterfassung, und das Tagebuch ersetzt kein amtlich anerkanntes Berichtsheft.',
         faq: [
           { q: 'Was kostet es?', a: 'Der Community-Plan ist kostenlos für bis zu {pairs} aktive Paare aus Mentor und Praktikant und {admins} Administratoren. Mentoren und Praktikanten zählen nie als bezahlte Plätze. Größere Pläne stehen auf der Preisseite.' },
-          { q: 'Können wir unsere Excel-Liste übernehmen?', a: 'Ja. Speichern Sie sie als CSV und importieren Sie sie. Sie sehen vorher, was angelegt wird, bevor etwas geschrieben wird.' },
+          { q: 'Können wir unsere Excel-Liste übernehmen?', a: 'Ja. Importieren Sie die Excel- oder CSV-Datei, wie sie ist; übliche Spaltennamen werden erkannt. Sie sehen vorher, was angelegt wird, bevor etwas geschrieben wird.' },
           { q: 'Können wir es selbst hosten?', a: 'Ja. Der Code ist Open Source unter AGPL-3.0 und läuft mit Docker und MySQL auf Ihrem eigenen Server.' },
           { q: 'Welche Sprachen gibt es?', a: 'Deutsch, Englisch und Türkisch. Jede Person wählt ihre eigene.' },
         ],
@@ -165,7 +165,7 @@ export const SOLUTIONS: readonly Solution[] = [
         ],
         steps: [
           { t: 'Open your organization', d: 'You become its administrator. No card, no trial clock.' },
-          { t: 'Collect mentors and mentees', d: 'Invite them, import a CSV file, or let mentors apply through a public form that you review.' },
+          { t: 'Collect mentors and mentees', d: 'Invite them, import an Excel or CSV file, or let mentors apply through a public form that you review.' },
           { t: 'Match and start', d: 'Take the suggestions or pair people by hand. Both sides get their page at once.' },
         ],
         limit: 'It is not a course platform: there are no video lessons or exams. It looks after the people and what they agreed on.',
@@ -192,7 +192,7 @@ export const SOLUTIONS: readonly Solution[] = [
         ],
         steps: [
           { t: 'Kurumunuzu açın', d: 'Yöneticisi siz olursunuz. Kart istenmez, deneme süresi yoktur.' },
-          { t: 'Mentorları ve menteeleri toplayın', d: 'Davet edin, CSV dosyası içe aktarın ya da mentorlar sizin incelediğiniz herkese açık formdan başvursun.' },
+          { t: 'Mentorları ve menteeleri toplayın', d: 'Davet edin, Excel ya da CSV dosyası içe aktarın veya mentorlar sizin incelediğiniz herkese açık formdan başvursun.' },
           { t: 'Eşleştirin ve başlayın', d: 'Önerileri kullanın ya da kişileri elle eşleştirin. İki taraf da sayfasını hemen görür.' },
         ],
         limit: 'Bir kurs platformu değildir: video ders ya da sınav yoktur. İnsanlarla ve aralarında ne konuşulduğuyla ilgilenir.',
@@ -219,7 +219,7 @@ export const SOLUTIONS: readonly Solution[] = [
         ],
         steps: [
           { t: 'Organisation anlegen', d: 'Sie werden Administrator. Keine Kreditkarte, keine Testfrist.' },
-          { t: 'Mentoren und Mentees sammeln', d: 'Laden Sie ein, importieren Sie eine CSV-Datei oder lassen Sie Mentoren sich über ein öffentliches Formular bewerben, das Sie prüfen.' },
+          { t: 'Mentoren und Mentees sammeln', d: 'Laden Sie ein, importieren Sie eine Excel- oder CSV-Datei oder lassen Sie Mentoren sich über ein öffentliches Formular bewerben, das Sie prüfen.' },
           { t: 'Zusammenbringen und starten', d: 'Übernehmen Sie die Vorschläge oder bilden Sie Paare von Hand. Beide Seiten sehen ihre Seite sofort.' },
         ],
         limit: 'Es ist keine Lernplattform: Videokurse und Prüfungen gibt es nicht. Es kümmert sich um die Menschen und das, was sie vereinbart haben.',
@@ -252,11 +252,11 @@ export const SOLUTIONS: readonly Solution[] = [
           { t: 'On your own server', d: 'The code is open source under AGPL-3.0. Your IT can run it in-house, with the database on the university’s own servers.' },
         ],
         steps: [
-          { t: 'Start with one cohort', d: 'Open an organization and import one class list as CSV. That is enough to judge it.' },
+          { t: 'Start with one cohort', d: 'Open an organization and import one class list from Excel or CSV. That is enough to judge it.' },
           { t: 'Invite mentors and companies', d: 'Each of them gets a page of their own, with only what concerns them.' },
           { t: 'Decide after a term', d: 'Up to {pairs} active pairs are free. If it works, you grow. If not, export your data and leave.' },
         ],
-        limit: 'It does not connect to your student information or credit system (no HISinOne, CampusNet or OBS interface). It exchanges data through CSV and a documented API.',
+        limit: 'It does not connect to your student information or credit system (no HISinOne, CampusNet or OBS interface). It exchanges data through Excel and CSV files and a documented API.',
         faq: [
           { q: 'What does it cost for a university?', a: 'Up to {pairs} active pairs and {admins} administrators are free. Above that, education and non-profit organisations pay {discount} less than the list price. Running it yourself costs no licence fee.' },
           { q: 'Who can see a student’s data?', a: 'The programme team, the student’s own mentor, and companies only after the student agreed. The trust page lists every service that can receive data.' },
@@ -278,11 +278,11 @@ export const SOLUTIONS: readonly Solution[] = [
           { t: 'Kendi sunucunuzda', d: 'Kod AGPL-3.0 ile açık kaynaktır. Bilgi işlem biriminiz kurum içinde çalıştırabilir; veritabanı üniversitenin sunucusunda durur.' },
         ],
         steps: [
-          { t: 'Tek bir grupla başlayın', d: 'Bir kurum açın ve bir sınıf listesini CSV olarak içe aktarın. Karar vermek için bu yeter.' },
+          { t: 'Tek bir grupla başlayın', d: 'Bir kurum açın ve bir sınıf listesini Excel ya da CSV dosyasından içe aktarın. Karar vermek için bu yeter.' },
           { t: 'Mentorları ve şirketleri davet edin', d: 'Her birinin yalnızca kendini ilgilendirenleri gördüğü ayrı bir sayfası olur.' },
           { t: 'Bir dönem sonra karar verin', d: '{pairs} aktif eşleşmeye kadar ücretsizdir. Memnunsanız büyütürsünüz, değilseniz verinizi dışa aktarıp ayrılırsınız.' },
         ],
-        limit: 'Öğrenci bilgi sisteminize (OBS) bağlanmaz ve akreditasyon raporu üretmez. Veri alışverişi CSV ve belgelenmiş bir API ile yapılır.',
+        limit: 'Öğrenci bilgi sisteminize (OBS) bağlanmaz ve akreditasyon raporu üretmez. Veri alışverişi Excel ve CSV dosyaları ve belgelenmiş bir API ile yapılır.',
         faq: [
           { q: 'Bir üniversite için ücreti nedir?', a: '{pairs} aktif eşleşmeye ve {admins} yöneticiye kadar ücretsizdir. Üstünde eğitim kurumları ve kâr amacı gütmeyen kuruluşlar liste fiyatından {discount} indirim alır. Kendi sunucunuzda çalıştırmanın lisans ücreti yoktur.' },
           { q: 'Öğrencinin verisini kim görür?', a: 'Program ekibi, öğrencinin kendi mentoru ve yalnızca öğrenci onay verdiyse şirketler. Veri alabilecek her hizmet güven sayfasında listelenir.' },
@@ -304,11 +304,11 @@ export const SOLUTIONS: readonly Solution[] = [
           { t: 'Auf Ihrem eigenen Server', d: 'Der Code ist Open Source unter AGPL-3.0. Ihr Rechenzentrum kann ihn selbst betreiben, mit der Datenbank auf Servern der Hochschule.' },
         ],
         steps: [
-          { t: 'Mit einem Jahrgang beginnen', d: 'Legen Sie eine Organisation an und importieren Sie eine Kursliste als CSV. Das reicht für ein Urteil.' },
+          { t: 'Mit einem Jahrgang beginnen', d: 'Legen Sie eine Organisation an und importieren Sie eine Kursliste aus Excel oder CSV. Das reicht für ein Urteil.' },
           { t: 'Mentoren und Unternehmen einladen', d: 'Alle bekommen eine eigene Seite mit genau dem, was sie betrifft.' },
           { t: 'Nach einem Semester entscheiden', d: 'Bis zu {pairs} aktive Paare sind kostenlos. Passt es, wachsen Sie weiter. Wenn nicht, exportieren Sie Ihre Daten und gehen.' },
         ],
-        limit: 'Es gibt keine Schnittstelle zu Ihrem Campus-Management (HISinOne, CampusNet, OBS) und keine Verbuchung von ECTS. Daten tauschen Sie über CSV und eine dokumentierte API aus.',
+        limit: 'Es gibt keine Schnittstelle zu Ihrem Campus-Management (HISinOne, CampusNet, OBS) und keine Verbuchung von ECTS. Daten tauschen Sie über Excel- und CSV-Dateien und eine dokumentierte API aus.',
         faq: [
           { q: 'Was kostet es für eine Hochschule?', a: 'Bis zu {pairs} aktive Paare und {admins} Administratoren sind kostenlos. Darüber zahlen Bildungseinrichtungen und gemeinnützige Organisationen {discount} weniger als den Listenpreis. Der Eigenbetrieb kostet keine Lizenzgebühr.' },
           { q: 'Wer sieht die Daten der Studierenden?', a: 'Das Programmteam, der eigene Mentor und Unternehmen nur nach Zustimmung. Die Trust-Seite nennt jeden Dienst, der Daten erhalten kann.' },
@@ -338,7 +338,7 @@ export const SOLUTIONS: readonly Solution[] = [
         ],
         steps: [
           { t: 'See it with your own stages', d: 'On a short call we go through your process and set the board to match.' },
-          { t: 'Import your leads', d: 'Bring a CSV file. You see what will be created before anything is written.' },
+          { t: 'Import your leads', d: 'Bring an Excel or CSV file. You see what will be created before anything is written.' },
           { t: 'Invite the team', d: 'By e-mail or link. From the first day every lead has an owner.' },
         ],
         limit: 'It does not send cold e-mail campaigns and it does not write invoices.',
@@ -365,7 +365,7 @@ export const SOLUTIONS: readonly Solution[] = [
         ],
         steps: [
           { t: 'Kendi aşamalarınızla görün', d: 'Kısa bir görüşmede sürecinizi konuşur, panoyu ona göre ayarlarız.' },
-          { t: 'Kayıtlarınızı içe aktarın', d: 'CSV dosyanızı getirin. Hiçbir şey yazılmadan önce nelerin oluşacağını görürsünüz.' },
+          { t: 'Kayıtlarınızı içe aktarın', d: 'Excel ya da CSV dosyanızı getirin. Hiçbir şey yazılmadan önce nelerin oluşacağını görürsünüz.' },
           { t: 'Ekibi davet edin', d: 'E-postayla ya da bağlantıyla. İlk günden her kaydın bir sorumlusu olur.' },
         ],
         limit: 'Soğuk e-posta kampanyası göndermez ve fatura kesmez.',
@@ -392,7 +392,7 @@ export const SOLUTIONS: readonly Solution[] = [
         ],
         steps: [
           { t: 'Mit Ihren Phasen ansehen', d: 'In einem kurzen Gespräch gehen wir Ihren Ablauf durch und stellen das Board passend ein.' },
-          { t: 'Leads importieren', d: 'Bringen Sie eine CSV-Datei mit. Sie sehen, was angelegt wird, bevor etwas geschrieben wird.' },
+          { t: 'Leads importieren', d: 'Bringen Sie eine Excel- oder CSV-Datei mit. Sie sehen, was angelegt wird, bevor etwas geschrieben wird.' },
           { t: 'Team einladen', d: 'Per E-Mail oder Link. Ab dem ersten Tag hat jeder Lead einen Zuständigen.' },
         ],
         limit: 'Es verschickt keine Kaltakquise-Mails und schreibt keine Rechnungen.',
@@ -417,7 +417,7 @@ export const SOLUTIONS: readonly Solution[] = [
         title: 'Your lead list has outgrown the spreadsheet',
         lead: 'Two people edit the same row, a follow-up is forgotten, and nobody knows who called last. If that sounds familiar, the list is ready to move.',
         points: [
-          { t: 'Import with a preview', d: 'Upload the CSV and see row by row what will be created. Nothing is written until you say so.' },
+          { t: 'Import with a preview', d: 'Upload an Excel or CSV file and see row by row what will be created. Nothing is written until you say so.' },
           { t: 'Duplicates are found', d: 'A company you already have is recognised by its VAT ID, by name and country, or by e-mail. Two records of the same customer merge into one.' },
           { t: 'Reminders a cell cannot send', d: 'A follow-up date in a spreadsheet waits until someone looks. Here the owner gets a reminder that day.' },
           { t: 'The history stays with the lead', d: 'Calls, mails, meetings and notes sit on the record, in order. A colleague can take over without asking.' },
@@ -444,7 +444,7 @@ export const SOLUTIONS: readonly Solution[] = [
         title: 'Müşteri listeniz artık tabloya sığmıyor',
         lead: 'Aynı satırı iki kişi değiştiriyor, bir takip unutuluyor, en son kimin aradığını kimse bilmiyor. Tanıdık geliyorsa liste taşınmaya hazır demektir.',
         points: [
-          { t: 'Önizlemeli içe aktarma', d: 'CSV dosyasını yükleyin, satır satır nelerin oluşacağını görün. Siz onaylamadan hiçbir şey yazılmaz.' },
+          { t: 'Önizlemeli içe aktarma', d: 'Excel ya da CSV dosyasını yükleyin, satır satır nelerin oluşacağını görün. Siz onaylamadan hiçbir şey yazılmaz.' },
           { t: 'Mükerrerler bulunur', d: 'Zaten kayıtlı bir firma vergi numarasından, adından ve ülkesinden ya da e-postasından tanınır. Aynı müşterinin iki kaydı tek kayıtta birleşir.' },
           { t: 'Hücrenin gönderemediği hatırlatma', d: 'Tablodaki takip tarihi biri bakana kadar bekler. Burada sorumlusuna o gün hatırlatılır.' },
           { t: 'Geçmiş kayıtta kalır', d: 'Aramalar, e-postalar, toplantılar ve notlar sırayla kaydın üzerindedir. Bir iş arkadaşınız sormadan devralabilir.' },
@@ -471,7 +471,7 @@ export const SOLUTIONS: readonly Solution[] = [
         title: 'Ihre Leadliste ist der Tabelle entwachsen',
         lead: 'Zwei Leute ändern dieselbe Zeile, eine Wiedervorlage geht unter, und niemand weiß, wer zuletzt angerufen hat. Wenn Ihnen das bekannt vorkommt, ist die Liste reif für den Umzug.',
         points: [
-          { t: 'Import mit Vorschau', d: 'Laden Sie die CSV-Datei hoch und sehen Sie Zeile für Zeile, was angelegt wird. Geschrieben wird erst, wenn Sie zustimmen.' },
+          { t: 'Import mit Vorschau', d: 'Laden Sie eine Excel- oder CSV-Datei hoch und sehen Sie Zeile für Zeile, was angelegt wird. Geschrieben wird erst, wenn Sie zustimmen.' },
           { t: 'Dubletten werden gefunden', d: 'Eine Firma, die Sie schon haben, wird an USt-IdNr., an Name und Land oder an der E-Mail erkannt. Zwei Einträge desselben Kunden werden zu einem.' },
           { t: 'Erinnerungen, die eine Zelle nicht kann', d: 'Ein Datum in der Tabelle wartet, bis jemand hinsieht. Hier wird der Zuständige am selben Tag erinnert.' },
           { t: 'Der Verlauf bleibt beim Lead', d: 'Anrufe, E-Mails, Termine und Notizen stehen der Reihe nach am Eintrag. Kollegen können übernehmen, ohne nachzufragen.' },
