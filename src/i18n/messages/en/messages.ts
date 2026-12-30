@@ -1,5 +1,5 @@
 const messages = {
-  activityFeed: { title: 'Activity', none: 'No activity yet', neverActive: 'No recorded activity yet.', inactiveDays: 'Inactive for {d} days — consider reaching out.' },
+  activityFeed: { levels: { DEBUG: 'Detail', INFO: 'Info', WARNING: 'Warning', ERROR: 'Error' }, title: 'Activity', none: 'No activity yet', neverActive: 'No recorded activity yet.', inactiveDays: 'Inactive for {d} days — consider reaching out.' },
   messages: {
     title: 'Messages',
     inboxSubtitle: 'Your conversations',

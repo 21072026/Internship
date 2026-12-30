@@ -1,14 +1,16 @@
 import { NextResponse } from 'next/server';
 import { requirePermission } from '@/lib/authz';
 import { prisma } from '@/lib/prisma';
+import { actionFilter, actionLabel } from '@/lib/activityLabels';
+import { getServerDictionary } from '@/i18n/server';
 import type { Prisma } from '@prisma/client';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 
 const PAGE_SIZE = 50;
 const LEVELS = ['DEBUG', 'INFO', 'WARNING', 'ERROR'] as const;
 
-// GET — admin activity feed with filters: level, action (contains), q (actor
-// email contains), and page.
+// GET — admin activity feed with filters: level, action (a piece of the
+// code, or its name in the reader's language), q (actor email contains), and page.
 //
 // Only the caller's own tenant (cross-world isolation): an INTERNSHIP admin
 // and a MARKETING admin each see their own org's entries. A row still NULL —
@@ -27,11 +29,12 @@ export async function GET(request: Request) {
 
   const where: Prisma.ActivityLogWhereInput = {};
   if (level && (LEVELS as readonly string[]).includes(level)) where.level = level as (typeof LEVELS)[number];
-  if (action) where.action = { contains: action };
+  const { activityActions } = (await getServerDictionary()).t;
+  if (action) where.AND = [actionFilter(activityActions, action)];
   if (q) where.actorEmail = { contains: q };
   const scoped = withinTenant(where, await tenantWhere(session));
 
-  const [items, total] = await Promise.all([
+  const [rows, total] = await Promise.all([
     prisma.activityLog.findMany({
       where: scoped,
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
@@ -41,5 +44,6 @@ export async function GET(request: Request) {
     prisma.activityLog.count({ where: scoped }),
   ]);
 
+  const items = rows.map((r) => ({ ...r, label: actionLabel(activityActions, r.action) }));
   return NextResponse.json({ items, total, page, pageSize: PAGE_SIZE });
 }

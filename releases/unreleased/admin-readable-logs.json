@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "- **The activity log and the audit trail name what happened** (#4685): both screens and the activity panel on a person's page show \"Sign-in failed\" instead of `auth.login_failed`, in the reader's language. About 440 `ActivityLog` / `AuditLog` codes have a name in `src/i18n/messages/<locale>/activityLog.ts`; the server resolves it (`src/lib/activityLabels.ts`) and answers it as `label` next to the unchanged `action`, so the browser dictionary does not grow. The action filter of `GET /api/admin/activity`, `GET /api/admin/audit` and its CSV export matches the name as well as a piece of the code. An unnamed code is shown as it is. Levels, e-mail statuses, e-mail kinds and roles in the settings, safeguarding and bulk-invite screens are translated too.",
+  "notes": {
+    "en": [
+      "The activity log and the audit trail say what happened in plain words, and you can search by those words."
+    ],
+    "tr": [
+      "Aktivite günlüğü ve denetim kaydı ne olduğunu düz sözcüklerle anlatıyor; bu sözcüklerle arama da yapabilirsin."
+    ],
+    "de": [
+      "Aktivitätsprotokoll und Prüfprotokoll sagen in klaren Worten, was passiert ist, und du kannst nach diesen Worten suchen."
+    ]
+  }
+}

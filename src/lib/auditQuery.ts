@@ -3,6 +3,8 @@ import type { Session } from 'next-auth';
 import { prisma } from '@/lib/prisma';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { auditRangeFrom, auditTargetsWhere } from '@/lib/auditViewRule';
+import { actionFilter } from '@/lib/activityLabels';
+import { getServerDictionary } from '@/i18n/server';
 import type { Actor, ScopeGrant } from '@/lib/authzRule';
 
 // The audit trail's filter (#1583), shared by the viewer (GET /api/admin/audit)
@@ -25,7 +27,8 @@ export async function auditWhereFor(
 
   const tenant = await tenantWhere(session);
   const terms: Prisma.AuditLogWhereInput[] = [];
-  if (action) terms.push({ action: { contains: action } });
+  // The code, or the name the reader sees for it (in their own language).
+  if (action) terms.push(actionFilter((await getServerDictionary()).t.activityActions, action));
   if (targetId) terms.push({ targetId });
   if (range) terms.push({ createdAt: range });
   if (actorQ) {

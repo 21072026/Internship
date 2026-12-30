@@ -327,7 +327,7 @@ export default function BulkInvitePage() {
                       >
                         <td className="py-1 pr-3 text-gray-400">{r.row}</td>
                         <td className="py-1 pr-3 font-mono text-xs break-all">{r.email || '—'}</td>
-                        <td className="py-1 pr-3">{r.role}</td>
+                        <td className="py-1 pr-3">{t.roleNames[r.role.toLowerCase() as keyof typeof t.roleNames] ?? r.role}</td>
                         <td className="py-1 pr-3">
                           <Badge variant={rowTone(r)}>{rowLabel(r)}</Badge>
                         </td>

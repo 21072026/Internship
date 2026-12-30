@@ -517,9 +517,9 @@ const messages: typeof en = {
   },
   activity: {
     title: 'Aktivite günlüğü',
-    subtitle: 'Kimlik olayları ve uygulama genelinde kilit aksiyonlar',
+    subtitle: 'Kimlik olayları ve uygulama genelinde önemli işlemler',
     allLevels: 'Tüm seviyeler',
-    actionFilter: 'Aksiyon…',
+    actionFilter: 'İşlem…',
     userFilter: 'Kullanıcı e-postası…',
     none: 'Aktivite yok',
   },

@@ -18,6 +18,8 @@ interface Entry {
   id: string;
   level: 'DEBUG' | 'INFO' | 'WARNING' | 'ERROR';
   action: string;
+  /** The action's name in the reader's language; the code where it has none. */
+  label: string;
   actorEmail?: string | null;
   targetType?: string | null;
   targetId?: string | null;
@@ -30,6 +32,8 @@ interface Entry {
 }
 
 const LEVEL_VARIANT = { DEBUG: 'default', INFO: 'info', WARNING: 'warning', ERROR: 'danger' } as const;
+
+const LEVELS = ['DEBUG', 'INFO', 'WARNING', 'ERROR'] as const;
 
 export default function AdminActivityPage() {
   const t = useT();
@@ -77,10 +81,7 @@ export default function AdminActivityPage() {
       <div className="flex flex-wrap gap-2 mb-4">
         <select aria-label={t.activity.allLevels} value={level} onChange={(e) => { set({ level: e.target.value }); }} className="px-3 py-2 border border-gray-300 rounded-lg text-sm">
           <option value="">{t.activity.allLevels}</option>
-          <option value="DEBUG">DEBUG</option>
-          <option value="INFO">INFO</option>
-          <option value="WARNING">WARNING</option>
-          <option value="ERROR">ERROR</option>
+          {LEVELS.map((l) => <option key={l} value={l}>{t.activityFeed.levels[l]}</option>)}
         </select>
         <input aria-label={t.activity.actionFilter} placeholder={t.activity.actionFilter} value={action} onChange={(e) => { set({ action: e.target.value }); }} className="w-full sm:w-auto px-3 py-2 border border-gray-300 rounded-lg text-sm" />
         <input aria-label={t.activity.userFilter} placeholder={t.activity.userFilter} value={q} onChange={(e) => { set({ q: e.target.value }); }} className="w-full sm:w-auto px-3 py-2 border border-gray-300 rounded-lg text-sm" />
@@ -108,8 +109,11 @@ export default function AdminActivityPage() {
               // did it (#1305). `sm:order-last` keeps the desktop order
               // level · action · actor · ip · date.
               <div key={e.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 text-sm sm:flex-nowrap">
-                <Badge variant={LEVEL_VARIANT[e.level]} className="flex-shrink-0">{e.level}</Badge>
-                <span className="font-medium text-gray-900 flex-shrink-0">{e.action}</span>
+                <Badge variant={LEVEL_VARIANT[e.level]} className="flex-shrink-0">{t.activityFeed.levels[e.level]}</Badge>
+                <span className="min-w-0 font-medium text-gray-900" data-testid="activity-label">
+                  {e.label}
+                  {e.label !== e.action && <span className="ml-2 hidden font-mono text-xs font-normal text-gray-400 lg:inline">{e.action}</span>}
+                </span>
                 <RelativeTime date={e.createdAt} data-testid="activity-date" className="ml-auto text-xs text-gray-400 flex-shrink-0 sm:ml-0 sm:order-last" />
                 <span className="w-full min-w-0 truncate text-gray-500 sm:w-auto sm:flex-1">
                   {e.actorEmail || '—'}{e.detail ? ` · ${e.detail}` : ''}

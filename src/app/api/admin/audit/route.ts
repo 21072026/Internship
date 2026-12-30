@@ -4,6 +4,8 @@ import { prisma } from '@/lib/prisma';
 import { requirePermission } from '@/lib/authz';
 import { withinTenant } from '@/lib/tenantFilter';
 import { auditWhereFor } from '@/lib/auditQuery';
+import { actionLabel } from '@/lib/activityLabels';
+import { getServerDictionary } from '@/i18n/server';
 import { IMPERSONATION_ACTIVITY, impersonationActivityFor, pairActivity } from '@/lib/auditViewRule';
 
 const PAGE_SIZE = 50;
@@ -73,9 +75,11 @@ export async function GET(request: Request) {
       })
     : [];
 
+  const { activityActions } = (await getServerDictionary()).t;
   const items = rows.map((r) => ({
     id: r.id,
     action: r.action,
+    label: actionLabel(activityActions, r.action),
     actorId: r.actorId,
     actor: byId.get(r.actorId) ?? null,
     targetId: r.targetId,
