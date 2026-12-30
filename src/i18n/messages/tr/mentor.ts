@@ -102,7 +102,6 @@ const messages: typeof en = {
     notes: 'Notlar',
     save: 'Kaydet',
     cancel: 'İptal',
-    relationNotFound: 'İlişki bulunamadı',
     addMentee: 'Mentee Ekle',
     newMentee: 'Yeni Mentee',
     fullName: 'Ad Soyad',

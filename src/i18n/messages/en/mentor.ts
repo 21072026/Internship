@@ -106,7 +106,6 @@ const messages = {
     notes: 'Notes',
     save: 'Save',
     cancel: 'Cancel',
-    relationNotFound: 'Relation not found',
     addMentee: 'Add Mentee',
     newMentee: 'New Mentee',
     fullName: 'Full Name',

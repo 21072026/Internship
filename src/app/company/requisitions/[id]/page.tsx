@@ -33,6 +33,8 @@ import { apiFailure } from '@/lib/apiFailure';
 import { useToast } from '@/components/ui/Toast';
 import { sendRequest } from '@/lib/sendRequest';
 import { loadJson } from '@/lib/loadJson';
+import { MissingRecord } from '@/components/MissingRecord';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 
 // The applicant board of one requisition (#1838): a column per application
 // stage with the count the server computed (a groupBy, never the length of the
@@ -98,6 +100,7 @@ export default function CompanyRequisitionBoardPage() {
   const [writingReasons, setWritingReasons] = useState(false);
   const [error, setError] = useState('');
   const [loadFailed, setLoadFailed] = useState(false);
+  const [missing, setMissing] = useState(false);
   const [drawerFor, setDrawerFor] = useState<Card | null>(null);
   const [addId, setAddId] = useState('');
   const [addNote, setAddNote] = useState('');
@@ -124,6 +127,7 @@ export default function CompanyRequisitionBoardPage() {
     // No connection: the same failure as a refusal, or the page would load forever.
     if (!answers) { setLoadFailed(true); return; }
     const [board, interviews, rels] = answers;
+    if (board.status === 403 || board.status === 404) { setMissing(true); return; }
     if (!board.ok) { setLoadFailed(true); return; }
     const body = await board.json();
     setLoadFailed(false);
@@ -214,7 +218,8 @@ export default function CompanyRequisitionBoardPage() {
   }, [requests]);
   const reasonOptions = DISPOSITION_CODES.map((code) => ({ value: code, label: t.dispositionCodes[code] }));
 
-  if (loadFailed && !requisition) return <p className="py-10 text-center text-red-600" role="alert">{text.errors.loadFailed}</p>;
+  if (missing && !requisition) return <MissingRecord backHref="/company/requisitions" />;
+  if (loadFailed && !requisition) return <LoadErrorCard onRetry={() => void load()} testId="requisition-load-error" />;
   if (!requisition) return <PageLoading label={t.common.loading} />;
   const fillPct = requisition.openings > 0 ? Math.min(100, Math.round((requisition.filled / requisition.openings) * 100)) : 0;
   const submitFilters = (e: FormEvent) => { e.preventDefault(); setFilters(draft); };

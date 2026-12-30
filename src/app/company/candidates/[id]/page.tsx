@@ -17,6 +17,7 @@ import { PageLoading } from '@/components/ui/Skeleton';
 import { apiFailure } from '@/lib/apiFailure';
 import { sendRequest } from '@/lib/sendRequest';
 import { loadJson, type LoadState } from '@/lib/loadJson';
+import { MissingRecord } from '@/components/MissingRecord';
 import { LoadErrorCard, LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { useNumberFormat } from '@/lib/useNumberFormat';
 
@@ -78,7 +79,6 @@ export default function CompanyCandidateDetailPage() {
   const [candidate, setCandidate] = useState<Candidate | null>(null);
   const [verified, setVerified] = useState<Verified | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [loadFailed, setLoadFailed] = useState(false);
 
   const [interest, setInterest] = useState<Interest | null>(null);
@@ -95,18 +95,14 @@ export default function CompanyCandidateDetailPage() {
 
   const loadCandidate = useCallback(async () => {
     setLoading(true);
-    setError('');
-    const res = await sendRequest(`/api/company/candidates/${id}`);
-    const body = await res.json().catch(() => ({}));
-    if (res.ok) {
-      setCandidate(body.candidate);
-      setVerified(body.verified ?? null);
-    } else {
-      setError(apiFailure(res, body, t));
+    const got = await loadJson<{ candidate: Candidate; verified?: Verified | null }>(`/api/company/candidates/${id}`);
+    if (got.state === 'ok') {
+      setCandidate(got.data.candidate);
+      setVerified(got.data.verified ?? null);
     }
-    setLoadFailed(!res.ok && ![401, 403, 404].includes(res.status));
+    setLoadFailed(got.state === 'failed');
     setLoading(false);
-  }, [id, t]);
+  }, [id]);
   // The status buttons and the note wait for the stored answer (#4208): a click
   // sends the note along, so an unread one would be replaced by an empty box.
   const loadInterest = useCallback(async () => {
@@ -173,7 +169,7 @@ export default function CompanyCandidateDetailPage() {
 
   if (loading) return <PageLoading label={t.common.loading} />;
   if (loadFailed) return <LoadErrorCard onRetry={() => void loadCandidate()} testId="company-candidate-load-error" />;
-  if (error || !candidate) return <p className="text-center py-12 text-gray-400">{error || t.common.notFound}</p>;
+  if (!candidate) return <MissingRecord backHref="/company" />;
 
   const links = [
     { label: 'LinkedIn', url: candidate.linkedinUrl },
