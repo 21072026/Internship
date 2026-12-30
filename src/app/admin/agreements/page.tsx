@@ -11,6 +11,7 @@ import { intlLocaleFor } from '@/lib/intlLocale';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
 import { sendRequest } from '@/lib/sendRequest';
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 
 // The mentoring agreement editor (#1790). Every save publishes a NEW version
 // (the server numbers it); there is no edit control because there is no edit
@@ -41,6 +42,8 @@ export default function AdminAgreementsPage() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
+  const markSaved = useUnsavedChanges(report ? { bodies, authoritative, effectiveFrom } : null);
+
   const load = useCallback(async () => {
     setFailed(false);
     const got = await loadJson<{ versions: Version[]; report: { version: string | null; relations: PairRow[] } }>('/api/admin/agreements');
@@ -57,7 +60,8 @@ export default function AdminAgreementsPage() {
       const auth = newest.texts.find((x) => x.isAuthoritative)?.locale;
       if (auth && (LOCALES as readonly string[]).includes(auth)) setAuthoritative(auth as Loc);
     }
-  }, []);
+    markSaved();
+  }, [markSaved]);
   useEffect(() => { load(); }, [load]);
 
   const fmt = (iso: string) => new Date(iso).toLocaleDateString(intlLocaleFor(locale), { year: 'numeric', month: 'short', day: 'numeric' });
@@ -79,6 +83,9 @@ export default function AdminAgreementsPage() {
         return;
       }
       setMessage({ ok: true, text: A.saved.replace('{version}', body.version) });
+      // The next version starts without a date; the texts come back with the reload.
+      setEffectiveFrom('');
+      markSaved();
       await load();
     } finally {
       setSaving(false);
@@ -95,52 +102,6 @@ export default function AdminAgreementsPage() {
         <p className="mt-1 text-gray-500">{A.subtitle}</p>
         {report?.version && <p className="mt-2 text-sm text-gray-600" data-testid="agreement-current">{A.current.replace('{version}', report.version)}</p>}
       </div>
-
-      <Card>
-        <CardHeader><CardTitle>{A.newVersion}</CardTitle></CardHeader>
-        <form onSubmit={save} className="space-y-4" data-testid="agreement-form">
-          {LOCALES.map((l) => (
-            <label key={l} className="block">
-              <span className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-200">{A.textFor.replace('{locale}', l.toUpperCase())}</span>
-              <textarea
-                data-testid={`agreement-body-${l}`}
-                lang={l}
-                value={bodies[l]}
-                onChange={(e) => setBodies((b) => ({ ...b, [l]: e.target.value }))}
-                rows={8}
-                maxLength={20000}
-                className="w-full rounded-lg border border-gray-300 px-3 py-2 font-mono text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-              />
-            </label>
-          ))}
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Select label={A.authoritative} hint={A.authoritativeHint} value={authoritative} onChange={(e) => setAuthoritative(e.target.value as Loc)} options={LOCALES.map((l) => ({ value: l, label: l.toUpperCase() }))} data-testid="agreement-authoritative" />
-            <label className="block">
-              <span className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-200">{A.effectiveFrom}</span>
-              <input type="date" value={effectiveFrom} onChange={(e) => setEffectiveFrom(e.target.value)} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" data-testid="agreement-effective" />
-            </label>
-          </div>
-          {message && <p role={message.ok ? 'status' : 'alert'} className={message.ok ? 'text-sm text-green-700' : 'text-sm text-red-600'} data-testid="agreement-message">{message.text}</p>}
-          <Button type="submit" loading={saving} disabled={failed} data-testid="agreement-save">{A.newVersion}</Button>
-        </form>
-      </Card>
-
-      <Card>
-        <CardHeader><CardTitle>{A.versions} ({versions.length})</CardTitle></CardHeader>
-        {failed ? <LoadErrorLine onRetry={() => void load()} /> : versions.length === 0 ? <SkeletonRows rows={2} /> : (
-          <ul className="divide-y divide-gray-100" data-testid="agreement-versions">
-            {versions.map((v) => (
-              <li key={v.version} className="flex flex-wrap items-center gap-2 py-2 text-sm" data-testid={`agreement-version-${v.version}`}>
-                <span className="font-medium text-gray-900 dark:text-gray-100">{A.version.replace('{version}', v.version)}</span>
-                {/* The built-in template carries the epoch: in force from the start, no date to show. */}
-                {new Date(v.effectiveFrom).getTime() > 0 && <span className="text-gray-500">{fmt(v.effectiveFrom)}</span>}
-                {v.texts.map((x) => <Badge key={x.locale} variant={x.isAuthoritative ? 'info' : 'default'}>{x.locale.toUpperCase()}{x.isAuthoritative ? ` · ${A.binding}` : ''}</Badge>)}
-                <span className="text-gray-500">{A.acceptances.replace('{n}', String(v.acceptances))}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
 
       <Card>
         <CardHeader><CardTitle>{A.pairings}</CardTitle></CardHeader>
@@ -174,6 +135,52 @@ export default function AdminAgreementsPage() {
           )}
           </>
         )}
+      </Card>
+
+      <Card>
+        <CardHeader><CardTitle>{A.versions} ({versions.length})</CardTitle></CardHeader>
+        {failed ? <LoadErrorLine onRetry={() => void load()} /> : !report ? <SkeletonRows rows={2} /> : (
+          <ul className="divide-y divide-gray-100" data-testid="agreement-versions">
+            {versions.map((v) => (
+              <li key={v.version} className="flex flex-wrap items-center gap-2 py-2 text-sm" data-testid={`agreement-version-${v.version}`}>
+                <span className="font-medium text-gray-900 dark:text-gray-100">{A.version.replace('{version}', v.version)}</span>
+                {/* The built-in template carries the epoch: in force from the start, no date to show. */}
+                {new Date(v.effectiveFrom).getTime() > 0 && <span className="text-gray-500">{fmt(v.effectiveFrom)}</span>}
+                {v.texts.map((x) => <Badge key={x.locale} variant={x.isAuthoritative ? 'info' : 'default'}>{x.locale.toUpperCase()}{x.isAuthoritative ? ` · ${A.binding}` : ''}</Badge>)}
+                <span className="text-gray-500">{A.acceptances.replace('{n}', String(v.acceptances))}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+
+      <Card>
+        <CardHeader><CardTitle>{A.editTitle}</CardTitle></CardHeader>
+        <form onSubmit={save} className="space-y-4" data-testid="agreement-form">
+          {LOCALES.map((l) => (
+            <label key={l} className="block">
+              <span className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-200">{A.textFor.replace('{locale}', l.toUpperCase())}</span>
+              <textarea
+                data-testid={`agreement-body-${l}`}
+                lang={l}
+                value={bodies[l]}
+                onChange={(e) => setBodies((b) => ({ ...b, [l]: e.target.value }))}
+                rows={8}
+                maxLength={20000}
+                className="w-full rounded-lg border border-gray-300 px-3 py-2 font-mono text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+              />
+            </label>
+          ))}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Select label={A.authoritative} hint={A.authoritativeHint} value={authoritative} onChange={(e) => setAuthoritative(e.target.value as Loc)} options={LOCALES.map((l) => ({ value: l, label: l.toUpperCase() }))} data-testid="agreement-authoritative" />
+            <label className="block">
+              <span className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-200">{A.effectiveFrom}</span>
+              <input type="date" value={effectiveFrom} onChange={(e) => setEffectiveFrom(e.target.value)} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" data-testid="agreement-effective" />
+            </label>
+          </div>
+          {message && <p role={message.ok ? 'status' : 'alert'} className={message.ok ? 'text-sm text-green-700' : 'text-sm text-red-600'} data-testid="agreement-message">{message.text}</p>}
+          <Button type="submit" loading={saving} disabled={!report} data-testid="agreement-save">{A.newVersion}</Button>
+        </form>
       </Card>
     </div>
   );

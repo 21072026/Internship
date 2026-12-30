@@ -379,14 +379,16 @@ export default function CandidatesPage() {
               className="min-h-11 pl-10 w-full rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
             />
           </div>
-          <Input
-            data-testid="candidates-skill-filter"
-            aria-label={t.candidates.skillsPlaceholder}
-            placeholder={t.candidates.skillsPlaceholder}
-            value={skillFilter}
-            onChange={(e) => setFilter({ skills: e.target.value })}
-          />
-          {/* A lead has no graduation year; a saved view or link that still carries one stays clearable. */}
+          {/* A lead has no skills, graduation year or project; a saved view or link that still carries one stays clearable. */}
+          {(!isMarketing || skillFilter) && (
+            <Input
+              data-testid="candidates-skill-filter"
+              aria-label={t.candidates.skillsPlaceholder}
+              placeholder={t.candidates.skillsPlaceholder}
+              value={skillFilter}
+              onChange={(e) => setFilter({ skills: e.target.value })}
+            />
+          )}
           {(!isMarketing || yearFilter) && (
             <Select
               data-testid="candidates-year-filter"
@@ -403,13 +405,15 @@ export default function CandidatesPage() {
             value={cityFilter}
             onChange={(e) => setFilter({ city: e.target.value })}
           />
-          <Input
-            data-testid="candidates-project-filter"
-            aria-label={t.candidates.projectPlaceholder}
-            placeholder={t.candidates.projectPlaceholder}
-            value={projectFilter}
-            onChange={(e) => setFilter({ project: e.target.value })}
-          />
+          {(!isMarketing || projectFilter) && (
+            <Input
+              data-testid="candidates-project-filter"
+              aria-label={t.candidates.projectPlaceholder}
+              placeholder={t.candidates.projectPlaceholder}
+              value={projectFilter}
+              onChange={(e) => setFilter({ project: e.target.value })}
+            />
+          )}
           <Select
             data-testid="candidates-source-filter"
             aria-label={t.candidates.sourceFilterLabel}
@@ -505,24 +509,27 @@ export default function CandidatesPage() {
 
       {/* Orphan applicants (#1780). A filter rather than a third tab: these are
           a property of a row, not a separate collection — an orphan is still an
-          active candidate until the retention sweep anonymizes it. */}
-      <button
-        type="button"
-        data-testid="candidates-orphan-filter"
-        aria-pressed={orphanOnly}
-        onClick={() => {
-          setFilter({ orphan: orphanOnly ? '' : '1' });
-          setSelected(new Set());
-        }}
-        className={`mb-4 ml-0 inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-4 py-1.5 text-sm sm:ml-3 ${
-          orphanOnly
-            ? 'border-amber-300 bg-amber-100 text-amber-900 dark:border-amber-700 dark:bg-amber-900/40 dark:text-amber-100'
-            : 'border-gray-300 bg-white text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800'
-        }`}
-      >
-        <Ghost className="h-4 w-4" aria-hidden />
-        {t.candidates.orphanFilter}
-      </button>
+          active candidate until the retention sweep anonymizes it. Leads do not
+          apply, so the sales product has no such row. */}
+      {(!isMarketing || orphanOnly) && (
+        <button
+          type="button"
+          data-testid="candidates-orphan-filter"
+          aria-pressed={orphanOnly}
+          onClick={() => {
+            setFilter({ orphan: orphanOnly ? '' : '1' });
+            setSelected(new Set());
+          }}
+          className={`mb-4 ml-0 inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-4 py-1.5 text-sm sm:ml-3 ${
+            orphanOnly
+              ? 'border-amber-300 bg-amber-100 text-amber-900 dark:border-amber-700 dark:bg-amber-900/40 dark:text-amber-100'
+              : 'border-gray-300 bg-white text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800'
+          }`}
+        >
+          <Ghost className="h-4 w-4" aria-hidden />
+          {t.candidates.orphanFilter}
+        </button>
+      )}
 
       {/* "My candidates" (#2438). A toggle beside the other row-property
           filters rather than a tab: it narrows the same list and composes with
@@ -800,11 +807,6 @@ export default function CandidatesPage() {
                   </div>
                   <div className="flex flex-col items-end gap-1 flex-shrink-0">
                     {!candidate.isActive && <Badge variant="danger">{t.candidates.inactive}</Badge>}
-                    {activeRelation ? (
-                      <Badge variant="success">{t.candidates.assigned}</Badge>
-                    ) : (
-                      <Badge variant="warning">{t.candidates.unassigned}</Badge>
-                    )}
                     {/* A coaching pair is outside the hiring funnel (#1507). */}
                     {activeRelation?.kind === 'COACHING' && (
                       <Badge variant="default" data-testid={`candidate-coaching-${candidate.id}`}>{t.relationKind.coachingBadge}</Badge>
@@ -819,6 +821,13 @@ export default function CandidatesPage() {
                 </div>
 
                 <div className="space-y-2 mb-4">
+                  {/* The stage, as on the phone card. Its own line: a long stage name beside the
+                      person would squeeze the e-mail out. */}
+                  <div>
+                    <Badge data-testid={`candidate-stage-${candidate.id}`} variant={activeRelation?.pipelineStatus ? 'info' : 'warning'} className="max-w-full whitespace-normal break-words">
+                      {activeRelation?.pipelineStatus ? label(activeRelation.pipelineStatus) : t.candidates.unassigned}
+                    </Badge>
+                  </div>
                   {candidate.university && (
                     <p className="text-xs text-gray-600">
                       🎓 {candidate.university}

@@ -10,7 +10,6 @@ const messages = {
     inactive: 'Inactive',
     title: 'Candidates',
     subtitle: 'Browse and search mentees',
-    assigned: 'Assigned',
     unassigned: 'Unassigned',
     classOf: 'Class of',
     mentor: 'Mentor',

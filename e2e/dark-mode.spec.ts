@@ -116,7 +116,9 @@ test('dark mode: the active lead-list toggles keep AA contrast under the accent 
 
     for (const id of ['candidates-mine-filter', 'candidates-orphan-filter']) {
       const toggle = page.getByTestId(id);
-      await toggle.click();
+      // The sales product offers the orphan filter only while a link carries it.
+      if (id === 'candidates-orphan-filter') await gotoSettled(page, '/admin/candidates?orphan=1');
+      else await toggle.click();
       await expect(toggle).toHaveAttribute('aria-pressed', 'true');
       const { color, background, under } = await toggle.evaluate((el) => {
         let p = el.parentElement;
@@ -132,7 +134,8 @@ test('dark mode: the active lead-list toggles keep AA contrast under the accent 
       const r = ratio(color, background, under);
       expect(r, `${id}: ${color} on ${background} (over ${under}) is ${r.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);
       await toggle.click();
-      await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+      if (id === 'candidates-orphan-filter') await expect(toggle).toHaveCount(0);
+      else await expect(toggle).toHaveAttribute('aria-pressed', 'false');
     }
   } finally {
     await cleanupByEmail(email);

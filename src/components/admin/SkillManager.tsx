@@ -46,6 +46,34 @@ type Panel = { id: string; kind: 'edit' | 'merge' | 'alias' | 'edges' } | null;
 const PAGE = 25;
 const STATUS_FILTERS = ['ACTIVE', 'RETIRED', 'MERGED', 'ALL'] as const;
 
+/** Neighbours shown before the rest folds into "+n": a role such as "Backend Development" has twenty. */
+const NEIGHBOURS = 6;
+
+function NeighbourChips({ edges, score, label, testId }: { edges: Edge[]; score: (n: number) => string; label: string; testId: string }) {
+  const [all, setAll] = useState(false);
+  const shown = all ? edges : edges.slice(0, NEIGHBOURS);
+  return (
+    <div className="flex max-w-xs flex-wrap gap-1" data-testid={testId}>
+      {shown.map((e) => (
+        <span key={e.id} className="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-700 dark:bg-gray-800 dark:text-gray-300">
+          {e.label} <span className="text-gray-400">{score(e.weight)}</span>
+        </span>
+      ))}
+      {edges.length > NEIGHBOURS && (
+        <button
+          type="button"
+          aria-expanded={all}
+          aria-label={`${label}: ${all ? '−' : '+'}${edges.length - NEIGHBOURS}`}
+          onClick={() => setAll(!all)}
+          className="rounded-full px-2 py-0.5 text-xs font-medium text-blue-700 hover:underline dark:text-blue-300"
+        >
+          {all ? '−' : '+'}{edges.length - NEIGHBOURS}
+        </button>
+      )}
+    </div>
+  );
+}
+
 /**
  * /admin/skills (#1817): the org's canonical skill vocabulary, as something an
  * admin can repair — relabel in three languages, add spellings, merge two
@@ -530,13 +558,7 @@ function Vocabulary() {
                           </button>
                         </div>
                       ) : (
-                        <div className="flex max-w-xs flex-wrap gap-1">
-                          {row.edges.map((e) => (
-                            <span key={e.id} className="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-700 dark:bg-gray-800 dark:text-gray-300">
-                              {e.label} <span className="text-gray-400">{nf.score(e.weight)}</span>
-                            </span>
-                          ))}
-                        </div>
+                        <NeighbourChips edges={row.edges} score={nf.score} label={m.neighbours} testId={`skill-neighbours-${row.key}`} />
                       )}
                     </td>
 

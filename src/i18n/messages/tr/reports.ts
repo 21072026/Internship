@@ -328,7 +328,7 @@ const messages: typeof en = {
     title: 'Hata bildirimleri ve geri bildirimler',
     subtitle: 'Uygulama içindeki geri bildirim butonundan gelen bildirimler — ekran görüntüsü ve teknik bağlamla.',
     tabTickets: 'Konuşmalar',
-    tabReports: 'Bildirimler',
+    tabReports: 'Hata bildirimleri',
     filterType: 'Tür',
     filterStatus: 'Durum',
     filterFrom: 'Başlangıç',

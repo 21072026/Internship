@@ -106,7 +106,7 @@ export default function MigratePage() {
   const fieldLabel = (f: string) => (m.fields as Record<string, string>)[f] ?? f;
 
   return (
-    <div className="mx-auto max-w-5xl space-y-4 p-4 sm:p-6">
+    <div className="max-w-5xl space-y-4">
       <div>
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{m.title}</h1>
         <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">{m.intro}</p>
