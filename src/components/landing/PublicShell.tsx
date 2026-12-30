@@ -1,4 +1,7 @@
+import { headers } from 'next/headers';
 import { getServerSession } from 'next-auth';
+import { signUpDoorForHost } from '@/lib/joinLink';
+import { requestHostHeader } from '@/lib/publicHostOrg';
 import { demoFormOpen } from '@/lib/demoForm';
 import { selfServeSignupEnabled } from '@/lib/selfServeSignup';
 import { authOptions } from '@/lib/auth';
@@ -18,6 +21,11 @@ import { hostBrand, requestProductName } from '@/lib/hostBrand';
 import { brandAssetPath } from '@/lib/brandRule';
 import { GITHUB_URL, FOUNDER_NAME, FOUNDER_URL } from './links';
 
+/** A tenant's own domain has a sign-up only while that tenant's link is open; without one, "Register" would lead to a closed page. */
+async function hasSignUpDoor(): Promise<boolean> {
+  return (await signUpDoorForHost(requestHostHeader(await headers()))) !== null;
+}
+
 /**
  * The header's request-bound props, for the 404 screen (src/app/not-found.tsx),
  * which wears the same header without this shell. The shell below resolves the
@@ -27,7 +35,7 @@ export async function publicHeaderFacts() {
   const session = (await hasSessionCookie()) ? await requestSession() : null;
   const isMarketing = (await resolveRequestVertical()) === 'MARKETING';
   return {
-    showRegister: !isMarketing,
+    showRegister: !session && !isMarketing && (await hasSignUpDoor()),
     showDemo: !session && (await demoFormOpen()),
     showSignup: !session && !isMarketing && selfServeSignupEnabled(),
     dashboardHref: session ? roleHome(session.user.role) : undefined,
@@ -116,7 +124,7 @@ export async function PublicShell({
     <div className="min-h-screen flex flex-col bg-gradient-to-br from-blue-50 via-white to-indigo-50 dark:from-gray-950 dark:via-gray-900 dark:to-gray-950">
       {/* A marketing host is invitation-only (#2501): no self-serve Register
           button — token-less sign-up would mint a MENTEE in the internship org. */}
-      <PublicHeader showRegister={showRegister && !isMarketing} showDemo={!session && (await demoFormOpen())} showSignup={!session && !isMarketing && selfServeSignupEnabled()} dashboardHref={dashboardHref} hideInternshipLinks={isMarketing} urlLocale={lang} />
+      <PublicHeader showRegister={showRegister && !session && !isMarketing && (await hasSignUpDoor())} showDemo={!session && (await demoFormOpen())} showSignup={!session && !isMarketing && selfServeSignupEnabled()} dashboardHref={dashboardHref} hideInternshipLinks={isMarketing} urlLocale={lang} />
       <main id="main-content" className="flex-1">
         {children}
       </main>

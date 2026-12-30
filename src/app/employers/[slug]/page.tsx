@@ -11,7 +11,8 @@ import { pageSiteUrl } from '@/lib/siteUrl';
 import { snippet } from '@/lib/snippet';
 import { JsonLd } from '@/components/JsonLd';
 import { JoinHint } from '@/components/landing/JoinHint';
-import { hasSessionCookie } from '@/lib/sessionCookie';
+import { OwnEmployerNote } from '@/components/landing/OwnEmployerNote';
+import { employerReader } from '@/lib/employerReader';
 import { formatDate } from '@/lib/relativeTime';
 import { contentLang } from '@/lib/contentLanguage';
 
@@ -49,7 +50,11 @@ export default async function EmployerPage({ params }: Props) {
   if (!employer) notFound();
   const [{ t, locale }, requestHeaders] = await Promise.all([getServerDictionary(), headers()]);
   const e = t.employerPage;
-  const listed = await hasEmployerDirectory(await employerOrgId(requestHeaders));
+  const orgId = await employerOrgId(requestHeaders);
+  const [listed, reader] = await Promise.all([hasEmployerDirectory(orgId), employerReader(orgId, slug)]);
+  // A closed role list is read on the board, which only a candidate (or a visitor, after signing in) can open.
+  const roleHref = (id: string) =>
+    employer.publicRoles ? `/employers/${slug}/jobs/${id}` : reader === 'owner' ? `/company/requisitions/${id}` : reader === 'other' ? null : `/portal/jobs/${id}`;
 
   return (
     <PublicShell breadcrumb={{ name: employer.name, path: `/employers/${slug}` }}>
@@ -65,6 +70,7 @@ export default async function EmployerPage({ params }: Props) {
       />
       <div className="mx-auto max-w-3xl px-4 py-12" data-testid="employer-page">
         {listed && <Link href="/employers" className="mb-6 inline-flex min-h-[44px] items-center text-sm text-blue-700 hover:underline dark:text-blue-400" data-testid="all-employers">← {e.all}</Link>}
+        {reader === 'owner' && <OwnEmployerNote href="/company/profile" />}
         <div className="flex items-center gap-4">
           {employer.logoUrl && (
             // eslint-disable-next-line @next/next/no-img-element -- the company's uploaded logo, not a local asset
@@ -105,20 +111,23 @@ export default async function EmployerPage({ params }: Props) {
             <p className="mt-3 text-gray-600" data-testid="employer-no-roles">{e.noRoles}</p>
           ) : (
             <ul className="mt-3 divide-y divide-gray-200 rounded-lg border border-gray-200" data-testid="employer-roles">
-              {employer.roles.map((r) => (
+              {employer.roles.map((r) => {
+                const href = roleHref(r.id);
+                return (
                 <li key={r.id} className="p-4">
-                  <Link href={employer.publicRoles ? `/employers/${slug}/jobs/${r.id}` : `/portal/jobs/${r.id}`} className="font-medium text-blue-700 hover:underline dark:text-blue-400">{r.title}</Link>
+                  {href ? <Link href={href} className="font-medium text-blue-700 hover:underline dark:text-blue-400">{r.title}</Link> : <span className="font-medium text-gray-900">{r.title}</span>}
                   <p className="mt-1 flex flex-wrap items-center gap-3 text-sm text-gray-600">
                     {r.city && <span className="inline-flex items-center gap-1"><MapPin className="h-4 w-4" aria-hidden="true" />{r.city}</span>}
                     {r.workMode && <span>{r.workMode}</span>}
                     {r.startDate && <span>{e.starts.replace('{date}', formatDate(r.startDate, locale))}</span>}
                   </p>
                 </li>
-              ))}
+                );
+              })}
             </ul>
           )}
-          {employer.roles.length > 0 && !(await hasSessionCookie()) && (
-            <JoinHint text={e.applyHint} backTo={employer.roles.length === 1 ? `/portal/jobs/${employer.roles[0].id}` : `/employers/${slug}`} orgId={await employerOrgId(await headers())} testId="employer-apply-hint" />
+          {employer.roles.length > 0 && reader === 'visitor' && (
+            <JoinHint text={e.applyHint} backTo={employer.roles.length === 1 ? `/portal/jobs/${employer.roles[0].id}` : `/employers/${slug}`} orgId={orgId} testId="employer-apply-hint" />
           )}
         </section>
       </div>

@@ -1,9 +1,12 @@
 import type { Metadata } from 'next';
 import { pageMetadata } from '@/lib/pageMetadata';
+import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { Quote } from 'lucide-react';
 import { PublicLink as Link } from '@/components/landing/PublicLink';
 import { getServerDictionary } from '@/i18n/server';
+import { signUpDoorForHost } from '@/lib/joinLink';
+import { requestHostHeader } from '@/lib/publicHostOrg';
 import { requestSession } from '@/lib/requestSession';
 import { listPublishedStories } from '@/lib/testimonials';
 import { publicOrgWhere } from '@/lib/publicScope';
@@ -34,6 +37,7 @@ export default async function StoriesPage() {
   const { t, locale } = await getServerDictionary();
   const S = t.landing.stories;
   const session = await requestSession();
+  const door = session ? null : await signUpDoorForHost(requestHostHeader(await headers()));
 
   return (
     <PublicShell breadcrumb={{ name: S.pageTitle, path: '/stories' }}>
@@ -66,7 +70,7 @@ export default async function StoriesPage() {
           <div className="mt-10 rounded-xl border border-blue-200 bg-blue-50 p-6 text-center" data-testid="stories-next">
             <p className="text-gray-800">{S.joinHint}</p>
             <div className="mt-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
-              <Link href="/auth/register" className="inline-flex min-h-[44px] items-center rounded-lg bg-blue-600 px-5 text-sm font-medium text-white hover:bg-blue-700">{t.auth.createAccount}</Link>
+              {door && <Link href={door} className="inline-flex min-h-[44px] items-center rounded-lg bg-blue-600 px-5 text-sm font-medium text-white hover:bg-blue-700">{t.auth.createAccount}</Link>}
               <Link href="/for-companies" className="inline-flex min-h-[44px] items-center text-sm font-medium text-blue-700 underline hover:no-underline">{S.joinCompany}</Link>
             </div>
           </div>

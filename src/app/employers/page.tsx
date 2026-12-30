@@ -7,8 +7,8 @@ import { JoinHint } from '@/components/landing/JoinHint';
 import { PublicLink } from '@/components/landing/PublicLink';
 import { PublicShell } from '@/components/landing/PublicShell';
 import { employerOrgId, hasEmployerDirectory, loadEmployerDirectory } from '@/lib/employerPageStore';
+import { employerReader } from '@/lib/employerReader';
 import { pageMetadata } from '@/lib/pageMetadata';
-import { hasSessionCookie } from '@/lib/sessionCookie';
 
 export const dynamic = 'force-dynamic';
 
@@ -70,7 +70,7 @@ export default async function EmployersPage() {
           </ul>
         </section>
 
-        {!(await hasSessionCookie()) && <JoinHint text={e.directoryHint} backTo="/portal/jobs" orgId={orgId} testId="directory-join-hint" />}
+        {(await employerReader(orgId)) === 'visitor' && <JoinHint text={e.directoryHint} backTo="/portal/jobs" orgId={orgId} testId="directory-join-hint" />}
         <p className="mt-6 text-sm text-gray-600">
           <PublicLink href="/for-companies" className="text-blue-700 hover:underline dark:text-blue-400">{e.directoryForCompanies}</PublicLink>
         </p>

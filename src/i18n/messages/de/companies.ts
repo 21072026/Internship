@@ -496,6 +496,10 @@ const messages: typeof en = {
     checkFailed: 'Die Prüfung konnte nicht abgeschlossen werden.',
   },
   employerPage: {
+    ownPage: 'Sie sehen Ihre Seite so, wie alle sie sehen.',
+    editPage: 'Seite bearbeiten',
+    ownRole: 'Sie sehen Ihre Stelle so, wie alle sie sehen.',
+    editRole: 'In Ihren Stellen öffnen',
     directoryTitle: 'Arbeitgeber und offene Stellen',
     directoryDescription: 'Unternehmen, die mit diesem Programm arbeiten, und die Stellen, die sie gerade besetzen.',
     employers: 'Arbeitgeber',

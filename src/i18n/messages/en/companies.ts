@@ -502,6 +502,10 @@ const messages = {
     checkFailed: 'The check could not be completed.',
   },
   employerPage: {
+    ownPage: 'You are looking at your page the way everyone sees it.',
+    editPage: 'Edit the page',
+    ownRole: 'You are looking at your role the way everyone sees it.',
+    editRole: 'Open it in your roles',
     directoryTitle: 'Employers and open roles',
     directoryDescription: 'Companies that work with this programme, and the roles they are filling right now.',
     employers: 'Employers',

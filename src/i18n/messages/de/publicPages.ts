@@ -200,6 +200,9 @@ const messages: typeof en = {
     },
   },
   apply: {
+    memberAsk: 'Angemeldet als {email}. Mit diesem Konto brauchst du das Formular nicht: Frage diese Person direkt aus deinem Portal an.',
+    memberElsewhere: 'Angemeldet als {email}. Dieses Formular ist für Personen ohne Konto. Mit deinem fragst du im Portal nach einem Mentoring.',
+    memberCta: 'Mein Portal öffnen',
     title: 'Für ein Mentoring bewerben',
     subtitle: 'Deine Bewerbung geht direkt an {mentor}.',
     shareDescription: 'Bewirb dich für ein Mentoring auf dem Weg zum Praktikum und zum ersten Job. Deine Bewerbung geht direkt an die Person, die diesen Link geteilt hat.',
