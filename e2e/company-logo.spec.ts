@@ -1,6 +1,7 @@
 import { test, expect, type Locator } from '@playwright/test';
 import bcrypt from 'bcryptjs';
 import { prisma, uniqueEmail } from './helpers/db';
+import { acceptConfirmDialog } from './helpers/confirm';
 import { signInViaApi } from './helpers/auth';
 
 // A company's logo is an uploaded file (#4558): the page policy blocks an
@@ -73,6 +74,7 @@ test('an owner uploads the logo and it is drawn on the profile, the public page 
 
   await page.goto('/company/profile');
   await page.getByTestId('company-logo-remove').click();
+  await acceptConfirmDialog(page);
   await expect(page.getByTestId('company-logo-image')).toHaveCount(0);
   expect(await prisma.companyLogo.count({ where: { companyId: ids.company } })).toBe(0);
   expect((await page.request.get(logoUrl!)).status()).toBe(404);

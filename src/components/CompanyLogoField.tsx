@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { Building2, Trash2, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
+import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { apiFailure } from '@/lib/apiFailure';
 import { shownLogoUrl } from '@/lib/logoUrl';
 import { sendRequest } from '@/lib/sendRequest';
@@ -13,6 +14,7 @@ import { sendRequest } from '@/lib/sendRequest';
 export function CompanyLogoField({ companyId, initialLogoUrl }: { companyId: string; initialLogoUrl?: string | null }) {
   const t = useT();
   const c = t.companyLogo;
+  const confirm = useConfirm();
   const [stored, setStored] = useState<string | null>(initialLogoUrl ?? null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -31,6 +33,10 @@ export function CompanyLogoField({ companyId, initialLogoUrl }: { companyId: str
       setBusy(false);
       if (fileRef.current) fileRef.current.value = '';
     }
+  }
+
+  async function remove() {
+    if (await confirm({ message: c.removeQuestion, confirmLabel: c.remove, danger: true })) await send({ method: 'DELETE' });
   }
 
   function upload(file: File) {
@@ -70,7 +76,7 @@ export function CompanyLogoField({ companyId, initialLogoUrl }: { companyId: str
               {shown ? c.replace : c.upload}
             </Button>
             {stored && (
-              <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => void send({ method: 'DELETE' })} data-testid="company-logo-remove">
+              <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => void remove()} data-testid="company-logo-remove">
                 <Trash2 className="mr-1 h-4 w-4" aria-hidden="true" />
                 {c.remove}
               </Button>

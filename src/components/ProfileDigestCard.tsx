@@ -9,6 +9,8 @@ import { RelativeTime } from '@/components/ui/RelativeTime';
 import { fillTemplate } from '@/components/ui/fillTemplate';
 import { useT } from '@/i18n/client';
 import { sendRequest } from '@/lib/sendRequest';
+import { loadJson } from '@/lib/loadJson';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 
 // The person's own profile digest (#2038): the summary and themes the
 // semantic match rule compares them by, shown exactly as stored, with one
@@ -25,14 +27,15 @@ export function ProfileDigestCard() {
   const t = useT();
   const L = t.profileDigest;
   const [digest, setDigest] = useState<Digest | null | undefined>(undefined);
+  const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
 
   const load = useCallback(async () => {
-    const res = await fetch('/api/profile/digest');
-    const body = res.ok ? await res.json() : null;
+    const got = await loadJson<{ available?: boolean; digest: Digest | null }>('/api/profile/digest');
+    setFailed(got.state === 'failed');
     // No card at all where matching is not part of the product.
-    setDigest(body?.available ? body.digest : undefined);
+    setDigest(got.state === 'ok' && got.data.available ? got.data.digest : undefined);
   }, []);
   useEffect(() => { void load(); }, [load]);
 
@@ -47,6 +50,7 @@ export function ProfileDigestCard() {
     setMsg((L.results as Record<string, string>)[code] ?? (res.ok ? '' : L.results.unavailable));
   };
 
+  if (failed) return <LoadErrorCard onRetry={() => void load()} title={L.title} testId="profile-digest-error" />;
   if (digest === undefined) return null;
   return (
     <Card className="max-w-2xl mt-6" data-testid="profile-digest">

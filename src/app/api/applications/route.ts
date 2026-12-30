@@ -7,6 +7,7 @@ import { prisma } from '@/lib/prisma';
 import { withTenantScope } from '@/lib/orgContext';
 import { withRequestScope } from '@/lib/requestContext';
 import { requireCapability } from '@/lib/capabilityGate';
+import { capRows, readListLimit } from '@/lib/listLimit';
 import { resolveOrgId } from '@/lib/orgScope';
 import { enforceRateLimit } from '@/lib/rateLimit';
 import { logActivity } from '@/lib/activity';
@@ -22,7 +23,7 @@ const LIST_MAX = 200;
 // filter (visibleApplicationsWhere): a MENTEE their own, a COMPANY its own
 // requisitions', a MENTOR their active mentees', an ADMIN the org's. Never a
 // client-side filter. A mentee never reads a disposition reason back (#1801).
-export async function GET() {
+export async function GET(request: Request) {
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   const capGate = await requireCapability(session.user.orgId, 'placements');
@@ -32,14 +33,16 @@ export async function GET() {
   const scope = visibleApplicationsWhere(await seatScopedActor({ id: session.user.id, role: session.user.role, orgId, companyId: session.user.companyId ?? null }));
   if (!scope) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   return withTenantScope(session, async () => {
-    const rows = await prisma.application.findMany({
+    const limit = readListLimit(request, LIST_MAX);
+    const found = await prisma.application.findMany({
       where: scope,
       orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
-      take: LIST_MAX,
+      take: limit + 1,
       select: { ...APPLICATION_SELECT, requisition: { select: { id: true, title: true, company: { select: { id: true, name: true } } } } },
     });
+    const { rows, hasMore } = capRows(found, limit);
     const applications = session.user.role === 'MENTEE' ? rows.map((a) => ({ ...a, dispositionCode: null })) : rows;
-    return NextResponse.json({ applications });
+    return NextResponse.json({ applications, hasMore });
   });
 }
 

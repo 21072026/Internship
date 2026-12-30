@@ -5,6 +5,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
+import { useConfirm } from '@/components/ui/ConfirmProvider';
+import { interpolate } from '@/lib/interpolate';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import Link from 'next/link';
 import { Trash2, Globe, Pencil, Plane } from 'lucide-react';
@@ -33,6 +35,7 @@ const timeInput = 'rounded-lg border border-gray-300 dark:border-gray-600 dark:b
  * component authorizes nothing itself.
  */
 export function AvailabilityEditor({ mentorId }: { mentorId?: string }) {
+  const confirm = useConfirm();
   const t = useT();
   const locale = useLocale();
   const days = t.availability.days as string[];
@@ -178,9 +181,11 @@ export function AvailabilityEditor({ mentorId }: { mentorId?: string }) {
     });
   };
 
-  const removeAway = async (id: string) => {
+  const removeAway = async (a: Away) => {
+    const range = t.availability.away.range.replace('{from}', fmtDate(a.startDate)).replace('{to}', fmtDate(a.endDate));
+    if (!(await confirm({ message: interpolate(t.availability.away.removeQuestion, { range }), confirmLabel: t.availability.away.remove, danger: true }))) return;
     setAwayError('');
-    const res = await sendRequest(`/api/availability/exceptions?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+    const res = await sendRequest(`/api/availability/exceptions?id=${encodeURIComponent(a.id)}`, { method: 'DELETE' });
     if (!res.ok) setAwayError(apiErrorMessage(res, t.common, t.common.deleteFailed));
     await load();
   };
@@ -412,7 +417,7 @@ export function AvailabilityEditor({ mentorId }: { mentorId?: string }) {
                   {t.availability.away.range.replace('{from}', fmtDate(a.startDate)).replace('{to}', fmtDate(a.endDate))}
                   {a.reason && <span className="ml-2 text-gray-500 dark:text-gray-400">· {a.reason}</span>}
                 </span>
-                <button onClick={() => removeAway(a.id)} aria-label={t.availability.away.remove} className="p-2 text-gray-400 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>
+                <button onClick={() => removeAway(a)} aria-label={t.availability.away.remove} className="p-2 text-gray-400 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>
               </li>
             ))}
           </ul>

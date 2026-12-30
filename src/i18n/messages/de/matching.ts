@@ -193,6 +193,7 @@ const messages: typeof en = {
     mineTitle: 'Deine Angebote',
     noneMine: 'Du hast noch kein Angebot gemacht.',
     withdraw: 'Zurückziehen',
+    withdrawQuestion: 'Dein Angebot an {name} zurückziehen? Es kann dann nicht mehr angenommen werden.',
     status: { PENDING: 'Offen', ACCEPTED: 'Angenommen', DECLINED: 'Abgelehnt', EXPIRED: 'Abgelaufen', WITHDRAWN: 'Zurückgezogen' },
     refusals: {
       mentor_unavailable: 'Du hast gerade keine freie Kapazität oder nimmst keine Mentees an.',
@@ -397,6 +398,7 @@ const messages: typeof en = {
       add: 'Abwesenheit hinzufügen',
       none: 'Keine Abwesenheit geplant',
       remove: 'Abwesenheit entfernen',
+      removeQuestion: 'Abwesenheit {range} entfernen? Deine Zeiten an diesen Tagen werden wieder angeboten.',
       banner: 'Du bist vom {from} bis {to} abwesend. An diesen Tagen werden keine deiner Zeiten angeboten.',
       range: '{from} – {to}',
     },

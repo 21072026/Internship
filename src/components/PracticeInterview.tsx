@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/Button';
 import { Textarea } from '@/components/ui/Textarea';
 import { AiBadge } from '@/components/AiBadge';
 import { AiText } from '@/components/ai/AiText';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
 import { ArtifactMeta, type ArtifactInfo } from '@/components/ai/ArtifactMeta';
 import { PracticeReportView } from '@/components/ai/PracticeReportView';
 import { useT } from '@/i18n/client';
@@ -35,16 +37,18 @@ export function PracticeInterview() {
   const [roleId, setRoleId] = useState('');
   const [answer, setAnswer] = useState('');
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [notice, setNotice] = useState('');
   const [justFinished, setJustFinished] = useState<{ report: PracticeReport; artifact: ArtifactInfo | null } | null>(null);
 
   const load = useCallback(async () => {
-    const res = await fetch('/api/interview-prep/session');
-    if (res.ok) setState(await res.json());
+    const got = await loadJson<State>('/api/interview-prep/session');
+    setFailed(got.state === 'failed');
+    if (got.state === 'ok') setState(got.data);
   }, []);
   useEffect(() => { void load(); }, [load]);
 
-  if (!state) return null;
+  if (!state) return failed ? <LoadErrorCard onRetry={() => void load()} title={p.title} testId="practice-interview-error" /> : null;
   const latest = state.finished.find((f) => f.report);
   const latestReport = justFinished?.report ?? (latest?.report ? readReport(latest.report.content) : null);
   const latestArtifact = justFinished?.artifact ?? latest?.report ?? null;

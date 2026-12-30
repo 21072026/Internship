@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/Button';
 import { AiBadge } from '@/components/AiBadge';
 import { AiText } from '@/components/ai/AiText';
 import { useT } from '@/i18n/client';
+import { usePanelData } from '@/lib/usePanelData';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { ArtifactMeta, type ArtifactInfo } from '@/components/ai/ArtifactMeta';
 
 // AI auto-summary of the interaction log (Faz 2, #534), mentor-facing. Runs
@@ -26,27 +28,20 @@ export function InteractionSummary({ relationId }: { relationId: string }) {
   const [cached, setCached] = useState(false);
   const [locked, setLocked] = useState(false);
 
+  const kept = usePanelData<{ locked?: boolean; latest?: (ArtifactInfo & { content: string }) | null }>(`/api/interactions/summary?relationId=${encodeURIComponent(relationId)}`);
   useEffect(() => {
-    let live = true;
-    fetch(`/api/interactions/summary?relationId=${encodeURIComponent(relationId)}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((body) => {
-        if (!live || !body) return;
-        // An admin on a pair that is not theirs, in an org without the AI
-        // pack (#1738): one line, no button. The pair's own mentor never sees it.
-        if (body.locked) {
-          setLocked(true);
-          return;
-        }
-        if (!body.latest) return;
-        setSummary(body.latest.content);
-        setArtifact(body.latest);
-      })
-      .catch(() => {});
-    return () => {
-      live = false;
-    };
-  }, [relationId]);
+    const body = kept.data;
+    if (!body) return;
+    // An admin on a pair that is not theirs, in an org without the AI
+    // pack (#1738): one line, no button. The pair's own mentor never sees it.
+    if (body.locked) {
+      setLocked(true);
+      return;
+    }
+    if (!body.latest) return;
+    setSummary(body.latest.content);
+    setArtifact(body.latest);
+  }, [kept.data]);
 
   const run = async (regenerate = false) => {
     setLoading(true);
@@ -104,6 +99,8 @@ export function InteractionSummary({ relationId }: { relationId: string }) {
           <Sparkles className="h-4 w-4 mr-1" /> {a.button}
         </Button>
       </div>
+      {/* The kept summary did not load: making a new one would spend AI quota for nothing. */}
+      {kept.failed && !summary && <LoadErrorLine onRetry={kept.reload} testId="interaction-summary-error" />}
       {notice && <p role="status" className="text-xs text-amber-600 dark:text-amber-400 mt-2">{notice}</p>}
       {summary && (
         <div className="mt-3 rounded-lg border border-blue-100 dark:border-blue-900 bg-blue-50 dark:bg-blue-900/10 p-3 text-sm text-gray-800 dark:text-gray-200">

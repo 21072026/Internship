@@ -4,7 +4,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { Heart } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { loadJson, type LoadState } from '@/lib/loadJson';
-import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { usePanelData } from '@/lib/usePanelData';
+import { ListCapNote } from '@/components/ui/ListCapNote';
+import { LoadErrorCard, LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { Button } from '@/components/ui/Button';
 import { Textarea } from '@/components/ui/Textarea';
 import { RelativeTime } from '@/components/ui/RelativeTime';
@@ -141,18 +143,17 @@ export function KudosPanel({
   );
 }
 
+const RECEIVED_STEP = 100;
+
 // The kudos the signed-in person has received, on their own account page.
 // Renders nothing until there is one — no empty "0 kudos" scoreboard.
 export function KudosReceived() {
   const t = useT();
   const k = t.kudos;
-  const [kudos, setKudos] = useState<KudoView[]>([]);
-  useEffect(() => {
-    fetch('/api/kudos')
-      .then((r) => (r.ok ? r.json() : { kudos: [] }))
-      .then((d) => setKudos(d.kudos ?? []))
-      .catch(() => {});
-  }, []);
+  const [limit, setLimit] = useState(RECEIVED_STEP);
+  const { data, failed, reload } = usePanelData<{ kudos?: KudoView[]; hasMore?: boolean }>(`/api/kudos?limit=${limit}`);
+  const kudos = data?.kudos ?? [];
+  if (failed) return <LoadErrorCard onRetry={reload} title={k.receivedTitle} testId="kudos-received-error" />;
   if (kudos.length === 0) return null;
   return (
     <Card className="mt-6 max-w-4xl" data-testid="kudos-received">
@@ -172,6 +173,7 @@ export function KudosReceived() {
           </li>
         ))}
       </ul>
+      <ListCapNote hasMore={!!data?.hasMore} limit={limit} step={RECEIVED_STEP} onLimit={setLimit} />
     </Card>
   );
 }

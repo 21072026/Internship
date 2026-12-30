@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import { useLocale, useT } from '@/i18n/client';
+import { useOptions, type Options } from '@/lib/useOptions';
+import { OptionsError } from '@/components/ui/OptionsError';
 import { emailTemplateMailto, templatePreview, type EmailTemplateVars, type MessageTemplateDto } from '@/lib/messageTemplates';
 
 // E-mail templates beside a lead's address (#3908). The rep picks one and the
@@ -11,20 +12,8 @@ import { emailTemplateMailto, templatePreview, type EmailTemplateVars, type Mess
 // `MessageTemplate` rows of channel 'email' (GET /api/message-templates is
 // tenant-scoped), managed on /admin/message-templates. No template, no picker.
 
-export function useEmailTemplates(enabled: boolean): MessageTemplateDto[] {
-  const [templates, setTemplates] = useState<MessageTemplateDto[]>([]);
-  useEffect(() => {
-    if (!enabled) return;
-    let alive = true;
-    fetch('/api/message-templates?channel=email')
-      .then((r) => (r.ok ? r.json() : { templates: [] }))
-      .then((d) => alive && setTemplates(d.templates ?? []))
-      .catch(() => alive && setTemplates([]));
-    return () => {
-      alive = false;
-    };
-  }, [enabled]);
-  return templates;
+export function useEmailTemplates(enabled: boolean): Options<MessageTemplateDto> {
+  return useOptions<MessageTemplateDto>(enabled ? '/api/message-templates?channel=email' : null, 'templates');
 }
 
 export function EmailTemplatePicker({
@@ -32,13 +21,14 @@ export function EmailTemplatePicker({
   value,
   onChange,
 }: {
-  templates: MessageTemplateDto[];
+  templates: Options<MessageTemplateDto>;
   value: string;
   onChange: (id: string) => void;
 }) {
   const t = useT();
   const locale = useLocale();
-  if (templates.length === 0) return null;
+  if (templates.failed) return <OptionsError of={[templates]} testId="sales-lead-email-template-error" />;
+  if (templates.items.length === 0) return null;
   return (
     <select
       aria-label={t.sales.lead.emailTemplate}
@@ -48,7 +38,7 @@ export function EmailTemplatePicker({
       data-testid="sales-lead-email-template"
     >
       <option value="">{t.sales.lead.emailTemplateNone}</option>
-      {templates.map((tpl) => (
+      {templates.items.map((tpl) => (
         <option key={tpl.id} value={tpl.id}>
           {templatePreview(tpl.subjects[locale] ?? tpl.subjects.en ?? Object.values(tpl.subjects)[0] ?? tpl.title, 60)}
         </option>

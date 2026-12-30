@@ -1,10 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Sparkles, Check, Plus, Wand2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { AiBadge } from '@/components/AiBadge';
 import { useT } from '@/i18n/client';
+import { usePanelData } from '@/lib/usePanelData';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 
 interface Suggestions {
@@ -48,16 +50,13 @@ export function CvSuggestPanel({
   const [sugg, setSugg] = useState<Suggestions | null>(null);
   const [applied, setApplied] = useState<Record<string, boolean>>({});
 
-  const [aiEnabled, setAiEnabled] = useState(false);
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState('');
   const [aiSugg, setAiSugg] = useState<AiSuggestions | null>(null);
 
   // Show the AI option only when the CV owner has consented (B2).
-  useEffect(() => {
-    fetch('/api/consent').then((r) => r.json())
-      .then((d) => setAiEnabled(!!d.consents?.AI_CV_PARSING)).catch(() => {});
-  }, []);
+  const consent = usePanelData<{ consents?: Record<string, boolean> }>('/api/consent');
+  const aiEnabled = !!consent.data?.consents?.AI_CV_PARSING;
 
   const run = async () => {
     setLoading(true); setError(''); setSugg(null);
@@ -118,6 +117,7 @@ export function CvSuggestPanel({
       </div>
       <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">{c.hint}</p>
 
+      {consent.failed && <LoadErrorLine onRetry={consent.reload} testId="cv-suggest-consent-error" />}
       {error && <p role="alert" className="text-xs text-red-600 mt-2">{error}</p>}
       {aiError && <p role="alert" className="text-xs text-red-600 mt-2">{aiError}</p>}
 

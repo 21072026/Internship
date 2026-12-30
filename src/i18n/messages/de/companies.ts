@@ -543,6 +543,7 @@ const messages: typeof en = {
     upload: 'Logo hochladen',
     replace: 'Ersetzen',
     remove: 'Entfernen',
+    removeQuestion: 'Logo entfernen? Um es zurückzuholen, müsstest du es erneut hochladen.',
     external: 'Das bisher gespeicherte Logo ist eine Adresse auf einer anderen Website, die Browser hier nicht laden. Bitte die Datei hochladen.',
   },
   companyProfile: {

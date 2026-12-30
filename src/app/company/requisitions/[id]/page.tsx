@@ -1,7 +1,8 @@
 'use client';
 
 import { useOnce } from '@/lib/useOnce';
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useLatestRequest } from '@/lib/useLatestRequest';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { X } from 'lucide-react';
@@ -107,12 +108,19 @@ export default function CompanyRequisitionBoardPage() {
   // The page's error line sits above a long board, so a refusal is a toast too.
   const refuse = (message: string) => { setError(message); toast(message, 'error'); };
 
+  const [loadingMore, onceMore] = useOnce();
+  const beginLoad = useLatestRequest();
+  const shownFilters = useRef(filters);
+  shownFilters.current = filters;
+
   const load = useCallback(async () => {
+    const isLatest = beginLoad();
     const answers = await Promise.all([
       fetch(`/api/company/requisitions/${id}/applications?${query(filters)}`),
       loadJson<{ requests?: Interview[] }>(`/api/interview-requests?requisitionId=${id}`),
       loadJson<{ relations?: { mentee: { id: string; fullName: string } }[] }>('/api/mentorship'),
     ]).catch(() => null);
+    if (!isLatest()) return;
     // No connection: the same failure as a refusal, or the page would load forever.
     if (!answers) { setLoadFailed(true); return; }
     const [board, interviews, rels] = answers;
@@ -127,18 +135,19 @@ export default function CompanyRequisitionBoardPage() {
     if (interviews.state === 'ok') setRequests(interviews.data.requests ?? []);
     if (rels.state === 'ok') setCandidates((rels.data.relations ?? []).map((relation) => relation.mentee));
     setSelected(new Set());
-  }, [id, filters, text.errors.loadFailed]);
+  }, [id, filters, text.errors.loadFailed, beginLoad]);
   useEffect(() => { void load(); }, [load]);
 
-  const loadMore = async (stage: ApplicationStage) => {
+  // One page at a time: a second click before the answer added the same page twice.
+  const loadMore = (stage: ApplicationStage) => onceMore(async () => {
     const next = (columns[stage]?.page ?? 1) + 1;
-    const res = await fetch(`/api/company/requisitions/${id}/applications?${query(filters, { column: stage, page: String(next) })}`);
-    if (!res.ok) { setError(text.errors.loadFailed); return; }
-    const body = await res.json();
-    const page: Column | undefined = body.columns?.[stage];
-    if (!page) return;
+    const got = await loadJson<{ columns?: Partial<Record<ApplicationStage, Column>> }>(`/api/company/requisitions/${id}/applications?${query(filters, { column: stage, page: String(next) })}`);
+    if (got.state !== 'ok') { refuse(text.errors.loadFailed); return; }
+    const page = got.data.columns?.[stage];
+    // The filters changed meanwhile: this page belongs to a board no longer shown.
+    if (!page || shownFilters.current !== filters) return;
     setColumns((prev) => ({ ...prev, [stage]: { items: [...(prev[stage]?.items ?? []), ...page.items], page: page.page, hasMore: page.hasMore } }));
-  };
+  });
 
   // The AI sentences for the top applicants (#2042). The order and the
   // rule-based sentences never depend on this call; it only replaces wording.
@@ -320,7 +329,7 @@ export default function CompanyRequisitionBoardPage() {
                   </ul>
                 )}
                 {column?.hasMore && (
-                  <Button size="sm" variant="outline" className="mt-3 w-full" onClick={() => void loadMore(stage)} data-testid={`applicant-more-${stage}`}>{text.loadMore}</Button>
+                  <Button size="sm" variant="outline" className="mt-3 w-full" disabled={loadingMore} onClick={() => void loadMore(stage)} data-testid={`applicant-more-${stage}`}>{text.loadMore}</Button>
                 )}
               </section>
             );

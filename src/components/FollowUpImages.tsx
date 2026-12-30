@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ImagePlus, X } from 'lucide-react';
 import { useT } from '@/i18n/client';
 import { ImageLightbox, useImageLightbox } from '@/components/ui/ImageLightbox';
+import { loadJson, type LoadState } from '@/lib/loadJson';
 import { FOLLOW_UP_IMAGE_MAX } from '@/lib/followUpImageRule';
 
 // Images on a follow-up, the UI half (#3932; the API and the rules are #3931,
@@ -178,24 +179,22 @@ export function FollowUpImageThumbs({ images, testId, size = 'md' }: { images: F
   );
 }
 
-/** The images on a record's follow-up now, read from the API; `reload` after a save. */
+/**
+ * The images on a record's follow-up now, read from the API; `reload` after a save.
+ * Until `state` is `ready` the list is NOT known: an editor that took it for
+ * empty would take the stored images off the follow-up with its next save.
+ */
 export function useCurrentFollowUpImages(relationId: string, enabled: boolean) {
   const [images, setImages] = useState<FollowUpImageItem[]>([]);
+  const [state, setState] = useState<LoadState>('loading');
   const reload = useCallback(async () => {
-    if (!enabled) return [];
-    try {
-      const res = await fetch(`/api/mentorship/${relationId}/follow-up-images`);
-      if (!res.ok) return [];
-      const data = await res.json();
-      const next = ((data.current ?? []) as { id: string }[]).map((r) => ({ id: r.id }));
-      setImages(next);
-      return next;
-    } catch {
-      return [];
-    }
+    if (!enabled) return;
+    const got = await loadJson<{ current?: { id: string }[] }>(`/api/mentorship/${relationId}/follow-up-images`);
+    if (got.state === 'ok') setImages((got.data.current ?? []).map((r) => ({ id: r.id })));
+    setState(got.state === 'ok' ? 'ready' : 'failed');
   }, [relationId, enabled]);
   useEffect(() => {
     void reload();
   }, [reload]);
-  return { images, setImages, reload };
+  return { images, setImages, state, reload };
 }

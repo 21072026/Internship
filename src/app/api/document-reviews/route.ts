@@ -3,12 +3,13 @@ import type { Prisma } from '@prisma/client';
 import { requireRoleOrPermission } from '@/lib/authz';
 import { prisma } from '@/lib/prisma';
 import { withTenantScope } from '@/lib/orgContext';
+import { capRows, readListLimit } from '@/lib/listLimit';
 import { resolveOrgId } from '@/lib/orgScope';
 import { nextStep } from '@/lib/documentReview';
 import { requirementLabel } from '@/lib/documentRequirements';
 import { isLocale } from '@/i18n/config';
 
-const TAKE = 100;
+const LIST = 100;
 
 // GET — the review steps waiting on ME (#1859): an ADMIN sees the org's ADMIN
 // steps and its EXTERNAL steps (whose link the programme sends); a MENTOR the
@@ -32,10 +33,20 @@ export async function GET(request: Request) {
   const locale = new URL(request.url).searchParams.get('locale');
 
   return withTenantScope(session, async () => {
-    const rows = await prisma.documentReview.findMany({
-      where: { AND: [{ orgId, decision: null, document: { reviewStatus: 'PENDING' } }, scope] },
+    const where: Prisma.DocumentReviewWhereInput = { AND: [{ orgId, decision: null, document: { reviewStatus: 'PENDING' } }, scope] };
+    // Which step a document stands at is not a column, so the open steps are read
+    // slim and judged first, and the list is cut after that: cut before, a
+    // hundred later steps hid the ones that were waiting.
+    const open = await prisma.documentReview.findMany({
+      where,
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-      take: TAKE,
+      select: { id: true, document: { select: { reviews: { select: { id: true, step: true, decision: true } } } } },
+    });
+    const limit = readListLimit(request, LIST);
+    const { rows: due, hasMore } = capRows(open.filter((r) => nextStep(r.document.reviews)?.id === r.id), limit);
+    const rows = await prisma.documentReview.findMany({
+      where: { orgId, id: { in: due.map((r) => r.id) } },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
       select: {
         id: true, step: true, reviewerRole: true, reviewerEmail: true, createdAt: true,
         document: {
@@ -48,24 +59,22 @@ export async function GET(request: Request) {
         },
       },
     });
-    const items = rows
-      .filter((r) => nextStep(r.document.reviews)?.id === r.id)
-      .map((r) => ({
-        reviewId: r.id,
-        documentId: r.document.id,
-        title: r.document.title,
-        filename: r.document.filename,
-        owner: r.document.owner,
-        requirement: r.document.requirement
-          ? requirementLabel(r.document.requirement.labels, isLocale(locale) ? locale : 'en', r.document.requirement.key)
-          : null,
-        step: r.step,
-        steps: r.document.reviews.length,
-        reviewerRole: r.reviewerRole,
-        // Only the address; the link itself is never read back.
-        reviewerEmail: r.reviewerEmail,
-        submittedAt: r.document.createdAt,
-      }));
-    return NextResponse.json({ items });
+    const items = rows.map((r) => ({
+      reviewId: r.id,
+      documentId: r.document.id,
+      title: r.document.title,
+      filename: r.document.filename,
+      owner: r.document.owner,
+      requirement: r.document.requirement
+        ? requirementLabel(r.document.requirement.labels, isLocale(locale) ? locale : 'en', r.document.requirement.key)
+        : null,
+      step: r.step,
+      steps: r.document.reviews.length,
+      reviewerRole: r.reviewerRole,
+      // Only the address; the link itself is never read back.
+      reviewerEmail: r.reviewerEmail,
+      submittedAt: r.document.createdAt,
+    }));
+    return NextResponse.json({ items, hasMore });
   });
 }

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
+import { ListCapNote } from '@/components/ui/ListCapNote';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { Input } from '@/components/ui/Input';
 import { RelativeTime } from '@/components/ui/RelativeTime';
@@ -36,6 +37,8 @@ export interface AccountNotesLabels {
 const localDay = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
+const NOTES_STEP = 50;
+
 export function AccountNotesCard({
   companyId,
   notes,
@@ -55,6 +58,7 @@ export function AccountNotesCard({
   // Empty = now. A day picked for something that was not written down at once.
   const [day, setDay] = useState('');
   const [saving, setSaving] = useState(false);
+  const [limit, setLimit] = useState(NOTES_STEP);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -129,7 +133,7 @@ export function AccountNotesCard({
         <p className="text-sm text-gray-500">{labels.empty}</p>
       ) : (
         <ul className="divide-y divide-gray-100 dark:divide-gray-800" data-testid="account-notes-list">
-          {notes.map((n) => (
+          {notes.slice(0, limit).map((n) => (
             <li key={n.id} className="py-3 text-sm" data-testid={`account-note-${n.id}`}>
               <div className="flex flex-wrap items-center gap-2 text-gray-500">
                 <Badge variant="default">{labels.kinds[n.kind as AccountNoteKind] ?? n.kind}</Badge>
@@ -159,6 +163,7 @@ export function AccountNotesCard({
           ))}
         </ul>
       )}
+      <ListCapNote hasMore={notes.length > limit} limit={limit} step={NOTES_STEP} onLimit={setLimit} />
     </Card>
   );
 }

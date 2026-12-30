@@ -1,6 +1,5 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { AiBadge } from '@/components/AiBadge';
@@ -11,6 +10,8 @@ import { PracticeReportView } from '@/components/ai/PracticeReportView';
 import { readReport } from '@/lib/practiceInterviewRules';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useT } from '@/i18n/client';
+import { usePanelData } from '@/lib/usePanelData';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 
 // What a person chose to share of their AI results (#2044) — on the mentor's
 // view of a mentee. The server returns only what this viewer may read
@@ -25,15 +26,10 @@ interface Shared {
 export function SharedAiArtifacts({ subjectUserId }: { subjectUserId: string }) {
   const t = useT();
   const a = t.aiArtifact;
-  const [items, setItems] = useState<Shared[]>([]);
+  const { data, failed, reload } = usePanelData<{ artifacts?: Shared[] }>(`/api/ai/artifacts?subjectUserId=${encodeURIComponent(subjectUserId)}`);
+  const items = data?.artifacts ?? [];
 
-  useEffect(() => {
-    fetch(`/api/ai/artifacts?subjectUserId=${encodeURIComponent(subjectUserId)}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => setItems(d?.artifacts ?? []))
-      .catch(() => {});
-  }, [subjectUserId]);
-
+  if (failed) return <LoadErrorCard onRetry={reload} title={a.sharedTitle} testId="shared-ai-artifacts-error" />;
   if (items.length === 0) return null;
   return (
     <Card data-testid="shared-ai-artifacts">

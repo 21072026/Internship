@@ -298,6 +298,7 @@ const messages: typeof en = {
     reject: 'Ablehnen',
     accepted: 'Bewerbung angenommen — das Mentoring hat begonnen und die Person wurde benachrichtigt.',
     rejected: 'Bewerbung abgelehnt — die Person wurde höflich benachrichtigt.',
+    rejectQuestion: 'Die Bewerbung von {name} ablehnen? Die Person wird sofort benachrichtigt.',
   },
 };
 

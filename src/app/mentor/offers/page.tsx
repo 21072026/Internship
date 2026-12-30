@@ -12,6 +12,9 @@ import { sendRequest } from '@/lib/sendRequest';
 import { useSave } from '@/lib/useSave';
 import { loadJson } from '@/lib/loadJson';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { ListCapNote } from '@/components/ui/ListCapNote';
+import { useConfirm } from '@/components/ui/ConfirmProvider';
+import { interpolate } from '@/lib/interpolate';
 
 // Mentor Offers (#1809), the mentor's side: mentees who OPTED IN to being
 // offered mentorship and are still unmatched, an offer form with an optional
@@ -45,6 +48,16 @@ interface Quota {
   maxPerWeek: number;
 }
 
+interface OffersAnswer {
+  offers: OwnOffer[];
+  offerable: Offerable[];
+  quota: Quota;
+  moreOffers?: boolean;
+  moreOfferable?: boolean;
+}
+
+const LIST_STEP = 50;
+
 const STATUS_VARIANT: Record<OwnOffer['status'], 'warning' | 'success' | 'default'> = {
   PENDING: 'warning',
   ACCEPTED: 'success',
@@ -57,20 +70,22 @@ export default function MentorOffersPage() {
   const t = useT();
   const sendSave = useSave();
   const L = t.mentorOffers;
-  const [data, setData] = useState<{ offers: OwnOffer[]; offerable: Offerable[]; quota: Quota } | null>(null);
+  const [data, setData] = useState<OffersAnswer | null>(null);
   const [drafting, setDrafting] = useState<string | null>(null);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
+  const [limit, setLimit] = useState(LIST_STEP);
+  const confirm = useConfirm();
 
   const load = useCallback(() => {
     setLoadFailed(false);
-    void loadJson<{ offers: OwnOffer[]; offerable: Offerable[]; quota: Quota }>('/api/mentor/offers').then((got) => {
+    void loadJson<OffersAnswer>(`/api/mentor/offers?limit=${limit}`).then((got) => {
       if (got.state === 'failed') setLoadFailed(true);
       else setData(got.state === 'ok' ? got.data : { offers: [], offerable: [], quota: { pending: 0, maxPending: 3, sentLast7Days: 0, maxPerWeek: 5 } });
     });
-  }, []);
+  }, [limit]);
   useEffect(() => {
     load();
   }, [load]);
@@ -98,7 +113,8 @@ export default function MentorOffersPage() {
     }
   };
 
-  const withdraw = async (id: string) => {
+  const withdraw = async (id: string, name: string) => {
+    if (!(await confirm({ message: interpolate(L.withdrawQuestion, { name }), confirmLabel: L.withdraw, danger: true }))) return;
     setBusy(id);
     try {
       const res = await sendSave(`/api/mentor/offers/${id}`, { method: 'DELETE' });
@@ -157,7 +173,7 @@ export default function MentorOffersPage() {
                         )}
                       </div>
                       {drafting !== m.id && (
-                        <Button size="sm" variant="outline" disabled={quotaFull} onClick={() => setDrafting(m.id)} data-testid={`mentor-offer-open-${m.id}`}>
+                        <Button size="sm" variant="outline" disabled={quotaFull} onClick={() => { setMessage(''); setDrafting(m.id); }} data-testid={`mentor-offer-open-${m.id}`}>
                           {L.offer}
                         </Button>
                       )}
@@ -179,6 +195,7 @@ export default function MentorOffersPage() {
                 ))}
               </ul>
             )}
+            <ListCapNote hasMore={!!data.moreOfferable} limit={limit} step={LIST_STEP} onLimit={setLimit} />
           </Card>
 
           <Card>
@@ -198,7 +215,7 @@ export default function MentorOffersPage() {
                     <div className="flex items-center gap-2">
                       <Badge variant={STATUS_VARIANT[o.status]}>{statusLabel(o.status)}</Badge>
                       {o.status === 'PENDING' && (
-                        <Button size="sm" variant="outline" loading={busy === o.id} onClick={() => withdraw(o.id)}>
+                        <Button size="sm" variant="outline" loading={busy === o.id} onClick={() => withdraw(o.id, o.mentee.displayName || o.mentee.fullName)}>
                           {L.withdraw}
                         </Button>
                       )}
@@ -207,6 +224,7 @@ export default function MentorOffersPage() {
                 ))}
               </ul>
             )}
+            <ListCapNote hasMore={!!data.moreOffers} limit={limit} step={LIST_STEP} onLimit={setLimit} />
           </Card>
         </div>
       )}

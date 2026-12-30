@@ -270,6 +270,7 @@ const messages: typeof en = {
     upload: 'Foto hochladen',
     replace: 'Ersetzen',
     remove: 'Entfernen',
+    removeQuestion: 'Profilbild entfernen?',
   },
   languageBadge: {
     prefers: 'Bevorzugt {lang}',

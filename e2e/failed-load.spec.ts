@@ -68,7 +68,7 @@ test('a person\'s own profile form does the same', async ({ page }) => {
 
 test('applications and an open role are not "none" or "closed" without an answer', async ({ page }) => {
   await signInAndSettle(page, menteeEmail, PASSWORD, '/portal');
-  const lists = await breakReads(page, /\/api\/applications$/, 'offline');
+  const lists = await breakReads(page, /\/api\/applications(\?|$)/, 'offline');
   await gotoSettled(page, '/portal/applications');
   await expect(page.getByTestId('portal-applications-load-error')).toBeVisible();
   await expect(page.getByTestId('empty-portal-applications-empty')).toHaveCount(0);

@@ -6,6 +6,7 @@ import { KeyRound } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { Input } from '@/components/ui/Input';
 import { RelativeTime } from '@/components/ui/RelativeTime';
@@ -56,6 +57,7 @@ export function OwnerApiKeys({
   const [keys, setKeys] = useState<KeyRow[] | null>(null);
   const [blocked, setBlocked] = useState<Blocked>(null);
   const [error, setError] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [name, setName] = useState('');
   const [expires, setExpires] = useState(isoDay(new Date(Date.now() + 90 * DAY)));
   const [creating, setCreating] = useState(false);
@@ -63,14 +65,16 @@ export function OwnerApiKeys({
   const [copied, setCopied] = useState(false);
 
   const load = useCallback(async () => {
-    const res = await fetch(endpoint);
+    const res = await sendRequest(endpoint);
     if (res.status === 403) {
       const body = await res.json().catch(() => ({}));
       setBlocked(body.code === 'company_not_assigned' || body.code === 'source_not_assigned' ? 'notAssigned' : 'admin');
       return;
     }
-    if (!res.ok) return setError(true);
-    setKeys((await res.json()).keys);
+    const body = res.ok ? await res.json().catch(() => null) : null;
+    // Not "no keys yet": a key that is not listed cannot be revoked.
+    setLoadFailed(!body);
+    if (body) setKeys(body.keys);
   }, [endpoint]);
 
   useEffect(() => {
@@ -182,6 +186,7 @@ export function OwnerApiKeys({
 
           <Card className="p-4">
             <h2 className="font-semibold text-gray-900 dark:text-gray-100 mb-3">{c.keysTitle}</h2>
+            {loadFailed && <LoadErrorLine onRetry={() => void load()} testId="company-keys-load-error" />}
             {keys && keys.length === 0 && <p className="text-sm text-gray-500">{c.empty}</p>}
             <ul className="divide-y divide-gray-100 dark:divide-gray-800" data-testid="company-key-list">
               {(keys ?? []).map((k) => (

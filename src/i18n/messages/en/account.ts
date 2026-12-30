@@ -35,6 +35,8 @@ const messages = {
     noneSent: 'No invitations yet. The ones you send appear here with their status.',
     resend: 'Resend',
     cancel: 'Cancel',
+    cancelQuestion: 'Cancel this invitation? Its link stops working.',
+    cancelConfirm: 'Cancel invitation',
     resent: 'Invitation resent',
     resentNoEmail: 'Invitation refreshed — share the link manually',
     status: { pending: 'Pending', accepted: 'Accepted', expired: 'Expired' },

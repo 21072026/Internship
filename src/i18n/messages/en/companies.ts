@@ -549,6 +549,7 @@ const messages = {
     upload: 'Upload logo',
     replace: 'Replace',
     remove: 'Remove',
+    removeQuestion: 'Remove the logo? To bring it back you would have to upload it again.',
     external: 'The logo saved earlier is an address on another website, which browsers do not load here. Please upload the file.',
   },
   companyProfile: {

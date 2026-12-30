@@ -4,6 +4,7 @@ import { relationScheduleFields } from '@/lib/relationSchedule';
 import { requireRoleOrPermission } from '@/lib/authz';
 import { prisma } from '@/lib/prisma';
 import { decideMentorshipRequest } from '@/lib/mentorshipDecision';
+import { capRows, readListLimit } from '@/lib/listLimit';
 import { withTenantScope } from '@/lib/orgContext';
 import { requireCapability } from '@/lib/capabilityGate';
 
@@ -23,14 +24,15 @@ export async function GET(request: Request) {
   const capGate = await requireCapability(session.user.orgId, 'mentorship');
   if (capGate) return capGate;
   return await withTenantScope(session, async () => {
-    const requests = await prisma.mentorshipRequest.findMany({
+    const limit = readListLimit(request, 50);
+    const found = await prisma.mentorshipRequest.findMany({
       // `replacesRelationId: null` keeps re-match requests (#1801) out of a
       // mentor's inbox entirely: they are worked by an admin, because approving
       // one also closes someone else's live pairing. It is a privacy line too —
       // no mentor-facing query may ever reach `rematchReason`/`rematchNote`.
       where: { status: 'PENDING', preferredMentorId: session.user.id, replacesRelationId: null },
       orderBy: { createdAt: 'asc' },
-      take: 50,
+      take: limit + 1,
       select: {
         id: true,
         message: true,
@@ -41,7 +43,8 @@ export async function GET(request: Request) {
         mentee: { select: { id: true, fullName: true, university: true, department: true, city: true, skills: true } },
       },
     });
-    return NextResponse.json({ requests });
+    const { rows: requests, hasMore } = capRows(found, limit);
+    return NextResponse.json({ requests, hasMore });
   });
 }
 
