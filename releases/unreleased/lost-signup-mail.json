@@ -1,0 +1,18 @@
+{
+  "bump": "minor",
+  "changelog": "- **A lost sign-up mail is no longer the end.** After the employer sign-up and the application to a mentor, the page shows the address the link went to, with \"Send the link again\" and \"Correct the address\" (the form comes back filled in). Submitting the employer form again for an address whose own sign-up link is still open now re-sends that same link (at most 3 times a day); it used to answer \"we have sent a link\" and send nothing. An invitation somebody else sent is never repeated. The mail leaves after the response, so a taken address no longer answers faster than a new one. On a phone the confirmation of both forms, the mentor application and the organization sign-up appeared above the visible part of the page (the form was gone and the page shorter); it now takes the focus (`OutcomePanel`).",
+  "notes": {
+    "en": [
+      "After an employer sign-up or an application you now see which address the link went to, and you can have it sent again or correct a typo.",
+      "On a phone, the confirmation after a form no longer appears out of sight."
+    ],
+    "tr": [
+      "İşveren kaydından veya başvurudan sonra bağlantının hangi adrese gittiği görünüyor; bağlantı yeniden gönderilebiliyor, yazım hatası düzeltilebiliyor.",
+      "Telefonda formdan sonra gelen onay artık görünen alanın dışında kalmıyor."
+    ],
+    "de": [
+      "Nach der Arbeitgeber-Registrierung oder einer Bewerbung steht jetzt da, an welche Adresse der Link ging; er lässt sich erneut senden und ein Tippfehler korrigieren.",
+      "Auf dem Handy steht die Bestätigung nach einem Formular nicht mehr außerhalb des sichtbaren Bereichs."
+    ]
+  }
+}

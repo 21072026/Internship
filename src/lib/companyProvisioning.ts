@@ -29,9 +29,11 @@
 // The invitation carries `companyId`, so registration attaches the new user to
 // the company this conversion created; without it a COMPANY account signs in to
 // nothing.
+import { after } from 'next/server';
 import type { SimilarCompaniesRefusal } from '@/lib/companyDuplicates';
 import { prisma } from '@/lib/prisma';
 import { logActivity } from '@/lib/activity';
+import { rateLimit } from '@/lib/rateLimit';
 import {
   deliverInvitation,
   invitationOrgWhere,
@@ -322,7 +324,7 @@ export interface SelfSignupInput {
 }
 
 export type SelfSignupResult =
-  | { ok: true; companyId: string; companyName: string; invitationId: string; emailSent: boolean }
+  | { ok: true; companyId: string; companyName: string; invitationId: string }
   | { ok: false; code: 'email_taken' | 'invitation_pending' };
 
 export async function provisionSelfSignupCompany(input: SelfSignupInput): Promise<SelfSignupResult> {
@@ -331,9 +333,12 @@ export async function provisionSelfSignupCompany(input: SelfSignupInput): Promis
   if (await findUserInWorld(email, await worldOfOrg(input.orgId), { id: true })) return { ok: false, code: 'email_taken' };
   const pending = await prisma.invitationToken.findFirst({
     where: { email, ...(await invitationOrgWhere(input.orgId)), used: false, revokedAt: null, expiresAt: { gt: new Date() } },
-    select: { id: true },
+    select: { id: true, token: true, locale: true, role: true, invitedById: true, companyId: true },
   });
-  if (pending) return { ok: false, code: 'invitation_pending' };
+  if (pending) {
+    await resendSelfSignupLink(pending, { orgId: input.orgId, email });
+    return { ok: false, code: 'invitation_pending' };
+  }
 
   const invitationInput: CreateInvitationInput = {
     actor: { id: null, email: null },
@@ -366,20 +371,45 @@ export async function provisionSelfSignupCompany(input: SelfSignupInput): Promis
   });
 
   await logInvitationCreated({ ...invitationInput, companyId: created.companyId }, created.invitationId);
-  const { emailSent } = await deliverInvitation(invitationInput, {
-    invitationId: created.invitationId,
-    token: created.token,
-    locale: created.tokenLocale,
+  // After the response: a slow relay is not the employer's wait, and a taken
+  // address, which gets no mail, must not answer faster than a new one.
+  after(async () => {
+    const { emailSent } = await deliverInvitation(invitationInput, {
+      invitationId: created.invitationId,
+      token: created.token,
+      locale: created.tokenLocale,
+    });
+    await logActivity({
+      orgId: input.orgId,
+      action: 'company.signup.self',
+      actorId: null,
+      actorEmail: null,
+      targetType: 'company',
+      targetId: created.companyId,
+      detail: emailSent ? `${created.companyName} · @${input.domain}` : `${created.companyName} · @${input.domain} · invitation email failed to send`,
+      request: input.request,
+    });
   });
-  await logActivity({
-    orgId: input.orgId,
-    action: 'company.signup.self',
-    actorId: null,
-    actorEmail: null,
-    targetType: 'company',
-    targetId: created.companyId,
-    detail: emailSent ? `${created.companyName} · @${input.domain}` : `${created.companyName} · @${input.domain} · invitation email failed to send`,
-    request: input.request,
+  return { ok: true, companyId: created.companyId, companyName: created.companyName, invitationId: created.invitationId };
+}
+
+/** How often one address may ask for its own sign-up link again, whoever types it in. */
+const SELF_SIGNUP_RESEND = { limit: 3, windowMs: 24 * 60 * 60 * 1000 };
+
+/**
+ * The form sent a second time for an address whose link is still open: the first
+ * mail was lost or deleted, so the SAME link goes out again. Only a link this
+ * form made: an invitation an admin or a colleague sent is theirs to repeat.
+ */
+async function resendSelfSignupLink(
+  pending: { id: string; token: string; locale: string | null; role: string; invitedById: string | null; companyId: string | null },
+  to: { orgId: string; email: string },
+): Promise<void> {
+  if (pending.role !== 'COMPANY' || pending.invitedById || !pending.companyId) return;
+  const company = await prisma.company.findFirst({ where: { id: pending.companyId, orgId: to.orgId }, select: { signupDomain: true } });
+  if (!company?.signupDomain) return;
+  if (!rateLimit(`company-signup-resend:${pending.id}`, SELF_SIGNUP_RESEND).ok) return;
+  after(async () => {
+    await deliverInvitation({ email: to.email, role: 'COMPANY', orgId: to.orgId }, { invitationId: pending.id, token: pending.token, locale: pending.locale });
   });
-  return { ok: true, companyId: created.companyId, companyName: created.companyName, invitationId: created.invitationId, emailSent };
 }

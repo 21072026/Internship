@@ -326,6 +326,13 @@ const messages = {
     sampleRemove: 'Remove sample data',
     sampleError: 'That did not work. Please try again.',
   },
+  mailSent: {
+    sentTo: 'The mail went to {email}.',
+    notThere: 'Nothing there after a few minutes? A look at the spam folder often helps.',
+    resend: 'Send the link again',
+    sentAgain: 'If this address can be used, the link is on its way again.',
+    correct: 'Correct the address',
+  },
   companySignup: {
     metaTitle: 'Employer sign-up',
     title: 'Create your employer account',
@@ -341,6 +348,8 @@ const messages = {
     consentLink: 'privacy notice',
     submit: 'Create account',
     done: 'Thank you. If this address can be used, we have sent a link to it — open it to set your password and sign in.',
+    haveAccount: 'Already have an account?',
+    signIn: 'Sign in',
     errors: {
       consent_required: 'Please accept the privacy notice.',
       free_mail_domain: 'Please use your company e-mail address, not a free mail provider.',

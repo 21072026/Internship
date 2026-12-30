@@ -4,8 +4,10 @@ import { useState } from 'react';
 import { PublicClientLink as Link } from '@/components/landing/PublicClientLink';
 import { CheckCircle } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { OutcomePanel } from '@/components/ui/OutcomePanel';
 import { EmailInput } from '@/components/ui/EmailInput';
 import { Input } from '@/components/ui/Input';
+import { MailSentNote } from '@/components/MailSentNote';
 import { useT, useLocale } from '@/i18n/client';
 import { sendRequest } from '@/lib/sendRequest';
 import { useFormTimer } from '@/lib/useFormTimer';
@@ -31,6 +33,17 @@ export function CompanySignupForm() {
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
 
+  const post = () =>
+    sendRequest('/api/public/signup/company', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        companyName, contactName, email,
+        industry: industry || undefined, size: size || undefined,
+        consent, locale, website, elapsedMs: timer.elapsedMs(),
+      }),
+    });
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
@@ -40,15 +53,7 @@ export function CompanySignupForm() {
     }
     setBusy(true);
     try {
-      const res = await sendRequest('/api/public/signup/company', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          companyName, contactName, email,
-          industry: industry || undefined, size: size || undefined,
-          consent, locale, website, elapsedMs: timer.elapsedMs(),
-        }),
-      });
+      const res = await post();
       if (res.ok) {
         setDone(true);
         return;
@@ -61,16 +66,29 @@ export function CompanySignupForm() {
     }
   }
 
+  // The answer never says "you already have an account", so the way in stands here for everyone.
+  const signIn = (
+    <p className="mt-6 text-sm text-gray-600">
+      {s.haveAccount}{' '}
+      <Link href="/auth/signin" className="text-blue-600 underline" data-testid="company-signup-signin">{s.signIn}</Link>
+    </p>
+  );
+
   if (done) {
     return (
-      <div role="status" className="flex items-start gap-3 rounded-lg border border-green-200 bg-green-50 p-4 text-green-900" data-testid="company-signup-done">
-        <CheckCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
-        <p className="text-sm">{s.done}</p>
+      <div>
+        <OutcomePanel className="flex items-start gap-3 rounded-lg border border-green-200 bg-green-50 p-4 text-green-900" testid="company-signup-done">
+          <CheckCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
+          <p className="text-sm">{s.done}</p>
+        </OutcomePanel>
+        <MailSentNote email={email.trim()} resend={post} onCorrect={() => setDone(false)} />
+        {signIn}
       </div>
     );
   }
 
   return (
+    <>
     <form onSubmit={submit} method="post" className="space-y-4" data-testid="company-signup-form">
       <Input id="signup-company" label={s.companyName} autoComplete="organization" required value={companyName} maxLength={191} onChange={(e) => setCompanyName(e.target.value)} />
       <Input id="signup-contact" label={s.contactName} autoComplete="name" required value={contactName} maxLength={120} onChange={(e) => setContactName(e.target.value)} />
@@ -92,5 +110,7 @@ export function CompanySignupForm() {
       {error && <p role="alert" className="text-sm text-red-600" data-testid="company-signup-error">{error}</p>}
       <Button type="submit" disabled={busy} data-testid="company-signup-submit">{s.submit}</Button>
     </form>
+    {signIn}
+    </>
   );
 }
