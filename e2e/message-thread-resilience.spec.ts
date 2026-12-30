@@ -97,7 +97,11 @@ test('a failed refresh leaves the thread as it is; a thread that never opened of
   await gotoSettled(page, `/messages/c/${conversationId}`);
   await expect(page.getByTestId('thread-load-error')).toBeVisible();
   await expect(page.getByTestId('message-input')).toHaveCount(0);
-  await page.unroute(threadRead);
+  // Reads answer again from the click on. Not a moment earlier: the live client
+  // refetches on its own, and a thread that recovers by itself has no button left.
+  await page.evaluate(() => document.addEventListener('click', () => { document.documentElement.dataset.retried = '1'; }, { capture: true, once: true }));
+  await page.route(threadRead, async (route) =>
+    (await page.evaluate(() => document.documentElement.dataset.retried)) ? route.continue() : route.abort());
   await page.getByTestId('thread-load-error-retry').click();
   await expect(page.getByTestId('thread-messages')).toContainText('Earlier message 29');
 });
