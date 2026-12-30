@@ -8,7 +8,8 @@ import { prisma } from '@/lib/prisma';
 import { enforceRateLimit, rateLimit } from '@/lib/rateLimit';
 import { notify } from '@/lib/notify';
 import { withTenantScope } from '@/lib/orgContext';
-import { defaultOrgId } from '@/lib/defaultOrg';
+import { programmeForHost } from '@/lib/joinLink';
+import { requestHostHeader } from '@/lib/publicHostOrg';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { tenantAdminIds } from '@/lib/tenantAdmins';
 import { requireCapability } from '@/lib/capabilityGate';
@@ -67,6 +68,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Not found' }, { status: 404 });
   }
 
+  // Whose programme: the default organization on our hosts, the tenant on its own
+  // verified domain, whose admins then decide.
+  const programme = await programmeForHost(requestHostHeader(request.headers));
+  if (!programme) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+  const orgId = programme.id;
+
   const parsed = applySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json({ error: 'Validation failed' }, { status: 400 });
@@ -96,14 +103,13 @@ export async function POST(request: Request) {
   // notification, returning the exact same response as a real submission.
   //
   // "Has an account" is asked in the world this application belongs to (#2590).
-  // A public application carries no org of its own — it is filed in the default
-  // org, i.e. the INTERNSHIP world (`null` resolves to it, the same rule the
-  // approval in [id]/route.ts reads the row back with) — so an address that
+  // Every programme is in the INTERNSHIP world (the same rule the approval in
+  // [id]/route.ts reads the row back with), so an address that
   // holds only a MARKETING account is not "already registered" here: that person
   // can still apply, and approval creates their internship mentor account. An
   // address that has an INTERNSHIP account is silently accepted exactly as
   // before (same `{ ok: true }`, nothing created).
-  if (await emailTakenInOrgWorld(email, null)) {
+  if (await emailTakenInOrgWorld(email, orgId)) {
     return NextResponse.json({ ok: true });
   }
 
@@ -115,11 +121,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'You already have a pending application' }, { status: 409 });
   }
 
-  // The org this application belongs to, stamped by hand (#2542): the route is
-  // sessionless, so the dormant tenant middleware binds nothing, and it is
-  // filed in the default org (the INTERNSHIP world — see the account check
-  // above). The admin list below and the fan-out read this same org.
-  const orgId = await defaultOrgId();
+  // `orgId` is stamped by hand (#2542): the route is sessionless, so the dormant
+  // tenant middleware binds nothing. The admin list below and the fan-out read
+  // this same org.
   // The org's own questions (#1803): no account exists yet, so the checked
   // answers are staged on the application and carried over when one does.
   const answers = await checkPublicAnswers(orgId, 'MENTOR', parsed.data.formAnswers);
@@ -161,7 +165,7 @@ export async function POST(request: Request) {
   // response at all, unlike the awaited-but-caught admin-invite email
   // (src/app/api/invite/route.ts), which trades responsiveness for reporting
   // send success back to an admin who is watching a spinner.
-  void sendMentorApplicationReceivedEmail({ to: email, fullName, locale }).catch((e) => {
+  void sendMentorApplicationReceivedEmail({ to: email, fullName, locale, orgId }).catch((e) => {
     logger.error('Mentor application received email failed', { error: e });
   });
 

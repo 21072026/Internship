@@ -2,6 +2,7 @@ import { test, expect, type APIRequestContext } from '@playwright/test';
 import crypto from 'crypto';
 import { prisma, cleanupByEmail, seedUser, uniqueEmail } from './helpers/db';
 import { signInViaApi } from './helpers/auth';
+import { freshIp } from './helpers/rateLimit';
 
 /**
  * The tenant welcome page (#1664): on a tenant's own VERIFIED host with a
@@ -101,6 +102,33 @@ test('signing up on a tenant host leads into that tenant, and nowhere while its 
   // Our own host is untouched.
   expect((await request.get('/auth/register', { maxRedirects: 0 })).status()).toBe(200);
   expect(hrefOf(await (await request.get('/auth/signin')).text(), 'signin-register')).toBe('/auth/register');
+});
+
+test('a mentor application on a tenant host is that tenant\'s, and only its own people can be promoted by it', async ({ request, playwright, baseURL }) => {
+  const { org, host } = await seedTenant('welcome-mentor', { verified: true, title: 'Mentor at Acme' });
+  const [adminEmail, applicant] = [uniqueEmail('welcome-ma-admin'), uniqueEmail('welcome-ma')];
+  emails.push(adminEmail, applicant);
+  const admin = await seedUser(adminEmail, PASSWORD, 'ADMIN', 'Welcome MA Admin', org.id);
+  const ctx = await playwright.request.newContext({ baseURL });
+  try {
+    const send = (email: string, headers: Record<string, string>) =>
+      request.post('/api/mentor-applications', { headers: { ...freshIp(`welcome-ma ${email}`), ...headers }, data: { fullName: 'Tenant Mentor', email } });
+    expect((await send(applicant, { 'x-forwarded-host': host })).status()).toBe(200);
+    const row = await prisma.mentorApplication.findFirstOrThrow({ where: { email: applicant } });
+    expect(row.orgId).toBe(org.id);
+    await expect.poll(() => prisma.notification.count({ where: { userId: admin.id, type: 'mentor_application.new' } })).toBe(1);
+
+    // Meanwhile the same address opened an account in the default organization.
+    const other = await seedUser(applicant, PASSWORD, 'MENTEE', 'Elsewhere');
+    expect((await signInViaApi(ctx, adminEmail, PASSWORD)).ok).toBe(true);
+    const res = await ctx.patch(`/api/mentor-applications/${row.id}`, { data: { action: 'approve' } });
+    expect([res.status(), (await res.json()).code]).toEqual([409, 'role_conflict']);
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: other.id } })).role).toBe('MENTEE');
+  } finally {
+    await ctx.dispose();
+    await prisma.mentorApplication.deleteMany({ where: { email: applicant } });
+    await prisma.notification.deleteMany({ where: { userId: admin.id } });
+  }
 });
 
 test('every other host keeps the landing page', async ({ request }) => {

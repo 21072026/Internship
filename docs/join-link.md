@@ -37,3 +37,7 @@ On an organization's verified domain, `signUpDoorForHost()` names the way in for
 welcome page's button, the sign-in page and `/auth/register`: `/join/<slug>` while the
 link is open, no button and the closed-link page while it is not. An invitation link
 (`?token=`) works there as everywhere. Our own hosts keep `/auth/register`.
+
+The mentor application (`/apply-as-mentor`) on that domain is filed in the same
+organization, with its questions, and its admins decide (`programmeForHost()`). It
+needs no switch, because nothing happens before an approval.

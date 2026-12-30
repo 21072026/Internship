@@ -64,20 +64,30 @@ export async function memberReferralUrl(code: string, orgId: string | null): Pro
 }
 
 /**
+ * The programme a visitor without an account means on this host: the default
+ * organization on ours, the tenant on its own verified domain, null where that
+ * tenant runs no programme.
+ */
+export async function programmeForHost(hostHeader: string | null | undefined): Promise<{ id: string; slug: string; ours: boolean } | null> {
+  const home = await defaultOrgId();
+  const org = !hostHeader || isServedHost(hostHeader) ? null : await resolveOrgFromHost(hostHeader);
+  if (!org || org.id === home) return { id: home, slug: 'default', ours: true };
+  const row = await prisma.organization.findUnique({ where: { id: org.id }, select: ORG });
+  return row && canHaveLink(row) ? { id: row.id, slug: row.slug, ours: false } : null;
+}
+
+/**
  * Where somebody without an invitation signs up on this host: `/auth/register` on
  * ours, the organization's own link on a tenant's verified domain, null there
  * while that link is closed. The form behind `/auth/register` opens accounts in
  * the default organization, which is never what a tenant's domain stands for.
  */
 export async function signUpDoorForHost(hostHeader: string | null | undefined): Promise<string | null> {
-  const ours = '/auth/register';
-  if (!hostHeader || isServedHost(hostHeader)) return ours;
+  if (!hostHeader || isServedHost(hostHeader)) return '/auth/register';
   try {
-    const org = await resolveOrgFromHost(hostHeader);
-    if (!org || org.id === (await defaultOrgId())) return ours;
-    const row = await prisma.organization.findUnique({ where: { id: org.id }, select: { vertical: true } });
-    if (!row || !verticalHasCapability(toVerticalKey(row.vertical), 'mentorship')) return ours;
-    return (await openJoinLink(org.slug)) ? `/join/${org.slug}` : null;
+    const programme = await programmeForHost(hostHeader);
+    if (programme?.ours) return '/auth/register';
+    return programme && (await openJoinLink(programme.slug)) ? `/join/${programme.slug}` : null;
   } catch (e) {
     logger.warning('join_link.host_lookup_failed', { error: e instanceof Error ? e.message : String(e) });
     return null;

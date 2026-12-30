@@ -3,7 +3,7 @@
 // (`/api/mentor-applications`). Server-only.
 //
 //   · The org comes from the link, never from a session (there is none): the
-//     mentor's org for an apply link, the default org for a mentor application.
+//     mentor's org for an apply link, the host's programme for a mentor application.
 //   · Every live REGISTRATION form for the role is checked with the SAME
 //     validateResponse() the signed-in surfaces use — required questions
 //     included — BEFORE anything is created, so a refused answer never leaves
