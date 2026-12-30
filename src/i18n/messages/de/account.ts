@@ -118,6 +118,7 @@ const messages: typeof en = {
     createAccount: 'Konto erstellen',
     registerSubtitle: 'Registriere dich als Mentee — ohne Einladung',
     invitedSubtitle: '{inviter} hat dich als {role} eingeladen.',
+    invitedToCompany: 'Einladung von {inviter} zum Konto von {company}.',
     invitedRoles: { ADMIN: 'Administrator', MENTOR: 'Mentor', MENTEE: 'Mentee', COMPANY: 'Ansprechperson einer Firma', SOURCE: 'Vermittlungsquelle', AFFILIATE: 'Partner' },
     invitationToken: 'Einladungs-Token',
     partnerCode: 'Ihr Empfehlungscode',

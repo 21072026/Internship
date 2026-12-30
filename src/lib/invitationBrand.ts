@@ -29,6 +29,8 @@ export interface InvitationLanding {
   role: Role;
   /** The invitation names an address, so the form must be sent with that one. */
   boundToEmail: boolean;
+  /** The company a COMPANY invitation opens; null for every other role. */
+  company: string | null;
 }
 
 export async function invitationLanding(token: string | null | undefined): Promise<InvitationLanding | null> {
@@ -36,7 +38,7 @@ export async function invitationLanding(token: string | null | undefined): Promi
   try {
     const invitation = await prisma.invitationToken.findUnique({
       where: { token },
-      select: { orgId: true, used: true, revokedAt: true, expiresAt: true, role: true, email: true },
+      select: { orgId: true, used: true, revokedAt: true, expiresAt: true, role: true, email: true, companyId: true },
     });
     if (!invitation?.orgId || invitation.used || invitation.revokedAt || invitation.expiresAt <= new Date()) return null;
     if ((await worldOfOrg(invitation.orgId)) !== (await hostVertical())) return null;
@@ -48,7 +50,10 @@ export async function invitationLanding(token: string | null | undefined): Promi
     // The default organization's row is named "Default Organization"; its people
     // know it by the product's name.
     const inviter = org?.brandName?.trim() || (org && org.slug !== 'default' ? org.name : resolved.productName);
-    return { brand: clientBrandOf(resolved), inviter, role: invitation.role, boundToEmail: Boolean(invitation.email) };
+    const company = invitation.role === 'COMPANY' && invitation.companyId
+      ? await prisma.company.findFirst({ where: { id: invitation.companyId, orgId: invitation.orgId }, select: { name: true } })
+      : null;
+    return { brand: clientBrandOf(resolved), inviter, role: invitation.role, boundToEmail: Boolean(invitation.email), company: company?.name ?? null };
   } catch {
     return null;
   }

@@ -9,6 +9,9 @@ import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useT } from '@/i18n/client';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { useSave } from '@/lib/useSave';
+import { useLastPage } from '@/lib/useLastPage';
+import { useListScroll, useListState } from '@/lib/useListState';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 
 /**
  * The reader's newsletter archive (#1469).
@@ -51,7 +54,8 @@ export default function NewslettersPage() {
   const n = t.newsletter;
   const [items, setItems] = useState<Issue[]>([]);
   const [total, setTotal] = useState(0);
-  const [page, setPage] = useState(1);
+  const { page, setPage } = useListState({ page: '1' });
+  const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [subscribed, setSubscribed] = useState(true);
   const [resubscribed, setResubscribed] = useState(false);
@@ -60,6 +64,7 @@ export default function NewslettersPage() {
   const load = useCallback(async () => {
     const isLatest = beginRequest();
     setLoading(true);
+    setFailed(false);
     try {
       const res = await fetch(`/api/newsletters?page=${page}&pageSize=${PAGE_SIZE}`);
       if (!res.ok) throw new Error('failed');
@@ -71,6 +76,7 @@ export default function NewslettersPage() {
     } catch {
       if (!isLatest()) return;
       setItems([]);
+      setFailed(true);
     } finally {
       if (isLatest()) setLoading(false);
     }
@@ -98,6 +104,8 @@ export default function NewslettersPage() {
   };
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  useLastPage(loading || failed ? null : items, total, PAGE_SIZE, page, setPage);
+  useListScroll(!loading);
 
   return (
     <div>
@@ -125,6 +133,8 @@ export default function NewslettersPage() {
 
       {loading ? (
         <SkeletonRows rows={3} />
+      ) : failed ? (
+        <LoadErrorCard onRetry={() => void load()} testId="newsletters-load-error" />
       ) : items.length === 0 ? (
         <Card className="p-8 text-center text-gray-500">{n.archiveEmpty}</Card>
       ) : (
@@ -198,9 +208,9 @@ export default function NewslettersPage() {
 
       {totalPages > 1 && (
         <div className="mt-6 flex items-center justify-center gap-3">
-          <Button variant="secondary" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>←</Button>
+          <Button variant="secondary" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>{t.common.prev}</Button>
           <span className="text-sm text-gray-500">{page} / {totalPages}</span>
-          <Button variant="secondary" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>→</Button>
+          <Button variant="secondary" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>{t.common.next}</Button>
         </div>
       )}
     </div>

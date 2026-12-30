@@ -118,6 +118,7 @@ const messages: typeof en = {
     createAccount: 'Hesap Oluştur',
     registerSubtitle: 'Mentee olarak kaydol — davetiye gerekmiyor',
     invitedSubtitle: '{inviter} seni {role} olarak davet etti.',
+    invitedToCompany: '{inviter}, {company} hesabı için davet gönderdi.',
     invitedRoles: { ADMIN: 'yönetici', MENTOR: 'mentor', MENTEE: 'mentee', COMPANY: 'firma yetkilisi', SOURCE: 'kaynak', AFFILIATE: 'iş ortağı' },
     invitationToken: 'Davet Token’ı',
     partnerCode: 'Referans kodun',

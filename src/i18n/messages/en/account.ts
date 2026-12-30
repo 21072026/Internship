@@ -118,6 +118,7 @@ const messages = {
     createAccount: 'Create Account',
     registerSubtitle: 'Sign up as a mentee — no invitation needed',
     invitedSubtitle: '{inviter} invited you to join as {role}.',
+    invitedToCompany: '{inviter} sent an invitation to the {company} account.',
     invitedRoles: { ADMIN: 'an administrator', MENTOR: 'a mentor', MENTEE: 'a mentee', COMPANY: 'a company contact', SOURCE: 'a referral source', AFFILIATE: 'a partner' },
     invitationToken: 'Invitation Token',
     partnerCode: 'Your referral code',
