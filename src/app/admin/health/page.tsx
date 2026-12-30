@@ -1,6 +1,7 @@
 'use client';
 
 import { useListState } from '@/lib/useListState';
+import { NoMatches } from '@/components/ui/NoMatches';
 import { knownValue } from '@/lib/listUrlState';
 import { useLastPage } from '@/lib/useLastPage';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -166,7 +167,7 @@ export default function AdminHealthPage() {
         ))}
         <div className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-4" data-testid="health-count-crossed7">
           <p className="text-xs text-gray-500">{h.crossed7}</p>
-          <p className="text-2xl font-bold text-red-600">{data?.counts.crossed7 ?? '—'}</p>
+          <p className={`text-2xl font-bold ${data?.counts.crossed7 ? 'text-red-600' : 'text-gray-900 dark:text-gray-100'}`}>{data?.counts.crossed7 ?? '—'}</p>
         </div>
       </div>
 
@@ -207,7 +208,9 @@ export default function AdminHealthPage() {
 
       {loading && !data ? (
         <div className="text-center py-12 text-gray-400" data-testid="page-loading">{t.common.loading}</div>
-      ) : !data || data.rows.length === 0 ? (
+      ) : !data ? null : data.rows.length === 0 && (band || mentorId || cohortId || stage) ? (
+        <NoMatches onClear={() => set({ band: '', mentorId: '', cohortId: '', stage: '' })} />
+      ) : data.rows.length === 0 ? (
         <div data-testid="health-empty" className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-10 text-center text-gray-400">
           {h.empty}
         </div>

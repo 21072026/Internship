@@ -20,7 +20,7 @@ import { METERING_DEFINITION_HREF } from '@/lib/meteringRules';
 // (docs/metering.md), so a month not computed yet says so instead of a number.
 
 function periodLabel(period: string, locale: string) {
-  return formatDate(`${period}-01T00:00:00Z`, locale, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  return formatDate(`${period}-01T00:00:00Z`, locale, { day: undefined, month: 'long', year: 'numeric', timeZone: 'UTC' });
 }
 
 export function BillingPlanTab() {

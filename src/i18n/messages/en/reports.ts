@@ -352,7 +352,7 @@ const messages = {
     statusIN_PROGRESS: 'In progress',
     statusRESOLVED: 'Resolved',
     statusWONT_FIX: "Won't fix",
-    empty: 'No reports match these filters.',
+    empty: 'No reports yet.',
     back: 'Back to the list',
     reporter: 'Reporter',
     page: 'Page',

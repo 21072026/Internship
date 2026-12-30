@@ -22,7 +22,7 @@ const messages: typeof en = {
     hired: 'İşe alınan',
     conversion: 'Dönüşüm',
     create: 'Oluştur',
-    none: 'Henüz kaynak yok. İlkini yukarıdan ekle.',
+    none: 'Henüz kaynak yok. İlkini aşağıdan ekle.',
     searchPlaceholder: 'Kaynak ara...',
     addLogin: 'Kaynak girişi oluştur',
     addLoginHint: 'Bir kaynağa giriş ver ki mentee gönderebilsin (salt-okunur değil).',

@@ -132,7 +132,7 @@ const messages: typeof en = {
     all: 'Alle',
     clearFilters: 'Filter zurücksetzen',
     exportCsv: 'CSV exportieren',
-    empty: 'Keine Einladungen passen zu diesen Filtern.',
+    empty: 'Noch keine Einladungen verschickt.',
     loading: 'Einladungen werden geladen...',
     truncated: 'Es werden die {count} neuesten Einladungen angezeigt — grenze die Filter ein, um den Rest zu sehen.',
     selectedCount: '{count} ausgewählt',

@@ -157,7 +157,7 @@ const messages: typeof en = {
   placements: {
     title: 'Vermittlungen',
     subtitle: 'Eine Zeile pro Einstellung: wer wohin vermittelt wurde, welcher Mentorin bzw. welchem Mentor und welcher Quelle sie zugerechnet wird und ob sie abgerechnet ist. Die Zeile entsteht automatisch, wenn eine Beziehung deine Einstellungsphase erreicht, und wird als storniert markiert — nie gelöscht —, wenn sie diese wieder verlässt.',
-    empty: 'Keine Vermittlungen für diese Filter.',
+    empty: 'Noch keine Vermittlungen.',
     exportCsv: 'CSV exportieren',
     reversed: 'storniert',
     refPrompt: 'Rechnungsnummer oder Referenz',
@@ -366,8 +366,8 @@ const messages: typeof en = {
     showing: '{from}–{to} von {total}',
     prev: 'Zurück',
     next: 'Weiter',
-    emptyTitle: 'Keine Angebote passen zu diesen Filtern',
-    emptyBody: 'Erweitere die Filter oder erstelle ein Angebot über die Mentoring-Karte eines Kandidaten.',
+    emptyTitle: 'Noch keine Angebote',
+    emptyBody: 'Erstelle ein Angebot über die Mentoring-Karte eines Kandidaten.',
     benchmark: {
       title: 'Vergütungs-Benchmark',
       subtitle: 'Grundvergütung angenommener Angebote, auf einen Monat normiert, je Position und Währung. Gruppen mit weniger als {n} Angeboten werden ausgeblendet – ein Median über zwei Personen ist deren Gehalt mit Etikett.',

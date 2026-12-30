@@ -1,0 +1,18 @@
+{
+  "bump": "patch",
+  "changelog": "- **No mentorship boxes left in the marketing admin** (#4676): the role filter of `/admin/invitations` showed the raw `MENTOR` / `MENTEE` in every product and reads `roleNames` now; the AI task `profile_digest` belongs to the `mentorship` module, so its switch is gone where it can never run; `/admin/retention` draws the orphan-applicant panel only where `/apply` exists or such accounts are left (`applies`). The stage editor and the bulk invitation example speak of leads. A note with an impossible date is refused with \"Enter a valid date\" instead of the general sentence. Read as a brand-new organization sees them: invitations, offers, placements, relationship health, support tickets, bug reports and contributor terms said \"nothing matches these filters\" with no filter set; they say \"nothing yet\" now and offer `NoMatches` only when a filter is on. The filters of `/admin/support` and `/admin/support/reports` live in the address. On a dashboard without a pairing the three first steps come before the setup checklist. Billing names a month without a day (\"December 2026\", not \"01 December 2026\").",
+  "notes": {
+    "en": [
+      "Empty lists in the admin area say that nothing is there yet instead of blaming a filter, and the support inbox keeps your filters when you go back.",
+      "The role filter on the invitations page shows readable names."
+    ],
+    "tr": [
+      "Yönetimdeki boş listeler artık filtreyi suçlamak yerine henüz kayıt olmadığını söylüyor; destek kutusu geri döndüğünde filtrelerini koruyor.",
+      "Davetler sayfasındaki rol filtresi artık okunur adlar gösteriyor."
+    ],
+    "de": [
+      "Leere Listen im Adminbereich sagen jetzt, dass noch nichts da ist, statt auf einen Filter zu verweisen; der Support-Eingang behält deine Filter beim Zurückgehen.",
+      "Der Rollenfilter auf der Einladungsseite zeigt jetzt lesbare Namen."
+    ]
+  }
+}

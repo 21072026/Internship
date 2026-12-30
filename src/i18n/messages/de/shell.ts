@@ -167,6 +167,7 @@ const messages: typeof en = {
     codes: {
       note_changed: 'Inzwischen wurde eine neuere Version gespeichert. Dein Text ist noch da; vergleiche ihn damit und speichere erneut.',
       no_connection: 'Keine Verbindung. Der Vorgang wurde nicht abgeschlossen. Prüfe deine Verbindung und versuche es erneut.',
+      invalid_date: 'Gib ein gültiges Datum ein.',
       date_in_future: 'Das Datum liegt in der Zukunft. Trage eine Interaktion ein, nachdem sie stattgefunden hat.',
       already_decided: 'Diese Anfrage wurde bereits beantwortet.',
       already_pending: 'Es gibt bereits eine offene Anfrage.',

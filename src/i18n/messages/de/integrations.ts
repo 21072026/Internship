@@ -22,7 +22,7 @@ const messages: typeof en = {
     hired: 'Eingestellt',
     conversion: 'Conversion',
     create: 'Erstellen',
-    none: 'Noch keine Quellen. Füge oben die erste hinzu.',
+    none: 'Noch keine Quellen. Füge unten die erste hinzu.',
     searchPlaceholder: 'Quellen suchen...',
     addLogin: 'Quellen-Login erstellen',
     addLoginHint: 'Gib einer Quelle einen Login, damit sie Mentees einreichen kann (nicht nur lesend).',

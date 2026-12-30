@@ -398,6 +398,7 @@ const messages: typeof en = {
     comparison: 'Kohortenvergleich',
     name: 'Name',
     term: 'Zeitraum',
+    termPlaceholder: 'Frühjahr 2027',
     interns: 'Praktikanten',
     hired: 'Eingestellt',
     hireRate: 'Einstellungsquote',

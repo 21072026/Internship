@@ -40,7 +40,7 @@ const BAR: Partial<Record<UsageState, string>> = {
 };
 
 function periodLabel(period: string, locale: string, month: 'long' | 'short' = 'long') {
-  return formatDate(`${period}-01T00:00:00Z`, locale, { month, year: 'numeric', timeZone: 'UTC' });
+  return formatDate(`${period}-01T00:00:00Z`, locale, { day: undefined, month, year: 'numeric', timeZone: 'UTC' });
 }
 
 function Sparkline({ row, label }: { row: UsageRow; label: string }) {

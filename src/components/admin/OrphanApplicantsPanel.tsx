@@ -28,6 +28,7 @@ interface OrphanPayload {
   /** How many accounts ONE nightly run takes at most. */
   perRun: number;
   truncated: boolean;
+  applies: boolean;
   items: OrphanRow[];
 }
 
@@ -99,6 +100,9 @@ export function OrphanApplicantsPanel() {
       setSending(null);
     }
   };
+
+  // A product without the public application form has no such accounts.
+  if (!loading && !failed && data && !data.applies) return null;
 
   return (
     <section className="mt-10" data-testid="orphan-applicants">

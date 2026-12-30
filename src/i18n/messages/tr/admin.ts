@@ -120,7 +120,7 @@ const messages: typeof en = {
     withMentor: '{mentor} ile',
     trendDelta: '30 günde {d} puan',
     trendNone: 'Henüz geçmiş yok',
-    empty: 'Bu filtrelerle ilgi bekleyen bir şey yok.',
+    empty: 'Henüz aktif mentorluk yok.',
     stageStalled: 'Aşama ilerlemiyor',
     action: {
       reassign: 'Mentee’yi yeniden ata',

@@ -164,7 +164,7 @@ async function AdminDashboard() {
       {/* A customer waiting for an answer comes before the setup steps. */}
       {waiting && <WaitingInquiries t={t.dashboard} count={waiting.count} oldest={waiting.oldest} />}
       {sampleOrgId && stats.sampleCount > 0 && <SampleProgram t={t.firstRun} orgId={sampleOrgId} loaded />}
-      <OnboardingChecklist />
+      {!firstRun && <OnboardingChecklist />}
       <div className="mb-8">
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{t.dashboard.title}</h1>
         <p className="text-gray-500 mt-1">{t.dashboard.subtitle}</p>
@@ -233,6 +233,9 @@ async function AdminDashboard() {
       </div>
 
       {firstRun && <FirstRunPanel t={t.firstRun} invited={invited} sales={!hasMentorship} community={community} sampleOrgId={stats.sampleCount === 0 ? sampleOrgId : null} />}
+      {/* On a new tenant the three steps come first; the longer list of
+          settings follows them instead of being a second "start here" on top. */}
+      {firstRun && <OnboardingChecklist />}
 
       {/* Pipeline distribution, and the lists below: empty on a brand-new
           tenant, where the first-run panel above stands in for them. An org

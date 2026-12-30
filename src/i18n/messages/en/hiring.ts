@@ -156,7 +156,7 @@ const messages = {
   placements: {
     title: 'Placements',
     subtitle: 'One row per hire: who was placed, where, credited to which mentor and source, and whether it has been invoiced. A row is stamped automatically when a relation reaches your hire stage and marked reversed — never deleted — if it leaves it again.',
-    empty: 'No placements match these filters.',
+    empty: 'No placements yet.',
     exportCsv: 'Export CSV',
     reversed: 'reversed',
     refPrompt: 'Invoice number or reference',
@@ -365,8 +365,8 @@ const messages = {
     showing: '{from}–{to} of {total}',
     prev: 'Previous',
     next: 'Next',
-    emptyTitle: 'No offers match these filters',
-    emptyBody: 'Widen the filters, or create an offer from a candidate’s Mentorship card.',
+    emptyTitle: 'No offers yet',
+    emptyBody: 'Create an offer from a candidate’s Mentorship card.',
     benchmark: {
       title: 'Compensation benchmark',
       subtitle: 'Base pay of accepted offers, normalised to a month, per position and currency. A bucket with fewer than {n} offers is hidden — a median over two people is their pay with a label on it.',

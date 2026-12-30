@@ -135,7 +135,7 @@ const messages = {
     all: 'All',
     clearFilters: 'Clear filters',
     exportCsv: 'Export CSV',
-    empty: 'No invitations match these filters.',
+    empty: 'No invitations sent yet.',
     loading: 'Loading invitations...',
     truncated: 'Showing the {count} most recent invitations — narrow the filters to see the rest.',
     selectedCount: '{count} selected',

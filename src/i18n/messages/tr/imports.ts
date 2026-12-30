@@ -132,7 +132,7 @@ const messages: typeof en = {
     all: 'Tümü',
     clearFilters: 'Filtreleri temizle',
     exportCsv: 'CSV dışa aktar',
-    empty: 'Bu filtrelere uyan davet yok.',
+    empty: 'Henüz davet gönderilmedi.',
     loading: 'Davetler yükleniyor...',
     truncated: 'En son {count} davet gösteriliyor — geri kalanı için filtreleri daralt.',
     selectedCount: '{count} seçili',

@@ -175,6 +175,7 @@ const messages = {
     codes: {
       note_changed: 'Somebody saved a newer version in the meantime. Your text is kept; check it against theirs and save again.',
       no_connection: 'No connection. This did not go through. Check your connection and try again.',
+      invalid_date: 'Enter a valid date.',
       date_in_future: 'The date is in the future. Log an interaction after it took place.',
       already_decided: 'This request has already been answered.',
       already_pending: 'There is already an open request.',

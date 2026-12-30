@@ -330,7 +330,7 @@ test('an INTERNSHIP mentor\'s empty thread keeps the mentorship welcome (#2557)'
 
 // #2558: the screens a MARKETING admin uses to bring the sales team in. Only
 // the words change (the Role enum is frozen): MENTOR is a rep, MENTEE a lead.
-for (const path of ['/admin/invite', '/admin/users', '/admin/analytics', '/admin/settings']) {
+for (const path of ['/admin/invite', '/admin/users', '/admin/analytics', '/admin/settings', '/admin/invitations', '/admin/retention', '/admin/ai']) {
   test(`a MARKETING admin reads ${path} with no mentorship word (#2558)`, async ({ page }) => {
     const mkt = await adminIn('MARKETING');
     const fixture = await seedFunnelFixture(mkt.org.id, 'MARKETING', `term-mkt-${path.split('/').pop()}`);
@@ -344,6 +344,9 @@ for (const path of ['/admin/invite', '/admin/users', '/admin/analytics', '/admin
       // The users list is fetched after the first paint: wait for the seeded rep.
       if (path === '/admin/users') await expect(page.getByText('Robin Owner').first()).toBeVisible({ timeout: 20_000 });
       expect(await mainText(page)).not.toMatch(MENTORSHIP_WORDS);
+      // Boxes of the mentorship module, not only its words.
+      if (path === '/admin/retention') await expect(page.getByTestId('orphan-applicants')).toHaveCount(0);
+      if (path === '/admin/ai') expect(await mainText(page)).not.toContain('Profile themes for matching');
       // The settings screen is tabbed (#4138): read every tab, not the first one.
       if (path === '/admin/settings') {
         for (const tab of await page.getByTestId('settings-tabs').getByRole('tab').all()) {
