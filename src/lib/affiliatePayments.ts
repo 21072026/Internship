@@ -70,6 +70,7 @@ export async function listPayments(
         receivedAt: true,
         amountMinor: true,
         transactionCount: true,
+        freeTransactionCount: true,
         unitPriceMinor: true,
         listAmountMinor: true,
         currency: true,
@@ -90,6 +91,8 @@ export async function listPayments(
       amountMinor: r.amountMinor,
       // The breakdown of the commission base when it was entered as one (#3554); both or neither.
       transactionCount: r.transactionCount,
+      // Of those, the free ones of a partial month (#4738); null when not given.
+      freeTransactionCount: r.freeTransactionCount,
       unitPriceMinor: r.unitPriceMinor,
       // The month's list price beside a paid invoice amount (#3845/#3846); null when none.
       listAmountMinor: r.listAmountMinor,

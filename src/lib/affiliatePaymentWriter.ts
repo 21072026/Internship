@@ -112,6 +112,11 @@ export interface RecordPaymentInput {
    * it prices a count by the list. The one-off commission is chosen by it (#3845).
    */
   listAmountMinor?: number | null;
+  /**
+   * Of `transactionCount`, how many were free (#4738, a partial month). Stored as a
+   * note beside the count; the count already includes them. Dropped with the count.
+   */
+  freeTransactionCount?: number | null;
   /** Undiscounted gross price per transaction, minor units. */
   unitPriceMinor?: number | null;
   currency: string;
@@ -453,6 +458,7 @@ async function writePayment(tx: Tx, given: ResolvedPaymentInput, partnerId: stri
       customerId,
       amountMinor: input.amountMinor,
       transactionCount: input.transactionCount,
+      freeTransactionCount: input.transactionCount !== null ? (input.freeTransactionCount ?? null) : null,
       unitPriceMinor: input.unitPriceMinor,
       listAmountMinor: input.listAmountMinor,
       currency: input.currency,

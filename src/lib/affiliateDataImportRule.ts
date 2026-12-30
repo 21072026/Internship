@@ -40,7 +40,7 @@ export const DATA_COLUMNS: Record<DataSheet, { required: readonly string[]; opti
   customers: { required: ['customer_no', 'partner_code'], optional: ['customer_name', 'registered_on', 'status', 'cancelled_on'] },
   invoices: {
     required: ['invoice_no', 'customer_no', 'invoice_date', 'paid_amount'],
-    optional: ['billing_month', 'transaction_count', 'net_amount', 'vat_amount', 'gross_amount', 'reverse_charge', 'paid_on', 'payment_status'],
+    optional: ['billing_month', 'transaction_count', 'free_transaction_count', 'net_amount', 'vat_amount', 'gross_amount', 'reverse_charge', 'paid_on', 'payment_status'],
   },
   commissions: { required: ['partner_code', 'customer_no', 'invoice_no', 'commission_amount', 'status'], optional: ['payout_ref'] },
   payouts: { required: ['payout_ref', 'partner_code', 'amount', 'paid_on'], optional: ['bank_reference'] },
@@ -70,6 +70,7 @@ export type DataIssueCode =
   | 'invalid_email'
   | 'invalid_amount'
   | 'invalid_count'
+  | 'free_without_count'
   | 'invalid_date'
   | 'future_date'
   | 'invalid_status'
@@ -129,7 +130,13 @@ export interface ImportInvoice {
   invoiceDate: Date;
   /** The day the money counts for: `paid_on`, else the invoice date. */
   paidAt: Date;
+  /** The month's PAID transactions, as invoiced. */
   transactionCount: number | null;
+  /**
+   * The same month's FREE transactions (#4738): a free period that ends mid-month.
+   * The one-off band is chosen by the list price of both together (#3551/#3842).
+   */
+  freeTransactionCount: number | null;
   grossMinor: number | null;
   paidMinor: number;
   /** REFUNDED: all of it was given back; a recorded payment is refunded (#3475). */
@@ -138,6 +145,15 @@ export interface ImportInvoice {
   paid: boolean;
   reverseCharge: boolean | null;
 }
+/**
+ * The count the price list prices for an invoice (#4738): the paid and the free
+ * transactions of the month together. Null when the file gives no count.
+ */
+export function pricedTransactionCount(inv: Pick<ImportInvoice, 'transactionCount' | 'freeTransactionCount'>): number | null {
+  if (inv.transactionCount === null) return null;
+  return inv.transactionCount + (inv.freeTransactionCount ?? 0);
+}
+
 export interface ImportCommission {
   row: number;
   partnerCode: string;
@@ -280,13 +296,21 @@ export function readDataSheet(kind: DataSheet, table: ParsedTable, now: Date): {
         if (/^\d{1,9}$/.test(rawCount)) transactionCount = Number(rawCount);
         else bad('transaction_count', 'invalid_count');
       }
+      const rawFree = get('free_transaction_count');
+      let freeTransactionCount: number | null = null;
+      if (rawFree) {
+        if (!/^\d{1,9}$/.test(rawFree)) bad('free_transaction_count', 'invalid_count');
+        // Free transactions price nothing on their own: they are added to the paid ones.
+        else if (transactionCount === null && !rawCount) bad('free_transaction_count', 'free_without_count');
+        else freeTransactionCount = Number(rawFree);
+      }
       const rawStatus = get('payment_status').toUpperCase();
       if (rawStatus && !['PAID', 'PARTIAL', 'OPEN', 'REFUNDED'].includes(rawStatus)) bad('payment_status', 'invalid_status');
       const rc = get('reverse_charge').toUpperCase();
       const reverseCharge = rc === '' ? null : ['JA', 'YES', 'EVET', 'TRUE', '1'].includes(rc) ? true : ['NEIN', 'NO', 'HAYIR', 'FALSE', '0'].includes(rc) ? false : undefined;
       if (reverseCharge === undefined) bad('reverse_charge', 'invalid_status');
       const paid = (rawStatus === '' || rawStatus === 'PAID' || rawStatus === 'PARTIAL') && (paidMinor ?? 0) > 0;
-      value = { row: r.row, ref, customerRef, invoiceDate, paidAt: paidOn ?? invoiceDate, transactionCount, grossMinor, paidMinor, paid, refunded: rawStatus === 'REFUNDED', reverseCharge };
+      value = { row: r.row, ref, customerRef, invoiceDate, paidAt: paidOn ?? invoiceDate, transactionCount, freeTransactionCount, grossMinor, paidMinor, paid, refunded: rawStatus === 'REFUNDED', reverseCharge };
     } else if (kind === 'commissions') {
       const partnerCode = take('partner_code', codeCell(get('partner_code')));
       const customerRef = take('customer_no', keyCell(get('customer_no'), true));
@@ -454,6 +478,18 @@ export function partnerTotals(set: Pick<DataSet, 'partners' | 'commissions'>): P
     totals.set(key, total);
   }
   return [...totals.values()].sort((a, b) => (a.code < b.code ? -1 : 1));
+}
+
+/**
+ * A recorded invoice whose month the file now counts differently (#4738): its
+ * first payment was priced with another count — a free part added later, or a
+ * corrected count. The commission is never repriced by an import; the row says
+ * so, and a person decides.
+ */
+export function recordedCountDiffers(inv: Pick<ImportInvoice, 'transactionCount' | 'freeTransactionCount'>, recorded: readonly RecordedInvoicePart[]): boolean {
+  const stored = recorded[0]?.transactionCount ?? null;
+  const priced = pricedTransactionCount(inv);
+  return stored !== null && priced !== null && stored !== priced;
 }
 
 /**
