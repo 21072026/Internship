@@ -76,11 +76,12 @@ export default async function SolutionPage({ params }: Params) {
   const host = (isMarketing && primaryMarketingHost()) || 'interncrm.com';
   const others = solutionsFor(solution.product).filter((s) => s.slug !== solution.slug);
 
+  // `?solution=` tells the request form which page the visitor read.
   // The same doors as the landing: a programme owner starts at /signup, a sales
   // team asks for a demo — and only where the request has somewhere to go.
   const primary = isMarketing
-    ? (await demoFormOpen()) ? { href: '/#demo', label: t.landing.demoFormCta } : { href: '/pricing', label: labels.pricing }
-    : { href: '/signup', label: t.publicNav.startProgram };
+    ? (await demoFormOpen()) ? { href: `/?solution=${solution.slug}#demo`, label: t.landing.demoFormCta } : { href: '/pricing', label: labels.pricing }
+    : { href: `/signup?solution=${solution.slug}`, label: t.publicNav.startProgram };
   const showLiveDemo = !isMarketing && !IS_DEMO_MODE;
   const primaryButton =
     'inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-blue-600 px-7 py-3.5 font-semibold text-white transition-colors hover:bg-blue-700';

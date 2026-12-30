@@ -679,6 +679,13 @@ export function solutionsFor(product: SolutionProduct): Solution[] {
   return SOLUTIONS.filter((s) => s.product === product);
 }
 
+/** What a request form needs to name the page its visitor read (`?solution=<slug>`). */
+export type SolutionTopic = { slug: string; label: string };
+
+export function solutionTopics(product: SolutionProduct, locale: Locale): SolutionTopic[] {
+  return solutionsFor(product).map((s) => ({ slug: s.slug, label: s.copy[locale].nav }));
+}
+
 /** The page for a slug in this product — another product's page does not exist here. */
 export function findSolution(slug: string, product: SolutionProduct): Solution | null {
   return SOLUTIONS.find((s) => s.slug === slug && s.product === product) ?? null;

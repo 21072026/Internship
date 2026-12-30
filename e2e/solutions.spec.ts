@@ -11,7 +11,7 @@ test('a solution page has its own title, its FAQ as structured data and a way to
   await page.goto('/solutions/internship-management');
   await expect(page).toHaveTitle(/^Internship management software/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Know where every intern stands');
-  await expect(page.getByTestId('solution-cta')).toHaveAttribute('href', '/signup');
+  await expect(page.getByTestId('solution-cta')).toHaveAttribute('href', '/signup?solution=internship-management');
   await expect(page.getByTestId('solution-limit')).toBeVisible();
 
   const faq = page.getByTestId('solution-faq');
@@ -30,7 +30,7 @@ test('the German address answers in German and keeps its links there', async ({ 
   await expect(page).toHaveTitle(/^Praktikumsverwaltung/);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/de\/solutions\/internship-management$/);
   await expect(page.locator('link[rel="alternate"][hreflang="tr"]')).toHaveAttribute('href', /\/tr\/solutions\/internship-management$/);
-  await expect(page.getByTestId('solution-cta')).toHaveAttribute('href', '/de/signup');
+  await expect(page.getByTestId('solution-cta')).toHaveAttribute('href', '/de/signup?solution=internship-management');
   await expect(page.getByTestId('solution-more').getByRole('link').first()).toHaveAttribute('href', /^\/de\/solutions\//);
   await expect(page.getByTestId('public-footer').getByRole('link', { name: 'Praktikumsverwaltung' })).toBeVisible();
 
