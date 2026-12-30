@@ -23,6 +23,7 @@ import {
   type GoalVisibility,
 } from '@/lib/goalVisibilityRule';
 import { useSave } from '@/lib/useSave';
+import { useMay, useWholeOrg } from '@/lib/adminTierClient';
 
 const ARCHIVE_PAGE_SIZE = 10;
 
@@ -82,7 +83,12 @@ function parseProgress(raw: string): number | null {
 // goal the viewer may not see never reaches this component.
 // `starterGoals={false}` where the reader hands out no goals (the mentee's own
 // page): the pool route would answer 403 on every visit.
-export function GoalsPanel({ relationId, readOnly = false, starterGoals = true }: { relationId: string; readOnly?: boolean; starterGoals?: boolean }) {
+export function GoalsPanel({ relationId, readOnly: closed = false, starterGoals: offered = true }: { relationId: string; readOnly?: boolean; starterGoals?: boolean }) {
+  // An admin tier that only reads gets the goals without their controls (#4697).
+  const mayWrite = useMay('relation.write');
+  const readOnly = closed || !mayWrite;
+  const wholeOrg = useWholeOrg();
+  const starterGoals = offered && wholeOrg;
   const t = useT();
   const sendSave = useSave();
   const locale = useLocale();

@@ -16,6 +16,7 @@ import { loadJson } from '@/lib/loadJson';
 import { sendRequest } from '@/lib/sendRequest';
 import { OptionsError } from '@/components/ui/OptionsError';
 import { useOptions } from '@/lib/useOptions';
+import { May } from '@/lib/adminTierClient';
 
 // /admin/matching/rounds (#1796): the tenant's bulk matching rounds and a form
 // to open a new one. A round only proposes; nothing here pairs anybody — the
@@ -81,7 +82,7 @@ export default function MatchRoundsPage() {
         <Link href="/admin/matching" className="text-sm font-medium text-blue-700 hover:underline dark:text-blue-400">{L.rulesLink}</Link>
       </div>
 
-      <Card>
+      <May permission="relation.write"><Card>
         <CardHeader>
           <CardTitle>{L.newRound}</CardTitle>
         </CardHeader>
@@ -112,7 +113,7 @@ export default function MatchRoundsPage() {
         </div>
         <div className="px-6"><OptionsError of={[cohortOptions]} /></div>
         {error && <p role="alert" className="px-6 pb-4 text-sm text-red-700">{error}</p>}
-      </Card>
+      </Card></May>
 
       <Card>
         {failed ? <LoadErrorLine onRetry={() => void load()} /> : rounds === null ? null : rounds.length === 0 ? (

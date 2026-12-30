@@ -15,6 +15,7 @@ import { loadJson } from '@/lib/loadJson';
 import { useOptions } from '@/lib/useOptions';
 import { OptionsError } from '@/components/ui/OptionsError';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { useMay, useWholeOrg } from '@/lib/adminTierClient';
 
 // One person's to-do list as their mentor (or an admin) sees it, plus the box to
 // put something on it (#1113).
@@ -44,6 +45,8 @@ export function PersonTodos({
   className?: string;
 }) {
   const t = useT();
+  const mayWrite = useMay('relation.write');
+  const wholeOrg = useWholeOrg();
   const locale = useLocale();
   const [todos, setTodos] = useState<Todo[]>([]);
   const [picked, setPicked] = useState<string[]>([]);
@@ -141,12 +144,12 @@ export function PersonTodos({
       {todos.length > 0 && (
         <ul className="mb-4 divide-y divide-gray-100 dark:divide-gray-800">
           {todos.map((todo) => (
-            <TodoRow key={todo.id} todo={todo} busy={busy === todo.id} onToggle={toggle} onDelete={remove} />
+            <TodoRow key={todo.id} todo={todo} busy={busy === todo.id} onToggle={mayWrite ? toggle : undefined} onDelete={mayWrite ? remove : undefined} />
           ))}
         </ul>
       )}
 
-      <div className="space-y-3 border-t border-gray-100 pt-3 dark:border-gray-800">
+      {mayWrite && <div className="space-y-3 border-t border-gray-100 pt-3 dark:border-gray-800">
         {/* Wraps by its own width, not the screen's: the card is a third of the
             row on the candidate page, and there the title field was 20px wide. */}
         <div className="flex flex-wrap items-center gap-2">
@@ -175,7 +178,7 @@ export function PersonTodos({
           </Button>
         </div>
 
-        <button
+        {wholeOrg && <button
           type="button"
           onClick={() => setShowPool((v) => !v)}
           aria-expanded={showPool}
@@ -183,7 +186,7 @@ export function PersonTodos({
           data-testid="toggle-todo-pool"
         >
           {t.todos.fromPool}
-        </button>
+        </button>}
 
         {showPool && (
           <div className="space-y-2 rounded-xl border border-gray-200 p-3 dark:border-gray-800">
@@ -224,7 +227,7 @@ export function PersonTodos({
         )}
 
         {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
-      </div>
+      </div>}
     </Card>
     <ConfirmDialog
       open={pendingDelete !== null}

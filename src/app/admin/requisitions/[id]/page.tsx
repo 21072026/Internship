@@ -12,6 +12,7 @@ import { Select } from '@/components/ui/Select';
 import { useT } from '@/i18n/client';
 import { APPLICATION_STAGES, DISPOSITION_CODES, canTransition, type ApplicationStage } from '@/lib/applications';
 import { sendRequest } from '@/lib/sendRequest';
+import { May } from '@/lib/adminTierClient';
 
 // The admin's requisition detail (#1401): who is on this role (the applicant
 // board's rows, flattened), and who would fit it (the matching-candidates list,
@@ -167,9 +168,9 @@ export default function AdminRequisitionDetailPage() {
                     <div className="flex items-center gap-2">
                       {m.application && <Badge variant="default">{text.inFunnel.replace('{stage}', stageLabel(m.application.stage))}</Badge>}
                       {canAdd && (
-                        <Button size="sm" loading={busy === m.candidate.id} onClick={() => void shortlist(m.candidate.id)} data-testid={`requisition-shortlist-${m.candidate.id}`}>
+                        <May permission="company.write"><Button size="sm" loading={busy === m.candidate.id} onClick={() => void shortlist(m.candidate.id)} data-testid={`requisition-shortlist-${m.candidate.id}`}>
                           {text.addToShortlist}
-                        </Button>
+                        </Button></May>
                       )}
                     </div>
                   </li>
@@ -205,7 +206,7 @@ function ApplicantRow({ applicant, stageLabel, busy, onRemove }: {
         </div>
       </div>
       {applicant.stage === 'SHORTLISTED' && (
-        <div className="flex flex-wrap items-end gap-2">
+        <May permission="company.write"><div className="flex flex-wrap items-end gap-2">
           <div className="w-52">
             <Select aria-label={`${text.removeReason}: ${applicant.mentee.fullName}`} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={text.removeReason}
               options={DISPOSITION_CODES.map((code) => ({ value: code, label: t.dispositionCodes[code] }))} data-testid={`requisition-remove-reason-${applicant.mentee.id}`} />
@@ -213,7 +214,7 @@ function ApplicantRow({ applicant, stageLabel, busy, onRemove }: {
           <Button size="sm" variant="outline" disabled={!reason} loading={busy} onClick={() => onRemove(reason)} data-testid={`requisition-remove-${applicant.mentee.id}`}>
             {text.removeFromShortlist}
           </Button>
-        </div>
+        </div></May>
       )}
     </li>
   );

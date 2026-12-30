@@ -19,6 +19,7 @@ import type { ScreeningItem } from '@/lib/mentorScreeningRule';
 import { adminFailure } from '@/lib/adminFailure';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
+import { EditableFields, May } from '@/lib/adminTierClient';
 
 type Status = 'PENDING' | 'UNDER_REVIEW' | 'APPROVED' | 'REJECTED';
 
@@ -245,7 +246,7 @@ export default function MentorApplicationDetailPage() {
         </div>
 
         <div className="space-y-6">
-          <Card data-testid="mentor-application-actions">
+          <May permission="user.write"><Card data-testid="mentor-application-actions">
             <CardHeader><CardTitle>{a.approve} / {a.reject}</CardTitle></CardHeader>
             <div className="space-y-3">
               <Button
@@ -299,7 +300,7 @@ export default function MentorApplicationDetailPage() {
                 </Button>
               </div>
             </div>
-          </Card>
+          </Card></May>
 
           <MentorScreeningPanel applicationId={app.id} initial={app} required={screeningRequired} />
 
@@ -315,10 +316,10 @@ export default function MentorApplicationDetailPage() {
               </CardTitle>
             </CardHeader>
             <p className="text-xs text-gray-500 mb-2">{a.noteHint}</p>
-            <Textarea aria-label={a.noteLabel} rows={4} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} data-testid="mentor-application-note" />
-            <Button variant="outline" size="sm" className="mt-2" loading={savingNote} onClick={saveNote}>
+            <EditableFields permission="user.write"><Textarea aria-label={a.noteLabel} rows={4} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} data-testid="mentor-application-note" /></EditableFields>
+            <May permission="user.write"><Button variant="outline" size="sm" className="mt-2" loading={savingNote} onClick={saveNote}>
               {a.saveNote}
-            </Button>
+            </Button></May>
           </Card>
         </div>
       </div>

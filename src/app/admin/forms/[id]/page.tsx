@@ -21,6 +21,7 @@ import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
 import { sendRequest } from '@/lib/sendRequest';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
+import { EditableFields, May } from '@/lib/adminTierClient';
 
 // The form builder (#1802). Fields in order, EN/TR/DE side by side, options for
 // choice types, the required and matchable toggles, and a live preview that
@@ -181,7 +182,7 @@ export default function FormBuilderPage() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <div className="space-y-4">
+        <EditableFields permission="content.write" className="min-w-0 space-y-4"><div className="space-y-4">
           {fields.map((f, i) => (
             <Card key={`${f.id ?? 'new'}-${i}`} data-testid={`builder-field-${i}`}>
               <div className="mb-3 flex flex-wrap items-end gap-2">
@@ -191,9 +192,9 @@ export default function FormBuilderPage() {
                 <div className="min-w-[10rem] flex-1">
                   <Select label={F.fieldType} value={f.type} onChange={(e) => set(i, { type: e.target.value as FormFieldType, matchable: false })} options={FORM_FIELD_TYPES.map((x) => ({ value: x, label: F.types[x] }))} disabled={!!f.id && isPublished} data-testid={`builder-type-${i}`} />
                 </div>
-                <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label={F.moveUp} className="p-2 text-gray-400 hover:text-blue-600 disabled:opacity-30"><ArrowUp className="h-4 w-4" /></button>
+                <May permission="content.write"><button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label={F.moveUp} className="p-2 text-gray-400 hover:text-blue-600 disabled:opacity-30"><ArrowUp className="h-4 w-4" /></button>
                 <button type="button" onClick={() => move(i, 1)} disabled={i === fields.length - 1} aria-label={F.moveDown} className="p-2 text-gray-400 hover:text-blue-600 disabled:opacity-30"><ArrowDown className="h-4 w-4" /></button>
-                <button type="button" onClick={() => setFields((fs) => fs.filter((_, j) => j !== i))} aria-label={F.remove} className="p-2 text-gray-400 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>
+                <button type="button" onClick={() => setFields((fs) => fs.filter((_, j) => j !== i))} aria-label={F.remove} className="p-2 text-gray-400 hover:text-red-600"><Trash2 className="h-4 w-4" /></button></May>
               </div>
               <div className="grid gap-2 sm:grid-cols-3">
                 {FORM_LOCALES.map((l) => (
@@ -219,7 +220,7 @@ export default function FormBuilderPage() {
                       ))}
                     </div>
                   ))}
-                  <Button type="button" size="sm" variant="outline" onClick={() => set(i, { options: [...f.options, { value: `option_${f.options.length + 1}`, labels: {} }] })} data-testid={`builder-add-option-${i}`}>{F.addOption}</Button>
+                  <May permission="content.write"><Button type="button" size="sm" variant="outline" onClick={() => set(i, { options: [...f.options, { value: `option_${f.options.length + 1}`, labels: {} }] })} data-testid={`builder-add-option-${i}`}>{F.addOption}</Button></May>
                 </div>
               )}
               <div className="mt-3 flex flex-wrap gap-4 text-sm text-gray-700 dark:text-gray-200">
@@ -232,23 +233,23 @@ export default function FormBuilderPage() {
               {!canBeMatchable(f) && <p className="mt-1 text-xs text-gray-500">{F.matchableText}</p>}
             </Card>
           ))}
-          <Card>
+          <May permission="content.write"><Card>
             <CardHeader><CardTitle>{F.addField}</CardTitle></CardHeader>
             <div className="flex flex-wrap gap-2">
               {FORM_FIELD_TYPES.map((x) => <Button key={x} type="button" size="sm" variant="outline" onClick={() => addField(x)} data-testid={`builder-add-${x}`}>{F.types[x]}</Button>)}
             </div>
-          </Card>
+          </Card></May>
           {untranslated.length > 0 && (
             <p className="text-sm text-amber-700 dark:text-amber-400" data-testid="builder-missing-locales">
               {F.missingLocales.replace('{fields}', untranslated.map((m) => `${m.key} (${m.locales.map((l) => l.toUpperCase()).join(', ')})`).join('; '))}
             </p>
           )}
           {message && <p role={message.ok ? 'status' : 'alert'} className={message.ok ? 'text-sm text-green-700' : 'text-sm text-red-600'} data-testid="builder-message">{message.text}</p>}
-          <div className="flex flex-wrap gap-2">
+          <May permission="content.write"><div className="flex flex-wrap gap-2">
             <Button onClick={save} loading={saving} data-testid="builder-save">{F.save}</Button>
             <Button variant="outline" onClick={() => setConfirm(true)} disabled={saving || isPublished || untranslated.length > 0} data-testid="builder-publish">{F.publish}</Button>
-          </div>
-        </div>
+          </div></May>
+        </div></EditableFields>
 
         <div className="lg:sticky lg:top-4 lg:self-start">
           <Card data-testid="builder-preview">

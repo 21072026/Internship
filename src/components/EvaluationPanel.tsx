@@ -21,6 +21,7 @@ import { RelativeTime } from '@/components/ui/RelativeTime';
 import { fillTemplate } from '@/components/ui/fillTemplate';
 import { sendRequest } from '@/lib/sendRequest';
 import { useNumberFormat } from '@/lib/useNumberFormat';
+import { May } from '@/lib/adminTierClient';
 
 interface EvaluationsAnswer {
   evaluations?: Evaluation[];
@@ -198,7 +199,7 @@ export function EvaluationPanel({
       <CardHeader><CardTitle>{audience === 'MENTOR' ? t.evaluation.titleMentor : t.evaluation.title}</CardTitle></CardHeader>
 
       {!readOnly && (
-        <form onSubmit={submit} className="space-y-3 mb-5">
+        <May permission="relation.write"><form onSubmit={submit} className="space-y-3 mb-5">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {formCriteria.map((c) => (
               <label key={c.key} className="flex items-center justify-between gap-2 text-sm">
@@ -238,7 +239,7 @@ export function EvaluationPanel({
           <Button type="submit" size="sm" loading={saving} disabled={Object.keys(scores).length === 0}>
             {t.evaluation.add}
           </Button>
-        </form>
+        </form></May>
       )}
 
       {loadState === 'failed' && <LoadErrorLine onRetry={() => void load()} testId="evaluations-load-error" />}
@@ -284,7 +285,7 @@ export function EvaluationPanel({
                   <Badge variant={ev.type === 'FINAL' ? 'success' : 'info'}>{typeLabel(ev.type)}</Badge>
                   {ev.direction === 'MENTEE_ON_MENTOR' && <Badge variant="purple">{t.evaluation.onMentor}</Badge>}
                   {ev.canEdit && editId !== ev.id && (
-                    <button
+                    <May permission="relation.write"><button
                       type="button"
                       onClick={() => startEdit(ev)}
                       aria-label={t.evaluation.edit}
@@ -293,10 +294,10 @@ export function EvaluationPanel({
                       className="-m-1 p-1.5 ml-auto text-gray-400 hover:text-blue-600 dark:hover:text-blue-400"
                     >
                       <Pencil className="h-4 w-4" />
-                    </button>
+                    </button></May>
                   )}
                   {ev.canDelete && (
-                    <button
+                    <May permission="relation.write"><button
                       type="button"
                       onClick={() => remove(ev.id)}
                       aria-label={t.evaluation.delete}
@@ -305,7 +306,7 @@ export function EvaluationPanel({
                       className={`-m-1 p-1.5 ${ev.canEdit && editId !== ev.id ? '' : 'ml-auto '}text-gray-400 hover:text-red-600 dark:hover:text-red-400`}
                     >
                       <Trash2 className="h-4 w-4" />
-                    </button>
+                    </button></May>
                   )}
                 </div>
                 {editId === ev.id ? (

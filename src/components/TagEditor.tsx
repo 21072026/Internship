@@ -9,6 +9,7 @@ import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
 import { apiFailure } from '@/lib/apiFailure';
 import { sendRequest } from '@/lib/sendRequest';
+import { useMay } from '@/lib/adminTierClient';
 
 /**
  * The labels on one person, editable in place (#887).
@@ -20,6 +21,7 @@ import { sendRequest } from '@/lib/sendRequest';
  */
 export function TagEditor({ userId, initial }: { userId: string; initial: TagOption[] }) {
   const t = useT();
+  const mayAssign = useMay('user.write');
   const [mine, setMine] = useState<TagOption[]>(initial);
   const [vocabulary, setVocabulary] = useState<TagOption[]>([]);
   const [vocabularyFailed, setVocabularyFailed] = useState(false);
@@ -33,7 +35,7 @@ export function TagEditor({ userId, initial }: { userId: string; initial: TagOpt
     setVocabularyFailed(got.state === 'failed');
   }, []);
 
-  useEffect(() => { void loadVocabulary(); }, [loadVocabulary]);
+  useEffect(() => { if (mayAssign) void loadVocabulary(); }, [loadVocabulary, mayAssign]);
 
   const assign = async (tag: TagOption, action: 'add' | 'remove') => {
     setBusy(true);
@@ -94,7 +96,7 @@ export function TagEditor({ userId, initial }: { userId: string; initial: TagOpt
           >
             {tag.color && <span className="h-2 w-2 rounded-full" style={{ backgroundColor: tag.color }} aria-hidden />}
             {tag.name}
-            <button
+            {mayAssign && <button
               type="button"
               disabled={busy}
               onClick={() => assign(tag, 'remove')}
@@ -102,13 +104,13 @@ export function TagEditor({ userId, initial }: { userId: string; initial: TagOpt
               className="-my-0.5 -mr-1.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-100"
             >
               <X className="h-3 w-3" />
-            </button>
+            </button>}
           </span>
         ))}
       </div>
 
       {vocabularyFailed && <div className="mt-2"><LoadErrorLine onRetry={loadVocabulary} testId="tag-editor-load-error" /></div>}
-      <div className="mt-2 flex flex-wrap items-center gap-2">
+      {mayAssign && <div className="mt-2 flex flex-wrap items-center gap-2">
         <select
           data-testid="tag-editor-select"
           aria-label={t.tags.add}
@@ -150,8 +152,8 @@ export function TagEditor({ userId, initial }: { userId: string; initial: TagOpt
         >
           {t.tags.create}
         </button>
-      </div>
-      {atLimit && <p className="mt-1 text-xs text-amber-600 dark:text-amber-300">{t.tags.limitUser}</p>}
+      </div>}
+      {mayAssign && atLimit && <p className="mt-1 text-xs text-amber-600 dark:text-amber-300">{t.tags.limitUser}</p>}
       {error && <p role="alert" data-testid="tag-editor-error" className="mt-1 text-xs text-red-600 dark:text-red-300">{error}</p>}
     </div>
   );

@@ -28,6 +28,7 @@ import { sendRequest } from '@/lib/sendRequest';
 import { loadJson } from '@/lib/loadJson';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { TEXT_LIMITS } from '@/lib/textLimits';
+import { useMay } from '@/lib/adminTierClient';
 
 interface Meeting {
   id: string;
@@ -61,6 +62,7 @@ export function MeetingSchedulerPanel({
   const t = useT();
   const locale = useLocale();
   const toast = useToast();
+  const mayWrite = useMay('relation.write');
   const [meetings, setMeetings] = useState<Meeting[]>([]);
   const [failed, setFailed] = useState(false);
   const [title, setTitle] = useState('');
@@ -153,10 +155,10 @@ export function MeetingSchedulerPanel({
       <CardHeader>
         <div className="flex items-center gap-2">
           <Video className="h-5 w-5 text-blue-600" />
-          <CardTitle>{t.meetings.schedule}</CardTitle>
+          <CardTitle>{mayWrite ? t.meetings.schedule : t.meetings.title}</CardTitle>
           {/* Planning and calling are different intents: the form below books a
               time, this books nothing and opens a room now (#1053). */}
-          <StartMeetingButton
+          {mayWrite && <StartMeetingButton
             className="ml-auto"
             target={{ relationIds: [relationId] }}
             defaultTitle={
@@ -165,10 +167,11 @@ export function MeetingSchedulerPanel({
                 : t.meetingRoom.instant.panelTitle
             }
             testId="start-meeting-candidate"
-          />
+          />}
         </div>
       </CardHeader>
 
+      {mayWrite && <>
       {/* Times free for both, on both clocks (#1999): a pick fills the date and
           time below on this browser's clock — the one the inputs are read in. */}
       <SuggestedTimes
@@ -245,8 +248,10 @@ export function MeetingSchedulerPanel({
           </div>
         )}
       </div>
+      </>}
 
       {failed && <div className="mt-4"><LoadErrorLine onRetry={() => void load()} testId="pair-meetings-error" /></div>}
+      {!mayWrite && !failed && meetings.length === 0 && <p className="text-sm text-gray-500">{t.meetings.none}</p>}
       {meetings.length > 0 && (
         <div className="mt-4 divide-y divide-gray-50 dark:divide-gray-800 border-t border-gray-100 dark:border-gray-800 pt-2">
           {[...open, ...past].map((m) => {
@@ -261,7 +266,7 @@ export function MeetingSchedulerPanel({
                     {m.meetLink}
                   </a>
                 )}
-                <MeetingGuestList meetingId={m.id} guests={m.guests ?? NO_GUESTS} editable={!closed} />
+                <MeetingGuestList meetingId={m.id} guests={m.guests ?? NO_GUESTS} editable={mayWrite && !closed} />
               </div>
               {m.status === 'CANCELLED' && <Badge variant="danger">{t.meetings.cancelledBadge}</Badge>}
               {m.meetLink && !closed && (

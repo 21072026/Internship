@@ -15,6 +15,7 @@ import {
   parseTrialEndDate,
   trialEndLockReason,
 } from '@/lib/trialReminderRule';
+import { useMay } from '@/lib/adminTierClient';
 
 // The trial end on a funnel record (#2553). Every rule here is read from
 // lib/trialReminderRule.ts — the same UTC-day arithmetic the reminder ladder
@@ -103,7 +104,7 @@ export function TrialEndPanel({
   pipelineStatus,
   trialStartedAt,
   trialEndsAt,
-  canEdit = true,
+  canEdit: allowed = true,
   readFirst = false,
   status = 'ACTIVE',
   stageName,
@@ -121,6 +122,9 @@ export function TrialEndPanel({
   stageName?: string;
   onSaved?: () => void | Promise<void>;
 }) {
+  // An admin tier that only reads gets the record without its controls (#4697).
+  const mayWrite = useMay('relation.write');
+  const canEdit = allowed && mayWrite;
   const t = useT();
   const locale = useLocale();
   const toast = useToast();

@@ -20,6 +20,7 @@ import { formatDate } from '@/lib/relativeTime';
 import { loadJson } from '@/lib/loadJson';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { useLatestRequest } from '@/lib/useLatestRequest';
+import { useMay } from '@/lib/adminTierClient';
 
 export interface DealValueState {
   valueMinor: number | null;
@@ -50,7 +51,7 @@ export function DealValuePanel({
   relationId,
   initial,
   onSaved,
-  readOnly = false,
+  readOnly: closed = false,
 }: {
   relationId: string;
   initial?: DealValueState;
@@ -58,6 +59,9 @@ export function DealValuePanel({
   /** A colleague's record read whole (#4105): the figure, no edit, clear or form. */
   readOnly?: boolean;
 }) {
+  // An admin tier that only reads gets the record without its controls (#4697).
+  const mayWrite = useMay('relation.write');
+  const readOnly = closed || !mayWrite;
   const t = useT();
   const d = t.dealValue;
   const locale = useLocale();

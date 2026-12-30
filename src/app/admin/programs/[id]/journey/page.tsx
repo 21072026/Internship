@@ -30,6 +30,7 @@ import { sendRequest } from '@/lib/sendRequest';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { OptionsError } from '@/components/ui/OptionsError';
 import { useOptions } from '@/lib/useOptions';
+import { May } from '@/lib/adminTierClient';
 
 // The journey builder (#1853): a programme's steps in order, grouped under
 // their milestones, edited in three languages, previewed against a real pair
@@ -205,7 +206,7 @@ export default function ProgramJourneyPage() {
         <p className="text-gray-500">{T.subtitle}</p>
       </div>
 
-      <Card>
+      <May permission="program.write"><Card>
         <CardHeader><CardTitle>{editing ? T.editStep : T.addStep}</CardTitle></CardHeader>
         <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2" data-testid="journey-step-form">
           <Input label={T.milestone} placeholder={T.milestonePlaceholder} value={draft.milestone} maxLength={120} onChange={(e) => set('milestone', e.target.value)} data-testid="journey-milestone" />
@@ -246,7 +247,7 @@ export default function ProgramJourneyPage() {
             {editing && <Button type="button" variant="ghost" onClick={() => { setEditing(null); setDraft(EMPTY); markSaved(); setError(null); }}>{t.common.cancel}</Button>}
           </div>
         </form>
-      </Card>
+      </Card></May>
 
       <Card>
         <CardHeader><CardTitle>{T.preview}</CardTitle></CardHeader>
@@ -269,7 +270,7 @@ export default function ProgramJourneyPage() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <CardHeader><CardTitle>{T.title} ({live.length})</CardTitle></CardHeader>
           {live.some((s) => !s.publishedAt) && (
-            <Button size="sm" onClick={() => call(`/api/admin/programs/${id}/journey`, 'PATCH', { publish: 'all' })} loading={saving} data-testid="journey-publish-all">{T.publishAll}</Button>
+            <May permission="program.write"><Button size="sm" onClick={() => call(`/api/admin/programs/${id}/journey`, 'PATCH', { publish: 'all' })} loading={saving} data-testid="journey-publish-all">{T.publishAll}</Button></May>
           )}
         </div>
         {loading ? (
@@ -302,13 +303,13 @@ export default function ProgramJourneyPage() {
                     </div>
                     <Badge variant={s.publishedAt ? 'success' : 'default'}>{s.publishedAt ? T.published : T.draft}</Badge>
                     <div className="flex items-center gap-1">
-                      <button type="button" onClick={() => move(i, -1)} disabled={saving || i === 0} aria-label={T.moveUp} className="p-1 text-gray-400 hover:text-blue-600 disabled:opacity-30"><ArrowUp className="h-4 w-4" /></button>
+                      <May permission="program.write"><button type="button" onClick={() => move(i, -1)} disabled={saving || i === 0} aria-label={T.moveUp} className="p-1 text-gray-400 hover:text-blue-600 disabled:opacity-30"><ArrowUp className="h-4 w-4" /></button>
                       <button type="button" onClick={() => move(i, 1)} disabled={saving || i === live.length - 1} aria-label={T.moveDown} className="p-1 text-gray-400 hover:text-blue-600 disabled:opacity-30"><ArrowDown className="h-4 w-4" /></button>
                       <button type="button" onClick={() => { setEditing(s.id); setDraft(draftOf(s)); markSaved(); setError(null); }} aria-label={T.editStep} className="p-1 text-gray-400 hover:text-blue-600"><Pencil className="h-4 w-4" /></button>
                       <Button size="sm" variant="outline" disabled={saving} onClick={() => call(`/api/admin/programs/${id}/journey/${s.id}`, 'PATCH', { published: !s.publishedAt })} data-testid={`journey-toggle-${s.id}`}>
                         {s.publishedAt ? T.unpublish : T.publish}
                       </Button>
-                      <Button size="sm" variant="ghost" disabled={saving} onClick={() => call(`/api/admin/programs/${id}/journey/${s.id}`, 'DELETE')}>{T.archive}</Button>
+                      <Button size="sm" variant="ghost" disabled={saving} onClick={() => call(`/api/admin/programs/${id}/journey/${s.id}`, 'DELETE')}>{T.archive}</Button></May>
                     </div>
                   </div>
                 </li>
@@ -325,7 +326,7 @@ export default function ProgramJourneyPage() {
             {archived.map((s) => (
               <li key={s.id} className="flex items-center justify-between gap-3 py-2 text-sm">
                 <span className="text-gray-500">{stepTitle(s, locale)}</span>
-                <Button size="sm" variant="ghost" disabled={saving} onClick={() => call(`/api/admin/programs/${id}/journey/${s.id}`, 'PATCH', { archived: false })}>{T.restore}</Button>
+                <May permission="program.write"><Button size="sm" variant="ghost" disabled={saving} onClick={() => call(`/api/admin/programs/${id}/journey/${s.id}`, 'PATCH', { archived: false })}>{T.restore}</Button></May>
               </li>
             ))}
           </ul>

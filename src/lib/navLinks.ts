@@ -253,14 +253,27 @@ const SUB_PAGE_OF: Record<string, string> = {
   '/admin/support/reports': '/admin/support',
 };
 
+/** Lists whose records belong to no cohort or company: a closed list closes them too. */
+const ORG_WIDE_RECORDS = [
+  '/admin/acquisition',
+  '/admin/affiliates',
+  '/admin/forms',
+  '/admin/matching/rounds',
+  '/admin/mentor-applications',
+  '/admin/nudges',
+  '/admin/organizations',
+  '/admin/support/reports',
+  '/admin/surveys',
+];
+
 /**
- * Is this admin page one the tier cannot open at all? Exact addresses only: a
- * record page (`/admin/requisitions/<id>`) may lie inside a PROGRAM_ADMIN's
- * scope, so its own API answers. Presentation only, like every tag above.
+ * Is this admin page one the tier cannot open at all? Any other record page
+ * (`/admin/requisitions/<id>`) may lie inside a PROGRAM_ADMIN's scope, so its
+ * own API answers. Presentation only, like every tag above.
  */
 export function pageClosedForTier(pathname: string, tier: AdminTier | null | undefined): boolean {
-  // The partner programme has no record inside a cohort or company.
-  const href = pathname.startsWith('/admin/affiliates/') ? '/admin/affiliates' : SUB_PAGE_OF[pathname] ?? pathname;
+  const list = ORG_WIDE_RECORDS.find((l) => pathname.startsWith(`${l}/`)) ?? pathname;
+  const href = SUB_PAGE_OF[list] ?? list;
   const link = ADMIN_NAV_LINKS.find((l) => l.href === href);
   return !!link && !navAudienceAllows({ ...link, superAdminOnly: false, operatorOnly: false }, tierAudience(tier));
 }

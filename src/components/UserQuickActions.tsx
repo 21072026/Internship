@@ -9,6 +9,7 @@ import { useAskText } from '@/components/ui/ConfirmProvider';
 import { useT } from '@/i18n/client';
 import { roleHome } from '@/lib/roleHome';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
+import { useMay } from '@/lib/adminTierClient';
 
 // Shortcuts on a person's profile (#51): message them, and — for an admin — view
 // the app as them. Both actions existed somewhere else (the messages inbox, the
@@ -23,6 +24,7 @@ export function UserQuickActions({
   className?: string;
 }) {
   const t = useT();
+  const mayImpersonate = useMay('user.impersonate');
   const router = useRouter();
   const askText = useAskText();
   const { data: session } = useSession();
@@ -83,7 +85,7 @@ export function UserQuickActions({
       <Button type="button" size="sm" variant="outline" loading={busy === 'message'} onClick={message} data-testid="quick-message">
         <MessageSquare className="mr-1 h-4 w-4" /> {t.messages.sendMessage}
       </Button>
-      {isAdmin && (
+      {isAdmin && mayImpersonate && (
         <Button type="button" size="sm" variant="outline" loading={busy === 'impersonate'} onClick={loginAs} data-testid="quick-login-as">
           <LogIn className="mr-1 h-4 w-4" /> {t.usersAdmin.loginAs}
         </Button>

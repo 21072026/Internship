@@ -82,11 +82,16 @@ test('a PROGRAM_ADMIN loses the whole-organization pages, an OBSERVER only the w
   const observer = shown('OBSERVER');
   assert.ok(observer.includes('/admin/settings') && observer.includes('/admin/offers'));
   for (const href of ['/admin/invite', '/admin/import', '/admin/migrate', '/admin/automations']) assert.ok(!observer.includes(href), href);
-  // Closed by address too — the page and the ones without a menu row, never a single record.
+  // Closed by address too — the page and the ones without a menu row, never a record that may be in scope.
   assert.equal(pageClosedForTier('/admin/settings', 'PROGRAM_ADMIN'), true);
   assert.equal(pageClosedForTier('/admin/matching/rounds', 'PROGRAM_ADMIN'), true);
   assert.equal(pageClosedForTier('/admin/affiliates/payouts', 'PROGRAM_ADMIN'), true);
   assert.equal(pageClosedForTier('/admin/requisitions/r1', 'PROGRAM_ADMIN'), false);
+  // A record of a list that belongs to the whole organization is closed with its list.
+  for (const href of ['/admin/surveys/s1', '/admin/forms/f1', '/admin/matching/rounds/r1', '/admin/support/reports/x', '/admin/organizations/o1/pipeline']) assert.equal(pageClosedForTier(href, 'PROGRAM_ADMIN'), true, href);
+  assert.equal(pageClosedForTier('/admin/surveys/s1', 'OBSERVER'), false);
+  assert.equal(pageClosedForTier('/admin/nudges/n1', 'OBSERVER'), true);
+  assert.equal(pageClosedForTier('/admin/candidates/c1', 'PROGRAM_ADMIN'), false);
   assert.equal(pageClosedForTier('/admin/settings', 'OBSERVER'), false);
   assert.equal(pageClosedForTier('/admin/invite/bulk', 'OBSERVER'), true);
   assert.equal(pageClosedForTier('/admin/settings', 'ORG_ADMIN'), false);
