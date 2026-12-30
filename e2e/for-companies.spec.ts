@@ -134,3 +134,39 @@ test('a honeypot submission is accepted but dropped', async ({ page, request }) 
     await prisma.companyInquiry.deleteMany({ where: { email } });
   }
 });
+
+// The reason a request was not sent used to stand above a form taller than a
+// phone: the button was pressed and nothing seemed to happen.
+test('on a phone, the reason a request was not sent is on the screen', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  let answer: 'limited' | 'offline' | 'ok' = 'limited';
+  await page.route('**/api/company-inquiry', (route) =>
+    answer === 'offline' ? route.abort() : route.fulfill({ status: answer === 'limited' ? 429 : 200, contentType: 'application/json', body: '{"ok":true}' }));
+  await page.goto('/for-companies');
+  await dismissConsentBanner(page);
+  const form = page.getByTestId('company-inquiry-form');
+  await page.locator('#company').fill('Phone Ltd');
+  await page.locator('#your-name').fill('Pat Phone');
+  await page.locator('#work-email').fill('pat@phone.example');
+
+  const send = form.locator('button[type="submit"]');
+  await send.click();
+  const missing = form.getByText('Please accept the privacy notice to continue.');
+  await expect(missing).toBeInViewport();
+  await expect(form.getByTestId('inquiry-consent')).toBeFocused();
+  await form.getByTestId('inquiry-consent').check();
+  await expect(missing).toHaveCount(0);
+
+  await send.click();
+  await expect(form.getByTestId('inquiry-error')).toBeInViewport();
+  await expect(form.getByTestId('inquiry-error').getByRole('link')).toHaveAttribute('href', '/imprint');
+
+  answer = 'offline';
+  await send.click();
+  await expect(form.getByTestId('inquiry-error')).toContainText('No connection');
+  await expect(page.locator('#company')).toHaveValue('Phone Ltd');
+
+  answer = 'ok';
+  await send.click();
+  await expect(page.getByTestId('inquiry-sent-to')).toHaveText('pat@phone.example');
+});

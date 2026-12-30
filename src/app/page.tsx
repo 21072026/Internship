@@ -398,6 +398,7 @@ async function HomePage() {
               >
                 <h3 className="font-semibold text-gray-900 mb-2">{t.forCompanies.unavailableTitle}</h3>
                 <p className="text-sm text-gray-600">{t.forCompanies.unavailableBody}</p>
+                <Link href="/imprint" className="mt-3 inline-flex min-h-[44px] items-center text-sm font-medium text-blue-600 hover:underline">{t.forCompanies.contactDetails}</Link>
               </div>
             )}
           </div>

@@ -493,6 +493,8 @@ const messages: typeof en = {
     successBody: 'Ihre Anfrage hat uns erreicht und alle Admins wurden benachrichtigt. Wir antworten innerhalb von zwei Werktagen per E-Mail.',
     errorRate: 'Das waren mehrere Anfragen in kurzer Zeit. Bitte versuchen Sie es in einer Stunde erneut oder schreiben Sie uns direkt.',
     errorGeneric: 'Auf unserer Seite ist etwas schiefgelaufen. Bitte versuchen Sie es gleich noch einmal.',
+    errorConnection: 'Keine Verbindung. Ihre Anfrage wurde nicht gesendet, Ihre Eingaben sind noch da. Bitte versuchen Sie es erneut.',
+    contactDetails: 'Unsere Kontaktdaten',
     errorConsent: 'Bitte akzeptieren Sie den Datenschutzhinweis, um fortzufahren.',
     errorEmail: 'Bitte prüfen Sie die E-Mail-Adresse, zum Beispiel name@firma.de.',
     fieldMarketplaces: 'Marktplätze, auf denen Sie verkaufen (optional)',

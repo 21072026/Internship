@@ -70,6 +70,10 @@ export function CompanyInquiryForm({ variant = 'internship', topics }: {
   const [website, setWebsite] = useState(''); // honeypot
   const [status, setStatus] = useState<'idle' | 'sending' | 'sent'>('idle');
   const [error, setError] = useState('');
+  /** We asked them to write instead: the address is one click away. */
+  const [showContact, setShowContact] = useState(false);
+  const [consentMissing, setConsentMissing] = useState(false);
+  const consentField = useRef<HTMLInputElement>(null);
   const [emailInvalid, setEmailInvalid] = useState(false);
   const emailField = useRef<HTMLInputElement>(null);
   // The form is replaced by a much shorter card: without this the visitor is
@@ -82,11 +86,13 @@ export function CompanyInquiryForm({ variant = 'internship', topics }: {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!consent) {
-      setError(c.errorConsent);
+      setConsentMissing(true);
+      consentField.current?.focus();
       return;
     }
     setStatus('sending');
     setError('');
+    setShowContact(false);
     setEmailInvalid(false);
     try {
       const res = await fetch('/api/company-inquiry', {
@@ -130,10 +136,11 @@ export function CompanyInquiryForm({ variant = 'internship', topics }: {
       // says plainly that it was our side.
       // 503 = no tenant takes requests on this host (#2569): say so, and do not
       // invite a retry that cannot succeed.
+      setShowContact(res.status === 429 || res.status === 503);
       setError(res.status === 429 ? c.errorRate : res.status === 503 ? c.errorUnavailable : c.errorGeneric);
       setStatus('idle');
     } catch {
-      setError(c.errorGeneric);
+      setError(c.errorConnection);
       setStatus('idle');
     }
   };
@@ -154,6 +161,8 @@ export function CompanyInquiryForm({ variant = 'internship', topics }: {
         </div>
         <h3 className="text-lg font-semibold text-gray-900 mb-2">{c.successTitle}</h3>
         <p className="text-sm text-gray-600 leading-relaxed max-w-md mx-auto">{reach === 'email' ? c.successBody : c.successBodyPhone}</p>
+        {/* Read back, so that a mistyped address is noticed while it can be sent again. */}
+        <p className="mt-2 break-words text-sm font-medium text-gray-900" data-testid="inquiry-sent-to">{reach === 'email' ? email : phone}</p>
         {/* Something to do while they wait. /demo leads to the live demo. */}
         <p className="mt-5 text-sm font-medium text-gray-900">{c.nextTitle}</p>
         <p className="mt-1 flex flex-wrap justify-center gap-x-5 text-sm">
@@ -167,9 +176,6 @@ export function CompanyInquiryForm({ variant = 'internship', topics }: {
 
   return (
     <form onSubmit={submit} data-testid="company-inquiry-form" className="rounded-2xl border border-gray-200 bg-white p-6 sm:p-8 space-y-4">
-      {error && (
-        <div role="alert" className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>
-      )}
       {plan && (
         <p className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-700" data-testid="inquiry-plan">
           {c.selectedPlan.replace('{plan}', plan.name)}
@@ -237,12 +243,14 @@ export function CompanyInquiryForm({ variant = 'internship', topics }: {
       />
 
       <label className="flex items-start gap-2 text-xs text-gray-600">
-        <input type="checkbox" className="mt-0.5" checked={consent} onChange={(e) => setConsent(e.target.checked)} data-testid="inquiry-consent" />
+        <input type="checkbox" className="mt-0.5" checked={consent} onChange={(e) => { setConsent(e.target.checked); setConsentMissing(false); }} ref={consentField} aria-invalid={consentMissing || undefined} aria-describedby={consentMissing ? 'inquiry-consent-error' : undefined} data-testid="inquiry-consent" />
         <span>
           {c.consent}{' '}
           <Link href="/privacy" className="text-blue-600 underline">{c.consentLink}</Link>
         </span>
       </label>
+
+      {consentMissing && <p id="inquiry-consent-error" role="alert" className="text-sm text-red-600">{c.errorConsent}</p>}
 
       {/* Product news: a separate box, never pre-ticked, never required — the
           form submits the same whether or not it is ticked. */}
@@ -259,6 +267,14 @@ export function CompanyInquiryForm({ variant = 'internship', topics }: {
         </label>
       )}
 
+      {/* Beside the button that was pressed: at the top of a form this long the
+          reason was out of sight on a phone, and pressing seemed to do nothing. */}
+      {error && (
+        <div role="alert" className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm" data-testid="inquiry-error">
+          {error}{' '}
+          {showContact && <Link href="/imprint" className="font-medium underline">{c.contactDetails}</Link>}
+        </div>
+      )}
       <Button type="submit" size="lg" className="w-full" loading={status === 'sending'}>
         <Send className="h-4 w-4" /> {status === 'sending' ? c.sending : isProgram ? c.submitProgram : c.submit}
       </Button>

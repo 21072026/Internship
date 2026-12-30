@@ -501,6 +501,8 @@ const messages = {
     successBody: 'Your request reached us and every admin has been notified. We answer by email within two working days.',
     errorRate: 'That is a few requests in a short time. Please try again in an hour, or email us directly.',
     errorGeneric: 'Something went wrong on our side. Please try again shortly.',
+    errorConnection: 'No connection. Your request was not sent; what you typed is still here. Please try again.',
+    contactDetails: 'Our contact details',
     errorConsent: 'Please accept the privacy notice to continue.',
     errorEmail: 'Please check the e-mail address, for example name@company.com.',
     fieldMarketplaces: 'Marketplaces you sell on (optional)',

@@ -100,11 +100,6 @@ export function SignupClient({ topics }: { topics: readonly SolutionTopic[] }) {
 
   return (
     <form onSubmit={onSubmit} className="rounded-2xl border border-gray-200 bg-white p-6 sm:p-8 space-y-4" data-testid="signup-form" noValidate>
-      {error && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700" role="alert" data-testid="signup-error">
-          {error}
-        </div>
-      )}
       <Input label={s.fieldOrg} name="orgName" required maxLength={120} autoComplete="organization" value={form.orgName} onChange={set('orgName')} />
       <Input label={s.fieldName} name="fullName" required maxLength={120} autoComplete="name" value={form.fullName} onChange={set('fullName')} />
       <EmailInput label={s.fieldEmail} name="email" required autoComplete="email" value={form.email} onChange={set('email')} />
@@ -119,6 +114,11 @@ export function SignupClient({ topics }: { topics: readonly SolutionTopic[] }) {
           <Link href="/terms" className="text-blue-600 underline">{t.auth.termsLink}</Link>
         </span>
       </label>
+      {error && (
+        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700" role="alert" data-testid="signup-error">
+          {error}
+        </div>
+      )}
       <Button type="submit" className="w-full" size="lg" loading={loading}>
         {s.submit}
       </Button>

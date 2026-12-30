@@ -122,11 +122,6 @@ export function ApplyMentorForm() {
           <>
             <h1 className="text-2xl font-bold text-gray-900 text-center">{t.applyMentor.title}</h1>
             <p className="text-gray-500 mt-1 mb-6 text-center">{t.applyMentor.subtitle}</p>
-            {error && (
-              <div role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
-                {error}
-              </div>
-            )}
             <form onSubmit={onSubmit} className="space-y-4" noValidate>
               {/* Honeypot: visually hidden, off-tab; real users never fill it. */}
               <input
@@ -196,6 +191,11 @@ export function ApplyMentorForm() {
               </label>
               {errors.consent && <p role="alert" className="text-xs text-red-600">{t.applyMentor.consentRequired}</p>}
               <DynamicFields state={customFields} />
+              {error && (
+                <div role="alert" className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
+                  {error}
+                </div>
+              )}
               <Button type="submit" className="w-full" size="lg" loading={loading}>
                 {t.applyMentor.submit}
               </Button>

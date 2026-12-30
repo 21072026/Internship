@@ -65,7 +65,6 @@ export function InterestSignup({ marketing = false }: { marketing?: boolean }) {
           <p ref={receipt} tabIndex={-1} role="status" className="mt-4 rounded-lg border border-green-200 bg-green-50 p-4 text-center text-green-800 focus:outline-none">{t.received}</p>
         ) : (
           <form className="mt-4 space-y-4 text-left" onSubmit={submit}>
-            {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-red-700">{error}</p>}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <EmailInput
                 ref={emailField}
@@ -84,6 +83,7 @@ export function InterestSignup({ marketing = false }: { marketing?: boolean }) {
               <input required type="checkbox" name="consent" className="mt-1" />
               <span>{t.consent} <Link href="/privacy" className="underline">{t.privacy}</Link></span>
             </label>
+            {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-red-700">{error}</p>}
             <Button type="submit" variant="outline" className="w-full" loading={busy}>{t.submit}</Button>
           </form>
         )}
