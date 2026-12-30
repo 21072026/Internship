@@ -27,10 +27,26 @@ The page shows:
 - industry, size
 - `websiteUrl`: https only, no credentials; rendered with `rel="noopener nofollow"`
 - open roles: `OPEN` with a seat free (`filled < openings`), each linking to
-  `/portal/jobs/<id>`
+  its own public page
 
 **Never** shown: `contactEmail`, `address` or any other internal field. The
 select in `loadPublicEmployer()` is the whole public surface.
+
+## A role's own page (#4565)
+
+`/employers/<slug>/jobs/<id>` shows one open role without an account: title,
+description, skills, place, start, and the company's name and logo. The rule is
+the employer page's for the company and the job board's for the role
+(`loadPublicRole()`; `publicRolePath()` is the pure twin that gives the company
+the address on its requisition). A filled, paused or closed role is a 404, which
+is also how it leaves a search engine. Sample data is never public.
+
+Applying stays on the signed-in board: a signed-out reader signs in or registers
+and lands on `/portal/jobs/<id>`.
+
+`jobPostingJsonLd()` (`src/lib/jobPosting.ts`) adds `JobPosting` structured data
+only when the description, the country (`Company.country`, set on
+`/company/profile`) and a city or a fully remote work mode are all known.
 
 ## The logo
 
@@ -66,7 +82,7 @@ or a company's logo is rendered.
 
 ## Who edits it
 
-A COMPANY user edits its own company's `about`, `websiteUrl` and
+A COMPANY user edits its own company's `about`, `country`, `websiteUrl` and
 `isPublicProfile` from `/company/profile`. These join the self-editable fields
 from #1865 (`COMPANY_SELF_EDITABLE_FIELDS`). The slug itself is server-set.
 

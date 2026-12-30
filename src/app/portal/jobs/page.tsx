@@ -3,6 +3,7 @@
 import { useLastPage } from '@/lib/useLastPage';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import Link from 'next/link';
+import { shownLogoUrl } from '@/lib/logoUrl';
 import { BriefcaseBusiness, MapPin } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -104,7 +105,13 @@ export default function PortalJobsPage() {
                   <Card className="h-full">
                     <Link href={`/portal/jobs/${job.id}`} className="block space-y-2">
                       <p className="text-lg font-semibold text-blue-700 hover:underline dark:text-blue-300">{job.title}</p>
-                      <p className="text-sm text-gray-700 dark:text-gray-300">{job.company.name}</p>
+                      <p className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+                        {shownLogoUrl(job.company.logoUrl) && (
+                          // eslint-disable-next-line @next/next/no-img-element -- the company's uploaded logo, not a local asset
+                          <img src={shownLogoUrl(job.company.logoUrl)!} alt="" loading="lazy" className="h-8 w-8 flex-shrink-0 rounded border border-gray-200 bg-white object-contain" />
+                        )}
+                        {job.company.name}
+                      </p>
                       <p className="flex flex-wrap items-center gap-2 text-xs text-gray-600 dark:text-gray-400">
                         {job.city && <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" aria-hidden="true" />{job.city}</span>}
                         {job.workMode && <span>{job.workMode}</span>}

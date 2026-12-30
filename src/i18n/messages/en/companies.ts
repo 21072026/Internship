@@ -496,6 +496,10 @@ const messages = {
     checkFailed: 'The check could not be completed.',
   },
   employerPage: {
+    roleMetaTitle: '{role} at {company}',
+    skills: 'Skills',
+    apply: 'Apply',
+    roleApplyHint: 'Would you like to apply? Sign in or create a free account and you come straight back to this role.',
     applyHint: 'Would you like to apply? Sign in or create a free account, then open the role.',
     metaTitle: '{company} — employer profile',
     metaDescription: 'Open roles and what it is like to work at {company}.',
@@ -556,7 +560,7 @@ const messages = {
     saveFailed: 'Could not save. Please check the fields.',
     publicPage: {
       title: 'Public employer page',
-      intro: 'Candidates can read about you on your own page, linked from every role you post. It is off until you switch it on, and only visible once your company is verified.',
+      intro: 'Candidates can read about you on your own page, linked from every role you post. Your open roles are public with it, each on a page you can share. It is off until you switch it on, and only visible once your company is verified.',
       websiteHint: 'https:// address of your website or careers page',
       publish: 'Publish our employer page',
       notVerified: 'Your page goes live as soon as your company is verified.',
@@ -567,6 +571,7 @@ const messages = {
       industry: 'Industry',
       size: 'Company size',
       address: 'Address',
+      country: 'Country',
       contactEmail: 'Contact e-mail',
       about: 'About us (shown on your public page)',
       websiteUrl: 'Website',

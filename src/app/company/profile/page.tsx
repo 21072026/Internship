@@ -1,14 +1,16 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { Select } from '@/components/ui/Select';
 import { Textarea } from '@/components/ui/Textarea';
-import { useT } from '@/i18n/client';
+import { useLocale, useT } from '@/i18n/client';
 import { COMPANY_SELF_EDITABLE_FIELDS } from '@/lib/companyVerification';
 import { PageLoading } from '@/components/ui/Skeleton';
+import { countryCodes } from '@/lib/countryNames';
 import { sendRequest } from '@/lib/sendRequest';
 import { loadJson } from '@/lib/loadJson';
 import { CompanyLogoField } from '@/components/CompanyLogoField';
@@ -21,7 +23,7 @@ type Field = Exclude<(typeof COMPANY_SELF_EDITABLE_FIELDS)[number], 'isPublicPro
 type Form = Record<Field, string>;
 const TEXT_FIELDS = COMPANY_SELF_EDITABLE_FIELDS.filter((f): f is Field => f !== 'isPublicProfile' && f !== 'logoUrl');
 
-const EMPTY: Form = { description: '', industry: '', size: '', address: '', contactEmail: '', about: '', websiteUrl: '' };
+const EMPTY: Form = { description: '', industry: '', size: '', address: '', country: '', contactEmail: '', about: '', websiteUrl: '' };
 
 // /company/profile (#1865) — a COMPANY user edits its own company: exactly the
 // fields PUT /api/companies/[id] admits for that role, nothing else. The name,
@@ -29,6 +31,7 @@ const EMPTY: Form = { description: '', industry: '', size: '', address: '', cont
 // (#1867) is published from here: its copy, website and the opt-in.
 export default function CompanyProfilePage() {
   const t = useT();
+  const locale = useLocale();
   const p = t.companyProfile;
   const { data: session } = useSession();
   const companyId = session?.user?.companyId ?? null;
@@ -60,6 +63,12 @@ export default function CompanyProfilePage() {
     setVerified(c.verificationStatus === 'VERIFIED');
   }, [companyId]);
   useEffect(() => { void load(); }, [load]);
+
+  const countries = useMemo(() => {
+    const names = new Intl.DisplayNames([locale], { type: 'region' });
+    const all = countryCodes().map((value) => ({ value, label: names.of(value) ?? value }));
+    return [{ value: '', label: '–' }, ...all.sort((a, b) => a.label.localeCompare(b.label, locale))];
+  }, [locale]);
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -106,6 +115,7 @@ export default function CompanyProfilePage() {
             <Input id="cp-industry" label={p.fields.industry} maxLength={191} value={form.industry} onChange={set('industry')} />
             <Input id="cp-size" label={p.fields.size} maxLength={TEXT_LIMITS.companySize} value={form.size} onChange={set('size')} />
             <Input id="cp-address" label={p.fields.address} maxLength={191} value={form.address} onChange={set('address')} />
+            <Select id="cp-country" label={p.fields.country} value={form.country} onChange={(e) => setForm((f) => ({ ...f, country: e.target.value }))} options={countries} />
             <Input id="cp-email" type="email" autoComplete="email" label={p.fields.contactEmail} maxLength={191} value={form.contactEmail} onChange={set('contactEmail')} />
 
             <fieldset className="space-y-4 border-t border-gray-200 pt-4">

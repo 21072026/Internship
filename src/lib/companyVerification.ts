@@ -84,7 +84,7 @@ export function availableVerificationActions(status: string): VerificationAction
  * and the opt-in that publishes it.
  */
 export const COMPANY_SELF_EDITABLE_FIELDS = [
-  'description', 'logoUrl', 'industry', 'size', 'address', 'contactEmail',
+  'description', 'logoUrl', 'industry', 'size', 'address', 'country', 'contactEmail',
   'about', 'websiteUrl', 'isPublicProfile',
 ] as const;
 

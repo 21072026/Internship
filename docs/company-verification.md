@@ -46,7 +46,7 @@ refusal.
 
 `PUT /api/companies/[id]` admits a COMPANY user for its **own** company only
 (another id answers 404). The user may change exactly
-`description, logoUrl, industry, size, address, contactEmail`. Any other key
+`description, logoUrl, industry, size, address, country, contactEmail`. Any other key
 (`quota`, `name`, `orgId`, `verificationStatus`, …) is named and refused with
 `403 protected_fields`; it is never silently stripped.
 

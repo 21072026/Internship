@@ -80,7 +80,7 @@ test('the page renders the open roles only, without contact details', async ({ p
   await expect(page.getByTestId('employer-page')).toBeVisible();
   await expect(page).toHaveTitle(new RegExp(companyName));
   const roles = page.getByTestId('employer-roles');
-  await expect(roles.getByRole('link', { name: `open role ${stamp}` })).toHaveAttribute('href', `/portal/jobs/${ids.open}`);
+  await expect(roles.getByRole('link', { name: `open role ${stamp}` })).toHaveAttribute('href', `/employers/${slug}/jobs/${ids.open}`);
   await expect(roles.getByText(`draft role ${stamp}`)).toHaveCount(0);
   await expect(roles.getByText(`full role ${stamp}`)).toHaveCount(0);
   await expect(page.getByTestId('employer-website')).toHaveAttribute('rel', 'noopener nofollow');
@@ -103,6 +103,46 @@ test('the page renders the open roles only, without contact details', async ({ p
   await expect(hint.getByRole('link', { name: 'Create Account' })).toHaveAttribute('href', `/auth/register?callbackUrl=${encodeURIComponent(`/portal/jobs/${ids.open}`)}`);
 });
 
+test('an open role has its own page, readable, shareable and found without an account', async ({ page, request }) => {
+  const slug = (await prisma.company.findUniqueOrThrow({ where: { id: ids.company } })).slug!;
+  await prisma.requisition.update({ where: { id: ids.open }, data: { description: 'You build <things>.\nWith us.', requiredSkills: ['Python'] } });
+  const path = `/employers/${slug}/jobs/${ids.open}`;
+  const postings = async () =>
+    (await page.locator('script[type="application/ld+json"]').allTextContents()).map((s) => JSON.parse(s)).filter((d) => d['@type'] === 'JobPosting');
+
+  await page.goto(`/de/employers/${slug}`);
+  await page.getByTestId('employer-roles').getByRole('link', { name: `open role ${stamp}` }).click();
+  await expect(page).toHaveURL(new RegExp(`/de${path}$`));
+  await expect(page.getByTestId('public-role').getByRole('heading', { level: 1 })).toHaveText(`open role ${stamp}`);
+  await expect(page.getByTestId('public-role-description')).toContainText('You build <things>.');
+  await expect(page.getByTestId('public-role')).toContainText('Python');
+  await expect(page.getByTestId('public-role-apply-hint').getByRole('link').first()).toHaveAttribute('href', `/auth/signin?callbackUrl=${encodeURIComponent(`/portal/jobs/${ids.open}`)}`);
+  await expect(page.getByText(privateEmail)).toHaveCount(0);
+  await expect(page.getByText(privateAddress)).toHaveCount(0);
+
+  // No country, no posting: search engines get the whole truth or nothing.
+  await page.goto(path);
+  await expect(page).toHaveTitle(new RegExp(`open role ${stamp} at `));
+  expect(await postings()).toEqual([]);
+  expect((await owner.put(`/api/companies/${ids.company}`, { data: { country: 'Germany' } })).status()).toBe(400);
+  expect((await owner.put(`/api/companies/${ids.company}`, { data: { country: 'DE' } })).status()).toBe(200);
+  await page.reload();
+  expect(await postings()).toMatchObject([{ title: `open role ${stamp}`, jobLocation: { address: { addressLocality: 'Berlin', addressCountry: 'DE' } } }]);
+
+  const sitemap = await (await request.get('/sitemap.xml')).text();
+  for (const lang of ['', '/tr', '/de']) expect(sitemap).toContain(`${lang}${path}</loc>`);
+
+  // Its company finds the address on the role; a draft or a full role has none.
+  const { requisitions } = await (await owner.get('/api/requisitions')).json();
+  const publicPath = (id: string) => requisitions.find((r: { id: string }) => r.id === id).publicPath;
+  expect([publicPath(ids.open), publicPath(ids.draft), publicPath(ids.full)]).toEqual([path, null, null]);
+  for (const id of [ids.draft, ids.full, 'nope']) {
+    expect((await request.get(`/employers/${slug}/jobs/${id}`)).status()).toBe(404);
+    expect(sitemap).not.toContain(`/jobs/${id}<`);
+  }
+  expect((await request.get(`/employers/pending-employer-${stamp}/jobs/${ids.open}`)).status()).toBe(404);
+});
+
 test('an unverified or unpublished company is a 404, not an empty page', async ({ request, page }) => {
   expect((await request.get(`/api/public/employers/pending-employer-${stamp}`)).status()).toBe(404);
   const pageRes = await page.goto(`/employers/pending-employer-${stamp}`);
@@ -111,6 +151,7 @@ test('an unverified or unpublished company is a 404, not an empty page', async (
   const slug = (await prisma.company.findUniqueOrThrow({ where: { id: ids.company } })).slug!;
   expect((await owner.put(`/api/companies/${ids.company}`, { data: { isPublicProfile: false } })).status()).toBe(200);
   expect((await request.get(`/api/public/employers/${slug}`)).status()).toBe(404);
+  expect((await request.get(`/employers/${slug}/jobs/${ids.open}`)).status()).toBe(404);
   // Re-publishing keeps the same address.
   const again = await owner.put(`/api/companies/${ids.company}`, { data: { isPublicProfile: true } });
   expect((await again.json()).company.slug).toBe(slug);

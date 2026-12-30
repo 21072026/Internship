@@ -16,6 +16,7 @@ import { requirePermission, requireRoleOrPermission } from '@/lib/authz';
 import { companySelfEditRefusedFields } from '@/lib/companyVerification';
 import { isSafeWebsiteUrl } from '@/lib/employerPage';
 import { ensureEmployerSlug } from '@/lib/employerPageStore';
+import { countryCodes } from '@/lib/countryNames';
 import { logger } from '@/lib/logger';
 
 // Tenant (#2542): every handler here looks the company up with
@@ -33,6 +34,8 @@ const updateCompanySchema = z.object({
   logoUrl: z.url().max(TEXT_LIMITS.companyLogoUrl).or(z.literal('')).optional(),
   size: z.string().max(TEXT_LIMITS.companySize).optional(),
   address: z.string().max(TEXT_LIMITS.companyAddress).optional(),
+  // ISO-3166-1 alpha-2; '' clears it. A public role needs it (#4565).
+  country: z.string().max(TEXT_LIMITS.companyCountry).refine((v) => v === '' || countryCodes().includes(v), 'ISO country code').optional(),
   quota: z.number().int().min(0).max(10000).nullable().optional(),
   // The id this account carries in the product the tenant sells (#2446), typed
   // in by an ADMIN on /admin/companies/[id] (#2560). `null` or a blank string
@@ -176,7 +179,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       );
     }
 
-    const { contactEmail, externalId: rawExternalId, about, websiteUrl, ...companyData } = parsed.data;
+    const { contactEmail, country, externalId: rawExternalId, about, websiteUrl, ...companyData } = parsed.data;
     // Blank means "no external id", never an empty-string id that every other
     // blank would then collide with.
     const externalId = rawExternalId === undefined ? undefined : rawExternalId || null;
@@ -223,6 +226,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
           // ('' clears it), but a partial PUT — the external-id editor on the
           // detail page sends nothing else — must not wipe the address.
           ...(contactEmail !== undefined && { contactEmail: contactEmail || null }),
+          ...(country !== undefined && { country: country || null }),
           ...(externalId !== undefined && { externalId }),
           ...(about !== undefined && { about: about.trim() || null }),
           ...(websiteUrl !== undefined && { websiteUrl: websiteUrl || null }),

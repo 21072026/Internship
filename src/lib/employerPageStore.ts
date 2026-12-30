@@ -5,6 +5,7 @@ import { shownLogoUrl } from '@/lib/logoUrl';
 import { prisma } from '@/lib/prisma';
 import { EMPLOYER_SLUG_MAX, employerSlugBase, employerSlugCandidate, isEmployerSlug, isPublicEmployer } from '@/lib/employerPage';
 import { requestHostHeader, resolvePublicInquiryTarget } from '@/lib/publicHostOrg';
+import { skillsOf } from '@/lib/portalJobView';
 import { kebabSlug } from '@/lib/transliterate';
 import { isUniqueViolation } from '@/lib/prismaErrors';
 
@@ -92,4 +93,57 @@ export async function loadPublicEmployer(orgId: string, slug: string): Promise<P
     websiteUrl: company.websiteUrl,
     roles: roles.map((r) => ({ ...r, startDate: r.startDate?.toISOString() ?? null })),
   };
+}
+
+export interface PublicRole {
+  id: string;
+  title: string;
+  description: string | null;
+  city: string | null;
+  workMode: string | null;
+  startDate: string | null;
+  createdAt: string;
+  skills: string[];
+  employer: { name: string; logoUrl: string | null; country: string | null; websiteUrl: string | null };
+}
+
+/** The employer page's own rule for company and role (#4565): anything else is null, a 404. */
+const publicRolesWhere = (orgId: string) => ({
+  orgId,
+  status: 'OPEN',
+  sampleData: false,
+  filled: { lt: prisma.requisition.fields.openings },
+  company: { orgId, isPublicProfile: true, verificationStatus: 'VERIFIED' as const, slug: { not: null } },
+});
+
+export async function loadPublicRole(orgId: string, slug: string, id: string): Promise<PublicRole | null> {
+  if (!isEmployerSlug(slug)) return null;
+  const where = publicRolesWhere(orgId);
+  const role = await prisma.requisition.findFirst({
+    where: { ...where, orgId, id, company: { ...where.company, slug } },
+    select: {
+      id: true, title: true, description: true, city: true, workMode: true, startDate: true, createdAt: true, requiredSkills: true,
+      company: { select: { name: true, logoUrl: true, country: true, websiteUrl: true } },
+    },
+  });
+  if (!role) return null;
+  const { company, requiredSkills, ...facts } = role;
+  return {
+    ...facts,
+    startDate: role.startDate?.toISOString() ?? null,
+    createdAt: role.createdAt.toISOString(),
+    skills: skillsOf(requiredSkills),
+    employer: { ...company, logoUrl: shownLogoUrl(company.logoUrl) },
+  };
+}
+
+/** Every publicly readable role of one tenant, for the sitemap. */
+export async function listPublicRoles(orgId: string): Promise<{ path: string; updatedAt: Date }[]> {
+  const roles = await prisma.requisition.findMany({
+    where: { ...publicRolesWhere(orgId), orgId },
+    orderBy: { updatedAt: 'desc' },
+    select: { id: true, updatedAt: true, company: { select: { slug: true } } },
+    take: 5000,
+  });
+  return roles.map((r) => ({ path: `/employers/${r.company.slug}/jobs/${r.id}`, updatedAt: r.updatedAt }));
 }

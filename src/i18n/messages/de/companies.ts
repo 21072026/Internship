@@ -490,6 +490,10 @@ const messages: typeof en = {
     checkFailed: 'Die Prüfung konnte nicht abgeschlossen werden.',
   },
   employerPage: {
+    roleMetaTitle: '{role} bei {company}',
+    skills: 'Kenntnisse',
+    apply: 'Bewerben',
+    roleApplyHint: 'Möchten Sie sich bewerben? Melden Sie sich an oder erstellen Sie ein kostenloses Konto, dann kommen Sie direkt zu dieser Stelle zurück.',
     applyHint: 'Möchten Sie sich bewerben? Melden Sie sich an oder erstellen Sie ein kostenloses Konto und öffnen Sie dann die Stelle.',
     metaTitle: '{company} – Arbeitgeberprofil',
     metaDescription: 'Offene Stellen und Arbeiten bei {company}.',
@@ -550,7 +554,7 @@ const messages: typeof en = {
     saveFailed: 'Speichern fehlgeschlagen. Bitte prüfen Sie die Felder.',
     publicPage: {
       title: 'Öffentliche Arbeitgeberseite',
-      intro: 'Kandidat:innen können sich auf Ihrer eigenen Seite über Sie informieren – verlinkt aus jeder ausgeschriebenen Stelle. Sie ist aus, bis Sie sie einschalten, und erst sichtbar, wenn Ihr Unternehmen verifiziert ist.',
+      intro: 'Kandidat:innen können sich auf Ihrer eigenen Seite über Sie informieren – verlinkt aus jeder ausgeschriebenen Stelle. Damit sind auch Ihre offenen Stellen öffentlich, jede auf einer eigenen Seite zum Teilen. Sie ist aus, bis Sie sie einschalten, und erst sichtbar, wenn Ihr Unternehmen verifiziert ist.',
       websiteHint: 'https://-Adresse Ihrer Website oder Karriereseite',
       publish: 'Unsere Arbeitgeberseite veröffentlichen',
       notVerified: 'Ihre Seite geht online, sobald Ihr Unternehmen verifiziert ist.',
@@ -561,6 +565,7 @@ const messages: typeof en = {
       industry: 'Branche',
       size: 'Unternehmensgröße',
       address: 'Adresse',
+      country: 'Land',
       contactEmail: 'Kontakt-E-Mail',
       about: 'Über uns (auf Ihrer öffentlichen Seite)',
       websiteUrl: 'Website',

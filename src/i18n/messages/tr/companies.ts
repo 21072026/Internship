@@ -489,6 +489,10 @@ const messages: typeof en = {
     checkFailed: 'Kontrol tamamlanamadı.',
   },
   employerPage: {
+    roleMetaTitle: '{role} · {company}',
+    skills: 'Yetkinlikler',
+    apply: 'Başvur',
+    roleApplyHint: 'Başvurmak ister misiniz? Giriş yapın veya ücretsiz hesap oluşturun, doğrudan bu ilana dönersiniz.',
     applyHint: 'Başvurmak ister misiniz? Giriş yapın veya ücretsiz hesap oluşturun, ardından ilanı açın.',
     metaTitle: '{company} — işveren profili',
     metaDescription: '{company} şirketindeki açık pozisyonlar ve çalışma ortamı.',
@@ -549,7 +553,7 @@ const messages: typeof en = {
     saveFailed: 'Kaydedilemedi. Lütfen alanları kontrol edin.',
     publicPage: {
       title: 'Herkese açık işveren sayfası',
-      intro: 'Adaylar, yayımladığınız her pozisyondan bağlantı verilen kendi sayfanızda sizi tanıyabilir. Siz açana kadar kapalıdır ve yalnızca şirketiniz doğrulandıktan sonra görünür.',
+      intro: 'Adaylar, yayımladığınız her pozisyondan bağlantı verilen kendi sayfanızda sizi tanıyabilir. Açık pozisyonlarınız da bu sayfayla birlikte herkese açılır, her birinin paylaşabileceğiniz kendi adresi olur. Siz açana kadar kapalıdır ve yalnızca şirketiniz doğrulandıktan sonra görünür.',
       websiteHint: 'Web sitenizin veya kariyer sayfanızın https:// adresi',
       publish: 'İşveren sayfamızı yayımla',
       notVerified: 'Sayfanız, şirketiniz doğrulanır doğrulanmaz yayına girer.',
@@ -560,6 +564,7 @@ const messages: typeof en = {
       industry: 'Sektör',
       size: 'Şirket büyüklüğü',
       address: 'Adres',
+      country: 'Ülke',
       contactEmail: 'İletişim e-postası',
       about: 'Hakkımızda (herkese açık sayfanızda gösterilir)',
       websiteUrl: 'Web sitesi',
