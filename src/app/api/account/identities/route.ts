@@ -4,7 +4,7 @@ import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { logActivity } from '@/lib/activity';
 import { canUnlinkIdentity } from '@/lib/socialProvidersRule';
-import { enabledSocialProviders, hasUsablePassword } from '@/lib/socialSignIn';
+import { enabledSocialProviders, hasUsablePassword, socialWorksOnHost } from '@/lib/socialSignIn';
 
 // The signed-in person's own social sign-in identities (#1962): listed and
 // unlinkable on /account, next to the remembered devices. Never someone
@@ -16,7 +16,7 @@ import { enabledSocialProviders, hasUsablePassword } from '@/lib/socialSignIn';
 // at least one identity (canUnlinkIdentity) — removing it would leave an
 // account nobody can sign in to.
 
-export async function GET() {
+export async function GET(request: Request) {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   const [identities, user] = await Promise.all([
@@ -32,6 +32,7 @@ export async function GET() {
     hasPassword: hasUsablePassword(user?.password),
     // What "Connect" may offer: the configured providers, by id and label only.
     providers: enabledSocialProviders().map((p) => ({ id: p.id, label: p.label })),
+    connectHere: socialWorksOnHost((n) => request.headers.get(n)),
   });
 }
 

@@ -21,6 +21,7 @@
 //
 // Server-only.
 
+import { isServedHost } from '@/lib/servedHosts';
 import { prisma } from '@/lib/prisma';
 import { open, seal } from '@/lib/secretBox';
 import { logActivity } from '@/lib/activity';
@@ -232,8 +233,18 @@ export function hasUsablePassword(password: string | null | undefined): boolean 
   return typeof password === 'string' && password.startsWith('$2');
 }
 
+/**
+ * Whether a provider can bring somebody back to this host. The one registered
+ * callback is on ours, and the cookie that binds the attempt to the browser
+ * stays on the host it started on, so an attempt begun on a tenant's own domain
+ * always ended in "sign-in failed".
+ */
+export function socialWorksOnHost(get: (name: string) => string | null): boolean {
+  return worldForHeaders(get) === 'INTERNSHIP' && isServedHost(get('x-forwarded-host') ?? get('host'));
+}
+
 /** What the sign-in and register screens may draw on this host: id + label only, never a secret. */
 export function socialButtonsForHeaders(get: (name: string) => string | null): { id: SocialProvider; label: string }[] {
-  if (worldForHeaders(get) !== 'INTERNSHIP') return [];
+  if (!socialWorksOnHost(get)) return [];
   return enabledSocialProviders().map((p) => ({ id: p.id, label: p.label }));
 }

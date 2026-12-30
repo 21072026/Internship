@@ -109,6 +109,10 @@ test('signing up on a tenant host leads into that tenant, and nowhere while its 
     await prisma.setting.deleteMany({ where: { orgId: org.id } });
   }
 
+  // A provider returns to our host only, so its button is not offered on theirs.
+  expect(await (await at('/auth/signin')).text()).not.toContain('data-testid="social-sign-in"');
+  expect(await (await request.get('/auth/signin')).text()).toContain('data-testid="social-sign-in"');
+
   // Our own host is untouched.
   expect((await request.get('/auth/register', { maxRedirects: 0 })).status()).toBe(200);
   expect(hrefOf(await (await request.get('/auth/signin')).text(), 'signin-register')).toBe('/auth/register');
