@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import Link from 'next/link';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -113,11 +112,6 @@ export default function AffiliateDataImportPage() {
             <a className="inline-block py-1 text-blue-700 underline dark:text-blue-300" href="/api/admin/affiliate/data-import/template" data-testid="data-import-template">
               {L.template}
             </a>
-          </p>
-          <p className="text-sm">
-            <Link className="inline-block py-1 text-blue-700 underline dark:text-blue-300" href="/admin/affiliates/migration" data-testid="data-import-takeover">
-              {t.affiliateMigration.title}
-            </Link>
           </p>
         </CardHeader>
         {!canWrite ? (

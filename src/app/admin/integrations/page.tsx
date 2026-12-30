@@ -1,5 +1,6 @@
 'use client';
 
+import { useOnce } from '@/lib/useOnce';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -177,14 +178,17 @@ export default function IntegrationsPage() {
   }, []);
   useEffect(() => { load(); }, [load]);
 
-  const addHook = async (e: React.FormEvent) => {
+  const [busy, once] = useOnce();
+  const addHook = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!url || events.length === 0) return;
-    const res = await write('/api/admin/webhooks', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url, events }),
+    void once(async () => {
+      if (!url || events.length === 0) return;
+      const res = await write('/api/admin/webhooks', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url, events }),
+      });
+      await noteLocked(res);
+      if (res.ok) { const d = await res.json(); setSecret(d.secret); setOldSecretUntil(null); setUrl(''); setEvents([]); await load(); }
     });
-    await noteLocked(res);
-    if (res.ok) { const d = await res.json(); setSecret(d.secret); setOldSecretUntil(null); setUrl(''); setEvents([]); await load(); }
   };
   const delHook = async (id: string) => { if (!(await confirm({ message: t.common.confirmDelete, confirmLabel: t.common.delete, danger: true }))) return; await write(`/api/admin/webhooks?id=${id}`, { method: 'DELETE' }); await load(); };
 
@@ -198,12 +202,12 @@ export default function IntegrationsPage() {
   };
   const startEdit = (h: Hook) => { setEditing(h.id); setEditUrl(h.url); setEditEvents(h.events); };
   const saveEdit = async (id: string) => { if (await patchHook(id, { url: editUrl, events: editEvents })) setEditing(null); };
-  const rotate = async (id: string) => {
+  const rotate = (id: string) => once(async () => {
     if (!(await confirm({ message: t.integrations.rotateSecretConfirm, confirmLabel: t.integrations.rotateSecret, danger: true }))) return;
     const res = await write(`/api/admin/webhooks/rotate-secret?id=${id}`, { method: 'POST' });
     if (res.ok) { const d = await res.json(); setSecret(d.secret); setOldSecretUntil(d.previousSecretUntil); }
-  };
-  const sendTest = async (id: string) => {
+  });
+  const sendTest = (id: string) => once(async () => {
     const res = await sendRequest(`/api/admin/webhooks/test?id=${id}`, { method: 'POST' });
     const d = await res.json().catch(() => ({}));
     const message = res.status === 429
@@ -212,34 +216,36 @@ export default function IntegrationsPage() {
         ? t.integrations.testOk.replace('{status}', String(d.status)).replace('{ms}', String(d.ms))
         : t.integrations.testFailed;
     setTestResult((p) => ({ ...p, [id]: message }));
-  };
+  });
 
-  const addKey = async (e: React.FormEvent) => {
+  const addKey = (e: React.FormEvent) => {
     e.preventDefault();
-    // At least one scope, always — the server enforces the same rule.
-    if (!keyName || keyScopes.length === 0) return;
-    const res = await write('/api/admin/api-keys', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        name: keyName,
-        scopes: keyScopes,
-        // The picker yields a date; the API wants an instant — end of that day.
-        expiresAt: keyExpiry ? new Date(`${keyExpiry}T23:59:59.000Z`).toISOString() : null,
-        ...(keyQuotaPeriod && keyQuotaLimit ? { quotaPeriod: keyQuotaPeriod, quotaLimit: Number(keyQuotaLimit) } : {}),
-      }),
+    void once(async () => {
+      // At least one scope, always — the server enforces the same rule.
+      if (!keyName || keyScopes.length === 0) return;
+      const res = await write('/api/admin/api-keys', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: keyName,
+          scopes: keyScopes,
+          // The picker yields a date; the API wants an instant — end of that day.
+          expiresAt: keyExpiry ? new Date(`${keyExpiry}T23:59:59.000Z`).toISOString() : null,
+          ...(keyQuotaPeriod && keyQuotaLimit ? { quotaPeriod: keyQuotaPeriod, quotaLimit: Number(keyQuotaLimit) } : {}),
+        }),
+      });
+      await noteLocked(res);
+      if (res.ok) {
+        const d = await res.json();
+        setNewKey(d.key);
+        setKeyName('');
+        setKeyExpiry('');
+        setKeyQuotaPeriod('');
+        setKeyQuotaLimit('');
+        setKeyScopes([...DEFAULT_API_SCOPES]);
+        await load();
+      }
     });
-    await noteLocked(res);
-    if (res.ok) {
-      const d = await res.json();
-      setNewKey(d.key);
-      setKeyName('');
-      setKeyExpiry('');
-      setKeyQuotaPeriod('');
-      setKeyQuotaLimit('');
-      setKeyScopes([...DEFAULT_API_SCOPES]);
-      await load();
-    }
   };
   // The period allowance (#2010): set or cleared in place, scopes stay as minted.
   const saveQuota = async (id: string) => {
@@ -425,7 +431,7 @@ export default function IntegrationsPage() {
           <form onSubmit={addHook} className="space-y-2 mb-4">
             <Input label={t.integrations.webhookUrl} placeholder="https://example.com/webhook" value={url} onChange={(e) => setUrl(e.target.value)} />
             <EventPicker eventTypes={eventTypes} selected={events} onToggle={toggleEvent} />
-            <Button type="submit" size="sm" disabled={!url || events.length === 0}>{t.integrations.addWebhook}</Button>
+            <Button type="submit" size="sm" loading={busy} disabled={!url || events.length === 0}>{t.integrations.addWebhook}</Button>
           </form>
           {failed.hooks ? <LoadErrorLine onRetry={() => void load()} /> : hooks.length === 0 ? <p className="text-sm text-gray-400">{t.integrations.noWebhooks}</p> : (
             <div className="divide-y divide-gray-50">
@@ -469,8 +475,8 @@ export default function IntegrationsPage() {
                       <Button size="sm" variant="ghost" data-testid={`webhook-pause-${h.id}`} onClick={() => patchHook(h.id, { active: !h.active })}>
                         {h.active ? t.integrations.pause : t.integrations.resume}
                       </Button>
-                      <Button size="sm" variant="ghost" data-testid={`webhook-test-${h.id}`} onClick={() => sendTest(h.id)}>{t.integrations.sendTest}</Button>
-                      <Button size="sm" variant="ghost" onClick={() => rotate(h.id)}>{t.integrations.rotateSecret}</Button>
+                      <Button size="sm" variant="ghost" data-testid={`webhook-test-${h.id}`} disabled={busy} onClick={() => sendTest(h.id)}>{t.integrations.sendTest}</Button>
+                      <Button size="sm" variant="ghost" disabled={busy} onClick={() => rotate(h.id)}>{t.integrations.rotateSecret}</Button>
                       <Button size="sm" variant="ghost" data-testid={`webhook-deliveries-toggle-${h.id}`} onClick={() => setShowDeliveries((cur) => (cur === h.id ? null : h.id))}>
                         {showDeliveries === h.id ? t.integrations.deliveriesHide : t.integrations.deliveries}
                       </Button>
@@ -566,7 +572,7 @@ export default function IntegrationsPage() {
                 <span>{t.integrations.keyNoExpiryWarning}</span>
               </p>
             )}
-            <Button type="submit" size="sm" disabled={!keyName || keyScopes.length === 0}>{t.integrations.generate}</Button>
+            <Button type="submit" size="sm" loading={busy} disabled={!keyName || keyScopes.length === 0}>{t.integrations.generate}</Button>
           </form>
           {failed.keys ? <LoadErrorLine onRetry={() => void load()} /> : keys.length === 0 ? <p className="text-sm text-gray-400">{t.integrations.noKeys}</p> : (
             <div className="divide-y divide-gray-50" data-testid="api-key-list">

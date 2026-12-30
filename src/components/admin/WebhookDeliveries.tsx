@@ -4,6 +4,7 @@
 // status, response code, attempt number, duration and error, a replay button
 // per attempt and a "replay last N events" action for the hook. Every write
 // goes through the ADMIN-only, org-scoped routes under /api/admin/webhooks.
+import { useOnce } from '@/lib/useOnce';
 import { useCallback, useEffect, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { RelativeTime } from '@/components/ui/RelativeTime';
@@ -48,11 +49,12 @@ export function WebhookDeliveries({ hookId }: { hookId: string }) {
     return t.integrations.replayFailed;
   };
 
-  const replay = async (id: string) => {
+  const [busy, once] = useOnce();
+  const replay = (id: string) => once(async () => {
     const res = await sendRequest(`/api/admin/webhooks/deliveries/${encodeURIComponent(id)}/replay`, { method: 'POST' });
     setNote((await explain(res)) ?? t.integrations.replayQueued);
-  };
-  const replayLast = async () => {
+  });
+  const replayLast = () => once(async () => {
     const res = await sendRequest(`/api/admin/webhooks/replay-events?id=${encodeURIComponent(hookId)}`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ count: Number(count) }),
     });
@@ -60,7 +62,7 @@ export function WebhookDeliveries({ hookId }: { hookId: string }) {
     if (problem) { setNote(problem); return; }
     const d = await res.json().catch(() => ({ queued: 0 }));
     setNote(t.integrations.replayLastQueued.replace('{n}', String(d.queued ?? 0)));
-  };
+  });
 
   return (
     <div className="mt-2 space-y-2" data-testid={`webhook-deliveries-${hookId}`}>
@@ -74,7 +76,7 @@ export function WebhookDeliveries({ hookId }: { hookId: string }) {
             className="w-16 rounded border border-gray-300 bg-white px-1.5 py-1 text-xs dark:border-gray-600 dark:bg-gray-800"
           />
         </label>
-        <Button size="sm" variant="secondary" data-testid={`webhook-replay-last-${hookId}`} onClick={() => void replayLast()}>
+        <Button size="sm" variant="secondary" data-testid={`webhook-replay-last-${hookId}`} loading={busy} onClick={() => void replayLast()}>
           {t.integrations.replayLast}
         </Button>
         {note && <span role="status" className="text-xs text-gray-600 dark:text-gray-300">{note}</span>}
@@ -112,7 +114,7 @@ export function WebhookDeliveries({ hookId }: { hookId: string }) {
                   <td className="py-1 pr-2 max-w-[16rem] truncate" title={r.error ?? undefined}>{r.error ?? ''}</td>
                   <td className="py-1 text-right">
                     {r.status !== 'PENDING' && (
-                      <button type="button" className="text-blue-600 hover:underline" data-testid={`webhook-replay-${r.id}`} onClick={() => void replay(r.id)}>
+                      <button type="button" disabled={busy} className="text-blue-600 hover:underline disabled:opacity-50" data-testid={`webhook-replay-${r.id}`} onClick={() => void replay(r.id)}>
                         {t.integrations.replay}
                       </button>
                     )}

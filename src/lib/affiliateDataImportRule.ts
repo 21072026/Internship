@@ -13,14 +13,14 @@
 // customer's `customer_no`, an invoice's `invoice_no` (= the payment reference).
 // A payout has no key of its own in our data; it is known by its commissions.
 //
-// Days are YYYY-MM-DD or DD.MM.YYYY; amounts in the migration's unambiguous
-// shapes (parseMigrationAmount). Nothing is guessed: a cell that does not read is
+// Days are YYYY-MM-DD or DD.MM.YYYY; amounts in the unambiguous
+// shapes (parseImportAmount). Nothing is guessed: a cell that does not read is
 // an ERROR on its row, and one ERROR stops the whole delivery.
 
 import { headerIndex, type ParsedTable } from './importPreview';
 import { parseCalendarDay } from './calendarDay';
 import { PARTNER_CODE_RE } from './affiliateCodeRule';
-import { parseMigrationAmount, readTermColumns, sameKey, type MigrationTermPeriod } from './affiliateMigrationRule';
+import { parseImportAmount, readTermColumns, sameKey, type ImportTermPeriod } from './affiliateImportCells';
 
 export const DATA_IMPORT_MAX_ROWS = 50_000;
 const MAX_MINOR = 2_147_483_647;
@@ -111,7 +111,7 @@ export interface ImportPartner {
   /** ENDED in the file = TERMINATED here, effective `endedOn`. */
   status: 'ACTIVE' | 'TERMINATED';
   endedOn: Date | null;
-  termPeriods: MigrationTermPeriod[];
+  termPeriods: ImportTermPeriod[];
 }
 export interface ImportCustomer {
   row: number;
@@ -198,7 +198,7 @@ function codeCell(raw: string): Cell<string> {
 function amountCell(raw: string, required: boolean): Cell<number | null> {
   const t = raw.trim();
   if (!t) return required ? { ok: false, code: 'required' } : { ok: true, value: null };
-  const minor = parseMigrationAmount(t);
+  const minor = parseImportAmount(t);
   if (minor === null || minor > MAX_MINOR) return { ok: false, code: 'invalid_amount' };
   return { ok: true, value: minor };
 }
@@ -252,7 +252,7 @@ export function readDataSheet(kind: DataSheet, table: ParsedTable, now: Date): {
       // A cell formatted as "25 %" holds 0.25: refused rather than read as a quarter percent.
       if (/^0[.,]\d+$/.test(get('special_percent'))) bad('special_percent', 'invalid_terms');
       const terms = readTermColumns(get);
-      for (const i of terms.issues) bad(i.subject, i.code as DataIssueCode);
+      for (const i of terms.issues) bad(i.subject, i.code);
       value = { row: r.row, code, name, email: rawEmail || null, status, endedOn: status === 'TERMINATED' ? endedOn : null, termPeriods: terms.periods };
     } else if (kind === 'customers') {
       const ref = take('customer_no', keyCell(get('customer_no'), true));

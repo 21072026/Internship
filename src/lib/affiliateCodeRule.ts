@@ -3,7 +3,7 @@
 // code reads it from here: creating a partner and approving an application
 // (src/lib/affiliatePartners.ts), the public page's `?ref=` redirect
 // (src/lib/affiliateLandingRule.ts), the click link `/r/<code>`
-// (src/lib/affiliateClickRule.ts) and the migration (src/lib/affiliateMigrationRule.ts).
+// (src/lib/affiliateClickRule.ts) and the workbook import (src/lib/affiliateDataImportRule.ts).
 //
 // WHY `.` AND `@`. The previous affiliate system issued some codes from user
 // names, so links in circulation carry `?ref=ada.lovelace` and
@@ -11,8 +11,8 @@
 // break those links, so both characters are valid — a code still starts with a
 // letter or a digit, and nothing else is allowed: no space, `/`, `?`, `#`, `%`
 // or `&`, so a code is safe in a path segment and as a query value without
-// further thought. Codes with a space are not carried over: the migration
-// reports them as needing a new code.
+// further thought. Codes with a space are not carried over: the import
+// refuses them, the partner needs a new code.
 //
 // Dependency-free (no `@/` imports): unit-tested under plain node.
 

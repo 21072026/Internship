@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { requirePermission } from '@/lib/authz';
+import { requireCapability } from '@/lib/capabilityGate';
 import { prisma } from '@/lib/prisma';
 import { withTenantScope } from '@/lib/orgContext';
 import { settingsOrgOf } from '@/lib/settingsOrg';
@@ -28,6 +29,8 @@ const ROW_SELECT = { rowNumber: true, key: true, status: true, message: true, ch
 export async function GET(request: Request, { params }: Ctx) {
   const gate = await requirePermission('org.integrations.read', { request });
   if ('error' in gate) return gate.error;
+  const refusal = await requireCapability(gate.session.user.orgId, 'mentorship');
+  if (refusal) return refusal;
   const { session } = gate;
   const { id, runId } = await params;
   const url = new URL(request.url);

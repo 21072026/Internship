@@ -28,7 +28,6 @@ const PAGES: { url: string; api: string }[] = [
   { url: '/admin/affiliates/payouts', api: '/api/admin/affiliate/payouts' },
   { url: '/admin/affiliates/funnel', api: '/api/admin/affiliate/funnel' },
   { url: '/admin/affiliates/import', api: '/api/admin/affiliate/settings' },
-  { url: '/admin/affiliates/migration', api: '/api/admin/affiliate/settings' },
   { url: '/admin/affiliates/settings', api: '/api/admin/affiliate/settings' },
 ];
 

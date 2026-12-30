@@ -498,17 +498,13 @@ const messages: typeof en = {
         body: [
           'İlk devir ve sonraki her teslimat için tek bir çalışma kitabı: partnerler, müşteriler, faturalar, kesim gününe kadarki komisyonlar ve havaleler; her tablo sütunlarından tanınır. İçe aktar ekranındaki şablon her sütunu İngilizce, Almanca ve Türkçe açıklar.',
           'Kesim gününde veya öncesinde ödenmiş ya da bir komisyon satırı olan faturalar geçmiş olarak, olduğu gibi alınır. Daha sonra ödenen faturalar plana ve partnerlerin şartlarına göre hesaplanır.',
-          'Aynı dosyayı yeniden yükleyebilirsiniz: zaten kayıtlı olanlar değişmeden kalır, ödenmemiş faturalar atlanır; yani sonraki bir teslimat yalnızca o zamandan beri ödenenleri ekler. Herhangi bir yerdeki bir sorun tüm teslimatı durdurur; hiçbir şey yarım yazılmaz.',
+          'Aynı dosyayı yeniden yükleyebilirsiniz: zaten kayıtlı olanlar değişmeden kalır, ödenmemiş faturalar atlanır; yani sonraki bir teslimat yalnızca o zamandan beri ödenenleri ekler. Herhangi bir yerdeki bir sorun tüm teslimatı durdurur; hiçbir şey yarım yazılmaz. Partnerler sonradan davet edilir; başka bir sistemden hiçbir parola alınmaz.',
         ],
         steps: [
           'Dosyayı ve kesim gününü seçin.',
           'Kontrolü (deneme çalıştırması) başlatın ve sonucu okuyun.',
           'Kontrol temiz çıkana kadar dosyayı düzeltin, sonra içe aktarın.',
         ],
-      },
-      migration: {
-        title: 'Önceki sistemden taşıma',
-        body: ['Üç CSV dosyasıyla (partnerler, komisyonlar, havaleler) yapılan tek seferlik devir İçe aktar ekranından açılır. Yeni bir devir için çalışma kitabını tercih edin. Partnerler davet edilir; başka bir sistemden hiçbir parola alınmaz.'],
       },
       commissions: {
         title: 'Komisyonları onaylamak',

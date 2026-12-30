@@ -42,7 +42,7 @@ test('MARKETING is refused the internship-only surfaces; INTERNSHIP keeps all', 
   const all = [...ADMIN_NAV_LINKS, ...MENTOR_NAV_LINKS, ...PORTAL_NAV_LINKS];
   const M = verticalCapabilities('MARKETING');
   const I = verticalCapabilities('INTERNSHIP');
-  for (const p of ['/admin/newsletters', '/admin/email', '/admin/testimonials', '/admin/re-engagement', '/newsletters', '/admin/goal-templates', '/interviews', '/interviews/abc']) {
+  for (const p of ['/admin/newsletters', '/admin/email', '/admin/testimonials', '/admin/re-engagement', '/newsletters', '/admin/goal-templates', '/admin/roster-feeds', '/interviews', '/interviews/abc']) {
     assert.equal(pathAllowed(all, p, M), false, p);
     assert.equal(pathAllowed(all, p, I), true, p);
   }

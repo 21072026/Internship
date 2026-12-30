@@ -1,5 +1,6 @@
 'use client';
 
+import { useOnce } from '@/lib/useOnce';
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -158,20 +159,23 @@ export function AvailabilityEditor({ mentorId }: { mentorId?: string }) {
     }
   };
 
-  const addAway = async (e: React.FormEvent) => {
+  const [addingAway, once] = useOnce();
+  const addAway = (e: React.FormEvent) => {
     e.preventDefault();
-    setAwayError('');
-    const res = await sendRequest('/api/availability/exceptions', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ startDate: awayFrom, endDate: awayTo || awayFrom, ...(awayReason.trim() ? { reason: awayReason.trim() } : {}), ...(mentorId ? { mentorId } : {}) }),
+    void once(async () => {
+      setAwayError('');
+      const res = await sendRequest('/api/availability/exceptions', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ startDate: awayFrom, endDate: awayTo || awayFrom, ...(awayReason.trim() ? { reason: awayReason.trim() } : {}), ...(mentorId ? { mentorId } : {}) }),
+      });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        setAwayError(apiFailure(res, d, t));
+        return;
+      }
+      setAwayFrom(''); setAwayTo(''); setAwayReason('');
+      await load();
     });
-    if (!res.ok) {
-      const d = await res.json().catch(() => ({}));
-      setAwayError(apiFailure(res, d, t));
-      return;
-    }
-    setAwayFrom(''); setAwayTo(''); setAwayReason('');
-    await load();
   };
 
   const removeAway = async (id: string) => {
@@ -395,7 +399,7 @@ export function AvailabilityEditor({ mentorId }: { mentorId?: string }) {
             <label htmlFor="availability-editor-away-reason" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">{t.availability.away.reason}</label>
             <input id="availability-editor-away-reason" type="text" maxLength={120} value={awayReason} onChange={(e) => setAwayReason(e.target.value)} className={`${timeInput} w-full`} />
           </div>
-          <Button type="submit" variant="outline" data-testid="away-add">{t.availability.away.add}</Button>
+          <Button type="submit" variant="outline" loading={addingAway} data-testid="away-add">{t.availability.away.add}</Button>
         </form>
         {awayState === 'failed' && <LoadErrorLine onRetry={() => void load()} testId="availability-away-load-error" />}
         {away.length === 0 ? (
