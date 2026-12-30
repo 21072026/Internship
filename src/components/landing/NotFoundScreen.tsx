@@ -33,7 +33,7 @@ export function NotFoundScreen({ copy, forward, offerDoors = true, showcase, hea
   const doors = footer.isMarketing || dashboardHref || !offerDoors
     ? []
     : [
-        { href: '/auth/register', label: n.register },
+        ...(header.showRegister ? [{ href: '/auth/register', label: n.register }] : []),
         { href: '/apply-as-mentor', label: n.becomeMentor },
         { href: '/for-companies', label: n.forCompanies },
       ];

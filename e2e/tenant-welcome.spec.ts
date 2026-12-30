@@ -94,6 +94,9 @@ test('signing up on a tenant host leads into that tenant, and nowhere while its 
   // Closed: no button, no link, and the form of the default organization is not served here.
   expect(await answer('/auth/register')).toEqual([307, '/join/-']);
   expect(hrefOf(await (await at('/auth/signin')).text(), 'signin-register')).toBeNull();
+  // Nor in the header of a public page: there it would lead to the closed page.
+  const headerOffers = async () => (await (await at('/projects')).text()).includes('href="/auth/register"');
+  expect(await headerOffers()).toBe(false);
 
   await prisma.setting.create({ data: { orgId: org.id, key: 'joinLink', value: 'true' } });
   try {
@@ -101,6 +104,7 @@ test('signing up on a tenant host leads into that tenant, and nowhere while its 
     expect(hrefOf((await root(request, host)).html, 'tenant-welcome-apply')).toBe(door);
     expect(hrefOf(await (await at('/auth/signin')).text(), 'signin-register')).toBe(door);
     expect((await at(door)).status()).toBe(200);
+    expect(await headerOffers()).toBe(true);
     expect(await answer('/auth/register')).toEqual([307, door]);
     expect(await answer('/auth/register?ref=ABC&callbackUrl=%2Fportal%2Fgoals')).toEqual([307, `${door}?ref=ABC&callbackUrl=%2Fportal%2Fgoals`]);
     // An invitation is its own door, on every host.
@@ -115,6 +119,7 @@ test('signing up on a tenant host leads into that tenant, and nowhere while its 
 
   // Our own host is untouched.
   expect((await request.get('/auth/register', { maxRedirects: 0 })).status()).toBe(200);
+  expect(await (await request.get('/projects')).text()).toContain('href="/auth/register"');
   expect(hrefOf(await (await request.get('/auth/signin')).text(), 'signin-register')).toBe('/auth/register');
 });
 
