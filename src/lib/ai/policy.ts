@@ -8,8 +8,9 @@
 
 import { prisma } from '@/lib/prisma';
 import { writeSetting } from '@/lib/settingsWrite';
+import { shellCapabilities } from '@/lib/shellCapabilities';
 import { resolveSettingRaw } from '@/lib/settingsResolver';
-import { AI_TASK_IDS, AI_TASKS, isAiTaskId, type AiTaskId } from '@/lib/ai/tasks';
+import { AI_TASK_IDS, AI_TASKS, isAiTaskId, type AiTaskId, type AiTaskSpec } from '@/lib/ai/tasks';
 import { resolvePolicyChain, parseQuota, type AiPolicy } from '@/lib/ai/policyRule';
 
 export type { AiPolicy } from '@/lib/ai/policyRule';
@@ -43,16 +44,20 @@ export interface AiPolicyView {
   tasks: AiPolicyTaskView[];
 }
 
-/** Every registered task with its switch and override, for the console. */
+/** Every task this organisation's product can run, with its switch and override, for the console. */
 export async function loadAiPolicy(orgId: string): Promise<AiPolicyView> {
-  const [aiEnabled, rows] = await Promise.all([
+  const [aiEnabled, rows, capabilities] = await Promise.all([
     resolveSettingRaw('aiEnabled', { orgId }),
     prisma.aiFeatureSetting.findMany({ where: { orgId }, select: { taskId: true, enabled: true, monthlyQuota: true } }),
+    shellCapabilities(orgId),
   ]);
   const byTask = new Map(rows.map((r) => [r.taskId, r]));
   return {
     enabled: resolvePolicyChain({ aiEnabled, orgQuota: null, task: null }).enabled,
-    tasks: AI_TASK_IDS.map((id) => {
+    tasks: AI_TASK_IDS.filter((id) => {
+      const { capability }: AiTaskSpec = AI_TASKS[id];
+      return !capability || capabilities.includes(capability);
+    }).map((id) => {
       const row = byTask.get(id);
       return { id, label: AI_TASKS[id].label, audience: AI_TASKS[id].audience, enabled: row?.enabled ?? true, monthlyQuota: row?.monthlyQuota ?? null };
     }),

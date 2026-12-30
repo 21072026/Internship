@@ -517,7 +517,7 @@ const messages: typeof en = {
     benchmarkVsAvg: 'Plattform-Ø',
     benchmarkPoints: 'Pkt. ggü. Ø',
     benchmarkPool: 'Verglichen mit {n} Programm(en).',
-    benchmarkPercentile: 'Sie liegen im {p}. Perzentil',
+    benchmarkPercentile: 'Du liegst im {p}. Perzentil',
     benchmarkAnonNote: 'Es werden nur anonymisierte, aggregierte Durchschnitte angezeigt — keine Daten anderer Programme.',
     benchmarkNoData: 'Noch keine Daten für dein Programm.',
     cohortCompareEmpty: 'Noch keine Cohorts — weise Beziehungen Cohorts zu, um sie zu vergleichen.',

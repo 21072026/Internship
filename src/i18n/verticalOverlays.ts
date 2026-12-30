@@ -425,6 +425,8 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
       // The admin dashboard (#2498). People = leads, the pipeline relation = a
       // deal — so "mentee/mentor/mentorship" become "lead/rep/deal" and nothing
       // reads "internship" to a marketing tenant.
+      authoringAssist: { briefPlaceholder: 'Brief, e.g. "Demo day Thursday 6pm, online"' },
+      reportSubscriptions: { ui: { subtitle: 'Send a report on a schedule to someone on your team or to an outside stakeholder — management, an investor, a partner — in their language.' } },
       dashboard: {
         subtitle: 'Overview of your marketing pipeline',
         mentees: 'Leads',
@@ -1708,12 +1710,14 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         dataSharingBody: 'Rolüne göre eklediğin bilgiler başkalarınca görülebilir: bir müşteri adayının bilgileri ve etkinlik geçmişi atanan temsilci ve yöneticiler tarafından görülür. Temsilciler yalnızca kendi müşteri adaylarını ve hesaplarını görür. Ayrıntılar için gizlilik bildirimine bak.',
         wantMentor: 'Satış temsilcisi olmak ister misin?',
       },
+      authoringAssist: { briefPlaceholder: 'Kısa not, ör. "Perşembe 18:00 ürün demosu, çevrim içi"' },
+      reportSubscriptions: { ui: { subtitle: 'Bir raporu düzenli olarak ekibinden birine ya da dışarıdan bir paydaşa — yönetim, yatırımcı, iş ortağı — kendi dilinde gönder.' } },
       dashboard: {
         subtitle: 'Satış hattına genel bakış',
         mentees: 'Müşteri Adayları',
         mentors: 'Temsilciler',
         activeMentorships: 'Aktif fırsatlar',
-        perStage: 'Aşama başına aday',
+        perStage: 'Aşama başına müşteri adayı',
         recentMentorships: 'Son fırsatlar',
         latestAssignments: 'Son eklenen fırsatlar',
         noMentorships: 'Henüz fırsat yok',
@@ -2945,6 +2949,8 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         dataSharingBody: 'Je nach Rolle können die von Ihnen hinzugefügten Angaben für andere sichtbar sein: Angaben und Aktivitätsverlauf eines Leads sehen der zuständige Vertriebsmitarbeiter und Administratoren. Vertriebsmitarbeiter sehen nur ihre eigenen Leads und Accounts. Einzelheiten im Datenschutzhinweis.',
         wantMentor: 'Möchten Sie Vertriebsmitarbeiter werden?',
       },
+      authoringAssist: { briefPlaceholder: 'Kurzinfo, z. B. „Produktdemo Do. 18 Uhr, online“' },
+      reportSubscriptions: { ui: { subtitle: 'Sende einen Bericht regelmäßig an jemanden aus deinem Team oder an eine externe Person – Geschäftsführung, Investor, Partner – in deren Sprache.' } },
       dashboard: {
         subtitle: 'Überblick über deine Marketing-Pipeline',
         mentees: 'Leads',

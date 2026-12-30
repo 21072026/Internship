@@ -33,6 +33,7 @@
 // here does not compile at the gate.
 
 import type { ConsentType } from '@prisma/client';
+import type { VerticalCapability } from '@/lib/verticals';
 
 export type AiAudience = 'participant' | 'operator';
 export type AiModelTier = 'fast' | 'balanced' | 'strong';
@@ -60,6 +61,12 @@ export interface AiTaskSpec {
    * before they leave (src/lib/ai/redact.ts).
    */
   needsContactDetails?: true;
+  /**
+   * The module every route of this task asks for (`requireCapability()`). An
+   * organisation without it can never run the task, so /admin/ai does not list
+   * its switch. Left out when any route of the task is open to every product.
+   */
+  capability?: VerticalCapability;
 }
 
 /** The default cap on text sent in one call — bounded regardless of CV or log size. */
@@ -78,20 +85,20 @@ export const AI_TASKS = {
   interaction_summary: { label: 'Interaction summary', audience: 'participant', consent: 'AI_INTERACTION_SUMMARY', tier: 'fast', maxInputChars: DEFAULT_MAX_INPUT_CHARS, maxOutputTokens: 700, legacyModelEnv: 'ANTHROPIC_SUMMARY_MODEL' },
   // Interview questions and tips from the target position and skills (#536):
   // no identifier is sent, so no consent type.
-  interview_prep: { label: 'Interview preparation', audience: 'participant', consent: null, tier: 'balanced', maxInputChars: DEFAULT_MAX_INPUT_CHARS, maxOutputTokens: 900 },
+  interview_prep: { label: 'Interview preparation', capability: 'placements', audience: 'participant', consent: null, tier: 'balanced', maxInputChars: DEFAULT_MAX_INPUT_CHARS, maxOutputTokens: 900 },
   // Re-ranking of anonymous mentor labels for one mentee (#533). The payload is
   // JSON, which must never be cut mid-structure: the field limits bound it well
   // under this cap (five candidates × capped skills and interests), so the cap
   // is a backstop, not a budget.
-  mentor_match: { label: 'Mentor match ranking', audience: 'operator', consent: null, tier: 'strong', maxInputChars: 32_000, maxOutputTokens: 600 },
+  mentor_match: { label: 'Mentor match ranking', capability: 'mentorship', audience: 'operator', consent: null, tier: 'strong', maxInputChars: 32_000, maxOutputTokens: 600 },
   // The three open-text engines (#2046, #1910): many masked rows in, verified
   // themes out. They share one prompt in src/lib/ai/summarizeOpenText.ts. The
   // rows are bounded upstream by `prepareOpenText` (MAX_SUMMARY_INPUT_CHARS of
   // text, whole rows only); the cap here sits above that so it can never cut a
   // row in half — a half row would fail the verbatim quote check.
   survey_summary: { label: 'Survey answer themes', audience: 'operator', consent: null, tier: 'balanced', maxInputChars: 32_000, maxOutputTokens: 1500, legacyModelEnv: 'ANTHROPIC_SUMMARY_MODEL' },
-  evaluation_insights: { label: 'Evaluation comment themes', audience: 'operator', consent: null, tier: 'balanced', maxInputChars: 32_000, maxOutputTokens: 1500, legacyModelEnv: 'ANTHROPIC_SUMMARY_MODEL' },
-  weekly_report_digest: { label: 'Weekly report blockers digest', audience: 'operator', consent: null, tier: 'balanced', maxInputChars: 32_000, maxOutputTokens: 1500, legacyModelEnv: 'ANTHROPIC_SUMMARY_MODEL' },
+  evaluation_insights: { label: 'Evaluation comment themes', capability: 'mentorship', audience: 'operator', consent: null, tier: 'balanced', maxInputChars: 32_000, maxOutputTokens: 1500, legacyModelEnv: 'ANTHROPIC_SUMMARY_MODEL' },
+  weekly_report_digest: { label: 'Weekly report blockers digest', capability: 'mentorship', audience: 'operator', consent: null, tier: 'balanced', maxInputChars: 32_000, maxOutputTokens: 1500, legacyModelEnv: 'ANTHROPIC_SUMMARY_MODEL' },
   // The "what changed" paragraph on /admin/analytics (#2046): totals only.
   analytics_narrative: { label: 'Analytics narrative', audience: 'operator', consent: null, tier: 'fast', maxInputChars: DEFAULT_MAX_INPUT_CHARS, maxOutputTokens: 500, legacyModelEnv: 'ANTHROPIC_SUMMARY_MODEL' },
   // Conversation catch-up and suggested replies (#2048). Participant-facing
@@ -121,7 +128,7 @@ export const AI_TASKS = {
   // is ANONYMOUS by construction (src/lib/matching/fitReason.ts builds it from
   // the deterministic breakdown only) — no consent type, because no personal
   // identifier is sent. The AI writes the sentence, never the order.
-  requisition_fit: { label: 'Requisition fit reasons', audience: 'operator', consent: null, tier: 'fast', maxInputChars: DEFAULT_MAX_INPUT_CHARS, maxOutputTokens: 700 },
+  requisition_fit: { label: 'Requisition fit reasons', capability: 'placements', audience: 'operator', consent: null, tier: 'fast', maxInputChars: DEFAULT_MAX_INPUT_CHARS, maxOutputTokens: 700 },
   company_enrich: { label: 'Company profile suggestions', audience: 'operator', consent: null, tier: 'fast', maxInputChars: DEFAULT_MAX_INPUT_CHARS, maxOutputTokens: 600 },
   // Three next-step lines for the follow-up field of one record (#2875), read
   // from the mentee's interaction log — so the same consent as the summary of
@@ -133,12 +140,12 @@ export const AI_TASKS = {
   // participant-side and free, its own id so its cost is visible on /admin/ai
   // and it can be switched off alone. No identifier is needed in the payload;
   // the typed answers are fenced and contact-masked like every other text.
-  practice_interview: { label: 'Practice interview', audience: 'participant', consent: null, tier: 'balanced', maxInputChars: DEFAULT_MAX_INPUT_CHARS, maxOutputTokens: 1500 },
+  practice_interview: { label: 'Practice interview', capability: 'placements', audience: 'participant', consent: null, tier: 'balanced', maxInputChars: DEFAULT_MAX_INPUT_CHARS, maxOutputTokens: 1500 },
   // A session agenda adapted to one pair (#1845): the guide's prompts, the
   // pair's open goals, the last session's lines and the newest log entries
   // in, 4-7 ordered prompts out — a DRAFT until a seat adds it. Participant
   // and free; the mentee's log consent, because the log is what it reads.
-  agenda_personalize: { label: 'Personalised session agenda', audience: 'participant', consent: 'AI_INTERACTION_SUMMARY', tier: 'fast', maxInputChars: DEFAULT_MAX_INPUT_CHARS, maxOutputTokens: 700 },
+  agenda_personalize: { label: 'Personalised session agenda', capability: 'mentorship', audience: 'participant', consent: 'AI_INTERACTION_SUMMARY', tier: 'fast', maxInputChars: DEFAULT_MAX_INPUT_CHARS, maxOutputTokens: 700 },
   // A person's profile in themes for the semantic match rule (#2038): their
   // own free text (bio, interests, target position, skills, goal titles) in,
   // a short paragraph and ≤ 12 English theme tokens out, cached on

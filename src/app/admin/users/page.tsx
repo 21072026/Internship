@@ -608,7 +608,7 @@ export default function AdminUsersPage() {
                       {t.usersAdmin.resendVerification}
                     </Button>
                   )}
-                  {u.id !== session?.user?.id && (
+                  {u.id !== session?.user?.id && u.accountState !== 'no_login' && (
                     <Button variant="ghost" size="sm" loading={busyId === u.id} disabled={!!busyId} onClick={() => loginAs(u)}>
                       {t.usersAdmin.loginAs}
                     </Button>
@@ -619,6 +619,12 @@ export default function AdminUsersPage() {
                     </Button>
                   )}
                   <MoreMenu label={t.usersAdmin.moreActions.replace('{name}', u.fullName)} testId={`user-actions-${u.id}`}>
+                    {/* A record without a login is rarely the one to sign in as: kept, but not on every row. */}
+                    {u.id !== session?.user?.id && u.accountState === 'no_login' && (
+                      <Button variant="ghost" size="sm" loading={busyId === u.id} disabled={!!busyId} onClick={() => loginAs(u)}>
+                        {t.usersAdmin.loginAs}
+                      </Button>
+                    )}
                     {u.isActive && (
                       <Button variant="ghost" size="sm" loading={busyId === u.id} onClick={() => toggleActive(u)}>
                         {t.usersAdmin.deactivate}

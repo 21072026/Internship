@@ -16,7 +16,7 @@ const messages: typeof en = {
     metrics: { timeOnSite: 'Sitede süre', pages: 'Sayfa görüntüleme', goalsDone: 'Tamamlanan hedef', interactions: 'Etkileşimler', meetings: 'Toplantılar', pipeline: 'Aşama değişimi', messages: 'Mesaj gön/al' },
   },
   reports: {
-    pipelineFunnel: { title: 'Pipeline hunisi', description: 'Pipeline\'ınızın her aşamasında şu anda kaç kayıt olduğu.' },
+    pipelineFunnel: { title: 'Pipeline hunisi', description: 'Pipeline\'ının her aşamasında şu anda kaç kayıt olduğu.' },
     pipelineSummary: { title: 'Pipeline özeti', description: 'Toplamlar, son aşamaya ulaşanlar, son yedi günün hareketi ve her aşamanın payı.' },
     metric: { total: 'Pipeline\'daki kayıtlar', reached: 'Son aşamaya ulaşan', new7: 'Son 7 günde yeni', interactions7: 'Son 7 günde etkileşim', slaMoves7: 'Son 7 günde hizmet seviyesi olan bir aşamadan yapılan geçişler', slaMet7: 'Bunlardan hizmet seviyesi içinde yapılanlar', stage: 'Aşama: {stage}' },
     cohortComparison: { title: 'Kohort karşılaştırması', description: 'Kohort başına sonuçlar: devam eden, son aşamaya ulaşan, ayrılan, dönüşüm ve son aşamaya ortalama süre.' },

@@ -12,7 +12,7 @@ const messages: typeof en = {
   },
   safeguarding: {
     title: 'Koruma (safeguarding)',
-    subtitle: 'Telefon numarası ya da e-posta adresi paylaşılan veya izleme listenizdeki bir kelimeyi içeren mesajlar. Hiçbir şey engellenmez: burada listelenen her mesaj alıcısına ulaştı.',
+    subtitle: 'Telefon numarası ya da e-posta adresi paylaşılan veya izleme listendeki bir kelimeyi içeren mesajlar. Hiçbir şey engellenmez: burada listelenen her mesaj alıcısına ulaştı.',
     docs: 'Neyin tespit edilip neyin edilmediği',
     counts: '{open} açık · {reviewed} incelendi',
     tabOpen: 'Açık',
@@ -235,7 +235,7 @@ const messages: typeof en = {
     required: 'Zorunlu',
     matchable: 'Eşleştirmede kullanılabilir',
     matchableText: 'Serbest metin asla eşleştirmede kullanılamaz — adil puanlanamaz ve açıklanamaz.',
-    proxyWarning: 'Bu tür sorular eşleştirmeyi ayrımcı hâle getirebilir. Kesin kural olarak kullanmayın.',
+    proxyWarning: 'Bu tür sorular eşleştirmeyi ayrımcı hâle getirebilir. Kesin kural olarak kullanma.',
     moveUp: 'Yukarı taşı',
     moveDown: 'Aşağı taşı',
     remove: 'Kaldır',
@@ -345,7 +345,7 @@ const messages: typeof en = {
   },
   agreementCard: {
     title: 'Mentorluk sözleşmesi',
-    intro: 'Lütfen bu eşleşmenin sözleşmesini oku. Kabul etmek, ikinizin neyde anlaştığının kaydıdır — uygulamada hiçbir şey buna bağlı değildir.',
+    intro: 'Bu eşleşmenin sözleşmesini oku. Kabul etmek, ikinizin neyde anlaştığının kaydıdır — uygulamada hiçbir şey buna bağlı değildir.',
     updated: 'Kabul ettiğinden beri sözleşme güncellendi. Lütfen yeni sürümü oku.',
     translationNote: 'Bu bir çeviridir; bağlayıcı olan {locale} metnidir.',
     checkbox: 'Bu sözleşmeyi okudum ve kabul ediyorum.',

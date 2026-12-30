@@ -210,7 +210,7 @@ const messages: typeof en = {
   },
   adminSupport: {
     title: 'Destek kuyruğu',
-    subtitle: 'Kurumunuzdaki tüm destek talepleri — yanıtla, önceliklendir, kapat.',
+    subtitle: 'Kurumundaki tüm destek talepleri — yanıtla, önceliklendir, kapat.',
     filterAll: 'Tümü',
     empty: 'Bu filtreye uyan talep yok.',
     replyPlaceholder: 'Bir yanıt yaz…',
