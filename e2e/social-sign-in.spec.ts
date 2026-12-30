@@ -207,6 +207,13 @@ test('social sign-in: identities are listed and unlinkable, but never the last w
     listed = await (await ctx.get('/api/account/identities')).json();
     expect(listed.identities.map((i: { provider: string }) => i.provider).sort()).toEqual(['google', 'linkedin']);
     expect((await ctx.delete(`/api/account/identities?id=${listed.identities[0].id}`)).status()).toBe(200);
+
+    // A connect that breaks off returns to the account page: the sign-in page
+    // sends a signed-in person home and the reason would be lost.
+    const login = await ctx.get('/api/auth/social/google/login?link=1', { maxRedirects: 0 });
+    const state = new URL(login.headers()['location']).searchParams.get('state')!;
+    const refused = await ctx.get(`/api/auth/social/google/callback?state=${encodeURIComponent(state)}&error=access_denied`, { maxRedirects: 0 });
+    expect(refused.headers()['location']).toMatch(/\/account\?social=failed$/);
     await ctx.dispose();
   } finally {
     await cleanupByEmail(email);

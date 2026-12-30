@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { EmailInput } from '@/components/ui/EmailInput';
 import { Input } from '@/components/ui/Input';
@@ -15,8 +15,8 @@ import { loadJson } from '@/lib/loadJson';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 
-/** The application behind a mentor's own link. The page around it (chrome, share card) is the server's. */
-export function ApplyForm({ mentorId }: { mentorId: string }) {
+/** The application behind a mentor's own link. `elsewhere` is shown when that link is wrong or closed. The page around it (chrome, share card) is the server's. */
+export function ApplyForm({ mentorId, elsewhere }: { mentorId: string; elsewhere?: ReactNode }) {
   const t = useT();
   // Sent along so the welcome mail and the new account speak the language read here.
   const locale = useLocale();
@@ -147,6 +147,7 @@ export function ApplyForm({ mentorId }: { mentorId: string }) {
         )}
       </div>
       {/* A wrong or closed link must lead somewhere. */}
+      {!loadFailed && !done && (mentorName === null || (mentorName !== undefined && !accepting)) && elsewhere}
       <p className="mt-6 text-center">
         <PublicClientLink href="/" className="inline-flex min-h-[44px] items-center text-sm text-gray-600 hover:text-gray-900 hover:underline" data-testid="apply-home">{t.apply.backHome}</PublicClientLink>
       </p>

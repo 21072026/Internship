@@ -47,8 +47,8 @@ function Complete() {
       <div className="text-center">
         {failed ? (
           <>
-            <p className="text-gray-900 dark:text-gray-100 font-medium">{t.auth.ssoFailed}</p>
-            <a href="/auth/signin" className="text-blue-600 hover:underline text-sm">{t.auth.ssoBackToSignIn}</a>
+            <h1 role="alert" className="mb-4 text-lg font-semibold text-gray-900 dark:text-gray-100">{t.auth.ssoFailed}</h1>
+            <a href="/auth/signin" className="inline-block rounded-lg bg-blue-600 px-4 py-3 font-medium text-white hover:bg-blue-700">{t.auth.ssoBackToSignIn}</a>
           </>
         ) : (
           <p className="text-gray-600 dark:text-gray-300">{t.auth.ssoSigningIn}</p>

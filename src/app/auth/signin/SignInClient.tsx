@@ -129,6 +129,13 @@ export function SignInClient({ demo, tenantSso = null, social = [], offerDemo = 
     if (params.get('pending') || err === 'sso_pending_approval' || err === 'social_pending_approval') setNotice(t.auth.pendingApproval);
     // Social sign-in refusals (#1962): what happened, never which account exists.
     else if (err.startsWith('social_')) setError((t.auth.socialErrors as Record<string, string>)[err.slice(7)] ?? t.auth.socialErrors.failed);
+    // Refused or broken off on the way through single sign-on (src/lib/ssoCompletion.ts).
+    else if (err === 'sso_unavailable' || err === 'sso_failed' || err === 'sso_conflict') {
+      setError(t.auth.ssoErrors[err]);
+      setSsoRequired(err !== 'sso_conflict');
+    }
+    // Any other code, NextAuth's own included: never printed, but never silent either.
+    else if (err) setError(t.auth.ssoFailed);
     else if (params.get('verify')) setNotice(t.auth.verifyEmailSent);
     else if (params.get('registered')) setNotice(t.auth.registeredNotice);
     else if (params.get('reset')) setNotice(t.auth.resetDoneNotice);

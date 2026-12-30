@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { fillTemplate } from '@/components/ui/fillTemplate';
@@ -40,6 +40,22 @@ export function SocialIdentitiesSection() {
     load();
   }, [load]);
 
+  // Connecting is a redirect to the provider and back: its outcome is in the address.
+  const [outcome, setOutcome] = useState<{ ok: boolean; code: string } | null>(null);
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get('linked') ?? params.get('social');
+    if (!code) return;
+    setOutcome({ ok: params.has('linked'), code });
+    window.history.replaceState({}, '', window.location.pathname);
+  }, []);
+  // This list sits far down the page.
+  const outcomeRef = useRef<HTMLParagraphElement>(null);
+  const shown = identities !== null && outcome !== null;
+  useEffect(() => {
+    if (shown) outcomeRef.current?.scrollIntoView({ block: 'center' });
+  }, [shown]);
+
   if (identities === null && failed) return <LoadErrorLine onRetry={() => void load()} testId="social-identities-error" />;
   if (identities === null || (providers.length === 0 && identities.length === 0)) return null;
   const label = (id: string) => providers.find((p) => p.id === id)?.label ?? id;
@@ -63,6 +79,13 @@ export function SocialIdentitiesSection() {
     <div className="mb-6" data-testid="social-identities">
       <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">{a.socialTitle}</h3>
       <p className="mt-1 mb-3 max-w-lg text-sm text-gray-600">{a.socialHint}</p>
+      {outcome && (
+        <p ref={outcomeRef} role={outcome.ok ? 'status' : 'alert'} data-testid="social-outcome" className={`mb-3 text-sm ${outcome.ok ? 'text-green-700' : 'text-red-600'}`}>
+          {outcome.ok
+            ? a.socialConnected.replace('{provider}', label(outcome.code))
+            : (t.auth.socialErrors as Record<string, string>)[outcome.code] ?? t.auth.socialErrors.failed}
+        </p>
+      )}
       {identities.length > 0 && (
         <ul className="mb-3 max-w-lg divide-y divide-gray-100 rounded-lg border border-gray-200 dark:divide-gray-800 dark:border-gray-800">
           {identities.map((i) => (

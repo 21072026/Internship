@@ -208,6 +208,7 @@ const messages: typeof en = {
     privacyNote: 'Verilerinin nasıl işlendiği:',
     privacyLink: 'Gizlilik metni',
     backHome: 'Ana sayfaya dön',
+    elsewhere: 'Mentor bulmak için bu bağlantıya ihtiyacın yok. Ücretsiz bir hesapla isteklere açık mentorları görebilir ve birine kendin istek gönderebilirsin.',
     fullTitle: 'Bu mentor şu anda yeni başvuru almıyor',
     fullBody: '{mentor} mevcut kontenjanına ulaştı veya yeni başvuruları duraklattı. Daha sonra tekrar dene — mentorluklar tamamlandıkça yer açılır.',
     emailTaken: 'Bu e-posta adresiyle zaten bir hesap var. Giriş yap ve mentor isteğini portalından gönder.',

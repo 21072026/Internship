@@ -3083,6 +3083,12 @@ const OVERLAYS: Record<VerticalKey, Record<Locale, LocaleOverlay>> = {
         forgotSent: 'Falls ein Konto für diese E-Mail existiert, haben wir einen Link zum Zurücksetzen des Passworts gesendet. Prüfen Sie Ihr Postfach.',
         resetSubtitle: 'Wählen Sie ein neues Passwort für Ihr Konto',
         setInitialSubtitle: 'Ihr Konto ist bereit. Wählen Sie ein Passwort, dann geht es los.',
+        ssoCodeHint: 'Den Code kennt Ihre Administration.',
+        ssoErrors: {
+          sso_unavailable: 'Zu diesem Code gibt es kein Single Sign-on. Fragen Sie Ihre Administration nach dem Code oder melden Sie sich unten an.',
+          sso_failed: 'Die Anmeldung über Single Sign-on hat nicht geklappt. Bitte versuchen Sie es erneut. Klappt es weiterhin nicht, sagen Sie Ihrer Administration Bescheid.',
+          sso_conflict: 'Ihre Organisation hat Sie bestätigt, wir konnten für Ihre Adresse hier aber kein Konto öffnen. Bitte wenden Sie sich an Ihre Administration.',
+        },
         resetDoneNotice: 'Ihr neues Passwort ist gespeichert. Melden Sie sich jetzt damit an.',
         resetSsoRequired: 'Ihre Organisation nutzt Single Sign-on, Sie brauchen hier also kein Passwort.',
         invitationDeadBody: 'Er wurde schon benutzt, ist abgelaufen oder wurde zurückgezogen. Haben Sie Ihr Konto bereits erstellt, melden Sie sich an. Sonst bitten Sie die Person, die Sie eingeladen hat, um einen neuen Link.',

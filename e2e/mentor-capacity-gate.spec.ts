@@ -34,6 +34,7 @@ test('a full mentor link refuses applications and says so before the form', asyn
     // Public page: the explanation, never an empty form.
     await page.goto(`/apply/${mentor.id}`);
     await expect(page.getByTestId('apply-closed')).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByTestId('apply-elsewhere')).toBeVisible();
     await expect(page.getByLabel('Full name')).toHaveCount(0);
   } finally {
     await prisma.mentorshipRelation.deleteMany({ where: { id: rel.id } });

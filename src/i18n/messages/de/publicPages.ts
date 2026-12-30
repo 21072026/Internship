@@ -208,6 +208,7 @@ const messages: typeof en = {
     privacyNote: 'So gehen wir mit deinen Daten um:',
     privacyLink: 'Datenschutzhinweise',
     backHome: 'Zurück zur Startseite',
+    elsewhere: 'Du brauchst diesen Link nicht, um Mentoring zu finden. Mit einem kostenlosen Konto siehst du, wer gerade Anfragen annimmt, und kannst selbst anfragen.',
     fullTitle: 'Dieser Mentor nimmt gerade keine neuen Bewerbungen an',
     fullBody: '{mentor} hat die aktuelle Kapazität erreicht oder neue Bewerbungen pausiert. Schau später wieder vorbei — Plätze werden frei, wenn Mentorings abgeschlossen werden.',
     emailTaken: 'Zu dieser E-Mail-Adresse gibt es schon ein Konto. Melde dich an und frage in deinem Portal nach einem Mentor.',
