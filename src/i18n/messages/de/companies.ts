@@ -403,6 +403,7 @@ const messages: typeof en = {
       openBoard: 'Board öffnen',
       exists: 'Diesen Account gibt es bereits — es wurde nichts angelegt.',
       openAccount: 'Vorhandenen Account öffnen',
+      addToAccount: 'Neuen Lead für diesen Kontakt anlegen',
       contactInFunnel: 'Dieser Ansprechpartner steht bereits als Lead auf dem Board — es wurde nichts angelegt.',
       contactIsUser: 'Diese Adresse gehört einem Teammitglied dieses Workspace, nicht einem Lead. Gib die eigene E-Mail-Adresse des Ansprechpartners ein.',
       alreadyMentored: 'Dieser Ansprechpartner gehört bereits einem anderen Owner. Übertrage den Lead, statt ihn neu anzulegen.',

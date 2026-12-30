@@ -121,6 +121,7 @@ import { AffiliateWriteError, recordAffiliatePayment } from '@/lib/affiliatePaym
 import { recordInvoiceRefund } from '@/lib/affiliateRefundWriter';
 import { shellCapabilities } from '@/lib/shellCapabilities';
 import { relationsEverWon } from '@/lib/wonHistory';
+import { accountEventRecord } from '@/lib/secondLeadRule';
 import { isUniqueViolation } from '@/lib/prismaErrors';
 import { logger } from '@/lib/logger';
 
@@ -219,6 +220,7 @@ interface Ctx {
 
 const RELATION_SELECT = {
   id: true,
+  contactId: true,
   status: true,
   lifecycleState: true,
   pipelineStatus: true,
@@ -648,11 +650,11 @@ async function fillLeadSource(ctx: Ctx, companyId: string): Promise<void> {
   const records = await db.mentorshipRelation.findMany({
     where: { companyId, orgId },
     orderBy: [{ startDate: 'desc' }, { id: 'desc' }],
-    select: { status: true, menteeId: true },
-    take: 5,
+    select: { id: true, status: true, menteeId: true, contactId: true, pipelineStatus: true, trialStartedAt: true, trialEndsAt: true },
+    take: ACCOUNT_RECORDS,
   });
-  const record = records.find((r) => r.status === 'ACTIVE') ?? records[0];
-  if (!record) return;
+  const record = accountEventRecord(records, await wonAmongSeveral(ctx, records));
+  if (!record || record === 'unclear') return;
   const lead = await db.user.findUnique({ where: { id: record.menteeId }, select: { sourceId: true, referredById: true } });
   if (!lead || lead.sourceId || lead.referredById) return;
   const row = await findOrCreateSource(orgId, name.name, {}, db);
@@ -774,6 +776,15 @@ async function keptFirstNote(ctx: Ctx, externalRef: string, keptPartnerId: strin
   });
 }
 
+/** The account's records read to decide which one an event is about. */
+const ACCOUNT_RECORDS = 50;
+
+/** Which of an account's open records ever signed — asked only when there are several (#4273). */
+async function wonAmongSeveral(ctx: Ctx, records: { id: string; status: string; pipelineStatus: string }[]): Promise<Set<string>> {
+  const open = records.filter((r) => r.status === 'ACTIVE');
+  return open.length > 1 ? relationsEverWon(open, ctx.db) : new Set();
+}
+
 /** Did this record ever sign? It is at DEAL_WON, or its history shows the move. */
 async function recordWasWon(ctx: Ctx, relation: RelationRow): Promise<boolean> {
   return (await relationsEverWon([relation], ctx.db)).has(relation.id);
@@ -790,9 +801,20 @@ async function moveAccount(
     where: { companyId, orgId },
     orderBy: [{ startDate: 'desc' }, { id: 'desc' }],
     select: RELATION_SELECT,
-    take: 5,
+    take: ACCOUNT_RECORDS,
   });
-  const relation = relations.find((r) => r.status === 'ACTIVE') ?? relations[0] ?? null;
+  const relation = accountEventRecord(relations, await wonAmongSeveral(ctx, relations));
+  if (relation === 'unclear') {
+    const detail = 'the account has several open leads and none is clearly the customer; nothing moved';
+    await note(ctx, {
+      action: 'integration.event',
+      orgId,
+      targetType: 'Company',
+      targetId: companyId,
+      detail: `${source.slug}: ${event.event_type} (recorded; ${detail})`,
+    });
+    return { outcome: 'recorded', companyId, detail };
+  }
   if (!relation) return { outcome: 'recorded', companyId, detail: 'the account has no funnel record; nothing moved' };
 
   const needsWon = intent.kind === 'lost' || intent.kind === 'reactivate';

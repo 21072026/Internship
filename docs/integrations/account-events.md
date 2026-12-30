@@ -106,7 +106,7 @@ Any other value is a `400`.
 
 ### The table
 
-What an event does depends on where the account's funnel record is (the active record, else the newest one). `planAccountEvent` in `src/lib/accountEventRule.ts` is the one place this is decided, and `scripts/test/account-event-plan.test.mjs` pins every cell.
+What an event does depends on where the account's funnel record is (the active record, else the newest one). When an account has active leads for several contacts (#4273), the event is about the only one that has a trial or was ever won; if that is not exactly one, nothing moves and the event is `recorded` (`accountEventRecord` in `src/lib/secondLeadRule.ts`). `planAccountEvent` in `src/lib/accountEventRule.ts` is the one place this is decided, and `scripts/test/account-event-plan.test.mjs` pins every cell.
 
 | Record is at | `account_created` / `trial_started` | `converted` | `cancelled` / `deactivated` | `reactivated` |
 |---|---|---|---|---|

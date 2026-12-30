@@ -8,6 +8,7 @@ import { verticalFor } from '@/lib/verticalContext';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { logger } from '@/lib/logger';
 import { createMarketingAccount } from '@/lib/marketingImportStore';
+import { createLeadAtAccount, manyLeadsPerAccount } from '@/lib/secondLead';
 import { findLeadOwner, resolveDefaultLeadOwner } from '@/lib/leadOwner';
 import { resolveNewLeadNames } from '@/lib/newLeadNameRule';
 import { announceLeadAssigned } from '@/lib/leadAssignedNotice';
@@ -54,6 +55,8 @@ const bodySchema = z.object({
   contactPhone: z.string().trim().max(TEXT_LIMITS.companyContactPhone).optional(),
   source: z.string().trim().max(TEXT_LIMITS.profileShortText).optional(),
   stage: z.string().trim().max(TEXT_LIMITS.profileShortText).optional(),
+  // A further lead at this existing account (#4273) — what the form sends after `account_exists`.
+  companyId: z.string().trim().min(1).max(64).optional(),
   ownerId: z.string().trim().min(1).max(64).optional(),
 });
 
@@ -95,7 +98,10 @@ async function handlePost(request: Request) {
   if (!names.ok) {
     return NextResponse.json({ code: names.code, error: 'A company name or a contact name is required' }, { status: 400 });
   }
-  const { ownerId, ...rest } = parsed.data;
+  const { ownerId, companyId, ...rest } = parsed.data;
+  if (companyId && !(await manyLeadsPerAccount(orgId))) {
+    return NextResponse.json({ code: 'one_lead_per_account', error: 'This organization keeps one lead per account' }, { status: 403 });
+  }
   const fields = { ...rest, name: names.name, contactName: names.contactName };
   let owner = ownerId ? await findLeadOwner(orgId, ownerId) : null;
   if (ownerId && !owner) {
@@ -109,13 +115,11 @@ async function handlePost(request: Request) {
 
   return withTenantScope(session, async () => {
     try {
-      const outcome = await createMarketingAccount({
-        owner,
-        fields,
-        request,
-        // The typist is the actor even when the lead goes to somebody else.
-        actor: { id: session.user.id, email: session.user.email ?? null },
-      });
+      // The typist is the actor even when the lead goes to somebody else.
+      const actor = { id: session.user.id, email: session.user.email ?? null };
+      const outcome = companyId
+        ? await createLeadAtAccount({ orgId, owner, companyId, fields, actor, request })
+        : await createMarketingAccount({ owner, fields, request, actor });
       switch (outcome.kind) {
         case 'created':
           // The owner hears about a lead somebody else put on their book (#3968).
@@ -126,11 +130,13 @@ async function handlePost(request: Request) {
           );
         case 'exists':
           return NextResponse.json(
-            { code: 'account_exists', companyId: outcome.companyId, leadId: outcome.leadId },
+            { code: 'account_exists', companyId: outcome.companyId, leadId: outcome.leadId, ...((await manyLeadsPerAccount(orgId)) ? { canAddLead: true } : {}) },
             { status: 409 },
           );
         case 'contact_in_funnel':
           return NextResponse.json({ code: 'contact_in_funnel', leadId: outcome.leadId }, { status: 409 });
+        case 'not_found':
+          return NextResponse.json({ error: 'Not found' }, { status: 404 });
         case 'contact_is_user':
           // Staff of THIS organization only (#2590): an account under the same
           // address in the internship world is a different person-record in

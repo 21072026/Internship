@@ -51,6 +51,13 @@ adresi boştur, birincilinki gösterilmez.
 - **Kaldırma ve taşıma:** lead'i olan satır `409 contact_has_lead` ile reddedilir.
 - **Firma birleştirme:** her lead kendi kişisini korur, yerini kaybeden birincilin lead'leri dahil.
 - **Unutma:** lead'e bağlı satır silinmez, boşaltılır; silinse lead başkasını gösterirdi.
+- **Var olan hesaba yeni lead** (`src/lib/secondLead.ts`): kurum ayarı `leadsPerAccount = 'many'`
+  iken (varsayılan `'one'`) "bu hesap zaten var" cevabı formda "yeni lead ekle" düğmesini gösterir;
+  form aynı alanları `companyId` ile yeniden gönderir. Kişi birincilse lead bağsız kalır, adres
+  defterindeyse o satıra, yeniyse açılan satıra bağlanır. Aynı kişinin açık lead'i varsa
+  `409 contact_in_funnel`. Satışçı yalnız kendi hesabında yapabilir (başkası 404).
+- **Dış olaylar** hesaba gelir, lead'e değil: birden çok açık lead varsa yalnız deneme ya da
+  müşteri olan tek kayıt ilerler, belirsizse hiçbiri (`docs/integrations/account-events.md`).
 - Devir ve geri kazanma bağı yeni kayda taşır (`CARRIED_OVER_FIELDS`).
 
 ## Kim neyi görür, kim yazar

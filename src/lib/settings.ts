@@ -323,6 +323,10 @@ export const SETTING_DEFAULTS = {
   // read-only. Read by salesTeamDetailAllowed() (src/lib/salesBook.ts) and
   // nowhere else.
   salesTeamContactsForReps: 'false',
+  // May one account hold several leads, each about its own person (#4273,
+  // src/lib/secondLead.ts)? 'one' (default) = a new lead at an existing account
+  // is refused; 'many' = the form offers it.
+  leadsPerAccount: 'one',
   // Outbound approval (#2960, docs/outbound-approval.md): 'off' (default) =
   // automated mail leaves as it always has; 'lead_mail' = every automated mail
   // to one of the org's leads or customers becomes a draft in the outbox
@@ -512,6 +516,7 @@ export const SETTING_SCHEMA = {
   salesLeaderboardForReps: { type: 'boolean', scopes: O },
   salesTeamBookForReps: { type: 'boolean', scopes: O },
   salesTeamContactsForReps: { type: 'boolean', scopes: O },
+  leadsPerAccount: { type: 'enum', values: ['one', 'many'], scopes: O },
   outboundApproval: { type: 'enum', values: ['off', 'lead_mail', 'lead_mail_blocked'], scopes: O },
   firstContactAutoAdvance: { type: 'enum', values: ['off', 'on'], scopes: O },
   firstContactTargetStage: { type: 'string', scopes: O },
