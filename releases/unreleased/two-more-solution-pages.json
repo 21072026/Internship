@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "**Two more solution pages.** `/solutions/job-placement` (internship host) for course providers that place their graduates, and `/solutions/partner-programme` (marketing hosts) for the affiliate module, with its own captured screen. Both in EN/TR/DE, with structured data, sitemap, `llms.txt` and footer links.",
+  "notes": {
+    "en": [
+      "Two new pages explain what the product does for course providers that place graduates, and for running a partner programme."
+    ],
+    "tr": [
+      "İki yeni sayfa, mezunlarını işe yerleştiren eğitim kurumları ve partner programı yürütenler için ürünün ne yaptığını anlatıyor."
+    ],
+    "de": [
+      "Zwei neue Seiten erklären, was das Produkt für Bildungsträger mit Jobvermittlung und für Partnerprogramme leistet."
+    ]
+  }
+}

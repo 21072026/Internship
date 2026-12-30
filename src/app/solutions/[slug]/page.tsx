@@ -9,7 +9,7 @@ import { localizeHref } from '@/lib/localePath';
 import { PublicShell } from '@/components/landing/PublicShell';
 import { ScreenFrame } from '@/components/landing/ProductTour';
 import { DemoLink } from '@/components/landing/DemoLink';
-import { MARKETING_TOUR_SHOTS, PRODUCT_TOUR_SHOTS, type TourShotName } from '@/components/landing/productTourShots';
+import { MARKETING_TOUR_SHOTS, PRODUCT_TOUR_SHOTS, SOLUTION_SHOTS, type TourShotName } from '@/components/landing/productTourShots';
 import { JsonLd } from '@/components/JsonLd';
 import { IS_DEMO_MODE, demoUrl } from '@/lib/demoMode';
 import { demoFormOpen } from '@/lib/demoForm';
@@ -48,6 +48,7 @@ function shotAlt(t: Dictionary, name: TourShotName): string {
     'mkt-pipeline': t.productTourMarketing.pipelineAlt,
     'mkt-rep': t.productTourMarketing.repAlt,
     'mkt-insights': t.productTourMarketing.insightsAlt,
+    'mkt-partners': t.productTourMarketing.partnersAlt,
   }[name];
 }
 
@@ -71,7 +72,7 @@ export default async function SolutionPage({ params }: Params) {
   const fill = (text: string) => text.replace(/\{(pairs|admins|discount)\}/g, (_, key: string) => figures[key]);
 
   const faq = copy.faq.map((f) => ({ q: f.q, a: fill(f.a) }));
-  const shot = (isMarketing ? MARKETING_TOUR_SHOTS : PRODUCT_TOUR_SHOTS).find((s) => s.name === solution.shot)!;
+  const shot = [...(isMarketing ? MARKETING_TOUR_SHOTS : PRODUCT_TOUR_SHOTS), ...SOLUTION_SHOTS].find((s) => s.name === solution.shot)!;
   const host = (isMarketing && primaryMarketingHost()) || 'interncrm.com';
   const others = solutionsFor(solution.product).filter((s) => s.slug !== solution.slug);
 

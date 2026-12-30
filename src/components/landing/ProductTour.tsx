@@ -71,16 +71,20 @@ export function ScreenFrame({ shot, alt, host, locale }: { shot: TourShot; alt: 
       <div className="relative overflow-hidden rounded-[1.6rem] sm:rounded-none">
         <Shot name={shot.name} alt={alt} theme="light" locale={locale} />
         <Shot name={shot.name} alt={alt} theme="dark" locale={locale} />
-        <TourClip
-          webm={clipPath(shot.name, 'light', 'webm', locale)}
-          mp4={clipPath(shot.name, 'light', 'mp4', locale)}
-          className="hidden sm:block dark:sm:hidden"
-        />
-        <TourClip
-          webm={clipPath(shot.name, 'dark', 'webm', locale)}
-          mp4={clipPath(shot.name, 'dark', 'mp4', locale)}
-          className="hidden dark:sm:block"
-        />
+        {!shot.still && (
+          <>
+            <TourClip
+              webm={clipPath(shot.name, 'light', 'webm', locale)}
+              mp4={clipPath(shot.name, 'light', 'mp4', locale)}
+              className="hidden sm:block dark:sm:hidden"
+            />
+            <TourClip
+              webm={clipPath(shot.name, 'dark', 'webm', locale)}
+              mp4={clipPath(shot.name, 'dark', 'mp4', locale)}
+              className="hidden dark:sm:block"
+            />
+          </>
+        )}
       </div>
     </div>
   );

@@ -40,6 +40,7 @@ const messages: typeof en = {
     insightsT: 'Sehen, wo Deals hängen bleiben',
     insightsD: 'Konversion von Phase zu Phase, Zeit bis zum Abschluss und monatliche Kohorten – aus der Pipeline berechnet, nicht in eine Tabelle getippt.',
     insightsAlt: 'Die Analyse-Ansicht: Summen für Datensätze, Gewinnquote und Interaktionen, ein Diagramm der Konversion von Phase zu Phase mit dem größten Abfall markiert, die Zeit bis zum Abschluss und eine Kohortentabelle nach Monat.',
+    partnersAlt: 'Die Übersicht des Partnerprogramms: Klicks, Registrierungen und zahlende Kunden aller Partner, darunter Partner, Provisionen nach Status und Auszahlungen.',
   },
   landing: {
     signIn: 'Anmelden',

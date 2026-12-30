@@ -47,6 +47,7 @@ const messages = {
     insightsT: 'See where deals get stuck',
     insightsD: 'Stage-to-stage conversion, time to won and monthly cohorts — computed from the pipeline, not typed into a spreadsheet.',
     insightsAlt: 'The analytics screen: totals for records, won rate and interactions, a stage-to-stage conversion chart that marks the biggest drop-off, time to won, and a cohort table by month.',
+    partnersAlt: 'The partner programme overview: clicks, registrations and paying customers of all partners, then partners, commissions by status and payouts.',
   },
   landing: {
     signIn: 'Sign In',

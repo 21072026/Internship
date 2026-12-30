@@ -40,6 +40,7 @@ const messages: typeof en = {
     insightsT: 'Fırsatların nerede takıldığını görün',
     insightsD: 'Aşamadan aşamaya dönüşüm, kazanmaya kadar geçen süre ve aylık kohortlar — bir tabloya elle yazılmaz, pipeline’dan hesaplanır.',
     insightsAlt: 'Analiz ekranı: kayıt, kazanma oranı ve etkileşim toplamları, en büyük kaybı işaretleyen aşamadan aşamaya dönüşüm grafiği, kazanmaya kadar geçen süre ve aylık kohort tablosu.',
+    partnersAlt: 'Partner programına genel bakış: bütün partnerlerin tıklama, kayıt ve ödeyen müşteri sayıları; altında partnerler, durumlarına göre komisyonlar ve ödemeler.',
   },
   landing: {
     signIn: 'Giriş Yap',
