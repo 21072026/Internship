@@ -214,6 +214,7 @@ const messages = {
         '{name} registered through an invitation, but the pre-linked candidate already has an active mentor — no mentorship was created.',
       'signup.pendingApproval': 'New self-registration pending approval: {name}.',
       'signup.new': 'New self-registration: {name} — active once the email is verified.',
+      'source.menteeSubmitted': '{source} submitted a candidate: {name}. Assign a mentor.',
       'signup.companyInquiry': 'Company enquiry from {companyName} ({contactName}).',
       'signup.companySelf': '{companyName} (@{domain}) signed up as an employer and is waiting for verification under Companies.',
       'integration.newLeads': '{count} new leads from {provider}.',

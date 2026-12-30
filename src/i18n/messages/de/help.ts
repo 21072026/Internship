@@ -707,7 +707,7 @@ const messages: typeof en = {
       refer: {
         title: 'Jemanden vermitteln',
         body: [
-          'Füllen Sie auf dem Dashboard „Mentee hinzufügen“ aus: Name, E-Mail-Adresse, Universität, Abteilung und Skills. Sagen Sie der Person vorher, dass Sie ihre Daten weitergeben.',
+          'Füllen Sie auf dem Dashboard „Mentee hinzufügen“ aus: Name, E-Mail-Adresse, Universität, Studiengang und Skills. Sagen Sie der Person vorher, dass Sie ihre Daten weitergeben.',
           '„Mentee einreichen“ schickt die Vermittlung an das Programmteam. Ein Mentor übernimmt die Person.',
         ],
       },

@@ -194,6 +194,7 @@ const messages: typeof en = {
         '{name} bir davetle kayıt oldu, ancak ön-eşleştirilen adayın zaten aktif bir mentoru var — mentorluk oluşturulmadı.',
       'signup.pendingApproval': 'Onay bekleyen yeni kayıt: {name}.',
       'signup.new': 'Yeni kayıt: {name} — e-posta doğrulanınca etkinleşecek.',
+      'source.menteeSubmitted': '{source} bir aday gönderdi: {name}. Bir mentor ata.',
       'signup.companyInquiry': '{companyName} firmasından kurumsal başvuru ({contactName}).',
       'signup.companySelf': '{companyName} (@{domain}) işveren olarak kaydoldu ve Şirketler altında doğrulama bekliyor.',
       'integration.newLeads': '{provider} kaynağından {count} yeni müşteri adayı.',

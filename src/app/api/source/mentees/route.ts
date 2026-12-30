@@ -18,6 +18,7 @@ import { emailTakenInOrgWorld } from '@/lib/userWorld';
 import { requireCapability } from '@/lib/capabilityGate';
 import { ownSourceId } from '@/lib/ownSource';
 import { logger } from '@/lib/logger';
+import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 
 // GET — mentees this source has submitted, with their current assignment (if any).
 export async function GET() {
@@ -109,6 +110,13 @@ export async function POST(request: Request) {
     // Dual-write the canonical twin of the skill list (#1818).
     await syncUserSkills(mentee.id, mentee.orgId, Array.isArray(mentee.skills) ? (mentee.skills as string[]) : []);
     await logActivity({ action: 'source.mentee_added', actorId: session.user.id, actorEmail: session.user.email ?? null, targetType: 'user', targetId: mentee.id });
+
+    // In-app only. Until now the submission reached an activity log and nobody's bell.
+    const source = await prisma.source.findFirst({ where: withinTenant({ id: sourceId }, await tenantWhere(session)), select: { name: true } });
+    const admins = await tenantAdminIds(mentee.orgId);
+    await Promise.all(
+      admins.map((id) => notify(id, 'source.menteeSubmitted', { name: mentee.fullName, source: source?.name ?? '' }, `/admin/candidates/${mentee.id}`)),
+    );
 
     // Duplicate post-check (#841): fire-and-forget — the submission already
     // succeeded, admins just get a heads-up to review /admin/duplicates.

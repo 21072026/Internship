@@ -714,7 +714,7 @@ const messages: typeof en = {
       status: {
         title: 'Şu an neredeler',
         body: [
-          '“Gönderilen menteeler” yönlendirdiğiniz herkesi listeler. “Mentor bekliyor” henüz kimsenin üstlenmediği anlamına gelir; aksi halde mentorun adını görürsünüz.',
+          '“Gönderilen mentee\'ler” yönlendirdiğiniz herkesi listeler. “Mentor bekliyor” henüz kimsenin üstlenmediği anlamına gelir; aksi halde mentorun adını görürsünüz.',
         ],
       },
       outcomes: {
