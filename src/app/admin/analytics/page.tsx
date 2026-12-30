@@ -8,6 +8,8 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { AlertTriangle } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { usePanelData } from '@/lib/usePanelData';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { MoreMenu } from '@/components/ui/MoreMenu';
@@ -188,9 +190,6 @@ export default function AdminAnalyticsPage() {
   const label = useStageLabel();
   const stages = useResolvedStages();
   const [data, setData] = useState<Analytics | null>(null);
-  const [aging, setAging] = useState<Aging | null>(null);
-  // Funnel KPIs (#815): conversion, time-to-hire and mentor capacity.
-  const [kpi, setKpi] = useState<FunnelKpi | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [range, setRange] = useState<RangePreset>('6m');
@@ -200,6 +199,12 @@ export default function AdminAnalyticsPage() {
   // the unfiltered numbers first.
   const [program, setProgram] = useState('all');
   const [programReady, setProgramReady] = useState(false);
+  const reportQuery = programReady ? analyticsQuery(range, program) : null;
+  const agingPanel = usePanelData<Aging>(reportQuery === null ? null : `/api/admin/analytics/aging${reportQuery}`);
+  const aging = agingPanel.data;
+  // Funnel KPIs (#815): conversion, time-to-hire and mentor capacity.
+  const kpiPanel = usePanelData<FunnelKpi>(reportQuery === null ? null : `/api/admin/analytics/funnel${reportQuery}`);
+  const kpi = kpiPanel.data;
   useEffect(() => {
     const fromUrl = new URLSearchParams(window.location.search).get('program');
     if (fromUrl) setProgram(fromUrl);
@@ -259,16 +264,6 @@ export default function AdminAnalyticsPage() {
       .then((d) => { if (d) setData(d); })
       .catch((e) => { console.error('[analytics]', e); setError(t.common.error); })
       .finally(() => setLoading(false));
-    fetch(`/api/admin/analytics/aging${qs}`)
-      // A refused or failed read leaves the cards out rather than rendering an
-      // error body as if it were the report.
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => setAging(d))
-      .catch((e) => console.error('[analytics/aging]', e));
-    fetch(`/api/admin/analytics/funnel${qs}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => setKpi(d))
-      .catch((e) => console.error('[analytics/funnel]', e));
   }, [range, program, programReady, chooseProgram, t.common.error]);
 
   const maxFunnel = data ? Math.max(1, ...stages.map((s) => data.funnel[s.key] || 0)) : 1;
@@ -511,6 +506,7 @@ export default function AdminAnalyticsPage() {
       )}
 
       {/* Funnel KPIs (#815): the ratios, next to the counts they come from. */}
+      {kpiPanel.failed && <LoadErrorCard title={t.analytics.funnelKpi.title} onRetry={kpiPanel.reload} testId="funnel-kpi-error" />}
       {kpi && (
         <Card className="mb-6" data-testid="funnel-kpi-card">
           <CardHeader><CardTitle>{t.analytics.funnelKpi.title}</CardTitle></CardHeader>
@@ -829,6 +825,7 @@ export default function AdminAnalyticsPage() {
       {/* Stage-SLA compliance (#1723) — free core, never behind premiumAnalytics. */}
       <div className="mb-6 empty:mb-0"><SlaComplianceCard /></div>
 
+      {agingPanel.failed && <LoadErrorCard title={t.analytics.aging.stageAging} onRetry={agingPanel.reload} testId="stage-aging-error" />}
       {aging && (
         <div className={`grid grid-cols-1 gap-6${showMentorship && aging.candidateLists !== false ? ' lg:grid-cols-2' : ''}`}>
           <Card data-testid="stage-aging-card">

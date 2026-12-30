@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react';
 import { useT, useLocale } from '@/i18n/client';
 import { fillTemplate } from '@/components/ui/fillTemplate';
+import { usePanelData } from '@/lib/usePanelData';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { AUDIENCE_ROLES, type Audience } from '@/lib/announcementAudience';
 
 type Option = { id: string; name: string };
@@ -17,15 +19,9 @@ export function AnnouncementAudiencePicker({ value, onChange }: { value: Audienc
   const t = useT();
   const a = t.announcements;
   const locale = useLocale();
-  const [options, setOptions] = useState<Options | null>(null);
+  // Without the lists nobody could narrow the audience, and it would go to everyone unnoticed.
+  const { data: options, failed: optionsFailed, reload: reloadOptions } = usePanelData<Options>(`/api/admin/announcements/estimate?locale=${locale}`);
   const [estimate, setEstimate] = useState<{ recipients: number; emailable: number } | null>(null);
-
-  useEffect(() => {
-    fetch(`/api/admin/announcements/estimate?locale=${locale}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => d && setOptions(d))
-      .catch(() => {});
-  }, [locale]);
 
   useEffect(() => {
     const id = setTimeout(() => {
@@ -84,6 +80,7 @@ export function AnnouncementAudiencePicker({ value, onChange }: { value: Audienc
           ))}
         </div>
       </fieldset>
+      {optionsFailed && <LoadErrorLine onRetry={reloadOptions} testId="audience-options-error" />}
       {options && (
         <div className="grid gap-3 sm:grid-cols-2">
           {list('cohortIds', a.audienceCohorts, options.cohorts.map((o) => ({ id: o.id, label: o.name })))}

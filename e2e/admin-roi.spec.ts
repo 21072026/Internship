@@ -145,6 +145,25 @@ test.describe('programme ROI', () => {
     await expect(page.getByTestId(`cost-line-${line.id}`)).toHaveCount(0);
   });
 
+  test('a long cost list says that it is cut and shows the rest on request', async ({ page }) => {
+    const label = `Bulk ${stamp}`;
+    const today = new Date();
+    await prisma.programCost.createMany({
+      data: Array.from({ length: 101 }, (_, i) => ({ orgId, category: 'OTHER', label: `${label} ${i}`, amountMinor: 100, currency: 'EUR', periodStart: today, periodEnd: today })),
+    });
+    try {
+      await signInAsFreshUser(page, admin, PW, '/admin');
+      await page.goto('/admin/analytics/roi');
+      const rows = page.getByTestId('cost-lines').locator('li');
+      await expect(rows).toHaveCount(100);
+      await page.getByTestId('list-cap-more').click();
+      await expect(page.getByTestId('list-cap-note')).toHaveCount(0);
+      expect(await rows.count()).toBeGreaterThan(100);
+    } finally {
+      await prisma.programCost.deleteMany({ where: { orgId, label: { startsWith: label } } });
+    }
+  });
+
   test('an observer reads the cost lines and is offered no way to change them', async ({ page }) => {
     await signInAndSettle(page, observer, PW, '/admin');
     await page.goto('/admin/analytics/roi');

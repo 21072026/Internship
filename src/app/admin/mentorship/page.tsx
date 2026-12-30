@@ -46,6 +46,9 @@ import { knownValue } from '@/lib/listUrlState';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
+import { loadJson } from '@/lib/loadJson';
+import { useOptions } from '@/lib/useOptions';
+import { OptionsError } from '@/components/ui/OptionsError';
 
 // The assign dropdowns show a name plus capacity/availability (#942), so this
 // asks the API for the `mentorAvailability` field set — still no email/phone/
@@ -109,6 +112,14 @@ function sortForPicker(users: User[], expected: string): User[] {
   });
 }
 
+/** What `?transfer=<relationId>` needs of a pairing to open its dialog. */
+interface TransferLink {
+  id: string;
+  status: string;
+  mentee?: { id: string; fullName: string } | null;
+  mentor?: { id: string; fullName: string } | null;
+}
+
 export default function MentorshipPage() {
   const t = useT();
   const write = useAdminWrite();
@@ -122,7 +133,8 @@ export default function MentorshipPage() {
   // The org's programmes (#1626): the list filter and the assignment field.
   // Empty when the caller may not list them (a PROGRAM_ADMIN today) — then
   // neither control renders, and the server scope still decides what is seen.
-  const [programs, setPrograms] = useState<{ id: string; name: string }[]>([]);
+  const programOptions = useOptions<{ id: string; name: string }>('/api/cohorts', 'cohorts');
+  const programs = programOptions.items;
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [showForm, setShowForm] = useState(false);
@@ -214,12 +226,6 @@ export default function MentorshipPage() {
         // `all=1`: the company picker offers every company, not one page (#2437).
         fetch('/api/companies?all=1'),
       ]);
-      // The programmes (#1626) — best effort: a caller who may not list them
-      // simply gets no programme controls.
-      fetch('/api/cohorts')
-        .then((r) => (r.ok ? r.json() : null))
-        .then((d) => setPrograms(Array.isArray(d?.cohorts) ? d.cohorts.map((c: { id: string; name: string }) => ({ id: c.id, name: c.name })) : []))
-        .catch(() => setPrograms([]));
       if (!usersRes.ok || !companiesRes.ok) throw new Error('pickers');
       const [usersData, companiesData] = await Promise.all([usersRes.json(), companiesRes.json()]);
       // Admins mentor too (#1141); `sortForPicker` keeps mentors first. The
@@ -242,10 +248,11 @@ export default function MentorshipPage() {
   useEffect(() => {
     const relationId = new URLSearchParams(window.location.search).get('transfer');
     if (!relationId) return;
-    fetch(`/api/mentorship/${encodeURIComponent(relationId)}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        const rel = d?.relation;
+    void loadJson<{ relation?: TransferLink }>(`/api/mentorship/${encodeURIComponent(relationId)}`)
+      .then((got) => {
+        // The link promised a dialog: without the pairing, say that it did not come.
+        if (got.state === 'failed') { setError(t.mentorships.loadFailed); return; }
+        const rel = got.state === 'ok' ? got.data.relation : null;
         if (!rel || rel.status !== 'ACTIVE') return;
         openTransfer({
           relationId: rel.id,
@@ -254,10 +261,9 @@ export default function MentorshipPage() {
           mentorId: rel.mentor?.id ?? null,
           mentorName: rel.mentor?.fullName ?? null,
         });
-      })
-      .catch(() => {});
+      });
     // Once, on arrival.
-  }, []);
+  }, [t.mentorships.loadFailed]);
 
   useEffect(() => {
     const timeout = setTimeout(fetchRelations, 300);
@@ -585,6 +591,7 @@ export default function MentorshipPage() {
                 value={formData.companyId}
                 onChange={(e) => setFormData((p) => ({ ...p, companyId: e.target.value }))}
               />
+              <OptionsError of={[programOptions]} testId="assign-program-error" />
               {programs.length > 0 && (
                 <Select
                   label={t.mentorships.programOptional}
@@ -750,6 +757,7 @@ export default function MentorshipPage() {
         </select>
         {/* Filter by programme (#1626). Only the org's own programmes are offered;
             the server ANDs it with the caller's scope, so it can only narrow. */}
+        <OptionsError of={[programOptions]} testId="program-filter-error" />
         {programs.length > 0 && (
           <select
             aria-label={t.mentorships.programFilter}
