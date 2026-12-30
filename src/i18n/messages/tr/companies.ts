@@ -332,6 +332,7 @@ const messages: typeof en = {
       failed: 'Harici kimlik kaydedilemedi.',
     },
   },
+  similarCompanies: { hint: 'Bu şirket zaten kayıtlı olabilir. Önce şunlara bak:', addAnyway: 'Yine de ekle' },
   companiesPage: {
     exportExcel: 'Dışa aktar (Excel)',
     exportSheet: 'Şirketler',
@@ -364,7 +365,6 @@ const messages: typeof en = {
     loginCreated: 'Giriş oluşturuldu — parola belirleme bağlantısı e-postalandı.',
     loginCreatedNoEmail: 'Giriş oluşturuldu ama parola belirleme e-postası GÖNDERİLEMEDİ. Hesap var ve şu an kimse giriş yapamıyor — posta düzelince kullanıcıda “Parolayı sıfırla”yı çalıştır.',
     loadFailed: 'Şirketler yüklenemedi',
-    similar: { hint: 'Bu şirket zaten kayıtlı olabilir. Önce şunlara bak:', addAnyway: 'Yine de ekle' },
     createFailed: 'Şirket oluşturulamadı',
     updateFailed: 'Şirket güncellenemedi',
     openFailed: 'Bu şirket açılamadı. Bu pencereyi kapatıp tekrar dene.',

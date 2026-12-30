@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "**Converting an enquiry warns about a similar company** (#4550) — the conversion answers `409 possible_duplicate` after its own refusals and before anything is created or mailed, unless `confirmDuplicate: true` is sent. The question is one hook now, `useConfirmSimilarCompanies()`, shared with the company form (#4541).",
+  "notes": {
+    "en": [
+      "An enquiry from a company that is already on file no longer turns into a second one unnoticed: you see the existing entry first and decide."
+    ],
+    "tr": [
+      "Zaten kayıtlı bir şirketten gelen talep artık fark edilmeden ikinci bir şirkete dönüşmez: önce mevcut kaydı görürsün, kararı sen verirsin."
+    ],
+    "de": [
+      "Aus der Anfrage eines schon erfassten Unternehmens wird nicht mehr unbemerkt ein zweites: Du siehst zuerst den bestehenden Eintrag und entscheidest."
+    ]
+  }
+}

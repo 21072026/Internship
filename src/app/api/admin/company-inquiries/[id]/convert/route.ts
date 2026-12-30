@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
+import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { withTenantScope } from '@/lib/orgContext';
 import { resolveOrgId } from '@/lib/orgScope';
@@ -7,6 +8,7 @@ import { defaultOrgId } from '@/lib/defaultOrg';
 import { isLocale } from '@/i18n/config';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { convertInquiryToCompanyAccount } from '@/lib/companyProvisioning';
+import { similarCompaniesRefusal } from '@/lib/companyDuplicates';
 import { enforceQuota } from '@/lib/quota';
 import { quotaError } from '@/lib/quotaRule';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
@@ -44,6 +46,8 @@ const convertSchema = z.object({
   email: z.string().trim().email().max(TEXT_LIMITS.companyContactEmail).optional(),
   industry: z.string().trim().max(TEXT_LIMITS.companyIndustry).optional(),
   size: z.string().trim().max(TEXT_LIMITS.companySize).optional(),
+  // Set on resubmit after the similar-company question, as on POST /api/companies (#4541).
+  confirmDuplicate: z.boolean().optional(),
 });
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -95,13 +99,18 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const companies = await enforceQuota(orgId, 'COMPANIES');
     if (!companies.allowed) return NextResponse.json(quotaError(companies), { status: 403 });
 
+    const companyName = parsed.data.companyName ?? inquiry.companyName;
+    const email = parsed.data.email ?? inquiry.email;
     const result = await convertInquiryToCompanyAccount({
       inquiryId: inquiry.id,
       actor: { id: session.user.id, email: session.user.email ?? null },
       orgId,
-      companyName: parsed.data.companyName ?? inquiry.companyName,
+      companyName,
       contactFullName: parsed.data.contactFullName ?? inquiry.contactName,
-      email: parsed.data.email ?? inquiry.email,
+      email,
+      askFirst: parsed.data.confirmDuplicate
+        ? undefined
+        : async () => similarCompaniesRefusal((await tenantWhere(session)) as Prisma.CompanyWhereInput, { name: companyName, contactEmail: email }),
       industry: parsed.data.industry ?? null,
       size: parsed.data.size ?? null,
       locale,
