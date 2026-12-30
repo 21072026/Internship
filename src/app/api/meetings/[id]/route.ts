@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { z } from 'zod';
 import { authOptions } from '@/lib/auth';
-import { actorFromSession, can } from '@/lib/authz';
+import { actorFromSession, can, programOfRelation } from '@/lib/authz';
 import { resolveOrgId } from '@/lib/orgScope';
 import { withTenantScope } from '@/lib/orgContext';
 import { enforceRateLimit } from '@/lib/rateLimit';
@@ -22,6 +22,7 @@ import type { PolicyViolation } from '@/lib/bookingPolicyRule';
 import { cancelMeetingRows } from '@/lib/meetingCancel';
 import { noticeMeetingsCancelled, noticeMeetingsRescheduled } from '@/lib/meetingChangeNotices';
 import { TEXT_LIMITS } from '@/lib/textLimits';
+import { programGrantsFor } from '@/lib/authzScope';
 
 // The three verbs a meeting never had (#1980).
 //
@@ -148,13 +149,16 @@ async function resolveTargets(
  *
  * A batch fans out over several relations, so a mentor who manages one row of it
  * is not thereby in charge of the others — that is somebody else's pair. The
- * session as a whole belongs to the person who called it, and to an admin.
+ * session as a whole belongs to the person who called it, and to an admin of
+ * the whole org.
  * Refused with a 403, not the opaque 404: the caller can already see this
  * meeting, so there is nothing left to hide, and "you may change your row, not
  * everyone's" is the only answer that says what to do instead.
  */
-function mayActOnBatch(user: MeetingUser, row: Target): boolean {
-  return user.role === 'ADMIN' || row.createdById === user.id;
+async function mayActOnBatch(user: MeetingUser, row: Target): Promise<boolean> {
+  if (row.createdById === user.id) return true;
+  // Not a PROGRAM_ADMIN (#1577): a batch may span pairs of another programme.
+  return user.role === 'ADMIN' && (await programGrantsFor(user)) === null;
 }
 
 /**
@@ -205,7 +209,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     if (row.endedAt) return NextResponse.json({ error: 'Meeting has already ended' }, { status: 410 });
     if (row.status === 'CANCELLED') return NextResponse.json({ error: 'Meeting is cancelled' }, { status: 409 });
 
-    if (scope === 'batch' && !mayActOnBatch(session.user, row)) {
+    if (scope === 'batch' && !(await mayActOnBatch(session.user, row))) {
       return NextResponse.json({ error: 'Only the organiser may act on the whole session' }, { status: 403 });
     }
     const targets = await resolveTargets(row, scope, { scheduledOnly: true });
@@ -276,7 +280,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       !targets.every((t) => t.relation?.mentorId === session.user.id) &&
       !(await (async () => {
         const actor = await actorFromSession(session);
-        return !!actor && (await can(actor, 'relation.write', undefined, session));
+        return !!actor && (await can(actor, 'relation.write', programOfRelation(row.relationId ?? ''), session));
       })())
     ) {
       return NextResponse.json({ error: 'Only an admin or the mentor may book over a conflict' }, { status: 403 });
@@ -431,7 +435,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
     // the only way a row called off by mistake ever leaves the list.
     if (row.endedAt) return NextResponse.json({ error: 'Meeting has already ended' }, { status: 410 });
 
-    if (scopeParam === 'batch' && !mayActOnBatch(session.user, row)) {
+    if (scopeParam === 'batch' && !(await mayActOnBatch(session.user, row))) {
       return NextResponse.json({ error: 'Only the organiser may act on the whole session' }, { status: 403 });
     }
     const targets = await resolveTargets(row, scopeParam === 'batch' ? 'batch' : 'one', { scheduledOnly: false });

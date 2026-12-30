@@ -2,12 +2,14 @@ import { notifyIfAllowed } from '@/lib/notify';
 import { notificationLink } from '@/lib/notificationLink';
 import { prisma } from '@/lib/prisma';
 import { withinTenant, type TenantWhere } from '@/lib/tenantFilter';
+import { outsideProgram } from '@/lib/programReach';
 
 export const SUBMITTED_WEEKLY_REPORT_STATUSES = ['SUBMITTED', 'APPROVED', 'CHANGES_REQUESTED'] as const;
 
 export interface WeeklyReportViewer {
   id: string;
   role: string;
+  orgId?: string | null;
 }
 
 /**
@@ -32,9 +34,10 @@ export async function weeklyReportRelation(relationId: string, tenant: TenantWhe
   });
 }
 
-/** Role and participation only — never the org. Pair it with a tenant-scoped lookup. */
-export function canReadWeeklyReports(viewer: WeeklyReportViewer, relation: { mentorId: string; menteeId: string }): boolean {
-  return viewer.role === 'ADMIN' || relation.mentorId === viewer.id || relation.menteeId === viewer.id;
+/** Role, participation and a PROGRAM_ADMIN's grants (#1577) — never the org. Pair it with a tenant-scoped lookup. */
+export async function canReadWeeklyReports(viewer: WeeklyReportViewer, relation: { id: string; mentorId: string; menteeId: string }): Promise<boolean> {
+  if (relation.mentorId === viewer.id || relation.menteeId === viewer.id) return true;
+  return viewer.role === 'ADMIN' && !(await outsideProgram(viewer, { relationId: relation.id }));
 }
 
 export function reportOrganizationId(relation: { orgId: string | null; mentee: { orgId: string | null } }): string | null {

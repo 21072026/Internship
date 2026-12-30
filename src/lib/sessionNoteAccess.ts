@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { inCallerTenant } from '@/lib/tenantFilter';
 import { resolveOrgId } from '@/lib/orgScope';
 import { publishRealtime } from '@/lib/realtimeBus';
+import { outsideProgram } from '@/lib/programReach';
 
 // Who may read and write the pair's shared minutes (#1847), in one place.
 //
@@ -47,6 +48,14 @@ export const ADMIN_READ_ONLY_ERROR = {
   code: 'admin_read_only',
 } as const;
 
+/** `canReachRelation`, plus a PROGRAM_ADMIN's grants (#1577) for the admin branch. */
+async function mayReach(session: Session, rel: { id: string; mentorId: string; menteeId: string }): Promise<boolean> {
+  const viewer = viewerOf(session);
+  if (!canReachRelation(rel, viewer)) return false;
+  if (viewer.id === rel.mentorId || viewer.id === rel.menteeId) return true;
+  return !(await outsideProgram(session.user, { relationId: rel.id }));
+}
+
 /**
  * The relation when the caller may see its minutes; null when they may not;
  * 'missing' when it does not exist for this caller (another tenant's).
@@ -54,7 +63,7 @@ export const ADMIN_READ_ONLY_ERROR = {
 export async function relationForNotes(session: Session, relationId: string) {
   const rel = await prisma.mentorshipRelation.findUnique({ where: { id: relationId }, ...sessionNoteRelationSelect });
   if (!rel || !(await inCallerTenant(rel.orgId, resolveOrgId(session)))) return 'missing' as const;
-  return canReachRelation(rel, viewerOf(session)) ? rel : null;
+  return (await mayReach(session, rel)) ? rel : null;
 }
 
 const author = { select: { id: true, fullName: true } } as const;
@@ -130,7 +139,7 @@ export async function sessionNoteIfAllowed(session: Session, noteId: string) {
     include: { ...sessionNoteInclude, relation: sessionNoteRelationSelect },
   });
   if (!note || !(await inCallerTenant(note.relation.orgId, resolveOrgId(session)))) return 'missing' as const;
-  if (!canReachRelation(note.relation, viewerOf(session))) return null;
+  if (!(await mayReach(session, note.relation))) return null;
   return note;
 }
 

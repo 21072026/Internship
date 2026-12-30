@@ -7,6 +7,8 @@ import { withTenantScope } from '@/lib/orgContext';
 import { withRequestScope } from '@/lib/requestContext';
 import { tenantWhere } from '@/lib/tenantFilter';
 import { defaultOrgId } from '@/lib/defaultOrg';
+import { grantCohortIds, reportRelationScope } from '@/lib/programScopeRule';
+import { scopeForRole } from '@/lib/authzScope';
 import { requireCapability } from '@/lib/capabilityGate';
 import { getLocale } from '@/i18n/server';
 import { skillLabel } from '@/lib/skillTaxonomyRule';
@@ -25,11 +27,14 @@ import { buildSkillsGap } from '@/lib/skillsGapRule';
 //
 // `?cohortId=` narrows SUPPLY to the mentees of that cohort's relations;
 // demand stays the org's hiring requisitions (a requisition has no cohort).
+//
+// A PROGRAM_ADMIN (#1577) reads the supply of its granted relations against the
+// requisitions of the companies it may see (scopeForRole's `company`).
 export async function GET(request: Request) {
   return withRequestScope(request, async () => {
-    const gate = await requirePermission('analytics.read', { request });
+    const gate = await requirePermission('analytics.read', { request, listing: true });
     if ('error' in gate) return gate.error;
-    const { session } = gate;
+    const { session, grants } = gate;
     const callerOrgId = session.user.orgId ?? null;
     const gated = await requireCapability(callerOrgId, 'mentorship');
     if (gated) return gated;
@@ -48,14 +53,20 @@ export async function GET(request: Request) {
       // Requisition.orgId is required, so its org is named outright: the
       // caller's, or the default org for an org-less admin (tenantWhere's rule).
       const reqOrgId = callerOrgId ?? (await defaultOrgId());
+      const inReach = reportRelationScope(grants);
       let menteeIds: string[] | null = null;
       if (cohortId) {
+        if (grants && !grantCohortIds(grants).includes(cohortId)) return NextResponse.json({ error: 'Not found' }, { status: 404 });
         const cohort = await prisma.cohort.findFirst({ where: { id: cohortId, ...tenant }, select: { id: true } });
         // Another tenant's cohort reads exactly like a missing one.
         if (!cohort) return NextResponse.json({ error: 'Not found' }, { status: 404 });
-        const rels = await prisma.mentorshipRelation.findMany({ where: { cohortId }, select: { menteeId: true } });
+      }
+      if (cohortId || inReach) {
+        const rels = await prisma.mentorshipRelation.findMany({ where: { AND: [cohortId ? { cohortId } : {}, inReach ?? {}] }, select: { menteeId: true } });
         menteeIds = [...new Set(rels.map((r) => r.menteeId))];
       }
+
+      const companies = grants ? await scopeForRole(session.user, 'company') : null;
 
       const [holdings, requisitions] = await Promise.all([
         prisma.userSkill.findMany({
@@ -65,7 +76,7 @@ export async function GET(request: Request) {
           select: { userId: true, skillId: true, level: true, verifiedAt: true },
         }),
         prisma.requisition.findMany({
-          where: { orgId: reqOrgId, status: 'OPEN' },
+          where: { orgId: reqOrgId, status: 'OPEN', ...(companies ? { company: { is: companies } } : {}) },
           select: { id: true, status: true, openings: true, filled: true, skills: { where: { required: true }, select: { skillId: true } } },
         }),
       ]);

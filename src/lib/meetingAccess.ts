@@ -2,6 +2,7 @@ import { prisma } from '@/lib/prisma';
 import { isParticipant } from '@/lib/relationParticipants';
 import { inCallerTenant } from '@/lib/tenantFilter';
 import { meetingOrgSource, type MeetingParents } from '@/lib/meetingTenantRule';
+import { outsideProgram } from '@/lib/programReach';
 
 // "Were you in this meeting, or did you call it?" — the one rule that governs a
 // meeting row, wherever it is reached from.
@@ -77,8 +78,12 @@ export async function loadAccessibleMeeting(
   // admin, whose "any meeting" below means any meeting of their own tenant.
   if (!(await meetingInCallerTenant(meeting, meeting.createdById, user.orgId))) return null;
 
-  const isAdmin = user.role === 'ADMIN';
   const isCreator = meeting.createdById === user.id;
+  // A PROGRAM_ADMIN is an admin for its own programmes' meetings (#1577); any
+  // other one it reaches by taking part, like everybody else.
+  const isAdmin =
+    user.role === 'ADMIN' &&
+    !(await outsideProgram(user, meeting.relation ? { relationId: meeting.relation.id } : meeting.projectId ? { projectId: meeting.projectId } : null));
   const found = {
     id: meeting.id,
     title: meeting.title,
@@ -140,10 +145,10 @@ export async function canManageMeeting(
   if (user.role !== 'ADMIN' && user.role !== 'MENTOR') return null;
   const meeting = await loadAccessibleMeeting(user, meetingId);
   if (!meeting) return null;
-  if (user.role === 'ADMIN') return meeting;
   // A MENTOR who neither called this meeting nor mentors the pair it belongs to
   // is a guest in it — a project room, a conversation — and may attend it, not
   // rewrite it.
-  if (meeting.createdById === user.id || meeting.relationMentorId === user.id) return meeting;
+  // `organizer` is the one who called it, or an admin in reach of it.
+  if (meeting.organizer || meeting.relationMentorId === user.id) return meeting;
   return null;
 }

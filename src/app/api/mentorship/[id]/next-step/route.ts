@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
-import { requireRoleOrPermission } from '@/lib/authz';
+import { requireRoleOrPermission, programOfRelation } from '@/lib/authz';
 import { withTenantScope } from '@/lib/orgContext';
 import { withRequestScope } from '@/lib/requestContext';
 import { resolveOrgId } from '@/lib/orgScope';
@@ -37,7 +37,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 }
 
 async function handlePost(request: Request, params: Promise<{ id: string }>) {
-  const gate = await requireRoleOrPermission(['MENTOR'], 'relation.write', { request });
+  const { id } = await params;
+  const gate = await requireRoleOrPermission(['MENTOR'], 'relation.write', { request, subject: programOfRelation(id) });
   if ('error' in gate) return gate.error;
   const { session, admin } = gate;
   const limited = enforceRateLimit(request, 'ai:next_step_suggest', { ...AI_RATE_LIMITS.next_step_suggest, subject: session.user.id });
@@ -46,7 +47,6 @@ async function handlePost(request: Request, params: Promise<{ id: string }>) {
     const orgLimited = enforceRateLimit(request, 'ai:org', { ...AI_RATE_LIMITS.org_burst, subject: session.user.orgId });
     if (orgLimited) return orgLimited;
   }
-  const { id } = await params;
   const parsed = schema.safeParse((await request.json().catch(() => ({}))) ?? {});
   if (!parsed.success) return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
 

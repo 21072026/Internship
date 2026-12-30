@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { requirePermission } from '@/lib/authz';
+import { requirePermission, programOfBody } from '@/lib/authz';
 import { prisma } from '@/lib/prisma';
 import { z } from 'zod';
 import { withTenantScope } from '@/lib/orgContext';
@@ -29,7 +29,7 @@ const schema = z.object({
 
 // POST — admin manually adds a stage-history entry to correct the audit trail.
 export async function POST(request: Request) {
-  const gate = await requirePermission('pipeline.transition', { request: request });
+  const gate = await requirePermission('pipeline.transition', { request, subject: programOfBody(request) });
   if ('error' in gate) return gate.error;
   const { session } = gate;
   return await withTenantScope(session, async () => {

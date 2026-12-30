@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
-import { requireRoleOrPermission } from '@/lib/authz';
+import { requireRoleOrPermission, programOfRelation } from '@/lib/authz';
 import { withTenantScope } from '@/lib/orgContext';
 import { withRequestScope } from '@/lib/requestContext';
 import { resolveOrgId } from '@/lib/orgScope';
@@ -20,12 +20,12 @@ const schema = z.strictObject({ level: z.number().int().min(SKILL_LEVEL_MIN).max
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string; skillId: string }> }) {
   return withRequestScope(request, async () => {
-    const gate = await requireRoleOrPermission(['MENTOR'], 'relation.write', { request });
+    const { id, skillId } = await params;
+    const gate = await requireRoleOrPermission(['MENTOR'], 'relation.write', { request, subject: programOfRelation(id) });
     if ('error' in gate) return gate.error;
     const { session, admin } = gate;
     const denied = await requireCapability(resolveOrgId(session), 'mentorship');
     if (denied) return denied;
-    const { id, skillId } = await params;
     const parsed = schema.safeParse(await request.json().catch(() => null));
     if (!parsed.success) return NextResponse.json({ error: 'Invalid request', code: 'invalid_level' }, { status: 400 });
 

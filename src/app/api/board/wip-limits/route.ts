@@ -15,8 +15,9 @@ import { resolveOrgWipLimit } from '@/lib/boardWip';
 // the warning is advisory decoration on their own board; editing stays ADMIN
 // only, on /api/admin/stage-sla.
 export async function GET(request: Request) {
-  const gate = await requireRoleOrPermission(['MENTOR'], 'analytics.read', { request });
+  const gate = await requireRoleOrPermission(['MENTOR'], 'analytics.read', { request, listing: true });
   if ('error' in gate) return gate.error;
+  // Settings only, no rows: a PROGRAM_ADMIN's board shows the same limits (#1577).
   const { session } = gate;
   return await withTenantScope(session, async () => {
     const orgId = resolveOrgId(session);

@@ -6,6 +6,7 @@ import { prisma } from '@/lib/prisma';
 import { withTenantScope } from '@/lib/orgContext';
 import { resolveOrgId } from '@/lib/orgScope';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
+import { reportRelationScope } from '@/lib/programScopeRule';
 import { createSurvey, createSurveySchema } from '@/lib/surveys';
 import { OUTCOME_DEFAULT_OFFSET, OUTCOME_OFFSETS, OUTCOME_TEMPLATE_KEY } from '@/lib/outcomeDestination';
 import { outcomeSurveyInput } from '@/lib/outcomeSurvey';
@@ -21,9 +22,9 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 // the last twelve months), with the knowledge rate next to every bucket and
 // the response floor applied per bucket.
 export async function GET(request: Request) {
-  const gate = await requirePermission('analytics.read', { request });
+  const gate = await requirePermission('analytics.read', { request, listing: true });
   if ('error' in gate) return gate.error;
-  const { session } = gate;
+  const { session, grants } = gate;
   // The internship product's report (#2348): refused in a vertical without `mentorship`.
   const capGate = await requireCapability(session.user.orgId, 'mentorship');
   if (capGate) return capGate;
@@ -37,7 +38,7 @@ export async function GET(request: Request) {
   if (period.to < period.from) return NextResponse.json({ error: 'Validation failed' }, { status: 400 });
   return withTenantScope(session, async () => {
     const tenant = await tenantWhere(session);
-    const [report, setup] = await Promise.all([loadOutcomeReport(tenant, period), currentSetup(tenant)]);
+    const [report, setup] = await Promise.all([loadOutcomeReport(tenant, period, reportRelationScope(grants)), currentSetup(tenant)]);
     return NextResponse.json({ ...report, setup });
   });
 }

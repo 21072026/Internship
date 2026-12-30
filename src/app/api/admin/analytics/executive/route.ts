@@ -5,6 +5,7 @@ import { entitled } from '@/lib/entitlements';
 import { settingsOrgOf } from '@/lib/settingsOrg';
 import { withTenantScope } from '@/lib/orgContext';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
+import { grantCohortIds, reportRelationScope } from '@/lib/programScopeRule';
 import { getLocale } from '@/i18n/server';
 import { loadExecutiveReport } from '@/lib/executiveReport';
 
@@ -26,9 +27,9 @@ const validDay = (v: string | null) => (v && DATE_RE.test(v) && !Number.isNaN(Da
 const MAX_PERIOD_DAYS = 731;
 
 export async function GET(request: Request) {
-  const gate = await requirePermission('analytics.read', { request });
+  const gate = await requirePermission('analytics.read', { request, listing: true });
   if ('error' in gate) return gate.error;
-  const { session } = gate;
+  const { session, grants } = gate;
   const settingsOrg = await settingsOrgOf(session);
   if (!(await entitled(settingsOrg, 'ADVANCED_ANALYTICS'))) {
     return NextResponse.json({ error: 'feature_locked', code: 'feature_locked', feature: 'ADVANCED_ANALYTICS' }, { status: 403 });
@@ -47,15 +48,17 @@ export async function GET(request: Request) {
   return withTenantScope(session, async () => {
     // The tenant is a hand-written conjunct (#2542).
     const tenant = await tenantWhere(session);
+    // A PROGRAM_ADMIN's programmes are the ones its grants name (#1577).
+    const ownCohorts = withinTenant(grants ? { id: { in: grantCohortIds(grants) } } : {}, tenant);
     // Another tenant's cohort reads exactly like a missing one (#1577): the
     // report below would only come back empty, but echoing the id with a 200
     // confirms nothing and still answers a question about a foreign row.
-    if (cohortId && !(await prisma.cohort.findFirst({ where: withinTenant({ id: cohortId }, tenant), select: { id: true } }))) {
+    if (cohortId && !(await prisma.cohort.findFirst({ where: withinTenant({ AND: [{ id: cohortId }, ownCohorts] }, tenant), select: { id: true } }))) {
       return NextResponse.json({ error: 'Not found' }, { status: 404 });
     }
     const [report, cohorts] = await Promise.all([
-      loadExecutiveReport(tenant, settingsOrg, locale, { from, to }, cohortId),
-      prisma.cohort.findMany({ where: withinTenant({}, tenant), select: { id: true, name: true }, orderBy: { name: 'asc' } }),
+      loadExecutiveReport(tenant, settingsOrg, locale, { from, to }, cohortId, reportRelationScope(grants)),
+      prisma.cohort.findMany({ where: ownCohorts, select: { id: true, name: true }, orderBy: { name: 'asc' } }),
     ]);
     return NextResponse.json({
       window: { from, to },

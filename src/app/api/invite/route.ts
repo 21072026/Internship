@@ -19,6 +19,7 @@ import { quotaError, takesAdminSeat } from '@/lib/quotaRule';
 import { appOriginForOrg } from '@/lib/orgLinkOrigin';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { logger } from '@/lib/logger';
+import { outsideProgram } from '@/lib/programReach';
 
 // Email invitations (#51).
 //
@@ -159,7 +160,7 @@ export async function POST(request: Request) {
         // (#2502): acceptance upserts a ProjectMember.
         const capGate = await requireCapability(session.user.orgId, 'projects');
         if (capGate) return capGate;
-        if (!(await isProjectOwner(session.user, projectId))) {
+        if (!(await isProjectOwner(session.user, projectId)) || (await outsideProgram(session.user, { projectId }))) {
           return NextResponse.json({ error: 'You cannot add members to that project', code: 'project_not_yours' }, { status: 403 });
         }
       }

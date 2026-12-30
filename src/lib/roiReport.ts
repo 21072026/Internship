@@ -64,20 +64,30 @@ export interface RoiReport {
   finishedLabel: string;
 }
 
+/**
+ * A PROGRAM_ADMIN's share of the report (#1577): its granted relations, and the
+ * cost lines of the programmes it holds whole. An org-wide cost line (no
+ * cohort) belongs to no programme, so it is not in the figure.
+ */
+export interface RoiScope {
+  relation: Prisma.MentorshipRelationWhereInput;
+  costCohortIds: string[];
+}
+
 const day = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
 
-export async function loadRoiReport(tenant: TenantWhere, settingsOrgId: string, locale: Locale, q: RoiQuery): Promise<RoiReport> {
+export async function loadRoiReport(tenant: TenantWhere, settingsOrgId: string, locale: Locale, q: RoiQuery, scope?: RoiScope): Promise<RoiReport> {
   const from = day(q.from);
   const toDay = day(q.to);
   const toExclusive = new Date(toDay.getTime() + 24 * 60 * 60 * 1000);
-  const relationScope: Prisma.MentorshipRelationWhereInput = withinTenant(q.cohortId ? { cohortId: q.cohortId } : {}, tenant);
+  const relationScope: Prisma.MentorshipRelationWhereInput = withinTenant({ AND: [q.cohortId ? { cohortId: q.cohortId } : {}, scope?.relation ?? {}] }, tenant);
   // The one placement rule (#3472): a hire is counted on a PLACEMENT relation
   // only, and — read from the stage trail — only when it is ours.
   const placementScope: Prisma.MentorshipRelationWhereInput = { AND: [relationScope, PLACEMENT_RELATION_WHERE] };
   const ourHireScope: Prisma.MentorshipRelationWhereInput = { AND: [relationScope, PLACEMENT_RELATION_WHERE, OUR_HIRE_WHERE] };
 
   const allCosts = await prisma.programCost.findMany({
-    where: withinTenant({ periodStart: { lte: toDay }, periodEnd: { gte: from }, ...(q.cohortId ? { cohortId: q.cohortId } : {}) }, tenant),
+    where: withinTenant({ periodStart: { lte: toDay }, periodEnd: { gte: from }, ...(q.cohortId ? { cohortId: q.cohortId } : {}), ...(scope ? { AND: [{ cohortId: { in: scope.costCohortIds } }] } : {}) }, tenant),
     select: { category: true, amountMinor: true, currency: true },
   });
   const costCurrencies = [...new Set(allCosts.map((c) => normaliseCurrency(c.currency)))].sort();

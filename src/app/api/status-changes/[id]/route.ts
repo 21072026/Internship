@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { requirePermission } from '@/lib/authz';
+import { requirePermission, programOfRelation } from '@/lib/authz';
 import { prisma } from '@/lib/prisma';
 import { resolveOrgId } from '@/lib/orgScope';
 import { inCallerTenant } from '@/lib/tenantFilter';
@@ -7,11 +7,11 @@ import { logActivity } from '@/lib/activity';
 
 // DELETE — admin removes an incorrect stage-history entry.
 export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const gate = await requirePermission('pipeline.transition', { request: request });
+  const { id } = await params;
+  const gate = await requirePermission('pipeline.transition', { request, subject: programOfRelation({ statusChanges: { some: { id } } }) });
   if ('error' in gate) return gate.error;
   const { session } = gate;
 
-  const { id } = await params;
   // StatusChange has no orgId; its tenant is its relation's. Another tenant's
   // stage-history entry reads as not found and is never deleted (#2542).
   const entry = await prisma.statusChange.findUnique({

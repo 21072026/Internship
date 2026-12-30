@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { requirePermission, sessionCan } from '@/lib/authz';
+import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import { programPeopleWhere, reportRelationScope } from '@/lib/programScopeRule';
 import { logActivity } from '@/lib/activity';
 import { withTenantScope } from '@/lib/orgContext';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
@@ -31,13 +33,17 @@ import { logger } from '@/lib/logger';
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
-    const gate = await requirePermission('user.read', { request });
+    const gate = await requirePermission('user.read', { request, listing: true });
     if ('error' in gate) return gate.error;
-    const { session } = gate;
+    const { session, grants } = gate;
 
     return await withTenantScope(session, async () => {
+      // A PROGRAM_ADMIN (#1577) opens the people its lists show — anyone else
+      // reads as missing — and on each of them only the relations inside its
+      // grants: the person's other mentorships stay another programme's.
+      const reach = reportRelationScope(grants) as Prisma.MentorshipRelationWhereInput | undefined;
       const user = await prisma.user.findFirst({
-        where: withinTenant({ id }, await tenantWhere(session)),
+        where: withinTenant({ AND: [{ id }, grants ? programPeopleWhere(grants) : {}] }, await tenantWhere(session)),
         select: {
           id: true,
           email: true,
@@ -73,6 +79,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
           // For mentor detail: their active mentees, pipeline stage, and the raw
           // evaluation scores (averaged on the client for a workload/quality view).
           mentorRelations: {
+            where: reach,
             orderBy: { startDate: 'desc' },
             select: {
               id: true,
@@ -85,6 +92,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
             },
           },
           menteeRelations: {
+            where: reach,
             orderBy: { startDate: 'desc' },
             include: {
               mentor: { select: { id: true, fullName: true, email: true } },

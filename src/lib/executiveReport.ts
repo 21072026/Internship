@@ -30,6 +30,8 @@ export async function loadExecutiveReport(
   locale: Locale,
   window: Period,
   cohortId: string | null,
+  /** Only these relations (a PROGRAM_ADMIN's grants, #1577). */
+  relation?: Prisma.MentorshipRelationWhereInput,
 ): Promise<ExecutiveReport> {
   const periods = trendPeriods(window.from, window.to);
   const first = bounds(periods[0]).start;
@@ -41,6 +43,7 @@ export async function loadExecutiveReport(
       ...(cohortId ? { cohortId } : {}),
       startDate: { lt: last },
       OR: [{ status: 'ACTIVE' as const }, { completedAt: { gte: first } }],
+      ...(relation ? { AND: [relation] } : {}),
     },
     tenant,
   );
