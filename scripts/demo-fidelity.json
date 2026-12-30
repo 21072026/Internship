@@ -49,7 +49,7 @@
     },
     {
       "model": "InterviewRequest",
-      "minRows": 2,
+      "minRows": 3,
       "target": 3,
       "screen": "/admin/interview-requests, /mentor/interview-requests — interview request inbox",
       "issue": "#2062"
@@ -285,8 +285,8 @@
     },
     {
       "model": "Meeting",
-      "minRows": 5,
-      "target": 5,
+      "minRows": 6,
+      "target": 6,
       "screen": "/mentor and /portal upcoming meetings, the calendars",
       "issue": "#966"
     },

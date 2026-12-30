@@ -325,6 +325,32 @@ export async function seedDailyLife({ prisma, orgId, adminId, relations, relatio
     counts.meetings++;
   }
 
+  // The company's own calendar: an interview it asked for, confirmed with a time.
+  const candidate = relationOf('mentee.gizem');
+  const role = await prisma.requisition.findUnique({ where: { id: 'demo-requisition-frontend' }, select: { id: true, companyId: true } });
+  const requestId = 'demo-interview-request-scheduled';
+  if (candidate && role && !(await prisma.interviewRequest.findUnique({ where: { id: requestId }, select: { id: true } }))) {
+    const at = workday(6, 9);
+    await prisma.$transaction(async (tx) => {
+      const meeting = await tx.meeting.create({
+        data: {
+          id: 'demo-meeting-interview', relationId: candidate.id, title: 'Frontend interview (demo)', scheduledAt: at, durationMinutes: 45,
+          timeZone: 'Europe/Berlin', rsvp: 'ACCEPTED', rsvpToken: randomUUID(), createdById: candidate.mentorId,
+          reminderLeadMinutes: 0, feedbackAskedAt: now,
+        },
+      });
+      await tx.interviewRequest.create({
+        data: {
+          id: requestId, orgId, companyId: role.companyId, requisitionId: role.id, menteeId: candidate.menteeId,
+          status: 'SCHEDULED', note: 'Synthetic demo interview request.', proposedSlots: [at.toISOString()],
+          createdAt: daysFromNow(-3), decidedAt: daysFromNow(-1), decidedById: candidate.mentorId,
+          meetingId: meeting.id, scheduledAt: at,
+        },
+      });
+    });
+    counts.meetings++;
+  }
+
   // The thread belongs to the relation; the inbox opens its conversation on the
   // first visit (conversationForRelation in src/lib/conversations.ts).
   const threads = [
