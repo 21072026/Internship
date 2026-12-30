@@ -80,6 +80,12 @@ An `EXTERNAL_ID` feed also **adopts** people who predate it: a row whose externa
 matches nobody is matched by e-mail once, and the id is stamped in that same update. So
 turning the id on for an existing tenant does not re-create their roster.
 
+**A person who was anonymised is not written back** (#4572). Their row keeps the external
+id, so the feed row matches it and is reported as a `SKIP` ("erased on request"); they are
+not counted as absent either. This works only for an `EXTERNAL_ID` feed and an anonymised
+row: with `EMAIL` as the key, or after a full deletion, nothing is left to match, and a
+person who is still in the file is created again. Take them out of the source first.
+
 ## What a run does, in order
 
 1. `fetchFeedFile(feed)` — HTTPS through `assertPublicHttpsUrl()` (the URL is
