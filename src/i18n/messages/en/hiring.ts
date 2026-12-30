@@ -49,6 +49,8 @@ const messages = {
   },
   requisitions: {
     publicPage: 'Public page',
+    publishHint: 'Only signed-in candidates see your open roles. You can also give each one a public page to share.',
+    publishHintLink: 'Open the setting',
     title: 'Requisitions', subtitle: 'Manage structured hiring demand and open positions.', create: 'Create requisition', edit: 'Edit', save: 'Save', cancel: 'Cancel', close: 'Cancel requisition', closeConfirm: 'Cancel “{title}”? Nobody can apply to it afterwards. The applicants and their history stay, and you can reopen it through Edit.', closeKeep: 'Keep it', details: 'Details',
     requisitionTitle: 'Title', description: 'Description', openings: 'Openings', filled: 'Filled', requiredSkills: 'Required skills', skillsHint: 'A pasted list is split for you.', city: 'City', workMode: 'Work mode', startDate: 'Start date', owner: 'Owner', noOwner: 'No owner', company: 'Company', status: 'Status',
     applications: 'Applications', newApplications: '{n} new',

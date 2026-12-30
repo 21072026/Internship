@@ -42,6 +42,19 @@ export async function employerOrgId(headers: Headers): Promise<string | null> {
   return target.open && target.vertical === 'INTERNSHIP' ? (target.orgId ?? null) : null;
 }
 
+/**
+ * Where a signed-in member of `orgId` can meet the tenant's employer pages
+ * (#4611). `here`: on the host of this request, so a link to one works.
+ * `anywhere`: here or on the tenant's own address. A tenant without an address
+ * of its own has no public pages at all; offering to publish one is a dead end.
+ */
+export async function employerPagesFor(headers: Headers, orgId: string | null | undefined): Promise<{ here: boolean; anywhere: boolean }> {
+  if (!orgId) return { here: false, anywhere: false };
+  if ((await employerOrgId(headers)) === orgId) return { here: true, anywhere: true };
+  const org = await prisma.organization.findUnique({ where: { id: orgId }, select: { publicHost: true, slug: true } });
+  return { here: false, anywhere: !!org?.publicHost || org?.slug === 'default' };
+}
+
 /** The published employer pages of one tenant, for the sitemap: the page's own rule. */
 export function listPublicEmployers(orgId: string): Promise<{ slug: string | null; updatedAt: Date }[]> {
   return prisma.company.findMany({

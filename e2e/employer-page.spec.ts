@@ -155,6 +155,7 @@ test('the company opens and closes its roles from its profile', async ({ page })
   await page.context().addCookies((await owner.storageState()).cookies);
   await page.goto('/company/profile');
   const roles = page.getByTestId('company-profile-public-roles');
+  await expect(page.getByTestId('company-profile-public-link')).toBeVisible();
   await expect(roles).toBeChecked();
   await roles.uncheck();
   await page.getByTestId('company-profile-save').click();
@@ -162,9 +163,43 @@ test('the company opens and closes its roles from its profile', async ({ page })
   expect(await stored()).toBe(false);
   await page.reload();
   await expect(roles).not.toBeChecked();
+  // Its requisition list now says the roles are not public, and leads to the switch.
+  await page.goto('/company/requisitions');
+  await page.getByTestId('requisitions-publish-hint').getByRole('link').click();
+  await expect(roles).toBeInViewport();
+  await expect(roles).not.toBeChecked();
   // Without the page there is nothing to open.
   await page.getByTestId('company-profile-public').uncheck();
   await expect(roles).toHaveCount(0);
+});
+
+test('a programme without a public address is offered no page and gets no dead link', async ({ page }) => {
+  const org = await prisma.organization.create({ data: { name: `No Host ${stamp}`, slug: `no-host-${stamp}` } });
+  const company = await prisma.company.create({ data: { orgId: org.id, name: `No Host Co ${stamp}`, isPublicProfile: true, publicRoles: true, slug: `no-host-co-${stamp}` } });
+  const role = await prisma.requisition.create({ data: { orgId: org.id, companyId: company.id, title: `Hidden host role ${stamp}`, status: 'OPEN', openings: 1, requiredSkills: [] } });
+  const people = { co: uniqueEmail('ep-nohost-co'), me: uniqueEmail('ep-nohost-me') };
+  const password = await bcrypt.hash(PW, 10);
+  await prisma.user.create({ data: { email: people.co, password, role: 'COMPANY', orgId: org.id, companyId: company.id, fullName: 'No Host HR', skills: [] } });
+  await prisma.user.create({ data: { email: people.me, password, role: 'MENTEE', orgId: org.id, fullName: 'No Host Mentee', skills: [] } });
+  try {
+    expect((await signInViaApi(page.request, people.co, PW)).ok).toBe(true);
+    const list = await (await page.request.get('/api/requisitions')).json();
+    expect([list.requisitions[0].publicPath, list.couldPublishRoles]).toEqual([null, false]);
+    await page.goto('/company/profile');
+    await expect(page.getByTestId('company-profile-save')).toBeVisible();
+    await expect(page.getByTestId('company-profile-public-page')).toHaveCount(0);
+
+    await page.context().clearCookies();
+    expect((await signInViaApi(page.request, people.me, PW)).ok).toBe(true);
+    await page.goto(`/portal/jobs/${role.id}`);
+    await expect(page.getByTestId('portal-job-detail')).toContainText(company.name);
+    await expect(page.getByTestId('portal-job-employer-link')).toHaveCount(0);
+  } finally {
+    await prisma.requisition.deleteMany({ where: { orgId: org.id } });
+    await prisma.user.deleteMany({ where: { orgId: org.id } });
+    await prisma.company.deleteMany({ where: { orgId: org.id } });
+    await prisma.organization.delete({ where: { id: org.id } }).catch(() => {});
+  }
 });
 
 test('an unverified or unpublished company is a 404, not an empty page', async ({ request, page }) => {

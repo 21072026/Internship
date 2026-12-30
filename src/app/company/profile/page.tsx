@@ -42,6 +42,7 @@ export default function CompanyProfilePage() {
   const [slug, setSlug] = useState<string | null>(null);
   const [verified, setVerified] = useState(false);
   const [publicRoles, setPublicRoles] = useState(false);
+  const [publicPages, setPublicPages] = useState({ here: false, anywhere: false });
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -52,7 +53,7 @@ export default function CompanyProfilePage() {
   const load = useCallback(async () => {
     if (!companyId) return;
     setLoadFailed(false);
-    const got = await loadJson<{ company?: Partial<Form> & { name?: string; logoUrl?: string | null; isPublicProfile?: boolean; publicRoles?: boolean; slug?: string | null; verificationStatus?: string } }>(`/api/companies/${companyId}`);
+    const got = await loadJson<{ company?: Partial<Form> & { name?: string; logoUrl?: string | null; isPublicProfile?: boolean; publicRoles?: boolean; slug?: string | null; verificationStatus?: string }; publicPages?: { here: boolean; anywhere: boolean } }>(`/api/companies/${companyId}`);
     setLoading(false);
     const c = got.state === 'ok' ? got.data.company : null;
     if (!c) { setLoadFailed(true); return; }
@@ -63,6 +64,7 @@ export default function CompanyProfilePage() {
     setPublicRoles(!!c.publicRoles);
     setSlug(c.slug ?? null);
     setVerified(c.verificationStatus === 'VERIFIED');
+    if (got.state === 'ok' && got.data.publicPages) setPublicPages(got.data.publicPages);
   }, [companyId]);
   useEffect(() => { void load(); }, [load]);
 
@@ -71,6 +73,11 @@ export default function CompanyProfilePage() {
     const all = countryCodes().map((value) => ({ value, label: names.of(value) ?? value }));
     return [{ value: '', label: '–' }, ...all.sort((a, b) => a.label.localeCompare(b.label, locale))];
   }, [locale]);
+
+  // `#public-page` (from the requisition list) names a part that exists only once loaded.
+  const showPublicPage = useCallback((el: HTMLElement | null) => {
+    if (el && window.location.hash === '#public-page') el.scrollIntoView();
+  }, []);
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -120,7 +127,8 @@ export default function CompanyProfilePage() {
             <Select id="cp-country" label={p.fields.country} value={form.country} onChange={(e) => setForm((f) => ({ ...f, country: e.target.value }))} options={countries} />
             <Input id="cp-email" type="email" autoComplete="email" label={p.fields.contactEmail} maxLength={191} value={form.contactEmail} onChange={set('contactEmail')} />
 
-            <fieldset className="space-y-4 border-t border-gray-200 pt-4">
+            {/* A programme without a public address has no employer pages (#4611). */}
+            {publicPages.anywhere && <fieldset id="public-page" ref={showPublicPage} className="scroll-mt-20 space-y-4 border-t border-gray-200 pt-4" data-testid="company-profile-public-page">
               <legend className="text-sm font-semibold text-gray-900">{p.publicPage.title}</legend>
               <p className="text-sm text-gray-500">{p.publicPage.intro}</p>
               <div>
@@ -139,14 +147,14 @@ export default function CompanyProfilePage() {
                 </label>
               )}
               {isPublic && !verified && <p className="text-xs text-amber-800">{p.publicPage.notVerified}</p>}
-              {isPublic && verified && slug && (
+              {publicPages.here && isPublic && verified && slug && (
                 <p className="text-sm">
                   <a href={`/employers/${slug}`} className="text-blue-600 hover:underline" data-testid="company-profile-public-link">
                     {p.publicPage.view}
                   </a>
                 </p>
               )}
-            </fieldset>
+            </fieldset>}
             {message && (
               <p role="status" className={message.ok ? 'text-sm text-green-700' : 'text-sm text-red-600'} data-testid="company-profile-message">
                 {message.text}

@@ -32,6 +32,13 @@ The page shows:
 **Never** shown: `contactEmail`, `address` or any other internal field. The
 select in `loadPublicEmployer()` is the whole public surface.
 
+## Where a link to it may stand (#4611)
+
+The page opens only on the host that serves its tenant. A tenant without a
+`publicHost` that is not the default organization has no employer pages. The app
+asks `employerPagesFor()`: `here` before it links to a page, `anywhere` before it
+offers to publish one.
+
 ## A role's own page (#4565)
 
 `/employers/<slug>/jobs/<id>` shows one open role without an account: title,

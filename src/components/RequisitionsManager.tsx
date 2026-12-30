@@ -55,6 +55,7 @@ export function RequisitionsManager({ admin }: { admin: boolean }) {
   const [owners, setOwners] = useState<Owner[]>([]);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+  const [couldPublish, setCouldPublish] = useState(false);
   const [search, setSearch] = useState('');
   // `?companyId=` pre-filters the list — the company form links here (#1875).
   // Read once on mount from the URL rather than useSearchParams(), which would
@@ -98,6 +99,7 @@ export function RequisitionsManager({ admin }: { admin: boolean }) {
       setCompanies(data.companies ?? []);
       setOwners(data.owners ?? []);
       setTotalPages(data.totalPages ?? 1);
+      setCouldPublish(!!data.couldPublishRoles);
     } catch (e) { if (isLatest()) setError(shownMessage(e, r.errors.loadFailed)); }
     finally { if (isLatest()) setLoading(false); }
   }, [t, page, search, companyFilter, statusFilter, r.errors.loadFailed, beginRequest]);
@@ -163,6 +165,7 @@ export function RequisitionsManager({ admin }: { admin: boolean }) {
       <Select aria-label={r.status} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} options={[{ value: '', label: r.filters.allStatuses }, ...STATUSES.map((s) => ({ value: s, label: statusLabel(s) }))]} />
     </div>
     {error && <div role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300">{error}</div>}
+    {couldPublish && <p className="mb-4 rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-gray-800 dark:border-blue-900 dark:text-gray-200" data-testid="requisitions-publish-hint">{r.publishHint} <Link href="/company/profile#public-page" className="font-medium text-blue-700 underline dark:text-blue-300">{r.publishHintLink}</Link></p>}
     {loading ? <PageLoading label={t.common.loading} /> : items.length === 0 ? <Card><EmptyState
         testId="requisitions"
         icon={Briefcase}

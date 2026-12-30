@@ -15,7 +15,7 @@ import { logViewActivity } from '@/lib/activity';
 import { requirePermission, requireRoleOrPermission } from '@/lib/authz';
 import { companySelfEditRefusedFields } from '@/lib/companyVerification';
 import { isSafeWebsiteUrl } from '@/lib/employerPage';
-import { ensureEmployerSlug } from '@/lib/employerPageStore';
+import { employerPagesFor, ensureEmployerSlug } from '@/lib/employerPageStore';
 import { countryCodes } from '@/lib/countryNames';
 import { logger } from '@/lib/logger';
 
@@ -136,7 +136,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     // COLUMNS of it a non-admin may read is src/lib/companyVisibility.ts — the
     // tax id and the named contact's direct line are ADMIN-only even for a
     // MENTOR who legitimately reads this company.
-    return NextResponse.json({ company: redactCompanyForReader(company, session.user.role) });
+    return NextResponse.json({
+      company: redactCompanyForReader(company, session.user.role),
+      ...(session.user.role === 'COMPANY' && { publicPages: await employerPagesFor(request.headers, company.orgId) }),
+    });
     });
   } catch (error) {
     logger.error('Get company error', { error });
