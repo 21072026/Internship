@@ -103,6 +103,16 @@ test.describe('mentoring agreement', () => {
     expect((await (await page.request.post('/api/admin/agreements', { data: { bodies: {}, authoritativeLocale: 'en' } })).json()).code).toBe('body_required');
     expect((await (await page.request.post('/api/admin/agreements', { data: { bodies: { tr: 'x' }, authoritativeLocale: 'en' } })).json()).code).toBe('authoritative_missing');
 
+    // A date before the version in force would publish a text that never applies.
+    const texts = { bodies: { de: '## Vereinbarung v3' }, authoritativeLocale: 'de' };
+    const past = await page.request.post('/api/admin/agreements', { data: { ...texts, effectiveFrom: '2020-01-01T00:00:00.000Z' } });
+    expect(past.status()).toBe(400);
+    expect((await past.json()).code).toBe('before_current');
+    // "Today" is a midnight before version 2, and still takes effect at once.
+    const today = `${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`;
+    expect((await page.request.post('/api/admin/agreements', { data: { ...texts, effectiveFrom: today } })).status()).toBe(201);
+    expect(await agreementStateForRelation(relationId)).toMatchObject({ version: '3' });
+
     // Another tenant's admin sees their own org's template only.
     await page.context().clearCookies();
     await signInAndSettle(page, other, PW, '/admin');

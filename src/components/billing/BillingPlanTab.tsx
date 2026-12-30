@@ -24,6 +24,12 @@ function periodLabel(period: string, locale: string) {
   return formatDate(`${period}-01T00:00:00Z`, locale, { day: undefined, month: 'long', year: 'numeric', timeZone: 'UTC' });
 }
 
+/** Newest first, without the uncounted months before the first count: a new organization has none to show. */
+function countedMonths<T extends { activePairs: number | null; adminSeats: number | null }>(history: readonly T[]): readonly T[] {
+  const first = history.findLastIndex((m) => m.activePairs !== null || m.adminSeats !== null);
+  return history.slice(0, Math.max(1, first + 1));
+}
+
 export function BillingPlanTab() {
   const t = useT();
   const b = t.billing;
@@ -179,7 +185,7 @@ export function BillingPlanTab() {
               </tr>
             </thead>
             <tbody>
-              {data.history.map((m) => (
+              {countedMonths(data.history).map((m) => (
                 <tr key={m.period} className="border-t border-gray-100 dark:border-gray-800" data-testid={`billing-history-${m.period}`}>
                   <td className="py-2 pr-4 text-gray-900 dark:text-gray-100">{periodLabel(m.period, locale)}</td>
                   <td className="py-2 pr-4 text-right tabular-nums text-gray-900 dark:text-gray-100">{m.activePairs ?? '—'}</td>

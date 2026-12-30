@@ -389,7 +389,9 @@ const messages: typeof en = {
     notYet: 'Noch nicht',
     noPairings: 'Noch keine aktiven Paare.',
     resignQuestion: '{n} Paarung(en) haben die gültige Version bestätigt. Sie müssen die neue erneut bestätigen. Veröffentlichen?',
-    errors: { unchanged: 'Der Text ist derselbe wie in der neuesten Version. Ändere ihn oder gib ein Datum ein, ab dem er neu bestätigt werden muss.', body_required: 'Schreib die Vereinbarung in mindestens einer Sprache.', authoritative_missing: 'Die verbindliche Sprache braucht einen Text.', invalid: 'Prüfe die Felder und versuch es erneut.', generic: 'Etwas ist schiefgelaufen. Versuch es erneut.' },
+    inForceBadge: 'in Kraft',
+    plannedBadge: 'geplant',
+    errors: { before_current: 'Dieses Datum liegt vor der geltenden Version, die neue würde nie gelten. Wähle ein späteres Datum oder lass das Feld leer.', unchanged: 'Der Text ist derselbe wie in der neuesten Version. Ändere ihn oder gib ein Datum ein, ab dem er neu bestätigt werden muss.', body_required: 'Schreib die Vereinbarung in mindestens einer Sprache.', authoritative_missing: 'Die verbindliche Sprache braucht einen Text.', invalid: 'Prüfe die Felder und versuch es erneut.', generic: 'Etwas ist schiefgelaufen. Versuch es erneut.' },
   },
   cohorts: {
     title: 'Kohorten',

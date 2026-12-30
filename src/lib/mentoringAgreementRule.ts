@@ -21,3 +21,16 @@ export function agreementStatusOf(mentorAcceptedAt: unknown, menteeAcceptedAt: u
   if (menteeAcceptedAt) return 'MENTEE_ONLY';
   return 'UNSIGNED';
 }
+
+/**
+ * When a new version takes effect. The version in force is the one with the
+ * latest date that has passed, so a date before the current one would publish a
+ * text nobody ever sees: `null` refuses it. A date input knows days only, so
+ * "today" means from this moment, not from midnight, which the version saved
+ * this morning would outrank.
+ */
+export function agreementEffectiveFrom(requested: Date | undefined, inForceSince: Date | null, now: Date): Date | null {
+  if (!requested) return now;
+  if (requested <= now && requested.toISOString().slice(0, 10) === now.toISOString().slice(0, 10)) return now;
+  return inForceSince && requested < inForceSince ? null : requested;
+}

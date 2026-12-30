@@ -1,0 +1,18 @@
+{
+  "bump": "patch",
+  "changelog": "**Agreement versions dated today or earlier take effect, and the longest admin pages are shorter** (#4720) — `publishAgreementVersion()` resolves the date through `agreementEffectiveFrom()`: today means now (midnight lost against a version saved the same day) and a date before the version in force is refused as `before_current`. `/admin/agreements` marks the version in force and planned ones and shows five; `/admin/invite` shows five recent invitations with their steps on one line; `/admin/users` explains \"no login\" once instead of on every row; billing history leaves out the months before the first count.",
+  "notes": {
+    "en": [
+      "A mentoring agreement saved with today's date now applies at once, and a date that could never apply is refused. The version in force is marked in the list.",
+      "The invite, users and billing pages in the admin area are shorter and easier to read."
+    ],
+    "tr": [
+      "Bugünün tarihiyle kaydedilen mentorluk sözleşmesi artık hemen geçerli oluyor; hiç geçerli olamayacak bir tarih ise reddediliyor. Yürürlükteki sürüm listede işaretli.",
+      "Yönetimdeki davet, kullanıcılar ve faturalandırma sayfaları daha kısa ve daha kolay okunuyor."
+    ],
+    "de": [
+      "Eine Mentoring-Vereinbarung mit dem heutigen Datum gilt jetzt sofort, und ein Datum, das nie gelten könnte, wird abgelehnt. Die geltende Version ist in der Liste markiert.",
+      "Die Seiten für Einladungen, Benutzer und Abrechnung im Adminbereich sind kürzer und leichter zu lesen."
+    ]
+  }
+}

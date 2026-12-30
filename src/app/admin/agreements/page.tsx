@@ -9,6 +9,7 @@ import { SkeletonRows } from '@/components/ui/Skeleton';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { useLocale, useT } from '@/i18n/client';
 import { intlLocaleFor } from '@/lib/intlLocale';
+import { useShortList } from '@/components/ui/ShortList';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
 import { sendRequest } from '@/lib/sendRequest';
@@ -101,6 +102,8 @@ export default function AdminAgreementsPage() {
     }
   };
 
+  const versionList = useShortList(versions, 5, 'agreement-versions-all');
+
   const signed = report?.relations.filter((r) => r.mentorAcceptedAt && r.menteeAcceptedAt).length ?? 0;
   const pairs = report?.relations.filter((r) => show === 'all' || !r.mentorAcceptedAt || !r.menteeAcceptedAt) ?? [];
 
@@ -149,17 +152,22 @@ export default function AdminAgreementsPage() {
       <Card>
         <CardHeader><CardTitle>{A.versions} ({versions.length})</CardTitle></CardHeader>
         {failed ? <LoadErrorLine onRetry={() => void load()} /> : !report ? <SkeletonRows rows={2} /> : (
+          <>
           <ul className="divide-y divide-gray-100" data-testid="agreement-versions">
-            {versions.map((v) => (
+            {versionList.shown.map((v) => (
               <li key={v.version} className="flex flex-wrap items-center gap-2 py-2 text-sm" data-testid={`agreement-version-${v.version}`}>
                 <span className="font-medium text-gray-900 dark:text-gray-100">{A.version.replace('{version}', v.version)}</span>
                 {/* The built-in template carries the epoch: in force from the start, no date to show. */}
                 {new Date(v.effectiveFrom).getTime() > 0 && <span className="text-gray-500">{fmt(v.effectiveFrom)}</span>}
+                {v.version === report.version && <Badge variant="success">{A.inForceBadge}</Badge>}
+                {new Date(v.effectiveFrom) > new Date() && <Badge variant="warning">{A.plannedBadge}</Badge>}
                 {v.texts.map((x) => <Badge key={x.locale} variant={x.isAuthoritative ? 'info' : 'default'}>{x.locale.toUpperCase()}{x.isAuthoritative ? ` · ${A.binding}` : ''}</Badge>)}
                 <span className="text-gray-500">{A.acceptances.replace('{n}', String(v.acceptances))}</span>
               </li>
             ))}
           </ul>
+          {versionList.more}
+          </>
         )}
       </Card>
 

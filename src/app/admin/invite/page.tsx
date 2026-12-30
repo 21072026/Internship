@@ -27,6 +27,7 @@ import { verticalHasCapability } from '@/lib/verticals';
 import { PersonPicker, type PickedPerson } from '@/components/ui/PersonPicker';
 import { adminFailure } from '@/lib/adminFailure';
 import { ShownError, shownMessage } from '@/lib/apiFailure';
+import { useShortList } from '@/components/ui/ShortList';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { useOptions } from '@/lib/useOptions';
 import { OptionsError } from '@/components/ui/OptionsError';
@@ -78,6 +79,8 @@ export default function InvitePage() {
   // register links (the GET list omits tokens for security).
   const [invites, setInvites] = useState<Invite[]>([]);
   const [failed, setFailed] = useState(false);
+  // The rest is one click away here, the whole history on the board.
+  const recent = useShortList(invites, 5, 'invites-show-all');
   const [links, setLinks] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
 
@@ -448,7 +451,7 @@ export default function InvitePage() {
             </p>
           ) : (
             <div className="space-y-3">
-              {invites.map((invite) => {
+              {recent.shown.map((invite) => {
                 const status = statusOf(invite);
                 // The freshly-minted link from this session's POST, else the one
                 // the list itself carries for our own still-usable email-less
@@ -480,9 +483,9 @@ export default function InvitePage() {
                       </Badge>
                     </div>
                   </div>
-                  <ol className="mt-2 space-y-1">
+                  <ol className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
                     {steps.map((s) => (
-                      <li key={s.key} className="flex items-center gap-2 text-xs">
+                      <li key={s.key} className="flex items-center gap-1.5 text-xs">
                         {s.at ? (
                           <CheckCircle2 className="h-3.5 w-3.5 text-green-600 flex-shrink-0" />
                         ) : (
@@ -514,6 +517,7 @@ export default function InvitePage() {
                 </div>
                 );
               })}
+              {recent.more}
             </div>
           )}
         </Card>
