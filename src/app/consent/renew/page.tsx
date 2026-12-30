@@ -37,8 +37,8 @@ function RenewInner() {
         ) : (
           <>
             <p className="text-sm text-gray-600 dark:text-gray-300 mb-6">{t.consentRenew.body}</p>
-            {state === 'error' && (
-              <p className="mb-4 text-sm text-red-600">{t.consentRenew.error}</p>
+            {(state === 'error' || !token) && (
+              <p className="mb-4 text-sm text-red-600" role="alert">{t.consentRenew.error}</p>
             )}
             <Button onClick={submit} loading={loading} disabled={!token} className="w-full" size="lg">
               {t.consentRenew.button}

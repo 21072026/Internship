@@ -66,3 +66,30 @@ test('an unsubscribe that did not get through is offered again, and an unknown l
   await page.getByTestId('unsubscribe-failed-retry').click();
   await expect(page.getByTestId('unsubscribe-invalid')).toBeVisible();
 });
+
+// A link that is really dead says what to do next, also to a reader without an
+// account; before, it was one grey sentence, and /m/ spoke of form fields.
+test('a dead mailed link says what to do next', async ({ page }) => {
+  await page.goto('/rsvp/not-a-token');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('This invitation could not be found.');
+  await expect(page.getByTestId('dead-link-help')).toContainText('Open it again from the e-mail');
+  await expect(page.getByTestId('dead-link-help').getByRole('link')).toHaveAttribute('href', '/');
+
+  await page.goto('/s/not-a-token');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('This survey link is not valid.');
+  await expect(page.getByTestId('dead-link-help')).toBeVisible();
+
+  await page.goto('/meeting-feedback/not-a-token');
+  await expect(page.getByTestId('meeting-feedback-invalid')).toBeVisible();
+  await expect(page.getByTestId('dead-link-help')).toBeVisible();
+
+  await page.goto('/document-review/not-a-token');
+  await expect(page.getByTestId('document-review-gone')).toBeVisible();
+  await expect(page.getByTestId('dead-link-help')).toBeVisible();
+
+  await page.goto('/m/not-a-token');
+  await expect(page.getByTestId('email-action-error')).toContainText('Part of the link may be missing');
+
+  await page.goto('/consent/renew');
+  await expect(page.getByRole('alert').filter({ hasText: 'invalid or has expired' })).toBeVisible();
+});

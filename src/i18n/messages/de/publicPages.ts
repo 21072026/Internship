@@ -117,6 +117,7 @@ const messages: typeof en = {
   emailAction: {
     working: 'Wird ausgeführt…',
     failed: 'Dieser Link hat nicht funktioniert',
+    invalid: 'Vielleicht fehlt ein Teil des Links. Bitte noch einmal aus der E-Mail öffnen oder direkt in der App zur Unterhaltung gehen.',
     expired: 'Dieser Link ist abgelaufen — E-Mail-Links gelten 90 Tage. Öffne die Unterhaltung stattdessen in der App.',
     readTitle: 'Als gelesen markiert',
     readBody: '{n} Nachricht(en) in dieser Unterhaltung gelten jetzt als gelesen. Sie tauchen in deiner Zusammenfassung nicht wieder auf.',
@@ -144,6 +145,11 @@ const messages: typeof en = {
     refusedBody: 'Teams konnte dich hier nicht anmelden. Öffne die App im Browser, prüfe auf deiner Kontoseite, ob dein Microsoft-Konto verknüpft ist, und versuch es erneut.',
     twoFactorTitle: 'Richte zuerst die Zwei-Faktor-Anmeldung ein',
     twoFactorBody: 'Deine Organisation verlangt die Zwei-Faktor-Anmeldung. Richte sie einmal im Browser ein – dann komm zu diesem Tab zurück.',
+  },
+  linkHelp: {
+    incomplete: 'Vielleicht fehlt ein Teil des Links. Bitte noch einmal aus der E-Mail öffnen oder bei der Person nachfragen, die ihn geschickt hat.',
+    expired: 'Wird die Antwort noch gebraucht, bitte bei der Person nachfragen, die den Link geschickt hat.',
+    home: 'Zurück zur Startseite',
   },
   rsvp: {
     notFound: 'Diese Einladung konnte nicht gefunden werden.',

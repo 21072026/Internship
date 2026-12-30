@@ -122,6 +122,7 @@ const messages = {
   emailAction: {
     working: 'Working…',
     failed: 'This link did not work',
+    invalid: 'Part of the link may be missing. Open it again from the e-mail, or go to the conversation in the app.',
     expired: 'This link has expired — email links stay valid for 90 days. Open the conversation in the app instead.',
     readTitle: 'Marked as read',
     readBody: '{n} message(s) in this conversation are now marked as read. They will not appear in your unread summary again.',
@@ -149,6 +150,11 @@ const messages = {
     refusedBody: 'Teams could not sign you in here. Open the app in your browser, check that your Microsoft account is linked on your account page, and try again.',
     twoFactorTitle: 'Set up two-factor sign-in first',
     twoFactorBody: 'Your organization requires two-factor sign-in. Set it up once in your browser — then come back to this tab.',
+  },
+  linkHelp: {
+    incomplete: 'Part of the link may be missing. Open it again from the e-mail, or ask the person who sent it to you.',
+    expired: 'If your answer is still needed, ask the person who sent you the link.',
+    home: 'Back to home',
   },
   rsvp: {
     notFound: 'This invitation could not be found.',

@@ -3,6 +3,7 @@
 import { use, useCallback, useEffect, useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { DeadLinkHelp } from '@/components/DeadLinkHelp';
 import { useT } from '@/i18n/client';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { sendRequest } from '@/lib/sendRequest';
@@ -51,7 +52,12 @@ export default function MeetingFeedbackPage({ params }: { params: Promise<{ toke
       {state === 'saving' && <p className="text-gray-500">{f.saving}</p>}
       {state === 'failed' && <LoadErrorLine onRetry={() => void record()} testId="meeting-feedback-failed" />}
       {state === 'expired' && <p className="text-gray-600" data-testid="meeting-feedback-expired">{f.expired}</p>}
-      {state === 'invalid' && <p className="text-gray-600" data-testid="meeting-feedback-invalid">{f.invalid}</p>}
+      {state === 'invalid' && (
+        <>
+          <p className="text-gray-600" data-testid="meeting-feedback-invalid">{f.invalid}</p>
+          <DeadLinkHelp />
+        </>
+      )}
       {state === 'saved' && (
         <div className="space-y-4">
           <p className="flex items-center gap-2 text-green-700" data-testid="meeting-feedback-saved">

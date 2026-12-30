@@ -5,6 +5,7 @@ import { use, useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { CheckCircle2, XCircle } from 'lucide-react';
 import { BrandTile } from '@/components/BrandMark';
+import { DeadLinkHelp } from '@/components/DeadLinkHelp';
 import { useT, useLocale } from '@/i18n/client';
 import { formatDateTime } from '@/lib/relativeTime';
 import { browserTimeZone } from '@/lib/timezone';
@@ -98,7 +99,10 @@ export default function RsvpPage({ params }: { params: Promise<{ token: string }
           ) : meeting === undefined ? (
             <p className="text-gray-500">…</p>
           ) : meeting === null ? (
-            <p className="text-gray-500">{t.rsvp.notFound}</p>
+            <div data-testid="rsvp-not-found">
+              <h1 className="text-lg font-semibold text-gray-900">{t.rsvp.notFound}</h1>
+              <DeadLinkHelp />
+            </div>
           ) : (
             <>
               <h1 className="text-xl font-bold text-gray-900">{meeting.title}</h1>
