@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { PageLoading } from '@/components/ui/Skeleton';
-import { Plus, Globe, Pencil, XCircle, Briefcase } from 'lucide-react';
+import { Plus, Copy, Globe, Pencil, XCircle, Briefcase } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -20,6 +20,8 @@ import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { sendRequest } from '@/lib/sendRequest';
+import { copyToClipboard } from '@/lib/clipboard';
+import { useToast } from '@/components/ui/Toast';
 import { May } from '@/lib/adminTierClient';
 
 type Company = { id: string; name: string };
@@ -51,6 +53,12 @@ const emptyForm = { companyId: '', title: '', description: '', status: 'DRAFT', 
 export function RequisitionsManager({ admin }: { admin: boolean }) {
   const t = useT();
   const r = t.requisitions;
+  const toast = useToast();
+  // The path is relative while the page opens on this host.
+  const copyLink = async (path: string) => {
+    if (await copyToClipboard(new URL(path, window.location.origin).toString())) toast(r.publicLinkCopied);
+    else toast(r.publicLinkCopyFailed, 'error');
+  };
   const [items, setItems] = useState<Requisition[]>([]);
   const [companies, setCompanies] = useState<Company[]>([]);
   const [owners, setOwners] = useState<Owner[]>([]);
@@ -183,7 +191,7 @@ export function RequisitionsManager({ admin }: { admin: boolean }) {
         <CardHeader><div className="flex min-w-0 items-start justify-between gap-3"><div className="min-w-0"><CardTitle className="break-words">{item.title}</CardTitle><p className="text-sm text-gray-500 dark:text-gray-400">{item.company.name}</p></div><Badge variant={badgeVariant[item.status] ?? 'default'}>{statusLabel(item.status)}</Badge></div></CardHeader>
         <div className="space-y-3 text-sm"><div className="flex flex-wrap gap-x-6 gap-y-1 text-gray-600 dark:text-gray-300"><span>{r.filled}: <strong>{item.filled}/{item.openings}</strong></span>{!!item.applications?.total && <span data-testid={`requisition-applications-${item.id}`}>{r.applications}: <strong>{item.applications.total}</strong>{item.applications.new > 0 && ` (${r.newApplications.replace('{n}', String(item.applications.new))})`}</span>}{item.owner && <span>{r.owner}: {item.owner.fullName}</span>}{item.city && <span>{r.city}: {item.city}</span>}</div>
         {Array.isArray(item.requiredSkills) && item.requiredSkills.length > 0 && <div className="flex flex-wrap gap-1">{item.requiredSkills.map((skill) => <Badge key={String(skill)}>{String(skill)}</Badge>)}</div>}
-        <div className="flex flex-wrap gap-2"><Link className="inline-flex items-center rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 dark:text-gray-200" href={admin ? `/admin/requisitions/${item.id}` : `/company/requisitions/${item.id}`} data-testid={`requisition-details-${item.id}`}>{r.details}</Link>{item.publicPath && <a className="inline-flex items-center gap-1 rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 dark:text-gray-200" href={item.publicPath} data-testid={`requisition-public-${item.id}`}><Globe className="h-4 w-4" aria-hidden="true" />{r.publicPage}</a>}<May permission="company.write"><Button size="sm" variant="outline" onClick={() => openEdit(item)}><Pencil className="h-4 w-4" />{r.edit}</Button>{!['CANCELLED', 'FILLED'].includes(item.status) && <Button size="sm" variant="ghost" onClick={() => setClosing(item)} data-testid={`requisition-close-${item.id}`}><XCircle className="h-4 w-4" />{r.close}</Button>}</May></div></div>
+        <div className="flex flex-wrap gap-2"><Link className="inline-flex items-center rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 dark:text-gray-200" href={admin ? `/admin/requisitions/${item.id}` : `/company/requisitions/${item.id}`} data-testid={`requisition-details-${item.id}`}>{r.details}</Link>{item.publicPath && <a className="inline-flex items-center gap-1 rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 dark:text-gray-200" href={item.publicPath} data-testid={`requisition-public-${item.id}`}><Globe className="h-4 w-4" aria-hidden="true" />{r.publicPage}</a>}{item.publicPath && <Button size="sm" variant="outline" onClick={() => void copyLink(item.publicPath!)} data-testid={`requisition-copy-link-${item.id}`}><Copy className="h-4 w-4" aria-hidden="true" />{r.copyPublicLink}</Button>}<May permission="company.write"><Button size="sm" variant="outline" onClick={() => openEdit(item)}><Pencil className="h-4 w-4" />{r.edit}</Button>{!['CANCELLED', 'FILLED'].includes(item.status) && <Button size="sm" variant="ghost" onClick={() => setClosing(item)} data-testid={`requisition-close-${item.id}`}><XCircle className="h-4 w-4" />{r.close}</Button>}</May></div></div>
       </Card>)}</div>}
     {(totalPages > 1 || page > 1) && <div className="mt-5 flex items-center justify-center gap-3"><Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>{r.pagination.previous}</Button><span className="text-sm text-gray-500">{r.pagination.page.replace('{page}', String(page)).replace('{total}', String(totalPages))}</span><Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>{r.pagination.next}</Button></div>}
     {showForm && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"><form ref={formDialogRef} role="dialog" aria-modal="true" aria-labelledby="requisition-form-title" tabIndex={-1} onSubmit={save} className="max-h-[90vh] w-full max-w-2xl space-y-4 overflow-y-auto rounded-2xl bg-white p-6 dark:bg-gray-900">

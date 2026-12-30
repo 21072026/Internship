@@ -24,8 +24,10 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   return withTenantScope(session, async () => {
     const job = await prisma.requisition.findFirst({ where: { AND: [{ id }, visibleJobsWhere(orgId)] }, select: { ...PORTAL_JOB_SELECT, company: { select: { id: true, name: true, logoUrl: true, description: true, slug: true, isPublicProfile: true } } } });
     if (!job) return NextResponse.json({ error: 'Not found' }, { status: 404 });
-    // No link to an employer page this host does not serve (#4611).
-    if (!(await employerPagesFor(_request.headers, orgId)).here) job.company.slug = null;
+    // The employer page's address, where one opens (#4611).
+    const { origin } = await employerPagesFor(_request.headers, orgId);
+    const { slug, isPublicProfile, ...company } = job.company;
+    const pageHref = origin !== null && isPublicProfile && slug ? `${origin}/employers/${slug}` : null;
     // The apply form (#1832): the role's screening questions, and whether this mentee already applied.
     const [extra, mine, profileGaps] = await Promise.all([
       prisma.requisition.findUnique({ where: { id: job.id }, select: { screeningQuestions: true } }),
@@ -34,6 +36,6 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
         : null,
       session.user.role === 'MENTEE' ? applicationProfileGaps(session.user.id) : [],
     ]);
-    return NextResponse.json({ job: { ...job, screeningQuestions: parseScreeningQuestions(extra?.screeningQuestions) }, myApplication: mine, profileGaps });
+    return NextResponse.json({ job: { ...job, company: { ...company, pageHref }, screeningQuestions: parseScreeningQuestions(extra?.screeningQuestions) }, myApplication: mine, profileGaps });
   });
 }

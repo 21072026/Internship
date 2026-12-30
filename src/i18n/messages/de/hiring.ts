@@ -51,6 +51,8 @@ const messages: typeof en = {
   },
   requisitions: {
     publicPage: 'Öffentliche Seite',
+    copyPublicLink: 'Link kopieren', publicLinkCopied: 'Link kopiert. Er lässt sich ohne Konto öffnen.',
+    publicLinkCopyFailed: 'Der Link konnte nicht kopiert werden. Öffnen Sie die öffentliche Seite und kopieren Sie die Adresse.',
     publishHint: 'Ihre offenen Stellen sehen nur angemeldete Kandidat:innen. Sie können jeder Stelle auch eine öffentliche Seite zum Teilen geben.',
     publishHintLink: 'Zur Einstellung',
     title: 'Stellenanforderungen', subtitle: 'Strukturierten Personalbedarf und offene Stellen verwalten.', create: 'Anforderung erstellen', edit: 'Bearbeiten', save: 'Speichern', cancel: 'Abbrechen', close: 'Anforderung stornieren', closeConfirm: '„{title}“ stornieren? Danach kann sich niemand mehr bewerben. Bewerbungen und Verlauf bleiben erhalten, über Bearbeiten lässt sich die Stelle wieder öffnen.', closeKeep: 'Behalten', details: 'Details',

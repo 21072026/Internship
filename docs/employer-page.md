@@ -36,8 +36,10 @@ select in `loadPublicEmployer()` is the whole public surface.
 
 The page opens only on the host that serves its tenant. A tenant without a
 `publicHost` that is not the default organization has no employer pages. The app
-asks `employerPagesFor()`: `here` before it links to a page, `anywhere` before it
-offers to publish one.
+asks `employerPagesFor()`: `origin` before it links to a page (`''` on the host that
+serves the tenant, the tenant's own domain once it is proven, `null` where no link
+works), `anywhere` before it offers to publish one. The company copies a public
+role's address from its requisition list.
 
 ## A role's own page (#4565)
 
