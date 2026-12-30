@@ -1,4 +1,5 @@
 'use client';
+import { useLastPage } from '@/lib/useLastPage';
 import { NoMatches } from '@/components/ui/NoMatches';
 import { useT } from "@/i18n/client";
 import { UpgradePrompt } from '@/components/UpgradePrompt';
@@ -298,6 +299,7 @@ export default function CompaniesPage() {
   const ownerName = (c: Company) => team.find((m) => m.id === c.accountOwnerId)?.fullName ?? '';
   useListScroll(!loading);
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  useLastPage(loading || failed ? null : companies, total, PAGE_SIZE, page, setPage);
 
   const handleCreate = async (data: {
     name: string;

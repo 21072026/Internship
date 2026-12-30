@@ -234,4 +234,8 @@ test('the lists export as CSV with their own filters, behind the plan and the or
   await signInAndSettle(page, adminEmail, PW, '/admin');
   await gotoSettled(page, '/admin/affiliates/commissions?status=REJECTED');
   await expect(page.getByTestId('affiliate-export')).toHaveAttribute('href', '/api/admin/export/affiliate-commissions?status=REJECTED');
+  await gotoSettled(page, '/admin/affiliates/payments?q=INV-ov-0');
+  await expect(page.getByTestId('affiliate-export')).toHaveAttribute('href', '/api/admin/export/affiliate-payments?q=INV-ov-0');
+  await gotoSettled(page, '/admin/affiliates/payouts');
+  await expect(page.getByTestId('affiliate-export')).toHaveAttribute('href', '/api/admin/export/affiliate-payouts');
 });

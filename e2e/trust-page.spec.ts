@@ -88,6 +88,7 @@ test('publishes the subprocessor register as a table', async ({ page }) => {
   for (const id of [
     'hosting', 'smtpPrimary', 'smtpBulk', 'anthropic', 'googleCalendar',
     'jaas', 'jitsiPublic', 'webPush', 'plausible', 'posthog', 'ga4', 'tawk', 'github',
+    'offsiteBackup', 'microsoft365', 'chatApps', 'expoPush', 'hibp', 'errorTracking',
   ]) {
     await expect(table.getByTestId(`subprocessor-row-${id}`)).toHaveCount(1);
   }

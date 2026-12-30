@@ -1,5 +1,6 @@
 'use client';
 
+import { useLastPage } from '@/lib/useLastPage';
 import { NoMatches } from '@/components/ui/NoMatches';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -427,6 +428,7 @@ export default function AdminUsersPage() {
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
+  useLastPage(loading || failed ? null : users, total, PAGE_SIZE, page, setPage);
   const shown = users;
 
   useListScroll(!loading);

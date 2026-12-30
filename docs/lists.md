@@ -26,9 +26,18 @@ return with Back. It does nothing on a normal visit.
 **Requests.** A list that reloads on a filter change guards its answers with
 `useLatestRequest()`.
 
+**Past the last page.** `useLastPage()` (`src/lib/useLastPage.ts`) returns to the last page
+that has rows when the current one no longer exists (its last row was deleted, an old
+link). Every paged list calls it; a list rendered on the server clamps the page there.
+
+**No match.** A filter without a hit renders `<NoMatches onClear={…} />`, never the
+first-run empty state.
+
 **Search.** `docs/search.md`. **Saved views.** `docs/saved-views.md`: pass every filter
 the page has as `current`, or applying the view silently drops one.
 
 Used by: candidates, users, companies, mentorships, mentors, SLA queue, talent pool,
-job board, a mentor's mentees. The board, offers, requisitions, sales and affiliate lists had their own
+job board, a mentor's mentees, activity, audit, relationship health, placements, company
+inquiries, mentor applications. The safeguarding queue stays out on purpose: its search is
+for what people wrote, which does not belong in an address. The board, offers, requisitions, sales and affiliate lists had their own
 address state before this hook and keep it.

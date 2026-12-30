@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "- **A page past the end is no longer an empty list (#4539).** Deleting or moving the last row of the last page, or following an old `?page=` link, showed \"nothing here yet\" although the list had rows. `useLastPage()` (`src/lib/useLastPage.ts`) goes back to the last page that has rows; the paged admin, affiliate, notification, talent pool and job lists use it.",
+  "notes": {
+    "en": ["Lists: after you handle the last entry on the last page, you land on the page before it instead of an empty list."],
+    "tr": ["Listeler: Son sayfadaki son kaydı işlediğinde artık boş liste yerine bir önceki sayfaya dönüyorsun."],
+    "de": ["Listen: Wenn du den letzten Eintrag der letzten Seite erledigst, landest du auf der Seite davor statt in einer leeren Liste."]
+  }
+}

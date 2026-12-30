@@ -1,5 +1,6 @@
 'use client';
 
+import { useLastPage } from '@/lib/useLastPage';
 import { tabKeys } from '@/components/ui/rovingKeys';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useSession } from 'next-auth/react';
@@ -258,6 +259,7 @@ export default function CandidatesPage() {
   }, [fetchCandidates]);
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  useLastPage(loading || loadFailed ? null : candidates, total, PAGE_SIZE, page, setPage);
 
   const toggleSelect = (id: string) => {
     setSelected((prev) => {
@@ -416,13 +418,16 @@ export default function CandidatesPage() {
             value={skillFilter}
             onChange={(e) => setFilter({ skills: e.target.value })}
           />
-          <Select
-            data-testid="candidates-year-filter"
-            aria-label={t.candidates.graduationYearFilterLabel}
-            options={[{ value: '', label: t.candidates.allYears }, ...gradYears]}
-            value={yearFilter}
-            onChange={(e) => setFilter({ graduationYear: e.target.value })}
-          />
+          {/* A lead has no graduation year; a saved view or link that still carries one stays clearable. */}
+          {(!isMarketing || yearFilter) && (
+            <Select
+              data-testid="candidates-year-filter"
+              aria-label={t.candidates.graduationYearFilterLabel}
+              options={[{ value: '', label: t.candidates.allYears }, ...gradYears]}
+              value={yearFilter}
+              onChange={(e) => setFilter({ graduationYear: e.target.value })}
+            />
+          )}
           <Input
             data-testid="candidates-city-filter"
             aria-label={t.candidates.cityPlaceholder}

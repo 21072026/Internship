@@ -1,4 +1,5 @@
 'use client';
+import { useLastPage } from '@/lib/useLastPage';
 import { NoMatches } from '@/components/ui/NoMatches';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { useT, useLocale } from "@/i18n/client";
@@ -148,6 +149,7 @@ export default function MentorshipPage() {
   const statusFilter = knownValue<StatusFilter>(values.status, STATUS_FILTERS, 'ALL');
   const agreementFilter = knownValue<AgreementStatus | ''>(values.agreement, AGREEMENT_STATUSES, '');
   const PAGE_SIZE = 20;
+  useLastPage(loading || failed ? null : relations, total, PAGE_SIZE, page, setPage);
   // Confirmation held for a picked mentor whose server-reported
   // availability.status is at_capacity/not_accepting (#942) — read straight
   // off the `mentors` list already fetched from /api/users?view=mentorAvailability,

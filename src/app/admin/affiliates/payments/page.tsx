@@ -1,5 +1,6 @@
 'use client';
 
+import { useLastPage } from '@/lib/useLastPage';
 import { Plus, X } from 'lucide-react';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -18,6 +19,7 @@ import { formatMinorAmount, parseMinorUnits } from '@/lib/money';
 import { formatDate } from '@/lib/relativeTime';
 import { interpolate } from '@/lib/interpolate';
 import { AffiliateTabs } from '../AffiliateTabs';
+import { AffiliateExportLink } from '@/components/affiliate/AffiliateExportLink';
 import { AffiliateListToolbar, SortHeader, useAffiliateListQuery } from '@/components/affiliate/AffiliateListControls';
 import { PAYMENT_LIST, hasListFilter, listQueryParams } from '@/lib/affiliateListQueryRule';
 import { listPriceMinor, type PriceList } from '@/lib/affiliatePriceListRule';
@@ -98,6 +100,7 @@ function AffiliatePayments() {
   const { query, set } = useAffiliateListQuery(PAYMENT_LIST);
   const page = query.page;
   const qs = listQueryParams(PAYMENT_LIST, query).toString();
+  useLastPage(data?.rows, data?.total ?? 0, data?.perPage ?? 1, page, (last) => set({ page: last }));
   const [failed, setFailed] = useState(false);
   const [forbidden, setForbidden] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -391,6 +394,13 @@ function AffiliatePayments() {
           <Button type="button" size="sm" variant="ghost" onClick={() => setResult(null)} data-testid="affiliate-payment-result-close">
             {L.resultClose}
           </Button>
+        </div>
+      )}
+
+      {/* Exporting needs `audit.export`, which only the tier that may also write holds. */}
+      {data?.canWrite && data.rows.length > 0 && (
+        <div className="flex justify-end">
+          <AffiliateExportLink dataset="affiliate-payments" qs={qs} />
         </div>
       )}
 

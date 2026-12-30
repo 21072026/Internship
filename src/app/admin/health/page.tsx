@@ -1,5 +1,8 @@
 'use client';
 
+import { useListState } from '@/lib/useListState';
+import { knownValue } from '@/lib/listUrlState';
+import { useLastPage } from '@/lib/useLastPage';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -66,11 +69,11 @@ export default function AdminHealthPage() {
   const [data, setData] = useState<HealthResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [band, setBand] = useState('');
-  const [mentorId, setMentorId] = useState('');
-  const [cohortId, setCohortId] = useState('');
-  const [stage, setStage] = useState('');
-  const [page, setPage] = useState(1);
+  // In the address (docs/lists.md); the programme scorecard links here with
+  // `?band=AT_RISK` (#1908).
+  const { values, set, page, setPage } = useListState({ band: '', mentorId: '', cohortId: '', stage: '', page: '1' });
+  const { mentorId, cohortId, stage } = values;
+  const band = knownValue(values.band, ['', 'AT_RISK', 'WATCH', 'HEALTHY'] as const, '');
   const [opening, setOpening] = useState('');
 
   // Only the latest request may land: a band preset from the URL fires a
@@ -101,18 +104,6 @@ export default function AdminHealthPage() {
     load();
   }, [load]);
 
-  // A deep link may preselect the band — the programme scorecard's "at-risk
-  // relationships" action opens /admin/health?band=AT_RISK (#1908).
-  useEffect(() => {
-    const preset = new URLSearchParams(window.location.search).get('band');
-    if (preset === 'AT_RISK' || preset === 'WATCH' || preset === 'HEALTHY') setBand(preset);
-  }, []);
-
-  // Any filter change returns to the first page.
-  useEffect(() => {
-    setPage(1);
-  }, [band, mentorId, cohortId, stage]);
-
   const reasonLabel: Record<HealthReason, string> = {
     inactive: t.mentor.attention.inactive,
     overdue: t.mentor.attention.overdue,
@@ -142,6 +133,7 @@ export default function AdminHealthPage() {
   };
 
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
+  useLastPage(loading ? null : data?.rows, data?.total ?? 0, data?.pageSize ?? 1, page, setPage);
   const counters: { key: HealthBand; label: string }[] = [
     { key: 'AT_RISK', label: h.atRisk },
     { key: 'WATCH', label: h.watch },
@@ -162,7 +154,7 @@ export default function AdminHealthPage() {
           <button
             key={c.key}
             type="button"
-            onClick={() => setBand(band === c.key ? '' : c.key)}
+            onClick={() => set({ band: band === c.key ? '' : c.key })}
             data-testid={`health-count-${c.key}`}
             aria-pressed={band === c.key}
             className={`rounded-2xl border bg-white dark:bg-gray-900 p-4 text-left transition-colors ${band === c.key ? 'border-blue-400 ring-2 ring-blue-100' : 'border-gray-200 dark:border-gray-800'}`}
@@ -182,28 +174,28 @@ export default function AdminHealthPage() {
           label={h.filterBand}
           data-testid="health-filter-band"
           value={band}
-          onChange={(e) => setBand(e.target.value)}
+          onChange={(e) => set({ band: e.target.value })}
           options={[{ value: '', label: h.all }, ...counters.map((c) => ({ value: c.key, label: c.label }))]}
         />
         <Select
           label={h.filterMentor}
           data-testid="health-filter-mentor"
           value={mentorId}
-          onChange={(e) => setMentorId(e.target.value)}
+          onChange={(e) => set({ mentorId: e.target.value })}
           options={[{ value: '', label: h.all }, ...(data?.filters.mentors ?? []).map((m) => ({ value: m.id, label: m.name }))]}
         />
         <Select
           label={h.filterCohort}
           data-testid="health-filter-cohort"
           value={cohortId}
-          onChange={(e) => setCohortId(e.target.value)}
+          onChange={(e) => set({ cohortId: e.target.value })}
           options={[{ value: '', label: h.all }, ...(data?.filters.cohorts ?? []).map((c) => ({ value: c.id, label: c.name }))]}
         />
         <Select
           label={h.filterStage}
           data-testid="health-filter-stage"
           value={stage}
-          onChange={(e) => setStage(e.target.value)}
+          onChange={(e) => set({ stage: e.target.value })}
           options={[{ value: '', label: h.all }, ...(data?.filters.stages ?? []).map((s) => ({ value: s.key, label: s.label }))]}
         />
       </div>

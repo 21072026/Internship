@@ -1,5 +1,6 @@
 'use client';
 
+import { useLastPage } from '@/lib/useLastPage';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Search, ExternalLink, Users } from 'lucide-react';
@@ -61,6 +62,7 @@ export default function TalentPoolPage() {
   const hasFilters = Boolean(q.trim() || skill.trim());
   useListScroll(!loading);
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  useLastPage(loading ? null : candidates, total, PAGE_SIZE, page, setPage);
 
   const beginRequest = useLatestRequest();
   const load = useCallback(async () => {
