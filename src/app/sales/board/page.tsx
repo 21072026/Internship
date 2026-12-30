@@ -9,6 +9,7 @@ import { AssignedToYouCard } from '@/components/sales/AssignedToYouCard';
 import { NewSalesLeadButton } from '@/components/sales/NewSalesLeadButton';
 import { shellCapabilities } from '@/lib/shellCapabilities';
 import { salesLeadCreateAvailable } from '@/lib/salesLeadCreate';
+import { getServerDictionary } from '@/i18n/server';
 
 // The rep's board (#2580): the mentor board over the viewer's own sales book
 // (GET /api/mentorship?surface=sales, src/lib/salesBookRule.ts — an ADMIN's too;
@@ -31,6 +32,7 @@ export default async function SalesBoardPage() {
   ]);
   // "New lead" here too (#3976), under the same gate as the sales home and the accounts list.
   const canCreateLead = await salesLeadCreateAvailable(session.user.orgId, capabilities);
+  const { t } = await getServerDictionary();
   const writeAll =
     !!actor &&
     (dispatcherMay(actor, 'relation.write', session.user.orgId ?? null) || (await can(actor, 'relation.write', undefined, session)));
@@ -45,6 +47,7 @@ export default async function SalesBoardPage() {
         viewer={{ id: session.user.id, writeAll, teamRead }}
         // "New lead" beside "What do the icons mean?" (#4048), not on a row of its own.
         headerActions={canCreateLead ? <span data-testid="sales-board-actions"><NewSalesLeadButton /></span> : undefined}
+        emptyAction={canCreateLead ? { label: t.sales.newLead.button, href: '/sales/board?new=lead' } : undefined}
       />
     </>
   );

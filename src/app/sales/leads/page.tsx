@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { getServerSession } from 'next-auth';
-import { ArrowDown, ArrowUp, Columns3 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Columns3, SearchX, UserPlus } from 'lucide-react';
 import type { Prisma } from '@prisma/client';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
@@ -31,6 +31,7 @@ import { contactSinceWhere, getLastContacts } from '@/lib/lastContact';
 import { listSalesTeam } from '@/lib/leadHandoff';
 import { getServerDictionary } from '@/i18n/server';
 import { Card } from '@/components/ui/Card';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { StageBadge } from '@/components/ui/StageBadge';
 import { LeadBulk, LeadSelectAll, LeadSelectBox } from '@/components/sales/LeadBulk';
@@ -109,6 +110,9 @@ export default async function SalesLeadsPage({ searchParams }: { searchParams: P
       : [],
   ]);
   const rows = [...first, ...rest];
+  // "No lead at all" and "none in this view" are two answers with two next steps.
+  const hasAnyLead = total > 0 || (await prisma.mentorshipRelation.findFirst({ where: withinTenant({ AND: [mine] }, tenant), select: { id: true } })) !== null;
+  const narrowed = !!(state.q || state.stage || state.owner || state.view !== 'open');
   const [lastContacts, sellers] = await Promise.all([
     getLastContacts(rows),
     state.team && session.user.orgId ? listSalesTeam(session.user.orgId, session.user.id) : [],
@@ -229,7 +233,25 @@ export default async function SalesLeadsPage({ searchParams }: { searchParams: P
       <Card>
         <p className="mb-3 text-sm text-gray-500" data-testid="sales-leads-count">{s.count.replace('{n}', String(total))}</p>
         {rows.length === 0 ? (
-          <p className="py-8 text-center text-sm text-gray-500" data-testid="sales-leads-empty">{s.empty}</p>
+          <div data-testid="sales-leads-empty">
+            {hasAnyLead ? (
+              <EmptyState
+                testId="no-matches"
+                size="sm"
+                icon={SearchX}
+                title={s.empty}
+                action={narrowed ? { label: s.clear, href: leadListHref(state, { q: '', stage: '', owner: '', view: 'open' }) } : undefined}
+              />
+            ) : (
+              <EmptyState
+                testId="sales-leads"
+                icon={UserPlus}
+                title={s.firstTitle}
+                body={s.firstBody}
+                action={canCreateLead ? { label: t.sales.newLead.button, href: '/sales/leads?new=lead' } : undefined}
+              />
+            )}
+          </div>
         ) : (
           <LeadBulk key={leadListHref(state, { page })} leads={writable}>
           <RememberLeadTrail userId={session.user.id} href={leadListHref(state, { page })} ids={rows.map((r) => r.id)} />

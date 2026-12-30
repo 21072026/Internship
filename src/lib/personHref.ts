@@ -14,8 +14,8 @@ export function personHref(
   // What the viewer's vertical carries (#2348), passed in so this stays pure —
   // a client caller reads it from `useCapabilities()`. Without `mentorship`
   // the mentor pages (/admin/mentors/<id>, /mentor/mentees/<relationId>) are
-  // closed by the vertical gate, so the answer is "no page" rather than a
-  // link that 404s. Omitted = the base product, where every page exists.
+  // closed by the vertical gate: a rep has no page, and a rep's own lead is
+  // the sales record (src/lib/salesSurface.ts). Omitted = the base product, where every page exists.
   capabilities: { mentorship: boolean } = { mentorship: true },
 ): string | null {
   const role = person.role ?? 'MENTEE';
@@ -35,7 +35,8 @@ export function personHref(
   // who owns it. Without one there is no mentor-side page for this person, and
   // a link built from the user id would land on "relation not found".
   if (viewerRole === 'MENTOR' && role === 'MENTEE') {
-    return person.relationId && capabilities.mentorship ? `/mentor/mentees/${person.relationId}` : null;
+    if (!person.relationId) return null;
+    return capabilities.mentorship ? `/mentor/mentees/${person.relationId}` : `/sales/leads/${person.relationId}`;
   }
 
   return null;

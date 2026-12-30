@@ -124,6 +124,7 @@ export function MentorBoard({
   surface,
   viewer,
   headerActions,
+  emptyAction,
 }: {
   detailBase?: string;
   handoff?: boolean;
@@ -131,6 +132,8 @@ export function MentorBoard({
   viewer?: SalesBoardViewer;
   /** Page-level actions shown beside "What do the icons mean?" (#4048), e.g. "New lead". */
   headerActions?: ReactNode;
+  /** What an empty board offers instead of the mentor's own "add a mentee", e.g. "New lead". */
+  emptyAction?: { label: string; href: string };
 }) {
   const t = useT();
   // The same board serves the sales vertical, where nobody adds a mentee.
@@ -607,7 +610,7 @@ export function MentorBoard({
             byRole={{
               MENTOR: {
                 body: t.emptyStates.board.mentorBody,
-                action: hasMentorship ? { label: t.mentor.addMentee, href: '/mentor/mentees/new' } : undefined,
+                action: emptyAction ?? (hasMentorship ? { label: t.mentor.addMentee, href: '/mentor/mentees/new' } : undefined),
               },
             }}
           />
