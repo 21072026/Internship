@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
+import { acceptConfirmDialog } from './helpers/confirm';
 
 test.afterAll(async () => {
   await prisma.$disconnect();
@@ -50,6 +51,7 @@ test('admin can add and delete stage-history entries', async ({ page }) => {
     }, { times: 1 });
 
     await page.getByRole('button', { name: 'Delete entry' }).click();
+    await acceptConfirmDialog(page);
     await expect(page.getByRole('status').filter({ hasText: 'Something went wrong' })).toBeVisible();
     expect(detailReloads).toBe(0);
     expect(await prisma.statusChange.findMany({ where: { relationId: rel.id } })).toHaveLength(1);
@@ -62,6 +64,7 @@ test('admin can add and delete stage-history entries', async ({ page }) => {
       (r) => new URL(r.url()).pathname === `/api/users/${mentee.id}` && r.request().method() === 'GET'
     );
     await page.getByRole('button', { name: 'Delete entry' }).click();
+    await acceptConfirmDialog(page);
     await removed;
     await reloaded;
     expect(detailReloads).toBe(1);
