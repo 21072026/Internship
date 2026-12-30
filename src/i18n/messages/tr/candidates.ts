@@ -12,7 +12,6 @@ const messages: typeof en = {
     inactive: 'Devre dışı',
     title: 'Adaylar',
     subtitle: 'Mentee’leri görüntüle ve ara',
-    assigned: 'Atandı',
     unassigned: 'Atanmadı',
     classOf: 'Mezuniyet',
     mentor: 'Mentor',

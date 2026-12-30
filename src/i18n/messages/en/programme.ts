@@ -367,6 +367,7 @@ const messages = {
     title: 'Mentoring agreement',
     subtitle: 'The text both sides accept when a pairing starts. Saving always creates a new version — a version someone accepted is never changed.',
     current: 'In force: version {version}',
+    editTitle: 'Change the text',
     newVersion: 'Save as a new version',
     textFor: 'Text ({locale})',
     authoritative: 'Binding language',

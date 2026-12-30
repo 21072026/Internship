@@ -27,7 +27,7 @@ const messages: typeof en = {
     newsletters: 'Newsletter',
     nudges: 'Erinnerungen',
     testimonials: 'Testimonials',
-    documents: 'Vorlagen',
+    documents: 'Dokumentvorlagen',
     users: 'Benutzer',
     activity: 'Aktivität',
     audit: 'Prüfprotokoll',

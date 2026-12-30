@@ -161,6 +161,19 @@ test("another org's skill answers 404; neighbours are set and a self-edge is ref
   expect((await request.put(`/api/admin/skills/${vue.id}/edges`, { data: { edges: [{ skillId: vue.id, weight: 1 }] } })).status()).toBe(400);
 });
 
+test('a skill with many neighbours shows six and folds the rest', async ({ page }) => {
+  const hub = await prisma.skill.create({ data: { orgId, key: `aa-hub-${STAMP}`, labelEn: 'AA Hub', labelTr: 'AA Hub', labelDe: 'AA Hub' } });
+  const others = await prisma.skill.findMany({ where: { orgId, status: 'ACTIVE', mergedIntoId: null, id: { not: hub.id } }, take: 8 });
+  await signInAndSettle(page, emails.admin, PASSWORD, '/admin');
+  const put = await page.request.put(`/api/admin/skills/${hub.id}/edges`, { data: { edges: others.map((s) => ({ skillId: s.id, weight: 0.5 })) } });
+  expect(put.ok()).toBe(true);
+  await page.goto('/admin/skills');
+  const chips = page.getByTestId(`skill-neighbours-${hub.key}`);
+  await expect(chips.locator(':scope > span')).toHaveCount(6);
+  await chips.getByRole('button').click();
+  await expect(chips.locator(':scope > span')).toHaveCount(8);
+});
+
 test('the review queue tab promotes a term', async ({ page }) => {
   await prisma.unmappedSkillTerm.create({ data: { orgId, normalizedKey: 'quantum knitting', term: 'Quantum Knitting', occurrences: 3 } });
   await signInAndSettle(page, emails.admin, PASSWORD, '/admin');

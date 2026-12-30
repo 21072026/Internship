@@ -429,13 +429,12 @@ const messages = {
     leaveDone: "Done. You are out of the pool and we will not contact you again.",
     leaveFailed: "That link is not valid any more. Please reply to the e-mail instead.",
     leaveNoToken: "This link is incomplete. Please use the link from the e-mail.",
-    poolTab: "Pool",
     poolEmpty: "Nobody is waiting in the pool.",
     colWhen: "Talk again",
     colNote: "Note",
     remove: "Remove from pool",
     notified: "contacted",
-    consentHint: "We may write to you again when new places open. This is only about being contacted — it does not extend how long your data is kept.",
+    consentHint: "People who agreed that we may write to them again when new places open, soonest first. This covers contact only — it does not extend how long their data is kept.",
   },
   // The merged history of one mentorship pairing (#1702). `event` keys mirror
   // the event names lib/relationTimeline.ts emits; an unknown one falls back to

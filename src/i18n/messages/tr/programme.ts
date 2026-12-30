@@ -369,6 +369,7 @@ const messages: typeof en = {
     title: 'Mentorluk sözleşmesi',
     subtitle: 'Bir eşleşme başlarken iki tarafın da kabul ettiği metin. Kaydetmek her zaman yeni bir sürüm oluşturur — birinin kabul ettiği sürüm asla değiştirilmez.',
     current: 'Yürürlükte: sürüm {version}',
+    editTitle: 'Metni değiştir',
     newVersion: 'Yeni sürüm olarak kaydet',
     textFor: 'Metin ({locale})',
     authoritative: 'Bağlayıcı dil',

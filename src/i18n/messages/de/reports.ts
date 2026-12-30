@@ -328,7 +328,7 @@ const messages: typeof en = {
     title: 'Fehlermeldungen & Feedback',
     subtitle: 'Meldungen über den Feedback-Button in der App — mit Screenshot und technischem Kontext.',
     tabTickets: 'Unterhaltungen',
-    tabReports: 'Meldungen',
+    tabReports: 'Fehlermeldungen',
     filterType: 'Art',
     filterStatus: 'Status',
     filterFrom: 'Von',

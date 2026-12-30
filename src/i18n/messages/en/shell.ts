@@ -25,7 +25,7 @@ const messages = {
     newsletters: 'Newsletter',
     nudges: 'Nudges',
     testimonials: 'Testimonials',
-    documents: 'Templates',
+    documents: 'Document templates',
     users: 'Users',
     activity: 'Activity',
     audit: 'Audit trail',

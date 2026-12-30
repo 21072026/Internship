@@ -369,6 +369,7 @@ const messages: typeof en = {
     title: 'Mentoring-Vereinbarung',
     subtitle: 'Der Text, den beide Seiten zu Beginn eines Paares annehmen. Speichern erzeugt immer eine neue Version — eine angenommene Version wird nie geändert.',
     current: 'In Kraft: Version {version}',
+    editTitle: 'Text ändern',
     newVersion: 'Als neue Version speichern',
     textFor: 'Text ({locale})',
     authoritative: 'Verbindliche Sprache',

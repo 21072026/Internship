@@ -12,7 +12,6 @@ const messages: typeof en = {
     inactive: 'Inaktiv',
     title: 'Kandidaten',
     subtitle: 'Mentees durchsuchen und finden',
-    assigned: 'Zugewiesen',
     unassigned: 'Nicht zugewiesen',
     classOf: 'Jahrgang',
     mentor: 'Mentor',
