@@ -55,7 +55,8 @@ async function openAccount(page: Page, companyId: string) {
   await page.context().setExtraHTTPHeaders(asHost(MARKETING_HOST));
   await signInAndSettle(page, adminEmail, PW, '/admin');
   await gotoSettled(page, `/admin/companies/${companyId}`);
-  await expect(page.getByTestId('contact-permission-editor')).toBeVisible({ timeout: 20_000 });
+  await page.getByTestId('contact-permission-open').click({ timeout: 20_000 });
+  await expect(page.getByTestId('contact-permission-editor')).toBeVisible();
 }
 
 const emailRow = (companyId: string) =>

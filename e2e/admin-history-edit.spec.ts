@@ -26,13 +26,16 @@ test('admin can add and delete stage-history entries', async ({ page }) => {
 
     await page.goto(`/admin/candidates/${mentee.id}`);
 
-    // Add a manual history entry.
+    // Add a manual history entry; the form stays out of the way until it is asked for.
+    await expect(page.getByTestId('stage-history-form')).toHaveCount(0);
+    await page.getByTestId('stage-history-open').click();
     await page.getByLabel('To', { exact: true }).selectOption('HIRED_660');
     const added = page.waitForResponse(
       (r) => r.url().includes('/api/status-changes') && r.request().method() === 'POST'
     );
     await page.getByRole('button', { name: 'Add entry' }).click();
     await added;
+    await expect(page.getByTestId('stage-history-form')).toHaveCount(0);
 
     const afterAdd = await prisma.statusChange.findMany({ where: { relationId: rel.id } });
     expect(afterAdd).toHaveLength(1);

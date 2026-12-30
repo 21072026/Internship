@@ -49,6 +49,8 @@ export function ContactPermissionEditor({
   lockedChannels?: readonly ContactChannel[];
 }) {
   const router = useRouter();
+  // Closed at first: the card is read far more often than it is changed.
+  const [open, setOpen] = useState(false);
   const [channel, setChannel] = useState<ContactChannel>('EMAIL');
   const confirm = useConfirm();
   const [basis, setBasis] = useState<ContactBasis>('EXISTING_CUSTOMER_7_3');
@@ -85,6 +87,16 @@ export function ContactPermissionEditor({
 
   const effectiveBasis = bases.includes(basis) ? basis : bases[0];
   const locked = lockedChannels.includes(channel);
+
+  if (!open) {
+    return (
+      <div className="mt-4 border-t border-gray-100 pt-4">
+        <Button type="button" size="sm" variant="outline" data-testid="contact-permission-open" onClick={() => setOpen(true)}>
+          {labels.title}
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <form
