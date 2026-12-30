@@ -391,8 +391,8 @@ const messages: typeof en = {
   },
   postCampaignOperator: {
     printBlockedTitle: 'Mektuplar henüz basılamıyor',
-    printBlockedBody: 'Bu kurulum pazarlama göndericisini tanımlamamış: MARKETING_OPERATOR_NAME, MARKETING_OPERATOR_EMAIL ve MARKETING_OPERATOR_ADDRESS değişkenlerinin hepsi ayarlı olmalı. Bir mektup gönderen şirketi adıyla belirtmek zorundadır; operatör bunları ayarlayana kadar basma ve gönderme kapalı kalır.',
-    sendRefused: 'Kampanya postalandı olarak işaretlenemiyor: pazarlama göndericisi (MARKETING_OPERATOR_NAME, _EMAIL, _ADDRESS) yapılandırılmamış. Bu kurulumun operatöründen ayarlamasını iste.',
+    printBlockedBody: 'Bu mektubu gönderen şirketin bilgileri bu platformda henüz tanımlı değil. Mektup göndereni adıyla belirtmek zorundadır; ad, e-posta ve adres tanımlanana kadar basma ve gönderme kapalı kalır. Tamamlanması için desteğe yaz.',
+    sendRefused: 'Kampanya postalandı olarak işaretlenemiyor: mektubu gönderen şirketin bilgileri bu platformda henüz tanımlı değil. Tamamlanması için desteğe yaz.',
   },
   contactPermissionPage: {
     confirmTitle: 'Ürün haberlerini onaylayın',

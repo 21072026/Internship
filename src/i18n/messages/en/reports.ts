@@ -390,7 +390,6 @@ const messages = {
     githubTitle: 'GitHub issue',
     githubCreate: 'Create GitHub issue',
     githubOpen: 'Open issue',
-    githubNotConfigured: 'Not configured on this server (SUPPORT_GITHUB_REPO and SUPPORT_GITHUB_TOKEN).',
     githubPublicWarning: '{repo} is a PUBLIC repository. Everything below will be visible to anyone — keep names, e-mail addresses, customer names and screenshots out of it.',
     githubPrivate: 'Target: {repo} (private).',
     githubTitleLabel: 'Title',

@@ -352,8 +352,10 @@ const messages: typeof en = {
     googleCalendarDesc: 'Nutzer synchronisieren Meetings mit ihrem eigenen Google Kalender inkl. Meet-Link — mit eigener Einwilligung.',
     googleConfigured: 'Konfiguriert',
     googleNotConfigured: 'Einrichtung erforderlich',
-    googleSetupHint: 'Wer diese Installation betreibt, muss zuerst einen Google-OAuth-Client hinzufügen (GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET, docs/google-calendar.md).',
-    googleReadyHint: 'OAuth-Client erkannt. Die Verbindungslogik gemäß docs/google-calendar.md abschließen; danach können Nutzer ihren Kalender verbinden.',
+    googleSetupHint: 'Auf dieser Plattform noch nicht freigeschaltet. Danach verbindet jede Person ihren eigenen Kalender auf der Kontoseite.',
+    googleReadyHint: 'Jede Person verbindet ihren eigenen Kalender auf der Kontoseite. In deiner Organisation hat das noch niemand getan.',
+    googleConnectedCount: '{n} Personen in deiner Organisation haben ihren Kalender verbunden.',
+    googleConnectedOne: '1 Person in deiner Organisation hat ihren Kalender verbunden.',
     // #2011 — das Videokontingent, aus unserem eigenen Webhook-Feed gezählt.
     videoAllowance: 'Videokontingent',
     videoAllowanceDesc:

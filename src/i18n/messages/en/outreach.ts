@@ -396,8 +396,8 @@ const messages = {
   },
   postCampaignOperator: {
     printBlockedTitle: 'The letters cannot be printed yet',
-    printBlockedBody: 'This deployment has not named its marketing sender: MARKETING_OPERATOR_NAME, MARKETING_OPERATOR_EMAIL and MARKETING_OPERATOR_ADDRESS must all be set. A letter has to name the company that sends it, so printing and posting stay blocked until the operator sets them.',
-    sendRefused: 'The campaign cannot be marked as posted: the marketing sender (MARKETING_OPERATOR_NAME, _EMAIL, _ADDRESS) is not configured. Ask the operator of this deployment to set it.',
+    printBlockedBody: 'The company that sends this letter is not set up on this platform yet. A letter has to name its sender, so printing and posting stay blocked until name, e-mail and address are set. Ask support to complete them.',
+    sendRefused: 'The campaign cannot be marked as posted: the company that sends the letter is not set up on this platform yet. Ask support to complete it.',
   },
   contactPermissionPage: {
     confirmTitle: 'Confirm product news',

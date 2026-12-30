@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **Admin texts say what the reader can do, not which server variable is missing** (#4681): the Google Calendar, CRM-BCC and post-campaign notices no longer name environment variables or files of this repository, SSO, branding and stage settings speak of the organization instead of the \"tenant\", and `scripts/test/dictionary-plain-words.test.mjs` keeps it that way (three operator-only texts are listed). `GET /api/admin/integrations/google/status` counted the calendar connections of every organization and counts the caller's own now; `GET /api/admin/integrations/jaas-usage`, one figure for the whole deployment, answers `null` to anyone but a super admin, who alone sees the card. The GitHub card of a bug report is gone where no repository is connected.",
+  "notes": {
+    "en": [
+      "The integrations page shows how many people in your organization have connected their calendar, and settings explain themselves without server jargon."
+    ],
+    "tr": [
+      "Entegrasyonlar sayfası kurumunda kaç kişinin takvimini bağladığını gösteriyor; ayar açıklamaları artık sunucu terimleri içermiyor."
+    ],
+    "de": [
+      "Die Integrationsseite zeigt, wie viele Personen deiner Organisation ihren Kalender verbunden haben, und Einstellungen erklären sich ohne Serverbegriffe."
+    ]
+  }
+}

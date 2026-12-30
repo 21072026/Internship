@@ -384,7 +384,6 @@ const messages: typeof en = {
     githubTitle: 'GitHub-Issue',
     githubCreate: 'GitHub-Issue erstellen',
     githubOpen: 'Issue öffnen',
-    githubNotConfigured: 'Auf diesem Server nicht eingerichtet (SUPPORT_GITHUB_REPO und SUPPORT_GITHUB_TOKEN).',
     githubPublicWarning: '{repo} ist ein ÖFFENTLICHES Repository. Alles unten ist für jeden sichtbar — keine Namen, E-Mail-Adressen, Kundennamen oder Screenshots.',
     githubPrivate: 'Ziel: {repo} (privat).',
     githubTitleLabel: 'Titel',
