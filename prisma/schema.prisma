@@ -9756,6 +9756,10 @@ model AffiliateProgramSettings {
   // same approval as an admin's, with a random code and the ordinary invitation.
   // Off by default (src/lib/affiliateApplications.ts).
   autoApprovePartners Boolean      @default(false)
+  // Whether `/r/<code>?c=<tag>` hands the tag on to the referral URL as
+  // `campaign=<tag>` (#3735), so the product can send it back with the account
+  // event. Off by default: nothing new leaves for the product until an admin says so.
+  forwardCampaign     Boolean      @default(false)
 }
 
 // A picture or video the public partner page's theme shows (#3535): the logo,
@@ -9879,6 +9883,10 @@ model AffiliateCustomer {
   // src/lib/affiliateCustomerNameRule.ts): the event contact's company name, never
   // a person's. Refreshed by every event that carries one. `partnerLabel` wins.
   sourceName   String?               @db.VarChar(160)
+  // The partner's campaign tag the account came through (#3735), sent by the
+  // product as the event's `campaign`; the first one wins. A channel name chosen
+  // by the partner, never a trace of a visitor. Null = none known.
+  campaign     String?               @db.VarChar(32)
   createdAt    DateTime              @default(now())
   // When the account was cancelled or deactivated (a `cancelled`/`deactivated`
   // account event, src/lib/accountEventIngest.ts); cleared by `reactivated`.

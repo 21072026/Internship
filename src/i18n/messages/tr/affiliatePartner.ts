@@ -155,6 +155,8 @@ const messages: typeof en = {
     campaignClicks: 'Tıklama',
     campaignUnique: 'Tekil',
     campaignUntagged: 'Kampanyasız',
+    campaignEarned: 'Kazanç',
+    campaignsNote: 'Kayıtlar ve ödeme yapan müşteriler, ürün kayıt sırasında kampanyayı bildirdiğinde kampanyaya yazılır. Bildirmezse kampanyasız satırında görünür.',
     trendTitle: 'Son 12 ay',
     trendClicks: 'Tıklama',
     trendRegistrations: 'Kayıt',

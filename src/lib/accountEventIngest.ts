@@ -674,6 +674,9 @@ async function fillLeadSource(ctx: Ctx, companyId: string): Promise<void> {
  * dry run's rollback takes the link with it. `createMany({ skipDuplicates })`
  * is an INSERT IGNORE: a concurrent twin of the same event cannot make the
  * unique key throw inside a transaction, and the loser simply links nothing.
+ *
+ * The event's `campaign` (#3735) is stored on the row the first time one arrives
+ * with the linked partner's own code, and never changed after that.
  */
 async function attributeToAffiliate(ctx: Ctx): Promise<void> {
   const { db, event, orgId } = ctx;
@@ -699,9 +702,18 @@ async function attributeToAffiliate(ctx: Ctx): Promise<void> {
     await keptFirstNote(ctx, externalRef, plan.keptPartnerId, plan.offeredPartnerId);
     return;
   }
+  if (plan.kind === 'already_linked') {
+    if (event.campaign) {
+      await db.affiliateCustomer.updateMany({
+        where: { orgId, externalRef, partnerId: plan.partnerId, campaign: null },
+        data: { campaign: event.campaign },
+      });
+    }
+    return;
+  }
   if (plan.kind !== 'link') return;
   const created = await db.affiliateCustomer.createMany({
-    data: [{ orgId, partnerId: plan.partnerId, externalRef: plan.externalRef, sourceName, ...(ctx.at ? { createdAt: ctx.at } : {}) }],
+    data: [{ orgId, partnerId: plan.partnerId, externalRef: plan.externalRef, sourceName, campaign: event.campaign, ...(ctx.at ? { createdAt: ctx.at } : {}) }],
     skipDuplicates: true,
   });
   if (created.count === 0) {

@@ -155,6 +155,8 @@ const messages: typeof en = {
     campaignClicks: 'Klicks',
     campaignUnique: 'Eindeutig',
     campaignUntagged: 'Ohne Kampagne',
+    campaignEarned: 'Verdient',
+    campaignsNote: 'Registrierungen und zahlende Kunden werden einer Kampagne nur zugeordnet, wenn das Produkt die Kampagne bei der Registrierung meldet. Sonst stehen sie in der Zeile ohne Kampagne.',
     trendTitle: 'Letzte 12 Monate',
     trendClicks: 'Klicks',
     trendRegistrations: 'Registrierungen',

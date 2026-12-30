@@ -23,6 +23,8 @@ export interface AdminCustomerRow {
   id: string;
   ref: string;
   label: string | null;
+  /** The partner's campaign tag the account came through (#3735); null when none is known. */
+  campaign: string | null;
   partner: { id: string; code: string; displayName: string };
   firstPaymentAt: string | null;
   lastPaymentAt: string | null;
@@ -61,6 +63,7 @@ export async function listAdminCustomers(
         externalRef: true,
         partnerLabel: true,
         sourceName: true,
+        campaign: true,
         partner: { select: { id: true, code: true, displayName: true } },
         archivedAt: true,
         _count: { select: { payments: true, commissions: true } },
@@ -86,6 +89,7 @@ export async function listAdminCustomers(
         id: c.id,
         ref: c.externalRef,
         label: customerLabel(c),
+        campaign: c.campaign,
         partner: c.partner,
         firstPaymentAt: s?._min.receivedAt?.toISOString() ?? null,
         lastPaymentAt: s?._max.receivedAt?.toISOString() ?? null,

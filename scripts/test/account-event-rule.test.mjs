@@ -237,6 +237,13 @@ test('the v1 envelope: ids lower-cased, dropped fields stripped, a changed versi
   const badPlan = accountEventSchema.safeParse({ ...base, plan: 'free plan' });
   assert.ok(!badPlan.success);
   assert.deepEqual(badPlan.error.issues.map((i) => i.path.join('.')), ['plan']);
+
+  // #3735: `campaign` is optional, normalized, and a malformed one is dropped, never a refusal.
+  assert.equal(ok.data.campaign, null);
+  assert.equal(accountEventSchema.safeParse({ ...base, campaign: ' Newsletter ' }).data.campaign, 'newsletter');
+  for (const bad of ['two words', 'x'.repeat(33), '', null, 7, { a: 1 }]) {
+    assert.equal(accountEventSchema.safeParse({ ...base, campaign: bad }).data.campaign, null, JSON.stringify(bad));
+  }
 });
 
 test('payment_received: the envelope carries the payment, and every refusal of the writer has its own answer (#3355)', async () => {

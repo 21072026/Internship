@@ -15,6 +15,7 @@ import { emptyStatusCounts } from '@/lib/affiliateCustomerStatusRule';
 import { partnerCustomerStatusCounts, partnerCustomerStatuses } from '@/lib/affiliateCustomerStatus';
 import { buildTrend, trendStart, type TrendMonth } from '@/lib/affiliateTrendRule';
 import {
+  foldCampaigns,
   funnelFromCounts,
   periodStart,
   thresholdProgress,
@@ -145,33 +146,41 @@ export async function partnerTrend(orgId: string, partnerId: string, now: Date =
   );
 }
 
-/** Rows of the campaign table: more would not be a comparison any more. */
-export const CAMPAIGN_ROWS = 20;
-
-export interface CampaignClicks {
-  campaign: string;
-  clicks: number;
-  uniqueClicks: number;
-}
-
 /**
- * One partner's clicks per campaign tag in `period` (#3545), most clicks first,
- * at most `CAMPAIGN_ROWS`. Untagged clicks are not a row: they are the funnel's
- * total minus these.
+ * One partner's campaign table for `period` (#3545): clicks per tag, and since
+ * #3735 the registrations, paying customers and commission of the customers whose
+ * account event carried the tag. `foldCampaigns()` is the rule.
  */
-export async function partnerCampaigns(
-  orgId: string,
-  partnerId: string,
-  options: { period: FunnelPeriod; now?: Date },
-): Promise<CampaignClicks[]> {
-  const from = periodStart(options.period, options.now ?? new Date());
-  const rows = await prisma.affiliateClickCampaignDaily.groupBy({
-    by: ['campaign'],
-    where: { orgId, partnerId, ...(from ? { day: { gte: from } } : {}) },
-    _sum: { clicks: true, uniqueClicks: true },
+export async function partnerCampaigns(orgId: string, partnerId: string, options: { period: FunnelPeriod; now?: Date }) {
+  const now = options.now ?? new Date();
+  const from = periodStart(options.period, now);
+  const [clicks, customers, settings] = await Promise.all([
+    prisma.affiliateClickCampaignDaily.groupBy({
+      by: ['campaign'],
+      where: { orgId, partnerId, ...(from ? { day: { gte: from } } : {}) },
+      _sum: { clicks: true, uniqueClicks: true },
+    }),
+    partnerCustomerStatuses(orgId, { partnerIds: [partnerId], registeredFrom: from, now }),
+    prisma.affiliateProgramSettings.findUnique({ where: { orgId }, select: { plan: true } }),
+  ]);
+  const parsed = settings?.plan ? parseCommissionPlan(settings.plan) : null;
+  // The same rows `partnerEarnings()` sums, split by the customer's campaign.
+  const commissions = parsed?.ok
+    ? await prisma.affiliateCommission.findMany({
+        where: {
+          orgId,
+          partnerId,
+          status: { not: 'REJECTED' },
+          currency: parsed.plan.currency,
+          customer: { campaign: { not: null } },
+          ...(from ? { accruedAt: { gte: from } } : {}),
+        },
+        select: { amountMinor: true, customer: { select: { campaign: true } } },
+      })
+    : [];
+  return foldCampaigns({
+    clicks: clicks.map((r) => ({ campaign: r.campaign, clicks: r._sum.clicks ?? 0, uniqueClicks: r._sum.uniqueClicks ?? 0 })),
+    customers,
+    earned: commissions.map((c) => ({ campaign: c.customer.campaign, amountMinor: c.amountMinor })),
   });
-  return rows
-    .map((r) => ({ campaign: r.campaign, clicks: r._sum.clicks ?? 0, uniqueClicks: r._sum.uniqueClicks ?? 0 }))
-    .sort((a, b) => b.clicks - a.clicks || a.campaign.localeCompare(b.campaign))
-    .slice(0, CAMPAIGN_ROWS);
 }

@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "- **Registrations, paying customers and commission per affiliate campaign** (#3735). Account events take an optional `campaign`, stored on `AffiliateCustomer.campaign` (first one wins, a malformed one is dropped); the partner's campaign table and the admin's customer list show it. `/r/<code>?c=<tag>` hands the tag on as `campaign=` only with the new `forwardCampaign` programme setting, off by default. The \"without a campaign\" row no longer counts tags past the 20-row limit.",
+  "notes": {
+    "en": [
+      "Affiliate: the campaign table now also shows registrations, paying customers and earnings per campaign. For this your product has to report the campaign at sign-up; the new switch under the referral address passes it on."
+    ],
+    "tr": [
+      "Affiliate: Kampanya tablosu artık kampanya başına kayıt, ödeme yapan müşteri ve kazancı da gösteriyor. Bunun için ürününüzün kayıt sırasında kampanyayı bildirmesi gerekir; referans adresinin altındaki yeni ayar kampanyayı ürününüze iletir."
+    ],
+    "de": [
+      "Affiliate: Die Kampagnentabelle zeigt jetzt auch Registrierungen, zahlende Kunden und Verdienst je Kampagne. Dafür muss Ihr Produkt die Kampagne bei der Registrierung melden; die neue Einstellung unter der Referral-Adresse gibt sie weiter."
+    ]
+  }
+}

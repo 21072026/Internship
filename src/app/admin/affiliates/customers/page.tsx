@@ -16,6 +16,7 @@ import { AffiliatePager } from '@/components/affiliate/AffiliatePager';
 import { CUSTOMER_LIST, hasListFilter, listQueryParams } from '@/lib/affiliateListQueryRule';
 import { useLocale, useT } from '@/i18n/client';
 import { formatMinorAmount } from '@/lib/money';
+import { interpolate } from '@/lib/interpolate';
 import { formatDate } from '@/lib/relativeTime';
 import { AffiliateTabs } from '../AffiliateTabs';
 import { useLatestRequest } from '@/lib/useLatestRequest';
@@ -39,6 +40,7 @@ interface Row {
   id: string;
   ref: string;
   label: string | null;
+  campaign: string | null;
   partner: { id: string; code: string; displayName: string };
   firstPaymentAt: string | null;
   lastPaymentAt: string | null;
@@ -191,6 +193,11 @@ function AffiliateCustomers() {
                   <tr key={r.id} className="border-t border-gray-100 dark:border-gray-800" data-testid="affiliate-customer-row" data-customer-id={r.id}>
                     <td className="px-4 py-2">
                       <CustomerName label={r.label} reference={r.ref} />
+                      {r.campaign && (
+                        <span className="block text-xs text-gray-500 dark:text-gray-400" data-testid="affiliate-customer-campaign">
+                          {interpolate(L.campaign, { tag: r.campaign })}
+                        </span>
+                      )}
                     </td>
                     <td className="px-4 py-2">{r.partner.displayName}</td>
                     <td className="px-4 py-2 whitespace-nowrap">{day(r.firstPaymentAt)}</td>

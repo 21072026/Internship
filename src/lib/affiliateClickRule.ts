@@ -52,11 +52,20 @@ export function isCountableRequest(req: ClickRequest): boolean {
   return !isBotUserAgent(req.userAgent);
 }
 
-/** Where `/r/<code>` sends the visitor: null when the programme has no (valid) referral URL. */
-export function clickRedirectTarget(referralUrl: string | null | undefined, code: string): string | null {
+/**
+ * Where `/r/<code>` sends the visitor: null when the programme has no (valid)
+ * referral URL. `campaign` is a tag already checked by `parseCampaignTag()`, and
+ * is passed only when the programme forwards it (#3735).
+ */
+export function clickRedirectTarget(referralUrl: string | null | undefined, code: string, campaign: string | null = null): string | null {
   const parsed = parseReferralUrl(referralUrl);
   if (!parsed.ok || !parsed.url) return null;
-  return CLICK_CODE_RE.test(code) ? referralLink(parsed.url, code) : parsed.url;
+  if (!CLICK_CODE_RE.test(code)) return parsed.url;
+  const link = referralLink(parsed.url, code);
+  if (!link || !campaign) return link;
+  const url = new URL(link);
+  url.searchParams.set('campaign', campaign);
+  return url.toString();
 }
 
 /** The UTC calendar day of `now`, as stored in `AffiliateClickDaily.day` (midnight UTC). */

@@ -274,3 +274,38 @@ test('an old-system code with . and @ is created by the admin and links a custom
   expect((await post(request, envelope({ external_id: ext, referral_code: code.toUpperCase() }))).status()).toBe(200);
   expect((await linksOf(ext))[0]?.partnerId).toBe(legacyId);
 });
+
+test('the first campaign of the partner sticks; a bad tag or another partner writes none (#3735)', async ({ request }) => {
+  const mine = `camp-${STAMP}`;
+  const other = `camp-other-${STAMP}`;
+  for (const code of [mine, other]) await prisma.affiliatePartner.create({ data: { orgId: orgA, code, displayName: code } });
+  const ext = extId();
+  const send = async (over: Record<string, unknown>) => {
+    expect((await post(request, envelope({ external_id: ext, referral_code: mine, event_type: 'trial_started', ...over }))).status()).toBe(200);
+    return (await linksOf(ext))[0]?.campaign;
+  };
+  // A malformed tag never costs the event or its link.
+  expect(await send({ event_type: 'account_created', campaign: 'two words' })).toBeNull();
+  expect(await send({ referral_code: other, campaign: 'fair' })).toBeNull();
+  expect(await send({ campaign: ' Newsletter ' })).toBe('newsletter');
+  expect(await send({ campaign: 'video' })).toBe('newsletter');
+
+  const created = extId();
+  expect((await post(request, envelope({ external_id: created, referral_code: mine, campaign: 'video' }))).status()).toBe(200);
+  expect((await linksOf(created))[0].campaign).toBe('video');
+});
+
+test('the forwarding setting: off by default, a boolean only, audited, admin only (#3735)', async ({ playwright, baseURL }) => {
+  const url = '/api/admin/affiliate/settings/forward-campaign';
+  const admin = await context(playwright, baseURL);
+  expect((await signInViaApi(admin, adminEmail, PW, { host: MARKETING_HOST })).ok).toBe(true);
+  const read = async () => (await (await admin.get('/api/admin/affiliate/settings', { headers: host })).json()).forwardCampaign;
+  expect(await read()).toBe(false);
+  expect((await admin.put(url, { headers: host, data: { forwardCampaign: 'yes' } })).status()).toBe(400);
+  expect(await (await admin.put(url, { headers: host, data: { forwardCampaign: true } })).json()).toMatchObject({ ok: true, changed: true });
+  expect(await read()).toBe(true);
+  expect(await prisma.auditLog.count({ where: { orgId: orgA, action: 'affiliate.forward_campaign.update' } })).toBe(1);
+  const partner = await context(playwright, baseURL);
+  expect((await signInViaApi(partner, partnerEmail, PW, { host: MARKETING_HOST })).ok).toBe(true);
+  expect((await partner.put(url, { headers: host, data: { forwardCampaign: false } })).status()).toBe(403);
+});

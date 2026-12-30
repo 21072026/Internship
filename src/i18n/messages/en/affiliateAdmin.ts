@@ -63,6 +63,10 @@ const messages = {
     referralSampleCode: 'CODE',
     referralExample: 'A partner with the code {code} shares: {link}',
     saveReferral: 'Save address',
+    forwardCampaign: 'Pass the campaign on to this address',
+    forwardCampaignHint: 'A partner link with a channel name then opens this address with campaign=<name> added. Your product has to send the name back with the account event; only then do registrations and earnings show up per campaign.',
+    forwardCampaignOn: 'The campaign is now passed on.',
+    forwardCampaignOff: 'The campaign is no longer passed on.',
     priceListTitle: 'Transaction price list',
     priceListHint: 'What a customer\'s month costs by its number of transactions. A customer\'s first paying month earns the partner its one-off commission on this list price, VAT included. Changing it prices payments entered from now on; stored payments keep their amount.',
     priceListNone: 'No price list yet: payments can only be entered as an amount.',
@@ -417,6 +421,7 @@ const messages = {
     },
   },
   affiliateCustomers: {
+    campaign: 'Campaign: {tag}',
     colActions: 'Actions',
     showArchived: 'Show archived customers',
     showActive: 'Back to the customer list',

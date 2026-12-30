@@ -65,6 +65,10 @@ const messages: typeof en = {
     referralSampleCode: 'KOD',
     referralExample: '{code} kodlu bir partner şunu paylaşır: {link}',
     saveReferral: 'Adresi kaydet',
+    forwardCampaign: 'Kampanyayı bu adrese ilet',
+    forwardCampaignHint: 'Kanal adı içeren partner linkleri bu adresi campaign=<ad> ekiyle açar. Kayıt ve kazancın kampanyaya göre görünmesi için ürününüzün bu adı hesap olayında geri göndermesi gerekir.',
+    forwardCampaignOn: 'Kampanya artık iletiliyor.',
+    forwardCampaignOff: 'Kampanya artık iletilmiyor.',
     priceListTitle: 'İşlem fiyat listesi',
     priceListHint: 'Bir müşterinin bir aydaki işlem sayısına göre ne kadar ödeyeceğini gösterir. Müşterinin ilk ödeme yaptığı ay, partnerin tek seferlik komisyonu bu liste fiyatı üzerinden, KDV dahil hesaplanır. Yaptığınız değişiklik yalnızca bundan sonra girilen ödemelerin fiyatını etkiler; kayıtlı ödemelerin tutarı değişmez.',
     priceListNone: 'Henüz bir fiyat listesi yok; ödemeler yalnızca tutar olarak girilebilir.',
@@ -419,6 +423,7 @@ const messages: typeof en = {
     },
   },
   affiliateCustomers: {
+    campaign: 'Kampanya: {tag}',
     colActions: 'İşlemler',
     showArchived: 'Arşivlenen müşterileri göster',
     showActive: 'Müşteri listesine dön',
