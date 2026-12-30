@@ -11,8 +11,11 @@
 // the route gathers the facts (existing users, live invitations, seats) and
 // hands them in, which is also what makes the invariant testable.
 //
-// Pure + dependency-free (except the shared text limits) on purpose.
-import { TEXT_LIMITS } from '@/lib/textLimits';
+// Pure on purpose.
+import { TEXT_LIMITS } from './textLimits';
+import { CANDIDATE_IMPORT_COLUMNS } from './csvImport';
+import { matchColumns, type ImportColumn } from './importColumns';
+import { parseDelimited, sniffDelimiter, SUPPORTED_DELIMITERS } from './importPreview';
 
 /** One paste, hard-capped. Beyond this the report says so instead of stalling. */
 export const BULK_INVITE_MAX_ROWS = 5000;
@@ -50,7 +53,7 @@ export type BulkInviteReason =
   | 'send_failed';
 
 export interface BulkInviteParsedRow {
-  /** 1-based, counted after the optional header row. */
+  /** 1-based, one per person, counted after the optional header row. */
   row: number;
   email: string;
   fullName: string | null;
@@ -102,31 +105,33 @@ export interface BulkInviteContext {
 // transport is the real judge of deliverability.
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
-/**
- * Split one CSV line honouring simple double-quoted fields.
- * Copied in behaviour from src/app/api/admin/import/route.ts:16 — same doubled
- * quote handling, same trim.
- */
-export function parseBulkInviteLine(line: string): string[] {
-  const out: string[] = [];
-  let cur = '';
-  let inQ = false;
-  for (let i = 0; i < line.length; i++) {
-    const c = line[i];
-    if (inQ) {
-      if (c === '"' && line[i + 1] === '"') {
-        cur += '"';
-        i++;
-      } else if (c === '"') inQ = false;
-      else cur += c;
-    } else if (c === '"') inQ = true;
-    else if (c === ',') {
-      out.push(cur);
-      cur = '';
-    } else cur += c;
-  }
-  out.push(cur);
-  return out.map((s) => s.trim());
+/** The columns of a list with a header row; the person columns go by the names the candidate import knows. */
+const COLUMNS: readonly ImportColumn[] = [
+  ...CANDIDATE_IMPORT_COLUMNS.filter((c) => ['fullName', 'firstName', 'lastName', 'email'].includes(c.field)),
+  { field: 'role', header: 'role', aliases: ['rol', 'rolle'] },
+  { field: 'label', header: 'label', aliases: ['note', 'group', 'etiket', 'not', 'grup', 'notiz', 'gruppe'] },
+];
+
+/** `Ada Lovelace <ada@example.com>` — how a mail program copies a recipient. */
+function mailbox(cell: string): { email: string; fullName: string } {
+  const m = /^([^<>]*)<([^<>\s]+@[^<>\s]+)>$/.exec(cell.trim());
+  return m ? { email: m[2], fullName: m[1].trim() } : { email: cell.trim(), fullName: '' };
+}
+const isMailbox = (cell: string) => EMAIL_RE.test(mailbox(cell).email);
+
+/** The lines of a list without a header row. */
+function readLine(values: string[]): Omit<BulkInviteParsedRow, 'row'>[] {
+  const filled = values.filter(Boolean);
+  // Several addresses on one line: a recipient list copied from a mail program.
+  if (filled.length > 1 && filled.every(isMailbox)) return filled.map((cell) => person(cell));
+  // "Name, address" is as common a pair of spreadsheet columns as the reverse.
+  const [a = '', b = '', role = '', label = ''] = values;
+  return [!isMailbox(a) && isMailbox(b) ? person(b, a, role, label) : person(a, b, role, label)];
+}
+
+function person(cell: string, fullName = '', role = '', label = ''): Omit<BulkInviteParsedRow, 'row'> {
+  const box = mailbox(cell);
+  return { email: box.email, fullName: fullName || box.fullName || null, role: role || null, label: label || null };
 }
 
 export interface ParsedBulkInvite {
@@ -136,39 +141,32 @@ export interface ParsedBulkInvite {
 }
 
 /**
- * Parse a paste of `email[,fullName,role,label]` lines (a bare address list is
- * the one-column case). Handles a UTF-8 BOM, CRLF, blank lines and an optional
- * header row whose first cell is literally "email".
+ * Read a pasted or uploaded list on the shared import parser: comma, semicolon
+ * (a German or Turkish Excel) or tab (cells copied from a spreadsheet), a BOM,
+ * CRLF and blank lines. With a header row naming the e-mail column the columns
+ * are found by name, in any order; without one a line is
+ * `email[,fullName,role,label]`, and a bare address list is the one-column case.
  */
 export function parseBulkInvite(text: string): ParsedBulkInvite {
-  const withoutBom = text.replace(/^﻿/, '');
-  const lines = withoutBom
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter((l) => l.length > 0);
+  // The first line may be a bare address, so the first line that HAS a separator names it.
+  const line = text.split(/\r?\n/).find((l) => SUPPORTED_DELIMITERS.some((d) => l.includes(d))) ?? '';
+  const table = parseDelimited(text, { delimiter: sniffDelimiter(line) });
+  const at = matchColumns(table.header, COLUMNS);
 
-  // Header detection: only an exact "email" first cell. No real address is
-  // literally "email", so this can never eat a row.
-  if (lines.length > 0 && parseBulkInviteLine(lines[0])[0]?.toLowerCase() === 'email') {
-    lines.shift();
+  let people: Omit<BulkInviteParsedRow, 'row'>[];
+  if (at.email !== null) {
+    people = table.rows.map(({ values }) => {
+      const cell = (field: string) => (at[field] === null ? '' : (values[at[field]] ?? '').trim());
+      const name = cell('fullName') || [cell('firstName'), cell('lastName')].filter(Boolean).join(' ');
+      return person(cell('email'), name, cell('role'), cell('label'));
+    });
+  } else {
+    const first = table.header.some(Boolean) ? [table.header] : [];
+    people = [...first, ...table.rows.map((r) => r.values)].flatMap(readLine);
   }
 
-  const truncated = lines.length > BULK_INVITE_MAX_ROWS;
-  const usable = truncated ? lines.slice(0, BULK_INVITE_MAX_ROWS) : lines;
-
-  return {
-    truncated,
-    rows: usable.map((line, i) => {
-      const [email, fullName, role, label] = parseBulkInviteLine(line);
-      return {
-        row: i + 1,
-        email: email ?? '',
-        fullName: fullName || null,
-        role: role || null,
-        label: label || null,
-      };
-    }),
-  };
+  const truncated = people.length > BULK_INVITE_MAX_ROWS;
+  return { truncated, rows: people.slice(0, BULK_INVITE_MAX_ROWS).map((p, i) => ({ row: i + 1, ...p })) };
 }
 
 function resolveRole(raw: string | null, fallback: BulkInviteRole): { role: BulkInviteRole; reason?: BulkInviteReason } {
