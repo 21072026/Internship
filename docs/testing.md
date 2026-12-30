@@ -722,7 +722,7 @@ used to be "re-run it", which teaches everybody to read red as noise. Instead:
 
 ## Scheduled full E2E summary email
 
-The scheduled full suite (`e2e-full.yml`, 4×/day, 4-way sharded) sends a **Turkish
+The scheduled full suite (`e2e-full.yml`, about every 5 hours while `main` moves, 4-way sharded) sends a **Turkish
 summary email after every run** via
 [`scripts/e2e-report-email.mjs`](../scripts/e2e-report-email.mjs): on green a
 `✅ … 238/238 test geçti` heartbeat with the run stats (toplam/geçen/başarısız/flaky/

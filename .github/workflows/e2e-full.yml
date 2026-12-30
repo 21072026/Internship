@@ -1,7 +1,7 @@
 name: E2E Full Suite (scheduled)
 
 # The PR gate (e2e.yml) runs only the @smoke subset; this workflow is the safety
-# net behind it (#621/#624): the FULL Playwright suite, 4× a day, 4-way sharded,
+# net behind it (#621/#624): the FULL Playwright suite, several times a day, 4-way sharded,
 # plus the `isolation` project in a job of its own (#1566 — it needs a second
 # Next server with MT_ENFORCE_ISOLATION=true and cannot share a run with the
 # default project), with a Turkish summary email when a run goes red — the failing tests with
@@ -16,7 +16,7 @@ name: E2E Full Suite (scheduled)
 # (#2374): the gate used to ask for the last *completed* run of any conclusion,
 # so the first red run on a commit silenced every later firing on it, and each
 # of those skips reported as a green check in the Actions list. A red commit is
-# now re-tested (and re-mailed) every 6h until it is green or a new commit
+# now re-tested (and re-mailed) every 5h or so until it is green or a new commit
 # lands — that is the point of the alert, and a re-run also tells a flake apart
 # from a real break. workflow_dispatch always runs (manual = deliberate).
 #
@@ -25,15 +25,24 @@ name: E2E Full Suite (scheduled)
 # Sharding multiplies billed minutes (each shard repeats npm ci + prisma +
 # build + browser install) but cuts wall-clock ~4×, and with 200+ spec files at
 # `workers: 1` a serial run is hours long. Free minutes make that trade obvious,
-# so the 4×/day sharded cadence from #627 is back — it had been cut to 1×/day
+# so a sharded run several times a day (#627) is back — it had been cut to 1×/day
 # serial while the private-repo quota was exhausted (#636/#648).
 #
-# Note: GitHub scheduled workflows can lag a few minutes and are disabled
-# automatically after 60 days without repository activity.
+# When it runs (#4617): GitHub starts scheduled workflows on a best-effort basis.
+# Of the four firings a day about two arrived, up to hours late. So the suite is
+# also offered a run whenever CI finishes on main, and the gate below keeps that
+# to one run every 5 hours. The schedule is what remains on a quiet day.
 on:
   schedule:
     # 4× a day at 03/09/15/21 UTC (~05/11/17/23 Europe/Berlin in summer).
-    - cron: '0 3,9,15,21 * * *'
+    # Not on the hour, when GitHub is busiest.
+    - cron: '17 3,9,15,21 * * *'
+  # Nothing of the triggering run is used: no artifact, no input. `github.sha` is
+  # the tip of main here, and every checkout below takes it.
+  workflow_run:
+    workflows: [CI]
+    branches: [main]
+    types: [completed]
   workflow_dispatch:
 
 concurrency:
@@ -41,36 +50,25 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Skip a scheduled firing only when this exact commit ALREADY PASSED. Anything
-  # else — never tested, or tested and red — runs.
-  #
-  # `status=` on the workflow-runs endpoint is overloaded: it accepts status
-  # values (queued/in_progress/completed) *and* conclusion values, so
-  # `status=success` means "completed and green". Verified against this repo's
-  # own history while writing this (counts drift, the behaviour does not):
-  # status=completed → 206 runs, status=success → 52, status=failure → 153.
-  # There is no `conclusion=` parameter — passing one returns the unfiltered 206,
-  # which is exactly how a typo would quietly reinstate the bug, so keep the
-  # spelling as `status=success`. (An unrecognised *value* is safe the other way:
-  # `status=bogus` returns 0 runs, i.e. "never skip".)
-  #
-  # Scoped by `head_sha` rather than "is the newest green run mine?" so the
-  # question asked is literally the guarantee we want to make: has THIS commit
-  # passed? No ordering assumptions, one request.
-  #
-  # Note a skipped firing is itself recorded as a green run on this sha, so it
-  # matches the query too. That is sound rather than circular: the first skip on
-  # a commit needs a green run to exist, and only a real execution can create
-  # the first one. (The one exception is the runs from before this fix — the 9
-  # green skips already on record for f462c89 — which is harmless because a
-  # scheduled run only ever sees the branch tip.)
+  # Runs the suite or steps aside: scripts/e2e-full-gate.mjs has the rule and its
+  # tests. A commit that passed is skipped, a red one is tested again (#2374).
   gate:
     name: Skip if this commit already passed
+    # A fork's branch may be called main as well; only pushes to ours count.
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.event == 'push'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
     outputs:
       run: ${{ steps.decide.outputs.run }}
     steps:
-      - name: Look for a green run on this commit
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts/e2e-full-gate.mjs
+          sparse-checkout-cone-mode: false
+      - name: Decide
         id: decide
         env:
           GH_TOKEN: ${{ github.token }}
@@ -78,42 +76,7 @@ jobs:
           BRANCH: ${{ github.ref_name }}
           SHA: ${{ github.sha }}
           EVENT: ${{ github.event_name }}
-        run: |
-          SHORT="${SHA:0:7}"
-          if [ "$EVENT" = "workflow_dispatch" ]; then
-            echo "manual dispatch — always run"
-            echo "run=true" >> "$GITHUB_OUTPUT"
-            echo "### Running the full suite on \`$SHORT\` (manual dispatch)" >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          # `// empty` prints nothing for an empty result set, and a failing gh
-          # call falls back to the same empty string: an unreachable API means
-          # "no green run known", i.e. run the suite. The gate fails open.
-          green=$(gh api \
-            "repos/$REPO/actions/workflows/e2e-full.yml/runs?branch=$BRANCH&head_sha=$SHA&status=success&per_page=1" \
-            --jq '.workflow_runs[0].html_url // empty' 2>/dev/null || echo "")
-          if [ -n "$green" ]; then
-            echo "$SHORT already has a green run ($green) — skipping"
-            echo "run=false" >> "$GITHUB_OUTPUT"
-            {
-              echo "### Skipped — \`$SHORT\` already passed"
-              echo
-              echo "No new commit on \`$BRANCH\`, and the full suite is already green on this one:"
-              echo
-              echo "- deferring to $green"
-              echo
-              echo "**No tests ran in this run.** The green check on it means *deferred*, not *passed*."
-            } >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "no green run recorded for $SHORT — running"
-            echo "run=true" >> "$GITHUB_OUTPUT"
-            {
-              echo "### Running the full suite on \`$SHORT\`"
-              echo
-              echo "No green run is on record for this commit — it has either never been"
-              echo "tested, or the last attempt on it was red."
-            } >> "$GITHUB_STEP_SUMMARY"
-          fi
+        run: node scripts/e2e-full-gate.mjs
 
   # ONE production build per run (#3509), shared with the four shards and the
   # isolation job — the same shape as the PR gate (e2e.yml). Each of those five
