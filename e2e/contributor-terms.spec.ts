@@ -59,6 +59,9 @@ test('the gate gives way to an unticked box, and accepting unblocks the contribu
   await page.goto('/portal/projects');
   const gate = page.getByTestId('contributor-terms-gate');
   await expect(gate).toBeVisible();
+  // The page still says what it is, and the public list stays one click away.
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('My projects');
+  await expect(page.getByTestId('portal-projects-gate-showcase')).toHaveAttribute('href', '/projects');
   await page.getByTestId('contributor-terms-gate-cta').click();
   await page.waitForURL(/\/onboarding\/contributor-terms/);
 
