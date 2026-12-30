@@ -229,6 +229,7 @@ const messages: typeof en = {
       earlierPeriod: '{owner} dönemi · {from} – {to} · {n} etkileşim',
       earlierPeriodEmpty: 'Bu dönemde etkileşim kaydedilmemiş.',
       takenOverFrom: '{date} tarihinde {owner} tarafından devredildi',
+      todos: { title: 'Yapılacaklar', hint: 'Bu lead için diğer işler. Yapılacaklar listende de görünür.', placeholder: 'Bu lead için yapılacak ekle' },
       trail: { label: 'Listedeki lead\'ler', list: 'Listeye dön', previous: 'Önceki', next: 'Sonraki', position: '{n} / {total}' },
       handedOnBanner: 'Bu lead {date} tarihinde devredildi, sorumlusu artık {owner}. Bu sayfa önceki kayıt.',
       handedOnOpen: 'Güncel kaydı aç',

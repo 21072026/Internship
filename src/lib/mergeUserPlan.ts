@@ -292,6 +292,7 @@ export const RELATION_REPOINT: readonly RepointColumn[] = [
   ['followUpImage', 'relationId'],
   ['mentorshipRequest', 'replacesRelationId'],
   ['mentorshipRelation', 'previousRelationId'],
+  ['projectTask', 'relationId'],
   ['aiArtifact', 'relationId'],
   ['automationRun', 'relationId'],
   ['matchProposal', 'relationId'],

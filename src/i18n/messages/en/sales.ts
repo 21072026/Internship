@@ -232,6 +232,7 @@ const messages = {
       earlierPeriod: "{owner}'s period · {from} – {to} · {n} interactions",
       earlierPeriodEmpty: 'No interactions were logged in this period.',
       takenOverFrom: 'Taken over from {owner} on {date}',
+      todos: { title: 'To-dos', hint: 'Other work on this lead. It is also on your to-do list.', placeholder: 'Add a to-do for this lead' },
       trail: { label: 'Leads in the list', list: 'Back to the list', previous: 'Previous', next: 'Next', position: '{n} of {total}' },
       handedOnBanner: 'This lead was handed over on {date}; its owner is now {owner}. This page is the earlier record.',
       handedOnOpen: 'Open the current record',

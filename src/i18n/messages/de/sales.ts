@@ -229,6 +229,7 @@ const messages: typeof en = {
       earlierPeriod: 'Zeitraum von {owner} · {from} – {to} · {n} Interaktionen',
       earlierPeriodEmpty: 'In diesem Zeitraum wurde keine Interaktion erfasst.',
       takenOverFrom: 'Am {date} von {owner} übernommen',
+      todos: { title: 'Aufgaben', hint: 'Weitere Arbeit an diesem Lead. Steht auch auf deiner Aufgabenliste.', placeholder: 'Aufgabe für diesen Lead' },
       trail: { label: 'Leads in der Liste', list: 'Zurück zur Liste', previous: 'Vorheriger', next: 'Nächster', position: '{n} von {total}' },
       handedOnBanner: 'Dieser Lead wurde am {date} übergeben, zuständig ist jetzt {owner}. Diese Seite ist der frühere Datensatz.',
       handedOnOpen: 'Aktuellen Datensatz öffnen',

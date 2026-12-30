@@ -352,6 +352,12 @@ export async function handOffLead(opts: {
     ...(opts.keepFollowUp === true
       ? [moveCurrentImages(relation.id, newId)]
       : [clearCurrentImages(relation.id, imageNow), ...applyImagePlan(imagePlan, imageNow, newId)]),
+    // What the previous owner still had to do about this lead is the new
+    // owner's now (#4273); what is done stays with who did it.
+    prisma.projectTask.updateMany({
+      where: { relationId: relation.id, assigneeId: relation.mentorId, done: false, archivedAt: null },
+      data: { relationId: newId, assigneeId: recipient.id },
+    }),
   ]);
 
   const handedOff: HandedOff = {

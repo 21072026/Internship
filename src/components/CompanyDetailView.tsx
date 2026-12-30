@@ -3,6 +3,9 @@ import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import { redactCompanyForReader, redactContactForReader } from '@/lib/companyVisibility';
 import { stageLabel, type ResolvedStage } from '@/lib/pipelineStages';
+import { isOpenDeal, openValueText } from '@/lib/openDealValue';
+import { formatMinorAmount } from '@/lib/money';
+import { isCloseDatePassed } from '@/lib/dealForecast';
 import { formatDate } from '@/lib/relativeTime';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import type { CompanyDetailData } from '@/lib/companyDetail';
@@ -32,7 +35,8 @@ import { contentLang } from '@/lib/contentLanguage';
 // file only draws them. The column rule stays in src/lib/companyVisibility.ts:
 // a non-ADMIN reader never gets the ADMIN-only fields, whoever renders this.
 
-type Relation = CompanyDetailData['company']['mentorships'][number];
+/** What names a record's page: the funnel rows and the interactions both carry it. */
+type RecordRef = { id: string; mentee: { id: string } };
 
 function Field({ label, value, testId }: { label: string; value?: ReactNode; testId?: string }) {
   if (value === undefined || value === null || value === '') return null;
@@ -96,7 +100,7 @@ export function CompanyDetailView({
   stages: ResolvedStage[];
   backHref: string;
   backLabel: string;
-  personHref: (relation: Relation) => string;
+  personHref: (relation: RecordRef) => string;
   /** The external-id editor writes through an ADMIN-only route. */
   showAdminEditors: boolean;
   /**
@@ -124,6 +128,10 @@ export function CompanyDetailView({
   // needs them; a reader only when they say something the page has not (#4183).
   const showContacts = showAdminEditors || data.company.contacts.length > 0;
   const showNeeds = showAdminEditors || company.requisitions.length > 0;
+  // Only a sales product estimates deals (#4273): without an estimate, no column.
+  const showValues = company.mentorships.some((r) => r.value);
+  const openValue = openValueText(company.mentorships, stages, locale);
+  const now = new Date();
   const linkClass = 'text-blue-600 hover:underline dark:text-blue-400';
 
   return (
@@ -227,7 +235,14 @@ export function CompanyDetailView({
       {/* What the page is opened for comes before the paperwork (#4183). */}
       <Card className="mb-6">
         <CardHeader>
-          <CardTitle>{d.sections.funnel}</CardTitle>
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <CardTitle>{d.sections.funnel}</CardTitle>
+            {openValue && (
+              <p className="text-sm text-gray-600 dark:text-gray-300" data-testid="company-detail-open-value">
+                {t.sales.accounts.openValue}: <span className="font-semibold">{openValue}</span>
+              </p>
+            )}
+          </div>
         </CardHeader>
         {company.mentorships.length === 0 ? (
           <p className="text-sm text-gray-500">{d.funnel.empty}</p>
@@ -241,6 +256,7 @@ export function CompanyDetailView({
                   <th scope="col" className="py-2 pr-4 font-medium">{d.funnel.owner}</th>
                   <th scope="col" className="py-2 pr-4 font-medium">{d.funnel.status}</th>
                   <th scope="col" className="py-2 pr-4 font-medium">{d.funnel.trial}</th>
+                  {showValues && <th scope="col" className="py-2 pr-4 font-medium">{t.dealValue.title}</th>}
                   <th scope="col" className="py-2 font-medium">{d.funnel.nextAction}</th>
                 </tr>
               </thead>
@@ -284,6 +300,22 @@ export function CompanyDetailView({
                           ? d.funnel.trialEnds.replace('{date}', date(r.trialEndsAt))
                           : d.notSet}
                     </td>
+                    {showValues && (
+                      <td className="py-2 pr-4 whitespace-nowrap" data-testid={`company-detail-relation-value-${r.id}`}>
+                        {r.value ? formatMinorAmount(r.value.valueMinor, r.value.currency, locale) : d.notSet}
+                        {r.value?.expectedCloseOn && (
+                          <p
+                            className={
+                              isOpenDeal(r, stages) && isCloseDatePassed(r.value.expectedCloseOn, now)
+                                ? 'text-xs text-red-700 dark:text-red-400'
+                                : 'text-xs text-gray-600 dark:text-gray-400'
+                            }
+                          >
+                            {t.dealValue.closesOn.replace('{date}', formatDate(r.value.expectedCloseOn, locale, { timeZone: 'UTC' }))}
+                          </p>
+                        )}
+                      </td>
+                    )}
                     <td className="py-2" data-testid={`company-detail-relation-next-${r.id}`}>
                       {r.nextActionAt || r.nextActionNote ? (
                         <>
@@ -318,9 +350,9 @@ export function CompanyDetailView({
                   <div className="flex flex-wrap items-center gap-2">
                     <InteractionTypeBadge type={i.type} />
                     <span className="text-gray-500">{date(i.date)}</span>
-                    <span className="text-gray-700">
+                    <Link href={personHref(i.relation)} className={linkClass} data-testid={`company-detail-interaction-lead-${i.id}`}>
                       {d.interactionWith.replace('{name}', i.relation.mentee.fullName)}
-                    </span>
+                    </Link>
                   </div>
                   {i.subject && <p className="mt-1 font-medium text-gray-900 dark:text-gray-100">{i.subject}</p>}
                   <p lang={contentLang(i.notes)} className="mt-0.5 line-clamp-2 text-gray-600">{i.notes}</p>

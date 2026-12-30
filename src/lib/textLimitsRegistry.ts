@@ -178,6 +178,7 @@ export const COLUMN_GUARDS: Record<string, Record<string, Guard>> = {
     createdById: ID,
     templateId: ID,
     goalId: ID,
+    relationId: ID,
     title: { limit: 'todoTitle', files: TASK_WRITERS },
   },
   ProjectTaskTemplate: {

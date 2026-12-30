@@ -12,6 +12,7 @@ import { TEXT_LIMITS } from '@/lib/textLimits';
 import { logger } from '@/lib/logger';
 import { createMarketingAccount } from '@/lib/marketingImportStore';
 import { findLeadOwner } from '@/lib/leadOwner';
+import { myAccountsWhere } from '@/lib/accountOwner';
 import { leadContactKey, leadStandInEmail } from '@/lib/marketingImport';
 import { normalizePhoneKey } from '@/lib/duplicateDetection';
 import { resolveNewLeadNames } from '@/lib/newLeadNameRule';
@@ -230,11 +231,11 @@ async function ownRelationOfLead(
   return relation?.id ?? null;
 }
 
-/** Whether an account of the org carries a record of the rep's — what /sales/accounts/[id] opens. */
+/** Whether the account is one of the rep's own (`myAccountsWhere`) — what /sales/accounts/[id] opens. */
 async function isOwnAccount(orgId: string, ownerId: string, companyId: string): Promise<boolean> {
   const hit = await runWithOrg(orgId, () =>
-    prisma.mentorshipRelation.findFirst({
-      where: { orgId, mentorId: ownerId, companyId },
+    prisma.company.findFirst({
+      where: { id: companyId, orgId, ...myAccountsWhere(ownerId, { orgId }) },
       select: { id: true },
     }),
   );
