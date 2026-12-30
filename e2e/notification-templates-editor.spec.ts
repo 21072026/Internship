@@ -129,6 +129,49 @@ test('a saved template reaches the next real event mail through the notification
   expect(await prisma.emailLog.count({ where: { to: adminEmail, category: 'security' } })).toBe(1);
 });
 
+test('a plain mail uses the org’s template; without one it is the mail the site built', async () => {
+  const PLAIN = 'mentorship_request.menteeAssigned';
+  const send = async () => {
+    await notifyEvent({ id: adminId, orgId: seeded.org.id }, PLAIN, { menteeName: 'Ayşe <b>K</b>' }, {
+      channels: ['email'],
+      orgId: seeded.org.id,
+      dedupeKey: `e2e-plain-${Date.now()}-${Math.random()}`,
+      email: { category: 'mentee-assigned', subject: 'Site subject', html: '<p>Site body</p>' },
+    });
+    const job = (await prisma.job.findFirst({ where: { name: 'notification.email', orgId: seeded.org.id }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }] })) as unknown as JobRecord;
+    const payload = job.payload as Parameters<typeof runNotificationEmail>[0];
+    // The name travels sealed, never in the clear part of the job.
+    expect(JSON.stringify(payload)).not.toContain('Ayşe');
+    expect(await runNotificationEmail(payload, job)).toMatch(/^(sent|skipped_by_send)$/);
+    return (await prisma.emailLog.findFirst({ where: { to: adminEmail, category: 'mentee-assigned' }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }] }))?.subject;
+  };
+  expect(await send()).toBe('Site subject');
+  await prisma.emailLog.deleteMany({ where: { to: adminEmail, category: 'mentee-assigned' } });
+  const put = await admin.put('/api/admin/notification-templates', { data: { eventKey: PLAIN, locale: 'tr', subject: 'Yeni kayıt: {{menteeName}}', body: '<p>{{menteeName}} artık sende.</p>' } });
+  expect(put.status()).toBe(200);
+  expect(await send()).toBe('Yeni kayıt: Ayşe K'); // A subject is plain text.
+  await admin.delete(`/api/admin/notification-templates?eventKey=${PLAIN}&locale=tr`);
+});
+
+test('a text saved for a mail that never used it can be read and removed, not written', async ({ page, context }) => {
+  const UNUSED = 'stage.changed';
+  expect((await admin.put('/api/admin/notification-templates', { data: { eventKey: UNUSED, locale: 'en', subject: 'x', body: 'x' } })).status()).toBe(400);
+  await prisma.notificationTemplate.create({ data: { orgId: seeded.org.id, programId: '', eventKey: UNUSED, locale: 'en', subject: 'Old words', body: '<p>Old</p>' } });
+  await context.addCookies([{ name: 'locale', value: 'en', url: test.info().project.use.baseURL! }]);
+  await signInAsFreshUser(page, seeded.adminEmail, PW, '/admin');
+  await gotoSettled(page, '/admin/notification-templates');
+  await page.getByTestId(`template-event-${UNUSED}`).click();
+  const editor = page.getByTestId('template-editor');
+  await editor.getByTestId('template-lang-en').click();
+  await expect(editor.getByTestId('template-unused')).toBeVisible();
+  await expect(editor.getByTestId('template-subject')).toHaveValue('Old words');
+  await expect(editor.getByTestId('template-save')).toHaveCount(0);
+  await editor.getByTestId('template-reset').click();
+  await page.getByTestId('confirm-dialog-confirm').click();
+  await expect(page.getByTestId(`template-event-${UNUSED}`)).toHaveCount(0);
+  expect(await prisma.notificationTemplate.count({ where: { orgId: seeded.org.id, eventKey: UNUSED } })).toBe(0);
+});
+
 test('the editor page: pick, edit, preview, save, reset', async ({ page, context }) => {
   await context.addCookies([{ name: 'locale', value: 'en', url: test.info().project.use.baseURL! }]);
   await signInAsFreshUser(page, seeded.adminEmail, PW, '/admin');

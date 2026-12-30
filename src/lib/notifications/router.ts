@@ -61,6 +61,7 @@ import { heldMessageSkip, heldSupportSkip } from '@/lib/notifications/heldMessag
 import { heldReminderSkip, type ReminderOf } from '@/lib/notifications/heldReminder';
 import { claimDelivery, recordSkipped, settleDelivery, type LedgerRow } from '@/lib/notifications/ledger';
 import { openEmail, sealEmail } from '@/lib/notifications/sealedEmail';
+import { isPlainMailEvent } from '@/lib/notifications/templateEvents';
 import { resolveSettingRaw } from '@/lib/settingsResolver';
 import { enqueue } from '@/lib/jobs/queue';
 import { prismaQueueStore } from '@/lib/jobs/queueStore';
@@ -517,6 +518,8 @@ export async function notifyEvent<K extends NotificationEventKey>(
     // is /sales/leads/<id>, #2580); one lookup per org for the whole fan-out.
     const capabilitiesOf = capabilitiesMemo();
     const blackoutOf = blackoutMemo();
+    // A plain mail carries its params along, so the org's own template can replace it when it is sent.
+    const email: PrerenderedEmail | null = opts?.email ? (isPlainMailEvent(def.key) ? { ...opts.email, templateParams: params } : opts.email) : null;
     for (const rec of normalized) {
       const user = hydrated.get(rec.id) ?? rec;
       const orgId = user.orgId ?? rec.orgId ?? opts?.orgId ?? null;
@@ -580,7 +583,7 @@ export async function notifyEvent<K extends NotificationEventKey>(
           const openAt = nextOpenInstant(new Date(), await calendarFor(user, orgId, blackoutOf));
           if (openAt) {
             // A rendered mail (#1711) is held sealed; its params are never read again, so they stay out.
-            const sealed = channel === 'email' && opts?.email ? { params: {}, sealedEmail: sealEmail(opts.email) } : { params };
+            const sealed = channel === 'email' && email ? { params: {}, sealedEmail: sealEmail(email) } : { params };
             const held = await deferDelivery({ deliveryId, channel, eventKey: def.key, userId: rec.id, orgId, locale, link, dedupeKey: row.dedupeKey, card: opts?.chatCard ?? null, ...(opts?.reminderOf ? { reminderOf: opts.reminderOf } : {}), ...(opts?.messageId ? { messageId: opts.messageId } : {}), ...(opts?.supportMessageId ? { supportMessageId: opts.supportMessageId } : {}), ...(opts?.pushTag ? { pushTag: opts.pushTag } : {}), ...sealed }, openAt);
             if (held) {
               result.queued += 1;
@@ -602,7 +605,7 @@ export async function notifyEvent<K extends NotificationEventKey>(
           continue;
         }
         const outcome = await adapter
-          .deliver({ deliveryId, def, userId: rec.id, orgId, locale, params, link, dedupeKey: row.dedupeKey, card: opts?.chatCard ?? null, preview: opts?.preview ?? null, pushTag: opts?.pushTag, email: opts?.email ?? null })
+          .deliver({ deliveryId, def, userId: rec.id, orgId, locale, params, link, dedupeKey: row.dedupeKey, card: opts?.chatCard ?? null, preview: opts?.preview ?? null, pushTag: opts?.pushTag, email })
           .catch((e: unknown) => ({ status: 'FAILED' as const, error: String(e) }));
         const templateId = `notifications.events.${def.key}`;
         if (outcome.status === 'SENT') {

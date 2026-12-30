@@ -82,8 +82,9 @@ existing category per e-mail group; a unit spec holds every entry against the ta
 the outbound-approval list.
 
 **The editor.** `/admin/notification-templates` (linked from `/admin/settings`) lists the
-events whose mail is sent (`EDITABLE_EVENTS` in `templateAdmin.ts` — an in-app-only event has
-nothing to edit), grouped by e-mail group, with a programme selector when programmes exist.
+events whose mail a template really changes (`EDITABLE_EVENTS`, see below), grouped by e-mail
+group. There is no programme selector: no sender passes a `programId` yet, so a programme's own
+text would never be used.
 Per language: subject, body, the merge tags this event carries (`mergeTagsFor()`), a live
 preview in a fully sandboxed iframe, save, "send me a test" and reset. Routes:
 
@@ -94,6 +95,22 @@ preview in a fully sandboxed iframe, save, "send me a test" and reset. Routes:
   programme) applies again. Every write is an ActivityLog row.
 - `preview` and `test` take a `.strict()` body: a `to` is refused. The test goes to the
   session's own address under the `test` category.
+
+## Which mails a template changes (#4634)
+
+Most event mails are pre-rendered by the code that raises them (#1711) and carry what a template
+has no tag for: a message's text, an appointment, a digest's rows. A template cannot replace
+those, and the editor used to offer them anyway: the text was saved and never sent. The one list
+is `src/lib/notifications/templateEvents.ts`:
+
+- `CATALOGUE_MAIL_EVENTS`: rendered through `renderNotificationEmail()`, the account mails included.
+- `PLAIN_MAIL_EVENTS`: pre-rendered, but only a greeting, a sentence and a button. The router seals
+  the event's params into the mail (`templateParams`); `emailJob.ts` sends the org's template in the
+  reader's language when there is a usable one, else the mail the site built. Category, lane and
+  preferences stay the mail's own. Never add a mail that says more than its params.
+
+A row stored for any other event has no effect. It stays in the list, read-only, with a note and
+the reset button; `DELETE` accepts every catalogue event, `PUT`/`preview`/`test` only listed ones.
 
 ## Account mails (#3399)
 

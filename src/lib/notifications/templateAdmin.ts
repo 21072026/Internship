@@ -5,17 +5,15 @@
 
 import { NOTIFICATION_EVENTS, type NotificationEventDef } from '@/lib/notifications/catalog';
 import { BODY_MAX, BRAND_TAGS, SUBJECT_MAX, renderStoredTemplate, type RenderRefusal } from '@/lib/notifications/templateRender';
+import { usesTemplate } from '@/lib/notifications/templateEvents';
 import type { EmailGroupId } from '@/lib/emailGroups';
 import type { VerticalCapability } from '@/lib/verticals';
 
 /**
- * The events a template can change: those whose mail is sent at all. A
- * template only rewrites the e-mail (the bell keeps the dictionary line), so an
- * in-app-only event has nothing to edit.
+ * The events a template can change: those whose mail is really rendered from it
+ * (templateEvents.ts). Saving one for any other event would change nothing.
  */
-export const EDITABLE_EVENTS: readonly NotificationEventDef[] = NOTIFICATION_EVENTS.filter((e) =>
-  (e.defaultChannels as readonly string[]).includes('email'),
-);
+export const EDITABLE_EVENTS: readonly NotificationEventDef[] = NOTIFICATION_EVENTS.filter((e) => usesTemplate(e.key));
 
 export function editableEvent(key: string): NotificationEventDef | null {
   return EDITABLE_EVENTS.find((e) => e.key === key) ?? null;
@@ -27,35 +25,13 @@ export function editableEvent(key: string): NotificationEventDef | null {
  * mail and has no copy to edit. An event with no entry belongs to every product.
  */
 const EVENT_MODULE: readonly (readonly [prefix: string, capability: VerticalCapability])[] = [
-  ['stale_mentee.', 'mentorship'],
-  ['mentorship_request.new', 'mentorship'],
   ['mentorship_request.approved', 'mentorship'],
   ['mentorship_request.rejected', 'mentorship'],
   ['mentorship_request.rematch', 'mentorship'],
-  ['mentor_application.', 'mentorship'],
-  ['mentor.directEmail', 'mentorship'],
-  ['application.received', 'mentorship'],
-  ['question.', 'mentorship'],
-  ['meeting_request.', 'mentorship'],
-  ['certificate.', 'mentorship'],
-  ['kudo.', 'mentorship'],
-  ['goal.', 'mentorship'],
-  ['testimonial.', 'mentorship'],
-  ['re_engagement.', 'mentorship'],
-  ['relation_health.', 'mentorship'],
-  ['digest.mentorWeekly', 'mentorship'],
   ['weekly_report_reminder.', 'evaluations'],
-  ['evaluation.', 'evaluations'],
-  ['project.', 'projects'],
-  ['meeting_reminder.series', 'projects'],
   ['offer_', 'placements'],
-  ['interview.', 'placements'],
-  ['interview_request.', 'placements'],
-  ['need_match.', 'placements'],
   ['company.verification.', 'placements'],
   ['signup.companySelf', 'placements'],
-  ['affiliate.', 'affiliate'],
-  ['security.payoutDetailsChanged', 'affiliate'],
 ];
 
 /** Does a product with these modules send this event's mail? Trials are the sales product's only. */
@@ -65,11 +41,20 @@ export function eventApplies(key: string, capabilities: readonly VerticalCapabil
   return !rule || capabilities.includes(rule[1]);
 }
 
-/** Editable events grouped by their e-mail group, in catalogue order; `capabilities` leaves out what the product never sends. */
-export function eventsByGroup(capabilities?: readonly VerticalCapability[]): { group: EmailGroupId; events: NotificationEventDef[] }[] {
+/**
+ * Editable events grouped by their e-mail group, in catalogue order;
+ * `capabilities` leaves out what the product never sends. `stored` names events
+ * the organization has a text for: one a template no longer changes stays in the
+ * list, so its text can be read and removed instead of lingering unseen.
+ */
+export function eventsByGroup(
+  capabilities?: readonly VerticalCapability[],
+  stored: ReadonlySet<string> = new Set(),
+): { group: EmailGroupId; events: NotificationEventDef[] }[] {
   const out: { group: EmailGroupId; events: NotificationEventDef[] }[] = [];
-  for (const e of EDITABLE_EVENTS) {
-    if (capabilities && !eventApplies(e.key, capabilities)) continue;
+  for (const e of NOTIFICATION_EVENTS) {
+    const offered = usesTemplate(e.key) && (!capabilities || eventApplies(e.key, capabilities));
+    if (!offered && !stored.has(e.key)) continue;
     let bucket = out.find((b) => b.group === e.emailGroup);
     if (!bucket) out.push((bucket = { group: e.emailGroup, events: [] }));
     bucket.events.push(e);

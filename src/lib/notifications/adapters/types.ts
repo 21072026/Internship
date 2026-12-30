@@ -121,6 +121,12 @@ export interface PrerenderedEmail {
   attachments?: { filename: string; content: string; contentType?: string }[];
   /** A message whose stored files go with the mail (#4516): read when it is sent, never copied into the job. */
   filesOfMessage?: string;
+  /**
+   * Set by the router for a plain mail (templateEvents.ts): the event's params,
+   * so the organization's stored template can take the mail's place when it is
+   * sent. Sealed with the rest; the job's clear part never holds them.
+   */
+  templateParams?: NotificationParams;
 }
 
 export type ChannelOutcome =
