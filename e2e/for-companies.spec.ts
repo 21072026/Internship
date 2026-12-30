@@ -150,6 +150,12 @@ test('on a phone, the reason a request was not sent is on the screen', async ({ 
   await page.locator('#work-email').fill('pat@phone.example');
 
   const send = form.locator('button[type="submit"]');
+  // An empty required field is shown with its label, clear of the header.
+  await page.locator('#company').fill('');
+  await send.click();
+  await expect(page.locator('#company')).toBeFocused();
+  await expect.poll(async () => (await form.locator('label[for="company"]').boundingBox())!.y).toBeGreaterThan(60);
+  await page.locator('#company').fill('Phone Ltd');
   await send.click();
   const missing = form.getByText('Please accept the privacy notice to continue.');
   await expect(missing).toBeInViewport();

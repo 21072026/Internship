@@ -1,6 +1,6 @@
 {
   "bump": "patch",
-  "changelog": "- **Form errors stand next to the button that was pressed** (#4666): request form, `/signup`, `/auth/register`, `/apply-as-mentor` and the product-news box. In the request form a missing privacy box is named at the box and focused, a dropped connection is called that, \"email us\" links to the contact details, and the receipt shows the address or number we will use.",
+  "changelog": "- **Form errors stand next to the button that was pressed** (#4666): request form, `/signup`, `/auth/register`, `/apply-as-mentor` and the product-news box. In the request form a missing privacy box is named at the box and focused, a dropped connection is called that, \"email us\" links to the contact details, and the receipt shows the address or number we will use. `/signup` names an empty field instead of answering with a general error, and on a phone the field a refused form jumps to is shown with its label, below the header.",
   "notes": {
     "en": ["If a request or registration cannot be sent, the reason now appears next to the button, also on a phone."],
     "tr": ["Bir talep ya da kayıt gönderilemezse nedeni artık telefonda da düğmenin hemen yanında görünüyor."],
