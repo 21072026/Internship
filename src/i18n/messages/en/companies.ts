@@ -366,6 +366,7 @@ const messages = {
     loginCreated: 'Login created — we emailed a set-password link.',
     loginCreatedNoEmail: 'Login created, but the set-password email could NOT be sent. The account exists and nobody can sign in to it yet — use “Reset password” on the user once mail is working.',
     loadFailed: 'Failed to load companies',
+    similar: { hint: 'This company may already be on file. Check these first:', addAnyway: 'Add anyway' },
     createFailed: 'Failed to create company',
     updateFailed: 'Failed to update company',
     openFailed: 'This company could not be opened. Close this window and try again.',
