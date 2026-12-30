@@ -18,6 +18,7 @@ import { ProjectJoinRequests } from '@/components/project/ProjectJoinRequests';
 import { ProjectMembersPanel } from '@/components/project/ProjectMembersPanel';
 import { BrandWordmark } from '@/components/BrandWordmark';
 import { PersonHoverCard } from '@/components/PersonHoverCard';
+import { PublicShell } from '@/components/landing/PublicShell';
 import { JoinHint } from '@/components/landing/JoinHint';
 import { publicOrgWhere } from '@/lib/publicScope';
 import { snippet } from '@/lib/snippet';
@@ -228,21 +229,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
         ? t.projects.roleOwner
         : t.projects.roleMentorMember;
 
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-50">
-      {/* This route lives outside the admin/mentor shell (a public visitor has to
-          be able to read it), so without a bar of its own the app's header simply
-          vanished when you opened a project — on a phone, where there is no
-          sidebar either, that left the screen with no title and no way back into
-          the app (#51 follow-up). */}
-      <header className="border-b border-gray-200 bg-white/80 backdrop-blur-sm">
-        <div className="mx-auto flex h-16 max-w-2xl items-center gap-2 px-3 sm:px-4">
-          <Link href={session ? roleHome(session.user.role) : '/'} className="flex min-w-0 items-center gap-2">
-            <BrandWordmark />
-          </Link>
-        </div>
-      </header>
-      <main id="main-content" className="px-3 py-6 sm:px-4 sm:py-12">
+  const body = (
       <div className="max-w-2xl mx-auto">
         {/* Back link: internal viewers return to their own project list (where
             they came from); public visitors get the showcase header link. A
@@ -349,6 +336,34 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
           {!session && p.status === 'ACTIVE' && <JoinHint text={t.projects.joinHint} backTo={`/projects/${id}`} orgId={p.orgId} testId="project-join-hint" />}
         </div>
       </div>
+  );
+
+  // A visitor without an account may have come straight from a search result:
+  // the site's own header and footer, like the list this project comes from.
+  if (!session) {
+    return (
+      <PublicShell breadcrumb={{ name: p.name, path: `/projects/${id}` }}>
+        <div className="px-3 py-6 sm:px-4 sm:py-12">{body}</div>
+      </PublicShell>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-50">
+      {/* This route lives outside the admin/mentor shell (a public visitor has to
+          be able to read it), so without a bar of its own the app's header simply
+          vanished when you opened a project — on a phone, where there is no
+          sidebar either, that left the screen with no title and no way back into
+          the app (#51 follow-up). */}
+      <header className="border-b border-gray-200 bg-white/80 backdrop-blur-sm">
+        <div className="mx-auto flex h-16 max-w-2xl items-center gap-2 px-3 sm:px-4">
+          <Link href={roleHome(session.user.role)} className="flex min-w-0 items-center gap-2">
+            <BrandWordmark />
+          </Link>
+        </div>
+      </header>
+      <main id="main-content" className="px-3 py-6 sm:px-4 sm:py-12">
+        {body}
       </main>
     </div>
   );

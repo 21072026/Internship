@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "- **A public project page is part of the site.** `/projects/<id>` showed a visitor without an account a bare bar with the logo; it now has the public header (menu, language, sign-in), the footer with the legal links, and a breadcrumb for search engines. The signed-in view is unchanged.",
+  "notes": {
+    "en": ["Visitors who open a public project now see the site's menu, language choice and legal links."],
+    "tr": ["Herkese açık bir projeyi açan ziyaretçi artık sitenin menüsünü, dil seçimini ve yasal bağlantılarını görür."],
+    "de": ["Wer ein öffentliches Projekt öffnet, sieht jetzt Menü, Sprachauswahl und rechtliche Links der Website."]
+  }
+}

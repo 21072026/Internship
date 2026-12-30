@@ -157,6 +157,37 @@ test('the public page renders the form and the for-companies page links to it', 
   await expect(page.getByTestId('company-signup-form')).toBeVisible();
 });
 
+test('an employer finds both ways in without scrolling, in the language of the link', async ({ page, request }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/de/for-companies');
+  await expect(page.getByTestId('for-companies-hero-talk')).toBeInViewport();
+  const signup = page.getByTestId('for-companies-hero-signup');
+  await expect(signup).toBeInViewport();
+  await signup.click();
+  await expect(page).toHaveURL(/\/de\/for-companies\/signup$/);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'de');
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/de\/for-companies\/signup$/);
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', /\/de\/for-companies\/opengraph-image$/);
+  expect(await (await request.get('/sitemap.xml')).text()).toContain('/for-companies/signup');
+});
+
+test('a free mailbox is refused with the way that takes any address, and a limit says so', async ({ page }) => {
+  await page.setExtraHTTPHeaders(freshIp('company-signup-free'));
+  await page.goto('/for-companies/signup');
+  await page.getByLabel('Company name').fill('Acme Free Mail');
+  await page.getByLabel('Your name').fill('Ada Lovelace');
+  await page.getByLabel(/^Work e-mail/).fill('ada@gmail.com');
+  await page.getByTestId('company-signup-consent').check();
+  await page.waitForTimeout(3200);
+  await page.getByTestId('company-signup-submit').click();
+  await expect(page.getByTestId('company-signup-error')).toContainText('not a free mail provider');
+  await expect(page.getByTestId('company-signup-ask')).toHaveAttribute('href', '/for-companies#talk');
+
+  await page.route('**/api/public/signup/company', (route) => route.fulfill({ status: 429, json: { error: 'Too many requests' } }));
+  await page.getByTestId('company-signup-submit').click();
+  await expect(page.getByTestId('company-signup-error')).toContainText(/too many/i);
+});
+
 test('after signing up the address is shown and can be corrected', async ({ page }) => {
   const other = `other-${stamp}.example`;
   const wrong = `hr@wrong-${other}`;

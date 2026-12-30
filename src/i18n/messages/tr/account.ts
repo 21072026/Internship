@@ -342,6 +342,8 @@ const messages: typeof en = {
     consentLink: 'gizlilik bildirimi',
     submit: 'Hesap oluştur',
     done: 'Teşekkürler. Bu adres kullanılabiliyorsa ona bir bağlantı gönderdik — parolanızı belirleyip giriş yapmak için bağlantıyı açın.',
+    askFirst: 'Şirket adresiniz yok mu ya da önce bir sorunuz mu var?',
+    askFirstLink: 'Bize yazın',
     haveAccount: 'Zaten hesabınız var mı?',
     signIn: 'Giriş yapın',
     errors: {

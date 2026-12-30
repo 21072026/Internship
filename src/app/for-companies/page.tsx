@@ -50,8 +50,8 @@ export default async function ForCompaniesPage() {
     { t: L.trans5T, d: L.trans5D, icon: ShieldCheck },
   ];
 
-  // No register button in the chrome: companies have no self-service sign-up
-  // (#1102/#1104), so the page ends in the enquiry form instead.
+  // No register button in the chrome: that one opens a mentee's account. A
+  // company's own ways in are the two buttons below the title.
   return (
     <PublicShell showRegister={false} breadcrumb={{ name: L.audCompanyTitle, path: '/for-companies' }}>
       <div className="max-w-5xl mx-auto px-4 py-12 sm:py-16">
@@ -63,6 +63,23 @@ export default async function ForCompaniesPage() {
           </span>
           <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 leading-tight">{L.audCompanyTitle}</h1>
           <p className="text-lg text-gray-600 mt-4">{L.audCompanySubtitle}</p>
+          {/* Both ways in, before the reader has to scroll past the whole pitch. */}
+          <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+            <Link
+              href="/for-companies/signup"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-blue-600 px-6 py-3 font-semibold text-white transition-colors hover:bg-blue-700"
+              data-testid="for-companies-hero-signup"
+            >
+              {t.companySignup.title}
+            </Link>
+            <a
+              href="#talk"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-gray-300 bg-white px-6 py-3 font-semibold text-gray-700 transition-colors hover:bg-gray-50"
+              data-testid="for-companies-hero-talk"
+            >
+              {c.heroTalk}
+            </a>
+          </div>
         </div>
 
         {/* What you get — working things first, search last (doc §3.3 order) */}
