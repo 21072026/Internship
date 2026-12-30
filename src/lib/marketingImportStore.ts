@@ -44,6 +44,7 @@ import { recordMachineContactPermission } from './contactPermission';
 import { runImport, parseDelimited, type ImportReport, type ParsedTable } from './importPreview';
 import { resolvePipelineStages } from './pipelineStages';
 import { startStageKey } from './pipeline';
+import { openOrStandingLossWhere } from './winBackRule';
 import { statusChangeData } from './stageChange';
 import { historicMoveAt } from './accountEventRule';
 import { trialLengthDaysFor } from './trialWindow';
@@ -56,6 +57,7 @@ import { findOrCreateSource } from './leadSource';
 import {
   AlreadyMentoredError,
   findActiveMentorship,
+  lockMentees,
 } from './activeMentorship';
 import {
   applyPlannedAccounts,
@@ -204,6 +206,8 @@ async function loadSnapshot(
   const relations = leads.length
     ? await db.mentorshipRelation.findMany({
         where: { menteeId: { in: leads.map((l) => l.id) } },
+        // Newest first: of several lost records the latest is the funnel record.
+        orderBy: [{ startDate: 'desc' }, { id: 'desc' }],
         select: {
           id: true,
           mentorId: true,
@@ -211,6 +215,7 @@ async function loadSnapshot(
           companyId: true,
           pipelineStatus: true,
           status: true,
+          lifecycleState: true,
           // The dates the file may fill in (#2554) — planned against these.
           trialStartedAt: true,
           trialEndsAt: true,
@@ -457,7 +462,15 @@ async function placeOnFunnel(
 
   // ONE mentee, at most one ACTIVE mentor (#419) — asked through the shared
   // helper inside the transaction, never a hand-rolled findFirst.
-  const active = await findActiveMentorship(tx, leadId);
+  // A lead without an open record may have one its loss closed (#2847): that is
+  // still its funnel record, so the row updates it instead of opening a second.
+  const active =
+    (await findActiveMentorship(tx, leadId)) ??
+    (await tx.mentorshipRelation.findFirst({
+      where: { menteeId: leadId, AND: [openOrStandingLossWhere()] },
+      orderBy: [{ startDate: 'desc' }, { id: 'desc' }],
+      select: { id: true, mentorId: true },
+    }));
   if (active && active.mentorId !== funnel.ownerId) {
     // Refused, not re-pointed: changing `mentorId` in place would re-attribute
     // the other owner's work (docs/mentor-transfer.md). The row is reported as
@@ -490,7 +503,7 @@ async function placeOnFunnel(
 
   const current = await tx.mentorshipRelation.findUnique({
     where: { id: active.id },
-    select: { pipelineStatus: true, companyId: true, trialStartedAt: true, trialEndsAt: true },
+    select: { pipelineStatus: true, status: true, lifecycleState: true, companyId: true, trialStartedAt: true, trialEndsAt: true },
   });
   const fromStatus = current?.pipelineStatus ?? funnel.fromStage ?? funnel.toStage;
   await writeImportedValue(tx, active.id, funnel, context);
@@ -569,6 +582,8 @@ function databaseWriter(context: WriterContext): MarketingAccountWriter {
       if (!targetId) throw new Error('an UPDATE row reached the writer without a target id');
       const sourceId = await leadSourceIdFor(row, context);
       return inTransaction(context.db ?? prisma, async (tx) => {
+        // A lead already known may be assigned by somebody else right now (#2286).
+        if (row.value.funnel?.pending && row.value.funnel.leadId) await lockMentees(tx, [row.value.funnel.leadId]);
         if (Object.keys(row.value.account.changes).length > 0) {
           await tx.company.update({ where: { id: targetId }, data: row.value.account.changes });
         }

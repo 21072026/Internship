@@ -6,6 +6,7 @@ import { entitled } from '@/lib/entitlements';
 import { settingsOrgOf } from '@/lib/settingsOrg';
 import { withTenantScope } from '@/lib/orgContext';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
+import { reportRelationScope } from '@/lib/programScopeRule';
 import { getLocale } from '@/i18n/server';
 import { onPathKeys, outcomeStageKeysFrom, resolvePipelineStages } from '@/lib/pipelineStages';
 import { cutChurnLinks, mergeChainJourney, relationChains } from '@/lib/funnelKpi';
@@ -56,9 +57,9 @@ function horizonOf(raw: string | null, now: Date): string {
 }
 
 export async function GET(request: Request) {
-  const gate = await requirePermission('analytics.read', { request });
+  const gate = await requirePermission('analytics.read', { request, listing: true });
   if ('error' in gate) return gate.error;
-  const { session } = gate;
+  const { session, grants } = gate;
   const settingsOrg = await settingsOrgOf(session);
   if (!(await entitled(settingsOrg, 'ADVANCED_ANALYTICS'))) {
     return NextResponse.json({ error: 'feature_locked', code: 'feature_locked', feature: 'ADVANCED_ANALYTICS' }, { status: 403 });
@@ -77,7 +78,7 @@ export async function GET(request: Request) {
       // it learns from — and projects — PLACEMENT relations whose hire is ours.
       // A coaching pair's stages, or a self-found hire, would teach it a
       // conversion that was never ours.
-      prisma.mentorshipRelation.findMany({ where: withinTenant({ ...PLACEMENT_RELATION_WHERE, ...OUR_HIRE_WHERE }, tenant), select: RELATION_SELECT }),
+      prisma.mentorshipRelation.findMany({ where: withinTenant<Prisma.MentorshipRelationWhereInput>({ AND: [PLACEMENT_RELATION_WHERE, OUR_HIRE_WHERE, reportRelationScope(grants) ?? {}] }, tenant), select: RELATION_SELECT }),
       resolvePipelineStages(settingsOrg, locale),
       shellCapabilities(settingsOrg),
     ]);
@@ -114,9 +115,10 @@ export async function GET(request: Request) {
       horizonDays: horizonDaysFrom(now, horizon),
     });
 
-    // Mentor seats only exist where the vertical carries mentors (#2423).
+    // Mentor seats only exist where the vertical carries mentors (#2423). They
+    // are the org's, not a programme's, so a PROGRAM_ADMIN gets none (#1577).
     let capacity = null;
-    if (capabilities.includes('mentorship')) {
+    if (capabilities.includes('mentorship') && !grants) {
       const mentors = await prisma.user.findMany({
         where: withinTenant({ role: { in: ['MENTOR' as const, 'ADMIN' as const] }, isActive: true }, tenant),
         select: { mentorCapacity: true },

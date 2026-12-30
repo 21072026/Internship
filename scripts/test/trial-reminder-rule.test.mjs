@@ -315,4 +315,7 @@ test('lostWhileTrialOpen: only DEAL_LOST, only an open record', () => {
   assert.equal(lostWhileTrialOpen({ pipelineStatus: 'TRIAL_ACTIVE', status: 'ACTIVE', trialEndsAt: ends }, now), null);
   assert.equal(lostWhileTrialOpen({ pipelineStatus: 'TRIAL_EXPIRED', status: 'ACTIVE', trialEndsAt: ends }, now), null);
   assert.equal(lostWhileTrialOpen({ pipelineStatus: 'DEAL_LOST', status: 'COMPLETED', trialEndsAt: ends }, now), null);
+  // The loss itself closed it (#2847): still the rep's to bring back. Won back: no longer.
+  assert.equal(lostWhileTrialOpen({ pipelineStatus: 'DEAL_LOST', status: 'COMPLETED', lifecycleState: 'ENDED_EARLY', trialEndsAt: ends }, now), 14);
+  assert.equal(lostWhileTrialOpen({ pipelineStatus: 'DEAL_LOST', status: 'COMPLETED', lifecycleState: 'ENDED_CHURNED', trialEndsAt: ends }, now), null);
 });

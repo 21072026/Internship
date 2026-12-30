@@ -4,12 +4,12 @@ const messages: typeof en = {
   portalJobs: {
     title: 'Stellen', subtitle: 'Offene Stellen der Unternehmen in deinem Programm.',
     search: 'Nach Stelle oder Unternehmen suchen', city: 'Stadt', workMode: 'Arbeitsmodell', skill: 'Kompetenz', apply: 'Suchen', reset: 'Zurücksetzen',
-    count: '{n} offene Stellen', empty: 'Gerade passt keine offene Stelle.', emptyHint: 'Versuche weniger Filter oder schau später wieder vorbei – neue Stellen erscheinen hier, sobald Unternehmen sie öffnen.',
+    count: '{n} offene Stellen', countOne: '1 offene Stelle', filters: 'Filter', empty: 'Gerade gibt es keine offenen Stellen.', emptyHint: 'Neue Stellen erscheinen hier, sobald Unternehmen sie öffnen.',
     starts: 'Beginn {date}', seatsLeft: '{n} freie Plätze', seatLeftOne: '1 freier Platz', skills: 'Kompetenzen', about: 'Über das Unternehmen', back: 'Alle Stellen', notFound: 'Diese Stelle ist nicht mehr offen.',
     applyTitle: 'Auf diese Stelle bewerben', applyCta: 'Bewerben', coverNote: 'Anschreiben (optional)', required: 'Pflichtfeld', yes: 'Ja', no: 'Nein', choose: 'Auswählen…',
     applied: 'Du hast dich auf diese Stelle beworben.', viewApplications: 'Meine Bewerbungen', applyFailed: 'Deine Bewerbung konnte nicht gesendet werden.', requiredMissing: 'Bitte beantworte alle Pflichtfragen.',
     profileGaps: 'Das Unternehmen sieht zu deiner Bewerbung auch dein Profil. Ergänze es zuerst, das erhöht deine Chancen:', gapCv: 'Lebenslauf hochladen', gapSkills: 'Kompetenzen eintragen',
-    previous: 'Zurück', next: 'Weiter', page: 'Seite {page} von {total}', loadFailed: 'Stellen konnten nicht geladen werden.',
+    previous: 'Zurück', next: 'Weiter', page: 'Seite {page} von {total}',
   },
   portalApplications: {
     title: 'Meine Bewerbungen', subtitle: 'Jede Stelle, auf die du dich beworben hast, und wo sie steht.',
@@ -50,6 +50,7 @@ const messages: typeof en = {
     UNSPECIFIED: 'Nicht angegeben',
   },
   requisitions: {
+    publicPage: 'Öffentliche Seite',
     title: 'Stellenanforderungen', subtitle: 'Strukturierten Personalbedarf und offene Stellen verwalten.', create: 'Anforderung erstellen', edit: 'Bearbeiten', save: 'Speichern', cancel: 'Abbrechen', close: 'Anforderung stornieren', closeConfirm: '„{title}“ stornieren? Danach kann sich niemand mehr bewerben. Bewerbungen und Verlauf bleiben erhalten, über Bearbeiten lässt sich die Stelle wieder öffnen.', closeKeep: 'Behalten', details: 'Details',
     requisitionTitle: 'Titel', description: 'Beschreibung', openings: 'Stellen', filled: 'Besetzt', requiredSkills: 'Erforderliche Kenntnisse', skillsHint: 'Eine eingefügte Liste wird automatisch getrennt.', city: 'Stadt', workMode: 'Arbeitsmodell', startDate: 'Startdatum', owner: 'Verantwortlich', noOwner: 'Nicht zugewiesen', company: 'Unternehmen', status: 'Status',
     applications: 'Bewerbungen', newApplications: '{n} neu',
@@ -72,7 +73,7 @@ const messages: typeof en = {
     },
     openings: 'Stellen', filled: 'Besetzt', fillProgress: '{filled} von {openings} besetzt',
     stages: { APPLIED: 'Beworben', SCREENING: 'Vorauswahl', SHORTLISTED: 'Engere Wahl', INTERVIEW: 'Gespräch', OFFER: 'Angebot', HIRED: 'Eingestellt', REJECTED: 'Abgelehnt', WITHDRAWN: 'Zurückgezogen' },
-    filters: { search: 'Bewerbungen nach Name suchen', skill: 'Kompetenz', city: 'Stadt', stage: 'Phase', allStages: 'Alle Phasen', apply: 'Filtern', reset: 'Zurücksetzen' },
+    filters: { search: 'Bewerbungen nach Name suchen', skill: 'Kompetenz', city: 'Stadt', stage: 'Phase', allStages: 'Alle Phasen', toggle: 'Filter', apply: 'Anwenden', reset: 'Zurücksetzen' },
     columnEmpty: 'Keine Bewerbungen', columnCount: '{count} Bewerbungen in {stage}', loadMore: 'Mehr laden',
     applied: 'Beworben {when}', noMatchedSkills: 'Keine geforderte Kompetenz passt', answered: '{count} Antworten auf Vorauswahlfragen',
     moveTo: 'Verschieben nach', move: 'Verschieben', reason: 'Grund', reasonPlaceholder: 'Grund auswählen', noMoves: 'Kein weiterer Schritt für das Unternehmen',
@@ -218,6 +219,7 @@ const messages: typeof en = {
       pdfFooter: 'Klick-Zustimmungsprotokoll — keine qualifizierte elektronische Signatur.',
       previewHint: 'Vorschau mit der eingebauten oder eurer Vorlage; die Person erhält das Schreiben beim Senden in ihrer Sprache.',
       editor: {
+        resetConfirm: 'Zur mitgelieferten Vorlage zurückkehren? Dein eigener Text für diese Sprache wird gelöscht.',
         title: 'Vorlage für Angebotsschreiben',
         subtitle: 'Das Schreiben, das eine Person liest und annimmt. Gesendete Angebote behalten ihren Text.',
         localeLabel: 'Sprache',

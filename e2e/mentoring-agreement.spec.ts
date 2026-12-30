@@ -60,6 +60,10 @@ test.describe('mentoring agreement', () => {
     // The editor saves an edit: version 2, binding in German.
     await gotoSettled(page, '/admin/agreements');
     await expect(page.getByTestId('agreement-current')).toContainText('1', { timeout: 60_000 });
+    // What is in force and who accepted it comes before the long form.
+    const top = async (id: string) => (await page.getByTestId(id).boundingBox())!.y;
+    expect(await top('agreement-summary')).toBeLessThan(await top('agreement-versions'));
+    expect(await top('agreement-versions')).toBeLessThan(await top('agreement-form'));
     await page.getByTestId('agreement-body-de').fill('## Vereinbarung v2\n\nNeuer Text.');
     await page.getByTestId('agreement-authoritative').selectOption('de');
     await page.getByTestId('agreement-save').click();

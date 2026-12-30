@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 import { scanMessageForSafeguarding } from '@/lib/safeguardingScan';
 import { notificationCategoryAllowed } from '@/lib/notificationPrefs';
 import { canPostToConversation, conversationForRelation, mutedParticipants, otherConversationParticipants } from '@/lib/conversations';
@@ -7,6 +8,7 @@ import { notify } from '@/lib/notify';
 import { notifyEvent } from '@/lib/notifications/router';
 import { markThreadRead } from '@/lib/threadRead';
 import { logger } from '@/lib/logger';
+import { inboundMessageKey } from '@/lib/inboundMessageKey';
 
 // Routing for an inbound email reply. Shared by the HTTP endpoint
 // (`POST /api/inbound-email`, used by provider webhooks and the backfill
@@ -110,7 +112,7 @@ export async function routeInboundEmail(input: InboundEmail): Promise<InboundRes
 
   // IMAP delivery is at-least-once (a crash between storing and flagging the
   // mail replays it), so the RFC Message-ID guards against a double post.
-  const inboundMessageId = input.messageId?.trim() || null;
+  const inboundMessageId = inboundMessageKey(input.messageId);
   if (inboundMessageId) {
     const seen = await prisma.message.findUnique({ where: { inboundMessageId } });
     if (seen) return { ok: true, relationId, duplicate: true };
@@ -131,7 +133,7 @@ export async function routeInboundEmail(input: InboundEmail): Promise<InboundRes
     ).id;
   } catch (e) {
     // Unique violation on inboundMessageId — another tick won the race.
-    if (inboundMessageId && (e as { code?: string }).code === 'P2002') {
+    if (inboundMessageId && isUniqueViolation(e)) {
       return { ok: true, relationId, duplicate: true };
     }
     throw e;
@@ -218,7 +220,7 @@ async function routeConversationReply(input: InboundEmail, conversationId: strin
   }
   const senderId = sender.id;
 
-  const inboundMessageId = input.messageId?.trim() || null;
+  const inboundMessageId = inboundMessageKey(input.messageId);
   if (inboundMessageId) {
     const seen = await prisma.message.findUnique({ where: { inboundMessageId } });
     if (seen) return { ok: true, relationId: null, conversationId, duplicate: true };
@@ -234,7 +236,7 @@ async function routeConversationReply(input: InboundEmail, conversationId: strin
       })
     ).id;
   } catch (e) {
-    if (inboundMessageId && (e as { code?: string }).code === 'P2002') {
+    if (inboundMessageId && isUniqueViolation(e)) {
       return { ok: true, relationId: null, conversationId, duplicate: true };
     }
     throw e;

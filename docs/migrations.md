@@ -18,6 +18,7 @@ deploy does not know about.
 |---|---|
 | `prisma/schema.prisma` | The source of truth. The deploy makes the database look like it. |
 | `npm run check:schema-push` (CI, `scripts/check-schema-push-safety.mjs`) | Diffs the schema against the merge-base with `origin/main` and **refuses** what `db push` cannot apply to a populated table: a new required column whose default is client-side (`cuid()`, `uuid()`) or absent, and any `@id` / `@@id` change (#2298). |
+| `npm run check:schema-sql` (CI, `scripts/schema-sql-review.mjs`) | Writes the SQL the change will run into the job summary and asks `infra/schema-guard.sh` for its verdict **before** the merge, against the merge-base's schema (no database). A statement that destroys data is red until the PR carries the `migration:dangerous` label; the label acknowledges it in the PR, the prod deploy still wants `ALLOW_DESTRUCTIVE=1`. |
 | `infra/schema-guard.sh` (deploy, before the push) | Asks Prisma for the SQL the push would run (`migrate diff --script`, writes nothing) and stops a prod deploy on a statement that destroys data (`DROP COLUMN`, `DROP TABLE`, an enum narrowing …). Enum *widening* is recognised and allowed (#1244). Preview/topic run it `--warn-only`. `ALLOW_DESTRUCTIVE=1` needs `BACKUP_TAKEN=1`. |
 | `infra/backup-db.sh` (deploy, before the guard) | The pre-deploy dump. Required on prod. |
 | The expand helpers (`prisma/push-*-expand.mjs`) | Push an intermediate schema first, so the final push only has a contract step left. Worked example below. |
@@ -32,6 +33,8 @@ deploy does not know about.
 npx prisma format && npx prisma validate && npx prisma generate
 # 2. will db push be able to apply it to a table WITH rows?
 npm run check:schema-push
+#    …and what SQL will it run, does any of it destroy data?
+npm run check:schema-sql
 # 3. against your LOCAL database only — see the SQL it would run first
 npx prisma migrate diff --from-schema-datasource prisma/schema.prisma \
   --to-schema-datamodel prisma/schema.prisma --script   # sanity: prints nothing when in sync

@@ -24,6 +24,7 @@ import { roleHome } from '@/lib/roleHome';
 import { projectTermsState } from '@/lib/contributorTerms';
 import { templateToHtml } from '@/lib/renderTemplate';
 import { ContributorTermsAccept } from '@/components/ContributorTermsAccept';
+import { outsideProgram } from '@/lib/programReach';
 
 export const dynamic = 'force-dynamic';
 
@@ -102,7 +103,9 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
   // showcase is cross-tenant by design), a 404 for anything else. `viewer` is
   // the session only when it may act here; the header's way home still follows
   // the real session.
-  const viewer = session && (await inCallerTenant(p.orgId, session.user.orgId)) ? session : null;
+  // A PROGRAM_ADMIN is such a visitor for a project of another programme (#1577).
+  const viewer =
+    session && (await inCallerTenant(p.orgId, session.user.orgId)) && !(await outsideProgram(session.user, { projectId: id })) ? session : null;
   const role = viewer?.user.role;
   const team = mergeTeam(p.members, p.relations);
   const interns = internCount(team);

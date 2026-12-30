@@ -10,6 +10,7 @@ import Link from 'next/link';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
+import { ImportFileInput } from '@/components/ImportFileInput';
 import { Textarea } from '@/components/ui/Textarea';
 import { Badge } from '@/components/ui/Badge';
 import { Users, ArrowLeft, Copy, Check } from 'lucide-react';
@@ -161,7 +162,17 @@ export default function BulkInvitePage() {
           )}
 
           <div className="space-y-4">
-            <div>
+            <div className="space-y-3">
+              <ImportFileInput
+                testId="bulk-invite-file"
+                label={t.bulkInvite.file}
+                onText={(text) => {
+                  invalidate();
+                  // The text box takes no more than this by hand either.
+                  if (text.length > BULK_INVITE_MAX_CHARS) setError(t.importFile.errors.too_large);
+                  else setRows(text);
+                }}
+              />
               <Textarea
                 data-testid="bulk-invite-input"
                 rows={12}

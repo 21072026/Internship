@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Check } from 'lucide-react';
+import { EmailInput } from '@/components/ui/EmailInput';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { Button } from '@/components/ui/Button';
@@ -124,7 +125,7 @@ export function ApplicationForm({
         <Input label={L.firstName} required autoComplete="given-name" maxLength={APPLICATION_LIMITS.name} value={form.firstName} onChange={set('firstName')} error={err('firstName')} data-testid="affiliate-apply-firstName" />
         <Input label={L.lastName} required autoComplete="family-name" maxLength={APPLICATION_LIMITS.name} value={form.lastName} onChange={set('lastName')} error={err('lastName')} data-testid="affiliate-apply-lastName" />
       </div>
-      <Input label={L.email} type="email" required autoComplete="email" maxLength={APPLICATION_LIMITS.email} value={form.email} onChange={set('email')} error={err('email')} data-testid="affiliate-apply-email" />
+      <EmailInput label={L.email} required autoComplete="email" maxLength={APPLICATION_LIMITS.email} value={form.email} onChange={set('email')} error={err('email')} data-testid="affiliate-apply-email" />
       <Input label={L.company} autoComplete="organization" maxLength={APPLICATION_LIMITS.company} value={form.company} onChange={set('company')} error={err('company')} />
       <Input label={L.phone} type="tel" autoComplete="tel" maxLength={APPLICATION_LIMITS.phone} value={form.phone} onChange={set('phone')} error={err('phone')} />
       <Select

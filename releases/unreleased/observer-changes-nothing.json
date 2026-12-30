@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "- **Fixed: an observer admin changes nothing.** The `OBSERVER` tier was refused every write behind `requirePermission()`, but the routes that ask \"an admin of the tenant, or one of the two seats\" (goals, agendas, minutes, meetings, projects, to-dos, a pair's thread, company contacts) never read the tier. `src/middleware.ts` now refuses every write of an `OBSERVER` session unless its path is listed in `src/lib/readOnlyTierRule.ts` (own account, own conversations and to-dos, public doors), with the same 403 `permission_denied` and `authz.capability_denied` row. Company contacts ask `company.write`, so a `PROGRAM_ADMIN` no longer edits them either.",
+  "notes": {
+    "en": ["Observers now only read: they can no longer change goals, agendas, meetings, projects or other people’s to-dos."],
+    "tr": ["Gözlemciler artık yalnızca okur: hedefleri, gündemleri, toplantıları, projeleri ve başkalarının yapılacaklarını değiştiremez."],
+    "de": ["Beobachter lesen jetzt nur noch: Ziele, Agenden, Termine, Projekte und Aufgaben anderer können sie nicht mehr ändern."]
+  }
+}

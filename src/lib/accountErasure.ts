@@ -20,6 +20,8 @@ import {
   normalizeContactEmail,
 } from '@/lib/companyContactErasure';
 import { externalProfileDataErasureOps, externalProfileErasureOp } from '@/lib/externalProfileErasure';
+import { addressErasureOps, letterSnapshotOps } from '@/lib/addressErasure';
+import { ERASED_NO_LOGIN_PASSWORD } from '@/lib/menteeAccount';
 import { leadStandInEmail } from '@/lib/marketingImport';
 
 // Shared erasure logic (EPIC: GDPR data retention). Two modes:
@@ -83,6 +85,9 @@ async function forgetEmailLog(userId: string): Promise<void> {
     if (user.orgId) await runUnscoped(() => prisma.emailLog.deleteMany({ where: { to: user.email, orgId: user.orgId } }));
     await prisma.newsletterSend.deleteMany({ where: { userId } });
     await forgetQueuedMail(user.email, { onlyUserId: userId });
+    // The failed-sign-in counter is one row per ADDRESS, shared by both worlds
+    // on purpose: it stays the other account's, and stops naming this one.
+    await runUnscoped(() => prisma.accountLockout.updateMany({ where: { userId }, data: { userId: null } }));
     return;
   }
   // Unscoped (#1556): EmailLog is a tenant model, and an erasure that runs in
@@ -91,6 +96,8 @@ async function forgetEmailLog(userId: string): Promise<void> {
   await runUnscoped(() => prisma.emailLog.deleteMany({ where: { to: user.email } }));
   await prisma.newsletterSend.deleteMany({ where: { OR: [{ email: user.email }, { userId }] } });
   await forgetQueuedMail(user.email);
+  // The failed-sign-in counter (#4572): the address and the last IP.
+  await runUnscoped(() => prisma.accountLockout.deleteMany({ where: { OR: [{ userId }, { email: user.email }] } }));
 }
 
 // ── The person on a company record (#2434) ───────────────────────────────────
@@ -119,7 +126,20 @@ async function companyContactOps(userId: string): Promise<Prisma.PrismaPromise<u
   if (!user?.email) return [];
   const fallbackOrgId = await defaultOrgId();
   const { realAddresses, nameOnlyCompanyIds } = await leadAccountContacts(userId, user, fallbackOrgId);
+  // The rows that carry the address and nothing else that leads to the person
+  // (#4572, src/lib/addressErasure.ts). Awaited here: they are matched on the
+  // address and on the contact name the ops below rewrite.
+  const byAddress: Prisma.PrismaPromise<unknown>[] = [];
+  for (const address of [user.email, ...realAddresses]) {
+    byAddress.push(
+      ...(await addressErasureOps({ address, orgId: user.orgId, fallbackOrgId, tombstoneId: userId, userId })),
+    );
+  }
+  if (nameOnlyCompanyIds.length) {
+    byAddress.push(...(await letterSnapshotOps({ id: { in: nameOnlyCompanyIds } }, user.orgId, fallbackOrgId)));
+  }
   return [
+    ...byAddress,
     ...contactScrubOps(user.email, user.orgId, userId, fallbackOrgId),
     prisma.subscriber.deleteMany({ where: { email: user.email.trim().toLowerCase(), orgId: user.orgId ?? fallbackOrgId } }),
     // A lead on a stand-in address (#3136): the person's REAL address is on the
@@ -225,12 +245,15 @@ async function leadAccountContacts(
 async function mentorApplicationOps(userId: string): Promise<Prisma.PrismaPromise<unknown>[]> {
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { email: true, orgId: true } });
   if (!user?.email) return [];
-  return [
-    prisma.mentorApplication.updateMany({
-      where: erasureScoped({ email: user.email }, user.orgId, await defaultOrgId()),
+  return [mentorApplicationErasureOp(user.email, user.orgId, await defaultOrgId(), userId)];
+}
+
+function mentorApplicationErasureOp(email: string, orgId: string | null, fallbackOrgId: string, tombstoneId: string) {
+  return prisma.mentorApplication.updateMany({
+      where: erasureScoped({ email }, orgId, fallbackOrgId),
       data: {
         fullName: 'Erased applicant',
-        email: erasedAddress(userId),
+        email: erasedAddress(tombstoneId),
         phone: null,
         linkedinUrl: null,
         experience: null,
@@ -246,8 +269,7 @@ async function mentorApplicationOps(userId: string): Promise<Prisma.PrismaPromis
         // Answers to the org's own questions, staged until an account exists (#1803).
         formAnswers: Prisma.DbNull,
       },
-    }),
-  ];
+  });
 }
 
 /**
@@ -375,13 +397,23 @@ export async function forgetCompanyContact(
   const fallbackOrgId = await defaultOrgId();
   const address = normalizeContactEmail(email);
   const profileData = await externalProfileDataErasureOps({ orgId: erasureOrgId(orgId, fallbackOrgId), emails: [address] });
+  const tombstoneId = accountlessTombstoneId(randomId);
+  // Everything else in this tenant that knows the person by this address only
+  // (#4572) — the same builder as an erased account's.
+  const byAddress = await addressErasureOps({ address, orgId, fallbackOrgId, tombstoneId });
   const [, , inquiries, companies, contacts] = await prisma.$transaction([
-    ...contactScrubOps(address, orgId, accountlessTombstoneId(randomId), fallbackOrgId),
+    ...contactScrubOps(address, orgId, tombstoneId, fallbackOrgId),
     // The pull connector's profile of this address: a tombstone, so the next
     // sync does not write the contact straight back onto the account.
     externalProfileErasureOp({ orgId: erasureOrgId(orgId, fallbackOrgId), emails: [address] }),
     // …and its events and list/segment memberships.
     ...profileData,
+    ...byAddress,
+    // A mentor application and a product-update sign-up under the same address,
+    // and the log of the mails this tenant sent to it.
+    mentorApplicationErasureOp(address, orgId, fallbackOrgId, tombstoneId),
+    prisma.subscriber.deleteMany({ where: { email: address, orgId: erasureOrgId(orgId, fallbackOrgId) } }),
+    prisma.emailLog.deleteMany({ where: erasureScoped({ to: address }, orgId, fallbackOrgId) }),
   ]);
   // A held mail to this contact (#2960) carries their address and the words
   // about them: it goes with them, inside the requesting org only.
@@ -482,10 +514,21 @@ export async function forgetCompanyContact(
 //         termination and the last payout (`affiliatePayoutDetails`).
 //   - the suppression list (`EmailSuppression`, `EmailDeliveryEvent.detail`):
 //     erasing it would mail a bounced/complaining address again.
+//   - a to-do on a shared PROJECT that they wrote or were assigned: the team's
+//     work item. Their own list (no project) is deleted, and a to-do that came
+//     out of one of their goals or sessions is emptied (#4572).
+//   - the partner record of an affiliate (`AffiliatePartner.displayName`,
+//     `contactEmail`): the party to the payouts, kept with them.
+// Two gaps a free-text list cannot see, closed in #4572: rows that hold only an
+// ADDRESS and no key to the account (src/lib/addressErasure.ts), and rows a hard
+// delete removes by cascade while anonymise keeps the user row
+// (`cascadeOnlyOps()`).
 // A new `@db.Text` column about a person belongs in BOTH lists — here and in
 // the sanitize-db header — or in this block with its reason. Since #2098 that
 // is enforced: `npm run check:erasure-coverage` fails on a free-text column
-// with no decision in scripts/check-erasure-coverage.mjs.
+// with no decision in scripts/check-erasure-coverage.mjs — and since #4572 also
+// on a short column whose name says it holds a person, and on a table that
+// cascades from `User` which anonymise neither touches nor explains.
 //
 // Emptying rather than nulling is forced by the schema: `Message.body`,
 // `SupportMessage.body`, `PersonalNote.body`, `RelationNote.body` and
@@ -493,6 +536,8 @@ export async function forgetCompanyContact(
 // already-reachable, already-rendered state on every one of those surfaces
 // (an attachment-only support message, a tombstoned chat message). No schema
 // change — nothing here adds a column.
+const ERASED_TITLE = '—';
+
 function scrubFreeTextOps(userId: string, now: Date): Prisma.PrismaPromise<unknown>[] {
   // Relations whose subject this person is. Nested filters (not a pre-read list
   // of ids) so every statement stays inside the caller's $transaction.
@@ -535,7 +580,10 @@ function scrubFreeTextOps(userId: string, now: Date): Prisma.PrismaPromise<unkno
     // The mentee's own words in their self-serve mentorship request, and the
     // reason they gave when asking for a different mentor (#2098).
     // `cancelReason` (#1775) is what an admin wrote ABOUT this person's request — scrubbed with the rest.
-    prisma.mentorshipRequest.updateMany({ where: { menteeId: userId }, data: { message: null, rematchNote: null, cancelReason: null } }),
+    prisma.mentorshipRequest.updateMany({
+      where: { menteeId: userId },
+      data: { message: null, rematchNote: null, cancelReason: null, targetPosition: null, preferredField: null },
+    }),
     // A mentor's own words in a Mentor Offer (#1809), written to a mentee: about
     // the mentee when the mentee is erased, the mentor's text when the mentor is.
     prisma.mentorOffer.updateMany({ where: { OR: [{ mentorId: userId }, { menteeId: userId }] }, data: { message: null } }),
@@ -590,12 +638,20 @@ function scrubFreeTextOps(userId: string, now: Date): Prisma.PrismaPromise<unkno
       where: { OR: [asSubject, directMeeting] },
       data: { title: '', cancelReason: null },
     }),
-    prisma.goal.updateMany({ where: asSubject, data: { description: null, successCriteria: null } }),
+    // …and a recurring 1:1 with them (#4572): its title, and no further
+    // occurrence. On a hard delete the series loses its relation (SetNull) and
+    // would have gone on naming them.
+    prisma.meetingSeries.updateMany({ where: asSubject, data: { title: ERASED_TITLE, active: false } }),
+    // A goal's title is the person's aim in their own words (#4572). A dash, not
+    // an empty string: the pair's list still shows that there was one.
+    prisma.goal.updateMany({ where: asSubject, data: { title: ERASED_TITLE, description: null, successCriteria: null } }),
     // The frozen letter names them and states their pay; the click-to-accept
     // record is their IP and browser (#1857).
     prisma.offer.updateMany({
       where: asSubject,
-      data: { compensationNote: null, declineNote: null, letterSnapshot: null, acceptedIp: null, acceptedUserAgent: null },
+      data: {
+        compensationNote: null, equityNote: null, declineNote: null, letterSnapshot: null, acceptedIp: null, acceptedUserAgent: null,
+      },
     }),
     prisma.statusChange.updateMany({ where: asSubject, data: { reasonNote: null } }),
     prisma.relationLifecycleEvent.updateMany({ where: asSubject, data: { reasonNote: null } }),
@@ -604,7 +660,8 @@ function scrubFreeTextOps(userId: string, now: Date): Prisma.PrismaPromise<unkno
     // …and the screenshots beside those lines (#3931): an image of a screen about them can hold anything, so it goes.
     prisma.followUpImage.deleteMany({ where: asSubject }),
     // The pair's agreed next steps (#1795): prose about the pairing whose subject they are.
-    prisma.mentorshipRelation.updateMany({ where: { menteeId: userId }, data: { closurePlan: null } }),
+    // …and the owner's current follow-up line (#4572): its history was emptied, the live one was not.
+    prisma.mentorshipRelation.updateMany({ where: { menteeId: userId }, data: { closurePlan: null, nextActionNote: null } }),
     prisma.companyInterest.updateMany({ where: { menteeId: userId }, data: { note: null } }),
     // The fit sentence (#2042) is prose about the candidate; the score, the
     // breakdown and the rule-set version stay — they are the explainability record.
@@ -628,7 +685,10 @@ function scrubFreeTextOps(userId: string, now: Date): Prisma.PrismaPromise<unkno
     }),
     //   - the hiring rows (#1828): their cover note, the disposition note and
     //     every stage-change note on their applications.
-    prisma.application.updateMany({ where: { menteeId: userId }, data: { coverNote: null, dispositionNote: null } }),
+    prisma.application.updateMany({
+      where: { menteeId: userId },
+      data: { coverNote: null, dispositionNote: null, screeningAnswers: Prisma.DbNull },
+    }),
     prisma.applicationEvent.updateMany({ where: { application: { menteeId: userId } }, data: { note: null } }),
     //   - a company's first message to them, a matching decision's reason and
     //     a placement note — each about them as the candidate.
@@ -643,6 +703,58 @@ function scrubFreeTextOps(userId: string, now: Date): Prisma.PrismaPromise<unkno
     prisma.matchDecision.updateMany({ where: { OR: [{ menteeId: userId }, { mentorId: userId }] }, data: { note: null } }),
     //   - the session agenda of their relation (required column → emptied).
     prisma.sessionAgendaItem.updateMany({ where: { agenda: asSubject }, data: { text: '' } }),
+    // Short text columns no `@db.Text` guard ever saw (#4572):
+    //   - why they were absent, on the attendance record;
+    prisma.meetingAttendance.updateMany({ where: { userId }, data: { note: null } }),
+    //   - the title of their interview panel, which usually is their name;
+    prisma.interviewPanel.updateMany({ where: { subjectId: userId }, data: { title: null } }),
+    //   - what they wrote when reviewing somebody's document;
+    prisma.documentReview.updateMany({ where: { reviewerId: userId }, data: { note: null } }),
+    //   - the to-dos that came out of a session or a goal of theirs, and their
+    //     own to-do list (no project). `assigneeId`/`createdById` are SetNull,
+    //     so on a hard delete those outlived the account with nobody to read
+    //     them. A to-do on a shared PROJECT is the team's work item and stays.
+    prisma.projectTask.updateMany({
+      where: { OR: [{ goal: asSubject }, { minutesItem: { note: asSubject } }] },
+      data: { title: ERASED_TITLE },
+    }),
+    prisma.sessionNoteActionItem.updateMany({ where: { note: asSubject }, data: { text: '' } }),
+    prisma.projectTask.deleteMany({
+      where: { projectId: null, OR: [{ assigneeId: userId }, { assigneeId: null, createdById: userId }] },
+    }),
+  ];
+}
+
+/**
+ * Rows a HARD delete removes through `onDelete: Cascade` and an anonymised
+ * account therefore kept (#4572): the user row survives, so no cascade ever
+ * runs. Each is about the person or opens something in their name.
+ * `npm run check:erasure-coverage` compares this with the schema: a new table
+ * that cascades from `User` needs an op in this file or a reason there.
+ */
+function cascadeOnlyOps(userId: string): Prisma.PrismaPromise<unknown>[] {
+  return [
+    // What they answered: the org's own profile questions and custom fields,
+    // and the transcript of their practice interviews.
+    prisma.formResponse.deleteMany({ where: { userId } }),
+    prisma.userAttributeValue.deleteMany({ where: { userId } }),
+    prisma.practiceSession.deleteMany({ where: { userId } }),
+    // Where they went in the app (only ever recorded with their consent).
+    prisma.pageView.deleteMany({ where: { userId } }),
+    // Their devices: a push would still have reached the person's phone.
+    prisma.pushSubscription.deleteMany({ where: { userId } }),
+    prisma.nativePushToken.deleteMany({ where: { userId } }),
+    // Every other door that is a row: mail links, recovery codes, and the
+    // short-lived grants a sign-in leaves behind.
+    prisma.loginLinkToken.deleteMany({ where: { userId } }),
+    prisma.emailVerificationToken.deleteMany({ where: { userId } }),
+    prisma.twoFactorRecoveryCode.deleteMany({ where: { userId } }),
+    prisma.ssoLoginGrant.deleteMany({ where: { userId } }),
+    prisma.chatLoginGrant.deleteMany({ where: { userId } }),
+    prisma.sessionRefreshGrant.deleteMany({ where: { userId } }),
+    // Their own saved filters and scheduled reports.
+    prisma.savedView.deleteMany({ where: { createdById: userId } }),
+    prisma.reportSubscription.deleteMany({ where: { recipientUserId: userId } }),
   ];
 }
 
@@ -742,7 +854,7 @@ export async function anonymizeUser(userId: string): Promise<void> {
     // The remember-me rows carry the same two columns. They are revoked below
     // (outside this transaction, through the one revoker), not deleted: a
     // revoked row is what turns a replayed cookie into a refusal.
-    prisma.trustedDevice.updateMany({ where: { userId }, data: { userAgent: null, lastIp: null } }),
+    prisma.trustedDevice.updateMany({ where: { userId }, data: { userAgent: null, lastIp: null, label: null } }),
     // Remove uploaded file bytes; anonymize doesn't need the CV/photo to remain.
     prisma.cvFile.deleteMany({ where: { userId } }),
     // What an AI wrote about the person (#2044): the row stays, the person's
@@ -760,6 +872,7 @@ export async function anonymizeUser(userId: string): Promise<void> {
     // Their profile digest (#2038): a summary written about them, from their
     // own words. A hard delete cascades it.
     prisma.profileDigest.deleteMany({ where: { userId } }),
+    ...cascadeOnlyOps(userId),
     // Every free-text surface outside the User row — see scrubFreeTextOps. This
     // is the half that used to be missing: the row claimed to be anonymous
     // while the person's messages, their support thread and the notes written
@@ -793,6 +906,25 @@ export async function anonymizeUser(userId: string): Promise<void> {
         // three as PII); they were simply missed.
         country: null,
         referralSource: null,
+        // Same row, missed the same way (#4572): a personal video room, the
+        // languages and the year, and the reason a photo or SSO sync failed.
+        personalMeetingUrl: null,
+        languages: [],
+        graduationYear: null,
+        ssoPhotoUrlHash: null,
+        ssoSyncError: null,
+        // Credentials of a person who is gone. The calendar feed URL is a
+        // bearer token that asks for no session, so `isActive: false` alone
+        // left it answering; the password hash and the TOTP secret open nothing
+        // any more and are still theirs.
+        icsFeedToken: null,
+        password: ERASED_NO_LOGIN_PASSWORD,
+        twoFactorEnabled: false,
+        twoFactorSecret: null,
+        lastTotpStep: null,
+        notificationPrefs: Prisma.DbNull,
+        // `externalId` stays on purpose: it is the tombstone that stops the next
+        // roster feed from writing the person back (src/lib/rosterIngest.ts).
         birthDate: null,
         university: null,
         department: null,
@@ -811,6 +943,10 @@ export async function anonymizeUser(userId: string): Promise<void> {
         reEngageNote: null,
         // The admin's bench reason (#1778) is prose about them.
         benchedReason: null,
+        referralCode: null,
+        // Who switched the account off. A roster feed reactivates what a feed
+        // deactivated (rosterIngestStore.ts); after an erasure nobody does.
+        deactivatedBy: null,
         skills: [],
         skillLevels: {},
         publicProfile: false,

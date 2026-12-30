@@ -4,6 +4,7 @@ import { requirePermission } from '@/lib/authz';
 import { withTenantScope } from '@/lib/orgContext';
 import { resolveOrgId } from '@/lib/orgScope';
 import { tenantWhere } from '@/lib/tenantFilter';
+import { reportRelationScope } from '@/lib/programScopeRule';
 import { closureSetup, defaultClosurePeriod, loadClosureReport, setupClosureSurvey } from '@/lib/closureReportData';
 
 // How pairings ended (#1795): the pairings that ended in the period grouped by
@@ -15,9 +16,9 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 // GET ?from=YYYY-MM-DD&to=YYYY-MM-DD (default: the last twelve months).
 export async function GET(request: Request) {
-  const gate = await requirePermission('analytics.read', { request });
+  const gate = await requirePermission('analytics.read', { request, listing: true });
   if ('error' in gate) return gate.error;
-  const { session } = gate;
+  const { session, grants } = gate;
   // The internship product's report (#2348): refused in a vertical without `mentorship`.
   const capGate = await requireCapability(session.user.orgId, 'mentorship');
   if (capGate) return capGate;
@@ -31,7 +32,7 @@ export async function GET(request: Request) {
   if (period.to < period.from) return NextResponse.json({ error: 'Validation failed' }, { status: 400 });
   return withTenantScope(session, async () => {
     const tenant = await tenantWhere(session);
-    const [report, setup] = await Promise.all([loadClosureReport(tenant, period), closureSetup(tenant)]);
+    const [report, setup] = await Promise.all([loadClosureReport(tenant, period, reportRelationScope(grants)), closureSetup(tenant)]);
     return NextResponse.json({ ...report, setup });
   });
 }

@@ -72,7 +72,7 @@ test('a paid row becomes a payment: the PAID amount, the currency, the transacti
     ok: true,
     row: 1,
     key: 'INV-1',
-    value: { invoiceRef: 'INV-1', customerRef: 'C-1', receivedAt: new Date('2026-10-15T00:00:00Z'), paidMinor: 4_522, currency: 'EUR', transactionCount: 250 },
+    value: { invoiceRef: 'INV-1', customerRef: 'C-1', receivedAt: new Date('2026-10-15T00:00:00Z'), paidMinor: 4_522, currency: 'EUR', transactionCount: 250, refund: false },
   });
   // Thousands separators, a lower-case currency and a status in another case; no transactions.
   const second = judge(1);
@@ -80,12 +80,12 @@ test('a paid row becomes a payment: the PAID amount, the currency, the transacti
   assert.deepEqual([second.value.paidMinor, second.value.currency, second.value.transactionCount], [123_456, 'EUR', null]);
 });
 
-test('unpaid, credit-note and zero rows are skipped; unreadable ones are errors', () => {
+test('a credit note is a refund; unpaid and zero rows are skipped; unreadable ones are errors', () => {
   assert.deepEqual(table.rows.map((_, i) => outcome(judge(i))), [
     'OK',
     'OK',
     'SKIP:not_paid',
-    'SKIP:negative_amount',
+    'OK',
     'ERROR:bad_date',
     'ERROR:missing_invoice_ref',
     'ERROR:bad_currency',
@@ -93,6 +93,9 @@ test('unpaid, credit-note and zero rows are skipped; unreadable ones are errors'
     'ERROR:bad_transactions',
     'ERROR:future_date',
   ]);
+  // The amount given back, its day, and no transaction count of its own.
+  const note = judge(3).value;
+  assert.deepEqual([note.refund, note.paidMinor, note.transactionCount, note.receivedAt.toISOString().slice(0, 10)], [true, 1_200, null, '2026-10-17']);
 });
 
 test('without a status column every row counts as paid', () => {

@@ -15,6 +15,8 @@ import { Plus, Trash2 } from 'lucide-react';
 import { useT } from '@/i18n/client';
 import { locales, type Locale } from '@/i18n/config';
 import { EVALUATION_SCOPES, type EvaluationScope } from '@/lib/evaluation';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
 import { adminFailure } from '@/lib/adminFailure';
 import { ShownError, shownMessage } from '@/lib/apiFailure';
 
@@ -40,10 +42,14 @@ export function EvaluationFrameworkEditor() {
 
   const builtInLabel = (key: string) => (t.evaluation.criteria as Record<string, string>)[key] ?? key;
 
+  // Saving a list that did not load would retire every criterion.
+  const [loaded, setLoaded] = useState<'loading' | 'ready' | 'failed'>('loading');
+
   const load = useCallback(async () => {
-    const res = await fetch('/api/admin/evaluation-templates');
-    if (!res.ok) return;
-    const { scopes } = await res.json();
+    const got = await loadJson<{ scopes: Record<string, { isCustom?: boolean; criteria?: { key: string; labels: Record<string, string> | null }[] } | undefined> }>('/api/admin/evaluation-templates');
+    // A reload after a save that failed keeps what is on the screen: it was just stored.
+    if (got.state !== 'ok') return setLoaded((was) => (was === 'ready' ? was : 'failed'));
+    const { scopes } = got.data;
     const next = {} as Record<EvaluationScope, ScopeState>;
     for (const scope of EVALUATION_SCOPES) {
       const s = scopes[scope];
@@ -57,6 +63,7 @@ export function EvaluationFrameworkEditor() {
       };
     }
     setState(next);
+    setLoaded('ready');
   }, []);
   useEffect(() => {
     load();
@@ -120,6 +127,7 @@ export function EvaluationFrameworkEditor() {
       {flash && <div role="status" className="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm">{flash}</div>}
       {error && <div role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>}
 
+      {loaded === 'failed' && <LoadErrorLine onRetry={() => void load()} testId="framework-load-error" />}
       <div className="space-y-8">
         {EVALUATION_SCOPES.map((scope) => (
           <section key={scope} data-testid={`framework-${scope}`}>
@@ -180,6 +188,7 @@ export function EvaluationFrameworkEditor() {
                 type="button"
                 size="sm"
                 loading={saving === scope}
+                disabled={loaded !== 'ready'}
                 onClick={() => save(scope)}
                 data-testid={`framework-save-${scope}`}
               >

@@ -11,6 +11,7 @@ import { EXPORT_MAX_ROWS, exportCsv, type ExportCell } from '@/lib/affiliateExpo
 import { COMMISSION_LIST, PAYMENT_LIST, PAYOUT_LIST, parseListQuery } from '@/lib/affiliateListQueryRule';
 import { listPayments } from '@/lib/affiliatePayments';
 import { listPayouts } from '@/lib/affiliatePayouts';
+import { refundedOf } from '@/lib/affiliateRefundRule';
 
 export const AFFILIATE_ADMIN_EXPORTS = ['affiliate-commissions', 'affiliate-payments', 'affiliate-payouts'] as const;
 export type AffiliateAdminExport = (typeof AFFILIATE_ADMIN_EXPORTS)[number];
@@ -47,17 +48,17 @@ export async function affiliateAdminCsv(
     total = data.total;
   } else if (dataset === 'affiliate-payments') {
     const data = await listPayments(orgId, opts);
-    header = [P.colPaymentDate, C.colPartner, code, P.colCustomer, P.csvCustomerName, t.affiliateList.csvPaymentRef, C.colPayment, C.colCommission, P.csvCurrency, P.colStatus];
+    header = [P.colPaymentDate, C.colPartner, code, P.colCustomer, P.csvCustomerName, t.affiliateList.csvPaymentRef, C.colPayment, C.colCommission, P.csvCurrency, P.colStatus, t.affiliatePayments.csvRefunded];
     rows = data.rows.map((r) => [
       day(r.receivedAt), r.partner.displayName, r.partner.code, r.customerRef, r.customerLabel, r.externalPaymentRef,
       { minor: r.amountMinor }, r.commission ? { minor: r.commission.amountMinor } : null, r.currency,
-      r.commission ? C[`status${r.commission.status as CommissionStatus}`] : null,
+      r.commission ? C[`status${r.commission.status}`] : null, r.refunds.length > 0 ? { minor: refundedOf(r) } : null,
     ]);
     total = data.total;
   } else {
     const data = await listPayouts(orgId, opts);
-    header = [O.colDate, O.colPartner, code, O.colAmount, P.csvCurrency, O.colCount, O.colRef];
-    rows = data.rows.map((r) => [day(r.paidAt), r.partner.displayName, r.partner.code, { minor: r.amountMinor }, r.currency, r.commissions, r.reference]);
+    header = [O.colDate, O.colPartner, code, O.colAmount, P.csvCurrency, O.colCount, O.colRef, P.colDeducted];
+    rows = data.rows.map((r) => [day(r.paidAt), r.partner.displayName, r.partner.code, { minor: r.amountMinor }, r.currency, r.commissions, r.reference, r.deductedMinor > 0 ? { minor: r.deductedMinor } : null]);
     total = data.total;
   }
   return { ok: true, csv: exportCsv(header, rows, locale), rows: rows.length, total };

@@ -1,5 +1,6 @@
 'use client';
 
+import { useLastPage } from '@/lib/useLastPage';
 import { Plus, X } from 'lucide-react';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -14,11 +15,16 @@ import { CUSTOMER_LABEL_MAX } from '@/lib/affiliateCustomerLabelRule';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
 import { useLocale, useT } from '@/i18n/client';
+import type { Dictionary } from '@/i18n/dictionaries';
 import { formatMinorAmount, parseMinorUnits } from '@/lib/money';
 import { formatDate } from '@/lib/relativeTime';
 import { interpolate } from '@/lib/interpolate';
 import { AffiliateTabs } from '../AffiliateTabs';
+import { RefundDialog, type RefundablePayment } from './RefundDialog';
+import { refundableMinor } from '@/lib/affiliateRefundRule';
+import { AffiliateExportLink } from '@/components/affiliate/AffiliateExportLink';
 import { AffiliateListToolbar, SortHeader, useAffiliateListQuery } from '@/components/affiliate/AffiliateListControls';
+import { AffiliatePager } from '@/components/affiliate/AffiliatePager';
 import { PAYMENT_LIST, hasListFilter, listQueryParams } from '@/lib/affiliateListQueryRule';
 import { listPriceMinor, type PriceList } from '@/lib/affiliatePriceListRule';
 import { defaultPaymentRef } from '@/lib/affiliatePaymentBaseRule';
@@ -50,13 +56,15 @@ interface Row {
   listAmountMinor: number | null;
   currency: string;
   externalPaymentRef: string;
+  invoiceRef: string | null;
   customerId: string;
   customerRef: string;
   customerLabel: string | null;
   customerOwnLabel?: string | null;
   customerReverseCharge: boolean;
   partner: { id: string; code: string; displayName: string };
-  commission: { kind: 'TIER' | 'PERCENT' | 'IMPORTED'; amountMinor: number; status: string } | null;
+  commission: ({ kind: 'TIER' | 'PERCENT' | 'IMPORTED' } & NonNullable<RefundablePayment['commission']>) | null;
+  refunds: RefundablePayment['refunds'];
 }
 interface Partner {
   id: string;
@@ -98,11 +106,13 @@ function AffiliatePayments() {
   const { query, set } = useAffiliateListQuery(PAYMENT_LIST);
   const page = query.page;
   const qs = listQueryParams(PAYMENT_LIST, query).toString();
+  useLastPage(data?.rows, data?.total ?? 0, data?.perPage ?? 1, page, (last) => set({ page: last }));
   const [failed, setFailed] = useState(false);
   const [forbidden, setForbidden] = useState(false);
   const [busy, setBusy] = useState(false);
   const [labelFor, setLabelFor] = useState<{ customerId: string; draft: string; reverseCharge: boolean } | null>(null);
   const [form, setForm] = useState({ partnerId: '', customerExternalRef: '', amount: '', transactionCount: '', receivedOn: today(), externalPaymentRef: '' });
+  const [refunding, setRefunding] = useState<Row | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [chosenMode, setMode] = useState<'count' | 'amount'>('count');
   // The payment about to be written (#4011): checked, summarised, confirmed —
@@ -394,6 +404,13 @@ function AffiliatePayments() {
         </div>
       )}
 
+      {/* Exporting needs `audit.export`, which only the tier that may also write holds. */}
+      {data?.canWrite && data.rows.length > 0 && (
+        <div className="flex justify-end">
+          <AffiliateExportLink dataset="affiliate-payments" qs={qs} />
+        </div>
+      )}
+
       {!data ? (
         <SkeletonRows rows={5} />
       ) : data.rows.length === 0 ? (
@@ -453,12 +470,30 @@ function AffiliatePayments() {
                               : interpolate(L.listPricedLine, { count: new Intl.NumberFormat(locale).format(r.transactionCount) })}
                         </div>
                       )}
+                      {r.refunds.map((f, i) => (
+                        <div key={i} className="text-xs text-gray-500" data-testid="affiliate-payment-refund" title={f.reason ?? undefined}>
+                          {interpolate(f.effect === 'KEPT' ? L.refundLineKept : L.refundLine, { amount: money(f.amountMinor, r.currency), date: formatDate(f.refundedAt, locale, { timeZone: 'UTC' }) })}
+                        </div>
+                      ))}
+                      {data.canWrite && refundableMinor(r.amountMinor, r.refunds) > 0 && (
+                        <div>
+                          <Button type="button" size="sm" variant="ghost" onClick={() => setRefunding(r)} aria-label={`${L.refundOpen}: ${r.externalPaymentRef}`} data-testid="affiliate-refund-open">
+                            {L.refundOpen}
+                          </Button>
+                        </div>
+                      )}
                     </td>
-                    <td className="px-4 py-2 font-mono">{r.externalPaymentRef}</td>
+                    <td className="px-4 py-2">
+                      <span className="font-mono">{r.externalPaymentRef}</span>
+                      {r.invoiceRef && (
+                        <div className="text-xs text-gray-500" data-testid="affiliate-payment-of-invoice">{interpolate(t.affiliateList.laterPaymentOf, { invoice: r.invoiceRef })}</div>
+                      )}
+                    </td>
                     <td className="px-4 py-2 whitespace-nowrap">
                       {r.commission ? (
                         <>
                           {money(r.commission.amountMinor, r.currency)} <Badge>{L[`kind${r.commission.kind}`]}</Badge>
+                          <RefundNote row={r} money={(minor) => money(minor, r.currency)} L={L} />
                         </>
                       ) : (
                         <span className="text-gray-500">{L.noCommission}</span>
@@ -469,14 +504,19 @@ function AffiliatePayments() {
               </tbody>
             </table>
           </div>
-          {pages > 1 && (
-            <div className="flex items-center justify-between px-4 py-2 text-sm">
-              <Button type="button" size="sm" variant="ghost" disabled={page <= 1} onClick={() => set({ page: page - 1 })}>{L.prev}</Button>
-              <span>{interpolate(L.page, { page: String(page), pages: String(pages) })}</span>
-              <Button type="button" size="sm" variant="ghost" disabled={page >= pages} onClick={() => set({ page: page + 1 })}>{L.next}</Button>
-            </div>
-          )}
+          <AffiliatePager page={page} pages={pages} labels={L} onPage={(next) => set({ page: next })} />
         </Card>
+      )}
+      {refunding && (
+        <RefundDialog
+          payment={refunding}
+          today={today()}
+          onClose={() => setRefunding(null)}
+          onSaved={() => {
+            setRefunding(null);
+            void load();
+          }}
+        />
       )}
       <ConfirmDialog
         open={labelFor !== null}
@@ -512,6 +552,26 @@ function AffiliatePayments() {
         onConfirm={() => void saveLabel()}
         onCancel={() => setLabelFor(null)}
       />
+    </div>
+  );
+}
+
+/** Under a commission: what refunds did to it (#3475). Nothing when none did. */
+function RefundNote({ row, money, L }: { row: Row; money: (minor: number) => string; L: Dictionary['affiliatePayments'] }) {
+  const owed = row.refunds.filter((f) => f.effect === 'CLAWBACK').reduce((sum, f) => sum + f.commissionMinor, 0);
+  const c = row.commission;
+  const cancelled = c?.status === 'REJECTED' && row.refunds.some((f) => f.effect === 'REDUCED');
+  const text = cancelled
+    ? L.commissionCancelled
+    : c && c.grossAmountMinor !== null && c.grossAmountMinor !== c.amountMinor
+      ? interpolate(L.commissionBefore, { amount: money(c.grossAmountMinor) })
+      : null;
+  if (!text && owed === 0) return null;
+  return (
+    <div className="text-xs text-gray-500" data-testid="affiliate-commission-refund-note">
+      {text}
+      {text && owed > 0 && ' · '}
+      {owed > 0 && interpolate(L.commissionOwed, { amount: money(owed) })}
     </div>
   );
 }

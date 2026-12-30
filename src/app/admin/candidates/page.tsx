@@ -1,5 +1,6 @@
 'use client';
 
+import { useLastPage } from '@/lib/useLastPage';
 import { tabKeys } from '@/components/ui/rovingKeys';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useSession } from 'next-auth/react';
@@ -34,6 +35,8 @@ import { useLatestRequest } from '@/lib/useLatestRequest';
 import { useListState, useListScroll } from '@/lib/useListState';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
 import { sendRequest } from '@/lib/sendRequest';
+import { OptionsError } from '@/components/ui/OptionsError';
+import { useOptions } from '@/lib/useOptions';
 
 interface Candidate {
   id: string;
@@ -84,9 +87,13 @@ export default function CandidatesPage() {
   const stages = useResolvedStages();
   const label = useStageLabel();
   const { data: session } = useSession();
-  const [mentors, setMentors] = useState<
-    { id: string; fullName: string; mentorCapacity: number | null; activeMenteeCount: number; availability: MentorAvailability }[]
-  >([]);
+  // Everyone a candidate can be assigned to (admins can mentor too), with
+  // capacity/availability so AssignMentorInline can label each option (#942).
+  // Full or paused mentors are kept in the list, never dropped or disabled —
+  // getMentorAvailability() is only advisory here.
+  const mentorOptions = useOptions<{ id: string; fullName: string; mentorCapacity: number | null; activeMenteeCount: number; availability: MentorAvailability }>(
+    '/api/users?view=mentorAvailability&roles=ADMIN,MENTOR', 'users');
+  const mentors = mentorOptions.items;
   const [candidates, setCandidates] = useState<Candidate[]>([]);
   const [total, setTotal] = useState(0);
   // Every filter and the page live in the address (docs/lists.md): `status` and
@@ -98,10 +105,12 @@ export default function CandidatesPage() {
   const PAGE_SIZE = 24;
   const [loading, setLoading] = useState(true);
   const { search, skills: skillFilter, graduationYear: yearFilter, status: statusFilter, city: cityFilter, project: projectFilter, source: sourceFilter } = f;
-  const [sources, setSources] = useState<{ id: string; name: string }[]>([]);
+  const sourceOptions = useOptions<{ id: string; name: string }>('/api/admin/sources', 'sources');
+  const sources = sourceOptions.items;
   // The org's tag vocabulary and the current selection (#887). `tagMode`
   // decides whether the selection means "any of these" or "all of these".
-  const [tags, setTags] = useState<TagOption[]>([]);
+  const tagOptions = useOptions<TagOption>('/api/tags', 'tags');
+  const tags = tagOptions.items;
   const tagFilter = useMemo(() => f.tags.split(',').filter(Boolean), [f.tags]);
   const tagMode = f.tagMode === 'and' ? 'and' : 'or';
   const [bulkTagId, setBulkTagId] = useState('');
@@ -213,51 +222,12 @@ export default function CandidatesPage() {
   }, [buildFilterParams, sort, page, beginRequest]);
 
   useEffect(() => {
-    fetch('/api/tags')
-      .then((r) => (r.ok ? r.json() : { tags: [] }))
-      .then((d) => setTags(d.tags ?? []))
-      .catch(() => {});
-    fetch('/api/admin/sources')
-      .then((r) => (r.ok ? r.json() : { sources: [] }))
-      .then((d) => setSources(d.sources ?? []))
-      .catch(() => {});
-    // Mentors available to assign a candidate to (admins can mentor too), with
-    // capacity/availability so AssignMentorInline can label each option (#942).
-    // Full or paused mentors are kept in the list, never dropped or disabled —
-    // getMentorAvailability() is only advisory here.
-    fetch('/api/users?view=mentorAvailability&roles=ADMIN,MENTOR')
-      .then((r) => (r.ok ? r.json() : { users: [] }))
-      .then((d) =>
-        setMentors(
-          (
-            (d.users ?? []) as {
-              id: string;
-              fullName: string;
-              role: string;
-              mentorCapacity: number | null;
-              activeMenteeCount: number;
-              availability: MentorAvailability;
-            }[]
-          )
-            .filter((u) => u.role === 'MENTOR' || u.role === 'ADMIN')
-            .map((u) => ({
-              id: u.id,
-              fullName: u.fullName,
-              mentorCapacity: u.mentorCapacity,
-              activeMenteeCount: u.activeMenteeCount,
-              availability: u.availability,
-            }))
-        )
-      )
-      .catch(() => {});
-  }, []);
-
-  useEffect(() => {
     const timeout = setTimeout(fetchCandidates, 300);
     return () => clearTimeout(timeout);
   }, [fetchCandidates]);
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  useLastPage(loading || loadFailed ? null : candidates, total, PAGE_SIZE, page, setPage);
 
   const toggleSelect = (id: string) => {
     setSelected((prev) => {
@@ -409,20 +379,25 @@ export default function CandidatesPage() {
               className="min-h-11 pl-10 w-full rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
             />
           </div>
-          <Input
-            data-testid="candidates-skill-filter"
-            aria-label={t.candidates.skillsPlaceholder}
-            placeholder={t.candidates.skillsPlaceholder}
-            value={skillFilter}
-            onChange={(e) => setFilter({ skills: e.target.value })}
-          />
-          <Select
-            data-testid="candidates-year-filter"
-            aria-label={t.candidates.graduationYearFilterLabel}
-            options={[{ value: '', label: t.candidates.allYears }, ...gradYears]}
-            value={yearFilter}
-            onChange={(e) => setFilter({ graduationYear: e.target.value })}
-          />
+          {/* A lead has no skills, graduation year or project; a saved view or link that still carries one stays clearable. */}
+          {(!isMarketing || skillFilter) && (
+            <Input
+              data-testid="candidates-skill-filter"
+              aria-label={t.candidates.skillsPlaceholder}
+              placeholder={t.candidates.skillsPlaceholder}
+              value={skillFilter}
+              onChange={(e) => setFilter({ skills: e.target.value })}
+            />
+          )}
+          {(!isMarketing || yearFilter) && (
+            <Select
+              data-testid="candidates-year-filter"
+              aria-label={t.candidates.graduationYearFilterLabel}
+              options={[{ value: '', label: t.candidates.allYears }, ...gradYears]}
+              value={yearFilter}
+              onChange={(e) => setFilter({ graduationYear: e.target.value })}
+            />
+          )}
           <Input
             data-testid="candidates-city-filter"
             aria-label={t.candidates.cityPlaceholder}
@@ -430,13 +405,15 @@ export default function CandidatesPage() {
             value={cityFilter}
             onChange={(e) => setFilter({ city: e.target.value })}
           />
-          <Input
-            data-testid="candidates-project-filter"
-            aria-label={t.candidates.projectPlaceholder}
-            placeholder={t.candidates.projectPlaceholder}
-            value={projectFilter}
-            onChange={(e) => setFilter({ project: e.target.value })}
-          />
+          {(!isMarketing || projectFilter) && (
+            <Input
+              data-testid="candidates-project-filter"
+              aria-label={t.candidates.projectPlaceholder}
+              placeholder={t.candidates.projectPlaceholder}
+              value={projectFilter}
+              onChange={(e) => setFilter({ project: e.target.value })}
+            />
+          )}
           <Select
             data-testid="candidates-source-filter"
             aria-label={t.candidates.sourceFilterLabel}
@@ -458,6 +435,7 @@ export default function CandidatesPage() {
             onChange={(e) => setFilter({ status: e.target.value })}
           />
         </div>
+        <OptionsError of={[sourceOptions, tagOptions, mentorOptions]} />
         {filtered && (
           <Button
             variant="ghost"
@@ -531,24 +509,27 @@ export default function CandidatesPage() {
 
       {/* Orphan applicants (#1780). A filter rather than a third tab: these are
           a property of a row, not a separate collection — an orphan is still an
-          active candidate until the retention sweep anonymizes it. */}
-      <button
-        type="button"
-        data-testid="candidates-orphan-filter"
-        aria-pressed={orphanOnly}
-        onClick={() => {
-          setFilter({ orphan: orphanOnly ? '' : '1' });
-          setSelected(new Set());
-        }}
-        className={`mb-4 ml-0 inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-4 py-1.5 text-sm sm:ml-3 ${
-          orphanOnly
-            ? 'border-amber-300 bg-amber-100 text-amber-900 dark:border-amber-700 dark:bg-amber-900/40 dark:text-amber-100'
-            : 'border-gray-300 bg-white text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800'
-        }`}
-      >
-        <Ghost className="h-4 w-4" aria-hidden />
-        {t.candidates.orphanFilter}
-      </button>
+          active candidate until the retention sweep anonymizes it. Leads do not
+          apply, so the sales product has no such row. */}
+      {(!isMarketing || orphanOnly) && (
+        <button
+          type="button"
+          data-testid="candidates-orphan-filter"
+          aria-pressed={orphanOnly}
+          onClick={() => {
+            setFilter({ orphan: orphanOnly ? '' : '1' });
+            setSelected(new Set());
+          }}
+          className={`mb-4 ml-0 inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-4 py-1.5 text-sm sm:ml-3 ${
+            orphanOnly
+              ? 'border-amber-300 bg-amber-100 text-amber-900 dark:border-amber-700 dark:bg-amber-900/40 dark:text-amber-100'
+              : 'border-gray-300 bg-white text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800'
+          }`}
+        >
+          <Ghost className="h-4 w-4" aria-hidden />
+          {t.candidates.orphanFilter}
+        </button>
+      )}
 
       {/* "My candidates" (#2438). A toggle beside the other row-property
           filters rather than a tab: it narrows the same list and composes with
@@ -826,11 +807,6 @@ export default function CandidatesPage() {
                   </div>
                   <div className="flex flex-col items-end gap-1 flex-shrink-0">
                     {!candidate.isActive && <Badge variant="danger">{t.candidates.inactive}</Badge>}
-                    {activeRelation ? (
-                      <Badge variant="success">{t.candidates.assigned}</Badge>
-                    ) : (
-                      <Badge variant="warning">{t.candidates.unassigned}</Badge>
-                    )}
                     {/* A coaching pair is outside the hiring funnel (#1507). */}
                     {activeRelation?.kind === 'COACHING' && (
                       <Badge variant="default" data-testid={`candidate-coaching-${candidate.id}`}>{t.relationKind.coachingBadge}</Badge>
@@ -845,6 +821,13 @@ export default function CandidatesPage() {
                 </div>
 
                 <div className="space-y-2 mb-4">
+                  {/* The stage, as on the phone card. Its own line: a long stage name beside the
+                      person would squeeze the e-mail out. */}
+                  <div>
+                    <Badge data-testid={`candidate-stage-${candidate.id}`} variant={activeRelation?.pipelineStatus ? 'info' : 'warning'} className="max-w-full whitespace-normal break-words">
+                      {activeRelation?.pipelineStatus ? label(activeRelation.pipelineStatus) : t.candidates.unassigned}
+                    </Badge>
+                  </div>
                   {candidate.university && (
                     <p className="text-xs text-gray-600">
                       🎓 {candidate.university}

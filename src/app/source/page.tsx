@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
+import { EmailInput } from '@/components/ui/EmailInput';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
@@ -92,7 +93,7 @@ export default function SourcePortal() {
         <form onSubmit={submit} className="space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Input label={t.sourcePortal.fullName} required value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} />
-            <Input label={t.sourcePortal.email} type="email" autoComplete="off" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+            <EmailInput label={t.sourcePortal.email} autoComplete="off" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
             <Input label={t.sourcePortal.university} value={form.university} onChange={(e) => setForm({ ...form, university: e.target.value })} />
             <Input label={t.sourcePortal.department} value={form.department} onChange={(e) => setForm({ ...form, department: e.target.value })} />
           </div>

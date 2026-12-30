@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { requirePermission } from '@/lib/authz';
+import { requireCapability } from '@/lib/capabilityGate';
 import { prisma } from '@/lib/prisma';
 import { logActivity } from '@/lib/activity';
 import { withTenantScope } from '@/lib/orgContext';
@@ -18,6 +19,8 @@ type Ctx = { params: Promise<{ id: string }> };
 export async function POST(request: Request, { params }: Ctx) {
   const gate = await requirePermission('org.integrations.write', { request });
   if ('error' in gate) return gate.error;
+  const refusal = await requireCapability(gate.session.user.orgId, 'mentorship');
+  if (refusal) return refusal;
   const { session } = gate;
   const { id } = await params;
   const body = (await request.json().catch(() => ({}))) as { dryRun?: unknown };

@@ -98,7 +98,7 @@ export async function GET(request: Request) {
 }
 
 const schema = z.object({
-  name: z.string().min(1).max(80),
+  name: z.string().trim().min(1).max(80),
   // At least one scope: a key that can read nothing is a credential with no
   // purpose, and "no scopes" must never be read as "all scopes".
   scopes: z.array(z.string()).min(1).max(API_SCOPES.length),

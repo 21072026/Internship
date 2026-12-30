@@ -8,7 +8,7 @@ import { resolveOrgId } from '@/lib/orgScope';
 import { emailTakenInOrgWorld } from '@/lib/userWorld';
 import { withTenantScope } from '@/lib/orgContext';
 import { isProjectOwner } from '@/lib/projectAccess';
-import { getMentorAvailability } from '@/lib/mentorAvailability';
+import { mentorLoadWarnings } from '@/lib/mentorLoadWarnings';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { locales } from '@/i18n/config';
 import { z } from 'zod';
@@ -19,6 +19,7 @@ import { quotaError, takesAdminSeat } from '@/lib/quotaRule';
 import { appOriginForOrg } from '@/lib/orgLinkOrigin';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { logger } from '@/lib/logger';
+import { outsideProgram } from '@/lib/programReach';
 
 // Email invitations (#51).
 //
@@ -43,7 +44,7 @@ import { logger } from '@/lib/logger';
 const inviteSchema = z.object({
   // '' is the "no address" case the form sends for an untouched field; a
   // non-empty value still has to be a real address.
-  email: z.union([z.string().email('Invalid email'), z.literal('')]).optional().nullable(),
+  email: z.union([z.string().email('Invalid email').max(TEXT_LIMITS.invitationEmail), z.literal('')]).optional().nullable(),
   // The sender's private note about the link — how they recognise it later.
   label: z.string().trim().max(TEXT_LIMITS.invitationLabel).optional().nullable(),
   role: z.enum(['MENTOR', 'MENTEE', 'ADMIN']),
@@ -129,20 +130,7 @@ export async function POST(request: Request) {
         if (!mentor?.isActive || (mentor.role !== 'MENTOR' && mentor.role !== 'ADMIN')) {
           return NextResponse.json({ error: 'The chosen mentor is not an active mentor', code: 'mentor_inactive' }, { status: 400 });
         }
-        const activeMenteeCount = await prisma.mentorshipRelation.count({
-          where: { mentorId, status: 'ACTIVE' },
-        });
-        const availability = getMentorAvailability({
-          mentorCapacity: mentor.mentorCapacity,
-          activeMenteeCount,
-          acceptingMentees: mentor.acceptingMentees,
-        });
-        warnings =
-          availability.status === 'at_capacity'
-            ? ['mentor_at_capacity']
-            : availability.status === 'not_accepting'
-              ? ['mentor_not_accepting']
-              : [];
+        warnings = await mentorLoadWarnings(mentorId, mentor);
       }
       if (menteeId) {
         const mentee = await prisma.user.findFirst({ where: withinTenant({ id: menteeId }, await tenantWhere(session)), select: { role: true, isActive: true } });
@@ -172,7 +160,7 @@ export async function POST(request: Request) {
         // (#2502): acceptance upserts a ProjectMember.
         const capGate = await requireCapability(session.user.orgId, 'projects');
         if (capGate) return capGate;
-        if (!(await isProjectOwner(session.user, projectId))) {
+        if (!(await isProjectOwner(session.user, projectId)) || (await outsideProgram(session.user, { projectId }))) {
           return NextResponse.json({ error: 'You cannot add members to that project', code: 'project_not_yours' }, { status: 403 });
         }
       }

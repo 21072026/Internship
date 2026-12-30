@@ -22,6 +22,9 @@ function focusableElements(container: HTMLElement) {
   });
 }
 
+/** The open dialogs, the one on top last. */
+const openDialogs: HTMLElement[] = [];
+
 /** Text somebody typed as content; a search box or a picker's filter is not. */
 function isTypedContent(target: EventTarget | null) {
   if (target instanceof HTMLTextAreaElement) return true;
@@ -37,10 +40,10 @@ function isTypedContent(target: EventTarget | null) {
  * once something was typed, only Escape and the dialog's own buttons close it,
  * and a drag that starts inside (selecting text) and ends outside is no click on
  * the backdrop at all, though the browser reports one.
+ *
+ * With a dialog over a dialog (a question asked by a form), the keyboard belongs
+ * to the one opened last: Escape answers the question and leaves the form (#4541).
  */
-// Note: This hook assumes only one blocking modal is active at a time.
-// If nested/stacked modals are introduced in the future, focus trapping
-// and Escape handling should be coordinated to avoid competing listeners.
 export function useModalFocus<T extends HTMLElement>(open: boolean, onClose: () => void): RefObject<T | null> {
   const dialogRef = useRef<T>(null);
   const onCloseRef = useRef(onClose);
@@ -56,12 +59,16 @@ export function useModalFocus<T extends HTMLElement>(open: boolean, onClose: () 
     if (!currentDialog) return;
     const dialog: HTMLElement = currentDialog;
 
+    openDialogs.push(dialog);
     const focusable = focusableElements(dialog);
     (focusable[0] ?? dialog).focus();
 
     function handleKeyDown(event: KeyboardEvent) {
+      if (openDialogs[openDialogs.length - 1] !== dialog) return;
       if (event.key === 'Escape') {
         event.preventDefault();
+        // The dialog below would be the top one by the time its own listener runs.
+        event.stopImmediatePropagation();
         onCloseRef.current();
         return;
       }
@@ -105,6 +112,7 @@ export function useModalFocus<T extends HTMLElement>(open: boolean, onClose: () 
     window.addEventListener('pointerdown', handlePointerDown, true);
     window.addEventListener('click', handleClick, true);
     return () => {
+      openDialogs.splice(openDialogs.indexOf(dialog), 1);
       document.removeEventListener('keydown', handleKeyDown);
       dialog.removeEventListener('input', handleInput);
       window.removeEventListener('pointerdown', handlePointerDown, true);

@@ -3,7 +3,7 @@ import { getServerSession } from 'next-auth';
 import { z } from 'zod';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { sessionCan } from '@/lib/authz';
+import { sessionCan, programOfRelation } from '@/lib/authz';
 import { resolveOrgId } from '@/lib/orgScope';
 import { inCallerTenant } from '@/lib/tenantFilter';
 import { requireCapability } from '@/lib/capabilityGate';
@@ -18,7 +18,7 @@ async function refuseNoteChange(id: string): Promise<NextResponse | null> {
   const capGate = await requireCapability(session.user.orgId, 'mentorship');
   if (capGate) return capGate;
   // Admin reach from the permission rule, not the role string (#1571).
-  const isAdmin = await sessionCan(session, 'relation.write');
+  const isAdmin = await sessionCan(session, 'relation.write', programOfRelation({ relationNotes: { some: { id } } }));
 
   const note = await prisma.relationNote.findUnique({
     where: { id },

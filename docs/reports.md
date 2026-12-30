@@ -16,6 +16,10 @@ CSV or XLSX.
 | `src/app/api/admin/reports/[key]/route.ts` | `GET ?format=json\|csv\|xlsx` |
 | `scripts/check-reports.ts` | CI guard (`npm run check:reports`) |
 
+Every CSV a person downloads goes through `csvRow()` (`src/lib/csvCell.ts`), which takes the
+reader's locale: `;` and a decimal comma for German and Turkish, `,` and a point for English
+(#4573). Never join cells with a literal comma: Excel would show one single column.
+
 ## Access
 
 - ADMIN only, tenant-scoped like every analytics route (`tenantWhere`).

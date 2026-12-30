@@ -55,10 +55,10 @@ export async function GET() {
 }
 
 const schema = z.object({
-  fullName: z.string().min(1).max(160),
+  fullName: z.string().trim().min(1).max(160),
   email: z.email(),
-  university: z.string().max(160).optional(),
-  department: z.string().max(160).optional(),
+  university: z.string().trim().max(160).optional(),
+  department: z.string().trim().max(160).optional(),
   // A list from the current form, a comma-joined string from an older bundle.
   skills: z.union([z.string().max(2000), z.array(z.string().max(2000)).max(200)]).optional(),
 });

@@ -4,10 +4,12 @@
 // /admin/analytics. Always numerator, denominator and period, and the
 // definition printed under the number — never a bare percentage.
 
-import { useEffect, useState } from 'react';
+
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { useT } from '@/i18n/client';
 import { fillTemplate } from '@/components/ui/fillTemplate';
+import { usePanelData } from '@/lib/usePanelData';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 
 interface Compliance {
   met: number;
@@ -19,19 +21,9 @@ interface Compliance {
 
 export function SlaComplianceCard({ days = 90 }: { days?: number }) {
   const t = useT();
-  const [data, setData] = useState<Compliance | null>(null);
+  const { data, failed, reload } = usePanelData<Compliance>(`/api/admin/sla/compliance?days=${days}`);
 
-  useEffect(() => {
-    let live = true;
-    fetch(`/api/admin/sla/compliance?days=${days}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((body) => live && setData(body))
-      .catch(() => {});
-    return () => {
-      live = false;
-    };
-  }, [days]);
-
+  if (failed) return <LoadErrorCard title={t.slaQueue.complianceTitle} onRetry={reload} testId="sla-compliance-error" />;
   if (!data) return null;
   const S = t.slaQueue;
   return (

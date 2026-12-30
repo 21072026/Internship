@@ -1,4 +1,4 @@
-import { csvCell } from '@/lib/csvCell';
+import { csvRow } from '@/lib/csvCell';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { seal } from '@/lib/secretBox';
@@ -142,7 +142,7 @@ export async function loadRun(feedId: string, runId: string, orgId: string): Pro
 }
 
 /** RFC 4180, with a BOM so Excel reads UTF-8. */
-export function toRunCsv(rows: { rowNumber: number; key: string; status: string; message: string | null; changed: unknown }[]): string {
+export function toRunCsv(rows: { rowNumber: number; key: string; status: string; message: string | null; changed: unknown }[], locale: string): string {
   const header = ['row', 'key', 'action', 'message', 'changed'];
   const body = rows.map((r) => [
     r.rowNumber > 0 ? r.rowNumber : '',
@@ -151,7 +151,7 @@ export function toRunCsv(rows: { rowNumber: number; key: string; status: string;
     r.message ?? '',
     Array.isArray(r.changed) ? r.changed.join(' ') : '',
   ]);
-  return '\uFEFF' + [header, ...body].map((row) => row.map(csvCell).join(',')).join('\r\n');
+  return '\uFEFF' + [header, ...body].map((row) => csvRow(row, locale)).join('\r\n');
 }
 
 export type FeedWriteResult =

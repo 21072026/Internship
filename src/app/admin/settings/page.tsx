@@ -37,6 +37,10 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { coverageFor, isStricterMode, newlyHeldAtGate, parseRequire2faMode, rolesCoveredBy, type RoleCoverage } from '@/lib/twoFactorPolicyRule';
 import { parseOutboundApprovalMode, type OutboundApprovalMode } from '@/lib/outboundApprovalRule';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
+import { loadJson } from '@/lib/loadJson';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { OptionsError } from '@/components/ui/OptionsError';
+import { useStaffOptions } from '@/lib/useOptions';
 
 // The delivery log answers "did our mail actually go out, and when?", and a
 // newsletter or announcement send writes one EmailLog row per recipient — 50
@@ -176,7 +180,6 @@ export default function AdminSettingsPage() {
   // length above. `''` = nobody: web requests wait in the unowned list.
   const [defaultLeadOwnerId, setDefaultLeadOwnerId] = useState('');
   const [loadedDefaultLeadOwnerId, setLoadedDefaultLeadOwnerId] = useState('');
-  const [leadOwners, setLeadOwners] = useState<{ id: string; fullName: string; role: string }[]>([]);
   // Sales won-deal target + team leaderboard (MARKETING only, like the two
   // above; the API refuses both for any other vertical). Same load/post dance:
   // an untouched inherited value is never posted.
@@ -264,25 +267,37 @@ export default function AdminSettingsPage() {
       .catch(() => {});
   }, [emailOpened]);
 
+  // Three reads, three answers: a health line that did not load is not a healthy one.
+  const [smtpInfoFailed, setSmtpInfoFailed] = useState(false);
+  const [emailLogFailed, setEmailLogFailed] = useState(false);
+  const [emailHealthFailed, setEmailHealthFailed] = useState(false);
+  const loadMailServer = useCallback(() => {
+    void loadJson<NonNullable<typeof smtpInfo>>('/api/admin/email-test').then((got) => {
+      setSmtpInfoFailed(got.state === 'failed');
+      if (got.state === 'ok') setSmtpInfo(got.data);
+    });
+  }, []);
+
   const loadEmailLog = useCallback(() => {
     // The log is installation-wide (every tenant's recipients), so only a
     // super admin may read it (#2635); a tenant admin gets a 403 and the
     // section is not drawn at all rather than drawn empty.
-    fetch('/api/admin/email-log?limit=25')
-      .then((r) => {
-        if (r.status === 403) setEmailLogAllowed(false);
-        return r.ok ? r.json() : null;
-      })
-      .then((d) => d && setEmailLog(d))
-      .catch(() => {});
-    fetch('/api/admin/email-health').then((r) => (r.ok ? r.json() : null)).then((d) => d?.email && setEmailHealth(d.email)).catch(() => {});
+    void loadJson<NonNullable<typeof emailLog>>('/api/admin/email-log?limit=25').then((got) => {
+      setEmailLogFailed(got.state === 'failed');
+      if (got.state === 'closed') setEmailLogAllowed(false);
+      if (got.state === 'ok') setEmailLog(got.data);
+    });
+    void loadJson<{ email?: NonNullable<typeof emailHealth> }>('/api/admin/email-health').then((got) => {
+      setEmailHealthFailed(got.state === 'failed');
+      if (got.state === 'ok' && got.data.email) setEmailHealth(got.data.email);
+    });
   }, []);
 
   useEffect(() => {
     if (!emailOpened) return;
-    fetch('/api/admin/email-test').then((r) => (r.ok ? r.json() : null)).then((d) => d && setSmtpInfo(d)).catch(() => {});
+    loadMailServer();
     loadEmailLog();
-  }, [emailOpened, loadEmailLog]);
+  }, [emailOpened, loadEmailLog, loadMailServer]);
 
   const sendTest = async () => {
     if (!testTo.trim()) return;
@@ -385,17 +400,8 @@ export default function AdminSettingsPage() {
   // The people a lead may belong to: this org's active admins and reps — the
   // same set the API accepts (src/lib/leadOwner.ts). /api/users is
   // tenant-scoped, so another org's staff never reach the list.
-  useEffect(() => {
-    if (!hasTrialStage) return;
-    const fetchRole = (role: string) =>
-      fetch(`/api/users?view=picker&status=active&role=${role}`)
-        .then((r) => (r.ok ? r.json() : { users: [] }))
-        .then((d) => (d.users ?? []) as { id: string; fullName: string; role: string }[])
-        .catch(() => []);
-    Promise.all([fetchRole('ADMIN'), fetchRole('MENTOR')]).then(([admins, mentors]) =>
-      setLeadOwners([...admins, ...mentors].sort((a, b) => a.fullName.localeCompare(b.fullName))),
-    );
-  }, [hasTrialStage]);
+  const leadOwnerOptions = useStaffOptions(hasTrialStage);
+  const leadOwners = leadOwnerOptions.items;
   useEffect(() => { load(); }, [load]);
   // The launch list links to one field (#4149): focus it once the form is enabled.
   useEffect(() => {
@@ -719,6 +725,7 @@ export default function AdminSettingsPage() {
                         <option key={o.id} value={o.id}>{o.fullName}</option>
                       ))}
                     </select>
+                    <OptionsError of={[leadOwnerOptions]} />
                     <p className="text-xs text-gray-500 mt-1">{t.settings.defaultLeadOwnerHint}</p>
                   </div>
                 )}
@@ -947,6 +954,10 @@ export default function AdminSettingsPage() {
               >
                 <p className="text-xs text-gray-500 dark:text-gray-400">{t.settings.emailHealthHint}</p>
 
+                {(smtpInfoFailed || emailHealthFailed) && (
+                  <LoadErrorLine onRetry={() => { if (smtpInfoFailed) loadMailServer(); if (emailHealthFailed) loadEmailLog(); }} testId="email-health-error" />
+                )}
+
                 {smtpInfo && (
                   <div className="text-sm">
                     {smtpInfo.smtp?.ok ? (
@@ -1041,6 +1052,8 @@ export default function AdminSettingsPage() {
                     <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">{t.settings.emailLogHint}</p>
                     {/* The opt-out proof (#2054): suppression breakdown + lookup by address. */}
                     <EmailOptOutProof />
+
+                    {emailLogFailed && <LoadErrorLine onRetry={loadEmailLog} testId="email-log-error" />}
 
                     {emailLog && (
                       <p className="text-xs mb-2">
@@ -1160,9 +1173,9 @@ export default function AdminSettingsPage() {
             <Card>
               <CardHeader><CardTitle>{t.settings.backup}</CardTitle></CardHeader>
               <p className="text-xs text-gray-500 mb-2">{t.settings.backupHint}</p>
-              <a href="/api/account/export" className="inline-flex items-center px-3 py-1.5 rounded-lg border border-gray-300 text-sm text-gray-700 hover:bg-gray-50">
+              <Link href="/admin/organizations" className="inline-flex items-center px-3 py-1.5 rounded-lg border border-gray-300 text-sm text-gray-700 hover:bg-gray-50" data-testid="settings-org-export-link">
                 {t.settings.exportData}
-              </a>
+              </Link>
             </Card>
           </div>
         )}

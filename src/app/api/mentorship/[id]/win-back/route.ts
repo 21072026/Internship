@@ -3,7 +3,7 @@ import { getServerSession } from 'next-auth';
 import { z } from 'zod';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { actorFromSession, can, dispatcherMay } from '@/lib/authz';
+import { actorFromSession, can, dispatcherMay, programOfRelation } from '@/lib/authz';
 import { withTenantScope } from '@/lib/orgContext';
 import { withRequestScope } from '@/lib/requestContext';
 import { requireCapability } from '@/lib/capabilityGate';
@@ -15,7 +15,7 @@ import { planWinBack } from '@/lib/winBackRule';
 import { winBack, WinBackConflictError } from '@/lib/winBack';
 
 // POST /api/mentorship/<id>/win-back — a lost customer came back (#2842). Body `{ toStage: 'TRIAL_ACTIVE' | 'DEAL_WON' }`.
-// The lost journey closes as COMPLETED + ENDED_CHURNED and a new one opens,
+// The lost journey becomes COMPLETED + ENDED_CHURNED and a new one opens,
 // linked by previousRelationId (src/lib/winBack.ts). WHO: the record's owner
 // or an ADMIN of its tenant, like every other edit of a funnel record.
 
@@ -28,14 +28,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     // Admin reach from the permission rule, not the role string (#1571).
     const actor = await actorFromSession(session);
-    const isAdmin = !!actor && (await can(actor, 'relation.write', undefined, session));
+    const isAdmin = !!actor && (await can(actor, 'relation.write', programOfRelation(id), session));
     const denied = await requireCapability(session.user.orgId ?? null, 'pipeline');
     if (denied) return denied;
 
     return withTenantScope(session, async () => {
       const relation = await prisma.mentorshipRelation.findFirst({
         where: withinTenant({ id }, await tenantWhere(session)),
-        select: { id: true, orgId: true, status: true, mentorId: true, pipelineStatus: true },
+        select: { id: true, orgId: true, status: true, lifecycleState: true, mentorId: true, pipelineStatus: true },
       });
       if (!relation) return NextResponse.json({ error: 'Relation not found' }, { status: 404 });
       // The owner, or the org's sales dispatcher on this record (#3656).
@@ -52,7 +52,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       }
 
       try {
-        const { newRelationId } = await winBack({ relationId: relation.id, toStage: plan.toStage, expect: { pipelineStatus: relation.pipelineStatus }, actorId: session.user.id });
+        const { newRelationId } = await winBack({ relationId: relation.id, toStage: plan.toStage, expect: { pipelineStatus: relation.pipelineStatus, closed: plan.closed }, actorId: session.user.id });
         await logActivity({
           action: 'pipeline.win_back',
           actorId: session.user.id,

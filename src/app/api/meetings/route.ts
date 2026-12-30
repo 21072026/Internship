@@ -28,10 +28,12 @@ import { bookWithoutConflict, conflictBody, recordForcedBooking } from '@/lib/bu
 import { findPolicyViolation, policyBody, policyExempt, recordPolicyOverride } from '@/lib/bookingPolicy';
 import type { PolicyViolation } from '@/lib/bookingPolicyRule';
 import { logger } from '@/lib/logger';
+import { TEXT_LIMITS } from '@/lib/textLimits';
+import { reportRelationScope } from '@/lib/programScopeRule';
 
 const schema = z.object({
   relationIds: z.array(z.string().min(1)).min(1),
-  title: z.string().min(1),
+  title: z.string().trim().min(1).max(TEXT_LIMITS.meetingTopic),
   // Optional: omit/empty → a no-time meeting (just a link, no RSVP/reminder).
   scheduledAt: z.string().optional().or(z.literal('')),
   meetLink: z.url().optional().or(z.literal('')),
@@ -59,9 +61,9 @@ export async function GET(request: Request) {
   // Every role's scope is spelled out (#913) — an unlisted role (COMPANY,
   // SOURCE) is rejected, never silently given everything (the #831
   // allowlist-by-omission lesson). An admin is judged by the permission layer (#1571).
-  const gate = await requireRoleOrPermission(['MENTOR', 'MENTEE'], 'program.read', { request });
+  const gate = await requireRoleOrPermission(['MENTOR', 'MENTEE'], 'program.read', { request, listing: true });
   if ('error' in gate) return gate.error;
-  const { session, admin } = gate;
+  const { session, admin, grants } = gate;
   const role = session.user.role;
   return await withTenantScope(session, async () => {
     // `relationId: { not: null }` keeps this endpoint's shape after #1051 made
@@ -74,7 +76,7 @@ export async function GET(request: Request) {
     // scopes nothing with MT_ENFORCE_ISOLATION off (#2542 follow-up). Every
     // role's relation filter is narrowed to the caller's tenant.
     const relationWhere: Prisma.MentorshipRelationWhereInput = withinTenant<Prisma.MentorshipRelationWhereInput>(
-      admin ? {} : role === 'MENTOR' ? { mentorId: session.user.id } : { menteeId: session.user.id },
+      admin ? (reportRelationScope(grants) ?? {}) : role === 'MENTOR' ? { mentorId: session.user.id } : { menteeId: session.user.id },
       await tenantWhere(session),
     );
     const where: Prisma.MeetingWhereInput = { relationId: { not: null }, relation: { is: relationWhere } };
@@ -133,9 +135,9 @@ export async function GET(request: Request) {
 // POST — schedule a meeting for one or many mentees (bulk). Each gets its own
 // Meeting row + RSVP token, and an emailed invite with the Meet link.
 export async function POST(request: Request) {
-  const gate = await requireRoleOrPermission(['MENTOR'], 'relation.write', { request });
+  const gate = await requireRoleOrPermission(['MENTOR'], 'relation.write', { request, listing: true });
   if ('error' in gate) return gate.error;
-  const { session, admin, actor } = gate;
+  const { session, admin, actor, grants } = gate;
 
   // Unlimited until #1446. Scheduling always mailed people, but only people the
   // caller was already connected to; it can now mail addresses the caller typed,
@@ -181,7 +183,7 @@ export async function POST(request: Request) {
     const relations = await prisma.mentorshipRelation.findMany({
       where: withinTenant(
         admin
-          ? { id: { in: relationIds } }
+          ? { AND: [{ id: { in: relationIds } }, reportRelationScope(grants) ?? {}] }
           : { id: { in: relationIds }, mentorId: session.user.id },
         tenant,
       ),

@@ -6,7 +6,7 @@ import { withTenantScope } from '@/lib/orgContext';
 import { withRequestScope } from '@/lib/requestContext';
 import { requireCapability } from '@/lib/capabilityGate';
 import { resolveOrgId } from '@/lib/orgScope';
-import { cancelRegistration, inAudience, registerForEvent, visibleEventsWhere } from '@/lib/groupEvents';
+import { eventActor, cancelRegistration, inAudience, registerForEvent, visibleEventsWhere } from '@/lib/groupEvents';
 
 // POST   — take a place at a group session (#1856); past the cap, a waitlist spot.
 // DELETE — give it up; a freed seat goes to the first person waiting.
@@ -27,7 +27,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const opened = await openEvent();
     if ('response' in opened) return opened.response;
     const { session, orgId } = opened;
-    const actor = { role: session.user.role, userId: session.user.id, orgId };
+    const actor = await eventActor(session.user, orgId);
 
     return withTenantScope(session, async () => {
       const where = await visibleEventsWhere(actor);
@@ -57,7 +57,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
     const opened = await openEvent();
     if ('response' in opened) return opened.response;
     const { session, orgId } = opened;
-    const actor = { role: session.user.role, userId: session.user.id, orgId };
+    const actor = await eventActor(session.user, orgId);
 
     return withTenantScope(session, async () => {
       const where = await visibleEventsWhere(actor);

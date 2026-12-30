@@ -25,6 +25,7 @@ import { notificationLink } from '@/lib/notificationLink';
 import { loadAccessibleMeeting, meetingInCallerTenant, type MeetingUser } from '@/lib/meetingAccess';
 import { ruleOccurrences, SERIES_RULE_SELECT } from '@/lib/meetingSeriesOccurrences';
 import { isUniqueViolation } from '@/lib/prismaErrors';
+import { outsideProgram } from '@/lib/programReach';
 
 /** What a person may record by hand. LATE_CANCEL is only ever derived. */
 export const RECORDABLE_ATTENDANCE = ['ATTENDED', 'NO_SHOW', 'EXCUSED'] as const;
@@ -95,7 +96,8 @@ async function resolveOccurrence(user: MeetingUser, seriesId: string, iso: strin
   if (!(await meetingInCallerTenant(series, series.createdById, user.orgId))) return { error: 'not_found' };
   if (!series.relation) return { error: 'not_a_pair' };
   const rel = series.relation;
-  if (user.role !== 'ADMIN' && user.id !== rel.mentorId && user.id !== rel.menteeId) return { error: 'not_found' };
+  const seated = user.id === rel.mentorId || user.id === rel.menteeId;
+  if (!seated && (user.role !== 'ADMIN' || (await outsideProgram(user, { relationId: rel.id })))) return { error: 'not_found' };
   if (occurrenceAt > now) return { error: 'not_started' };
   if (now.getTime() - occurrenceAt.getTime() > RECORD_WINDOW_DAYS * DAY) return { error: 'not_found' };
   // A real occurrence of the rule, not an arbitrary instant typed into the URL.

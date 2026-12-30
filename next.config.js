@@ -133,6 +133,8 @@ const nextConfig = {
       // Duplicates removed in #4181: the generated API reference and the one account page.
       { source: '/admin/api-docs', destination: '/developers', permanent: false },
       { source: '/admin/account', destination: '/account', permanent: false },
+      // The three-file takeover screen was removed in #4554: the workbook import covers it.
+      { source: '/admin/affiliates/migration', destination: '/admin/affiliates/import', permanent: false },
     ];
   },
   async headers() {

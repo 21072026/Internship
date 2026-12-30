@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma';
 import { accessGrantingRelation } from '@/lib/retention';
 import { userInCallerOrg } from '@/lib/ownerOrg';
+import { outsideProgram } from '@/lib/programReach';
 
 interface SessionUser {
   id: string;
@@ -21,7 +22,7 @@ interface SessionUser {
 // the mentorship's end changed nothing and access was effectively permanent.
 export async function canAccessCv(user: SessionUser, targetUserId: string) {
   if (user.id === targetUserId) return true;
-  if (user.role === 'ADMIN') return userInCallerOrg(targetUserId, user.orgId);
+  if (user.role === 'ADMIN') return (await userInCallerOrg(targetUserId, user.orgId)) && !(await outsideProgram(user, { personId: targetUserId }));
   if (user.role === 'MENTOR') {
     const rel = await prisma.mentorshipRelation.findFirst({
       where: { mentorId: user.id, menteeId: targetUserId, ...accessGrantingRelation() },

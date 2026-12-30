@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { requirePermission } from '@/lib/authz';
+import { requirePermission, programOfRelation } from '@/lib/authz';
 import { z } from 'zod';
 import { withTenantScope } from '@/lib/orgContext';
 import { transferMentorship } from '@/lib/mentorTransfer';
@@ -34,7 +34,7 @@ const transferSchema = z.object({
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
-    const gate = await requirePermission('relation.write', { request });
+    const gate = await requirePermission('relation.write', { request, subject: programOfRelation(id) });
     if ('error' in gate) return gate.error;
     const { session } = gate;
 

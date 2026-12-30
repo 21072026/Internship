@@ -1,8 +1,10 @@
 import { NextResponse } from 'next/server';
 import { requirePermission } from '@/lib/authz';
+import { requireCapability } from '@/lib/capabilityGate';
 import { prisma } from '@/lib/prisma';
 import { withTenantScope } from '@/lib/orgContext';
 import { settingsOrgOf } from '@/lib/settingsOrg';
+import { getLocale } from '@/i18n/server';
 import { loadRun, toRunCsv } from '@/lib/rosterFeedAdmin';
 
 // One run and its per-row outcomes (#1967): filterable by action, paginated,
@@ -28,6 +30,8 @@ const ROW_SELECT = { rowNumber: true, key: true, status: true, message: true, ch
 export async function GET(request: Request, { params }: Ctx) {
   const gate = await requirePermission('org.integrations.read', { request });
   if ('error' in gate) return gate.error;
+  const refusal = await requireCapability(gate.session.user.orgId, 'mentorship');
+  if (refusal) return refusal;
   const { session } = gate;
   const { id, runId } = await params;
   const url = new URL(request.url);
@@ -49,7 +53,7 @@ export async function GET(request: Request, { params }: Ctx) {
         take: CSV_MAX_ROWS,
         select: ROW_SELECT,
       });
-      return new NextResponse(toRunCsv(rows), {
+      return new NextResponse(toRunCsv(rows, await getLocale()), {
         headers: {
           'Content-Type': 'text/csv; charset=utf-8',
           'Content-Disposition': `attachment; filename="roster-run-${run.id}.csv"`,

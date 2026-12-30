@@ -1,6 +1,5 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import { useT } from '@/i18n/client';
 
 // The admin board's "Owner" filter (#3658): narrow the board to the records of
@@ -12,28 +11,6 @@ import { useT } from '@/i18n/client';
 export interface OwnerOption {
   id: string;
   fullName: string;
-}
-
-export function useOwnerOptions(): OwnerOption[] {
-  const [options, setOptions] = useState<OwnerOption[]>([]);
-  useEffect(() => {
-    let alive = true;
-    const load = (role: string) =>
-      fetch(`/api/users?view=picker&status=active&role=${role}`)
-        .then((r) => (r.ok ? r.json() : { users: [] }))
-        .then((d) => (d.users ?? []) as OwnerOption[])
-        .catch(() => [] as OwnerOption[]);
-    Promise.all([load('MENTOR'), load('ADMIN')]).then(([mentors, admins]) => {
-      if (!alive) return;
-      const seen = new Set<string>();
-      const all = [...mentors, ...admins].filter((u) => (seen.has(u.id) ? false : (seen.add(u.id), true)));
-      setOptions(all.sort((a, b) => a.fullName.localeCompare(b.fullName)));
-    });
-    return () => {
-      alive = false;
-    };
-  }, []);
-  return options;
 }
 
 export function BoardOwnerFilter({

@@ -6,6 +6,8 @@ import { currentPeriod, isPeriod, previousPeriod } from '@/lib/meteringRules';
 import { getAiQuota } from '@/lib/aiGate';
 import { loadMonthRows, loadMonthUsage } from '@/lib/ai/console';
 import { toCsv } from '@/lib/reports/render';
+import { csvDecimal } from '@/lib/csvCell';
+import { getLocale } from '@/i18n/server';
 
 // GET — AI usage and spend for the admin's organisation (#2030): a month
 // (`?month=YYYY-MM`, default the current one) and the month before it, by
@@ -26,14 +28,15 @@ export async function GET(request: Request) {
     const orgId = await settingsOrgOf(session);
     if (params.get('format') === 'csv') {
       const rows = await loadMonthRows(orgId, month);
+      const locale = await getLocale();
       const csv = toCsv({
         name: `ai-usage-${month}`,
         columns: ['createdAt', 'task', 'outcome', 'model', 'inputTokens', 'outputTokens', 'costUsd', 'latencyMs', 'flags'],
         rows: rows.map((r) => [
           r.createdAt.toISOString(), r.scope, r.outcome, r.model ?? '', r.inputTokens ?? '', r.outputTokens ?? '',
-          r.costMicros === null ? '' : (r.costMicros / 1_000_000).toFixed(6), r.latencyMs ?? '', r.flags ?? '',
+          r.costMicros === null ? '' : csvDecimal((r.costMicros / 1_000_000).toFixed(6), locale), r.latencyMs ?? '', r.flags ?? '',
         ]),
-      });
+      }, locale);
       return new NextResponse(csv, {
         headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="ai-usage-${month}.csv"`, 'Cache-Control': 'no-store' },
       });

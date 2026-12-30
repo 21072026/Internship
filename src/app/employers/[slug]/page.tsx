@@ -1,12 +1,13 @@
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
-import Link from 'next/link';
 import { ExternalLink, MapPin } from 'lucide-react';
 import { getServerDictionary } from '@/i18n/server';
+import { PublicLink as Link } from '@/components/landing/PublicLink';
 import { PublicShell } from '@/components/landing/PublicShell';
 import { employerOrgId, loadPublicEmployer } from '@/lib/employerPageStore';
 import { socialMetadata } from '@/lib/pageMetadata';
+import { requestOrigin } from '@/lib/servedHosts';
 import { snippet } from '@/lib/snippet';
 import { JsonLd } from '@/components/JsonLd';
 import { JoinHint } from '@/components/landing/JoinHint';
@@ -46,7 +47,7 @@ export default async function EmployerPage({ params }: Props) {
   const { slug } = await params;
   const employer = await employerFor(slug);
   if (!employer) notFound();
-  const { t, locale } = await getServerDictionary();
+  const [{ t, locale }, requestHeaders] = await Promise.all([getServerDictionary(), headers()]);
   const e = t.employerPage;
 
   return (
@@ -57,14 +58,14 @@ export default async function EmployerPage({ params }: Props) {
           '@type': 'Organization',
           name: employer.name,
           ...(employer.about ? { description: employer.about } : {}),
-          ...(employer.logoUrl ? { logo: employer.logoUrl } : {}),
+          ...(employer.logoUrl ? { logo: new URL(employer.logoUrl, requestOrigin((name) => requestHeaders.get(name))).toString() } : {}),
           ...(employer.websiteUrl ? { url: employer.websiteUrl } : {}),
         }}
       />
       <div className="mx-auto max-w-3xl px-4 py-12" data-testid="employer-page">
         <div className="flex items-center gap-4">
           {employer.logoUrl && (
-            // eslint-disable-next-line @next/next/no-img-element -- a company's own logo URL, not a local asset
+            // eslint-disable-next-line @next/next/no-img-element -- the company's uploaded logo, not a local asset
             <img src={employer.logoUrl} alt="" className="h-16 w-16 rounded-lg border border-gray-200 object-contain bg-white" />
           )}
           <div className="min-w-0">
@@ -104,7 +105,7 @@ export default async function EmployerPage({ params }: Props) {
             <ul className="mt-3 divide-y divide-gray-200 rounded-lg border border-gray-200" data-testid="employer-roles">
               {employer.roles.map((r) => (
                 <li key={r.id} className="p-4">
-                  <Link href={`/portal/jobs/${r.id}`} className="font-medium text-blue-700 hover:underline dark:text-blue-400">{r.title}</Link>
+                  <Link href={employer.publicRoles ? `/employers/${slug}/jobs/${r.id}` : `/portal/jobs/${r.id}`} className="font-medium text-blue-700 hover:underline dark:text-blue-400">{r.title}</Link>
                   <p className="mt-1 flex flex-wrap items-center gap-3 text-sm text-gray-600">
                     {r.city && <span className="inline-flex items-center gap-1"><MapPin className="h-4 w-4" aria-hidden="true" />{r.city}</span>}
                     {r.workMode && <span>{r.workMode}</span>}

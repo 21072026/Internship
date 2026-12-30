@@ -16,6 +16,7 @@ import { requirePermission, requireRoleOrPermission } from '@/lib/authz';
 import { companySelfEditRefusedFields } from '@/lib/companyVerification';
 import { isSafeWebsiteUrl } from '@/lib/employerPage';
 import { ensureEmployerSlug } from '@/lib/employerPageStore';
+import { countryCodes } from '@/lib/countryNames';
 import { logger } from '@/lib/logger';
 
 // Tenant (#2542): every handler here looks the company up with
@@ -26,13 +27,15 @@ import { logger } from '@/lib/logger';
 // until #3588.
 
 const updateCompanySchema = z.object({
-  name: z.string().min(1).max(TEXT_LIMITS.companyName).optional(),
+  name: z.string().trim().min(1).max(TEXT_LIMITS.companyName).optional(),
   description: z.string().max(TEXT_LIMITS.companyDescription).optional(),
   contactEmail: z.email().max(TEXT_LIMITS.companyContactEmail).optional().or(z.literal('')),
   industry: z.string().max(TEXT_LIMITS.companyIndustry).optional(),
   logoUrl: z.url().max(TEXT_LIMITS.companyLogoUrl).or(z.literal('')).optional(),
   size: z.string().max(TEXT_LIMITS.companySize).optional(),
   address: z.string().max(TEXT_LIMITS.companyAddress).optional(),
+  // ISO-3166-1 alpha-2; '' clears it. A public role needs it (#4565).
+  country: z.string().max(TEXT_LIMITS.companyCountry).refine((v) => v === '' || countryCodes().includes(v), 'ISO country code').optional(),
   quota: z.number().int().min(0).max(10000).nullable().optional(),
   // The id this account carries in the product the tenant sells (#2446), typed
   // in by an ADMIN on /admin/companies/[id] (#2560). `null` or a blank string
@@ -43,6 +46,7 @@ const updateCompanySchema = z.object({
   about: z.string().max(TEXT_LIMITS.companyAbout).optional(),
   websiteUrl: z.string().max(TEXT_LIMITS.companyWebsiteUrl).refine((v) => v === '' || isSafeWebsiteUrl(v), 'https URL').optional(),
   isPublicProfile: z.boolean().optional(),
+  publicRoles: z.boolean().optional(),
   // No `needs` any more (#1875). This PUT used to delete every CompanyNeed of
   // the company and recreate them — new ids on every save, so each edit handed
   // the deploy's converter a fresh set of rows to turn into requisitions. Open
@@ -176,7 +180,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       );
     }
 
-    const { contactEmail, externalId: rawExternalId, about, websiteUrl, ...companyData } = parsed.data;
+    const { contactEmail, country, externalId: rawExternalId, about, websiteUrl, ...companyData } = parsed.data;
     // Blank means "no external id", never an empty-string id that every other
     // blank would then collide with.
     const externalId = rawExternalId === undefined ? undefined : rawExternalId || null;
@@ -223,6 +227,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
           // ('' clears it), but a partial PUT — the external-id editor on the
           // detail page sends nothing else — must not wipe the address.
           ...(contactEmail !== undefined && { contactEmail: contactEmail || null }),
+          ...(country !== undefined && { country: country || null }),
           ...(externalId !== undefined && { externalId }),
           ...(about !== undefined && { about: about.trim() || null }),
           ...(websiteUrl !== undefined && { websiteUrl: websiteUrl || null }),

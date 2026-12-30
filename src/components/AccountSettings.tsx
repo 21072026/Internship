@@ -1001,7 +1001,7 @@ export function AccountSettings() {
           { id: 'timezone', label: t.account.timezoneSection },
           { id: 'notifications', label: t.account.notificationsSection },
           { id: 'appearance', label: `${t.account.language} · ${t.account.themeLabel}` },
-          { id: 'data', label: t.account.dataSection },
+          ...(impersonating ? [] : [{ id: 'data', label: t.account.dataSection }]),
         ]}
       />
 
@@ -1714,6 +1714,8 @@ export function AccountSettings() {
 
       <ChatConnectionsCard />
 
+      {/* Theirs alone: the export route refuses an impersonated session too. */}
+      {!impersonating && (
       <Card className="mt-6 max-w-4xl scroll-mt-20" id="data">
         <CardHeader><CardTitle>{t.account.dataSection}</CardTitle></CardHeader>
         <p className="text-sm text-gray-600 mb-4">{t.account.dataHint}</p>
@@ -1724,6 +1726,7 @@ export function AccountSettings() {
           {t.account.exportData}
         </a>
       </Card>
+      )}
 
       {!impersonating && (
       <Card className="mt-6 max-w-4xl border-red-200" data-testid="delete-account-card">

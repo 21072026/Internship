@@ -16,6 +16,7 @@ import { prisma } from '@/lib/prisma';
 import { getRetentionMonths } from '@/lib/retention';
 import { inCallerTenant } from '@/lib/tenantFilter';
 import type { AiTaskId } from '@/lib/ai/tasks';
+import { outsideProgram } from '@/lib/programReach';
 
 export const ARTIFACT_VISIBILITIES = ['PRIVATE', 'SHARED_WITH_MENTOR', 'SHARED_WITH_ADMIN'] as const;
 export type ArtifactVisibility = (typeof ARTIFACT_VISIBILITIES)[number];
@@ -107,7 +108,7 @@ export async function canReadArtifact(viewer: ArtifactViewer, a: Pick<AiArtifact
   if (!(await inCallerTenant(a.orgId, viewer.orgId ?? null))) return false;
   if (viewer.id === a.subjectUserId || viewer.id === a.createdById) return true;
   if (a.visibility === 'PRIVATE' || !a.subjectUserId) return false;
-  if (viewer.role === 'ADMIN') return true;
+  if (viewer.role === 'ADMIN') return !(await outsideProgram(viewer, { personId: a.subjectUserId }));
   if (viewer.role === 'MENTOR' && a.visibility === 'SHARED_WITH_MENTOR') {
     const rel = await prisma.mentorshipRelation.findFirst({
       where: { mentorId: viewer.id, menteeId: a.subjectUserId, status: 'ACTIVE' },

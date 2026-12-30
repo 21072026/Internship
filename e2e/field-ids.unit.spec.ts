@@ -7,7 +7,14 @@ import { readFileSync } from 'node:fs';
 for (const file of ['src/components/ui/Input.tsx', 'src/components/ui/Select.tsx']) {
   test(`${file} never derives its id from the label`, () => {
     const src = readFileSync(file, 'utf8');
-    expect(src).toContain('useId()');
+    expect(src).toContain('useFieldIds(');
     expect(src).not.toMatch(/label\?*\.toLowerCase\(\)/);
   });
 }
+
+test('the shared field ids are React\'s own', () => {
+  const src = readFileSync('src/components/ui/Field.tsx', 'utf8');
+  expect(src).toContain('fieldId: id || (label ? autoId : undefined)');
+  expect(src).toContain('const autoId = useId()');
+  expect(src).not.toMatch(/label\?*\.toLowerCase\(\)/);
+});

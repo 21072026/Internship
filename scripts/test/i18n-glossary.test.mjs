@@ -59,3 +59,24 @@ test('the exceptions hold', () => {
   assert.deepEqual(hits('tr', [['a', 'kâr amacı gütmeyen kuruluşlar için'], ['b', 'Şifreli yedekler'], ['c', 'şifrelenir']]), []);
   assert.equal(hits('tr', [['a', 'Mentörün'], ['b', 'Şifreni yaz'], ['c', 'kuruluşunuz']]).length, 3);
 });
+
+// docs/i18n.md § Register: the public buyer pages speak formally (siz / Sie) in every sentence.
+// The internship landing is left out: its first reader is a mentee, and it says sen / du.
+const BUYER_PAGES = ['featureCatalog', 'pricing', 'forCompanies', 'productTourMarketing', 'trust', 'roiCalculator', 'demo', 'imprint', 'privacy', 'terms', 'accessibility', 'publicContact'];
+const INFORMAL = {
+  tr: /(?<!\p{L})(sen|sana|seni|senin|sende|senden|kendin|(?!dursun)\p{L}*[ıiuüae]rs[ıiuü]n|\p{L}+yorsun|\p{L}+[dt][ıiuü]ğ[ıiuü]n|m[ıi]s[ıi]n)(?!\p{L})/iu,
+  de: /(?<!\p{L})(du|dir|dich|dein\p{L}*|euch|eure\p{L}*)(?!\p{L})/iu,
+};
+const informal = (locale, entries, pages) =>
+  entries.filter(([path, value]) => pages.includes(path.split('.')[0]) && INFORMAL[locale].test(value)).map(([path, value]) => `${path}: ${value.slice(0, 120)}`);
+
+for (const locale of Object.keys(INFORMAL)) {
+  test(`${locale}: the public buyer pages use the formal address`, () => {
+    const { entries } = readDictionary(loadMessages()).get(locale);
+    const strings = [...entries].map(([k, e]) => [k, typeof e === 'string' ? e : e.value]);
+    for (const page of BUYER_PAGES) assert.ok(strings.some(([k]) => k.startsWith(`${page}.`)), `no ${page} in the dictionary`);
+    assert.deepEqual(informal(locale, strings, BUYER_PAGES), []);
+    const overlay = leaves(overlayEntries().find((e) => e.vertical === 'MARKETING' && e.locale === locale).overlay);
+    assert.deepEqual(informal(locale, overlay, [...BUYER_PAGES, 'landing']), []);
+  });
+}

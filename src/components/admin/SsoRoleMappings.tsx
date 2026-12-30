@@ -5,6 +5,8 @@ import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
 import { sendRequest } from '@/lib/sendRequest';
+import { useConfirm } from '@/components/ui/ConfirmProvider';
+import { interpolate } from '@/lib/interpolate';
 
 // The tenant's IdP role mapping (#1940), inside the Enterprise SSO card. Reads
 // and writes /api/admin/organizations/[id]/sso-role-mappings; the rule that
@@ -24,6 +26,7 @@ interface Mapping {
 
 export function SsoRoleMappings({ orgId, locked }: { orgId: string; locked: boolean }) {
   const t = useT();
+  const confirm = useConfirm();
   const write = useAdminWrite();
   const [mappings, setMappings] = useState<Mapping[]>([]);
   const [roles, setRoles] = useState<string[]>([]);
@@ -70,7 +73,8 @@ export function SsoRoleMappings({ orgId, locked }: { orgId: string; locked: bool
     }
   };
 
-  const remove = async (id: string) => {
+  const remove = async ({ id, claim }: { id: string; claim: string }) => {
+    if (!(await confirm({ message: interpolate(t.organizations.ssoMappingRemoveConfirm, { claim }), confirmLabel: t.organizations.ssoRoleRemove, danger: true }))) return;
     setBusy(true);
     try {
       await write(`${base}?mappingId=${encodeURIComponent(id)}`, { method: 'DELETE' });
@@ -124,7 +128,7 @@ export function SsoRoleMappings({ orgId, locked }: { orgId: string; locked: bool
                 <td className="py-1">{roleLabel(m.role)}</td>
                 <td className="py-1">{m.priority}</td>
                 <td className="py-1 text-right">
-                  <Button type="button" size="sm" variant="outline" disabled={busy || locked} onClick={() => remove(m.id)}>
+                  <Button type="button" size="sm" variant="outline" disabled={busy || locked} onClick={() => remove(m)}>
                     {t.organizations.ssoRoleRemove}
                   </Button>
                 </td>

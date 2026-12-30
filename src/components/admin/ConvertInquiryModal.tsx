@@ -3,11 +3,14 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/Button';
+import { EmailInput } from '@/components/ui/EmailInput';
 import { Input } from '@/components/ui/Input';
+import { useConfirmSimilarCompanies } from '@/components/admin/SimilarCompanies';
 import { useModalFocus } from '@/components/ui/useModalFocus';
 import { useT } from '@/i18n/client';
 import { UpgradePrompt } from '@/components/UpgradePrompt';
 import { parseGateBody, type GateInfo } from '@/lib/upgradePrompt';
+import { TEXT_LIMITS } from '@/lib/textLimits';
 
 export interface ConvertibleInquiry {
   id: string;
@@ -55,6 +58,7 @@ export function ConvertInquiryModal({
   // The account the conversion created: the success link opens it directly
   // (#2560), the same target the enquiries list links a converted row to.
   const [createdCompanyId, setCreatedCompanyId] = useState<string | null>(null);
+  const confirmSimilar = useConfirmSimilarCompanies();
   const dialogRef = useModalFocus<HTMLDivElement>(true, onClose);
 
   const fill = (template: string, values: Record<string, string>) =>
@@ -67,10 +71,11 @@ export function ConvertInquiryModal({
     setBusy(true);
     setError('');
     try {
-      const res = await fetch(`/api/admin/company-inquiries/${inquiry.id}/convert`, {
+      const post = (confirmDuplicate: boolean) => fetch(`/api/admin/company-inquiries/${inquiry.id}/convert`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          confirmDuplicate,
           companyName,
           contactFullName,
           email,
@@ -78,7 +83,14 @@ export function ConvertInquiryModal({
           ...(size.trim() ? { size } : {}),
         }),
       });
-      const data = await res.json().catch(() => ({}));
+      let res = await post(false);
+      let data = await res.json().catch(() => ({}));
+      const anyway = await confirmSimilar(data);
+      if (anyway === false) return;
+      if (anyway) {
+        res = await post(true);
+        data = await res.json().catch(() => ({}));
+      }
 
       if (res.ok) {
         setSuccess(
@@ -181,14 +193,14 @@ export function ConvertInquiryModal({
               />
               <Input
                 label={c.contactFullName}
+                maxLength={TEXT_LIMITS.invitationLabel}
                 value={contactFullName}
                 onChange={(e) => setContactFullName(e.target.value)}
                 data-testid="convert-contact-name"
                 required
               />
-              <Input
+              <EmailInput
                 label={c.email}
-                type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 data-testid="convert-email"

@@ -112,8 +112,18 @@ export default async function AffiliateCommissionsPage({ searchParams }: { searc
                                 interpolate(L.paymentListPriced, { count: new Intl.NumberFormat(locale).format(r.paymentTransactionCount) })}
                         </div>
                       )}
+                      {r.paymentRefundedMinor > 0 && (
+                        <div className="text-xs text-gray-500">{interpolate(L.refundedLine, { amount: formatMinorAmount(r.paymentRefundedMinor, r.currency, locale) })}</div>
+                      )}
                     </td>
-                    <td className="px-4 py-2 text-right whitespace-nowrap font-medium">{formatMinorAmount(r.amountMinor, r.currency, locale)}</td>
+                    <td className="px-4 py-2 text-right whitespace-nowrap font-medium">
+                      {formatMinorAmount(r.amountMinor, r.currency, locale)}
+                      {r.grossAmountMinor !== null && (
+                        <div className="text-xs font-normal text-gray-500" data-testid="affiliate-commission-refund-note">
+                          {r.status === 'REJECTED' ? L.cancelledByRefund : interpolate(L.beforeRefund, { amount: formatMinorAmount(r.grossAmountMinor, r.currency, locale) })}
+                        </div>
+                      )}
+                    </td>
                     <td className="px-4 py-2 whitespace-nowrap">{date(r.dueAt)}</td>
                     <td className="px-4 py-2">
                       <Badge variant={STATUS_VARIANT[r.status]}>{L[`status${r.status}`]}</Badge>

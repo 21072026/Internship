@@ -2,12 +2,12 @@ const messages = {
   portalJobs: {
     title: 'Jobs', subtitle: 'Open roles at the companies in your programme.',
     search: 'Search by role or company', city: 'City', workMode: 'Work mode', skill: 'Skill', apply: 'Search', reset: 'Reset',
-    count: '{n} open roles', empty: 'No open roles match right now.', emptyHint: 'Try fewer filters, or check back later — new roles appear here as companies open them.',
+    count: '{n} open roles', countOne: '1 open role', filters: 'Filters', empty: 'No open roles right now.', emptyHint: 'New roles appear here as soon as companies open them.',
     starts: 'Starts {date}', seatsLeft: '{n} open seats', seatLeftOne: '1 open seat', skills: 'Skills', about: 'About the company', back: 'All jobs', notFound: 'This role is not open any more.',
     applyTitle: 'Apply for this role', applyCta: 'Apply', coverNote: 'Cover note (optional)', required: 'Required', yes: 'Yes', no: 'No', choose: 'Choose…',
     applied: 'You applied for this role.', viewApplications: 'My applications', applyFailed: 'Your application could not be sent.', requiredMissing: 'Please answer every required question.',
     profileGaps: 'The company sees your profile together with your application. Complete it first for a better chance:', gapCv: 'Upload your CV', gapSkills: 'Add your skills',
-    previous: 'Previous', next: 'Next', page: 'Page {page} of {total}', loadFailed: 'Jobs could not be loaded.',
+    previous: 'Previous', next: 'Next', page: 'Page {page} of {total}',
   },
   portalApplications: {
     title: 'My applications', subtitle: 'Every role you applied for, and where it stands.',
@@ -48,6 +48,7 @@ const messages = {
     UNSPECIFIED: 'Unspecified',
   },
   requisitions: {
+    publicPage: 'Public page',
     title: 'Requisitions', subtitle: 'Manage structured hiring demand and open positions.', create: 'Create requisition', edit: 'Edit', save: 'Save', cancel: 'Cancel', close: 'Cancel requisition', closeConfirm: 'Cancel “{title}”? Nobody can apply to it afterwards. The applicants and their history stay, and you can reopen it through Edit.', closeKeep: 'Keep it', details: 'Details',
     requisitionTitle: 'Title', description: 'Description', openings: 'Openings', filled: 'Filled', requiredSkills: 'Required skills', skillsHint: 'A pasted list is split for you.', city: 'City', workMode: 'Work mode', startDate: 'Start date', owner: 'Owner', noOwner: 'No owner', company: 'Company', status: 'Status',
     applications: 'Applications', newApplications: '{n} new',
@@ -71,7 +72,7 @@ const messages = {
     },
     openings: 'Openings', filled: 'Filled', fillProgress: '{filled} of {openings} filled',
     stages: { APPLIED: 'Applied', SCREENING: 'Screening', SHORTLISTED: 'Shortlisted', INTERVIEW: 'Interview', OFFER: 'Offer', HIRED: 'Hired', REJECTED: 'Rejected', WITHDRAWN: 'Withdrawn' },
-    filters: { search: 'Search applicants by name', skill: 'Skill', city: 'City', stage: 'Stage', allStages: 'All stages', apply: 'Apply filters', reset: 'Reset' },
+    filters: { search: 'Search applicants by name', skill: 'Skill', city: 'City', stage: 'Stage', allStages: 'All stages', toggle: 'Filters', apply: 'Apply filters', reset: 'Reset' },
     columnEmpty: 'No applicants', columnCount: '{count} applicants in {stage}', loadMore: 'Load more',
     applied: 'Applied {when}', noMatchedSkills: 'No required skills matched', answered: '{count} screening answers',
     moveTo: 'Move to', move: 'Move', reason: 'Reason', reasonPlaceholder: 'Select a reason', noMoves: 'No further step for the company',
@@ -217,6 +218,7 @@ const messages = {
       pdfFooter: 'Click-to-accept record — not a qualified electronic signature.',
       previewHint: 'Preview with the built-in or your organisation\'s template; the candidate gets it in their own language when you send.',
       editor: {
+        resetConfirm: 'Go back to the built-in letter? Your own text for this language is deleted.',
         title: 'Offer letter template',
         subtitle: 'The letter a candidate reads and accepts. Sent offers keep the text they were sent with.',
         localeLabel: 'Language',

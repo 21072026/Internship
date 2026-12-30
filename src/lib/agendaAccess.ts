@@ -4,6 +4,7 @@ import { inCallerTenant } from '@/lib/tenantFilter';
 import { resolveOrgId } from '@/lib/orgScope';
 import { publishRealtime } from '@/lib/realtimeBus';
 import { readAgendaTranslations } from '@/lib/agendasRule';
+import { outsideProgram } from '@/lib/programReach';
 
 // Who may read and write a session agenda (#1843), in one place.
 //
@@ -32,6 +33,14 @@ export function canReachRelation(rel: { mentorId: string; menteeId: string }, vi
   return viewer.role === 'ADMIN' || rel.mentorId === viewer.id || rel.menteeId === viewer.id;
 }
 
+/** `canReachRelation`, plus a PROGRAM_ADMIN's grants (#1577) for the admin branch. */
+async function mayReach(session: Session, rel: { id: string; mentorId: string; menteeId: string }): Promise<boolean> {
+  const viewer = viewerOf(session);
+  if (!canReachRelation(rel, viewer)) return false;
+  if (viewer.id === rel.mentorId || viewer.id === rel.menteeId) return true;
+  return !(await outsideProgram(session.user, { relationId: rel.id }));
+}
+
 /**
  * The relation when the caller may see its agendas; null when they may not,
  * and 'missing' when it does not exist for this caller (another tenant's).
@@ -39,7 +48,7 @@ export function canReachRelation(rel: { mentorId: string; menteeId: string }, vi
 export async function relationForAgendas(session: Session, relationId: string) {
   const rel = await prisma.mentorshipRelation.findUnique({ where: { id: relationId }, ...agendaRelationSelect });
   if (!rel || !(await inCallerTenant(rel.orgId, resolveOrgId(session)))) return 'missing' as const;
-  return canReachRelation(rel, viewerOf(session)) ? rel : null;
+  return (await mayReach(session, rel)) ? rel : null;
 }
 
 // What every agenda endpoint returns. The template halves are included so the
@@ -129,6 +138,6 @@ export async function agendaIfAllowed(session: Session, agendaId: string) {
     include: { ...agendaInclude, relation: agendaRelationSelect },
   });
   if (!agenda || !(await inCallerTenant(agenda.relation.orgId, resolveOrgId(session)))) return 'missing' as const;
-  if (!canReachRelation(agenda.relation, viewerOf(session))) return null;
+  if (!(await mayReach(session, agenda.relation))) return null;
   return agenda;
 }

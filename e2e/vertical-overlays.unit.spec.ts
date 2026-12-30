@@ -46,7 +46,7 @@ test('overlays REPLACE leaves and leave everything else untouched', () => {
   expect((merged.candidates as { title: string }).title).toBe('Leads');
   expect((merged.nav as { candidates: string }).candidates).toBe('Leads');
   // Untouched sibling in the same namespace.
-  expect((merged.candidates as { assigned: string }).assigned).toBe((en.candidates as { assigned: string }).assigned);
+  expect((merged.candidates as { inactive: string }).inactive).toBe((en.candidates as { inactive: string }).inactive);
   // A whole other namespace is the same reference (deep-merge only copies the touched path).
   expect(merged.common).toBe(en.common);
   // Base is never mutated.

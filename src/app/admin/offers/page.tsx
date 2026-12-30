@@ -1,5 +1,6 @@
 'use client';
 
+import { useLastPage } from '@/lib/useLastPage';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { NoMatches } from '@/components/ui/NoMatches';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -15,6 +16,8 @@ import { formatDate } from '@/lib/relativeTime';
 import { DECLINE_REASON_CODES, OFFER_STATUSES } from '@/lib/offers';
 import { OfferBenchmarkCard } from '@/components/OfferBenchmarkCard';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
+import { OptionsError } from '@/components/ui/OptionsError';
+import { useOptions } from '@/lib/useOptions';
 
 interface OfferRow {
   id: string;
@@ -83,7 +86,9 @@ function OffersIndex() {
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [companies, setCompanies] = useState<{ id: string; name: string }[]>([]);
+  // `all=1`: this is a <select> of every company, not a paged list (#2437).
+  const companyOptions = useOptions<{ id: string; name: string }>('/api/companies?all=1', 'companies');
+  const companies = companyOptions.items;
   // The search box is UNCONTROLLED, keyed by the URL's own `q` (#2161). It used
   // to be React state that other handlers reset imperatively — `applyPreset`
   // and the clear button both called `setSearch('')` — so a keystroke that
@@ -112,16 +117,6 @@ function OffersIndex() {
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, [query, attempt]);
-
-  useEffect(() => {
-    let cancelled = false;
-    // `all=1`: this is a <select> of every company, not a paged list (#2437).
-    fetch('/api/companies?all=1')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((d) => { if (!cancelled) setCompanies(d?.companies ?? []); })
-      .catch(() => {});
-    return () => { cancelled = true; };
-  }, []);
 
   // Filters live in the URL so a view can be linked to. Changing any of them
   // drops back to page 1 — page 2 of the previous filter set means nothing.
@@ -182,6 +177,7 @@ function OffersIndex() {
 
   const from = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
   const to = Math.min(page * PAGE_SIZE, total);
+  useLastPage(loading || failed ? null : rows, total, PAGE_SIZE, page, (last) => setParams({ page: String(last) }));
 
   const expiry = (value: string) => {
     const days = daysUntil(value);
@@ -236,6 +232,7 @@ function OffersIndex() {
           </select>
         </label>
 
+        <OptionsError of={[companyOptions]} />
         <label className="text-sm">
           <span className="block text-gray-500 mb-1">{a.filters.company}</span>
           <select

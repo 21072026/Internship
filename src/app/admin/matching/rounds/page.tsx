@@ -10,9 +10,12 @@ import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { useT } from '@/i18n/client';
 import { ROUND_NAME_MAX } from '@/lib/matching/round';
+import { ListCapNote } from '@/components/ui/ListCapNote';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { loadJson } from '@/lib/loadJson';
 import { sendRequest } from '@/lib/sendRequest';
+import { OptionsError } from '@/components/ui/OptionsError';
+import { useOptions } from '@/lib/useOptions';
 
 // /admin/matching/rounds (#1796): the tenant's bulk matching rounds and a form
 // to open a new one. A round only proposes; nothing here pairs anybody — the
@@ -35,25 +38,24 @@ export default function MatchRoundsPage() {
   const L = t.matchRounds;
   const [rounds, setRounds] = useState<RoundRow[] | null>(null);
   const [failed, setFailed] = useState(false);
-  const [cohorts, setCohorts] = useState<{ id: string; name: string }[]>([]);
+  const cohortOptions = useOptions<{ id: string; name: string }>('/api/cohorts', 'cohorts');
+  const cohorts = cohortOptions.items;
   const [name, setName] = useState('');
   const [cohortId, setCohortId] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
+  const [limit, setLimit] = useState(100);
+  const [hasMore, setHasMore] = useState(false);
+
   const load = useCallback(async () => {
     setFailed(false);
-    const got = await loadJson<{ rounds: RoundRow[] }>('/api/admin/match-rounds');
-    if (got.state === 'ok') setRounds(got.data.rounds);
-    else setFailed(true);
-  }, []);
+    const got = await loadJson<{ rounds: RoundRow[]; hasMore?: boolean }>(`/api/admin/match-rounds?limit=${limit}`);
+    if (got.state !== 'ok') return setFailed(true);
+    setRounds(got.data.rounds);
+    setHasMore(Boolean(got.data.hasMore));
+  }, [limit]);
   useEffect(() => { void load(); }, [load]);
-  useEffect(() => {
-    fetch('/api/cohorts')
-      .then((r) => (r.ok ? r.json() : { cohorts: [] }))
-      .then((d) => setCohorts((d.cohorts ?? []).map((c: { id: string; name: string }) => ({ id: c.id, name: c.name }))))
-      .catch(() => {});
-  }, []);
 
   const create = async () => {
     setBusy(true);
@@ -108,6 +110,7 @@ export default function MatchRoundsPage() {
             {L.create}
           </Button>
         </div>
+        <div className="px-6"><OptionsError of={[cohortOptions]} /></div>
         {error && <p role="alert" className="px-6 pb-4 text-sm text-red-700">{error}</p>}
       </Card>
 
@@ -131,6 +134,7 @@ export default function MatchRoundsPage() {
           </ul>
         )}
       </Card>
+      <ListCapNote hasMore={hasMore} limit={limit} step={100} onLimit={setLimit} />
     </div>
   );
 }

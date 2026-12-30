@@ -50,7 +50,7 @@ test('a first payment creates one PENDING commission with the plan version', () 
   assert.equal(ch.create.length, 1);
   assert.deepEqual(
     { ...ch.create[0], accruedAt: ch.create[0].accruedAt.toISOString(), dueAt: ch.create[0].dueAt.toISOString() },
-    { kind: 'TIER', amountMinor: 300, currency: 'XTS', accruedAt: at(0).toISOString(), dueAt: at(7).toISOString(), windowEndsAt: null, planVersion: 3, paymentId: 'p1', customerId: 'a' },
+    { kind: 'TIER', amountMinor: 300, grossAmountMinor: null, currency: 'XTS', accruedAt: at(0).toISOString(), dueAt: at(7).toISOString(), windowEndsAt: null, planVersion: 3, paymentId: 'p1', customerId: 'a' },
   );
   assert.deepEqual([ch.update, ch.remove, ch.drift], [[], [], []]);
 });
@@ -167,4 +167,22 @@ test('an imported payment counts for the customer order but is never acted on (#
   // Without the marker the same row would be recomputed — the trap the marker closes.
   const unmarked = planCommissionChanges({ evaluation: evaluatePartner(PLAN, { noticeEffectiveAt: null }, ps), payments: ps, stored: rows, planVersion: 3, recordedBeforePlan: new Set() });
   assert.equal(unmarked.update.length, 1);
+});
+
+test('a refund shrinks what the engine expects, and only for its own payment (#3475)', () => {
+  const ps = [pay('p1', 'a', 0, 800), pay('p2', 'b', 1, 800)];
+  const plan = (rows, refunded) =>
+    planCommissionChanges({ evaluation: evaluatePartner(PLAN, { noticeEffectiveAt: null }, ps), payments: ps, stored: rows, planVersion: 3, refunded: new Map(refunded) });
+  // Recomputed from the payment, the pending row arrives where the refund writer left it.
+  const reduced = stored('p1', 'TIER', 180, 0, { grossAmountMinor: 300 });
+  assert.deepEqual(plan([reduced, stored('p2', 'PERCENT', 80, 1)], [['p1', 320]]), { create: [], update: [], remove: [], drift: [] });
+  // An approved row reduced by a refund is no drift either.
+  assert.deepEqual(plan([{ ...reduced, status: 'APPROVED' }, stored('p2', 'PERCENT', 80, 1)], [['p1', 320]]).drift, []);
+  // The refund came first, the commission later: it starts reduced.
+  const [created] = plan([stored('p2', 'PERCENT', 80, 1)], [['p1', 320]]).create;
+  assert.equal(created.amountMinor, 180);
+  assert.equal(created.grossAmountMinor, 300);
+  // Fully refunded: nothing is created again, and the second customer stays the second.
+  assert.deepEqual(plan([stored('p1', 'TIER', 300, 0, { status: 'REJECTED' }), stored('p2', 'PERCENT', 80, 1)], [['p1', 800]]), { create: [], update: [], remove: [], drift: [] });
+  assert.deepEqual(plan([stored('p2', 'PERCENT', 80, 1)], [['p1', 800]]).create, []);
 });

@@ -13,6 +13,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { signIn, useSession } from 'next-auth/react';
 import Link from 'next/link';
 import { BrandTile } from '@/components/BrandMark';
+import { EmailInput } from '@/components/ui/EmailInput';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Suspense } from 'react';
@@ -31,6 +32,7 @@ import { landsOnSalesAfterSignIn, SALES_HOME } from '@/lib/salesSurface';
 import { verticalCapabilities } from '@/lib/verticals';
 import { rememberSignInEmail } from '@/lib/signInEmailHint';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
+import { TEXT_LIMITS } from '@/lib/textLimits';
 
 // The password rule is the org's policy (#1544), fetched once and applied with
 // the same pure check the server runs — so the form never accepts a password
@@ -40,7 +42,7 @@ function registerSchemaFor(policy: PasswordPolicy, dict: PasswordPolicyDict) {
     .object({
       token: z.string().optional(),
       email: z.string().email('Invalid email address'),
-      fullName: z.string().min(1, 'Full name is required'),
+      fullName: z.string().min(1, 'Full name is required').max(TEXT_LIMITS.userFullName),
       password: z.string().check(z.superRefine((pw, ctx) => {
         const message = passwordPolicyError(pw, policy, dict);
         if (message) ctx.addIssue({ code: 'custom', message });
@@ -353,12 +355,12 @@ function RegisterForm({ social = [], offerDemo = false, invitation = null }: Reg
               label={t.auth.fullName}
               required
               autoComplete="name"
+              maxLength={TEXT_LIMITS.userFullName}
               {...register('fullName')}
               error={errors.fullName?.message}
             />
-            <Input
+            <EmailInput
               label={t.auth.email}
-              type="email"
               required
               autoComplete="email"
               hint={(invitation ? invitation.boundToEmail : showToken) ? t.auth.emailMatchHint : undefined}

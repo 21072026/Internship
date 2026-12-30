@@ -73,7 +73,8 @@ import { runWithOrg } from '@/lib/orgContext';
 import { orgWhere, withinTenant } from '@/lib/tenantFilter';
 import { resolvePipelineStages } from '@/lib/pipelineStages';
 import { statusChangeData, validateDropoffReason } from '@/lib/stageChange';
-import { commitStageMove, recordStageMove } from '@/lib/stageMove';
+import { commitStageMove, lockForStageMove, recordStageMove } from '@/lib/stageMove';
+import { lossColumns } from '@/lib/winBackRule';
 import { stageDeadlineUpdate } from '@/lib/stageSla';
 import { winBack, WinBackConflictError } from '@/lib/winBack';
 import { AlreadyMentoredError } from '@/lib/activeMentorship';
@@ -103,6 +104,7 @@ import {
   isStaleEvent,
   missingReplayStages,
   paymentRefusal,
+  refundRefusal,
   planAccountEvent,
   shouldUndoHistoricExpiry,
   batchOrder,
@@ -116,6 +118,7 @@ import {
 } from '@/lib/affiliateAttributionRule';
 import type { AccountEvent } from '@/lib/accountEventSchema';
 import { AffiliateWriteError, recordAffiliatePayment } from '@/lib/affiliatePaymentWriter';
+import { recordInvoiceRefund } from '@/lib/affiliateRefundWriter';
 import { shellCapabilities } from '@/lib/shellCapabilities';
 import { relationsEverWon } from '@/lib/wonHistory';
 import { isUniqueViolation } from '@/lib/prismaErrors';
@@ -217,6 +220,7 @@ interface Ctx {
 const RELATION_SELECT = {
   id: true,
   status: true,
+  lifecycleState: true,
   pipelineStatus: true,
   mentorId: true,
   menteeId: true,
@@ -349,6 +353,7 @@ async function apply(ctx: Ctx): Promise<Applied> {
   const { orgId, source, event, db } = ctx;
   const intent = ingestIntent(event.event_type);
   if (intent.kind === 'payment') return recordPayment(ctx);
+  if (intent.kind === 'refund') return recordRefund(ctx);
   if (intent.kind === 'record') {
     await note(ctx, {
       action: 'integration.event',
@@ -448,6 +453,9 @@ async function recordPayment(ctx: Ctx): Promise<Applied> {
         currency: payment.currency,
         receivedAt: payment.received_at ?? event.occurred_at,
         externalPaymentRef: reference,
+        // An invoice's amount is the total paid on it so far (#4238): a larger one than
+        // recorded adds the difference. `payment.id` alone names one payment, once.
+        invoiceTotal: payment.invoice_no != null && payment.amount_minor != null,
         source: 'API',
         enteredById: null,
         now: ctx.now,
@@ -459,12 +467,54 @@ async function recordPayment(ctx: Ctx): Promise<Applied> {
       orgId,
       targetType: 'AffiliatePartner',
       targetId: written.partnerId,
-      detail: `${ctx.source.slug}: payment ${reference} recorded for customer ${customerRef} (commissions: +${written.created} ~${written.updated} -${written.removed})`,
+      detail: `${ctx.source.slug}: payment ${reference}${written.difference ? ` (difference of ${written.amountMinor})` : ''} recorded for customer ${customerRef} (commissions: +${written.created} ~${written.updated} -${written.removed})`,
     });
-    return { outcome: 'applied', detail: `payment ${reference} recorded` };
+    return { outcome: 'applied', detail: written.difference ? `payment ${reference}: difference of ${written.amountMinor} recorded` : `payment ${reference} recorded` };
   } catch (e) {
     // An input refusal names its issue (e.g. `invalid_input (amount_mismatch)`), so the sender can fix it.
     if (e instanceof AffiliateWriteError) return paymentRefusal(e.code === 'invalid_input' && e.issues.length ? `invalid_input (${e.issues.join(', ')})` : e.code);
+    throw e;
+  }
+}
+
+/**
+ * `payment_refunded` (#3475): money the customer got back goes to the ONE refund
+ * writer, which takes its share of the commission back. Only a payment of the
+ * event's own customer, in the key's organisation, is found.
+ */
+async function recordRefund(ctx: Ctx): Promise<Applied> {
+  const { orgId, event, db } = ctx;
+  if (!(await shellCapabilities(orgId)).includes('affiliate')) {
+    return { outcome: 'recorded', detail: 'payment_refunded: this organisation has no affiliate programme; nothing recorded' };
+  }
+  const refund = event.refund;
+  const customerRef = customerRefFor(event.external_id);
+  if (!refund || !customerRef) return refundRefusal('invalid_input');
+  try {
+    const written = await recordInvoiceRefund(
+      {
+        orgId,
+        invoiceRef: refund.payment_ref,
+        customerExternalRef: customerRef,
+        currency: refund.currency,
+        amountMinor: refund.amount_minor,
+        refundedAt: refund.refunded_at ?? event.occurred_at,
+        externalRefundRef: refund.id,
+        source: 'API',
+        now: ctx.now,
+      },
+      db === prisma ? undefined : (db as Prisma.TransactionClient),
+    );
+    await note(ctx, {
+      action: 'integration.affiliate_refund',
+      orgId,
+      targetType: 'AffiliatePartner',
+      targetId: written.partnerId,
+      detail: `${ctx.source.slug}: refund ${refund.id} of ${written.amountMinor} recorded on ${refund.payment_ref} for customer ${customerRef} (commission taken back: ${written.commissionMinor})`,
+    });
+    return { outcome: 'applied', detail: `refund ${refund.id} recorded on ${refund.payment_ref}` };
+  } catch (e) {
+    if (e instanceof AffiliateWriteError) return refundRefusal(e.code);
     throw e;
   }
 }
@@ -720,7 +770,7 @@ async function recordWasWon(ctx: Ctx, relation: RelationRow): Promise<boolean> {
 async function moveAccount(
   ctx: Ctx,
   companyId: string,
-  intent: Exclude<IngestIntent, { kind: 'record' } | { kind: 'payment' }>,
+  intent: Exclude<IngestIntent, { kind: 'record' } | { kind: 'payment' } | { kind: 'refund' }>,
   stages: Stages,
 ): Promise<Applied> {
   const { orgId, source, event, db } = ctx;
@@ -835,14 +885,15 @@ async function moveRelation(ctx: Ctx, relation: RelationRow, plan: Extract<Event
     // A failure in those releases the claim, and the retry finds the record
     // already there — its history is never the part that went missing.
     const move = {
-      relation: { id: relation.id, menteeId: relation.menteeId, orgId, pipelineStatus: relation.pipelineStatus },
+      relation: { id: relation.id, menteeId: relation.menteeId, orgId, status: relation.status, lifecycleState: relation.lifecycleState, pipelineStatus: relation.pipelineStatus },
       toStatus: toStage,
       actor: null,
       reasonCode: plan.reasonCode ?? null,
       reasonNote: plan.reasonNote ?? null,
     };
     await inTransaction(ctx.db, async (tx) => {
-      await tx.mentorshipRelation.update({ where: { id: relation.id }, data: { pipelineStatus: toStage, ...window } });
+      await lockForStageMove(tx, move);
+      await tx.mentorshipRelation.update({ where: { id: relation.id }, data: { pipelineStatus: toStage, ...lossColumns(relation, toStage, new Date()), ...window } });
       await commitStageMove(tx, move);
     });
     await recordStageMove({ ...move, cause: `${source.slug}: ${event.event_type}` });
@@ -885,7 +936,7 @@ async function moveRelation(ctx: Ctx, relation: RelationRow, plan: Extract<Event
       ...(plan.reasonCode ? { reasonCode: plan.reasonCode } : {}),
       ...(plan.reasonNote ? { reasonNote: plan.reasonNote } : {}),
     });
-    await tx.mentorshipRelation.update({ where: { id: relation.id }, data: { pipelineStatus: toStage, ...window, ...deadline } });
+    await tx.mentorshipRelation.update({ where: { id: relation.id }, data: { pipelineStatus: toStage, ...lossColumns(relation, toStage, createdAt), ...window, ...deadline } });
     if (history) await tx.statusChange.create({ data: history });
     return undoneExpiry;
   });
@@ -1148,7 +1199,8 @@ export async function ingestAccountEventBatch(
         continue;
       }
       const { result, released } = await ingestEvent(orgId, source, event, { now, replayLog: log, db });
-      if (released) heldBack.set(event.external_id, result.outcome);
+      // A refund whose payment is not known (yet) holds back nothing: no later event builds on it.
+      if (released && event.event_type !== 'payment_refunded') heldBack.set(event.external_id, result.outcome);
       results[index] = { index, event_id: event.event_id, ...result };
       // Only a dry run hands its own transaction to the writers (the real run
       // passes the root client, where every unit commits or rolls back whole).

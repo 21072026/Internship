@@ -1,7 +1,9 @@
-import { InputHTMLAttributes, ReactNode, forwardRef, useId } from 'react';
+import { InputHTMLAttributes, ReactNode, forwardRef, type FocusEvent, type KeyboardEvent } from 'react';
 import { cn } from './cn';
+import { withHttps } from '@/lib/webAddress';
+import { FieldLabel, FieldNote, useFieldIds } from './Field';
 
-interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
+export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string;
   // Rendered beside the label, outside the <label> element — e.g. a HelpTip
   // (#4244), whose button must not sit inside the label it explains.
@@ -10,16 +12,29 @@ interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   hint?: string;
 }
 
+/** Puts a value in as if it had been typed: the event tells a controlled field and react-hook-form alike. */
+export function typeInto(el: HTMLInputElement, value: string) {
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(el, value);
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+/** Completes a web address in place. */
+function completeAddress(el: HTMLInputElement) {
+  const next = withHttps(el.value);
+  if (next === el.value) return;
+  typeInto(el, next);
+}
+
 export const Input = forwardRef<HTMLInputElement, InputProps>(
   ({ className, label, labelAside, error, hint, id, 'aria-describedby': ariaDescribedBy, ...props }, ref) => {
-    // Never from the label text: two fields with the same label on one page then
-    // shared an id, and the second one's label named (and focused) the first.
-    const autoId = useId();
-    const inputId = id || (label ? autoId : undefined);
-    // The error (or hint) is the field's description, so it is read with the
-    // field and not only seen under it (WCAG 3.3.1 / 1.3.1).
-    const noteId = useId();
-    const describedBy = [ariaDescribedBy, (error || hint) && noteId].filter(Boolean).join(' ') || undefined;
+    const { fieldId: inputId, noteId, describedBy } = useFieldIds({ id, label, note: error || hint, describedBy: ariaDescribedBy });
+
+    // The browser refuses "example.com" in a url field, so it is completed on
+    // leaving the field, and on Enter, which submits without leaving it.
+    const address = props.type === 'url' ? {
+      onBlur: (e: FocusEvent<HTMLInputElement>) => { completeAddress(e.currentTarget); props.onBlur?.(e); },
+      onKeyDown: (e: KeyboardEvent<HTMLInputElement>) => { if (e.key === 'Enter') completeAddress(e.currentTarget); props.onKeyDown?.(e); },
+    } : {};
 
     return (
       // `min-w-0` so the field can shrink when it is a flex item. Without it a
@@ -28,24 +43,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
       // is how a 360px German screen ends up with nine overflowing boxes
       // (#2310). It changes nothing outside a flex/grid parent.
       <div className="w-full min-w-0">
-        {label && !labelAside && (
-          <label
-            htmlFor={inputId}
-            className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5"
-          >
-            {label}
-            {props.required && <span aria-hidden="true" className="text-red-600 dark:text-red-400 ml-1">*</span>}
-          </label>
-        )}
-        {label && labelAside && (
-          <div className="mb-1.5 flex items-center gap-1">
-            <label htmlFor={inputId} className="text-sm font-medium text-gray-700 dark:text-gray-300">
-              {label}
-              {props.required && <span aria-hidden="true" className="text-red-600 dark:text-red-400 ml-1">*</span>}
-            </label>
-            {labelAside}
-          </div>
-        )}
+        <FieldLabel htmlFor={inputId} label={label} aside={labelAside} required={props.required} />
         <input
           ref={ref}
           id={inputId}
@@ -62,9 +60,9 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             className
           )}
           {...props}
+          {...address}
         />
-        {hint && !error && <p id={noteId} className="mt-1.5 text-xs text-gray-500">{hint}</p>}
-        {error && <p id={noteId} className="mt-1.5 text-xs text-red-600">{error}</p>}
+        <FieldNote id={noteId} error={error} hint={hint} />
       </div>
     );
   }

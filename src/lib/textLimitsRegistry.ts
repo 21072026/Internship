@@ -71,6 +71,32 @@ const PROJECT_WRITERS = ['src/app/api/projects/route.ts', 'src/app/api/projects/
 const GOAL_WRITERS = ['src/app/api/goals/route.ts', 'src/app/api/goals/[id]/route.ts'];
 const ORG_WRITERS = ['src/app/api/admin/organizations/route.ts'];
 const PROFILE_WRITERS = ['src/app/api/profile/route.ts', 'src/components/ProfileForm.tsx'];
+// The two doors that create a mentee with contact and study details.
+const MENTEE_WRITERS = [
+  'src/app/api/apply/route.ts',
+  'src/components/forms/ApplyForm.tsx',
+  'src/app/api/mentor/mentees/route.ts',
+  'src/app/mentor/mentees/new/page.tsx',
+];
+const ACCOUNT_WRITERS = [
+  'src/app/api/register/route.ts',
+  'src/app/auth/register/RegisterClient.tsx',
+  'src/app/api/admin/company-users/route.ts',
+  'src/app/admin/companies/page.tsx',
+  'src/app/api/admin/source-users/route.ts',
+  'src/app/admin/sources/page.tsx',
+];
+const MEETING_WRITERS = [
+  'src/app/api/meetings/route.ts',
+  'src/app/api/meetings/[id]/route.ts',
+  'src/app/api/meetings/instant/route.ts',
+  'src/app/api/interview-requests/[id]/schedule/route.ts',
+  'src/lib/meetingRequestCreate.ts',
+  'src/components/MeetingsManager.tsx',
+  'src/components/MeetingSchedulerPanel.tsx',
+  'src/components/meeting/MeetingLauncher.tsx',
+  'src/app/sales/calendar/PlanMeetingDialog.tsx',
+];
 // The marketing account import (#2406) is the only writer of the four account
 // columns #2405/#2407 added; its validator carries their caps.
 const MARKETING_IMPORT_WRITERS = ['src/lib/marketingImport.ts'];
@@ -86,7 +112,7 @@ export const COLUMN_GUARDS: Record<string, Record<string, Guard>> = {
     description: { limit: 'companyDescription', files: COMPANY_WRITERS },
     contactEmail: { limit: 'companyContactEmail', files: COMPANY_WRITERS },
     industry: { limit: 'companyIndustry', files: COMPANY_WRITERS },
-    logoUrl: { limit: 'companyLogoUrl', files: COMPANY_WRITERS },
+    logoUrl: { limit: 'companyLogoUrl', files: ['src/app/api/companies/route.ts', 'src/app/api/companies/[id]/route.ts'] },
     size: { limit: 'companySize', files: COMPANY_WRITERS },
     address: { limit: 'companyAddress', files: COMPANY_WRITERS },
     // No company FORM writes these yet (#2405/#2407): the importer's validator
@@ -238,9 +264,15 @@ export const COLUMN_GUARDS: Record<string, Record<string, Guard>> = {
     avatarUrl: SERVER_SET,
     cvUrl: SERVER_SET,
     email: { exempt: 'bounded by the address itself; every write path parses it as an e-mail first' },
-    fullName: { exempt: 'capped by the register/profile schemas at 191 or below' },
-    phone: { exempt: 'capped by the profile schema well below the column' },
-    whatsapp: { exempt: 'capped by the profile schema well below the column' },
+    fullName: {
+      limit: 'userFullName',
+      files: [...PROFILE_WRITERS, ...MENTEE_WRITERS, ...ACCOUNT_WRITERS, 'src/lib/api/v1Candidates.ts', 'src/lib/csvImport.ts'],
+    },
+    phone: { limit: 'userPhone', files: [...PROFILE_WRITERS, ...MENTEE_WRITERS, 'src/lib/csvImport.ts'] },
+    whatsapp: {
+      limit: 'userPhone',
+      files: [...PROFILE_WRITERS, 'src/app/api/mentor/mentees/route.ts', 'src/app/mentor/mentees/new/page.tsx'],
+    },
     displayName: { exempt: 'capped by the profile schema well below the column' },
     country: ENUMERATED,
     timezone: ENUMERATED,
@@ -250,11 +282,12 @@ export const COLUMN_GUARDS: Record<string, Record<string, Guard>> = {
     density: ENUMERATED,
     accentColor: ENUMERATED,
     testimonialNameStyle: ENUMERATED,
-    referralSource: ENUMERATED,
+    // Free text (the legacy referral field), not a fixed set.
+    referralSource: { limit: 'profileShortText', files: ['src/app/api/profile/route.ts', 'src/app/api/mentor/mentees/route.ts'] },
     targetPosition: { exempt: 'capped by the profile schema well below the column' },
-    city: { limit: 'profileShortText', files: PROFILE_WRITERS },
-    university: { limit: 'profileShortText', files: PROFILE_WRITERS },
-    department: { limit: 'profileShortText', files: PROFILE_WRITERS },
+    city: { limit: 'profileShortText', files: [...PROFILE_WRITERS, ...MENTEE_WRITERS] },
+    university: { limit: 'profileShortText', files: [...PROFILE_WRITERS, ...MENTEE_WRITERS] },
+    department: { limit: 'profileShortText', files: [...PROFILE_WRITERS, ...MENTEE_WRITERS] },
     linkedinUrl: { limit: 'profileUrl', files: PROFILE_WRITERS },
     githubUrl: { limit: 'profileUrl', files: PROFILE_WRITERS },
     portfolioUrl: { limit: 'profileUrl', files: PROFILE_WRITERS },
@@ -383,5 +416,109 @@ export const COLUMN_GUARDS: Record<string, Record<string, Guard>> = {
     version: SERVER_SET,
     kind: ENUMERATED,
     contentType: SERVER_SET,
+  },
+  Meeting: {
+    id: ID,
+    relationId: ID,
+    projectId: ID,
+    conversationId: ID,
+    title: { limit: 'meetingTopic', files: MEETING_WRITERS },
+    timeZone: { exempt: 'an IANA zone name, capped at 80 by the routes' },
+    // A pasted link is held to the column by checkPastedMeetingLink
+    // (src/lib/meetingRoom.ts); PATCH writes the link directly, so it has its own cap.
+    meetLink: { limit: 'profileUrl', files: ['src/lib/meetingRoom.ts', 'src/app/api/meetings/[id]/route.ts'] },
+    rsvpToken: SERVER_SET,
+    createdById: ID,
+    remindedLeads: SERVER_SET,
+    seriesId: ID,
+    endedById: ID,
+    cancelledById: ID,
+    cancelReason: { exempt: '@db.Text, capped at 1000 by the route' },
+    batchKey: SERVER_SET,
+  },
+  MeetingSeries: {
+    id: ID,
+    projectId: ID,
+    relationId: ID,
+    createdById: ID,
+    title: {
+      limit: 'meetingTopic',
+      files: [
+        'src/app/api/meeting-series/route.ts',
+        'src/components/meeting/RelationRecurringMeeting.tsx',
+        'src/components/project/ProjectWeeklyMeeting.tsx',
+      ],
+    },
+    timeOfDay: { exempt: 'HH:MM, held to that shape by the route' },
+    timeZone: { exempt: 'an IANA zone name, capped at 64 by the route' },
+    fixedLink: { limit: 'profileUrl', files: ['src/lib/meetingRoom.ts'] },
+  },
+  Offer: {
+    id: ID,
+    orgId: ID,
+    relationId: ID,
+    requisitionId: ID,
+    companyId: ID,
+    createdById: ID,
+    decidedById: ID,
+    status: ENUMERATED,
+    position: {
+      limit: 'offerPosition',
+      files: ['src/app/api/offers/route.ts', 'src/app/api/offers/[id]/route.ts', 'src/components/OfferWizardModal.tsx'],
+    },
+    compensationNote: { exempt: '@db.Text, capped at 2000 by the routes' },
+    currency: { exempt: 'VarChar(3), exactly three letters (src/lib/compensationInput.ts)' },
+    basePeriod: { exempt: 'VarChar(10), capped at 10 (src/lib/compensationInput.ts)' },
+    equityNote: { exempt: 'VarChar(500), capped by EQUITY_NOTE_MAX (src/lib/compensation.ts)' },
+    contractType: { exempt: 'VarChar(20), capped at 20 (src/lib/compensationInput.ts)' },
+    declineReasonCode: ENUMERATED,
+    declineNote: { exempt: '@db.Text, capped at 1000 by the route' },
+    letterSnapshot: SERVER_SET,
+    letterLocale: SERVER_SET,
+    acceptedIp: { exempt: 'VarChar(64), cut to 64 by the route' },
+    acceptedUserAgent: { exempt: 'VarChar(512), cut to 512 by the route' },
+  },
+  InvitationToken: {
+    id: ID,
+    token: SERVER_SET,
+    email: {
+      limit: 'invitationEmail',
+      files: ['src/lib/bulkInvite.ts', 'src/app/api/invite/route.ts', 'src/app/api/admin/organizations/[id]/invite-admin/route.ts'],
+    },
+    label: {
+      limit: 'invitationLabel',
+      files: [
+        'src/lib/bulkInvite.ts',
+        'src/app/api/invite/route.ts',
+        'src/app/api/admin/organizations/[id]/invite-admin/route.ts',
+        'src/app/api/admin/company-inquiries/[id]/convert/route.ts',
+        'src/components/admin/ConvertInquiryModal.tsx',
+      ],
+    },
+    locale: ENUMERATED,
+    orgId: ID,
+    invitedById: ID,
+    mentorId: ID,
+    menteeId: ID,
+    companyId: ID,
+    companySeatRole: ENUMERATED,
+    partnerId: ID,
+    projectId: ID,
+  },
+  UserConsent: {
+    id: ID,
+    userId: ID,
+    version: {
+      limit: 'privacyVersion',
+      files: ['src/app/api/register/route.ts', 'src/app/api/public/signup/org/route.ts', 'src/app/api/auth/social/consent/route.ts'],
+    },
+  },
+  Message: {
+    id: ID,
+    conversationId: ID,
+    relationId: ID,
+    senderId: ID,
+    body: { exempt: '@db.Text, capped at 5000 by the message routes and at 20 000 by /api/inbound-email; the IMAP bridge passes a mail\'s text on uncapped' },
+    inboundMessageId: { limit: 'inboundMessageId', files: ['src/lib/inboundMessageKey.ts'] },
   },
 };

@@ -1,10 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Users } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { useT } from '@/i18n/client';
 import { useNumberFormat } from '@/lib/useNumberFormat';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
 
 interface CohortRow {
   id: string;
@@ -39,18 +41,19 @@ export function CohortComparison() {
   // built-in heading stays, so a default-catalogue tenant sees no change.
   const [outcomeName, setOutcomeName] = useState<string | null>(null);
 
-  useEffect(() => {
-    fetch('/api/admin/analytics/programs')
-      .then(async (r) => {
-        if (!r.ok) return;
-        const body = await r.json();
-        setRows(body.programs ?? []);
-        setUnassigned(body.unassigned && body.unassigned.total > 0 ? body.unassigned : null);
-        setOutcomeName(body.finishedLabelIsCustom ? (body.finishedLabel as string) || null : null);
-      })
-      .catch(() => {});
+  const [failed, setFailed] = useState(false);
+  const load = useCallback(async () => {
+    const got = await loadJson<{ programs?: CohortRow[]; unassigned?: CohortRow | null; finishedLabelIsCustom?: boolean; finishedLabel?: string }>('/api/admin/analytics/programs');
+    setFailed(got.state === 'failed');
+    if (got.state !== 'ok') return;
+    const body = got.data;
+    setRows(body.programs ?? []);
+    setUnassigned(body.unassigned && body.unassigned.total > 0 ? body.unassigned : null);
+    setOutcomeName(body.finishedLabelIsCustom ? body.finishedLabel || null : null);
   }, []);
+  useEffect(() => { void load(); }, [load]);
 
+  if (failed) return <LoadErrorCard title={c.cohortCompareTitle} onRetry={() => void load()} testId="cohort-compare-error" />;
   if (!rows) return null;
 
   return (

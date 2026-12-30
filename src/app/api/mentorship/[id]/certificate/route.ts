@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { emit } from '@/lib/events/emit';
-import { sessionCan } from '@/lib/authz';
+import { sessionCan, programOfRelation } from '@/lib/authz';
 import { withTenantScope } from '@/lib/orgContext';
 import { resolveOrgId } from '@/lib/orgScope';
 import { inCallerTenant } from '@/lib/tenantFilter';
@@ -60,7 +60,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (capGate) return capGate;
   const { id } = await params;
   // Admin reach from the permission rule, not the role string (#1571).
-  const isAdmin = await sessionCan(session, 'relation.write');
+  const isAdmin = await sessionCan(session, 'relation.write', programOfRelation(id));
 
   return withTenantScope(session, async () => {
     const relation = await prisma.mentorshipRelation.findUnique({

@@ -4,6 +4,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useT } from '@/i18n/client';
 import { Button } from '@/components/ui/Button';
+import { EmailInput } from '@/components/ui/EmailInput';
 import { Input } from '@/components/ui/Input';
 import { useModalFocus } from '@/components/ui/useModalFocus';
 import { useResolvedStages } from '@/lib/pipelineStagesClient';
@@ -281,9 +282,8 @@ export function NewMarketingLeadDialog({
               value={fields.contactName}
               onChange={set('contactName')}
             />
-            <Input
+            <EmailInput
               id="new-lead-contact-email"
-              type="email"
               label={nl.contactEmail}
               hint={isSales ? sl.contactHint : nl.contactEmailHint}
               error={attempted && contactMissing ? sl.contactRequired : undefined}

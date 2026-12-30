@@ -690,6 +690,7 @@ const messages = {
     loggedCall: 'Phone call',
     loggedWhatsApp: 'WhatsApp contact',
     logged: 'Contact logged',
+    noCountryCode: 'This number has no country code, so WhatsApp cannot open it. Save it with one, e.g. +49.',
     logFailed: 'Could not log the contact. Nothing was saved.',
   },
 };

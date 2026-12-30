@@ -65,7 +65,7 @@ test('the prunable filter: window always, drain cursor where a drain exists', { 
 
 test('CSV: fixed columns, BOM, quoting, and no cell can become a formula', { tag: '@smoke' }, () => {
   expect(AUDIT_EXPORT_COLUMNS).toEqual(['createdAt', 'action', 'actorEmail', 'actorId', 'targetId', 'detail']);
-  expect(auditCsvHeader()).toBe('﻿"createdAt","action","actorEmail","actorId","targetId","detail"\r\n');
+  expect(auditCsvHeader('en')).toBe('﻿"createdAt","action","actorEmail","actorId","targetId","detail"\r\n');
   for (const evil of ['=HYPERLINK("http://x.example")', '+1+2', '-1+2', '@SUM(A1)', '\tx', '\rx']) {
     expect(csvCell(evil).startsWith(`"'`)).toBe(true);
   }
@@ -79,6 +79,6 @@ test('CSV: fixed columns, BOM, quoting, and no cell can become a formula', { tag
       actorId: 'u1',
       targetId: null,
       detail: '=cmd',
-    }),
+    }, 'en'),
   ).toBe('"2026-10-27T10:00:00.000Z","IMPERSONATE_START","a@acme.example","u1","","\'=cmd"\r\n');
 });

@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "**“Download my data” holds the person's data, and public pages state import and SSO as they are** (#4547). `GET /api/account/export` gave the profile, mentorships and notifications only. It now also holds messages sent, goals, evaluations, weekly reports, tasks, minutes, notes, applications, offers, consents, survey answers, support messages and the list of uploaded files (`src/lib/personalExport.ts`); other people's private notes, reason codes and staff records stay out, and an impersonated session is refused. `scripts/test/personal-export.test.mjs` compares it with the erasure list. The solution pages, the pricing page and the FAQ now say that imports take Excel as well as CSV and that single sign-on covers OpenID Connect. The Backup card in the settings leads to the organization export instead of the administrator's own file.",
+  "notes": {
+    "en": [
+      "“Download my data” on the account page now gives you the messages you sent, goals, reports, applications, offers, notes and consents as well, with a list of your uploaded files."
+    ],
+    "tr": [
+      "Hesap sayfasındaki “Verilerimi indir” artık gönderdiğin mesajları, hedefleri, raporları, başvuruları, teklifleri, notları ve onayları da içeriyor; yüklediğin dosyalar liste hâlinde yer alıyor."
+    ],
+    "de": [
+      "„Meine Daten herunterladen“ auf der Kontoseite enthält jetzt auch deine gesendeten Nachrichten, Ziele, Berichte, Bewerbungen, Angebote, Notizen und Einwilligungen sowie eine Liste deiner hochgeladenen Dateien."
+    ]
+  }
+}

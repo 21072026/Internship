@@ -1,5 +1,6 @@
 'use client';
 
+import { useLastPage } from '@/lib/useLastPage';
 import { tabKeys } from '@/components/ui/rovingKeys';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { useCallback, useEffect, useState } from 'react';
@@ -13,7 +14,8 @@ import { Select } from '@/components/ui/Select';
 import { Textarea } from '@/components/ui/Textarea';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { SkeletonRows } from '@/components/ui/Skeleton';
-import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
+import { LoadErrorCard, LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { fillTemplate } from '@/components/ui/fillTemplate';
 import { useLocale, useT } from '@/i18n/client';
 import { useLatestRequest } from '@/lib/useLatestRequest';
@@ -75,17 +77,19 @@ function SettingsCard() {
   const [days, setDays] = useState('0');
   const [state, setState] = useState<'idle' | 'saving' | 'saved' | 'failed'>('idle');
 
-  useEffect(() => {
-    fetch('/api/admin/safeguarding/settings')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((body: SettingsBody | null) => {
-        if (!body) return;
-        setData(body);
-        setKeywords(body.keywords.join('\n'));
-        setDays(String(body.messageRetentionDays));
-      })
-      .catch(() => {});
+  const [loadFailed, setLoadFailed] = useState(false);
+
+  // Until the stored list is here there is nothing to edit: saving the empty
+  // form would replace the keywords with none.
+  const load = useCallback(async () => {
+    const got = await loadJson<SettingsBody>('/api/admin/safeguarding/settings');
+    setLoadFailed(got.state === 'failed');
+    if (got.state !== 'ok') return;
+    setData(got.data);
+    setKeywords(got.data.keywords.join('\n'));
+    setDays(String(got.data.messageRetentionDays));
   }, []);
+  useEffect(() => { void load(); }, [load]);
 
   const save = async () => {
     setState('saving');
@@ -110,6 +114,7 @@ function SettingsCard() {
   return (
     <Card className="p-5 space-y-4" data-testid="safeguarding-settings">
       <h2 className="text-base font-semibold text-gray-900 dark:text-gray-100">{s.settingsTitle}</h2>
+      {loadFailed && <LoadErrorLine onRetry={() => void load()} testId="safeguarding-settings-load-error" />}
       <div>
         <label htmlFor="safeguarding-keywords" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
           {s.keywordsLabel}
@@ -136,7 +141,7 @@ function SettingsCard() {
         data-testid="safeguarding-retention-days"
       />
       <div className="flex items-center gap-3">
-        <Button onClick={save} disabled={state === 'saving'} data-testid="safeguarding-settings-save">
+        <Button onClick={save} disabled={!data || state === 'saving'} data-testid="safeguarding-settings-save">
           {s.save}
         </Button>
         {state === 'saved' && <span className="text-sm text-green-700 dark:text-green-400" data-testid="safeguarding-settings-saved">{s.saved}</span>}
@@ -208,6 +213,7 @@ export default function SafeguardingPage() {
     { key: 'all', label: s.tabAll },
   ];
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
+  useLastPage(data?.rows, data?.total ?? 0, data?.pageSize ?? 1, page, setPage);
   // WCAG 4.1.3 (#2864): the list is rewritten in place without moving focus,
   // so the new result count is spoken (debounced) while a filter is active.
   useFilterAnnouncement(data && (query !== '' || kind !== '') ? resultCountMessage(t.a11y, data.total) : null);

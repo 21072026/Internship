@@ -24,6 +24,7 @@ import { readsAsAdmin } from '@/lib/goalAccess';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { z } from 'zod';
 import { TEXT_LIMITS } from '@/lib/textLimits';
+import { outsideProgram } from '@/lib/programReach';
 
 async function relationIfAllowed(userId: string, role: string, relationId: string, callerOrgId: string | null) {
   const rel = await prisma.mentorshipRelation.findUnique({ where: { id: relationId } });
@@ -31,7 +32,9 @@ async function relationIfAllowed(userId: string, role: string, relationId: strin
   // and ADMIN is allowed below: another tenant's relation answers like a
   // missing one (#2542).
   if (!rel || !(await inCallerTenant(rel.orgId, callerOrgId))) return null;
-  return canReachGoals(rel, { id: userId, role }) ? rel : null;
+  if (!canReachGoals(rel, { id: userId, role })) return null;
+  if (readsAsAdmin(rel, userId) && (await outsideProgram({ id: userId, role, orgId: callerOrgId }, { relationId }))) return null;
+  return rel;
 }
 
 // GET ?relationId= — goals for a relation (participants/admin). A PRIVATE goal
@@ -90,7 +93,7 @@ export async function GET(request: Request) {
 const schema = z.object({
   relationId: z.string().min(1),
   // Optional only when `templateId` names the wording (#1860).
-  title: z.string().min(1).max(TEXT_LIMITS.goalTitle).optional(),
+  title: z.string().trim().min(1).max(TEXT_LIMITS.goalTitle).optional(),
   description: z.string().max(TEXT_LIMITS.goalDescription).optional(),
   dueDate: z.string().optional(),
   // #1858 — all optional: the one-line "title + due date" form still works.

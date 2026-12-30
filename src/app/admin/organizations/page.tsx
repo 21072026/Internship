@@ -28,6 +28,7 @@ import { SsoAttributeMappings } from '@/components/admin/SsoAttributeMappings';
 import { SsoCertificateBadge, SsoMetadataImport, SsoTestConnection, type CertificateSummary } from '@/components/admin/SsoOnboarding';
 import { ConferencingPolicyCard } from '@/components/admin/ConferencingPolicyCard';
 import { OrgLifecycleCard } from '@/components/admin/OrgLifecycleCard';
+import { verticalCapabilities, type VerticalCapability } from '@/lib/verticals';
 import { matchesSearch } from '@/lib/searchText';
 import { adminFailure } from '@/lib/adminFailure';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
@@ -651,11 +652,13 @@ export default function AdminOrganizationsPage() {
         }),
       });
       const data = await res.json().catch(() => ({}));
+      let markFailed = false;
       // The mark goes with the rest (#2922); removing it is never plan-gated.
       if (res.ok && brandOrg?.branding.brandMarkVersion) {
-        await fetch(`/api/admin/organizations/${brandOrgId}/brand-mark`, { method: 'DELETE' }).catch(() => null);
+        const mark = await sendRequest(`/api/admin/organizations/${brandOrgId}/brand-mark`, { method: 'DELETE' });
+        markFailed = !mark.ok;
       }
-      setBrandMsg(res.ok ? t.organizations.brandingSaved : adminFailure(res, data, t));
+      setBrandMsg(markFailed ? t.common.error : res.ok ? t.organizations.brandingSaved : adminFailure(res, data, t));
       if (res.ok) {
         setBrandName(''); setBrandLogoUrl(''); setBrandColor(''); setBrandSupport('');
         setBrandTile(''); setBrandAccent(''); setBrandPalette('');
@@ -747,6 +750,8 @@ export default function AdminOrganizationsPage() {
 
   const q = search.trim();
   const filtered = orgs.filter((o) => matchesSearch(q, [o.name, o.slug]));
+  // A column no listed organization can fill (a sales tenant has no cohorts) is not drawn.
+  const listHas = (cap: VerticalCapability) => orgs.some((o) => verticalCapabilities(o.vertical).includes(cap));
   // WCAG 4.1.3 (#2864): the list is rewritten in place without moving focus,
   // so the new result count is spoken (debounced) while a filter is active.
   useFilterAnnouncement(!loading && q !== '' ? resultCountMessage(t.a11y, filtered.length) : null);
@@ -755,16 +760,17 @@ export default function AdminOrganizationsPage() {
     <div>
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{t.organizations.title}</h1>
-        <p className="text-gray-500 mt-1">{t.organizations.subtitle}</p>
+        {!loading && !failed && (superAdmin ? (
+          <p className="text-gray-500 mt-1">{t.organizations.subtitle}</p>
+        ) : (
+          <p data-testid="tenant-scope-note" className="text-gray-500 mt-1">{t.organizations.tenantScopeNote}</p>
+        ))}
       </div>
 
-      <div className="mb-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200">
-        {t.organizations.phaseNote}
-      </div>
-
-      {!superAdmin && (
-        <div data-testid="tenant-scope-note" className="mb-6 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-600 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300">
-          {t.organizations.tenantScopeNote}
+      {/* How isolation is rolled out is the operator's business, not a tenant's. */}
+      {superAdmin && (
+        <div data-testid="org-phase-note" className="mb-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200">
+          {t.organizations.phaseNote}
         </div>
       )}
 
@@ -776,7 +782,7 @@ export default function AdminOrganizationsPage() {
         </Link>
       )}
 
-      {!loading && orgs.length > 0 && (
+      {!loading && (superAdmin || orgs.length > 1) && orgs.length > 0 && (
         <div className="flex items-center mb-4">
           <input
             type="search"
@@ -817,10 +823,10 @@ export default function AdminOrganizationsPage() {
                   <th role="columnheader" className="py-2 pr-4">{t.organizations.vertical}</th>
                   <th role="columnheader" className="py-2 pr-4">{t.organizations.users}</th>
                   <th role="columnheader" className="py-2 pr-4">{t.organizations.relations}</th>
-                  <th role="columnheader" className="py-2 pr-4">{t.organizations.projects}</th>
+                  {listHas('projects') && <th role="columnheader" className="py-2 pr-4">{t.organizations.projects}</th>}
                   <th role="columnheader" className="py-2 pr-4">{t.organizations.companies}</th>
-                  <th role="columnheader" className="py-2 pr-4">{t.organizations.cohorts}</th>
-                  <th role="columnheader" className="py-2 pr-4">{t.organizations.sources}</th>
+                  {listHas('mentorship') && <th role="columnheader" className="py-2 pr-4">{t.organizations.cohorts}</th>}
+                  {listHas('sourcing') && <th role="columnheader" className="py-2 pr-4">{t.organizations.sources}</th>}
                   <th role="columnheader" className="py-2 pr-4">{t.organizations.orgSettingsOpen}</th>
                   {superAdmin && <th role="columnheader" className="py-2 pr-4">{t.organizations.admins}</th>}
                 </tr>
@@ -870,10 +876,10 @@ export default function AdminOrganizationsPage() {
                     </td>
                     <td role="cell" data-label={t.organizations.users} className="py-2 pr-4"><Usage used={o.counts.users} limit={o.limits.maxUsers} /></td>
                     <td role="cell" data-label={t.organizations.relations} className="py-2 pr-4"><Usage used={o.counts.relations} limit={o.limits.maxActiveRelations} /></td>
-                    <td role="cell" data-label={t.organizations.projects} className="py-2 pr-4"><Usage used={o.counts.projects} limit={o.limits.maxProjects} /></td>
+                    {listHas('projects') && <td role="cell" data-label={t.organizations.projects} className="py-2 pr-4"><Usage used={o.counts.projects} limit={o.limits.maxProjects} /></td>}
                     <td role="cell" data-label={t.organizations.companies} className="py-2 pr-4">{o.counts.companies}</td>
-                    <td role="cell" data-label={t.organizations.cohorts} className="py-2 pr-4">{o.counts.cohorts}</td>
-                    <td role="cell" data-label={t.organizations.sources} className="py-2 pr-4">{o.counts.sources}</td>
+                    {listHas('mentorship') && <td role="cell" data-label={t.organizations.cohorts} className="py-2 pr-4">{o.counts.cohorts}</td>}
+                    {listHas('sourcing') && <td role="cell" data-label={t.organizations.sources} className="py-2 pr-4">{o.counts.sources}</td>}
                     <td role="cell" data-label={t.organizations.orgSettingsOpen} className="py-2 pr-4">
                       <button
                         type="button"
@@ -1001,7 +1007,7 @@ export default function AdminOrganizationsPage() {
                       <div className="flex flex-wrap gap-3">
                         <div className="flex-1 min-w-[160px]"><Input label={t.organizations.brandName} value={brandName} disabled={brandLocked} onChange={(e) => setBrandName(e.target.value)} placeholder="Internship CRM" /></div>
                         <div className="flex-1 min-w-[160px]"><Input label={t.organizations.brandColor} value={brandColor} disabled={brandLocked} onChange={(e) => setBrandColor(e.target.value)} placeholder="#2563eb" /></div>
-                        <div className="flex-1 min-w-[220px]"><Input label={t.organizations.brandLogoUrl} value={brandLogoUrl} disabled={brandLocked} onChange={(e) => setBrandLogoUrl(e.target.value)} placeholder="https://…/logo.svg" /></div>
+                        <div className="flex-1 min-w-[220px]"><Input label={t.organizations.brandLogoUrl} hint={t.organizations.brandLogoHint} value={brandLogoUrl} disabled={brandLocked} onChange={(e) => setBrandLogoUrl(e.target.value)} placeholder="https://…/logo.svg" /></div>
                         <div className="flex-1 min-w-[200px]"><Input label={t.organizations.brandSupportEmail} type="email" value={brandSupport} disabled={brandLocked} onChange={(e) => setBrandSupport(e.target.value)} placeholder="help@acme.com" /></div>
                       </div>
                     )}

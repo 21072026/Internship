@@ -36,12 +36,23 @@ export function useListState<T extends ListValues>(defaults: T) {
   useEffect(() => {
     const query = listStateQuery(base, values);
     if (query === known.current) return;
-    const id = setTimeout(() => {
+    const write = () => {
       known.current = query;
       const full = listStateQuery(base, values, window.location.search);
       window.history.replaceState(null, '', `${window.location.pathname}${full ? `?${full}` : ''}${window.location.hash}`);
-    }, WRITE_DELAY_MS);
-    return () => clearTimeout(id);
+    };
+    const id = setTimeout(write, WRITE_DELAY_MS);
+    // A click may start a navigation. Written during it, the address would
+    // cancel it and the link would seem dead, so the write goes first (#4539).
+    const first = () => {
+      clearTimeout(id);
+      if (known.current !== query) write();
+    };
+    document.addEventListener('click', first, true);
+    return () => {
+      clearTimeout(id);
+      document.removeEventListener('click', first, true);
+    };
   }, [values, base]);
 
   const set = useCallback((patch: Partial<T>) => setValues((v) => changeListState(base, v, patch)), [base]);

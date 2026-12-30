@@ -3,13 +3,13 @@ import { getServerSession } from 'next-auth';
 import { z } from 'zod';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { actorFromSession, can, dispatcherMay } from '@/lib/authz';
+import { actorFromSession, can, dispatcherMay, programOfRelation } from '@/lib/authz';
 import { withTenantScope } from '@/lib/orgContext';
 import { withRequestScope } from '@/lib/requestContext';
 import { requireCapability } from '@/lib/capabilityGate';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { logActivity } from '@/lib/activity';
-import { commitStageMove, recordStageMove } from '@/lib/stageMove';
+import { commitStageMove, lockForStageMove, recordStageMove } from '@/lib/stageMove';
 import { trialActiveStageKey } from '@/lib/trialReminders';
 import { parseTrialEndDate, planTrialEndChange } from '@/lib/trialReminderRule';
 import { logger } from '@/lib/logger';
@@ -58,7 +58,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
       // Admin reach from the permission rule, not the role string (#1571).
       const actor = await actorFromSession(session);
-      const isAdmin = !!actor && (await can(actor, 'relation.write', undefined, session));
+      const isAdmin = !!actor && (await can(actor, 'relation.write', programOfRelation(id), session));
 
       const denied = await requireCapability(session.user.orgId ?? null, 'pipeline');
       if (denied) return denied;
@@ -71,7 +71,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
           select: {
             id: true,
             orgId: true,
-            status: true,
+            status: true, lifecycleState: true,
             mentorId: true,
             menteeId: true,
             pipelineStatus: true,
@@ -125,6 +125,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         // overwritten with a stale plan (and the audit's "old" day stays true).
         const mover = { id: session.user.id, email: session.user.email };
         const written = await prisma.$transaction(async (tx) => {
+          if (reopenTo) await lockForStageMove(tx, { relation, toStatus: reopenTo });
           const { count } = await tx.mentorshipRelation.updateMany({
             where: { id: relation.id, pipelineStatus: relation.pipelineStatus, trialEndsAt: relation.trialEndsAt },
             data: { trialEndsAt: plan.trialEndsAt, ...(reopenTo ? { pipelineStatus: reopenTo } : {}) },

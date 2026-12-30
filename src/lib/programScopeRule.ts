@@ -37,6 +37,29 @@ export function programRelationWhere(grants: readonly GrantLike[]): object {
   return terms.length ? { OR: terms } : NOBODY;
 }
 
+/**
+ * The relation conjunct of a report (#1577): undefined for a caller without
+ * `grants` (every tier but PROGRAM_ADMIN — it reads its whole org), the
+ * granted relations otherwise.
+ */
+export function reportRelationScope(grants: readonly GrantLike[] | undefined): object | undefined {
+  return grants ? programRelationWhere(grants) : undefined;
+}
+
+/** The programmes the grants name — what a programme picker may offer. */
+export function grantCohortIds(grants: readonly GrantLike[]): string[] {
+  return [...new Set(grants.flatMap((g) => (g.cohortId ? [g.cohortId] : [])))];
+}
+
+/**
+ * The programmes the grants cover WHOLE: a grant naming a cohort and a company
+ * reaches one company's part of that cohort, so a figure kept per programme
+ * (a cost line) is not its to read.
+ */
+export function wholeCohortIds(grants: readonly GrantLike[]): string[] {
+  return [...new Set(grants.flatMap((g) => (g.cohortId && !g.companyId ? [g.cohortId] : [])))];
+}
+
 /** The candidates (mentee side of a relation) the grants reach, as a User `where`, or NOBODY. */
 export function programMenteeWhere(grants: readonly GrantLike[]): object {
   const terms = grantRelationTerms(grants);

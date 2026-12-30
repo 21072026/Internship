@@ -4,12 +4,12 @@ const messages: typeof en = {
   portalJobs: {
     title: 'İlanlar', subtitle: 'Programındaki şirketlerin açık pozisyonları.',
     search: 'Pozisyon veya şirket ara', city: 'Şehir', workMode: 'Çalışma şekli', skill: 'Yetkinlik', apply: 'Ara', reset: 'Sıfırla',
-    count: '{n} açık pozisyon', empty: 'Şu an eşleşen açık pozisyon yok.', emptyHint: 'Daha az filtre dene ya da sonra tekrar bak — şirketler yeni pozisyon açtıkça burada görünür.',
+    count: '{n} açık pozisyon', countOne: '1 açık pozisyon', filters: 'Filtreler', empty: 'Şu an açık pozisyon yok.', emptyHint: 'Şirketler yeni pozisyon açtıkça burada görünür.',
     starts: 'Başlangıç {date}', seatsLeft: '{n} boş kontenjan', seatLeftOne: '1 boş kontenjan', skills: 'Yetkinlikler', about: 'Şirket hakkında', back: 'Tüm ilanlar', notFound: 'Bu pozisyon artık açık değil.',
     applyTitle: 'Bu pozisyona başvur', applyCta: 'Başvur', coverNote: 'Ön yazı (isteğe bağlı)', required: 'Zorunlu', yes: 'Evet', no: 'Hayır', choose: 'Seç…',
     applied: 'Bu pozisyona başvurdun.', viewApplications: 'Başvurularım', applyFailed: 'Başvurun gönderilemedi.', requiredMissing: 'Lütfen tüm zorunlu soruları yanıtla.',
     profileGaps: 'Şirket, başvurunla birlikte profilini de görür. Şansını artırmak için önce şunları tamamla:', gapCv: 'CV’ni yükle', gapSkills: 'Yetkinliklerini ekle',
-    previous: 'Önceki', next: 'Sonraki', page: 'Sayfa {page} / {total}', loadFailed: 'İlanlar yüklenemedi.',
+    previous: 'Önceki', next: 'Sonraki', page: 'Sayfa {page} / {total}',
   },
   portalApplications: {
     title: 'Başvurularım', subtitle: 'Başvurduğun her pozisyon ve durumu.',
@@ -50,6 +50,7 @@ const messages: typeof en = {
     UNSPECIFIED: 'Belirtilmemiş',
   },
   requisitions: {
+    publicPage: 'Herkese açık sayfa',
     title: 'İş talepleri', subtitle: 'İşe alım ihtiyaçları ve açık pozisyonlar bir arada.', create: 'İş talebi oluştur', edit: 'Düzenle', save: 'Kaydet', cancel: 'Vazgeç', close: 'İş talebini iptal et', closeConfirm: '“{title}” ilanı iptal edilsin mi? Sonrasında kimse başvuramaz. Adaylar ve geçmişleri kalır, Düzenle ile yeniden açabilirsin.', closeKeep: 'Vazgeç', details: 'Ayrıntılar',
     requisitionTitle: 'Başlık', description: 'Açıklama', openings: 'Kontenjan', filled: 'Dolan', requiredSkills: 'Gerekli yetkinlikler', skillsHint: 'Yapıştırılan liste otomatik bölünür.', city: 'Şehir', workMode: 'Çalışma şekli', startDate: 'Başlangıç tarihi', owner: 'Sorumlu', noOwner: 'Sorumlu yok', company: 'Şirket', status: 'Durum',
     applications: 'Başvurular', newApplications: '{n} yeni',
@@ -72,7 +73,7 @@ const messages: typeof en = {
     },
     openings: 'Kontenjan', filled: 'Dolan', fillProgress: '{openings} kontenjanın {filled} tanesi doldu',
     stages: { APPLIED: 'Başvurdu', SCREENING: 'Ön eleme', SHORTLISTED: 'Kısa liste', INTERVIEW: 'Mülakat', OFFER: 'Teklif', HIRED: 'İşe alındı', REJECTED: 'Reddedildi', WITHDRAWN: 'Geri çekildi' },
-    filters: { search: 'Adaylarda isimle ara', skill: 'Yetkinlik', city: 'Şehir', stage: 'Aşama', allStages: 'Tüm aşamalar', apply: 'Filtrele', reset: 'Sıfırla' },
+    filters: { search: 'Adaylarda isimle ara', skill: 'Yetkinlik', city: 'Şehir', stage: 'Aşama', allStages: 'Tüm aşamalar', toggle: 'Filtreler', apply: 'Filtrele', reset: 'Sıfırla' },
     columnEmpty: 'Aday yok', columnCount: '{stage} aşamasında {count} aday', loadMore: 'Daha fazla yükle',
     applied: 'Başvuru: {when}', noMatchedSkills: 'Gerekli yetkinliklerden eşleşen yok', answered: '{count} ön eleme yanıtı',
     moveTo: 'Taşı', move: 'Taşı', reason: 'Gerekçe', reasonPlaceholder: 'Bir gerekçe seç', noMoves: 'Şirket için sonraki adım yok',
@@ -218,6 +219,7 @@ const messages: typeof en = {
       pdfFooter: 'Tıklama-ile-kabul kaydı — nitelikli elektronik imza değildir.',
       previewHint: 'Yerleşik ya da kurumunun şablonuyla önizleme; aday, gönderdiğinde mektubu kendi dilinde alır.',
       editor: {
+        resetConfirm: 'Hazır mektup metnine dönülsün mü? Bu dil için yazdığın metin silinir.',
         title: 'Teklif mektubu şablonu',
         subtitle: 'Adayın okuyup kabul ettiği mektup. Gönderilmiş teklifler gönderildikleri metni korur.',
         localeLabel: 'Dil',

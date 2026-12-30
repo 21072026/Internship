@@ -6,6 +6,7 @@ import { withTenantScope } from '@/lib/orgContext';
 import { sourceConversion } from '@/lib/analyticsReports';
 import { getLocale } from '@/i18n/server';
 import { tenantWhere } from '@/lib/tenantFilter';
+import { programMenteeWhere, reportRelationScope } from '@/lib/programScopeRule';
 
 // GET — lead attribution: per referral source, how many people came in and what
 // share of them reached the tenant's finished stage (Faz 2, #539; generalised to
@@ -41,9 +42,9 @@ import { tenantWhere } from '@/lib/tenantFilter';
 //    nobody could state — and it would price a feature by which product the
 //    customer bought rather than by what they paid for.
 export async function GET(request: Request) {
-  const gate = await requirePermission('analytics.read', { request });
+  const gate = await requirePermission('analytics.read', { request, listing: true });
   if ('error' in gate) return gate.error;
-  const { session } = gate;
+  const { session, grants } = gate;
   // The CALLER's tier, org passed explicitly: this runs before the tenant
   // scope binds, so a bare call read only the global row.
   if (!(await entitled(await settingsOrgOf(session), 'ADVANCED_ANALYTICS'))) {
@@ -57,10 +58,19 @@ export async function GET(request: Request) {
     // The caller's tenant, by hand (#2570) — the middleware is dormant, and
     // both halves of this report are tenant data. The computation, including
     // who counts as "unsourced", is src/lib/analyticsReports.ts's (#1905).
-    const { rows, unsourced, outcome } = await sourceConversion({ stageOrgId: orgId, tenant: await tenantWhere(session), locale });
+    const { rows, unsourced, outcome } = await sourceConversion({
+      stageOrgId: orgId,
+      tenant: await tenantWhere(session),
+      locale,
+      // A PROGRAM_ADMIN (#1577): the leads its grants reach, read on their
+      // granted relations only.
+      ...(grants ? { person: programMenteeWhere(grants), reach: reportRelationScope(grants) } : {}),
+    });
 
     return NextResponse.json({
-      sources: rows,
+      // …and only the sources those leads came from: a source's name says who
+      // the org works with.
+      sources: grants ? rows.filter((r) => r.mentees > 0) : rows,
       unsourced,
       // See the cohorts route: the screen names the stage it counted.
       finishedLabel: outcome.finishedLabel,

@@ -28,7 +28,7 @@ export async function GET(request: Request) {
     const relationId = query.get('relationId') || '';
     const relation = await weeklyReportRelation(relationId, await tenantWhere(session));
     if (!relation) return NextResponse.json({ error: 'Relation not found' }, { status: 404 });
-    if (!canReadWeeklyReports(session.user, relation)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    if (!(await canReadWeeklyReports(session.user, relation))) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     const page = Math.max(1, Number(query.get('page')) || 1);
     const pageSize = Math.min(50, Math.max(1, Number(query.get('pageSize')) || 20));
     const [reports, total] = await Promise.all([

@@ -137,6 +137,33 @@ test('the dry run predicts the real run exactly, and admins cannot be bulk-invit
   }
 });
 
+// #4579: the list as a German Excel saves it, columns in the file's own order.
+test('a semicolon file with its own column names fills the list and previews', async ({ page }) => {
+  const adminEmail = uniqueEmail('bulk-file-admin');
+  await seedUser(adminEmail, 'AdminPass123', 'ADMIN', 'Bulk File Admin');
+  const tag = Date.now();
+  try {
+    await signIn(page, adminEmail, 'AdminPass123');
+    await page.goto('/admin/invite/bulk');
+    const csv = `Vorname;Nachname;Rolle;E-Mail\r\nJörg;Müller;MENTOR;joerg-${tag}@example.com\r\nAyşe;Yılmaz;;ayse-${tag}@example.com\r\n`;
+    await page.getByTestId('bulk-invite-file').setInputFiles({ name: 'liste.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+    await expect(page.getByTestId('bulk-invite-input')).toHaveValue(/Jörg/);
+    await page.getByTestId('bulk-invite-preview-button').click();
+    await expect(page.getByTestId('bulk-invite-count-invitable')).toContainText('2');
+    await expect(page.getByTestId('bulk-invite-count-errors')).toContainText('0');
+    await expect(page.getByTestId('bulk-invite-row-1')).toContainText('MENTOR');
+    await expect(page.getByTestId('bulk-invite-row-2')).toContainText('MENTEE');
+    // Cells copied from a spreadsheet arrive separated by tabs; editing drops the shown verdict.
+    await page.getByTestId('bulk-invite-input').fill(`Deniz Kaya\tdeniz-${tag}@example.com`);
+    await expect(page.getByTestId('bulk-invite-send')).toBeDisabled();
+    await page.getByTestId('bulk-invite-preview-button').click();
+    await expect(page.getByTestId('bulk-invite-row-1')).toContainText(`deniz-${tag}@example.com`);
+    await expect(page.getByTestId('bulk-invite-count-invitable')).toContainText('1');
+  } finally {
+    await cleanupByEmail(adminEmail);
+  }
+});
+
 test('a mentor cannot bulk-invite', async ({ page }) => {
   const mentorEmail = uniqueEmail('bulk-mentor');
   await seedUser(mentorEmail, 'MentorPass123', 'MENTOR', 'Bulk Mentor');

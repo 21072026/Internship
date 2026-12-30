@@ -14,6 +14,7 @@ import { logActivity } from '@/lib/activity';
 import { notify } from '@/lib/notify';
 import { findActiveMentorship } from '@/lib/activeMentorship';
 import { outreachQuota } from '@/lib/outreachQuota';
+import { programGrantsFor } from '@/lib/authzScope';
 import { outreachActorWhere, outreachPreconditions, talentPoolIntroPreconditions } from '@/lib/outreach';
 import { talentPoolVisibleWhere } from '@/lib/talentPool';
 import { settingsOrgOf } from '@/lib/settingsOrg';
@@ -58,7 +59,7 @@ export async function GET() {
   if (capGate) return capGate;
   const orgId = resolveOrgId(session);
   if (!orgId) return NextResponse.json({ requests: [] });
-  const scope = outreachActorWhere({ role: session.user.role, userId: session.user.id, orgId, companyId: session.user.companyId });
+  const scope = outreachActorWhere({ role: session.user.role, userId: session.user.id, orgId, companyId: session.user.companyId, grants: await programGrantsFor(session.user) });
   if (!scope) return NextResponse.json({ requests: [] });
 
   return withTenantScope(session, async () => {

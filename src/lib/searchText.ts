@@ -43,6 +43,11 @@ export function foldSearchText(value: string): string {
 /** "mueller" and "muller" become the same word; applied to both sides. */
 const foldDigraphs = (folded: string) => folded.replace(/([aou])e/g, '$1');
 
+/** One key for a value typed by different people: "İstanbul", "istanbul" and "ISTANBUL", "Köln" and "Koeln". */
+export function plainTextKey(value: string | null | undefined): string {
+  return foldDigraphs(foldSearchText(value ?? '')).replace(/\s+/g, ' ');
+}
+
 /** The words of a query, as typed. */
 export function searchWords(query: string): string[] {
   return query.trim().split(/\s+/).filter(Boolean).slice(0, MAX_WORDS);

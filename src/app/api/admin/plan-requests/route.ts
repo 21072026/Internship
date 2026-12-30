@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { logCrossTenantDenial, superAdminWorld } from '@/lib/superAdmin';
 import { orgWorldWhere } from '@/lib/superAdminWorld';
 import { PLAN_CHANGE_STATUSES } from '@/lib/planChangeRule';
+import { capRows, readListLimit } from '@/lib/listLimit';
 import { requirePermission } from '@/lib/authz';
 
 // The operator queue of plan-change requests (#1743). A SUPER ADMIN reads the
@@ -25,10 +26,11 @@ export async function GET(request: Request) {
   const raw = new URL(request.url).searchParams.get('status');
   const status = (PLAN_CHANGE_STATUSES as readonly string[]).includes(raw ?? '') ? raw! : raw === 'ALL' ? null : 'NEW';
 
-  const rows = await prisma.planChangeRequest.findMany({
+  const limit = readListLimit(request, 100);
+  const found = await prisma.planChangeRequest.findMany({
     where: { org: orgWorldWhere(world), ...(status ? { status } : {}) },
     orderBy: { createdAt: 'desc' },
-    take: 100,
+    take: limit + 1,
     select: {
       id: true,
       orgId: true,
@@ -49,6 +51,8 @@ export async function GET(request: Request) {
     },
   });
 
+  const { rows, hasMore } = capRows(found, limit);
+
   // Requesters are not a foreign key (the record outlives the account), so
   // their names are looked up, and a deleted account simply reads as unknown.
   const people = await prisma.user.findMany({
@@ -62,5 +66,6 @@ export async function GET(request: Request) {
       ...r,
       requestedBy: byId.get(r.requestedById) ?? null,
     })),
+    hasMore,
   });
 }

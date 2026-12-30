@@ -10,6 +10,7 @@ import { requireCapability } from '@/lib/capabilityGate';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { ENDED_REMATCHED } from '@/lib/relationLifecycle';
 import { requirePermission } from '@/lib/authz';
+import { capRows, readListLimit } from '@/lib/listLimit';
 
 // Admin queue for mentee mentorship requests (#590): list PENDING requests,
 // approve (pick a mentor → MentorshipRelation) or reject. The mentee is
@@ -46,11 +47,12 @@ export async function GET(request: Request) {
   const tenant = await tenantWhere(session);
   const menteeInTenant = { mentee: { is: withinTenant({}, tenant) } };
 
-  const [requests, rematched, endedTotal, byReason] = await Promise.all([
+  const limit = readListLimit(request, 50);
+  const [found, rematched, endedTotal, byReason] = await Promise.all([
     prisma.mentorshipRequest.findMany({
       where: { status, ...menteeInTenant },
       orderBy: { createdAt: 'asc' },
-      take: 50,
+      take: limit + 1,
       select: {
         id: true,
         status: true,
@@ -89,6 +91,7 @@ export async function GET(request: Request) {
     }),
   ]);
 
+  const { rows: requests, hasMore } = capRows(found, limit);
   // Re-matches first, then oldest-first inside each group (the queue's existing
   // order). Done here rather than in `orderBy` because "rows with a non-null
   // column first" is not expressible without relying on how MySQL sorts NULLs.
@@ -99,6 +102,7 @@ export async function GET(request: Request) {
 
   return NextResponse.json({
     requests: sorted,
+    hasMore,
     rematchStats: {
       days: REMATCH_STATS_DAYS,
       rematched,

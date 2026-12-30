@@ -1,5 +1,6 @@
 'use client';
 
+import { useLastPage } from '@/lib/useLastPage';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { Archive, ArchiveRestore, Trash2 } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
@@ -11,11 +12,11 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useToast } from '@/components/ui/Toast';
 import { CustomerName } from '@/components/affiliate/CustomerName';
 import { AffiliateListToolbar, useAffiliateListQuery } from '@/components/affiliate/AffiliateListControls';
+import { AffiliatePager } from '@/components/affiliate/AffiliatePager';
 import { CUSTOMER_LIST, hasListFilter, listQueryParams } from '@/lib/affiliateListQueryRule';
 import { useLocale, useT } from '@/i18n/client';
 import { formatMinorAmount } from '@/lib/money';
 import { formatDate } from '@/lib/relativeTime';
-import { interpolate } from '@/lib/interpolate';
 import { AffiliateTabs } from '../AffiliateTabs';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { HelpTip } from '@/components/guidance/HelpTip';
@@ -23,6 +24,8 @@ import { affiliateGuideHref } from '@/lib/affiliateGuide';
 import { sendRequest } from '@/lib/sendRequest';
 import { adminFailure } from '@/lib/adminFailure';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { OptionsError } from '@/components/ui/OptionsError';
+import { useOptions } from '@/lib/useOptions';
 
 // The programme's referred customers, one row each (docs/affiliate-module.md
 // § Customers, #3538). Payments are recorded, and the partner-facing label edited,
@@ -70,7 +73,9 @@ function AffiliateCustomers() {
   const { query, set } = useAffiliateListQuery(CUSTOMER_LIST);
   const page = query.page;
   const qs = listQueryParams(CUSTOMER_LIST, query).toString();
-  const [partners, setPartners] = useState<{ id: string; code: string; displayName: string }[]>([]);
+  useLastPage(data?.rows, data?.total ?? 0, data?.perPage ?? 1, page, (last) => set({ page: last }));
+  const partnerOptions = useOptions<{ id: string; code: string; displayName: string }>('/api/admin/affiliate/partners', 'partners');
+  const partners = partnerOptions.items;
   const [failed, setFailed] = useState(false);
   const [forbidden, setForbidden] = useState(false);
   const [archived, setArchived] = useState(false);
@@ -96,14 +101,6 @@ function AffiliateCustomers() {
   useEffect(() => {
     void load();
   }, [load]);
-
-  // The partner filter's choices; a failure leaves the rest of the screen working.
-  useEffect(() => {
-    void fetch('/api/admin/affiliate/partners')
-      .then((r) => (r.ok ? r.json() : { partners: [] }))
-      .then((b) => setPartners(b.partners ?? []))
-      .catch(() => {});
-  }, []);
 
   async function apply() {
     if (!pending) return;
@@ -142,6 +139,7 @@ function AffiliateCustomers() {
       </h1>
       <AffiliateTabs />
       <p className="text-sm text-gray-600 dark:text-gray-400">{L.intro}</p>
+      <OptionsError of={[partnerOptions]} />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <AffiliateListToolbar
           spec={CUSTOMER_LIST}
@@ -237,13 +235,7 @@ function AffiliateCustomers() {
               </tbody>
             </table>
           </div>
-          {pages > 1 && (
-            <div className="flex items-center justify-between px-4 py-2 text-sm">
-              <Button type="button" size="sm" variant="ghost" disabled={page <= 1} onClick={() => set({ page: page - 1 })}>{L.prev}</Button>
-              <span>{interpolate(L.page, { page: String(page), pages: String(pages) })}</span>
-              <Button type="button" size="sm" variant="ghost" disabled={page >= pages} onClick={() => set({ page: page + 1 })}>{L.next}</Button>
-            </div>
-          )}
+          <AffiliatePager page={page} pages={pages} labels={L} onPage={(next) => set({ page: next })} />
         </Card>
       )}
       <ConfirmDialog

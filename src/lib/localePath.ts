@@ -38,7 +38,7 @@ export function splitLocalePrefix(pathname: string): { locale: Locale | null; re
 }
 
 // The public routes, plus the families that are public without being listed in
-// the sitemap's static half: a showcase project, an employer's page and the
+// the sitemap's static half: a showcase project, an employer's page with its open roles and the
 // stories page (database-backed), and /demo. `/p/<id>` is deliberately not here — a
 // public profile is a share link its owner chose, and putting a second language
 // of it into an index is the consent question publicRoutes.ts already defers.
@@ -56,7 +56,7 @@ export function isPrefixablePath(rest: string): boolean {
   const page = rest.endsWith(CARD_SEGMENT) ? rest.slice(0, -CARD_SEGMENT.length) || '/' : rest;
   const path = page.length > 1 ? page.replace(/\/+$/, '') : page;
   if (STATIC_PREFIXABLE.has(path)) return true;
-  return /^\/(projects|employers)\/[A-Za-z0-9_-]+$/.test(path);
+  return /^\/(projects|employers)\/[A-Za-z0-9_-]+$/.test(path) || /^\/employers\/[a-z0-9-]+\/jobs\/[A-Za-z0-9_-]+$/.test(path);
 }
 
 /** The URL path of `rest` in `locale`: unprefixed for the default language. */

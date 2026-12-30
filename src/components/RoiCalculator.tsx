@@ -177,7 +177,7 @@ export function RoiCalculator() {
           </p>
           <Link
             href={`/signup?plan=${plan.key}`}
-            className="mt-4 inline-flex min-h-[44px] items-center rounded-lg bg-blue-600 px-5 text-sm font-medium text-white hover:bg-blue-700"
+            className="mt-4 inline-flex min-h-[44px] items-center rounded-lg bg-blue-600 px-5 py-2.5 text-center text-sm font-medium text-white hover:bg-blue-700"
             data-testid="roi-calc-talk"
           >
             {c.talkToUs}

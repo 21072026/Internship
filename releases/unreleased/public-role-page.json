@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "**An employer's open role has its own public page** (#4565) once the company switches it on (`Company.publicRoles`, default off): `/employers/<slug>/jobs/<id>` in every language, in the sitemap, with its own share text and `JobPosting` structured data when description, city and country are known. The employer page linked roles to the signed-in job board, so a shared link showed a sign-in form and no search engine could list a role. A company sets its country on its profile and finds the public address on its requisition; the job board's cards show the company's logo.",
+  "notes": {
+    "en": ["Companies can now publish their open roles as well as their employer page. Each role gets a public page to share, and candidates read it before they sign in. It is off until the company switches it on."],
+    "tr": ["Şirketler artık işveren sayfasının yanında açık pozisyonlarını da yayımlayabilir. Her pozisyon paylaşılabilen, herkese açık bir sayfa alır, aday giriş yapmadan okuyabilir. Şirket açana kadar kapalıdır."],
+    "de": ["Unternehmen können jetzt neben ihrer Arbeitgeberseite auch ihre offenen Stellen veröffentlichen. Jede Stelle bekommt eine öffentliche Seite zum Teilen, lesbar vor der Anmeldung. Das ist aus, bis das Unternehmen es einschaltet."]
+  }
+}

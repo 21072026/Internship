@@ -117,7 +117,7 @@
   },
   "src/app/api/cron/start/route.ts": {
     "methods": ["POST"],
-    "why": "Registers the node-cron schedules in this server process, called once at boot by src/instrumentation.ts. A boot hook has no session; CRON_SECRET in a header, compared with timingSafeEqual, is the credential, and an unconfigured secret answers 503 rather than opening the door. (GET /api/cron, which RUNS the jobs, is admin-only and not on this list.)"
+    "why": "Starts the scheduler tick in this server process, called once at boot by src/instrumentation.ts. A boot hook has no session; CRON_SECRET in a header, compared with timingSafeEqual, is the credential, and an unconfigured secret answers 503 rather than opening the door. (GET /api/cron, which RUNS the jobs, is admin-only and not on this list.)"
   },
   "src/app/api/email-action/route.ts": {
     "methods": ["POST"],
@@ -202,6 +202,10 @@
   "src/app/api/public-contact/[userId]/route.ts": {
     "methods": ["POST"],
     "why": "The contact form on a public profile: the sender has no account. Anti-spam is a honeypot field, a minimum render-to-submit time and 3 messages/hour/IP; the message goes to the profile owner's own notifications, nowhere else."
+  },
+  "src/app/api/company-logo/[id]/route.ts": {
+    "methods": ["GET"],
+    "why": "A company's uploaded logo (#4558): the signed-out employer page shows it. Read-only, looked up by an unguessable cuid only; the bytes were signature-checked on upload (PNG, JPEG, WebP, no SVG) and are served with nosniff and an inline disposition. Nothing private is ever stored in that table."
   },
   "src/app/api/public/partner-media/[id]/route.ts": {
     "methods": ["GET"],

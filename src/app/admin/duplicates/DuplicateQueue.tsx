@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useId } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useT } from '@/i18n/client';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Card } from '@/components/ui/Card';
@@ -13,6 +14,7 @@ import { loadJson, type LoadState } from '@/lib/loadJson';
 import type { FieldComparison } from '@/lib/mergeFieldRule';
 import { useSave } from '@/lib/useSave';
 import { AlertTriangle, GitMerge, RefreshCw } from 'lucide-react';
+import { ManualPair } from './ManualPair';
 
 // The review queue for records that look like one (#841, #4352), shared by the
 // people and the company tab: the pairs a scan found, a side-by-side comparison,
@@ -133,12 +135,13 @@ function MergeComparison<R extends QueueRecord, P extends { id: string }>({ kind
   );
 }
 
-function DuplicatePairCard<R extends QueueRecord, P extends { id: string }>({ kind, pair, dismissed, onMerged, onMoved }: {
+export function DuplicatePairCard<R extends QueueRecord, P extends { id: string }>({ kind, pair, dismissed = false, onMerged, onMoved }: {
   kind: QueueKind<R, P>;
   pair: DuplicatePair<R>;
   /** On the list of ruled-out pairs. */
-  dismissed: boolean;
-  onMoved: () => void;
+  dismissed?: boolean;
+  /** Left out for a pair picked by hand: it is on no list to take it off. */
+  onMoved?: () => void;
   onMerged: (absorbedId: string, movedCount: number) => void;
 }) {
   const t = useT();
@@ -180,7 +183,7 @@ function DuplicatePairCard<R extends QueueRecord, P extends { id: string }>({ ki
     setMoving(false);
     if (!res.ok) return;
     toast(dismissed ? t.duplicates.restoredToast : t.duplicates.dismissedToast, 'success');
-    onMoved();
+    onMoved?.();
   };
 
   const merge = async () => {
@@ -228,7 +231,7 @@ function DuplicatePairCard<R extends QueueRecord, P extends { id: string }>({ ki
 
   return (
     <Card data-testid="duplicate-pair">
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+      {onMoved && <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
         <div className="flex flex-wrap items-center gap-1.5">
           {pair.signals.map((s) => (
             <Badge key={s} variant={kind.strong.includes(s) ? 'danger' : 'warning'}>
@@ -239,7 +242,7 @@ function DuplicatePairCard<R extends QueueRecord, P extends { id: string }>({ ki
         <span className="text-sm text-gray-500 dark:text-gray-400">
           {t.duplicates.score}: <span className="font-semibold text-gray-900 dark:text-gray-100">{pair.score}</span>
         </span>
-      </div>
+      </div>}
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <kind.Summary record={pair.a} />
@@ -261,9 +264,11 @@ function DuplicatePairCard<R extends QueueRecord, P extends { id: string }>({ ki
               {t.duplicates.mergeAction}
             </Button>
           )}
-          <Button variant="outline" size="sm" loading={moving} onClick={move} data-testid="duplicate-dismiss">
-            {dismissed ? t.duplicates.restore : t.duplicates.notDuplicate}
-          </Button>
+          {onMoved && (
+            <Button variant="outline" size="sm" loading={moving} onClick={move} data-testid="duplicate-dismiss">
+              {dismissed ? t.duplicates.restore : t.duplicates.notDuplicate}
+            </Button>
+          )}
         </div>
       ) : previewState !== 'ready' || !preview ? (
         <div className="mt-4 border-t border-gray-100 pt-4 dark:border-gray-800">
@@ -395,6 +400,9 @@ export function DuplicateQueue<R extends QueueRecord, P extends { id: string }>(
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [dismissed, setDismissed] = useState(false);
+  // `?with=<id>`: a record page sent the admin here to merge that record (#4566).
+  const withId = useSearchParams().get('with');
+  const [picking, setPicking] = useState(!!withId);
 
   const fetchPairs = useCallback(async () => {
     setLoading(true);
@@ -427,6 +435,10 @@ export function DuplicateQueue<R extends QueueRecord, P extends { id: string }>(
       <div className="mb-6 flex flex-col items-start justify-between gap-4 sm:flex-row">
         <p className="text-gray-500 dark:text-gray-400">{kind.copy.subtitle}</p>
         <div className="flex flex-shrink-0 flex-wrap gap-2">
+          <Button variant="ghost" onClick={() => setPicking((v) => !v)} aria-expanded={picking} data-testid="duplicates-pick">
+            <GitMerge className="h-4 w-4" />
+            {t.duplicates.pick.open}
+          </Button>
           <Button variant="ghost" onClick={() => setDismissed((v) => !v)} disabled={loading} data-testid="duplicates-toggle-dismissed">
             {dismissed ? t.duplicates.showOpen : t.duplicates.showDismissed}
           </Button>
@@ -442,6 +454,8 @@ export function DuplicateQueue<R extends QueueRecord, P extends { id: string }>(
           {success}
         </div>
       )}
+
+      {picking && <ManualPair kind={kind} withId={withId} onMerged={handleMerged} />}
 
       {error && (
         <div role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">

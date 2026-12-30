@@ -40,7 +40,7 @@ export default async function WeeklyReportBookletPage({ params }: { params: Prom
       select: { ...COMPLIANCE_RELATION_SELECT, orgId: true, mentorId: true, menteeId: true },
     });
     if (!relation || !(await inCallerTenant(relation.orgId, session.user.orgId))) return null;
-    if (!canReadWeeklyReports(session.user, relation)) return null;
+    if (!(await canReadWeeklyReports(session.user, relation))) return null;
     const [changes, reports] = await Promise.all([
       prisma.statusChange.findMany({ where: { relationId }, select: { fromStatus: true, toStatus: true, createdAt: true } }),
       prisma.weeklyReport.findMany({

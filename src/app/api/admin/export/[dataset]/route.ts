@@ -94,7 +94,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ data
         if (!res.ok) return NextResponse.json({ error: 'Export failed' }, { status: res.status });
         const sheet = candidatesSheet(res.body.candidates ?? [], label);
         if (new URL(request.url).searchParams.get('format') === 'csv') {
-          return new NextResponse(toCsv(sheet), {
+          return new NextResponse(toCsv(sheet, locale), {
             headers: {
               'Content-Type': 'text/csv; charset=utf-8',
               'Content-Disposition': `attachment; filename="candidates-${new Date().toISOString().slice(0, 10)}.csv"`,
@@ -154,7 +154,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ data
         const blocked = await requireCapability(orgId, 'placements');
         if (blocked) return blocked;
         const rows = await loadPlacements(orgId, placementFiltersFrom(new URL(request.url).searchParams));
-        return new NextResponse(toCsv(placementsSheet(rows, t.placements)), {
+        return new NextResponse(toCsv(placementsSheet(rows, t.placements), locale), {
           headers: {
             'Content-Type': 'text/csv; charset=utf-8',
             'Content-Disposition': `attachment; filename="placements-${new Date().toISOString().slice(0, 10)}.csv"`,

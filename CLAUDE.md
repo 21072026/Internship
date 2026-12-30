@@ -211,6 +211,9 @@ marketing names redirect there, and their apex now serves **mail only**.
   runner can be offline — see `runner-watchdog.yml`). A manual `workflow_dispatch` always
   deploys, and takes any branch/tag/SHA. Prod additionally runs with `FORWARD_ONLY=1` so it
   can never regress to an older commit (`FORCE=1` for a deliberate rollback).
+- **Production goes first on the one self-hosted runner**: every other self-hosted job carries
+  `concurrency: { group: server-runner-secondary, queue: max }`, so a prod swap waits for one job at
+  most (`infra/README.md` § The self-hosted runner; `scripts/test/runner-priority.test.mjs` guards it).
 - Everything after the gate is pinned to the **one sha the gate resolved**, so the image,
   its baked `GIT_SHA` and the deployed checkout can't disagree. Prod builds with
   `NEXT_PUBLIC_APP_ENV=production`; preview and topic envs use `preview` (green accent +
@@ -266,7 +269,8 @@ marketing names redirect there, and their apex now serves **mail only**.
   deploy for 13 commits. `npm run check:schema-push` (in CI) diffs the schema against the
   merge-base with `origin/main` and names the offending model + field; the fix is expand →
   backfill → contract (`prisma/push-company-interest-expand.mjs` is the worked example), not an
-  `EXEMPT` entry in the guard.
+  `EXEMPT` entry in the guard. `npm run check:schema-sql` (CI, #1515) writes the SQL the change will run
+  into the job summary and is red when it destroys data, until the PR carries `migration:dangerous`.
 - **Do not run `db push` against the shared preview/prod DB** without explicit confirmation;
   CI handles DB sync on deploy.
 - **Never commit secrets.** Real values live only in server-side env / GitHub secrets.
@@ -545,11 +549,9 @@ marketing names redirect there, and their apex now serves **mail only**.
   EPIC F / #419): the invariant is enforced by `src/lib/activeMentorship.ts` and **every**
   write path calls it — no hand-rolled `findFirst`. A duplicate merge whose two records have
   different active mentors is **refused** (`active_mentor_conflict`), never auto-completed.
-  The DB-level `@@unique([activeMenteeKey])` backstop is a deliberate follow-up, gated on the
-  integrity report (`GET /api/admin/relation-integrity`, or the deploy's
-  `prisma/check-active-mentor-duplicates.mjs` line) reading clean on prod AND shared preview —
-  a `db push --accept-data-loss` that fails on the constraint is a failed deploy. Read the doc
-  before touching any of it; the sequencing is the load-bearing part.
+  A transaction that makes a relation `ACTIVE` or seats a mentee in a group starts with
+  `lockMentees()` (#2286) as its **first statement** and asks after it; without the lock two
+  admins at the same moment both succeed. The unit test names a file that forgets it.
 - **Admin permissions are one rule and one guard** (`docs/role-access-matrix.md` § Admin tiers,
   #1567/#1569): `User.adminLevel` (`ORG_ADMIN` · `PROGRAM_ADMIN` · `OBSERVER`, an empty column on an
   ADMIN = `ORG_ADMIN`) + `AdminScopeGrant` rows; the catalogue, the tier table and every allow/deny

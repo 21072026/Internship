@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **A report outside the plan shows no filters it cannot use (#4588).** `/admin/reports` hides the slice and date fields when the plan does not include the report; the plan notices use the informal address in German and Turkish like the rest of the app; the internship board no longer asks for a sales team; match rounds and plan requests say when the list was cut; the mentor-request form links to the directory when there are more mentors than the picker holds.",
+  "notes": {
+    "en": [
+      "Reports outside your plan no longer show filters that do nothing, and choosing a preferred mentor links to the full directory when the list is long."
+    ],
+    "tr": [
+      "Planına dahil olmayan raporlarda işe yaramayan filtreler artık görünmüyor; mentor tercihi listesi uzunsa bütün dizine bağlantı var."
+    ],
+    "de": [
+      "Berichte außerhalb deines Plans zeigen keine wirkungslosen Filter mehr, und bei vielen Mentor:innen führt die Auswahl zum vollständigen Verzeichnis."
+    ]
+  }
+}

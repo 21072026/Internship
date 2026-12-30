@@ -369,6 +369,7 @@ const messages: typeof en = {
     title: 'Mentoring-Vereinbarung',
     subtitle: 'Der Text, den beide Seiten zu Beginn eines Paares annehmen. Speichern erzeugt immer eine neue Version — eine angenommene Version wird nie geändert.',
     current: 'In Kraft: Version {version}',
+    editTitle: 'Text ändern',
     newVersion: 'Als neue Version speichern',
     textFor: 'Text ({locale})',
     authoritative: 'Verbindliche Sprache',
@@ -410,6 +411,7 @@ const messages: typeof en = {
     cloneFailed: 'Diese Kohorte konnte nicht kopiert werden.',
   },
   eligibility: {
+    deleteConfirm: 'Regel zu „{attribute}“ löschen? Um sie nur eine Zeit lang auszusetzen, entferne stattdessen das Häkchen bei „{active}“.',
     appliesTo: 'Gilt für',
     targets: { MENTEE: 'Mentees', MENTOR: 'Mentoren', BOTH: 'Beide' },
     previewMentors: 'Mentoren: {admitted} von {total} würden zugelassen.',

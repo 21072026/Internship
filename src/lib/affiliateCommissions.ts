@@ -4,6 +4,8 @@
 import { customerLabel } from '@/lib/affiliateCustomerNameRule';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import { openDebt } from '@/lib/affiliateDebt';
+import { refundedOf } from '@/lib/affiliateRefundRule';
 import { commissionOrderBy, listDateRange, type ListQuery } from '@/lib/affiliateListQueryRule';
 
 export const COMMISSIONS_PER_PAGE = 50;
@@ -14,6 +16,8 @@ export interface CommissionRow {
   id: string;
   kind: 'TIER' | 'PERCENT' | 'IMPORTED';
   amountMinor: number;
+  /** Before refunds of the payment reduced it (#3475); null when none did. */
+  grossAmountMinor: number | null;
   currency: string;
   status: CommissionStatus;
   accruedAt: string;
@@ -23,9 +27,11 @@ export interface CommissionRow {
   customerRef: string;
   /** The admin-written label the partner sees (#3352); null when none. */
   customerLabel: string | null;
-  payment: { amountMinor: number; transactionCount: number | null; unitPriceMinor: number | null; listAmountMinor: number | null; externalPaymentRef: string };
+  payment: { amountMinor: number; transactionCount: number | null; unitPriceMinor: number | null; listAmountMinor: number | null; externalPaymentRef: string; invoiceRef: string | null; refundedMinor: number };
   paidAt: string | null;
 }
+
+const paymentView = ({ refunds, ...payment }: Omit<CommissionRow['payment'], 'refundedMinor'> & { refunds: { amountMinor: number }[] }): CommissionRow['payment'] => ({ ...payment, refundedMinor: refundedOf({ refunds }) });
 
 export async function listCommissions(
   orgId: string,
@@ -68,6 +74,7 @@ export async function listCommissions(
         id: true,
         kind: true,
         amountMinor: true,
+        grossAmountMinor: true,
         currency: true,
         status: true,
         accruedAt: true,
@@ -76,7 +83,7 @@ export async function listCommissions(
         paidAt: true,
         partner: { select: { id: true, code: true, displayName: true } },
         customer: { select: { externalRef: true, partnerLabel: true, sourceName: true } },
-        payment: { select: { amountMinor: true, transactionCount: true, unitPriceMinor: true, listAmountMinor: true, externalPaymentRef: true } },
+        payment: { select: { amountMinor: true, transactionCount: true, unitPriceMinor: true, listAmountMinor: true, externalPaymentRef: true, invoiceRef: true, refunds: { select: { amountMinor: true } } } },
       },
     }),
     prisma.affiliateCommission.count({ where }),
@@ -93,6 +100,7 @@ export async function listCommissions(
       id: r.id,
       kind: r.kind,
       amountMinor: r.amountMinor,
+      grossAmountMinor: r.grossAmountMinor,
       currency: r.currency,
       status: r.status,
       accruedAt: r.accruedAt.toISOString(),
@@ -101,7 +109,7 @@ export async function listCommissions(
       partner: r.partner,
       customerRef: r.customer.externalRef,
       customerLabel: customerLabel(r.customer),
-      payment: r.payment,
+      payment: paymentView(r.payment),
       paidAt: r.paidAt?.toISOString() ?? null,
     })),
     total,
@@ -119,7 +127,7 @@ export async function listCommissions(
  */
 export async function approvedForPayout(orgId: string, partnerId: string, max: number) {
   const where = { orgId, partnerId, status: 'APPROVED' as const };
-  const [rows, all] = await Promise.all([
+  const [rows, all, debt] = await Promise.all([
     prisma.affiliateCommission.findMany({
       where,
       orderBy: [{ dueAt: 'asc' }, { id: 'asc' }],
@@ -134,8 +142,11 @@ export async function approvedForPayout(orgId: string, partnerId: string, max: n
       },
     }),
     prisma.affiliateCommission.aggregate({ where, _count: { _all: true }, _sum: { amountMinor: true } }),
+    openDebt(orgId, partnerId),
   ]);
   return {
+    // What the partner owes for refunded commissions: a payout deducts it (#3475).
+    openDebtMinor: debt,
     rows: rows.map((r) => ({
       id: r.id,
       amountMinor: r.amountMinor,

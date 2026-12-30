@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "**Refunds from the source system and the imports** (#3475, part 3): `recordInvoiceRefund()` records a refund that names an invoice, split over its payments when it was paid in several (#4238). New account event `payment_refunded` with a `refund` block; the monthly invoice file reads a negative amount as a credit note on the invoice it names; the data workbook reads `REFUNDED`. A total smaller than recorded is a refund of the difference in both imports, except for a payment typed by hand (`total_decreased`, skipped as before). The dry run shows every refund (`refundMinor`), and a delivery sent twice records it once.",
+  "notes": {
+    "en": [
+      "Affiliate: refunds now also arrive through the invoice import, the data import and the interface to your billing system. A credit note, a refunded invoice or a smaller paid amount reduces the partner's commission by the same share; the check before the import shows it."
+    ],
+    "tr": [
+      "Affiliate: iadeler artık fatura içe aktarmasından, veri içe aktarmasından ve fatura sisteminizin arayüzünden de geliyor. İade faturası, iade edilmiş fatura ya da daha düşük ödenen tutar, partnerin komisyonunu aynı oranda azaltır; içe aktarmadan önceki kontrol bunu gösterir."
+    ],
+    "de": [
+      "Affiliate: Erstattungen kommen jetzt auch über den Rechnungsimport, den Datenimport und die Schnittstelle zu Ihrem Abrechnungssystem. Eine Gutschrift, eine erstattete Rechnung oder ein kleinerer bezahlter Betrag senkt die Provision des Partners um denselben Anteil; die Prüfung vor dem Import zeigt es."
+    ]
+  }
+}

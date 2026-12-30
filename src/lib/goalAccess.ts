@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma';
 import { inCallerTenant } from '@/lib/tenantFilter';
 import { canReachGoals, canReadGoal } from '@/lib/goalVisibilityRule';
+import { outsideProgram } from '@/lib/programReach';
 
 // One goal, if the caller may read it. Shared by /api/goals/[id] and its
 // sub-tasks route (#1860), so the two cannot answer differently.
@@ -15,6 +16,8 @@ export async function goalIfAllowed(userId: string, role: string, goalId: string
   if (!goal || !(await inCallerTenant(goal.relation.orgId, callerOrgId))) return 'missing' as const;
   const viewer = { id: userId, role };
   if (!canReachGoals(goal.relation, viewer)) return null;
+  // Another programme's goal is the same 'missing' for a PROGRAM_ADMIN (#1577).
+  if (readsAsAdmin(goal.relation, userId) && (await outsideProgram({ ...viewer, orgId: callerOrgId }, { relationId: goal.relationId }))) return 'missing' as const;
   return canReadGoal(goal, goal.relation, viewer) ? goal : ('missing' as const);
 }
 

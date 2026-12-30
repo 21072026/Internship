@@ -22,6 +22,24 @@ test('unknown routes render the localized 404 page with a home link', async ({ p
   ).toBeVisible();
 });
 
+// A mistyped or outdated German link used to end on an English page, because only
+// an existing public page kept the language of its address.
+test('a wrong address under a language prefix answers in that language', async ({ request, page }) => {
+  for (const [path, lang, title] of [
+    ['/de/this-route-does-not-exist', 'de', 'Seite nicht gefunden'],
+    ['/tr/this-route-does-not-exist', 'tr', 'Sayfa bulunamadı'],
+  ]) {
+    const res = await request.get(path);
+    expect(res.status()).toBe(404);
+    const html = await res.text();
+    expect(html).toContain(`<html lang="${lang}"`);
+    expect(html).toContain(title);
+  }
+  await page.goto('/de/this-route-does-not-exist');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Seite nicht gefunden');
+  await expect(page.getByTestId('public-header').locator('a[href="/de/features"]').first()).toBeAttached();
+});
+
 // Somebody who is signed in has an account: the way out is their dashboard, not
 // the public home page and three offers to register.
 test('a signed-in visitor is led back to their dashboard, not to registration', async ({ page }) => {

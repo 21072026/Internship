@@ -27,18 +27,19 @@ import {
 } from '@/lib/activeMentorship';
 import { requireCapability } from '@/lib/capabilityGate';
 import { logger } from '@/lib/logger';
+import { TEXT_LIMITS } from '@/lib/textLimits';
 
 const schema = z.object({
-  fullName: z.string().min(1),
+  fullName: z.string().trim().min(1).max(TEXT_LIMITS.userFullName),
   email: z.email().optional().or(z.literal('')),
-  phone: z.string().optional(),
-  whatsapp: z.string().optional(),
-  city: z.string().optional(),
-  university: z.string().optional(),
-  department: z.string().optional(),
+  phone: z.string().max(TEXT_LIMITS.userPhone).optional(),
+  whatsapp: z.string().max(TEXT_LIMITS.userPhone).optional(),
+  city: z.string().trim().max(TEXT_LIMITS.profileShortText).optional(),
+  university: z.string().trim().max(TEXT_LIMITS.profileShortText).optional(),
+  department: z.string().trim().max(TEXT_LIMITS.profileShortText).optional(),
   // Legacy free-text referral. Still accepted so older clients keep working;
   // the form now sends the merged referrer below instead (#1296).
-  referralSource: z.string().optional(),
+  referralSource: z.string().max(TEXT_LIMITS.profileShortText).optional(),
   // Who brought this mentee in — one field, two possible kinds: a registered
   // person or a Source row. Never both (#1296).
   referredById: z.string().optional().nullable(),

@@ -6,6 +6,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
+import { EmailInput } from '@/components/ui/EmailInput';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
@@ -26,6 +27,8 @@ import { PersonPicker, type PickedPerson } from '@/components/ui/PersonPicker';
 import { adminFailure } from '@/lib/adminFailure';
 import { ShownError, shownMessage } from '@/lib/apiFailure';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { useOptions } from '@/lib/useOptions';
+import { OptionsError } from '@/components/ui/OptionsError';
 import { loadJson } from '@/lib/loadJson';
 import { useAdminWrite } from '@/hooks/useAdminWrite';
 
@@ -128,11 +131,13 @@ export default function InvitePage() {
   >([]);
   // The mentee to pre-link is searched on the server (#1437); this is the pick.
   const [pickedMentee, setPickedMentee] = useState<PickedPerson | null>(null);
-  const [projects, setProjects] = useState<{ id: string; name: string }[]>([]);
+  // Without the list the field would offer nobody, as if there were no mentors.
+  const [mentorsFailed, setMentorsFailed] = useState(false);
+  const [mentorsAttempt, setMentorsAttempt] = useState(0);
   useEffect(() => {
     // Mentors only (#1437) — the mentee side is a server-side search.
     fetch('/api/users?view=mentorAvailability&roles=ADMIN,MENTOR')
-      .then((r) => (r.ok ? r.json() : { users: [] }))
+      .then((r) => { if (!r.ok) throw new Error('load'); setMentorsFailed(false); return r.json(); })
       .then((d) => {
         const users = (d.users ?? []) as {
           id: string;
@@ -154,15 +159,11 @@ export default function InvitePage() {
             }))
         );
       })
-      .catch(() => {});
-    // Projects are an internship module: a vertical without it (MARKETING) has
-    // no project to add anyone to, so the field and its fetch are skipped.
-    if (!hasProjects) return;
-    fetch('/api/projects')
-      .then((r) => (r.ok ? r.json() : { projects: [] }))
-      .then((d) => setProjects(d.projects ?? []))
-      .catch(() => {});
-  }, [hasProjects]);
+      .catch(() => setMentorsFailed(true));
+  }, [mentorsAttempt]);
+  // Projects are an internship module: a vertical without it (MARKETING) has
+  // no project to add anyone to, so the field and its fetch are skipped.
+  const projectOptions = useOptions<{ id: string; name: string }>(hasProjects ? '/api/projects' : null, 'projects');
 
   const {
     register,
@@ -322,9 +323,8 @@ export default function InvitePage() {
             {/* Email-less invitations (#670): leaving this empty produces a link
                 to hand over in person — the invitee may not have an address on
                 file, or the sender simply may not know it. */}
-            <Input
+            <EmailInput
               label={t.invite.emailAddressOptional}
-              type="email"
               placeholder="user@example.com"
               hint={t.invite.emailOptionalHint}
               data-testid="invite-email"
@@ -372,6 +372,9 @@ export default function InvitePage() {
                 {...register('mentorId')}
               />
             )}
+            {watchedRole === 'MENTEE' && mentorsFailed && (
+              <LoadErrorLine onRetry={() => setMentorsAttempt((n) => n + 1)} testId="invite-mentors-error" />
+            )}
             {watchedRole === 'MENTOR' && (
               <PersonPicker
                 label={t.invite.connectMentee}
@@ -388,10 +391,11 @@ export default function InvitePage() {
             {watchedRole !== 'ADMIN' && hasProjects && (
               <Select
                 label={t.invite.addToProject}
-                options={[{ value: '', label: '—' }, ...projects.map((p) => ({ value: p.id, label: p.name }))]}
+                options={[{ value: '', label: '—' }, ...projectOptions.items.map((p) => ({ value: p.id, label: p.name }))]}
                 {...register('projectId')}
               />
             )}
+            {watchedRole !== 'ADMIN' && <OptionsError of={[projectOptions]} testId="invite-projects-error" />}
             {watchedRole !== 'ADMIN' && <p className="-mt-2 text-xs text-gray-500">{t.invite.connectHint}</p>}
             <Button type="submit" className="w-full" loading={loading}>
               <Send className="h-4 w-4" />

@@ -49,7 +49,8 @@ export async function assertEligibleMentor(user: Pick<User, 'id' | 'orgId'>): Pr
   if (!eligibility.ok) throw new GroupRefusal('not_eligible', 403, { userId: user.id, side: 'mentor', reason: eligibility.reason, ruleId: eligibility.ruleId ?? null });
 }
 
-/** The invariant for one more mentee, inside the caller's transaction. Throws AlreadyMentoredError. */
+/** The invariant for one more mentee, inside the caller's transaction, which has
+ *  locked them first (`lockMentees()`, #2286). Throws AlreadyMentoredError. */
 export async function assertNotMentored(tx: Parameters<typeof findActiveMentorship>[0], menteeId: string): Promise<void> {
   const active = await findActiveMentorship(tx, menteeId);
   if (active) throw new AlreadyMentoredError(menteeId, active.id);

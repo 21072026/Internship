@@ -37,7 +37,7 @@ test('a control shown on hover is also shown on keyboard focus', { tag: '@smoke'
 test('every e-mail, phone and password field states its autocomplete purpose', { tag: '@smoke' }, () => {
   const missing = sources(join(root, 'src')).filter((file) => !/[\\/]admin[\\/]/.test(file)).flatMap((file) => {
     const code = readFileSync(file, 'utf8');
-    return [...code.matchAll(/<[Ii]nput\b/g)].flatMap((m) => {
+    return [...code.matchAll(/<(?:[Ii]nput|EmailInput)\b/g)].flatMap((m) => {
       let depth = 0;
       let end = m.index!;
       while (end < code.length && !(code[end] === '>' && depth === 0)) {
@@ -46,7 +46,7 @@ test('every e-mail, phone and password field states its autocomplete purpose', {
         end++;
       }
       const tag = code.slice(m.index, end);
-      return /\btype="(?:email|tel|password)"/.test(tag) && !/\bautoComplete=/.test(tag)
+      return /^<EmailInput|\btype="(?:email|tel|password)"/.test(tag) && !/\bautoComplete=/.test(tag)
         ? [`${relative(root, file).split('\\').join('/')}:${code.slice(0, m.index).split('\n').length}`]
         : [];
     });

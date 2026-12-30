@@ -12,7 +12,7 @@ import { isValidTimeZone } from '@/lib/timezone';
 import { resolveMeetingLink, meetingLinkRefusal } from '@/lib/meetingRoom';
 import { canCreateEvent, canManageEvent, EVENT_LIMITS, eventEndsAt } from '@/lib/groupEventRule';
 import { createEventSchema } from '@/lib/groupEventInput';
-import { audienceUserIds, eventSelect, eventView, noticeEvent, programIdsOf, visibleEventsWhere } from '@/lib/groupEvents';
+import { eventActor, audienceUserIds, eventSelect, eventView, noticeEvent, programIdsOf, visibleEventsWhere } from '@/lib/groupEvents';
 import { z } from 'zod';
 
 // Group sessions and office hours (#1856).
@@ -25,7 +25,7 @@ export async function GET(request: Request) {
     const orgId = resolveOrgId(session);
     const capGate = await requireCapability(orgId, 'mentorship');
     if (capGate) return capGate;
-    const actor = { role: session.user.role, userId: session.user.id, orgId };
+    const actor = await eventActor(session.user, orgId);
     const past = new URL(request.url).searchParams.get('when') === 'past';
 
     return withTenantScope(session, async () => {
@@ -92,6 +92,11 @@ export async function POST(request: Request) {
         const host = await prisma.user.findFirst({ where: { id: input.hostId, orgId, role: { in: ['ADMIN', 'MENTOR'] }, isActive: true }, select: { id: true } });
         if (!host) return NextResponse.json({ error: 'Unknown host', code: 'invalid_host' }, { status: 400 });
         hostId = host.id;
+      }
+      // A PROGRAM_ADMIN publishes to a programme its grants name, never to everybody (#1577).
+      const { programIds } = await eventActor(session.user, orgId);
+      if (programIds && !(input.programId && programIds.includes(input.programId))) {
+        return NextResponse.json({ error: 'Not your programme', code: 'invalid_program' }, { status: 403 });
       }
       if (input.programId) {
         const program = await prisma.cohort.findFirst({ where: { id: input.programId, orgId }, select: { id: true } });

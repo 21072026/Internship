@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { inCallerTenant } from '@/lib/tenantFilter';
+import { onlyReads, outsideProgram } from '@/lib/programReach';
 
 /**
  * Whether `viewer` may read `targetId`'s to-do list or put a line on it: their
@@ -10,7 +11,8 @@ import { inCallerTenant } from '@/lib/tenantFilter';
 export async function mayReachTodosOf(
   viewer: { id: string; role: string },
   targetId: string,
-  viewerOrgId: string | null
+  viewerOrgId: string | null,
+  opts: { write?: boolean } = {}
 ): Promise<boolean> {
   if (viewer.id === targetId) return true;
   if (viewer.role === 'ADMIN') {
@@ -22,7 +24,11 @@ export async function mayReachTodosOf(
     // keeps today's answer for an org-less one.
     const target = await prisma.user.findUnique({ where: { id: targetId }, select: { orgId: true } });
     if (!target) return viewerOrgId === null;
-    return await inCallerTenant(target.orgId, viewerOrgId);
+    if (!(await inCallerTenant(target.orgId, viewerOrgId))) return false;
+    // …an OBSERVER only to read their list…
+    if (opts.write && (await onlyReads(viewer))) return false;
+    // …and a PROGRAM_ADMIN the people of its programmes (#1577).
+    return !(await outsideProgram({ ...viewer, orgId: viewerOrgId }, { personId: targetId }));
   }
   const mentorship = await prisma.mentorshipRelation.findFirst({
     where: { mentorId: viewer.id, menteeId: targetId },

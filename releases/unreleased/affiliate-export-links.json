@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "- **CSV link on the affiliate payments and payouts screens** — the files from #4363 are now linked there too, with the list's filters (#4542).",
+  "notes": {
+    "en": ["Customer payments and partner payouts can now be exported as CSV from their own screens."],
+    "tr": ["Müşteri ödemeleri ve partner ödemeleri artık kendi ekranlarından CSV olarak indirilebiliyor."],
+    "de": ["Kundenzahlungen und Partnerauszahlungen lassen sich jetzt direkt auf ihren Seiten als CSV exportieren."]
+  }
+}

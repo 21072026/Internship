@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import Link from 'next/link';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -9,9 +8,10 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { FileField } from '@/components/ui/FileField';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
-import { useT } from '@/i18n/client';
+import { useLocale, useT } from '@/i18n/client';
 import { interpolate } from '@/lib/interpolate';
-import { DATA_SHEETS, type DataIssue, type DataSheet } from '@/lib/affiliateDataImportRule';
+import { formatMinorAmount } from '@/lib/money';
+import { DATA_SHEETS, type DataIssue, type DataSheet, type PartnerTotal } from '@/lib/affiliateDataImportRule';
 import { AffiliateTabs } from '../AffiliateTabs';
 import { HelpTip } from '@/components/guidance/HelpTip';
 import { affiliateGuideHref } from '@/lib/affiliateGuide';
@@ -27,7 +27,7 @@ import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 type Status = 'CREATE' | 'UPDATE' | 'UNCHANGED' | 'SKIP' | 'ERROR';
 interface SheetReport {
   counts: Record<Status, number>;
-  rows: { row: number; key: string; status: Status; reason?: string }[];
+  rows: { row: number; key: string; status: Status; reason?: string; differenceMinor?: number; refundMinor?: number }[];
 }
 interface Result {
   dryRun: boolean;
@@ -38,12 +38,15 @@ interface Result {
   issueCount: number;
   sheets: Record<DataSheet, SheetReport>;
   found: Partial<Record<DataSheet, string>>;
+  partnerTotals: PartnerTotal[];
+  currency: string;
 }
 const STATUSES: Status[] = ['CREATE', 'UPDATE', 'UNCHANGED', 'SKIP', 'ERROR'];
 
 export default function AffiliateDataImportPage() {
   const t = useT();
   const L = t.affiliateDataImport;
+  const locale = useLocale();
   const toast = useToast();
   const [canWrite, setCanWrite] = useState<boolean | null>(null);
   const [forbidden, setForbidden] = useState(false);
@@ -113,11 +116,6 @@ export default function AffiliateDataImportPage() {
             <a className="inline-block py-1 text-blue-700 underline dark:text-blue-300" href="/api/admin/affiliate/data-import/template" data-testid="data-import-template">
               {L.template}
             </a>
-          </p>
-          <p className="text-sm">
-            <Link className="inline-block py-1 text-blue-700 underline dark:text-blue-300" href="/admin/affiliates/migration" data-testid="data-import-takeover">
-              {t.affiliateMigration.title}
-            </Link>
           </p>
         </CardHeader>
         {!canWrite ? (
@@ -206,6 +204,36 @@ export default function AffiliateDataImportPage() {
             </div>
           )}
 
+          {result.partnerTotals.length > 0 && (
+            <div className="mt-4">
+              <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100">{L.totalsTitle}</h2>
+              <p className="text-sm text-gray-600 dark:text-gray-400">{L.totalsHint}</p>
+              <div className="mt-2 max-h-72 overflow-auto">
+                <table className="w-full text-sm" data-testid="data-import-totals">
+                  <thead className="text-left text-gray-500">
+                    <tr>
+                      <th className="px-3 py-2">{L.colPartner}</th>
+                      <th className="px-3 py-2 text-right">{L.colPaid}</th>
+                      <th className="px-3 py-2 text-right">{L.colOpen}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {result.partnerTotals.map((p) => (
+                      <tr key={p.code} className="border-t border-gray-100 dark:border-gray-800">
+                        <td className="px-3 py-2">
+                          {p.name && <>{p.name} </>}
+                          <span className="font-mono text-xs text-gray-600 dark:text-gray-400">{p.code}</span>
+                        </td>
+                        <td className="px-3 py-2 text-right tabular-nums">{formatMinorAmount(p.paidMinor, result.currency, locale)}</td>
+                        <td className="px-3 py-2 text-right tabular-nums">{formatMinorAmount(p.openMinor, result.currency, locale)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
           <details className="mt-4">
             <summary className="cursor-pointer text-sm font-medium text-gray-700 dark:text-gray-300">{L.details}</summary>
             {DATA_SHEETS.filter((s) => result.sheets[s].rows.length > 0).map((s) => (
@@ -215,6 +243,8 @@ export default function AffiliateDataImportPage() {
                   {result.sheets[s].rows.map((r) => (
                     <li key={`${s}-${r.row}`}>
                       {interpolate(L.row, { n: String(r.row) })} · <span className="font-mono">{r.key}</span> · {L.status[r.status]}
+                      {r.differenceMinor !== undefined && <> · +{formatMinorAmount(r.differenceMinor, result.currency, locale)}</>}
+                      {r.refundMinor !== undefined && <> · −{formatMinorAmount(r.refundMinor, result.currency, locale)}</>}
                       {r.reason && <> · {L.reasons[r.reason as keyof typeof L.reasons] ?? L.issues[r.reason as keyof typeof L.issues] ?? r.reason}</>}
                     </li>
                   ))}

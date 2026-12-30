@@ -9,11 +9,12 @@ import {
   sendRematchMentorNoticeEmail,
 } from '@/services/emailService';
 import { checkActiveRelationLimitForMentee, planLimitError } from '@/lib/planGate';
-import { getMentorAvailability } from '@/lib/mentorAvailability';
+import { mentorLoadWarnings } from '@/lib/mentorLoadWarnings';
 import { resolveStartStage } from '@/lib/pipelineStages';
 import { stageTrialWindow } from '@/lib/trialWindow';
 import {
   findActiveMentorship,
+  lockMentees,
   ALREADY_MENTORED_ERROR,
   AlreadyMentoredError,
 } from '@/lib/activeMentorship';
@@ -209,20 +210,7 @@ export async function decideMentorshipRequest(opts: {
     // /api/mentorship (direct assignment) — same getMentorAvailability()
     // helper, same "count ACTIVE relations *before* this new one" semantics.
     // Never blocks the approval; only the plan gate above can do that.
-    const activeMenteeCount = await prisma.mentorshipRelation.count({
-      where: { mentorId, status: 'ACTIVE' },
-    });
-    const availability = getMentorAvailability({
-      mentorCapacity: mentor.mentorCapacity,
-      activeMenteeCount,
-      acceptingMentees: mentor.acceptingMentees,
-    });
-    const warnings: string[] =
-      availability.status === 'at_capacity'
-        ? ['mentor_at_capacity']
-        : availability.status === 'not_accepting'
-          ? ['mentor_not_accepting']
-          : [];
+    const warnings = await mentorLoadWarnings(mentorId, mentor);
 
     // Same start stage as a direct admin assignment (#1634): the tenant's own
     // first on-path stage. Resolved before the transaction — it is a read, and
@@ -252,6 +240,7 @@ export async function decideMentorshipRequest(opts: {
     let relation;
     try {
       relation = await prisma.$transaction(async (tx) => {
+        await lockMentees(tx, [req.menteeId]);
         const active = await findActiveMentorship(tx, req.menteeId);
         // Same exception as the pre-flight: the pairing this re-match replaces
         // may still be live, any other one may not.

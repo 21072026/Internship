@@ -1,0 +1,4 @@
+{
+  "bump": "patch",
+  "changelog": "- **Dependency updates** (supersedes #4258, #4262). `postcss-selector-parser` 6.1.6 closes a CPU-exhaustion bug in the build tooling; `nodemailer` 10.6.11, `mailparser` 3.15.10, `react-hook-form` 7.94.0 and rrweb 2.4.2 are minor and patch updates. The licence inventory now lists `fsevents`, which `prisma` pulls in as an optional production dependency."
+}

@@ -228,7 +228,7 @@ const messages: typeof en = {
     // Targeting, scheduling and read tracking (#1721).
     audienceTitle: 'Kime gidecek',
     audienceEveryone: 'Kurumdaki herkes',
-    audienceHint: 'Herkese ulaşmak için hiçbir şeyi işaretlemeyin. Bir grup içindeki seçimler birbirinin alternatifidir; farklı grupların hepsi uygulanır. Kitle, duyuru gönderildiği anda belirlenir; arada katılanlar da dahil olur.',
+    audienceHint: 'Herkese ulaşmak için hiçbir şeyi işaretleme. Bir grup içindeki seçimler birbirinin alternatifidir; farklı grupların hepsi uygulanır. Kitle, duyuru gönderildiği anda belirlenir; arada katılanlar da dahil olur.',
     audienceRoles: 'Roller',
     audienceCohorts: 'Programlar',
     audienceStages: 'Pipeline aşamaları',
@@ -506,6 +506,7 @@ const messages: typeof en = {
     guardedStage: "(bitmiş — hatırlatma gitmez)",
   },
   interest: {
+    capped: 'En yeni {count} abone gösteriliyor. CSV dosyasında hepsi var.',
     "title": "Henüz hazır değil misin? Haber verelim",
     "email": "E-posta",
     "role": "Rolüm",

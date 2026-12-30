@@ -1,11 +1,11 @@
 import { prisma } from '@/lib/prisma';
 import { inTransaction, type Db } from '@/lib/dbHandle';
-import { findActiveMentorship, AlreadyMentoredError } from '@/lib/activeMentorship';
+import { findActiveMentorship, lockRelationAndMentee, AlreadyMentoredError } from '@/lib/activeMentorship';
 import { ENDED_CHURNED, effectiveLifecycleState } from '@/lib/relationLifecycle';
 import { raiseLifecycleChanged } from '@/lib/lifecycleEvents';
 import { stageTrialWindow } from '@/lib/trialWindow';
 import { stageDeadlineUpdate } from '@/lib/stageSla';
-import type { WinBackStage } from '@/lib/winBackRule';
+import { isStandingLoss, type WinBackStage } from '@/lib/winBackRule';
 
 // The Prisma half of a win-back (#2842); the rule is src/lib/winBackRule.ts.
 // One transaction: re-ask the one-active-mentor question INSIDE it (#419,
@@ -24,7 +24,8 @@ import type { WinBackStage } from '@/lib/winBackRule';
 //   • `quiet` sets no stage deadline (a historic replay rings nothing);
 //   • `trialWindow` is the window the event itself carries;
 //   • `expect.closed` accepts a predecessor that is already closed (a person
-//     completed it): it is chained, not closed a second time;
+//     completed it, or the loss closed it, #2847): it is chained, not closed a
+//     second time;
 //   • `db` joins a caller's transaction (the batch dry run, src/lib/dbHandle.ts).
 
 export async function winBack(input: {
@@ -48,14 +49,14 @@ export async function winBack(input: {
 }): Promise<{ newRelationId: string }> {
   const now = input.at ?? new Date();
   const done = await inTransaction(input.db ?? prisma, async (tx) => {
-    // FIRST, before any plain read: lock the predecessor. Two win-backs of one
+    // FIRST, before any plain read: lock the predecessor and its lead (#2286). Two win-backs of one
     // record then run one after the other, and the second one's reads (its
     // snapshot is taken at its first plain read, i.e. after this lock is
     // granted) see the journey the first one opened — so the #419 question
     // below refuses it. An ACTIVE predecessor was already serialized by the
     // guarded close; a CLOSED one (`expect.closed`) is written nowhere, and
     // without this lock two concurrent events could each open a journey.
-    await tx.$queryRaw`SELECT id FROM \`MentorshipRelation\` WHERE id = ${input.relationId} FOR UPDATE`;
+    await lockRelationAndMentee(tx, input.relationId);
     const old = await tx.mentorshipRelation.findUniqueOrThrow({
       where: { id: input.relationId },
       select: { id: true, orgId: true, mentorId: true, menteeId: true, companyId: true, status: true, lifecycleState: true, pipelineStatus: true },
@@ -82,6 +83,13 @@ export async function winBack(input: {
       });
       if (closed.count === 0) return { refused: 'changed' as const };
     }
+    // A loss that closed the record itself (#2847) becomes a churn the moment
+    // the customer returns: the funnel cuts the chain on ENDED_CHURNED, and the
+    // record can no longer be won back or reopened. Its end date stays.
+    const churned = !!input.expect.closed && isStandingLoss(old);
+    if (churned) {
+      await tx.mentorshipRelation.update({ where: { id: old.id }, data: { lifecycleState: ENDED_CHURNED } });
+    }
 
     const trialWindow =
       input.trialWindow ?? (await stageTrialWindow({ orgId: old.orgId, toStage: input.toStage, enteredAt: now, existing: null }));
@@ -102,9 +110,9 @@ export async function winBack(input: {
     });
     return {
       newRelationId: created.id,
-      // Only a close made HERE is a lifecycle move; a predecessor that was
-      // already closed (`expect.closed`) moved earlier.
-      ended: input.expect.closed ? null : { relationId: old.id, orgId: old.orgId, from: effectiveLifecycleState(old) },
+      // Only a state written HERE is a lifecycle move; any other predecessor
+      // that was already closed (`expect.closed`) moved earlier.
+      ended: input.expect.closed && !churned ? null : { relationId: old.id, orgId: old.orgId, from: effectiveLifecycleState(old) },
     };
   });
   if ('refused' in done) {

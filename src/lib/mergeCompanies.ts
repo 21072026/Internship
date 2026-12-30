@@ -112,6 +112,12 @@ export async function mergeCompanies(input: { primaryId: string; duplicateId: st
       // person typed in, or another source made, is part of this one from now on.
       if (primary.createdBySource !== duplicate.createdBySource) data.createdBySource = null;
 
+      // The logo's file goes where its address goes; the other one ends with its record.
+      if (data.logoUrl) {
+        await tx.companyLogo.deleteMany({ where: { companyId: primaryId } });
+        addCount(counts, 'companyLogo', (await tx.companyLogo.updateMany({ where: { companyId: duplicateId }, data: { companyId: primaryId } })).count);
+      }
+
       // Delete first: the VAT number and the page address are unique per tenant.
       await tx.company.delete({ where: { id: duplicateId } });
       await tx.duplicateDismissal.deleteMany({ where: { kind: 'COMPANY', OR: [{ aId: duplicateId }, { bId: duplicateId }] } });

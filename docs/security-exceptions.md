@@ -30,7 +30,18 @@ Son gözden geçirme: **2026-11-16** · Kaynak epic: [#823](https://github.com/2
 | Paket | Şiddet | Durum | Gerekçe |
 |---|---|---|---|
 | `xlsx` | high | **Yama yok** | Prototype pollution + ReDoS. Upstream (SheetJS) npm'deki `xlsx` paketini terk etti; düzeltme yalnız kendi CDN'lerinde yayınlanıyor. Tek kullanım yerimiz `src/lib/excel.ts`: **istemci tarafında**, dinamik `import('xlsx')` ile, yalnız `XLSX.writeFile` — hiç dosya okumuyoruz. Her iki advisory de *parse* yolunda, üstelik kod sunucuda değil tarayıcıda çalışıyor. Kalıcı çözüm paketi değiştirmek — ayrı iş. |
-| `node-cron` · `uuid` | moderate | Majör gerekiyor (3.x → 4.x) | `uuid` v3/v5/v6'da buffer sınır kontrolü eksikliği; `node-cron` üzerinden geliyor. Bu kod yolunu **hiç çağırmıyoruz** — cron yalnız zamanlama için kullanılıyor. |
+
+## Kapatılanlar (2026-12-30)
+
+| Paket | Nasıl |
+|---|---|
+| `domutils` · `htmlparser2` · `html-to-text` | `mailparser` 3.15.11'den beri bu paketleri kendi içinde derlenmiş taşıyor (`dist/vendor/html.cjs`, `domutils` 4.1.2). Ağaçta `domutils` kalmadığı için 2026-12-23 `overrides` satırı silindi. **Dikkat:** `npm audit`, SBOM ve lisans envanteri gömülü kopyaları görmez; sürüm ve lisans listesi pakette (`dist/vendor/html.packages.json`, `html.LICENSES.txt`), hepsi MIT / BSD. Yeni bir advisory çıkarsa `mailparser` sürümüne bakılır. |
+
+## Kapatılanlar (2026-12-29)
+
+| Paket | Nasıl |
+|---|---|
+| `node-cron` · `uuid` | Paket kaldırıldı. Zamanlama #1677'den beri kuyruk üzerinden (`src/lib/jobs/schedules.ts`), kodda import eden yer yoktu; zafiyetli `uuid` 8 yalnız onun üzerinden geliyordu. |
 
 ## Kapatılanlar (2026-12-23, #4237)
 

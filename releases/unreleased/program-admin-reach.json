@@ -1,0 +1,18 @@
+{
+  "bump": "minor",
+  "changelog": "- **A programme admin stays inside its programmes, record by record** (#1577). The helpers whose rule is \"an admin, or one of the pair\" (goals, minutes, agendas, weekly reports, threads, meetings and series, to-dos, projects, documents, CVs, AI drafts, availability, person card, ICS feed) let a PROGRAM_ADMIN open another programme's rows by id; they now ask `outsideProgram()` (`src/lib/programReach.ts`). In return its own programmes open fully: the relation-based analytics reports, the programme list, a candidate's page, meetings and calendar, and the per-relation routes, which pass a lazy subject (`programOfRelation()` / `programOfBody()`, `src/lib/authz.ts`).",
+  "notes": {
+    "en": [
+      "Programme admins now see reports, candidate pages, meetings and the calendar for their own programmes.",
+      "Records of other programmes, such as goals, messages, files and meetings, are closed to them, also through a direct link."
+    ],
+    "tr": [
+      "Program yöneticileri artık kendi programlarının raporlarını, aday sayfalarını, toplantılarını ve takvimini görüyor.",
+      "Diğer programların hedef, mesaj, dosya ve toplantı gibi kayıtları onlara kapalı; doğrudan bağlantıyla da açılmıyor."
+    ],
+    "de": [
+      "Programm-Admins sehen jetzt Berichte, Kandidatenseiten, Termine und den Kalender ihrer eigenen Programme.",
+      "Datensätze anderer Programme wie Ziele, Nachrichten, Dateien und Termine bleiben für sie geschlossen, auch über einen direkten Link."
+    ]
+  }
+}

@@ -9,6 +9,7 @@
 // CONFIDENTIAL reading rule are the engine's own. A pairing's answers are
 // found through the campaign's send rows, which carry the relation.
 
+import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { createSurvey, createSurveySchema } from '@/lib/surveys';
 import { surveyInputFromTemplate } from '@/lib/surveyTemplateInput';
@@ -62,10 +63,10 @@ export function defaultClosurePeriod(now = new Date()): { from: Date; to: Date }
   return { from: new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000), to: now };
 }
 
-/** The pairings that ended in the period, with the close-loop answers they received. */
-export async function loadClosureReport(tenant: TenantWhere, period: { from: Date; to: Date }): Promise<ClosureReport & { from: string; to: string }> {
+/** The pairings that ended in the period, with the close-loop answers they received. `relation` narrows them (a PROGRAM_ADMIN's grants, #1577). */
+export async function loadClosureReport(tenant: TenantWhere, period: { from: Date; to: Date }, relation?: Prisma.MentorshipRelationWhereInput): Promise<ClosureReport & { from: string; to: string }> {
   const relations = await prisma.mentorshipRelation.findMany({
-    where: withinTenant({ status: 'COMPLETED' as const, completedAt: { gte: period.from, lte: period.to } }, tenant),
+    where: withinTenant({ AND: [{ status: 'COMPLETED' as const, completedAt: { gte: period.from, lte: period.to } }, relation ?? {}] }, tenant),
     select: { id: true, lifecycleState: true, endReasonCode: true, startDate: true, completedAt: true },
     take: 5000,
   });

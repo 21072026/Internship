@@ -119,6 +119,11 @@ test('a MARKETING admin sees "Leads" on the candidates page and in the nav', asy
     await expect(page.getByRole('heading', { name: 'Leads', exact: true })).toBeVisible();
     await expect(page.locator('aside nav').first().getByRole('link', { name: 'Leads', exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Candidates', exact: true })).toHaveCount(0);
+    // A lead has no skills, graduation year or project to filter by, and no application to be orphaned.
+    await expect(page.getByTestId('candidates-city-filter')).toBeVisible();
+    for (const id of ['candidates-skill-filter', 'candidates-year-filter', 'candidates-project-filter', 'candidates-orphan-filter']) {
+      await expect(page.getByTestId(id)).toHaveCount(0);
+    }
   } finally {
     await teardown(mkt.org.id, [mkt.email]);
   }
@@ -131,6 +136,9 @@ test('an INTERNSHIP admin still sees "Candidates" — the overlay is a no-op', a
     await page.goto('/admin/candidates');
     await expect(page.getByRole('heading', { name: 'Candidates', exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Leads', exact: true })).toHaveCount(0);
+    for (const id of ['candidates-skill-filter', 'candidates-year-filter', 'candidates-project-filter', 'candidates-orphan-filter']) {
+      await expect(page.getByTestId(id)).toBeVisible();
+    }
   } finally {
     await teardown(intn.org.id, [intn.email]);
   }

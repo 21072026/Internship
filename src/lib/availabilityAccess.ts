@@ -15,6 +15,7 @@ import { withTenantScope } from '@/lib/orgContext';
 import { resolveOrgId } from '@/lib/orgScope';
 import { resolveTimeZone } from '@/lib/timezone';
 import { dateInZone } from '@/lib/availabilitySlots';
+import { outsideProgram } from '@/lib/programReach';
 
 /** May this caller write availability rows that belong to `ownerId`? */
 export async function mayWriteAvailabilityFor(session: Session, ownerId: string): Promise<boolean> {
@@ -23,7 +24,7 @@ export async function mayWriteAvailabilityFor(session: Session, ownerId: string)
   const sameOrg = await withTenantScope(session, () =>
     prisma.user.findFirst({ where: { id: ownerId, orgId: resolveOrgId(session) }, select: { id: true } })
   );
-  return !!sameOrg;
+  return !!sameOrg && !(await outsideProgram(session.user, { personId: ownerId }));
 }
 
 /**

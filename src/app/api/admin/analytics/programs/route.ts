@@ -22,9 +22,9 @@ import { requireCapability } from '@/lib/capabilityGate';
 // pipeline. For an org on the built-in catalogue the resolved sets are exactly
 // the two literals that were here, so those numbers are unchanged.
 export async function GET(request: Request) {
-  const gate = await requirePermission('analytics.read', { request });
+  const gate = await requirePermission('analytics.read', { request, listing: true });
   if ('error' in gate) return gate.error;
-  const { session } = gate;
+  const { session, grants } = gate;
   const callerOrgId = session.user.orgId ?? null;
   // Programme cohorts are the internship product (the /admin/cohorts link is
   // tagged `mentorship` in navLinks.ts); hiding the card is not access control,
@@ -41,5 +41,5 @@ export async function GET(request: Request) {
   // caller's own cookie/User row, exactly as the other locale-aware routes do.
   const locale = await getLocale();
 
-  return await withTenantScope(session, async () => NextResponse.json(await programComparison(session, locale)));
+  return await withTenantScope(session, async () => NextResponse.json(await programComparison(session, locale, grants)));
 }

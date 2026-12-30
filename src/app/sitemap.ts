@@ -4,7 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { IS_DEMO_MODE } from '@/lib/demoMode';
 import { getAllReleaseNotes } from '@/lib/releaseNotes';
 import { listPublishedStories } from '@/lib/testimonials';
-import { employerOrgId, listPublicEmployers } from '@/lib/employerPageStore';
+import { employerOrgId, listPublicEmployers, listPublicRoles } from '@/lib/employerPageStore';
 import { requestSiteUrl } from '@/lib/siteUrl';
 import { hostVertical } from '@/lib/hostVertical';
 import { DEFAULT_VERTICAL } from '@/lib/verticals';
@@ -117,6 +117,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       entries.push(
         ...inEveryLanguage(base, `/employers/${c.slug}`, { lastModified: c.updatedAt, changeFrequency: 'weekly', priority: 0.5 })
       );
+    }
+    for (const role of employerOrg ? await listPublicRoles(employerOrg) : []) {
+      entries.push(...inEveryLanguage(base, role.path, { lastModified: role.updatedAt, changeFrequency: 'weekly', priority: 0.6 }));
     }
   } catch {
     // ignore — serve the static routes rather than a 500

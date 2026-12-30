@@ -8,6 +8,8 @@ import { FileField } from '@/components/ui/FileField';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { useToast } from '@/components/ui/Toast';
+import { IMPORT_FILE_ACCEPT } from '@/components/ImportFileInput';
+import { ImportFileError, readImportFile } from '@/lib/importFile';
 import { useLocale, useT } from '@/i18n/client';
 import { formatMinorAmount } from '@/lib/money';
 import { formatDate } from '@/lib/relativeTime';
@@ -42,6 +44,9 @@ interface Row {
   receivedAt: string | null;
   paidMinor: number | null;
   listAmountMinor: number | null;
+  /** What an UPDATE adds to the invoice's recorded total (#4238). */
+  differenceMinor: number | null;
+  refundMinor: number | null;
   transactionCount: number | null;
 }
 interface Report {
@@ -124,7 +129,7 @@ export default function AffiliateInvoicesPage() {
         setColumns(next);
         setReport(body);
         setPreviewOf(dryRun && name ? JSON.stringify([text.length, name, next]) : null);
-        if (!dryRun) toast(interpolate(L.imported, { n: String(body.counts.CREATE) }));
+        if (!dryRun) toast(interpolate(L.imported, { n: String(body.counts.CREATE + body.counts.UPDATE) }));
         return;
       }
       setReport(null);
@@ -145,7 +150,13 @@ export default function AffiliateInvoicesPage() {
   async function pick(files: FileList | null) {
     const f = files?.[0];
     if (!f) return;
-    const text = await f.text();
+    let text: string;
+    try {
+      ({ text } = await readImportFile(f));
+    } catch (error) {
+      toast(t.importFile.errors[error instanceof ImportFileError ? error.code : 'unreadable'], 'error');
+      return;
+    }
     setFile({ name: f.name, text });
     try {
       setTable(parseDelimited(text));
@@ -159,6 +170,8 @@ export default function AffiliateInvoicesPage() {
 
   if (forbidden) return <p className="text-sm text-gray-600 dark:text-gray-400">{t.affiliateAdmin.noAccess}</p>;
 
+  // A new invoice, or the rest of one already recorded (#4238).
+  const newPayments = report ? report.counts.CREATE + report.counts.UPDATE : 0;
   const options = [{ value: '', label: L.columnNone }, ...header.map((h) => ({ value: h, label: h }))];
   const statusValues = table ? distinctColumnValues(table, columns.status || null) : { values: [], more: false };
   const paidOptions = [
@@ -175,7 +188,7 @@ export default function AffiliateInvoicesPage() {
     previewed: !!report && report.dryRun && previewOf !== null,
     sameAsPreview: previewOf === signature,
     columnIssues: issues.size > 0,
-    newPayments: report?.counts.CREATE ?? 0,
+    newPayments,
   });
   const canImport = blocked === null && !busy;
   // Right after an import the result is on screen: nothing to explain then.
@@ -194,7 +207,7 @@ export default function AffiliateInvoicesPage() {
         <div className="space-y-4">
           <FileField
             id="invoice-file"
-            accept=".csv,text/csv,text/plain"
+            accept={IMPORT_FILE_ACCEPT}
             chooseLabel={L.chooseFile}
             noneLabel={L.noFile}
             fileName={file?.name ?? null}
@@ -251,7 +264,7 @@ export default function AffiliateInvoicesPage() {
                   {L.preview}
                 </Button>
                 <Button type="button" disabled={!canImport} onClick={() => void run(false)} data-testid="invoice-import">
-                  {report && report.counts.CREATE > 0 ? interpolate(L.importN, { n: String(report.counts.CREATE) }) : L.import}
+                  {newPayments > 0 ? interpolate(L.importN, { n: String(newPayments) }) : L.import}
                 </Button>
               </div>
               {showBlocked && (
@@ -310,6 +323,8 @@ export default function AffiliateInvoicesPage() {
                     </td>
                     <td className="px-4 py-2">
                       <Badge variant={STATUS_VARIANT[r.status]}>{L.rowStatus[r.status]}</Badge>
+                      {r.differenceMinor !== null && <span className="ml-2 whitespace-nowrap font-medium tabular-nums" data-testid="invoice-row-difference">+{money(r.differenceMinor)}</span>}
+                      {r.refundMinor !== null && <span className="ml-2 whitespace-nowrap font-medium tabular-nums" data-testid="invoice-row-refund">−{money(r.refundMinor)}</span>}
                       {r.reason && <span className="ml-2 text-xs text-gray-600 dark:text-gray-400">{L.reasons[r.reason.split(':')[0] as keyof typeof L.reasons] ?? r.reason}</span>}
                     </td>
                   </tr>

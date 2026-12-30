@@ -20,7 +20,7 @@ import { withTenantScope } from '@/lib/orgContext';
 // to an unentitled caller. A client that lies to itself about these flags gets
 // a nicer-looking page and not one extra row of premium data.
 export async function GET(request: Request) {
-  const gate = await requirePermission('analytics.read', { request });
+  const gate = await requirePermission('analytics.read', { request, listing: true });
   if ('error' in gate) return gate.error;
   const { session } = gate;
   return withTenantScope(session, async () => {

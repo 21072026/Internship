@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { requirePermission } from '@/lib/authz';
+import { requirePermission, programOfBody } from '@/lib/authz';
 import { prisma } from '@/lib/prisma';
 import { z } from 'zod';
 import { withTenantScope } from '@/lib/orgContext';
@@ -7,8 +7,8 @@ import { resolveOrgId } from '@/lib/orgScope';
 import { inCallerTenant } from '@/lib/tenantFilter';
 import { isStageTransition, statusChangeData, validateDropoffReason, validateEmploymentAttribution } from '@/lib/stageChange';
 import { runStageChangeEffects } from '@/lib/stageChangeEffects';
-import { commitStageMove } from '@/lib/stageMove';
-import { stageTrialWindow } from '@/lib/trialWindow';
+import { commitStageMove, lockForStageMove, raiseStageLifecycle, stageMoveData } from '@/lib/stageMove';
+import { AlreadyMentoredError, alreadyMentoredBody } from '@/lib/activeMentorship';
 import { recordPairActivity } from '@/lib/metering';
 
 // Stage key is a free string now (#747) so tenant-defined stages are accepted.
@@ -29,7 +29,7 @@ const schema = z.object({
 
 // POST — admin manually adds a stage-history entry to correct the audit trail.
 export async function POST(request: Request) {
-  const gate = await requirePermission('pipeline.transition', { request: request });
+  const gate = await requirePermission('pipeline.transition', { request, subject: programOfBody(request) });
   if ('error' in gate) return gate.error;
   const { session } = gate;
   return await withTenantScope(session, async () => {
@@ -95,28 +95,35 @@ export async function POST(request: Request) {
     }
 
     // A live move into TRIAL_ACTIVE stamps the trial window with the stage
-    // (#2551). A backdated entry never reaches here with applyToRelation set.
-    const trialWindow = applyToRelation
-      ? await stageTrialWindow({ orgId: relation.orgId, toStage: toStatus, enteredAt: new Date(), existing: relation })
-      : {};
+    // (#2551), and one into or out of DEAL_LOST closes or reopens the record
+    // (#2847). A backdated entry never reaches here with applyToRelation set.
+    const stageColumns = applyToRelation ? await stageMoveData(relation, toStatus) : {};
     // A live move writes its history row and its event with the stage (#1680);
     // a backdated correction is the history row alone.
     const change = applyToRelation
       ? await prisma.$transaction(async (tx) => {
+          await lockForStageMove(tx, { relation, toStatus });
           await tx.mentorshipRelation.update({
             where: { id: relationId },
             data: {
-              pipelineStatus: toStatus,
-              ...trialWindow,
+              ...stageColumns,
               // Stored only on a live move into the hire stage, where it belongs (#1503).
               ...(attributionCheck.hireStage && employmentAttribution ? { employmentAttribution } : {}),
             },
           });
           return commitStageMove(tx, { relation, toStatus, actor: { id: session.user.id }, reasonCode, reasonNote });
+        }).catch((e: unknown) => {
+          // Out of DEAL_LOST, but the lead has another open record by now (#419).
+          if (e instanceof AlreadyMentoredError) return e;
+          throw e;
         })
       : await prisma.statusChange.create({ data: changeData });
+    if (change instanceof AlreadyMentoredError) {
+      return NextResponse.json(await alreadyMentoredBody(prisma, change.existingRelationId), { status: 409 });
+    }
 
     if (applyToRelation) {
+      await raiseStageLifecycle({ relation, toStatus, actor: { id: session.user.id } });
       await runStageChangeEffects({
         relationId,
         menteeId: relation.menteeId,

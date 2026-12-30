@@ -1,0 +1,4 @@
+{
+  "bump": "patch",
+  "changelog": "### Changed\n- **Copied code moved into one place, no behaviour change** (#4562): the pager of the affiliate admin lists, the \"mentor is full or paused\" warning (it was written out in four routes), the stage columns of the two boards, the label/hint/error of `Input` and `Select`, the account switches on the users page, the status line of the mentee's mentorship card, the admin and mentor calendar page, the phone and birth date checks of the profile, and the duplicate-row check (`isUniqueViolation`)."
+}

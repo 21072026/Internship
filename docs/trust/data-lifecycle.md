@@ -27,7 +27,7 @@ removed. Where a rule has a setting, the default comes from `SETTING_DEFAULTS`
 | Interaction logs, goals, evaluations, meetings, applications, offers, fit scores | **Not yet enforced** — kept with the record; free text removed on erasure | — |
 | Messages | Per organisation; default **kept** (`messageRetentionDays` = 0). When set, bodies are masked (minimum 30 days) | `message` (`messageRetentionDays`, `MESSAGE_RETENTION_FLOOR_DAYS`) |
 | In-app notifications (read) | **180 days**; unread never; nothing younger than 30 days | `notification` (`notificationRetentionDays`, `NOTIFICATION_RETENTION_FLOOR_DAYS`) |
-| Page-view history (only with activity-tracking consent) | **180 days** | `pageView` (`pageViewRetentionDays`) |
+| Page-view history (only with activity-tracking consent) | **180 days**, or at once when the person turns the consent off | `pageView` (`pageViewRetentionDays`), `setConsent()` |
 | Browser push subscription unused, owner inactive | **180 days** | `pushSubscription` (`pushSubscriptionStaleDays`) |
 | E-mail delivery log | **90 days** | `emailLog` (`EMAIL_LOG_RETENTION_DAYS`) |
 | Mail queue rows | **7 days**; failed **30 days** | `mailOutbox` (`MAIL_DEAD_RETENTION_DAYS`) |
@@ -45,13 +45,29 @@ removed. Where a rule has a setting, the default comes from `SETTING_DEFAULTS`
 ## 2. Exporting your own data
 
 Any signed-in person can download their data as JSON from their account
-(`GET /api/account/export`, `src/app/api/account/export/route.ts`). The file
-contains the profile (name, contact details, education, skills, CV link,
-consent date), every mentorship as mentee or mentor with the company name,
-interaction logs, meetings and RSVPs, and notifications rendered as text. Each
-export is recorded (`account.export`). Messages, uploaded files and application
-records are not in this file today; they are part of the organisation export
-(§ 4) and are provided on request.
+(`GET /api/account/export`; the content is `src/lib/personalExport.ts`). The file
+contains:
+
+- the profile (name, contact details, education, skills, languages, links,
+  preferences) and the consents with their dates;
+- every mentorship as mentee or mentor with the company name, interaction logs,
+  meetings and RSVPs, the pair's minutes, goals, evaluations, questions, thank-yous
+  and weekly reports;
+- what the person wrote: messages, private notes, support messages, bug reports,
+  mentorship requests, project join requests, survey and form answers, meeting
+  feedback;
+- applications with their stage, offers they received, tasks, project and event participation;
+- the CV and every document by name, size and date. The files themselves are
+  downloaded where they were uploaded;
+- notifications rendered as text.
+
+Not in the file, because the application does not show it to the person either or
+because it belongs to someone else (`scripts/test/personal-export.test.mjs` holds the
+list with the reasons): messages other people sent, a mentor's own notes
+about a mentorship, another person's private goal, interview scorecards, the reason
+code of a rejected application, and safeguarding cases. A request that goes further
+is answered by the organisation (§ 4). Each export is recorded (`account.export`),
+and an administrator signed in as somebody else cannot run it.
 
 ## 3. Deleting an account
 
@@ -66,7 +82,12 @@ records are not in this file today; they are part of the organisation export
 Both modes run one module, `src/lib/accountErasure.ts`: text the person wrote is
 emptied in place (so the other side of a conversation keeps its shape), text
 written about them is cleared, and their delivery log, newsletter history,
-queued mail and held drafts are removed.
+queued mail and held drafts are removed. Rows that know the person only by their
+address go too, inside that organisation: open invitations, survey and meeting guest
+entries, external report recipients, partner applications, the contact person of a
+source, the name and address kept with a sent letter (`src/lib/addressErasure.ts`).
+Anonymising also removes what only a full deletion used to remove: form answers,
+custom fields, page views, devices, sign-in links and the calendar feed link.
 
 **What erasure deliberately keeps:**
 
@@ -87,6 +108,11 @@ queued mail and held drafts are removed.
   free-standing note) cannot be found reliably by any key; it is outside the
   automatic scope and **reviewed on request**, as the privacy notice says
   (`privacy.erasureScope`).
+
+Rows left by erasures and withdrawals that ran before the current scope can be
+**counted** with `node prisma/count-erasure-leftovers.mjs` (#4580): read-only,
+prints numbers only, and no deploy runs it. The part that searches by address is
+a lower bound, because it depends on what the activity log still holds.
 
 ## 4. Organisation export and offboarding
 

@@ -251,6 +251,7 @@ const messages: typeof en = {
       'affiliate_application.new': '{name} partner olmak için başvurdu.',
       'affiliate.windowEnding': '{count} müşterinin komisyon süresi yakında bitiyor.',
       'affiliate.payoutRecorded': '{amount} tutarındaki ödemeniz havale edildi.',
+      'affiliate.repaymentRequested': 'İade edilen ödemelerin komisyonundan {amount} tutarını {due} tarihine kadar geri havale etmeniz isteniyor.',
       'mentor_application.new': '{name} mentor olmak için başvurdu.',
       'mentor_application.approved': 'Mentorluk başvurun onaylandı — aramıza hoş geldin!',
       'plan_change.requested': '{org}, {plan} planına geçmek istiyor.',
@@ -689,6 +690,7 @@ const messages: typeof en = {
   },
   // The notification template editor (#1719, /admin/notification-templates).
   notificationTemplates: {
+    resetConfirm: 'Varsayılan metne dönülsün mü? Bu dil için yazdığın metin silinir.',
     search: 'E-posta ara…',
     title: 'Bildirim e-postaları',
     subtitle: 'Platformun gönderdiği e-postaların metnini her dil için değiştir. Dokunmadığın her şey varsayılan metinle kalır.',

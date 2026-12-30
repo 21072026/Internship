@@ -10,6 +10,7 @@ import { resolveOrgId } from '@/lib/orgScope';
 import { enforceQuota } from '@/lib/quota';
 import { quotaError } from '@/lib/quotaRule';
 import { tenantWhere } from '@/lib/tenantFilter';
+import { similarCompaniesRefusal } from '@/lib/companyDuplicates';
 import { requirePermission } from '@/lib/authz';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { openPositionsInclude } from '@/lib/openPositions';
@@ -42,7 +43,7 @@ const COMPANY_NAME_ORDER: Prisma.CompanyOrderByWithRelationInput[] = [
 ];
 
 const companySchema = z.object({
-  name: z.string().min(1, 'Company name is required').max(TEXT_LIMITS.companyName),
+  name: z.string().trim().min(1, 'Company name is required').max(TEXT_LIMITS.companyName),
   description: z.string().max(TEXT_LIMITS.companyDescription).optional(),
   contactEmail: z
     .string()
@@ -55,6 +56,8 @@ const companySchema = z.object({
   size: z.string().max(TEXT_LIMITS.companySize).optional(),
   address: z.string().max(TEXT_LIMITS.companyAddress).optional(),
   quota: z.number().int().min(0).max(10000).nullable().optional(),
+  // Set on resubmit after the similar-company warning (#4541): "yes, add it anyway".
+  confirmDuplicate: z.boolean().optional(),
   // No `needs` any more (#1875): open positions are Requisitions, created on
   // /admin/requisitions. A legacy client still sending the key has it stripped
   // by zod rather than refused.
@@ -346,12 +349,18 @@ export async function POST(request: Request) {
       );
     }
 
-    const { contactEmail, ...companyData } = parsed.data;
+    const { contactEmail, confirmDuplicate, ...companyData } = parsed.data;
 
     // The plan's company band (#1752): refuses the next company, never touches
     // an existing one. Fails open for the default org and for MARKETING.
     const companies = await enforceQuota(resolveOrgId(session), 'COMPANIES');
     if (!companies.allowed) return NextResponse.json(quotaError(companies), { status: 403 });
+
+    // Warn, never block (#4541): the same pre-flight as a mentee added by hand (#841).
+    if (!confirmDuplicate) {
+      const similar = await similarCompaniesRefusal((await tenantWhere(session)) as Prisma.CompanyWhereInput, parsed.data);
+      if (similar) return NextResponse.json(similar, { status: 409 });
+    }
 
     const company = await prisma.company.create({
       data: {

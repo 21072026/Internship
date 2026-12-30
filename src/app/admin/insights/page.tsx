@@ -141,6 +141,10 @@ function InsightPanel({ kind }: { kind: Kind }) {
         {data.locked && (
           <p className="mt-3 text-sm text-gray-600 dark:text-gray-300" data-testid="insights-locked">{s.locked}</p>
         )}
+        {/* No key, no button: say why, or the page looks like it lost its point. */}
+        {!data.configured && !data.locked && !data.reason && !data.summary && (
+          <p className="mt-3 text-sm text-gray-600 dark:text-gray-300" data-testid="insights-not-configured">{s.reasons.not_configured}</p>
+        )}
         {data.reason === 'below_floor' && data.caveats[0] && (
           <p className="mt-3 text-sm text-amber-800 dark:text-amber-300" data-testid="insights-below-floor">{caveatText(data.caveats[0])}</p>
         )}
@@ -266,7 +270,7 @@ export default function AdminInsightsPage() {
   const s = t.adminInsights;
   const [kind, setKind] = useState<Kind>('evaluations');
   return (
-    <div className="mx-auto max-w-5xl space-y-4 p-4 sm:p-6">
+    <div className="max-w-5xl space-y-4">
       <div>
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{s.title}</h1>
         <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">{s.intro}</p>

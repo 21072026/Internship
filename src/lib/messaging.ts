@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma';
 import { isParticipant, memberIdsOf } from '@/lib/relationParticipants';
 import { inCallerTenant } from '@/lib/tenantFilter';
+import { onlyReads, outsideProgram } from '@/lib/programReach';
 
 interface SessionUser {
   id: string;
@@ -19,7 +20,7 @@ interface SessionUser {
 // conversation-only message has no mentorship thread, so it is never reachable
 // through this (legacy) path — fail closed. Conversation-layer authorization
 // lives in src/lib/conversations.ts.
-export async function getThreadIfAllowed(user: SessionUser, relationId: string | null | undefined) {
+export async function getThreadIfAllowed(user: SessionUser, relationId: string | null | undefined, opts: { write?: boolean } = {}) {
   if (!relationId) return null;
   const rel = await prisma.mentorshipRelation.findUnique({
     where: { id: relationId },
@@ -35,7 +36,11 @@ export async function getThreadIfAllowed(user: SessionUser, relationId: string |
   if (await isParticipant(rel, user.id)) return rel;
   if (user.role !== 'ADMIN') return null;
   // An admin who is not in the thread: their own tenant's threads only.
-  return (await inCallerTenant(rel.orgId, user.orgId)) ? rel : null;
+  if (!(await inCallerTenant(rel.orgId, user.orgId))) return null;
+  // …an OBSERVER only to read it…
+  if (opts.write && (await onlyReads(user))) return null;
+  // …and a PROGRAM_ADMIN its own programmes' (#1577).
+  return (await outsideProgram(user, { relationId })) ? null : rel;
 }
 
 // The "other" participant to notify when someone posts to a thread.

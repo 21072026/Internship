@@ -552,6 +552,10 @@ export async function seedMarketingDemo({ prisma, passwordHash, domain, log = co
         companyId: company.id,
         pipelineStatus: account.stage,
         startDate: daysAgo(account.openedAt),
+        // A loss closes the record (#2847, src/lib/winBackRule.ts).
+        ...(account.stage === 'DEAL_LOST'
+          ? { status: 'COMPLETED', lifecycleState: 'ENDED_EARLY', completedAt: daysAgo(account.inStage) }
+          : {}),
         ...trial,
       },
       select: { id: true },

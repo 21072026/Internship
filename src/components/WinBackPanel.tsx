@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { useConfirm } from '@/components/ui/ConfirmProvider';
 import { useToast } from '@/components/ui/Toast';
 import { useT } from '@/i18n/client';
-import { LOST_STAGE_KEY, type WinBackStage } from '@/lib/winBackRule';
+import { isStandingLoss, type WinBackStage } from '@/lib/winBackRule';
 
 // A lost customer came back (#2842, POST /api/mentorship/[id]/win-back). The
 // lost journey closes as churned and a NEW one opens — so the button leads to
@@ -16,11 +16,13 @@ export function WinBackPanel({
   relationId,
   pipelineStatus,
   status,
+  lifecycleState,
   hrefFor,
 }: {
   relationId: string;
   pipelineStatus: string;
   status: string;
+  lifecycleState: string | null;
   /** Where the new record opens. */
   hrefFor: (newRelationId: string) => string;
 }) {
@@ -30,7 +32,7 @@ export function WinBackPanel({
   const toast = useToast();
   const confirm = useConfirm();
   const [busy, setBusy] = useState(false);
-  if (pipelineStatus !== LOST_STAGE_KEY || status !== 'ACTIVE') return null;
+  if (!isStandingLoss({ pipelineStatus, status, lifecycleState })) return null;
 
   const go = async (toStage: WinBackStage) => {
     if (!(await confirm({ message: w.confirm, confirmLabel: toStage === 'DEAL_WON' ? w.toWon : w.toTrial }))) return;

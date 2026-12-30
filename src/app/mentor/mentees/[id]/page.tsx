@@ -613,7 +613,8 @@ export default function MenteeDetailPage() {
               {(relation.mentee.whatsapp || relation.mentee.phone) && (
                 <ContactActions
                   relationId={id}
-                  phone={relation.mentee.whatsapp || relation.mentee.phone || ''}
+                  phone={relation.mentee.phone || relation.mentee.whatsapp || ''}
+                  whatsapp={relation.mentee.whatsapp}
                   onLogged={fetchRelation}
                 />
               )}

@@ -147,6 +147,22 @@ export function isDateFormat(code: string): boolean {
   return /[dy]/.test(pattern) && !/general|standard/.test(pattern);
 }
 
+const TWO_DECIMAL_IDS = new Set([2, 4, 7, 8, 39, 40, 43, 44]);
+
+/** How many decimals a number format shows, or null when it does not say (General, a percentage, 1E+05, no decimals). */
+function shownDecimals(format: { id: number; code: string }): number | null {
+  if (TWO_DECIMAL_IDS.has(format.id)) return 2;
+  const pattern = format.code.split(';')[0].replace(/"[^"]*"|\\.|\[[^\]]*\]|[_*]./g, '');
+  if (/[%eE]/.test(pattern)) return null;
+  return /[0#?]\.(0+)(?![0#?])/.exec(pattern)?.[1].length ?? null;
+}
+
+/** Rounded half away from zero, as Excel shows it; `toFixed` would turn 1.005 into 1.00. */
+function roundShown(value: number, decimals: number): number {
+  const rounded = Number(`${Math.round(Number(`${Math.abs(value)}e${decimals}`))}e-${decimals}`);
+  return Number.isFinite(rounded) ? Math.sign(value) * rounded : value;
+}
+
 /** A cell number as the file's reader needs it: an ISO day, a zero-padded code, or plain digits. */
 export function numberText(raw: string, format: { id: number; code: string }, date1904: boolean): string {
   const value = Number(raw);
@@ -161,8 +177,13 @@ export function numberText(raw: string, format: { id: number; code: string }, da
   // A postcode or a customer number formatted as 00000 is stored without its zeros.
   if (/^0{2,}$/.test(format.code) && Number.isInteger(value)) return String(value).padStart(format.code.length, '0');
   // Excel's own 15 digits: 0.1+0.2 is stored as 0.30000000000000004 and shown as 0.3.
-  const rounded = Number(value.toPrecision(15));
-  return Number.isInteger(rounded) && Math.abs(rounded) < 1e21 ? BigInt(rounded).toString() : String(rounded);
+  const exact = Number(value.toPrecision(15));
+  // An amount computed as 45.225 and shown as 45.23 is the 45.23 its author sees.
+  const decimals = shownDecimals(format);
+  const rounded = decimals === null ? exact : roundShown(exact, decimals);
+  if (Number.isInteger(rounded) && Math.abs(rounded) < 1e21) return BigInt(rounded).toString();
+  // "45.225" would read as forty-five thousand; a fourth decimal cannot be a thousands group.
+  return String(rounded).replace(/^(-?\d+\.\d{3})$/, '$10');
 }
 
 async function readWorkbook(bytes: Uint8Array<ArrayBuffer>): Promise<ImportFile> {

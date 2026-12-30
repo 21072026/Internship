@@ -9,10 +9,6 @@
       "count": 1,
       "reason": "The acceptance is keyed on partnerId_version with partner.id from portalPartner(), which reads the caller's own AffiliatePartner by { orgId: session.user.orgId, userId: session.user.id }."
     },
-    "src/app/api/account/export/route.ts": {
-      "count": 3,
-      "reason": "Self-service GDPR export: every read keys on `id = session.user.id` (the user row, and relations where menteeId/mentorId is the caller), so only the caller's own data is returned."
-    },
     "src/app/api/account/impersonations/route.ts": {
       "count": 4,
       "reason": "All AuditLog reads key on targetId = userId (session.user.id), the caller's own access record; the User.findMany only resolves display names of the actorIds on those rows, and those actors may be super admins outside the org by design (the route returns fullName only)."
@@ -421,10 +417,6 @@
       "count": 2,
       "reason": "Public sessionless route keyed on the secret invitation `token` (the token is the credential); the update keys on invite.id of that row and only stamps openedAt, and the email is echoed only to the token holder of a live invitation of this host's world."
     },
-    "src/app/api/invite/route.ts": {
-      "count": 1,
-      "reason": "MentorshipRelation.count keys on `mentorId`, which was just verified with prisma.user.findFirst(withinTenant({ id: mentorId }, tenantWhere(session))); it only produces an advisory capacity warning."
-    },
     "src/app/api/journey/route.ts": {
       "count": 1,
       "reason": "ProgramStep.findMany keys on step ids from previewJourney(rel.cohortId, rel.id), where `rel` passed inCallerTenant(rel.orgId, session.user.orgId) and the mentor/mentee/admin seat check."
@@ -494,7 +486,7 @@
       "reason": "RelationValue.deleteMany/findUnique key on relation.id from loadForEditor(), which fetches the relation with withinTenant({ id }, await tenantWhere(session)) and checks admin/owner."
     },
     "src/app/api/mentorship/route.ts": {
-      "count": 6,
+      "count": 5,
       "reason": "The list/count sites use `where` = andScope(scope, ...) with scope from scopeForRole(session.user, 'relation'), which ANDs the caller's org in (scopeInTenant + orgWhere); the count at 442 keys on mentorId verified with withinTenant(..., tenantWhere(session))."
     },
     "src/app/api/messages/route.ts": {

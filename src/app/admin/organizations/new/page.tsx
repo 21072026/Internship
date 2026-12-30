@@ -1,5 +1,6 @@
 'use client';
 
+import { shownLogoUrl } from '@/lib/logoUrl';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Check, Copy } from 'lucide-react';
@@ -319,7 +320,7 @@ export default function NewOrganizationPage() {
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-4">
                     <Input label={W.brandName} value={draft.brandName} onChange={(e) => set('brandName', e.target.value)} maxLength={191} data-testid="org-wizard-brand-name" />
-                    <Input label={W.brandLogoUrl} value={draft.brandLogoUrl} onChange={(e) => set('brandLogoUrl', e.target.value)} placeholder="https://" maxLength={2000} />
+                    <Input label={W.brandLogoUrl} hint={W.brandLogoHint} value={draft.brandLogoUrl} onChange={(e) => set('brandLogoUrl', e.target.value)} placeholder="https://" maxLength={2000} />
                     <Input
                       label={W.brandColor}
                       value={draft.brandColor}
@@ -335,9 +336,9 @@ export default function NewOrganizationPage() {
                     <p className="mb-1.5 text-sm font-medium text-gray-700 dark:text-gray-300">{W.preview}</p>
                     <div className="overflow-hidden rounded-xl border border-gray-200 dark:border-gray-700" data-testid="org-wizard-preview">
                       <div className="flex items-center gap-2 px-4 py-3 text-white" style={{ backgroundColor: preview.color ?? '#2563eb' }}>
-                        {preview.logoUrl && /^(https:|\/|data:image\/)/.test(preview.logoUrl) && (
+                        {shownLogoUrl(preview.logoUrl) && (
                           // eslint-disable-next-line @next/next/no-img-element -- a preview of an arbitrary tenant URL, not a static asset
-                          <img src={preview.logoUrl} alt="" className="h-6 w-6 rounded bg-white object-contain" />
+                          <img src={shownLogoUrl(preview.logoUrl)!} alt="" className="h-6 w-6 rounded bg-white object-contain" />
                         )}
                         <span className="font-semibold">{preview.name}</span>
                       </div>

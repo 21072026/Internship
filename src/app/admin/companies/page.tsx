@@ -1,4 +1,5 @@
 'use client';
+import { useLastPage } from '@/lib/useLastPage';
 import { NoMatches } from '@/components/ui/NoMatches';
 import { useT } from "@/i18n/client";
 import { UpgradePrompt } from '@/components/UpgradePrompt';
@@ -26,7 +27,7 @@ import { CompanyVerificationControl } from '@/components/admin/CompanyVerificati
 import { COMPANY_VERIFICATION_STATUSES, isCompanyVerificationStatus } from '@/lib/companyVerification';
 import { useVertical } from '@/lib/verticalClient';
 import { marketingEmailAllowed, type PermissionRow } from '@/lib/contactPermissionRule';
-import { Building2, Plus, Pencil, Trash2, Search, Sparkles, UserPlus, Download } from 'lucide-react';
+import { Building2, Plus, Pencil, Trash2, Search, Sparkles, UserPlus, Download, GitMerge } from 'lucide-react';
 import { useAnalyticsEntitlements } from '@/lib/analyticsEntitlementsClient';
 import { PhoneFilters } from '@/components/ui/PhoneFilters';
 import { SavedViews } from '@/components/SavedViews';
@@ -38,7 +39,11 @@ import { useListState, useListScroll } from '@/lib/useListState';
 import { knownValue } from '@/lib/listUrlState';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { useConfirmSimilarCompanies } from '@/components/admin/SimilarCompanies';
 import { sendRequest } from '@/lib/sendRequest';
+import { TEXT_LIMITS } from '@/lib/textLimits';
+import { OptionsError } from '@/components/ui/OptionsError';
+import { useOptions } from '@/lib/useOptions';
 
 interface Company {
   id: string;
@@ -46,6 +51,7 @@ interface Company {
   description?: string;
   contactEmail?: string;
   industry?: string;
+  logoUrl?: string | null;
   // Open positions — Requisition only (#1875).
   requisitions: OpenPosition[];
   _count: { mentorships: number };
@@ -64,6 +70,7 @@ const PAGE_SIZE = 24;
 
 export default function CompaniesPage() {
   const t = useT();
+  const confirmSimilar = useConfirmSimilarCompanies();
   // The manual lead form is the MARKETING product's (#2562): an INTERNSHIP
   // tenant's "lead" is an applicant, with its own intake paths. The route
   // refuses a non-marketing org as well; this only keeps the button honest.
@@ -104,14 +111,8 @@ export default function CompaniesPage() {
   // "My accounts" (#2397) — MARKETING only, where an admin can own leads too.
   const owner = knownValue(values.owner, ['me', 'none'] as const, 'all');
   const [selected, setSelected] = useState<string[]>([]);
-  const [team, setTeam] = useState<{ id: string; fullName: string }[]>([]);
-  useEffect(() => {
-    if (!isMarketing) return;
-    fetch('/api/sales/team')
-      .then((r) => (r.ok ? r.json() : { members: [] }))
-      .then((d) => setTeam(d.members ?? []))
-      .catch(() => {});
-  }, [isMarketing]);
+  const teamOptions = useOptions<{ id: string; fullName: string }>(isMarketing ? '/api/sales/team' : null, 'members');
+  const team = teamOptions.items;
   // "From Klaviyo" (docs/integrations/klaviyo.md) — MARKETING only, server-side
   // like the other filters. Pre-set by the new-leads bell's ?source=klaviyo link.
   const source = values.source === 'klaviyo' ? 'klaviyo' : 'all';
@@ -298,6 +299,7 @@ export default function CompaniesPage() {
   const ownerName = (c: Company) => team.find((m) => m.id === c.accountOwnerId)?.fullName ?? '';
   useListScroll(!loading);
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  useLastPage(loading || failed ? null : companies, total, PAGE_SIZE, page, setPage);
 
   const handleCreate = async (data: {
     name: string;
@@ -305,13 +307,21 @@ export default function CompaniesPage() {
     contactEmail?: string;
     industry?: string;
   }) => {
-    const res = await sendRequest('/api/companies', {
+    const post = (confirmDuplicate: boolean) => sendRequest('/api/companies', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data),
+      body: JSON.stringify({ ...data, confirmDuplicate }),
     });
+    let res = await post(false);
+    let body = res.ok ? null : await res.json();
+    const anyway = await confirmSimilar(body);
+    if (anyway !== null) {
+      // The form stays open with what was typed.
+      if (!anyway) return;
+      res = await post(true);
+      body = res.ok ? null : await res.json();
+    }
     if (!res.ok) {
-      const body = await res.json();
       const wall = parseGateBody(body);
       setGate(wall);
       throw new ShownError(wall ? t.companiesPage.createFailed : adminFailure(res, body, t, { fallback: t.companiesPage.createFailed }));
@@ -489,6 +499,7 @@ export default function CompaniesPage() {
             type="text"
             aria-label={t.companiesPage.loginName}
             placeholder={t.companiesPage.loginName}
+            maxLength={TEXT_LIMITS.userFullName}
             value={clName}
             onChange={(e) => setClName(e.target.value)}
             className="px-3 py-2 border border-gray-300 rounded-lg text-sm"
@@ -549,6 +560,7 @@ export default function CompaniesPage() {
                 onCancel={closeCompanyForm}
                 isEditing={!!editingCompany}
                 companyId={editingCompany?.id}
+                logoUrl={editingDetail?.logoUrl}
               />
             )}
           </div>
@@ -728,6 +740,7 @@ export default function CompaniesPage() {
         />
       </div>
 
+      <OptionsError of={[teamOptions]} />
       {isMarketing && !loading && companies.length > 0 && team.length > 0 && (
         <AccountOwnerBar
           ids={companies.map((c) => c.id)}
@@ -832,6 +845,14 @@ export default function CompaniesPage() {
                         <Download className="h-4 w-4" aria-hidden />
                         {t.companiesPage.exportJson}
                       </a>
+                      <Link
+                        href={`/admin/duplicates?tab=companies&with=${company.id}`}
+                        data-testid={`merge-company-${company.id}`}
+                        className="flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium text-gray-600 hover:bg-gray-100 max-lg:min-h-11 dark:text-gray-300 dark:hover:bg-gray-800"
+                      >
+                        <GitMerge className="h-4 w-4" aria-hidden />
+                        {t.companiesPage.mergeWith}
+                      </Link>
                       <Button variant="ghost" size="sm" className="text-red-600 dark:text-red-400" onClick={() => askDelete(company)} data-testid={`delete-company-${company.id}`}>
                         <Trash2 className="h-4 w-4" aria-hidden />
                         {dd.title}

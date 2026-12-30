@@ -41,7 +41,8 @@ test('global search finds a mentee and saved views can be created', async ({ pag
 // The tables' collation reads neither ı as i nor (in a LIKE) ß as ss, and rows
 // come back alphabetically: docs/search.md.
 test('search finds a name however it is typed, best match first, and Enter opens it', async ({ page }) => {
-  const stamp = Date.now().toString(36);
+  // No i in the stamp: with three of them the word mixes ı and i, a spelling searchSpellings() does not try.
+  const stamp = Date.now().toString(36).replace(/i/g, 'j');
   const emails = ['srchadm', 'srcha', 'srchb', 'srchc'].map((p) => uniqueEmail(p));
   await seedUser(emails[0], 'AdminPass123', 'ADMIN', 'Search Admin');
   const target = await seedUser(emails[1], 'x', 'MENTEE', `Işık${stamp} Großmüller`);

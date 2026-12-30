@@ -22,6 +22,7 @@ import { TemplatesLibrary } from '@/components/TemplatesLibrary';
 import { useToast } from '@/components/ui/Toast';
 import { Textarea } from '@/components/ui/Textarea';
 import { TEXT_LIMITS } from '@/lib/textLimits';
+import { isValidPastOrTodayDate, isValidPhone, profileFieldErrorText } from '@/lib/profileFieldRule';
 import { SKILL_LIMITS, parseSkills } from '@/lib/skills';
 import { resolveSkill as resolveSeedSkill, skillLabel as seedSkillLabel } from '@/lib/skillVocabulary';
 import { browserTimeZone, FALLBACK_TIMEZONE, isValidTimeZone, timeZoneOptions } from '@/lib/timezone';
@@ -38,44 +39,25 @@ import {
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 
-// Allows only +, digits, spaces, hyphens and parentheses, and requires 7-15 digits.
-function isValidPhone(v: string): boolean {
-  if (!/^[0-9+\s()-]+$/.test(v)) return false;
-  const digitCount = (v.match(/\d/g) || []).length;
-  return digitCount >= 7 && digitCount <= 15;
-}
-
-// Requires a real calendar date in YYYY-MM-DD format that is today or earlier.
-function isValidPastOrTodayDate(v: string): boolean {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
-  if (!match) return false;
-  const y = Number(match[1]);
-  const m = Number(match[2]);
-  const d = Number(match[3]);
-  const date = new Date(Date.UTC(y, m - 1, d));
-  if (date.getUTCFullYear() !== y || date.getUTCMonth() + 1 !== m || date.getUTCDate() !== d) return false;
-  return v <= new Date().toISOString().slice(0, 10);
-}
-
 const profileSchema = z.object({
-  fullName: z.string().min(1, 'Full name is required'),
-  phone: z.string().optional().refine((v) => !v || isValidPhone(v), 'Please enter a valid phone number'),
-  whatsapp: z.string().optional().refine((v) => !v || isValidPhone(v), 'Please enter a valid phone number'),
+  fullName: z.string().min(1, 'required').max(TEXT_LIMITS.userFullName),
+  phone: z.string().max(TEXT_LIMITS.userPhone).optional().refine((v) => !v || isValidPhone(v), 'phone'),
+  whatsapp: z.string().max(TEXT_LIMITS.userPhone).optional().refine((v) => !v || isValidPhone(v), 'phone'),
   city: z.string().max(TEXT_LIMITS.profileShortText).optional(),
-  birthDate: z.string().optional().refine((v) => !v || isValidPastOrTodayDate(v), 'Please enter a valid date not in the future'),
+  birthDate: z.string().optional().refine((v) => !v || isValidPastOrTodayDate(v), 'birthDate'),
   university: z.string().max(TEXT_LIMITS.profileShortText).optional(),
   department: z.string().max(TEXT_LIMITS.profileShortText).optional(),
-  graduationYear: z.coerce.number().int().min(2010).max(new Date().getFullYear() + 5).optional().or(z.literal(0)),
+  graduationYear: z.coerce.number().int().min(2010, 'graduationYear').max(new Date().getFullYear() + 5, 'graduationYear').optional().or(z.literal(0)),
   languages: z.string().optional(),
   // Accept a full URL or an internal path (e.g. /api/cv/<id> set on upload).
-  cvUrl: z.string().refine((v) => v === '' || /^https?:\/\//.test(v) || v.startsWith('/'), 'Please enter a valid URL').optional().or(z.literal('')),
+  cvUrl: z.string().refine((v) => v === '' || /^https?:\/\//.test(v) || v.startsWith('/'), 'url').optional().or(z.literal('')),
   displayName: z.string().optional(),
   bio: z.string().max(TEXT_LIMITS.bio).optional(),
   country: z.string().optional(),
   timezone: z.string().optional(),
-  linkedinUrl: z.string().url('Please enter a valid URL').max(TEXT_LIMITS.profileUrl).optional().or(z.literal('')),
-  githubUrl: z.string().url('Please enter a valid URL').max(TEXT_LIMITS.profileUrl).optional().or(z.literal('')),
-  portfolioUrl: z.string().url('Please enter a valid URL').max(TEXT_LIMITS.profileUrl).optional().or(z.literal('')),
+  linkedinUrl: z.string().url('url').max(TEXT_LIMITS.profileUrl).optional().or(z.literal('')),
+  githubUrl: z.string().url('url').max(TEXT_LIMITS.profileUrl).optional().or(z.literal('')),
+  portfolioUrl: z.string().url('url').max(TEXT_LIMITS.profileUrl).optional().or(z.literal('')),
   interests: z.string().optional(),
   targetPosition: z.string().optional(),
   mentorCapacity: z.coerce.number().int().min(0).max(100).optional().or(z.literal(0)),
@@ -212,6 +194,8 @@ export function ProfileForm({ role }: { role: 'MENTOR' | 'MENTEE' }) {
       .finally(() => setLoading(false));
   }, [reset]);
   useEffect(() => { loadProfile(); }, [loadProfile, role]);
+
+  const fieldError = (code?: string) => profileFieldErrorText(code, t.profileForm.errors);
 
   const onSubmit = handleSubmit(async (data) => {
     setError('');
@@ -362,31 +346,37 @@ export function ProfileForm({ role }: { role: 'MENTOR' | 'MENTEE' }) {
           <Input
             label={t.profileForm.fullName}
             required
-            autoComplete="name" {...register('fullName')}
-            error={errors.fullName?.message}
+            autoComplete="name"
+            maxLength={TEXT_LIMITS.userFullName}
+            {...register('fullName')}
+            error={fieldError(errors.fullName?.message)}
           />
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input
               label={t.profileForm.phone}
               type="tel"
-              autoComplete="tel" {...register('phone')}
-              error={errors.phone?.message}
+              autoComplete="tel"
+              maxLength={TEXT_LIMITS.userPhone}
+              {...register('phone')}
+              error={fieldError(errors.phone?.message)}
             />
             <Input
               label={t.profileForm.whatsapp}
               type="tel"
               placeholder="+49..."
-              autoComplete="tel" {...register('whatsapp')}
-              error={errors.whatsapp?.message}
+              autoComplete="tel"
+              maxLength={TEXT_LIMITS.userPhone}
+              {...register('whatsapp')}
+              error={fieldError(errors.whatsapp?.message)}
             />
-            <div id={profileFieldAnchor('city')} className="scroll-mt-24"><Input label={t.profileForm.city} placeholder={t.profileForm.cityHint} maxLength={TEXT_LIMITS.profileShortText} autoComplete="address-level2" {...register('city')} error={errors.city?.message} /></div>
-            <Input label={t.profileForm.birthDate} type="date" autoComplete="bday" {...register('birthDate')} error={errors.birthDate?.message} />
+            <div id={profileFieldAnchor('city')} className="scroll-mt-24"><Input label={t.profileForm.city} placeholder={t.profileForm.cityHint} maxLength={TEXT_LIMITS.profileShortText} autoComplete="address-level2" {...register('city')} error={fieldError(errors.city?.message)} /></div>
+            <Input label={t.profileForm.birthDate} type="date" autoComplete="bday" {...register('birthDate')} error={fieldError(errors.birthDate?.message)} />
           </div>
 
           <div className="border-t border-gray-100 pt-4">
             <p className="text-sm font-semibold text-gray-700 mb-4">{t.profileForm.about}</p>
             <div className="space-y-4">
-              <Input label={t.profileForm.displayName} placeholder={t.profileForm.displayNameHint} {...register('displayName')} error={errors.displayName?.message} />
+              <Input label={t.profileForm.displayName} placeholder={t.profileForm.displayNameHint} {...register('displayName')} error={fieldError(errors.displayName?.message)} />
               {/* Paste-in enrichment for a mentor's own profile (#2055): proposals
                   only, each accepted into the form; Save is what stores them. */}
               {role === 'MENTOR' && (
@@ -415,27 +405,27 @@ export function ProfileForm({ role }: { role: 'MENTOR' | 'MENTEE' }) {
                 />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Input label={t.profileForm.country} autoComplete="country-name" {...register('country')} error={errors.country?.message} />
-                <Select label={t.profileForm.timezone} options={timeZoneOptions(watch('timezone'))} {...register('timezone')} error={errors.timezone?.message} />
+                <Input label={t.profileForm.country} autoComplete="country-name" {...register('country')} error={fieldError(errors.country?.message)} />
+                <Select label={t.profileForm.timezone} options={timeZoneOptions(watch('timezone'))} {...register('timezone')} error={fieldError(errors.timezone?.message)} />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Input label="LinkedIn" type="url" placeholder="https://linkedin.com/in/..." maxLength={TEXT_LIMITS.profileUrl} {...register('linkedinUrl')} error={errors.linkedinUrl?.message} />
-                <Input label="GitHub" type="url" placeholder="https://github.com/..." maxLength={TEXT_LIMITS.profileUrl} {...register('githubUrl')} error={errors.githubUrl?.message} />
+                <Input label="LinkedIn" type="url" placeholder="https://linkedin.com/in/..." maxLength={TEXT_LIMITS.profileUrl} {...register('linkedinUrl')} error={fieldError(errors.linkedinUrl?.message)} />
+                <Input label="GitHub" type="url" placeholder="https://github.com/..." maxLength={TEXT_LIMITS.profileUrl} {...register('githubUrl')} error={fieldError(errors.githubUrl?.message)} />
               </div>
-              <Input label={t.profileForm.portfolio} type="url" placeholder="https://..." maxLength={TEXT_LIMITS.profileUrl} {...register('portfolioUrl')} error={errors.portfolioUrl?.message} />
+              <Input label={t.profileForm.portfolio} type="url" placeholder="https://..." maxLength={TEXT_LIMITS.profileUrl} {...register('portfolioUrl')} error={fieldError(errors.portfolioUrl?.message)} />
               {role === 'MENTOR' && (
                 <div className="space-y-4">
-                  <Input label={t.profileForm.languages} placeholder={t.profileForm.languagesPlaceholder} hint={t.profileForm.languagesHint} {...register('languages')} error={errors.languages?.message} />
+                  <Input label={t.profileForm.languages} placeholder={t.profileForm.languagesPlaceholder} hint={t.profileForm.languagesHint} {...register('languages')} error={fieldError(errors.languages?.message)} />
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <Input label={t.profileForm.interests} placeholder={t.profileForm.interestsHint} {...register('interests')} error={errors.interests?.message} />
-                  <Input label={t.profileForm.mentorCapacity} type="number" min={0} hint={t.profileForm.mentorCapacityHint} {...register('mentorCapacity')} error={errors.mentorCapacity?.message} />
+                  <Input label={t.profileForm.interests} placeholder={t.profileForm.interestsHint} {...register('interests')} error={fieldError(errors.interests?.message)} />
+                  <Input label={t.profileForm.mentorCapacity} type="number" min={0} hint={t.profileForm.mentorCapacityHint} {...register('mentorCapacity')} error={fieldError(errors.mentorCapacity?.message)} />
                   </div>
                 </div>
               )}
               {role === 'MENTEE' && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div id={profileFieldAnchor('targetPosition')} className="scroll-mt-24"><Input label={t.profileForm.targetPosition} placeholder={t.profileForm.targetPositionHint} {...register('targetPosition')} error={errors.targetPosition?.message} /></div>
-                  <div id={profileFieldAnchor('interests')} className="scroll-mt-24"><Input label={t.profileForm.interests} placeholder={t.profileForm.interestsHint} {...register('interests')} error={errors.interests?.message} /></div>
+                  <div id={profileFieldAnchor('targetPosition')} className="scroll-mt-24"><Input label={t.profileForm.targetPosition} placeholder={t.profileForm.targetPositionHint} {...register('targetPosition')} error={fieldError(errors.targetPosition?.message)} /></div>
+                  <div id={profileFieldAnchor('interests')} className="scroll-mt-24"><Input label={t.profileForm.interests} placeholder={t.profileForm.interestsHint} {...register('interests')} error={fieldError(errors.interests?.message)} /></div>
                 </div>
               )}
             </div>
@@ -449,20 +439,20 @@ export function ProfileForm({ role }: { role: 'MENTOR' | 'MENTEE' }) {
                 placeholder={t.profileForm.universityHint}
                 maxLength={TEXT_LIMITS.profileShortText}
                 {...register('university')}
-                error={errors.university?.message}
+                error={fieldError(errors.university?.message)}
               /></div>
               <div id={profileFieldAnchor('department')} className="scroll-mt-24"><Input
                 label={t.profileForm.department}
                 placeholder={t.profileForm.departmentHint}
                 maxLength={TEXT_LIMITS.profileShortText}
                 {...register('department')}
-                error={errors.department?.message}
+                error={fieldError(errors.department?.message)}
               /></div>
               <div id={profileFieldAnchor('graduationYear')} className="scroll-mt-24"><Select
                 label={t.profileForm.graduationYear}
                 options={graduationYearOptions}
                 {...register('graduationYear')}
-                error={errors.graduationYear?.message}
+                error={fieldError(errors.graduationYear?.message)}
               /></div>
             </div>
           </div>}
@@ -519,7 +509,7 @@ export function ProfileForm({ role }: { role: 'MENTOR' | 'MENTEE' }) {
                   placeholder="https://drive.google.com/..."
                   hint={t.profileForm.cvUrlHint}
                   {...register('cvUrl')}
-                  error={errors.cvUrl?.message}
+                  error={fieldError(errors.cvUrl?.message)}
                 />
               )}
               {userId && (

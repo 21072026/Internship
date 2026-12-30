@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { requireCapability } from '@/lib/capabilityGate';
 import { authOptions } from '@/lib/auth';
-import { actorFromSession, can, sessionCan } from '@/lib/authz';
+import { actorFromSession, can, sessionCan, programOfRelation } from '@/lib/authz';
 import { prisma } from '@/lib/prisma';
 import { withTenantScope } from '@/lib/orgContext';
 import { resolveOrgId } from '@/lib/orgScope';
@@ -67,8 +67,8 @@ export async function GET(request: Request) {
   // is program.read; the canDelete/canEdit flags below mirror the write routes,
   // which ask relation.write.
   const actor = await actorFromSession(session);
-  const adminReads = !!actor && (await can(actor, 'program.read', undefined, session));
-  const adminWrites = adminReads && !!actor && (await can(actor, 'relation.write', undefined, session));
+  const adminReads = !!actor && (await can(actor, 'program.read', programOfRelation(rel.id), session));
+  const adminWrites = adminReads && !!actor && (await can(actor, 'relation.write', programOfRelation(rel.id), session));
   const allowed = adminReads || rel.mentorId === session.user.id || rel.menteeId === session.user.id;
   if (!allowed) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
@@ -131,7 +131,7 @@ export async function POST(request: Request) {
   const isParticipant = rel.mentorId === session.user.id || rel.menteeId === session.user.id;
   if (!isParticipant) {
     // A non-participant writes only as an admin — the permission layer's answer (#1571).
-    if (!(await sessionCan(session, 'relation.write'))) {
+    if (!(await sessionCan(session, 'relation.write', programOfRelation(rel.id)))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
   }

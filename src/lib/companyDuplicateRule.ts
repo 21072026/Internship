@@ -145,6 +145,19 @@ export interface CompanyPair<T extends CompanyRecord = CompanyRecord> {
   score: number;
 }
 
+/** The companies on file that one about to be added looks like, strongest first. */
+export function findCompanyMatches<T extends CompanyRecord>(candidate: CompanyRecord, companies: readonly T[], cap = 5): { company: T; signals: CompanySignal[] }[] {
+  const own = companyKeysOf(candidate);
+  const others = companies.map((company) => ({ company, keys: companyKeysOf(company) }));
+  const shared = new Set(own.domains.filter((d) => others.filter((o) => o.keys.domains.includes(d)).length >= SHARED_DOMAIN_LIMIT));
+  const score = (signals: CompanySignal[]) => signals.reduce((sum, s) => sum + SCORE[s], 0);
+  return others
+    .map(({ company, keys }) => ({ company, signals: companySignals(own, keys, shared) }))
+    .filter((m) => m.signals.length > 0)
+    .sort((x, y) => score(y.signals) - score(x.signals))
+    .slice(0, cap);
+}
+
 /**
  * Every suspicious pair, strongest first. Each signal is an equality on a key —
  * the fuzzy name on the name with one letter left out — so only companies that

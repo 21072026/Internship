@@ -1,5 +1,8 @@
 'use client';
 
+import { useLatestRequest } from '@/lib/useLatestRequest';
+import { useListState } from '@/lib/useListState';
+import { knownValue } from '@/lib/listUrlState';
 import { NoMatches } from '@/components/ui/NoMatches';
 import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
@@ -45,24 +48,29 @@ export default function MentorApplicationsPage() {
   const t = useT();
   const locale = useLocale();
   const a = t.mentorApplicationsAdmin;
-  const [statusFilter, setStatusFilter] = useState<(typeof STATUS_TABS)[number]>('PENDING');
+  // In the address (docs/lists.md).
+  const { values, set } = useListState({ status: 'PENDING', search: '' });
+  const statusFilter = knownValue(values.status, STATUS_TABS, 'PENDING');
   const [rows, setRows] = useState<ApplicationRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
-  const [search, setSearch] = useState('');
+  const { search } = values;
   const [screeningRequired, setScreeningRequired] = useState<ScreeningItem[]>([]);
 
+  const beginRequest = useLatestRequest();
   const load = useCallback(async () => {
+    const isLatest = beginRequest();
     setLoading(true);
     const qs = statusFilter === 'ALL' ? '' : `?status=${statusFilter}`;
     const got = await loadJson<{ items?: ApplicationRow[]; screeningRequired?: ScreeningItem[] }>(`/api/mentor-applications${qs}`);
+    if (!isLatest()) return;
     setFailed(got.state !== 'ok');
     if (got.state === 'ok') {
       setRows(got.data.items ?? []);
       setScreeningRequired(got.data.screeningRequired ?? []);
     }
     setLoading(false);
-  }, [statusFilter]);
+  }, [statusFilter, beginRequest]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -91,7 +99,7 @@ export default function MentorApplicationsPage() {
         type="search"
         data-testid="mentor-applications-search"
         value={search}
-        onChange={(e) => setSearch(e.target.value)}
+        onChange={(e) => set({ search: e.target.value })}
         aria-label={a.searchPlaceholder}
         placeholder={a.searchPlaceholder}
         className="mb-4 w-full sm:w-80 rounded-lg border border-gray-300 dark:border-gray-700 dark:bg-gray-900 px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
@@ -105,7 +113,7 @@ export default function MentorApplicationsPage() {
             key={s}
             type="button"
             data-testid={`mentor-applications-tab-${s.toLowerCase()}`}
-            onClick={() => setStatusFilter(s)}
+            onClick={() => set({ status: s })}
             className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
               statusFilter === s
                 ? 'bg-blue-600 text-white'
@@ -127,7 +135,7 @@ export default function MentorApplicationsPage() {
         ) : failed ? (
           <LoadErrorLine onRetry={() => void load()} />
         ) : shown.length === 0 ? (
-          q ? <NoMatches onClear={() => setSearch('')} /> : <p className="text-center py-12 text-gray-400">{a.none}</p>
+          q ? <NoMatches onClear={() => set({ search: '' })} /> : <p className="text-center py-12 text-gray-400">{a.none}</p>
         ) : (
           <div className="divide-y divide-gray-50 dark:divide-gray-800">
             {shown.map((r) => (

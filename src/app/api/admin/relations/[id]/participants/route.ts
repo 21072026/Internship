@@ -6,7 +6,7 @@ import { withTenantScope } from '@/lib/orgContext';
 import { withRequestScope } from '@/lib/requestContext';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { requireCapability } from '@/lib/capabilityGate';
-import { AlreadyMentoredError, alreadyMentoredBody } from '@/lib/activeMentorship';
+import { AlreadyMentoredError, alreadyMentoredBody, lockMentees } from '@/lib/activeMentorship';
 import { announceNewRelation } from '@/lib/relationCreate';
 import { addSeat, leaveSeat, menteesOf, participantsOf } from '@/lib/relationParticipants';
 import { GROUP_MAX_MENTEES, isParticipantRole } from '@/lib/relationShapes';
@@ -85,6 +85,7 @@ export async function POST(request: Request, { params }: Ctx) {
 
       try {
         await prisma.$transaction(async (tx) => {
+          if (role === 'MENTEE') await lockMentees(tx, [userId]);
           const open = await tx.relationParticipant.findFirst({ where: { relationId: relation.id, userId, leftAt: null, isPrimaryPair: false }, select: { id: true } });
           if (open) throw new GroupRefusal('already_member', 409);
           if (role === 'MENTEE') {

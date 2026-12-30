@@ -249,6 +249,36 @@ temizliyor; kural [`src/lib/companyContactErasure.ts`](../src/lib/companyContact
   "Ulaşılamayanlar"). Dönüştürülmemiş başvurular `companyInquiry` saklama
   kaydıyla yaşlanıp gider (#2559).
 
+### Yalnızca adresle, yalnızca cascade'le ya da kısa kolonda duran veri (#4572)
+
+Yukarıdaki envanter `@db.Text` kolonlarından çıkmıştı; üç şekil onun dışında kalıyordu:
+
+- **Yalnızca adresi tutan satırlar** ([`src/lib/addressErasure.ts`](../src/lib/addressErasure.ts),
+  `addressErasureOps()`): iki silme yolu ve "Bu kişiyi unut" aynı kurucuyu kullanır,
+  eşleşme firma muhatabındaki kuralla kişinin kendi kiracısındadır. Kişiden başka
+  bir şey olmayan satır **silinir** (kullanılmamış davet, toplantı misafiri, zamanlanmış
+  raporun dış alıcısı, iş ortağı başvurusu); kurumun kaydı da olan satır **kalır**,
+  kişi gider (kabul edilmiş davet, anket davetlisi ve yanıt metni, belge incelemesinin
+  dış hakemi, kaynağın muhatabı, gönderilmiş mektubun ad ve adres kopyası). Yanıtlanmamış
+  anket daveti kapanır, yoksa hatırlatma gitmeye devam ederdi. Başarısız giriş sayacı
+  (`AccountLockout`) iki dünya arasında adresle paylaşılır: adres başka bir hesabın da
+  ise satır onundur, yalnızca bu hesabın id'si silinir.
+- **Yalnızca cascade'in sildiği satırlar** (`cascadeOnlyOps()`): anonimleştirme `User`
+  satırını tuttuğu için `onDelete: Cascade` hiç çalışmaz. Form yanıtları, özel alanlar,
+  mülakat denemeleri, sayfa görüntülemeleri, bildirim cihazları, giriş bağlantıları ve
+  kurtarma kodları kalıyordu. Aynı satırdaki takvim bağlantısı (oturum istemeyen bir
+  anahtar), parola özeti ve TOTP sırrı da artık boşaltılır.
+- **Kısa kolonlar:** hedef başlığı, görüşmeden çıkan yapılacaklar, güncel takip notu,
+  devamsızlık notu, eleme soruları, mülakat paneli ve tekrarlayan birebirin başlığı.
+  Kişinin kendi yapılacaklar listesi silinir; ortak bir **projedeki** iş ekibindir, kalır.
+
+Anonimleştirilen satır `externalId`'yi **bilerek** tutar: personel numarasıyla eşleşen
+bir besleme satırı böylece `SKIP` olur ve kişiyi geri yazmaz. Kalıcı silmede böyle bir
+iz kalmaz, bu yüzden kişi önce beslemenin kaynağından çıkarılmalıdır.
+
+Kanıt: [`e2e/erasure-address-rows.spec.ts`](../e2e/erasure-address-rows.spec.ts) (iki
+silme yolu, hesapsız muhatap ve aynı adresi taşıyan ikinci bir kiracı).
+
 ### Şema değişikliği yok
 
 Null'lamak yerine boşaltmak (`''`) bir tercih değil, **şemanın zorunluluğu**:
@@ -362,8 +392,11 @@ Kural artık yorumda değil, CI'da: `npm run check:erasure-coverage`
 `MediumText` / `LongText` kolonun ya `ERASED` (bir silme modülü o modele
 dokunuyor ve kolonu adlandırıyor ya da satırları siliyor) ya da gerekçeli bir
 "kişi hakkında değil / bilinçli tutuluyor" kararıyla listelenmesini ister;
-listede olup şemada olmayan bir kolon da kırmızıdır. Yeni bir kolon için
-`scripts/sanitize-db.mjs` envanteri de güncellenmeli.
+listede olup şemada olmayan bir kolon da kırmızıdır. #4572'den beri aynı kontrol
+adı bir kişiyi düşündüren kısa kolonları (`NAMED_DECISIONS`) ve `User`'dan cascade
+olan her tabloyu da (`KEPT_ON_ANONYMISE`) sorar. Yeni bir kolon için
+`scripts/sanitize-db.mjs` envanteri de güncellenmeli (#4577'den beri
+`scripts/test/sanitize-coverage.test.mjs` bunu sorar).
 
 ## Önizleme verisi: anonimleştirme (#1186)
 

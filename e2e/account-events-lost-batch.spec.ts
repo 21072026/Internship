@@ -242,7 +242,7 @@ test('a live cancel during the trial moves to DEAL_LOST with OTHER and the fixed
   expect(await res.json()).toMatchObject({ outcome: 'applied', relationId: seeded.relationId });
 
   const relation = await prisma.mentorshipRelation.findUniqueOrThrow({ where: { id: seeded.relationId } });
-  expect(relation).toMatchObject({ pipelineStatus: 'DEAL_LOST', status: 'ACTIVE' });
+  expect(relation).toMatchObject({ pipelineStatus: 'DEAL_LOST', status: 'COMPLETED', lifecycleState: 'ENDED_EARLY' });
   const history = await prisma.statusChange.findMany({ where: { relationId: seeded.relationId } });
   expect(history.map((h) => [h.fromStatus, h.toStatus, h.reasonCode, h.reasonNote, h.changedById])).toEqual([
     ['TRIAL_ACTIVE', 'DEAL_LOST', 'OTHER', `${SLUG}: ended during trial`, null],

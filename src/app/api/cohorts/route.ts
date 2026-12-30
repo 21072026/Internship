@@ -6,17 +6,20 @@ import { CURRENT_LINK_WHERE } from '@/lib/dealChainWhere';
 import { withTenantScope } from '@/lib/orgContext';
 import { z } from 'zod';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
+import { grantCohortIds, reportRelationScope } from '@/lib/programScopeRule';
 import { requireCapability } from '@/lib/capabilityGate';
 import { resolveOrgId } from '@/lib/orgScope';
 import { defaultOrgId } from '@/lib/defaultOrg';
 import { enforceQuota } from '@/lib/quota';
 import { quotaError } from '@/lib/quotaRule';
 
-// GET — all cohorts with intern counts + per-stage distribution (admin).
+// GET — all cohorts with intern counts + per-stage distribution (admin). A
+// PROGRAM_ADMIN gets the programmes its grants name, counted over its own
+// relations (#1577).
 export async function GET(request: Request) {
-  const gate = await requirePermission('program.read', { request: request });
+  const gate = await requirePermission('program.read', { request: request, listing: true });
   if ('error' in gate) return gate.error;
-  const { session } = gate;
+  const { session, grants } = gate;
 
   // Programme cohorts are the internship product (`/admin/cohorts` is tagged
   // `mentorship` in navLinks.ts); a hidden link is not a gate, this is.
@@ -28,15 +31,16 @@ export async function GET(request: Request) {
   // passthrough with MT_ENFORCE_ISOLATION off, so this listed every org's
   // cohorts and their stage distribution.
   const tenant = await tenantWhere(session);
+  const reach: Prisma.MentorshipRelationWhereInput = reportRelationScope(grants) ?? {};
   const cohorts = await prisma.cohort.findMany({
-    where: withinTenant({}, tenant),
+    where: withinTenant(grants ? { id: { in: grantCohortIds(grants) } } : {}, tenant),
     orderBy: { createdAt: 'desc' },
     // A handed-over record is one intern: its newest link counts (#4274).
-    include: { _count: { select: { relations: { where: CURRENT_LINK_WHERE } } } },
+    include: { _count: { select: { relations: { where: { AND: [CURRENT_LINK_WHERE, reach] } } } } },
   });
   const dist = await prisma.mentorshipRelation.groupBy({
     by: ['cohortId', 'pipelineStatus'],
-    where: withinTenant<Prisma.MentorshipRelationWhereInput>({ AND: [{ cohortId: { not: null } }, CURRENT_LINK_WHERE] }, tenant),
+    where: withinTenant<Prisma.MentorshipRelationWhereInput>({ AND: [{ cohortId: { not: null } }, CURRENT_LINK_WHERE, reach] }, tenant),
     _count: { _all: true },
   });
   const byCohort: Record<string, Record<string, number>> = {};
@@ -48,7 +52,7 @@ export async function GET(request: Request) {
   });
 }
 
-const schema = z.object({ name: z.string().min(1).max(120), term: z.string().max(60).optional() });
+const schema = z.object({ name: z.string().trim().min(1).max(120), term: z.string().max(60).optional() });
 
 // POST — create a cohort (admin).
 export async function POST(request: Request) {
