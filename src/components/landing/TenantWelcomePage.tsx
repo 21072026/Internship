@@ -60,9 +60,9 @@ export function TenantWelcomePage({
           >
             {copy.signIn}
           </Link>
-          {welcome.canApply && (
+          {welcome.applyHref && (
             <Link
-              href="/apply"
+              href={welcome.applyHref}
               data-testid="tenant-welcome-apply"
               className="inline-flex items-center rounded-lg border border-gray-300 px-5 py-2.5 text-sm font-semibold text-gray-800 hover:bg-gray-100 dark:border-gray-600 dark:text-gray-100 dark:hover:bg-gray-800"
             >

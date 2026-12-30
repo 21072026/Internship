@@ -74,6 +74,27 @@ test('a person signs up into that organization, in one form', async ({ page }) =
   expect((await signInViaApi(page.request, emails.one, PW)).ok).toBe(true);
 });
 
+test('a member shares a link into the own organization, and old links are sent there', async ({ page, request }) => {
+  expect((await signInViaApi(page.request, emails.mentor, PW)).ok).toBe(true);
+  const { url, code } = await (await page.request.get('/api/referral')).json();
+  expect(new URL(url).pathname + new URL(url).search).toBe(`/join/${slug}?ref=${code}`);
+  const old = await request.get(`/auth/register?ref=${code}`, { maxRedirects: 0 });
+  expect([old.status(), old.headers().location]).toEqual([307, `/join/${slug}?ref=${code}`]);
+
+  const friend = uniqueEmail('jl-friend');
+  expect((await request.post('/api/register', { data: { ...register(friend, slug).data, ref: code } })).status()).toBe(201);
+  const mentor = await prisma.user.findFirstOrThrow({ where: { email: emails.mentor } });
+  expect(await prisma.user.findFirstOrThrow({ where: { email: friend } })).toMatchObject({ orgId, referredById: mentor.id });
+  // Past the form: the default organization takes no referrer from another one.
+  const stranger = uniqueEmail('jl-stranger');
+  try {
+    expect((await request.post('/api/register', { data: { email: stranger, ref: code, password: PW, fullName: 'JL Stranger', consent: true } })).status()).toBe(201);
+    expect((await prisma.user.findFirstOrThrow({ where: { email: stranger } })).referredById).toBeNull();
+  } finally {
+    await prisma.user.deleteMany({ where: { email: stranger } });
+  }
+});
+
 test('with approval on, the account waits; closing the link closes the form that is still open', async ({ page, request }) => {
   expect((await signInViaApi(page.request, emails.admin, PW)).ok).toBe(true);
   await page.goto('/admin/invite');
@@ -103,4 +124,10 @@ test('with approval on, the account waits; closing the link closes the form that
   await expect(card.getByTestId('join-link-closed')).toBeVisible();
   expect((await request.get(`/join/${slug}`)).status()).toBe(404);
   expect((await request.post('/api/register', register(uniqueEmail('jl-late'), slug))).status()).toBe(403);
+  // Nothing to share while it is closed, and an old referral link opens no other door.
+  const mentor = await prisma.user.findFirstOrThrow({ where: { email: emails.mentor } });
+  expect((await request.get(`/auth/register?ref=${mentor.referralCode}`)).status()).toBe(404);
+  await page.context().clearCookies();
+  expect((await signInViaApi(page.request, emails.mentor, PW)).ok).toBe(true);
+  expect((await (await page.request.get('/api/referral')).json()).url).toBeNull();
 });
