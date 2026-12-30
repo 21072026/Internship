@@ -77,7 +77,7 @@ export default async function PortalJourneyPage() {
           the same list, with the same dates, the mentor sees. */}
       {relation && (
         <div className="mb-6">
-          <JourneyView relationId={relation.id} />
+          <JourneyView relationId={relation.id} seat="mentee" />
         </div>
       )}
 

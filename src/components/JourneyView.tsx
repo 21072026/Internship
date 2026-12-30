@@ -36,7 +36,7 @@ interface Item {
   done: boolean;
 }
 
-export function JourneyView({ relationId }: { relationId: string }) {
+export function JourneyView({ relationId, seat }: { relationId: string; /** On the mentee's page the mentor's open steps are a list of their own, not "now". */ seat?: 'mentee' }) {
   const t = useT();
   const J = t.participantJourney;
   const A = t.programJourney;
@@ -58,14 +58,14 @@ export function JourneyView({ relationId }: { relationId: string }) {
 
   const fmt = (iso: string) => new Date(iso).toLocaleDateString(intlLocaleFor(locale), { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
   const onboardingLabels = t.menteeOnboarding.steps as Record<string, string>;
-  const groups: Record<ParticipantGroup, Item[]> = { now: [], next: [], done: [] };
+  const groups: Record<ParticipantGroup | 'mentor', Item[]> = { now: [], mentor: [], next: [], done: [] };
 
   for (const o of data?.onboarding ?? []) {
-    groups[o.done ? 'done' : 'now'].push({
+    groups[o.done ? 'done' : seat === 'mentee' ? 'mentor' : 'now'].push({
       id: `onboarding-${o.key}`,
       milestone: J.gettingStarted,
       title: onboardingLabels[o.key] ?? o.key,
-      meta: o.done ? [o.observed ? J.observed : J.ticked] : [J.forWho.replace('{who}', A.audiences.MENTOR)],
+      meta: o.done ? [o.observed ? J.observed : J.ticked] : seat === 'mentee' ? [] : [J.forWho.replace('{who}', A.audiences.MENTOR)],
       done: o.done,
     });
   }
@@ -79,10 +79,10 @@ export function JourneyView({ relationId }: { relationId: string }) {
     } else if (s.dueAt) {
       meta.push((s.group === 'done' ? J.sentOn : J.dueOn).replace('{date}', fmt(s.dueAt)));
     }
-    groups[s.group].push({ id: s.id, milestone: s.milestone ?? '', title: stepTitle(s, locale), meta, done: s.group === 'done' });
+    groups[s.group === 'now' && seat === 'mentee' && s.audience === 'MENTOR' ? 'mentor' : s.group].push({ id: s.id, milestone: s.milestone ?? '', title: stepTitle(s, locale), meta, done: s.group === 'done' });
   }
 
-  const section = (key: ParticipantGroup, label: string, empty?: string) => {
+  const section = (key: ParticipantGroup | 'mentor', label: string, empty?: string) => {
     const items = groups[key];
     if (items.length === 0 && !empty) return null;
     return (
@@ -96,7 +96,7 @@ export function JourneyView({ relationId }: { relationId: string }) {
               <li key={it.id} data-testid={`journey-item-${it.id}`} className="flex min-w-0 items-start gap-2">
                 {it.done
                   ? <CheckCircle2 aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-green-600" />
-                  : key === 'now'
+                  : key === 'now' || key === 'mentor'
                     ? <Circle aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
                     : <Clock aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-gray-400" />}
                 <div className="min-w-0 flex-1">
@@ -104,7 +104,7 @@ export function JourneyView({ relationId }: { relationId: string }) {
                     <p className="text-xs uppercase tracking-wide text-gray-400 break-words">{it.milestone}</p>
                   )}
                   <p className="text-sm font-medium text-gray-900 dark:text-gray-100 break-words">{it.title}</p>
-                  <p className="text-xs text-gray-500 break-words">{it.meta.join(' · ')}</p>
+                  {it.meta.length > 0 && <p className="text-xs text-gray-500 break-words">{it.meta.join(' · ')}</p>}
                 </div>
               </li>
             ))}
@@ -127,7 +127,9 @@ export function JourneyView({ relationId }: { relationId: string }) {
         <p className="text-sm text-gray-400">{J.empty}</p>
       ) : (
         <div className="space-y-5">
-          {section('now', J.now, J.nothingNow)}
+          {/* "Nothing is waiting" above the mentor's open steps would contradict them. */}
+          {section('now', J.now, groups.mentor.length > 0 ? undefined : J.nothingNow)}
+          {section('mentor', J.mentorsTurn)}
           {section('next', J.next)}
           {section('done', J.done)}
         </div>

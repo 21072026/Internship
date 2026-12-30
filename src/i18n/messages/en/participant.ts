@@ -209,6 +209,7 @@ const messages = {
     done: 'Done',
     empty: 'Nothing is scheduled for this pairing yet.',
     nothingNow: 'Nothing is due right now.',
+    mentorsTurn: 'Your mentor’s next steps',
     gettingStarted: 'Getting started',
     dueOn: 'due {date}',
     sentOn: 'sent {date}',

@@ -211,6 +211,7 @@ const messages: typeof en = {
     done: 'Tamamlandı',
     empty: 'Bu eşleşme için henüz planlanmış bir şey yok.',
     nothingNow: 'Şu an bekleyen bir şey yok.',
+    mentorsTurn: 'Mentorunun sıradaki işleri',
     gettingStarted: 'Başlangıç',
     dueOn: '{date} tarihinde',
     sentOn: '{date} tarihinde gönderildi',
@@ -255,7 +256,7 @@ const messages: typeof en = {
   portal: {
     aiShare: { share: 'Mentorumla paylaş', shared: 'Mentorunla paylaşıldı', unshare: 'Paylaşımı durdur' },
     welcome: 'Hoş geldin',
-    dashSubtitle: 'Staj panonuz',
+    dashSubtitle: 'Staj panon',
     tabs: {
       summary: 'Genel bakış',
       journey: 'Sürecim',

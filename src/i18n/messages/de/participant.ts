@@ -211,6 +211,7 @@ const messages: typeof en = {
     done: 'Erledigt',
     empty: 'Für dieses Paar ist noch nichts geplant.',
     nothingNow: 'Gerade ist nichts fällig.',
+    mentorsTurn: 'Nächste Schritte deiner Mentorin oder deines Mentors',
     gettingStarted: 'Der Einstieg',
     dueOn: 'fällig am {date}',
     sentOn: 'gesendet am {date}',
