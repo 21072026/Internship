@@ -176,6 +176,12 @@ export async function GET(request: Request) {
       // Its own conjunct below: the tag filter owns `filters.AND`.
       const searchFilter = searchWhere<Prisma.UserWhereInput>(search ?? '', (text) => [{ fullName: text }, { email: text }]);
 
+      // `roles` narrows every view, not only `mentorAvailability` (#4603): a staff
+      // picker that asked for ADMIN,MENTOR was answered with the leads as well.
+      const rolesFilter: Prisma.UserWhereInput = searchParams.has('roles')
+        ? { role: { in: pickerRoles(searchParams.get('roles'), null) } }
+        : {};
+
       // Tag filter (#887), evaluated in the DATABASE. The candidate list pages
       // through the server, so filtering client-side would filter one page and
       // call it the answer.
@@ -199,7 +205,7 @@ export async function GET(request: Request) {
       // an `AND`, so the search's `OR` and the tag filter's `AND` above can
       // neither widen nor replace it.
       const programScope: Prisma.UserWhereInput[] = grants ? [programPeopleWhere(grants) as Prisma.UserWhereInput] : [];
-      const where = withinTenant<Prisma.UserWhereInput>({ AND: [filters, searchFilter, ...programScope] }, tenant);
+      const where = withinTenant<Prisma.UserWhereInput>({ AND: [filters, searchFilter, rolesFilter, ...programScope] }, tenant);
 
       // Mentor picker with capacity/availability (#942): same `where` filters
       // as everything else here, but the response needs two computed fields no
@@ -268,7 +274,7 @@ export async function GET(request: Request) {
       const [total, archivedCount, users] = await Promise.all([
         prisma.user.count({ where }),
         // For the "Archived (N)" tab: same role/search filter, opposite status.
-        prisma.user.count({ where: withinTenant<Prisma.UserWhereInput>({ AND: [{ ...filters, isActive: false }, ...programScope] }, tenant) }),
+        prisma.user.count({ where: withinTenant<Prisma.UserWhereInput>({ AND: [{ ...filters, isActive: false }, rolesFilter, ...programScope] }, tenant) }),
         prisma.user.findMany({
           where,
           select,

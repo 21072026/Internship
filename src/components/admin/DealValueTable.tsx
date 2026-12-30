@@ -27,6 +27,10 @@ export function DealValueTable({ months, currency }: { months: DealValueMonth[];
       </>
     );
 
+  // Months long before the first deal say nothing: start one empty month ahead of it.
+  const first = months.findIndex((m) => m.won.count > 0 || m.lost.count > 0 || m.activeAtEnd.count > 0);
+  const shown = first > 1 ? months.slice(first - 1) : months;
+
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-sm" data-testid="deal-value-table">
@@ -41,7 +45,7 @@ export function DealValueTable({ months, currency }: { months: DealValueMonth[];
           </tr>
         </thead>
         <tbody className="divide-y divide-gray-50 dark:divide-gray-800">
-          {months.map((m) => {
+          {shown.map((m) => {
             const net = netChangeMinor(m);
             return (
               <tr key={m.month} data-testid={`deal-value-${m.month}`}>

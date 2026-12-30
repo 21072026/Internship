@@ -143,6 +143,7 @@ export default function AdminInvitationsPage() {
   const allSelected = rows.length > 0 && selectedVisible.length === rows.length;
   const toggleAll = () => setSelected(allSelected ? [] : visibleIds);
 
+  const filtering = q !== '' || status !== '' || role !== '' || from !== '' || to !== '';
   const clearFilters = () => {
     setQ('');
     setStatus('');
@@ -318,21 +319,24 @@ export default function AdminInvitationsPage() {
           <label htmlFor="invitations-to" className="block text-xs font-medium text-gray-500 mb-1">
             {v.toLabel}
           </label>
-          <div className="flex items-end gap-2">
-            <input
-              id="invitations-to"
-              data-testid="invitations-to"
-              type="date"
-              value={to}
-              onChange={(e) => setTo(e.target.value)}
-              className="block min-h-11 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2 text-sm text-gray-900 dark:text-gray-100"
-            />
-            <Button variant="ghost" size="sm" onClick={clearFilters} data-testid="invitations-clear">
-              {v.clearFilters}
-            </Button>
-          </div>
+          <input
+            id="invitations-to"
+            data-testid="invitations-to"
+            type="date"
+            value={to}
+            onChange={(e) => setTo(e.target.value)}
+            className="block min-h-11 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2 text-sm text-gray-900 dark:text-gray-100"
+          />
         </div>
       </div>
+
+      {filtering && (
+        <div className="mb-3">
+          <Button variant="ghost" size="sm" onClick={clearFilters} data-testid="invitations-clear">
+            {v.clearFilters}
+          </Button>
+        </div>
+      )}
 
       <div className="mb-3 flex flex-wrap items-center gap-2" data-testid="invitations-actions">
         <span className="text-sm text-gray-500">

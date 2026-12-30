@@ -349,7 +349,7 @@ const messages = {
     googleCalendarDesc: 'Let users sync meetings to their own Google Calendar with a Meet link, by their own consent.',
     googleConfigured: 'Configured',
     googleNotConfigured: 'Setup required',
-    googleSetupHint: 'Add a Google OAuth client (GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET) — see docs/google-calendar.md.',
+    googleSetupHint: 'Whoever runs this installation has to add a Google OAuth client first (GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET, docs/google-calendar.md).',
     googleReadyHint: 'OAuth client detected. Complete the connect wiring per docs/google-calendar.md, then users can link their calendar.',
     // #2011 — the video allowance, counted from our own webhook feed.
     videoAllowance: 'Video allowance',

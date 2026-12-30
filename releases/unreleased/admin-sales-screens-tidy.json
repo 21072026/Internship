@@ -1,0 +1,21 @@
+{
+  "bump": "patch",
+  "changelog": "- **Admin screens of the sales product, read page by page** (#4603). `/admin/ai` lists only the switches of tasks the organisation's product can run (`AiTaskSpec.capability`); `/admin/organizations` shows the rollout note, the subtitle about tenants and the search to the operator only, and leaves out the columns no listed organisation can fill; on `/admin/users` \"Login as\" for a record without a login sits in the row's menu, so the row no longer wraps; the clear button of `/admin/invitations` has its own line and appears only when a filter is set; the deal value table starts one month before the first deal. Remaining formal address on admin screens (billing, attributes, announcements, support, safeguarding) is informal like the rest. **Fixed:** `GET /api/users?view=picker` honours `roles`, so the owner filter of the admin board, the default owner of an import, the default lead owner in the settings and the team recipients of a scheduled report no longer list mentees or leads.",
+  "notes": {
+    "en": [
+      "Admin: the AI page lists only the features your product has, and the organization page shows only what concerns your own organization.",
+      "Admin: tidier rows in the user list, and the invitation filters no longer run off the edge of the page.",
+      "Owner lists (board filter, import, settings, scheduled reports) offer only your team again, not the leads or mentees."
+    ],
+    "tr": [
+      "Yönetim: AI sayfası yalnızca ürününde bulunan özellikleri, kurum sayfası da yalnızca kendi kurumunu ilgilendirenleri gösteriyor.",
+      "Yönetim: kullanıcı listesinde satırlar daha derli toplu; davet filtreleri artık sayfanın kenarından taşmıyor.",
+      "Sorumlu listeleri (pano filtresi, içe aktarma, ayarlar, zamanlanmış raporlar) yeniden yalnızca ekibini gösteriyor; müşteri adayları ve menteeler listelenmiyor."
+    ],
+    "de": [
+      "Verwaltung: Die KI-Seite listet nur Funktionen, die dein Produkt hat, und die Organisationsseite zeigt nur, was deine eigene Organisation betrifft.",
+      "Verwaltung: aufgeräumtere Zeilen in der Benutzerliste, und die Einladungsfilter laufen nicht mehr über den Seitenrand hinaus.",
+      "Listen für Zuständige (Board-Filter, Import, Einstellungen, geplante Berichte) zeigen wieder nur dein Team, nicht die Leads oder Mentees."
+    ]
+  }
+}

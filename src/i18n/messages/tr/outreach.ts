@@ -228,7 +228,7 @@ const messages: typeof en = {
     // Targeting, scheduling and read tracking (#1721).
     audienceTitle: 'Kime gidecek',
     audienceEveryone: 'Kurumdaki herkes',
-    audienceHint: 'Herkese ulaşmak için hiçbir şeyi işaretlemeyin. Bir grup içindeki seçimler birbirinin alternatifidir; farklı grupların hepsi uygulanır. Kitle, duyuru gönderildiği anda belirlenir; arada katılanlar da dahil olur.',
+    audienceHint: 'Herkese ulaşmak için hiçbir şeyi işaretleme. Bir grup içindeki seçimler birbirinin alternatifidir; farklı grupların hepsi uygulanır. Kitle, duyuru gönderildiği anda belirlenir; arada katılanlar da dahil olur.',
     audienceRoles: 'Roller',
     audienceCohorts: 'Programlar',
     audienceStages: 'Pipeline aşamaları',
