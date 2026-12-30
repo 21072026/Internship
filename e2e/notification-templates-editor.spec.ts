@@ -149,10 +149,12 @@ test('the editor page: pick, edit, preview, save, reset', async ({ page, context
   await editor.getByTestId('template-save').click();
   await expect(editor.getByTestId('template-message')).toHaveText('Saved.');
   await editor.getByTestId('template-reset').click();
+  await page.getByTestId('confirm-dialog-confirm').click();
   await expect(editor.getByTestId('template-message')).toHaveText('Back to the default wording.');
 
   await editor.getByTestId('template-lang-tr').click();
   await editor.getByTestId('template-reset').click();
+  await page.getByTestId('confirm-dialog-confirm').click();
   await expect(editor.getByTestId('template-message')).toHaveText('Back to the default wording.');
   const list = eventIn(await (await admin.get('/api/admin/notification-templates')).json());
   expect(Object.values(list.locales).every((l) => l.source === 'default')).toBe(true);

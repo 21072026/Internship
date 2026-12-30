@@ -319,6 +319,7 @@ const messages: typeof en = {
     flashUnavailable: 'Microsoft Outlook ist in dieser Installation nicht verfügbar.',
   },
   connectedCalendars: {
+    disconnectConfirm: 'Diesen Kalender trennen? Neue Termine werden dort nicht mehr eingetragen. Du kannst ihn jederzeit wieder verbinden.',
     section: 'Verbundene Kalender',
     description: 'Verbinde deinen eigenen Kalender, dann erscheinen die Termine, an denen du teilnimmst, auch dort. Vor dem Verbinden wird nirgends etwas geschrieben, und beim Trennen wird der Zugriff wieder entzogen.',
     notConfigured: 'In dieser Installation nicht verfügbar — der Betreiber hat diesen Anbieter nicht eingerichtet.',

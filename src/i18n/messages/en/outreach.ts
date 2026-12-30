@@ -511,6 +511,7 @@ const messages = {
     guardedStage: "(ended — never nudged)",
   },
   interest: {
+    capped: 'The newest {count} subscribers are shown. The CSV export contains all of them.',
     "title": "Not ready yet? Keep me posted",
     "email": "Email",
     "role": "I am a",

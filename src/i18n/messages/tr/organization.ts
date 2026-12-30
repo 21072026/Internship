@@ -250,6 +250,7 @@ const messages: typeof en = {
     errOwnArchive: 'Oturum açtığın kurumu arşivleyemezsin.',
   },
   organizations: {
+    ssoMappingRemoveConfirm: '“{claim}” eşlemesi kaldırılsın mı? Bir sonraki girişten itibaren uygulanmaz.',
     planRequestsLink: 'Plan değişikliği talepleri →',
     title: 'Kurumlar',
     subtitle: 'Bu örnekteki kiracılar — kurum oluştur ve her birinin ne kadar veri tuttuğunu gör. İzolasyon aşamalı olarak devreye alınıyor.',

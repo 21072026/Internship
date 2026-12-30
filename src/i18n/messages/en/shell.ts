@@ -207,6 +207,8 @@ const messages = {
     },
   },
   common: {
+    listCapped: 'The first {count} entries are shown. There are more.',
+    listCappedMore: 'Show more',
     unsavedLeave: 'You have unsaved changes on this page. Leave without saving?',
     unsavedLeaveAction: 'Leave without saving',
     listSort: { label: 'Sort by', newest: 'Newest first', oldest: 'Oldest first', name: 'Name (A–Z)' },
@@ -430,6 +432,8 @@ const messages = {
     extended: 'You stay signed in for another 12 hours.',
   },
   savedViews: {
+    removeConfirm: 'Delete the saved view “{name}”?',
+    removeSharedConfirm: 'Delete the saved view “{name}”? It disappears for everyone it is shared with.',
     save: 'Save view',
     namePrompt: 'Name this view',
     share: 'Share with my team',

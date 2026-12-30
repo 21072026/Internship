@@ -689,6 +689,7 @@ const messages: typeof en = {
   },
   // The notification template editor (#1719, /admin/notification-templates).
   notificationTemplates: {
+    resetConfirm: 'Varsayılan metne dönülsün mü? Bu dil için yazdığın metin silinir.',
     search: 'E-posta ara…',
     title: 'Bildirim e-postaları',
     subtitle: 'Platformun gönderdiği e-postaların metnini her dil için değiştir. Dokunmadığın her şey varsayılan metinle kalır.',

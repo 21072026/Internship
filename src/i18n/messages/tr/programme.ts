@@ -410,6 +410,7 @@ const messages: typeof en = {
     cloneFailed: 'Bu kohort kopyalanamadı.',
   },
   eligibility: {
+    deleteConfirm: '“{attribute}” kuralı silinsin mi? Kuralı yalnız bir süre durdurmak için bunun yerine “{active}” işaretini kaldır.',
     appliesTo: 'Kimin için',
     targets: { MENTEE: 'Mentee\'ler', MENTOR: 'Mentorlar', BOTH: 'İkisi' },
     previewMentors: 'Mentorlar: {total} kişiden {admitted} kişi uygun olurdu.',

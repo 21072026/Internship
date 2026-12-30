@@ -276,6 +276,8 @@ const messages = {
       rsvp: { PENDING: 'No response yet', ACCEPTED: 'Attending', DECLINED: 'Not attending' },
     },
     icsFeed: {
+      rotateConfirm: 'Generate a new link? Calendars that use the old link stop updating until you add the new one there.',
+      revokeConfirm: 'Revoke the link? Calendars that use it stop updating.',
       title: 'Subscribe in your calendar app',
       hint: 'Create a personal feed URL and add it to Google Calendar, Outlook or Apple Calendar — your meetings, recurring calls and stage deadlines stay in sync automatically.',
       create: 'Create feed link',

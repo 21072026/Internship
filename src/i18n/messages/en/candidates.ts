@@ -55,6 +55,7 @@ const messages = {
     },
   },
   candidateDetail: {
+    deleteEntryConfirm: 'Delete the entry “{from} → {to}” from the stage history? Reports that count stage changes no longer include it. The current stage stays as it is.',
     mergeWith: 'Merge with another record',
     companyInterest: { interested: 'Company is interested', shortlisted: 'Shortlisted by company', pass: 'Company passed' },
     saved: 'Changes saved',
@@ -111,6 +112,7 @@ const messages = {
     fields: { bio: 'Bio', skills: 'Expertise', interests: 'Interests', description: 'Description', industry: 'Industry' },
   },
   cv: {
+    deleteConfirm: 'Delete this CV? The file is removed for everyone who can see it.',
     title: 'CV / Resume',
     upload: 'Upload CV',
     replace: 'Replace CV',

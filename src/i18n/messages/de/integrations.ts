@@ -10,6 +10,7 @@ const messages: typeof en = {
     hooksSubtitle: 'Wir senden eine signierte Anfrage an Ihre URL, wenn sich bei Ihren vermittelten Kandidat:innen etwas ändert.',
   },
   sources: {
+    removeConfirm: 'Quelle „{name}“ löschen? Personen aus dieser Quelle bleiben, aber ihre Herkunft ist danach nicht mehr zu sehen. Das lässt sich nicht rückgängig machen.',
     title: 'Empfehlungsquellen',
     subtitle: 'Woher die Mentees kamen — Volumen und Conversion pro Quelle verfolgen',
     newSource: 'Neue Quelle',

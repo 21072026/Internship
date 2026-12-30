@@ -7,11 +7,13 @@ import { useT } from '@/i18n/client';
 import { cvViewHref } from '@/lib/cvLink';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 import { useSave } from '@/lib/useSave';
+import { useConfirm } from '@/components/ui/ConfirmProvider';
 
 // Upload / view / replace / delete a CV. Used by the mentee (self) on the
 // portal profile and by mentor/admin on a mentee's detail page.
 export function CvManager({ targetUserId, initialCvUrl, onChange }: { targetUserId?: string; initialCvUrl?: string | null; onChange?: (url: string | null) => void }) {
   const t = useT();
+  const confirm = useConfirm();
   const sendSave = useSave();
   const [cvUrl, setCvUrl] = useState<string | null>(initialCvUrl ?? null);
   const [busy, setBusy] = useState(false);
@@ -43,6 +45,7 @@ export function CvManager({ targetUserId, initialCvUrl, onChange }: { targetUser
 
   const remove = async () => {
     if (!cvUrl) return;
+    if (!(await confirm({ message: t.cv.deleteConfirm, confirmLabel: t.cv.delete, danger: true }))) return;
     setBusy(true);
     try {
       const base = cvUrl.split('?')[0];

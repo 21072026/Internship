@@ -732,6 +732,7 @@ const messages = {
   },
   // The notification template editor (#1719, /admin/notification-templates).
   notificationTemplates: {
+    resetConfirm: 'Go back to the default text? Your own text for this language is deleted.',
     search: 'Search e-mails…',
     title: 'Notification e-mails',
     subtitle: 'Change the words of the e-mails the platform sends, per language. Anything you leave alone keeps the shipped wording.',

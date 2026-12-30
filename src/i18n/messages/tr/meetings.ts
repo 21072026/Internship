@@ -319,6 +319,7 @@ const messages: typeof en = {
     flashUnavailable: 'Microsoft Outlook bu kurulumda kullanılamıyor.',
   },
   connectedCalendars: {
+    disconnectConfirm: 'Bu takvimin bağlantısı kesilsin mi? Yeni toplantılar artık bu takvime eklenmez. İstediğin zaman yeniden bağlayabilirsin.',
     section: 'Bağlı takvimler',
     description: 'Kendi takvimini bağla, katıldığın toplantılar orada da görünsün. Sen bağlamadan hiçbir yere bir şey yazılmaz; bağlantıyı kaldırdığında erişim de geri alınır.',
     notConfigured: 'Bu kurulumda kullanılamıyor — işletici bu sağlayıcıyı tanımlamamış.',

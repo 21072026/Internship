@@ -7,6 +7,9 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useLocale, useT } from '@/i18n/client';
 import { formatDateTime } from '@/lib/relativeTime';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { useLatestRequest } from '@/lib/useLatestRequest';
+import { loadJson } from '@/lib/loadJson';
 
 // The bounce/complaint suppression list (#1692), next to the mail queue in the
 // admin mail settings. Fed by GET /api/admin/email-suppressions, which decides
@@ -44,19 +47,21 @@ export function EmailSuppressionPanel({ scopeOrg }: { scopeOrg?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
 
+  const beginRequest = useLatestRequest();
+  const [failed, setFailed] = useState(false);
   const load = useCallback(() => {
     const params = new URLSearchParams();
     if (q.trim()) params.set('q', q.trim());
     if (showReleased) params.set('released', '1');
-    fetch(`/api/admin/email-suppressions?${params}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (!d) return;
-        setRows(d.rows);
-        setTruncated(!!d.truncated);
-      })
-      .catch(() => {});
-  }, [q, showReleased]);
+    const isLatest = beginRequest();
+    void loadJson<{ rows: Row[]; truncated?: boolean }>(`/api/admin/email-suppressions?${params}`).then((got) => {
+      if (!isLatest()) return;
+      setFailed(got.state === 'failed');
+      if (got.state !== 'ok') return;
+      setRows(got.data.rows);
+      setTruncated(!!got.data.truncated);
+    });
+  }, [q, showReleased, beginRequest]);
 
   useEffect(() => {
     const id = setTimeout(load, 250);
@@ -116,7 +121,9 @@ export function EmailSuppressionPanel({ scopeOrg }: { scopeOrg?: boolean }) {
           {note.text}
         </p>
       )}
-      {rows === null ? (
+      {failed ? (
+        <LoadErrorLine onRetry={load} testId="email-suppression-error" />
+      ) : rows === null ? (
         <p className="text-xs text-gray-400">…</p>
       ) : rows.length === 0 ? (
         <p className="text-xs text-gray-400" data-testid="email-suppression-empty">{s.suppressionsEmpty}</p>

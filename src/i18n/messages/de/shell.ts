@@ -199,6 +199,8 @@ const messages: typeof en = {
     },
   },
   common: {
+    listCapped: 'Die ersten {count} Einträge werden angezeigt. Es gibt weitere.',
+    listCappedMore: 'Mehr anzeigen',
     unsavedLeave: 'Du hast auf dieser Seite ungespeicherte Änderungen. Ohne Speichern verlassen?',
     unsavedLeaveAction: 'Ohne Speichern verlassen',
     listSort: { label: 'Sortieren', newest: 'Neueste zuerst', oldest: 'Älteste zuerst', name: 'Name (A–Z)' },
@@ -419,6 +421,8 @@ const messages: typeof en = {
     extended: 'Sie bleiben weitere 12 Stunden angemeldet.',
   },
   savedViews: {
+    removeConfirm: 'Gespeicherte Ansicht „{name}“ löschen?',
+    removeSharedConfirm: 'Gespeicherte Ansicht „{name}“ löschen? Sie verschwindet für alle, mit denen sie geteilt ist.',
     save: 'Ansicht speichern',
     namePrompt: 'Benenne diese Ansicht',
     share: 'Mit meinem Team teilen',

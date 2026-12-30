@@ -1,10 +1,13 @@
 'use client';
 
+import { useSave } from '@/lib/useSave';
 import { useOnce } from '@/lib/useOnce';
 import { useCallback, useEffect, useState } from 'react';
 import { Bookmark, Users, X } from 'lucide-react';
 import { useT } from '@/i18n/client';
 import { isOwnListSurface, type SavedViewDto, type SavedViewSurface } from '@/lib/savedViews';
+import { useConfirm } from '@/components/ui/ConfirmProvider';
+import { interpolate } from '@/lib/interpolate';
 
 type Filters = Record<string, string>;
 interface LocalView { name: string; filters: Filters }
@@ -32,6 +35,8 @@ export function SavedViews({
   onApply: (f: Filters) => void;
 }) {
   const t = useT();
+  const confirm = useConfirm();
+  const sendSave = useSave();
   const s = t.savedViews;
   const [views, setViews] = useState<SavedViewDto[]>([]);
   const [dialog, setDialog] = useState(false);
@@ -110,10 +115,12 @@ export function SavedViews({
   };
 
   const remove = async (view: SavedViewDto) => {
+    const message = interpolate(view.visibility === 'ORG' ? s.removeSharedConfirm : s.removeConfirm, { name: view.name });
+    if (!(await confirm({ message: message, confirmLabel: t.common.delete, danger: true }))) return;
     if (!surface) {
       localStorage.setItem(storageKey, JSON.stringify(readLocal().filter((v) => v.name !== view.name)));
     } else {
-      await fetch(`/api/admin/saved-views/${view.id}`, { method: 'DELETE' }).catch(() => null);
+      await sendSave(`/api/admin/saved-views/${view.id}`, { method: 'DELETE' });
     }
     await load();
   };

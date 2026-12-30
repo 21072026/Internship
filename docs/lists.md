@@ -30,6 +30,10 @@ return with Back. It does nothing on a normal visit.
 that has rows when the current one no longer exists (its last row was deleted, an old
 link). Every paged list calls it; a list rendered on the server clamps the page there.
 
+**Cut lists.** A list without pages that returns only its first rows reads one more than it shows
+(`readListLimit()` + `capRows()`, `src/lib/listLimit.ts`) and renders `<ListCapNote>`: it says that there
+are more and loads them. An export is never cut.
+
 **No match.** A filter without a hit renders `<NoMatches onClear={…} />`, never the
 first-run empty state.
 

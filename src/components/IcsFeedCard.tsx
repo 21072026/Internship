@@ -8,12 +8,14 @@ import { useT } from '@/i18n/client';
 import { useSave } from '@/lib/useSave';
 import { loadJson } from '@/lib/loadJson';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { useConfirm } from '@/components/ui/ConfirmProvider';
 
 // Subscribe-in-your-calendar-app card (#915). The URL embeds a personal,
 // unguessable token; rotating invalidates the old URL immediately, revoking
 // kills the feed. The feed itself is PII-minimal (title + time only).
 export function IcsFeedCard() {
   const t = useT();
+  const confirm = useConfirm();
   const sendSave = useSave();
   const [token, setToken] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -37,6 +39,8 @@ export function IcsFeedCard() {
   const feedUrl = token ? `${window.location.origin}/api/calendar/feed/${token}` : null;
 
   const rotate = async () => {
+    // The first link replaces nothing, so only a second one is asked about.
+    if (token && !(await confirm({ message: t.portal.icsFeed.rotateConfirm, confirmLabel: t.portal.icsFeed.rotate, danger: true }))) return;
     setBusy(true);
     try {
       const res = await sendSave('/api/account/ics-feed', { method: 'POST' });
@@ -48,6 +52,7 @@ export function IcsFeedCard() {
   };
 
   const revoke = async () => {
+    if (!(await confirm({ message: t.portal.icsFeed.revokeConfirm, confirmLabel: t.portal.icsFeed.revoke, danger: true }))) return;
     setBusy(true);
     try {
       const res = await sendSave('/api/account/ics-feed', { method: 'DELETE' });

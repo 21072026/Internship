@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { register } from 'node:module';
 
 register(new URL('./ts-extensionless-resolve.mjs', import.meta.url));
-const { sheetKindOf, readDataSheet, checkDataSet, invoiceTreatment, parseDay } = await import('../../src/lib/affiliateDataImportRule.ts');
+const { partnerTotals, sheetKindOf, readDataSheet, checkDataSet, invoiceTreatment, parseDay } = await import('../../src/lib/affiliateDataImportRule.ts');
 
 const NOW = new Date('2026-12-09T12:00:00Z');
 const table = (header, ...rows) => ({ header, rows: rows.map((values, i) => ({ row: i + 1, values })), delimiter: ',' });
@@ -143,4 +143,14 @@ test('a partner code keeps . and @; one with a space is refused (#3550)', () => 
   const p = readDataSheet('partners', table(['partner_code', 'name'], ['ada@example', 'Ada'], ['max.muster', 'Max'], ['old name', 'Old']), NOW);
   assert.deepEqual(codes(p), ['3:partner_code:invalid_code']);
   assert.deepEqual(p.rows.map((r) => r.code), ['ada@example', 'max.muster']);
+});
+
+test('totals per partner: paid and still owed, codes compared like the database does', () => {
+  const partners = [{ code: 'Acme-1', name: 'Acme' }];
+  const c = (partnerCode, amountMinor, status) => ({ partnerCode, amountMinor, status });
+  assert.deepEqual(partnerTotals({ partners, commissions: [c('zeta', 100, 'APPROVED'), c('acme-1', 300, 'PAID'), c('ACME-1', 200, 'APPROVED'), c('Acme-1', 50, 'PAID')] }), [
+    { code: 'Acme-1', name: 'Acme', paidMinor: 350, openMinor: 200 },
+    { code: 'zeta', name: null, paidMinor: 0, openMinor: 100 },
+  ]);
+  assert.deepEqual(partnerTotals({ partners, commissions: [] }), []);
 });

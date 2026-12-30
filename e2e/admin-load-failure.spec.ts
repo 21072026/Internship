@@ -76,6 +76,38 @@ test.describe('Admin screens say when something failed', () => {
     }
   });
 
+  test('a panel that cannot be loaded stays on the page and offers a retry', async ({ page }) => {
+    test.setTimeout(120_000);
+    const email = uniqueEmail('panel-failure');
+    const PANELS: { url: string; api: string; testId: string }[] = [
+      { url: '/admin/mentorship', api: '/api/admin/mentorship-requests', testId: 'request-queue-error' },
+      { url: '/admin/sla', api: '/api/admin/sla/compliance', testId: 'sla-compliance-error' },
+      { url: '/admin/analytics', api: '/api/admin/analytics/attendance', testId: 'meeting-attendance-error' },
+      { url: '/admin/invite', api: '/api/users', testId: 'invite-mentors-error' },
+    ];
+    try {
+      await signIn(page, email);
+      for (const { url, api, testId } of PANELS) {
+        await test.step(url, async () => {
+          let down = true;
+          const handler = (route: import('@playwright/test').Route) =>
+            down && new URL(route.request().url()).pathname === api
+              ? route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"down"}' })
+              : route.fallback();
+          await page.route('**/api/**', handler);
+          await page.goto(url);
+          await expect(page.getByTestId(testId)).toBeVisible();
+          down = false;
+          await page.getByTestId(`${testId}-retry`).click();
+          await expect(page.getByTestId(testId)).toHaveCount(0);
+          await page.unroute('**/api/**', handler);
+        });
+      }
+    } finally {
+      await cleanupByEmail(email);
+    }
+  });
+
   test('a save whose connection drops gives the button back and says so', async ({ page }) => {
     const email = uniqueEmail('save-offline');
     try {
