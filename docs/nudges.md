@@ -54,7 +54,8 @@ ever passed through as a `where`.
 5. **`cooldown`** / **`cap`** — counted over **every** nudge the person got in this org,
    not only this rule's: fatigue is a property of the inbox.
 
-Mail goes through `sendEmail()` (category `nudge`): the unsubscribe check, the outbound
+In the reader's quiet hours or on a blackout day a rule with mail is sent at the next open
+instant instead, judged again then. Mail goes through `sendEmail()` (category `nudge`): the unsubscribe check, the outbound
 approval hold (`OUTBOUND_CATEGORIES.nudge`, held for a lead under `lead_mail`),
 suppression and the EmailLog row all apply. Nudges never reach a COMPANY login, so the
 B2B advertising gate (`canSendMarketingEmail()`) is not reached; a recipient role added

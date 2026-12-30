@@ -248,6 +248,14 @@ test.describe('the fragments every meeting mail shares follow the body', () => {
     }
     expect(activityDigestTable(items, 'tr')).not.toBe(activityDigestTable(items, 'en'));
   });
+
+  test('a mentee name in the activity table is text, never markup', () => {
+    const row = { menteeName: '<a href="https://evil.example">Mia</a>', daysSinceLogin: 0, timeOnSiteSec: 0, pageViews: 0, goalsCompleted: 0, interactions: 0, meetings: 0, pipelineChanges: 0, messagesSent: 0, messagesReceived: 0 };
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const html = activityDigestTable([row] as any, 'en');
+    expect(html).not.toContain('<a href="https://evil.example">');
+    expect(html).toContain('&lt;a href=');
+  });
 });
 
 test.describe('no localisable string is left hardcoded in these mails', () => {

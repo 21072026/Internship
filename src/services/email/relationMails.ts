@@ -9,7 +9,7 @@ import { emailDictionary } from '@/i18n/emailDictionary';
 import { mailHtml } from '@/lib/mailText';
 import { interpolate } from '@/lib/interpolate';
 import { dedupeKeyFor } from '@/lib/mailDeliveryRule';
-import { notifyEvent } from '@/lib/notifications/router';
+import { notifyEvent, type NotifyResult } from '@/lib/notifications/router';
 import { escapeHtml as esc } from '@/lib/escapeHtml';
 import { emailBrand, resolveLocale, brandHeader, ctaBlock, assignedEmailLocale } from './layout';
 import { sendEmail, type SendEmailResult } from './send';
@@ -72,11 +72,10 @@ export async function sendDocumentReviewInviteEmail({
 // A stage-automation mail (#1703, src/lib/automation/). The copy is one of the
 // catalogued templates (`AUTOMATION_EMAIL_TEMPLATES`) — an admin picks it, never
 // writes it — and the recipient is the relation's own mentor or mentee, passed
-// by userId so the central unsubscribe check, the footer and the List-* headers
-// apply exactly as for every other pipeline mail ('stage-update' →
-// pipeline_updates). The link is the recipient's own role root.
+// by userId. It goes through the router (#1711), so the channel table, quiet
+// hours, the unsubscribe check and the footer apply as for every other pipeline
+// mail ('stage-update' → pipeline_updates). The link is the recipient's own role root.
 export async function sendAutomationEmail({
-  to,
   userId,
   template,
   name,
@@ -85,7 +84,6 @@ export async function sendAutomationEmail({
   locale,
   orgId,
 }: {
-  to: string;
   userId: string;
   template: 'menteeNextStep' | 'mentorCheckIn';
   name?: string | null;
@@ -93,17 +91,14 @@ export async function sendAutomationEmail({
   stage: string;
   locale?: string | null;
   orgId: string;
-}): Promise<SendEmailResult> {
+}): Promise<NotifyResult> {
   const brand = await emailBrand(orgId);
   const resolved = resolveLocale(locale);
   const T = (await emailDictionary(resolved, orgId)).notifications.automationEmail[template];
   const fill = (text: string) => text.replace('{stage}', stage).replace('{mentee}', menteeName);
   const link = `${brand.appUrl}${template === 'menteeNextStep' ? '/portal' : '/mentor'}`;
-  return sendEmail({
-    to,
-    userId,
+  const mail = {
     fromName: brand.name,
-    orgId,
     subject: fill(T.subject),
     category: 'stage-update',
     locale: resolved,
@@ -114,7 +109,11 @@ export async function sendAutomationEmail({
         <p>${esc(fill(T.body))}</p>
         ${ctaBlock(brand, link, esc(T.cta))}
       </div>`,
-  });
+  };
+  const opts = { channels: ['email'] as const, orgId, email: mail };
+  return template === 'menteeNextStep'
+    ? notifyEvent(userId, 'automation.stageReachedSelf', { stage }, opts)
+    : notifyEvent(userId, 'automation.stageReached', { name: menteeName, stage }, opts);
 }
 
 // --- Mentorship request lifecycle (#668) ------------------------------------

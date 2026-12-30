@@ -795,6 +795,18 @@ test.describe('the taxonomy covers what the app actually sends', () => {
     // this test asserting that no send site used its category. Two definitions of
     // "what the app sends" is one more than the codebase can keep true.
     const used = new Set<string>(sendSites().map((site) => site.category).filter((c): c is string => !!c));
+    // A mail pre-rendered at its call site and handed to the router (#1711) is
+    // sent too: `notifyEvent(…, { email: { category: '…' } })`.
+    for (const file of walk(SRC)) {
+      const src = fs.readFileSync(file, 'utf8');
+      if (!src.includes('notifyEvent(')) continue;
+      for (const m of src.matchAll(/\bemail:\s*\{/g)) {
+        const open = m.index! + m[0].length - 1;
+        const end = literalAt(src, open);
+        const category = end === -1 ? null : src.slice(open, end + 1).match(/\bcategory:\s*'([a-z0-9-]+)'/)?.[1];
+        if (category) used.add(category);
+      }
+    }
     const reachable = new Set<EmailGroupId>();
     for (const category of used) {
       const g = groupForCategory(category);

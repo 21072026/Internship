@@ -321,7 +321,12 @@ async function calendarFor(user: NotifyRecipient, orgId: string | null, blackout
  * mail (#4516) and can simply leave the person to its next run.
  */
 export async function closedNow(user: Pick<NotifyRecipient, 'id' | 'notificationPrefs' | 'timezone'>, orgId: string | null, now: Date = new Date()): Promise<boolean> {
-  return nextOpenInstant(now, await calendarFor(user, orgId, blackoutMemo())) !== null;
+  return (await opensAt(user, orgId, now)) !== null;
+}
+
+/** When a closed calendar opens again; null while it is open. */
+export async function opensAt(user: Pick<NotifyRecipient, 'id' | 'notificationPrefs' | 'timezone'>, orgId: string | null, now: Date = new Date()): Promise<Date | null> {
+  return nextOpenInstant(now, await calendarFor(user, orgId, blackoutMemo()));
 }
 
 export interface DeferredDelivery {
