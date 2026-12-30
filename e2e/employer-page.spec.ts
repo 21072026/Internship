@@ -179,6 +179,44 @@ test('/employers lists the companies that opened their roles, and those roles, a
   await prisma.company.update({ where: { id: ids.company }, data: { publicRoles: true } });
 });
 
+test('a visitor finds the open roles from the footer and searches them', async ({ page, request }) => {
+  await prisma.requisition.createMany({
+    data: [1, 2, 3, 4, 5, 6].map((n) => ({ orgId, companyId: ids.company, title: `Extra ${n} ${stamp}`, status: 'OPEN', openings: 1, city: n === 6 ? 'Köln' : 'Bonn', requiredSkills: n === 5 ? [`Kotlin${stamp}`] : [] })),
+  });
+  try {
+    await page.goto('/de/features');
+    await page.getByTestId('public-footer').getByRole('link', { name: 'Arbeitgeber und offene Stellen' }).click();
+    await expect(page).toHaveURL(/\/de\/employers$/);
+
+    // Two words, in any order and without the umlaut.
+    const search = page.getByTestId('directory-search');
+    await search.getByRole('searchbox').fill(`koln ${stamp}`);
+    await search.getByRole('button').click();
+    await expect(page).toHaveURL(/\/de\/employers\?q=/);
+    const roles = page.getByTestId('directory-roles');
+    await expect(roles.getByRole('listitem')).toHaveCount(1);
+    await expect(roles.getByRole('link')).toHaveText(`Extra 6 ${stamp}`);
+    await expect(page.getByTestId('directory-search-result')).toContainText(': 1.');
+
+    // By skill, and a search without a result keeps the way back.
+    await page.goto(`/employers?q=kotlin${stamp}`);
+    await expect(roles.getByRole('link')).toHaveText(`Extra 5 ${stamp}`);
+    await page.goto(`/employers?q=nothing-${stamp}`);
+    await expect(roles).toHaveCount(0);
+    await page.getByTestId('directory-search-result').getByRole('link').click();
+    await expect(roles.getByRole('link', { name: `Extra 1 ${stamp}` })).toBeVisible();
+
+    // Nobody listed, no link: the page would be a 404.
+    await prisma.company.update({ where: { id: ids.company }, data: { publicRoles: false } });
+    if ((await request.get('/employers')).status() === 404) {
+      expect(await (await request.get('/features')).text()).not.toContain('href="/employers"');
+    }
+  } finally {
+    await prisma.company.update({ where: { id: ids.company }, data: { publicRoles: true } });
+    await prisma.requisition.deleteMany({ where: { companyId: ids.company, title: { startsWith: 'Extra ' } } });
+  }
+});
+
 test('the company opens and closes its roles from its profile', async ({ page }) => {
   const stored = async () => (await prisma.company.findUniqueOrThrow({ where: { id: ids.company } })).publicRoles;
   await page.context().addCookies((await owner.storageState()).cookies);

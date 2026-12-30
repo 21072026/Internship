@@ -70,6 +70,10 @@ sitemap only when there is one. A dead address below `/employers` (a filled role
 stays a 404 and offers the list (`src/app/employers/not-found.tsx`). Sample data
 is not listed.
 
+The footer of every public page links to the list while it exists (`hasPublicEmployers()`).
+From six roles on the page has a search over title, company, place, work mode and skills
+(`?q=`, `matchesSearch()`), a plain GET form.
+
 ## The logo
 
 The company uploads a **file** (PNG, JPEG or WebP, 2 MB) on `/company/profile`,

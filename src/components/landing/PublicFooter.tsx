@@ -3,6 +3,7 @@ import { requestProductName } from '@/lib/hostBrand';
 import { APP_VERSION } from '@/lib/version';
 import { IS_DEMO_MODE, demoUrl } from '@/lib/demoMode';
 import { SOLUTION_LABELS, solutionPath, solutionsFor } from '@/lib/solutions';
+import { hasPublicEmployers } from '@/lib/employerPageStore';
 import { PublicFooterView, type PublicFooterFacts } from './PublicFooterView';
 
 /**
@@ -40,6 +41,7 @@ export async function publicFooterFacts(): Promise<PublicFooterFacts> {
       '/status': t.statusPage.title,
       '/accessibility': t.accessibility.title,
     },
+    employers: !isMarketing && (await hasPublicEmployers()) ? t.employerPage.directoryTitle : null,
     // One page per job a buyer searches for. Resolved here because the module
     // holds the whole copy of those pages, which no browser bundle should carry.
     solutions: {
