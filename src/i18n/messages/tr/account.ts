@@ -224,6 +224,7 @@ const messages: typeof en = {
     verifiedBody: 'E-postan onaylandı. Artık hesabına tam erişimin var.',
     verifyFailTitle: 'Doğrulama başarısız',
     verifyFailBody: 'Bu bağlantı geçersiz veya süresi dolmuş. E-posta adresini yaz, sana yenisini gönderelim.',
+    firstUseConsent: 'Okudum ve kabul ediyorum:',
     consentNote: 'Kaydolarak şunu kabul edersin:',
     privacyLink: 'gizlilik koşulları',
     termsLink: 'kullanım şartları',

@@ -14,17 +14,22 @@ import {
 } from '@/lib/ssoEnforcement';
 import { logActivity } from '@/lib/activity';
 import { logger } from '@/lib/logger';
+import { consentDueFor } from '@/lib/firstUseConsent';
+import { PRIVACY_POLICY_VERSION } from '@/lib/privacy';
 
 const schema = z.object({
   token: z.string().min(1),
   password: passwordSchema,
+  /** The privacy notice, on the first use of an account somebody else opened. */
+  consent: z.boolean().optional(),
 });
 
 // GET /api/auth/reset?token=... — lightweight validity check so the reset page
 // can show "this link is invalid or expired" before the user types anything.
 export async function GET(request: Request) {
   const token = new URL(request.url).searchParams.get('token') || '';
-  const record = await findByMailedToken(token, (stored) => prisma.passwordResetToken.findUnique({ where: { token: stored } }));
+  const record = await findByMailedToken(token, (stored) =>
+    prisma.passwordResetToken.findUnique({ where: { token: stored }, include: { user: { select: { id: true, password: true, consentAt: true } } } }));
   const valid = !!record && !record.used && record.expiresAt > new Date();
   // Enforced SSO (#1950): a link that will be refused on submit should say so
   // on arrival, not after the user has picked a password. `valid: false` alone
@@ -33,7 +38,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ valid: false, code: SSO_REQUIRED_CODE, error: SSO_REQUIRED_MESSAGE });
   }
   // `initial`: an account somebody else opened, whose owner is here for the first time.
-  return NextResponse.json({ valid, initial: valid && record!.purpose === 'SET_INITIAL' });
+  return NextResponse.json({ valid, initial: valid && record!.purpose === 'SET_INITIAL', consentDue: valid && (await consentDueFor(record!.user)) });
 }
 
 export async function POST(request: Request) {
@@ -77,7 +82,11 @@ export async function POST(request: Request) {
 
     // The account's org decides the policy (#1544): the row this link was
     // minted for, never the address's other world.
-    const owner = await prisma.user.findUnique({ where: { id: record.userId }, select: { orgId: true, isActive: true, email: true } });
+    const owner = await prisma.user.findUnique({ where: { id: record.userId }, select: { id: true, orgId: true, isActive: true, email: true, password: true, consentAt: true } });
+    const consentDue = !!owner && (await consentDueFor(owner));
+    if (consentDue && parsed.data.consent !== true) {
+      return NextResponse.json({ error: 'Consent to the privacy notice is required', code: 'consent_required' }, { status: 400 });
+    }
     const verdict = await checkPassword(password, owner?.orgId);
     if (!verdict.ok) return passwordRefusal(verdict);
 
@@ -98,6 +107,7 @@ export async function POST(request: Request) {
     // and whoever came later asked for a RESET one, chose a password and was then
     // refused at sign-in as unverified. A self-registered account is inactive
     // until /api/auth/verify-email admits it, and stays that route's business.
+    const now = new Date();
     await prisma.$transaction([
       prisma.user.update({
         where: { id: record.userId },
@@ -106,7 +116,8 @@ export async function POST(request: Request) {
           // Revoke every existing session (#868). A reset is what someone does
           // when they think an account is compromised; leaving the attacker's
           // 12-hour JWT alive defeated the exercise.
-          sessionsValidFrom: new Date(),
+          sessionsValidFrom: now,
+          ...(consentDue ? { consentAt: now } : {}),
           ...(record.purpose === 'SET_INITIAL' || owner?.isActive ? { emailVerified: true } : {}),
         },
       }),
@@ -116,6 +127,14 @@ export async function POST(request: Request) {
         where: { userId: record.userId, used: false },
         data: { used: true },
       }),
+      // The same record a registration writes: which notice, and when.
+      ...(consentDue
+        ? [prisma.userConsent.upsert({
+            where: { userId_type: { userId: record.userId, type: 'PRIVACY_POLICY' } },
+            create: { userId: record.userId, type: 'PRIVACY_POLICY', version: PRIVACY_POLICY_VERSION, grantedAt: now },
+            update: { version: PRIVACY_POLICY_VERSION, grantedAt: now, revokedAt: null },
+          })]
+        : []),
     ]);
 
     // Every remembered device of the account too (#1495): a reset is a

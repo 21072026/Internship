@@ -224,6 +224,7 @@ const messages = {
     verifiedBody: 'Your email is confirmed. You now have full access to your account.',
     verifyFailTitle: 'Verification failed',
     verifyFailBody: 'This link is invalid or has expired. Enter your email address and we will send you a new one.',
+    firstUseConsent: 'I have read and accept:',
     consentNote: 'By registering you accept our',
     privacyLink: 'privacy terms',
     termsLink: 'terms of service',

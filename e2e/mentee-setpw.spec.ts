@@ -40,6 +40,7 @@ test('adding a mentee with an email yields a set-password link the mentee can us
     await page.goto(`/auth/reset?token=${token}`);
     await page.getByLabel(/New password/).fill(menteePw);
     await page.getByLabel(/Confirm Password/i).fill(menteePw);
+    await page.getByTestId('reset-consent').check();
     const done = page.waitForResponse(
       (r) => r.url().includes('/api/auth/reset') && r.request().method() === 'POST'
     );
