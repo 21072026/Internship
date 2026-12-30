@@ -666,7 +666,7 @@
       "reason": "Public-by-design: only opted-in profiles (publicProfile: true, MENTEE/MENTOR) with PII-free fields are read, and the result is dropped unless the owner's org vertical matches the request host's world."
     },
     "src/app/p/[userId]/page.tsx": {
-      "count": 2,
+      "count": 1,
       "reason": "Public-by-design: both findFirst calls require publicProfile: true and select only shareable fields; the page also 404s a profile of another world. Note: generateMetadata (line 25) lacks that world check, so the name/role of an opted-in public profile can appear in the <title> on the other product's host — public data, but a worlds-rule inconsistency worth a follow-up."
     },
     "src/app/portal/journey/page.tsx": {

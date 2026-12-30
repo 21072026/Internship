@@ -44,6 +44,8 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
   const user = await prisma.user.findFirst({
     where: { id: userId, publicProfile: true, role: { in: ['MENTEE', 'MENTOR'] } },
     select: {
+      // Server-side only: which organization's sign-up the hint leads to.
+      orgId: true,
       fullName: true,
       role: true,
       university: true,
@@ -344,7 +346,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
           )}
 
           {requestable && !viewer && (
-            <JoinHint text={t.publicProfile.requestHint.replace('{name}', headline)} backTo={`/portal?mentor=${userId}`} testId="public-profile-join" />
+            <JoinHint text={t.publicProfile.requestHint.replace('{name}', headline)} backTo={`/portal?mentor=${userId}`} orgId={user.orgId} testId="public-profile-join" />
           )}
 
           <PublicContactForm userId={userId} />

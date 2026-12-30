@@ -92,6 +92,7 @@ const messages: typeof en = {
     joinTitle: '{programme} programına katıl',
     joinDescription: 'Hesabını oluştur. Ardından e-posta adresini doğrulayıp başlayabilirsin.',
     joinClosedTitle: 'Bu kayıt bağlantısı kapalı',
+    joinByInvitation: 'Bu programa davetle katılınıyor. Hesabın varsa giriş yapıp devam edebilirsin.',
     joinClosed: 'Bağlantıyı aldığın kurumdan yenisini iste. Hesabın varsa giriş yap.',
     ssoCode: 'Kurum kodu',
     passwordMismatch: 'Yeni parolalar eşleşmiyor',

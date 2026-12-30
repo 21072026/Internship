@@ -97,7 +97,7 @@ export default async function PublicRolePage({ params }: Props) {
             {e.apply}
           </Link>
         ) : (
-          <JoinHint text={e.roleApplyHint} backTo={apply} testId="public-role-apply-hint" />
+          <JoinHint text={e.roleApplyHint} backTo={apply} orgId={await employerOrgId(await headers())} testId="public-role-apply-hint" />
         )}
       </div>
     </PublicShell>
