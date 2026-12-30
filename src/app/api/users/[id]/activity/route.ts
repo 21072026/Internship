@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { actorFromSession, can } from '@/lib/authz';
+import { actionLabel } from '@/lib/activityLabels';
+import { getServerDictionary } from '@/i18n/server';
 import { prisma } from '@/lib/prisma';
 import { withTenantScope } from '@/lib/orgContext';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
@@ -31,7 +33,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     }
     if (!allowed) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
-    const [items, lastActive] = await Promise.all([
+    const [rows, lastActive, { t }] = await Promise.all([
       prisma.activityLog.findMany({
         where: { OR: [{ actorId: id }, { targetId: id }] },
         orderBy: { createdAt: 'desc' },
@@ -42,7 +44,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
         orderBy: { createdAt: 'desc' },
         select: { createdAt: true },
       }),
+      getServerDictionary(),
     ]);
+    const items = rows.map((r) => ({ ...r, label: actionLabel(t.activityActions, r.action) }));
 
     return NextResponse.json({ items, lastActiveAt: lastActive?.createdAt ?? null });
   });

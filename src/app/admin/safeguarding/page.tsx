@@ -315,7 +315,7 @@ export default function SafeguardingPage() {
                 </div>
                 <div className="text-sm text-gray-700 dark:text-gray-300">
                   {fillTemplate(s.from, { name: <strong>{row.sender.name ?? '—'}</strong> })}
-                  {row.sender.role ? <span className="text-gray-500 dark:text-gray-400"> · {row.sender.role}</span> : null}
+                  {row.sender.role ? <span className="text-gray-500 dark:text-gray-400"> · {t.roleNames[row.sender.role.toLowerCase() as keyof typeof t.roleNames] ?? row.sender.role}</span> : null}
                   {row.relation ? (
                     <span className="text-gray-500 dark:text-gray-400">
                       {' · '}

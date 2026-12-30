@@ -11,8 +11,9 @@ import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
 interface Item {
   id: string;
-  level: string;
+  level: 'DEBUG' | 'INFO' | 'WARNING' | 'ERROR';
   action: string;
+  label: string;
   detail: string | null;
   createdAt: string;
 }
@@ -62,8 +63,8 @@ export function UserActivityPanel({ userId, flagInactive = false }: { userId: st
         <div tabIndex={0} role="region" aria-label={t.activityFeed.title} className="space-y-2 max-h-72 overflow-y-auto">
           {items.map((i) => (
             <div key={i.id} className="flex items-center gap-2 text-sm border-b border-gray-50 pb-1.5 last:border-0">
-              <Badge variant={i.level === 'WARNING' ? 'warning' : i.level === 'ERROR' ? 'danger' : 'info'} className="text-[10px]">{i.level}</Badge>
-              <span className="font-mono text-xs text-gray-700">{i.action}</span>
+              <Badge variant={i.level === 'WARNING' ? 'warning' : i.level === 'ERROR' ? 'danger' : 'info'} className="text-[10px]">{t.activityFeed.levels[i.level]}</Badge>
+              <span className="text-gray-700" title={i.action}>{i.label}</span>
               {i.detail && <span className="text-xs text-gray-400 truncate">· {i.detail}</span>}
               <RelativeTime date={i.createdAt} className="ml-auto text-[11px] text-gray-400 flex-shrink-0" />
             </div>

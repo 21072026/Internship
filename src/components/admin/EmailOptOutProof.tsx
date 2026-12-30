@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useLocale, useT } from '@/i18n/client';
 import { formatDateTime } from '@/lib/relativeTime';
+import type { EmailGroupId } from '@/lib/emailGroups';
 import { sendRequest } from '@/lib/sendRequest';
 
 // "Show me this person's opt-out was honoured" (#2054). Every bulk path now
@@ -60,7 +61,7 @@ export function EmailOptOutProof() {
             <div className="mt-2 grid gap-3 sm:grid-cols-2">
               <table className="w-full text-xs" data-testid="email-optout-by-group">
                 <thead><tr className="text-left text-gray-500"><th className="py-1">{o.group}</th><th className="py-1 text-right">{o.count}</th></tr></thead>
-                <tbody>{body.suppression.byGroup.map((g) => <tr key={g.group} className="border-t border-gray-100 dark:border-gray-800"><td className="py-1">{g.group}</td><td className="py-1 text-right tabular-nums">{g.count}</td></tr>)}</tbody>
+                <tbody>{body.suppression.byGroup.map((g) => <tr key={g.group} className="border-t border-gray-100 dark:border-gray-800"><td className="py-1">{t.emailGroups[g.group as EmailGroupId]?.name ?? g.group}</td><td className="py-1 text-right tabular-nums">{g.count}</td></tr>)}</tbody>
               </table>
               <table className="w-full text-xs" data-testid="email-optout-by-category">
                 <thead><tr className="text-left text-gray-500"><th className="py-1">{o.category}</th><th className="py-1 text-right">{o.count}</th></tr></thead>

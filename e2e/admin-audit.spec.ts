@@ -190,6 +190,11 @@ test('the audit page lists rows with names, and an impersonation row shows its o
     await expect(row).toHaveCount(1, { timeout: 10_000 });
     await expect(row).toContainText(s.admin.email);
     await expect(row).toContainText('Support ticket');
+    // The trail names the action; typing that name finds the row as well as its code does.
+    await expect(row).toContainText("Opened another person's account");
+    await page.getByTestId('audit-filter-action').fill('opened another');
+    await expect(page).toHaveURL(/action=opened/);
+    await expect(row).toHaveCount(1, { timeout: 10_000 });
     await expect(row.getByTestId('audit-activity')).toContainText('203.0.113.7');
     await expect(row.getByTestId('audit-activity')).toContainText('E2E-Agent/1.0');
     await expect(row.getByRole('link', { name: 'Open in activity log' })).toHaveAttribute('href', '/admin/activity?action=impersonate.start');

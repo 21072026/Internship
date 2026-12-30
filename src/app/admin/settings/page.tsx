@@ -43,6 +43,7 @@ import { loadJson } from '@/lib/loadJson';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { OptionsError } from '@/components/ui/OptionsError';
 import { useStaffOptions } from '@/lib/useOptions';
+import { groupForCategory } from '@/lib/emailGroups';
 
 // The delivery log answers "did our mail actually go out, and when?", and a
 // newsletter or announcement send writes one EmailLog row per recipient — 50
@@ -62,6 +63,21 @@ const TAB_OF_HASH: Record<string, SettingsTab> = { '#email': 'email', '#first-co
 export default function AdminSettingsPage() {
   const t = useT();
   const locale = useLocale();
+  // A mail's kind as the notification settings name it, not its internal category.
+  const mailKind = (category: string | null) => {
+    const group = groupForCategory(category);
+    return group ? t.emailGroups[group].name : category?.replace(/^\(.*\)$/, '—') ?? '—';
+  };
+  const mailUse = (rows: { category: string; transport: string; count: number }[]) => {
+    const sums = new Map<string, { kind: string; transport: string; count: number }>();
+    for (const { category, transport, count } of rows) {
+      const kind = mailKind(category);
+      const sum = sums.get(`${kind}-${transport}`) ?? { kind, transport, count: 0 };
+      sum.count += count;
+      sums.set(`${kind}-${transport}`, sum);
+    }
+    return [...sums.values()].sort((a, b) => b.count - a.count);
+  };
   const [reminderDays, setReminderDays] = useState('14');
   // Meeting reminder lead times in minutes (#1636); '' = the built-in defaults.
   const [meetingLeads, setMeetingLeads] = useState('');
@@ -1142,9 +1158,9 @@ export default function AdminSettingsPage() {
                         job can be moved to the bulk channel instead of paying more. */}
                     {emailLog && emailLog.byCategory.length > 0 && (
                       <div className="mb-3 flex flex-wrap gap-1.5" data-testid="email-category-usage">
-                        {emailLog.byCategory.slice(0, 8).map((c) => (
+                        {mailUse(emailLog.byCategory).slice(0, 8).map((c) => (
                           <span
-                            key={`${c.category}-${c.transport}`}
+                            key={`${c.kind}-${c.transport}`}
                             className={`rounded px-1.5 py-0.5 text-[11px] ${
                               c.transport === 'bulk'
                                 ? 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300'
@@ -1152,7 +1168,7 @@ export default function AdminSettingsPage() {
                             }`}
                             title={c.transport === 'bulk' ? t.settings.bulkChannelOn : t.settings.primaryChannel}
                           >
-                            {c.category} {c.count}
+                            {c.kind}: {c.count}
                           </span>
                         ))}
                       </div>
@@ -1187,11 +1203,11 @@ export default function AdminSettingsPage() {
                                           : 'text-red-600 dark:text-red-400'
                                     }
                                   >
-                                    ● {e.status === 'DEFERRED' ? t.settings.emailLogStatusDeferred : e.status === 'HELD' ? t.settings.emailLogStatusHeld : e.status}
+                                    ● {t.settings.emailLogStatus[e.status as keyof typeof t.settings.emailLogStatus] ?? e.status}
                                   </span>
                                 </td>
-                                <td className="py-1.5 pr-2 text-gray-500 dark:text-gray-400">
-                                  {e.category ?? '—'}
+                                <td className="py-1.5 pr-2 text-gray-500 dark:text-gray-400" title={e.category ?? undefined}>
+                                  {mailKind(e.category)}
                                   {e.transport === 'bulk' && <span className="text-gray-400"> ·{t.settings.bulkTag}</span>}
                                 </td>
                                 <td className="py-1.5 pr-2 truncate max-w-[16rem]" title={e.to}>{e.to}</td>

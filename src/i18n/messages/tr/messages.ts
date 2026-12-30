@@ -1,7 +1,7 @@
 import type en from '../en/messages.ts';
 
 const messages: typeof en = {
-  activityFeed: { title: 'Aktivite', none: 'Henüz aktivite yok', neverActive: 'Henüz kayıtlı aktivite yok.', inactiveDays: '{d} gündür pasif — iletişime geçmeyi düşün.' },
+  activityFeed: { levels: { DEBUG: 'Ayrıntı', INFO: 'Bilgi', WARNING: 'Uyarı', ERROR: 'Hata' }, title: 'Aktivite', none: 'Henüz aktivite yok', neverActive: 'Henüz kayıtlı aktivite yok.', inactiveDays: '{d} gündür pasif — iletişime geçmeyi düşün.' },
   messages: {
     title: 'Mesajlar',
     inboxSubtitle: 'Yazışmaların',

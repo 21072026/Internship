@@ -257,7 +257,7 @@ export default function AdminWeeklyReportsPage() {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="weekly-reports-summary">
         {[
           { label: T.interns, value: String(summary.interns), id: 'interns' },
-          { label: T.rate, value: pct(summary.rate), id: 'rate' },
+          { label: T.rate, value: summary.rate === null ? '—' : pct(summary.rate), id: 'rate' },
           { label: T.compliant, value: String(summary.compliant), id: 'compliant' },
           { label: T.behindTwo, value: String(summary.behindTwo), id: 'behind-two' },
         ].map((s) => (

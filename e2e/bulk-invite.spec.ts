@@ -151,8 +151,8 @@ test('a semicolon file with its own column names fills the list and previews', a
     await page.getByTestId('bulk-invite-preview-button').click();
     await expect(page.getByTestId('bulk-invite-count-invitable')).toContainText('2');
     await expect(page.getByTestId('bulk-invite-count-errors')).toContainText('0');
-    await expect(page.getByTestId('bulk-invite-row-1')).toContainText('MENTOR');
-    await expect(page.getByTestId('bulk-invite-row-2')).toContainText('MENTEE');
+    await expect(page.getByTestId('bulk-invite-row-1')).toContainText('Mentor');
+    await expect(page.getByTestId('bulk-invite-row-2')).toContainText('Mentee');
     // Cells copied from a spreadsheet arrive separated by tabs; editing drops the shown verdict.
     await page.getByTestId('bulk-invite-input').fill(`Deniz Kaya\tdeniz-${tag}@example.com`);
     await expect(page.getByTestId('bulk-invite-send')).toBeDisabled();

@@ -1,4 +1,5 @@
 import account from './account.ts';
+import activityLog from './activityLog.ts';
 import admin from './admin.ts';
 import affiliateAdmin from './affiliateAdmin.ts';
 import affiliatePartner from './affiliatePartner.ts';
@@ -30,6 +31,7 @@ import surveys from './surveys.ts';
 
 const en = {
   ...account,
+  ...activityLog,
   ...admin,
   ...affiliateAdmin,
   ...affiliatePartner,
