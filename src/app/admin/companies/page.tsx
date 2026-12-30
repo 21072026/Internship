@@ -49,6 +49,7 @@ interface Company {
   description?: string;
   contactEmail?: string;
   industry?: string;
+  logoUrl?: string | null;
   // Open positions — Requisition only (#1875).
   requisitions: OpenPosition[];
   _count: { mentorships: number };
@@ -563,6 +564,7 @@ export default function CompaniesPage() {
                 onCancel={closeCompanyForm}
                 isEditing={!!editingCompany}
                 companyId={editingCompany?.id}
+                logoUrl={editingDetail?.logoUrl}
               />
             )}
           </div>

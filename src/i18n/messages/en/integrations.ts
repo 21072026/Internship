@@ -2,6 +2,10 @@ const messages = {
   sourceIntegrations: {
     navLink: 'API keys',
     scopeCandidates: 'Your referred candidates (read)',
+    subtitle: 'Connect your own system and read what became of the candidates you referred. A key reads only those candidates, and it always expires.',
+    namePlaceholder: 'e.g. Student system sync',
+    notAssigned: 'Your account is not linked to a source yet.',
+    hooksSubtitle: 'We send a signed request to your URL when something changes for a candidate you referred.',
   },
   sources: {
     title: 'Referral sources',

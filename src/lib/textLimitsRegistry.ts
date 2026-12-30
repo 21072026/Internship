@@ -112,7 +112,7 @@ export const COLUMN_GUARDS: Record<string, Record<string, Guard>> = {
     description: { limit: 'companyDescription', files: COMPANY_WRITERS },
     contactEmail: { limit: 'companyContactEmail', files: COMPANY_WRITERS },
     industry: { limit: 'companyIndustry', files: COMPANY_WRITERS },
-    logoUrl: { limit: 'companyLogoUrl', files: COMPANY_WRITERS },
+    logoUrl: { limit: 'companyLogoUrl', files: ['src/app/api/companies/route.ts', 'src/app/api/companies/[id]/route.ts'] },
     size: { limit: 'companySize', files: COMPANY_WRITERS },
     address: { limit: 'companyAddress', files: COMPANY_WRITERS },
     // No company FORM writes these yet (#2405/#2407): the importer's validator

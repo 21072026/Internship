@@ -452,7 +452,6 @@ const messages: typeof en = {
     contactEmail: 'İletişim E-postası',
     size: 'Şirket Büyüklüğü',
     sizePlaceholder: 'ör. 11-50',
-    logoUrl: 'Logo URL',
     quota: 'Staj Kontenjanı',
     quotaPlaceholder: 'ör. 5',
     address: 'Adres',
@@ -532,6 +531,14 @@ const messages: typeof en = {
       generic: 'Bir şeyler ters gitti. Lütfen tekrar deneyin.',
     },
   },
+  companyLogo: {
+    label: 'Logo',
+    hint: 'PNG, JPEG ya da WebP, en fazla 2 MB.',
+    upload: 'Logo yükle',
+    replace: 'Değiştir',
+    remove: 'Kaldır',
+    external: 'Daha önce kaydedilen logo başka bir sitedeki bir adres ve tarayıcılar onu burada yüklemez. Dosyanın kendisi yüklenmeli.',
+  },
   companyProfile: {
     navLink: 'Şirket profili',
     title: 'Şirket profili',
@@ -550,7 +557,6 @@ const messages: typeof en = {
     },
     fields: {
       description: 'Açıklama',
-      logoUrl: 'Logo URL',
       industry: 'Sektör',
       size: 'Şirket büyüklüğü',
       address: 'Adres',

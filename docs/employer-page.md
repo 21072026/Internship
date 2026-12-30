@@ -32,6 +32,17 @@ The page shows:
 **Never** shown: `contactEmail`, `address` or any other internal field. The
 select in `loadPublicEmployer()` is the whole public surface.
 
+## The logo
+
+The company uploads a **file** (PNG, JPEG or WebP, 2 MB) on `/company/profile`,
+or an admin does in the company form: `POST /api/companies/[id]/logo` (#4558).
+It is a `CompanyLogo` row, served at `/api/company-logo/<id>`; each upload has a
+new id, so the response is cached for good. An external address would never
+show, because the page policy allows images from our own host only
+(`img-src 'self'`). `shownLogoUrl()` (`src/lib/logoUrl.ts`) therefore treats a
+stored external address as "no logo" on every page; use it wherever a tenant's
+or a company's logo is rendered.
+
 ## How it is found
 
 - `/sitemap.xml` lists every published page of the host's tenant, in all three

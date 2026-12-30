@@ -4,6 +4,10 @@ const messages: typeof en = {
   sourceIntegrations: {
     navLink: 'API-Schlüssel',
     scopeCandidates: 'Ihre vermittelten Kandidat:innen (lesen)',
+    subtitle: 'Verbinden Sie Ihr eigenes System und lesen Sie, was aus Ihren vermittelten Kandidat:innen geworden ist. Ein Schlüssel liest nur diese Personen und läuft immer ab.',
+    namePlaceholder: 'z. B. Abgleich mit dem Studierendensystem',
+    notAssigned: 'Ihr Konto ist noch keiner Quelle zugeordnet.',
+    hooksSubtitle: 'Wir senden eine signierte Anfrage an Ihre URL, wenn sich bei Ihren vermittelten Kandidat:innen etwas ändert.',
   },
   sources: {
     title: 'Empfehlungsquellen',

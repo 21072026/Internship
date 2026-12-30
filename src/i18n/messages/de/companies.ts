@@ -453,7 +453,6 @@ const messages: typeof en = {
     contactEmail: 'Kontakt-E-Mail',
     size: 'Unternehmensgröße',
     sizePlaceholder: 'z. B. 11-50',
-    logoUrl: 'Logo-URL',
     quota: 'Praktikumskontingent',
     quotaPlaceholder: 'z. B. 5',
     address: 'Adresse',
@@ -533,6 +532,14 @@ const messages: typeof en = {
       generic: 'Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.',
     },
   },
+  companyLogo: {
+    label: 'Logo',
+    hint: 'PNG, JPEG oder WebP, bis 2 MB.',
+    upload: 'Logo hochladen',
+    replace: 'Ersetzen',
+    remove: 'Entfernen',
+    external: 'Das bisher gespeicherte Logo ist eine Adresse auf einer anderen Website, die Browser hier nicht laden. Bitte die Datei hochladen.',
+  },
   companyProfile: {
     navLink: 'Unternehmensprofil',
     title: 'Unternehmensprofil',
@@ -551,7 +558,6 @@ const messages: typeof en = {
     },
     fields: {
       description: 'Beschreibung',
-      logoUrl: 'Logo-URL',
       industry: 'Branche',
       size: 'Unternehmensgröße',
       address: 'Adresse',
