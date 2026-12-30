@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **The links a programme hands out show their own card.** `/join/<slug>` and a mentor's `/apply/<id>` were shared with the landing page's picture. The sign-up link's card now carries the programme's name and colour; the application card carries the page's title and, like its text, never the mentor's name.",
+  "notes": {
+    "en": [
+      "Your programme's sign-up link shows your programme's name in its preview when you share it."
+    ],
+    "tr": [
+      "Programının kayıt linkini paylaştığında önizlemede programının adı görünüyor."
+    ],
+    "de": [
+      "Wenn du den Anmeldelink deines Programms teilst, zeigt die Vorschau den Namen deines Programms."
+    ]
+  }
+}
