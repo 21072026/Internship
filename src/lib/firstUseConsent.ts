@@ -14,3 +14,12 @@ export async function consentDueFor(user: { id: string; password: string; consen
   if (isPendingActivation(user)) return true;
   return (await prisma.passwordResetToken.count({ where: { userId: user.id, purpose: 'SET_INITIAL' } })) > 0;
 }
+
+/** The auditable half of that answer, the record a registration writes. For a transaction. */
+export function recordPrivacyConsent(userId: string, version: string, at: Date) {
+  return prisma.userConsent.upsert({
+    where: { userId_type: { userId, type: 'PRIVACY_POLICY' } },
+    create: { userId, type: 'PRIVACY_POLICY', version, grantedAt: at },
+    update: { version, grantedAt: at, revokedAt: null },
+  });
+}
