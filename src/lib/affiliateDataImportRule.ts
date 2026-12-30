@@ -28,6 +28,7 @@ const MAX_MINOR = 2_147_483_647;
 const MAX_REF = 120;
 const MAX_NAME = 160;
 const MAX_EMAIL = 191;
+const MAX_NOTE = 300;
 
 export type DataSheet = 'partners' | 'customers' | 'invoices' | 'commissions' | 'payouts';
 export const DATA_SHEETS: readonly DataSheet[] = ['partners', 'customers', 'invoices', 'commissions', 'payouts'];
@@ -37,13 +38,13 @@ export const DATA_COLUMNS: Record<DataSheet, { required: readonly string[]; opti
     required: ['partner_code', 'name'],
     optional: ['email', 'status', 'registered_on', 'ended_on', 'special_from', 'special_percent', 'special_switch_at_customer', 'special_window_months', 'special_until', 'after_counter'],
   },
-  customers: { required: ['customer_no', 'partner_code'], optional: ['customer_name', 'registered_on', 'status', 'cancelled_on'] },
+  customers: { required: ['customer_no', 'partner_code'], optional: ['customer_name', 'registered_on', 'status', 'cancelled_on', 'free_until', 'country'] },
   invoices: {
     required: ['invoice_no', 'customer_no', 'invoice_date', 'paid_amount'],
     optional: ['billing_month', 'transaction_count', 'free_transaction_count', 'net_amount', 'vat_amount', 'gross_amount', 'reverse_charge', 'paid_on', 'payment_status', 'refunded_amount', 'refunded_on'],
   },
-  commissions: { required: ['partner_code', 'customer_no', 'invoice_no', 'commission_amount', 'status'], optional: ['payout_ref'] },
-  payouts: { required: ['payout_ref', 'partner_code', 'amount', 'paid_on'], optional: ['bank_reference'] },
+  commissions: { required: ['partner_code', 'customer_no', 'invoice_no', 'commission_amount', 'status'], optional: ['payout_ref', 'calculation_note'] },
+  payouts: { required: ['payout_ref', 'partner_code', 'amount', 'paid_on'], optional: ['bank_reference', 'deducted_amount'] },
 };
 
 /**
@@ -71,6 +72,7 @@ export type DataIssueCode =
   | 'invalid_amount'
   | 'invalid_count'
   | 'free_without_count'
+  | 'invalid_country'
   | 'refund_day_without_amount'
   | 'refund_exceeds_paid'
   | 'refund_before_payment'
@@ -125,6 +127,10 @@ export interface ImportCustomer {
   partnerCode: string;
   registeredOn: Date | null;
   cancelledOn: Date | null;
+  /** The last day of the customer's free period (#4740); may lie ahead. */
+  freeUntil: Date | null;
+  /** ISO 3166-1 alpha-2, upper case (#4740). Informational. */
+  country: string | null;
 }
 export interface ImportInvoice {
   row: number;
@@ -172,6 +178,8 @@ export interface ImportCommission {
   amountMinor: number;
   status: 'PAID' | 'APPROVED';
   payoutRef: string | null;
+  /** Why a hand-calculated commission is what it is (#4740); admins only. */
+  note: string | null;
 }
 export interface ImportPayout {
   row: number;
@@ -180,6 +188,8 @@ export interface ImportPayout {
   amountMinor: number;
   paidAt: Date;
   bankReference: string | null;
+  /** A debt the transfer was reduced by (#4740): amount + deducted = its commissions. */
+  deductedMinor: number;
 }
 
 export interface DataSet {
@@ -292,7 +302,13 @@ export function readDataSheet(kind: DataSheet, table: ParsedTable, now: Date): {
       if (rawStatus !== 'ACTIVE' && rawStatus !== 'CANCELLED') bad('status', 'invalid_status');
       const cancelledOn = take('cancelled_on', dayCell(get('cancelled_on'), false, now));
       if (rawStatus === 'CANCELLED' && !cancelledOn) bad('cancelled_on', 'required');
-      value = { row: r.row, ref, name, partnerCode, registeredOn, cancelledOn: rawStatus === 'CANCELLED' ? cancelledOn : null };
+      // The free period's end may lie ahead (#4740): a day, not limited to the past.
+      const rawFreeUntil = get('free_until');
+      const freeUntil = rawFreeUntil ? parseDay(rawFreeUntil) : null;
+      if (rawFreeUntil && !freeUntil) bad('free_until', 'invalid_date');
+      const rawCountry = get('country').toUpperCase();
+      if (rawCountry && !/^[A-Z]{2}$/.test(rawCountry)) bad('country', 'invalid_country');
+      value = { row: r.row, ref, name, partnerCode, registeredOn, cancelledOn: rawStatus === 'CANCELLED' ? cancelledOn : null, freeUntil, country: rawCountry || null };
     } else if (kind === 'invoices') {
       const ref = take('invoice_no', keyCell(get('invoice_no'), true));
       const customerRef = take('customer_no', keyCell(get('customer_no'), true));
@@ -344,14 +360,16 @@ export function readDataSheet(kind: DataSheet, table: ParsedTable, now: Date): {
       const status = rawStatus === 'PAID' || rawStatus === 'APPROVED' ? rawStatus : null;
       if (!status) bad('status', 'invalid_status');
       const payoutRef = take('payout_ref', keyCell(get('payout_ref'), false));
-      value = { row: r.row, partnerCode, customerRef, invoiceRef, amountMinor, status, payoutRef };
+      const note = take('calculation_note', textCell(get('calculation_note'), MAX_NOTE, false)) ?? null;
+      value = { row: r.row, partnerCode, customerRef, invoiceRef, amountMinor, status, payoutRef, note };
     } else {
       const ref = take('payout_ref', keyCell(get('payout_ref'), true));
       const partnerCode = take('partner_code', codeCell(get('partner_code')));
       const amountMinor = take('amount', amountCell(get('amount'), true));
       const paidAt = take('paid_on', dayCell(get('paid_on'), true, now));
       const bankReference = take('bank_reference', textCell(get('bank_reference'), MAX_REF, false));
-      value = { row: r.row, ref, partnerCode, amountMinor, paidAt, bankReference };
+      const deductedMinor = take('deducted_amount', amountCell(get('deducted_amount'), false)) ?? 0;
+      value = { row: r.row, ref, partnerCode, amountMinor, paidAt, bankReference, deductedMinor };
     }
     if (found.length > 0) issues.push(...found);
     else rows.push(value);
@@ -469,7 +487,8 @@ export function checkDataSet(set: DataSet, known: KnownData): DataIssue[] {
     if (!partnerKnown(p.partnerCode)) issues.push({ sheet: 'payouts', row: p.row, code: 'unknown_partner', subject: p.partnerCode });
     const sum = payoutSum.get(sameKey(p.ref));
     if (sum === undefined) issues.push({ sheet: 'payouts', row: p.row, code: 'payout_empty', subject: p.ref });
-    else if (sum !== p.amountMinor) issues.push({ sheet: 'payouts', row: p.row, code: 'payout_sum', subject: p.ref });
+    // What was transferred plus the debt it was reduced by (#4740) = its commissions.
+    else if (sum !== p.amountMinor + (p.deductedMinor ?? 0)) issues.push({ sheet: 'payouts', row: p.row, code: 'payout_sum', subject: p.ref });
     // A payout is known by its commissions: all of them recorded (a repeat delivery)
     // or none. A half-recorded one is a conflict an admin must look at.
     const mine = commissionsOf.get(sameKey(p.ref)) ?? [];

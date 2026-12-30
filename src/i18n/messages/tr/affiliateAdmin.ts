@@ -434,6 +434,7 @@ const messages: typeof en = {
   },
   affiliateCustomers: {
     campaign: 'Kampanya: {tag}',
+    countryTitle: 'Ülke (veri aktarımından)',
     colActions: 'İşlemler',
     showArchived: 'Arşivlenen müşterileri göster',
     showActive: 'Müşteri listesine dön',
@@ -508,6 +509,7 @@ const messages: typeof en = {
     laterPaymentOf: '{invoice} faturasının sonraki ödemesi',
     refundedLine: 'iade edilen: {amount}',
     beforeRefund: 'iadeden önce: {amount}',
+    calculationNoteTitle: 'Önceki sistemden not (veri aktarımı); partnerler görmez',
   },
   affiliatePayments: {
     closeForm: 'Formu kapat',
@@ -983,6 +985,7 @@ const messages: typeof en = {
       refund_day_without_amount: 'iade günü için refunded_amount gerekir (veya payment_status REFUNDED)',
       refund_exceeds_paid: 'ödenenden fazla iade',
       refund_before_payment: 'ödemeden önce iade edilmiş',
+      invalid_country: 'ülke kodu değil (iki harf, ör. DE)',
       free_without_count: 'ücretsiz işlemler için ücretli işlem sayısı da transaction_count sütununda olmalı (yoksa 0)',
       invalid_date: 'geçerli bir gün değil (YYYY-AA-GG ya da GG.AA.YYYY)',
       future_date: 'gelecekte',

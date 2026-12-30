@@ -9917,6 +9917,12 @@ model AffiliateCustomer {
   // commissions kept. A customer with no payment is deleted instead. Null = listed.
   archivedAt DateTime?
 
+  // The last day of the customer's free period, when the source system names it
+  // (#4740, the data import's `free_until`). Null: `registered + freeMonths`.
+  freeUntil DateTime?
+  // ISO 3166-1 alpha-2 (#4740), informational: reverse charge stays its own flag.
+  country   String?   @db.VarChar(2)
+
   @@unique([orgId, externalRef])
   @@index([partnerId])
 }
@@ -9991,6 +9997,9 @@ model AffiliateCommission {
   payoutId         String?
   payout           AffiliatePayout?          @relation(fields: [payoutId], references: [id])
   paidAt           DateTime?
+  // Why a commission taken over from the previous system is what it is (#4740, the
+  // data import's `calculation_note`). Admins only: never in a partner's view.
+  calculationNote  String?                   @db.VarChar(300)
   createdAt        DateTime                  @default(now())
   updatedAt        DateTime                  @updatedAt
 

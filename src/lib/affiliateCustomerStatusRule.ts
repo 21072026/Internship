@@ -43,6 +43,11 @@ export interface CustomerStatusInput {
   lastPaymentAt: Date | null;
   /** `AffiliateCustomer.endedAt`: the account's cancellation, null when live. */
   endedAt: Date | null;
+  /**
+   * `AffiliateCustomer.freeUntil` (#4740): the free period's last day when the source
+   * system names it; it then replaces `registeredAt + freeMonths`. Absent/null: that.
+   */
+  freeUntil?: Date | null;
   now: Date;
   settings: CustomerStatusSettings;
 }
@@ -51,7 +56,9 @@ export function customerStatus(input: CustomerStatusInput): CustomerStatus {
   const { registeredAt, lastPaymentAt, endedAt, now, settings } = input;
   if (lastPaymentAt === null) {
     if (endedAt !== null) return 'NEVER_PAID';
-    return now.getTime() < addMonthsUtc(registeredAt, settings.freeMonths).getTime() ? 'FREE_PERIOD' : 'NEVER_PAID';
+    // The named last day counts in full (#4740).
+    const freeEnds = input.freeUntil ? input.freeUntil.getTime() + DAY_MS : addMonthsUtc(registeredAt, settings.freeMonths).getTime();
+    return now.getTime() < freeEnds ? 'FREE_PERIOD' : 'NEVER_PAID';
   }
   const ended = endedAt !== null && endedAt.getTime() >= lastPaymentAt.getTime();
   if (ended) return 'PASSIVE';

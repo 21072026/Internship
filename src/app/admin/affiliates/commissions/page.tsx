@@ -54,6 +54,7 @@ interface Row {
   customerRef: string;
   customerLabel: string | null;
   payment: { amountMinor: number; externalPaymentRef: string; invoiceRef: string | null; refundedMinor: number };
+  calculationNote?: string | null;
 }
 interface Data {
   rows: Row[];
@@ -350,6 +351,12 @@ function AffiliateCommissions() {
                       {money(r.amountMinor)} <Badge>{L[`kind${r.kind}`]}</Badge>
                       {r.grossAmountMinor !== null && r.grossAmountMinor !== r.amountMinor && (
                         <div className="text-xs text-gray-500" data-testid="affiliate-commission-before-refund">{interpolate(A.beforeRefund, { amount: money(r.grossAmountMinor) })}</div>
+                      )}
+                      {r.calculationNote && (
+                        // The previous system's reasoning (#4740), admins only.
+                        <div className="max-w-xs whitespace-normal text-xs text-gray-500" data-testid="affiliate-commission-note" title={A.calculationNoteTitle}>
+                          {r.calculationNote}
+                        </div>
                       )}
                     </td>
                     <td className="px-4 py-2">{interpolate(L.planV, { n: String(r.planVersion) })}</td>

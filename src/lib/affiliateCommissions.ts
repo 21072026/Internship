@@ -29,6 +29,8 @@ export interface CommissionRow {
   customerLabel: string | null;
   payment: { amountMinor: number; transactionCount: number | null; unitPriceMinor: number | null; listAmountMinor: number | null; externalPaymentRef: string; invoiceRef: string | null; refundedMinor: number };
   paidAt: string | null;
+  /** Why a taken-over commission is what it is (#4740); only with `withNote`, else absent. */
+  calculationNote?: string | null;
 }
 
 const paymentView = ({ refunds, ...payment }: Omit<CommissionRow['payment'], 'refundedMinor'> & { refunds: { amountMinor: number }[] }): CommissionRow['payment'] => ({ ...payment, refundedMinor: refundedOf({ refunds }) });
@@ -47,6 +49,11 @@ export async function listCommissions(
     dir?: ListQuery['dir'];
     /** Rows per page; only the file export asks for more than a screen. */
     perPage?: number;
+    /**
+     * The admin screen only (#4740): carry `calculationNote`. A partner's view never
+     * sets it, so the note cannot reach a partner through this list.
+     */
+    withNote?: boolean;
   } = {},
 ): Promise<{ rows: CommissionRow[]; total: number; page: number; perPage: number; totals: Record<CommissionStatus, { count: number; amountMinor: number }> }> {
   // Bounded: a huge or non-finite page would overflow Prisma's `skip`.
@@ -81,6 +88,7 @@ export async function listCommissions(
         dueAt: true,
         planVersion: true,
         paidAt: true,
+        calculationNote: true,
         partner: { select: { id: true, code: true, displayName: true } },
         customer: { select: { externalRef: true, partnerLabel: true, sourceName: true } },
         payment: { select: { amountMinor: true, transactionCount: true, unitPriceMinor: true, listAmountMinor: true, externalPaymentRef: true, invoiceRef: true, refunds: { select: { amountMinor: true } } } },
@@ -111,6 +119,7 @@ export async function listCommissions(
       customerLabel: customerLabel(r.customer),
       payment: paymentView(r.payment),
       paidAt: r.paidAt?.toISOString() ?? null,
+      ...(opts.withNote ? { calculationNote: r.calculationNote } : {}),
     })),
     total,
     page,

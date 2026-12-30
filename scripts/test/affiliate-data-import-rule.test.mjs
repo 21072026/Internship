@@ -285,3 +285,44 @@ test('a recorded invoice given back keeps its history commission row (#4739)', (
   // Never recorded and not paid: still refused.
   assert.ok(checkDataSet(s, NONE).some((i) => i.code === 'commission_unpaid_invoice'));
 });
+
+test('customer, commission and payout info columns are read (#4740)', () => {
+  const customers = readDataSheet(
+    'customers',
+    table(
+      ['customer_no', 'partner_code', 'free_until', 'country'],
+      ['K-1', 'acme', '2027-02-28', 'nl'],
+      ['K-2', 'acme', '', ''],
+      ['K-3', 'acme', '31.02.2027', 'NLD'],
+    ),
+    NOW,
+  );
+  // A free period may end in the future; the country is upper-cased.
+  assert.deepEqual(customers.rows.map((c) => [c.ref, c.freeUntil?.toISOString().slice(0, 10) ?? null, c.country]), [
+    ['K-1', '2027-02-28', 'NL'],
+    ['K-2', null, null],
+  ]);
+  assert.deepEqual(codes(customers), ['3:free_until:invalid_date', '3:country:invalid_country']);
+
+  const commissions = readDataSheet(
+    'commissions',
+    table(['partner_code', 'customer_no', 'invoice_no', 'commission_amount', 'status', 'payout_ref', 'calculation_note'], ['acme', 'K-1', 'RE-1', '150', 'PAID', 'PO-1', 'October, 614 transactions'], ['acme', 'K-1', 'RE-2', '50', 'APPROVED', '', 'x'.repeat(301)]),
+    NOW,
+  );
+  assert.equal(commissions.rows[0].note, 'October, 614 transactions');
+  assert.deepEqual(codes(commissions), ['2:calculation_note:too_long']);
+
+  const payouts = readDataSheet('payouts', table(['payout_ref', 'partner_code', 'amount', 'paid_on', 'deducted_amount'], ['PO-1', 'acme', '300', '2026-05-31', '50'], ['PO-2', 'acme', '100', '2026-05-31', '']), NOW);
+  assert.deepEqual(payouts.rows.map((p) => [p.ref, p.amountMinor, p.deductedMinor]), [
+    ['PO-1', 30000, 5000],
+    ['PO-2', 10000, 0],
+  ]);
+});
+
+test('a transfer reduced by a debt adds up with its deduction (#4740)', () => {
+  const s = SET();
+  s.payouts[0] = { ...s.payouts[0], amountMinor: 4000, deductedMinor: 1000 };
+  assert.deepEqual(checkDataSet(s, NONE), []);
+  s.payouts[0] = { ...s.payouts[0], amountMinor: 4000, deductedMinor: 0 };
+  assert.ok(checkDataSet(s, NONE).some((i) => i.code === 'payout_sum'));
+});

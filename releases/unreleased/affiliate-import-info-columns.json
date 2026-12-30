@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "- **Affiliate data import: free period end, country, transfer deduction, calculation note** — customers take `free_until` (the FREE_PERIOD status ends on that day instead of registration + free months) and `country` (shown on the admin customer list); payouts take `deducted_amount` (amount + deducted = its commissions; it settles the debts this delivery's refunds created up to the transfer's day); commissions take `calculation_note`, shown to admins only (#4740).",
+  "notes": {
+    "en": [
+      "The affiliate data import also takes the end of a customer's free period, the country, a debt deducted from a transfer and a note on hand-calculated commissions."
+    ],
+    "tr": [
+      "Affiliate veri aktarımı artık müşterinin ücretsiz dönem bitişini, ülkesini, havaleden düşülen borcu ve elle hesaplanan komisyonların notunu da alıyor."
+    ],
+    "de": [
+      "Der Affiliate-Datenimport übernimmt jetzt auch das Ende des kostenlosen Zeitraums, das Land, eine von der Überweisung abgezogene Schuld und eine Notiz zu von Hand berechneten Provisionen."
+    ]
+  }
+}

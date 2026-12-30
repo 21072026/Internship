@@ -31,6 +31,8 @@ const COLUMN_TEXT: Record<string, Text> = {
   customer_no: { en: 'Customer number in your system. Unique, never changes.', de: 'Kundennummer in Ihrem System. Eindeutig, ändert sich nie.', tr: 'Sisteminizdeki müşteri no. Benzersiz, değişmez.' },
   customer_name: { en: 'Company name (shown to the partner; never a person’s name)', de: 'Firmenname (sieht der Partner; nie ein Personenname)', tr: 'Firma adı (partner görür; kişi adı yazmayın)' },
   cancelled_on: { en: 'CANCELLED only: day of cancellation', de: 'Nur bei CANCELLED: Kündigungstag', tr: 'Yalnızca CANCELLED: iptal günü' },
+  free_until: { en: 'Last day of the free period (may lie ahead). Empty: registration + the programme’s free months.', de: 'Letzter Tag des kostenlosen Zeitraums (darf in der Zukunft liegen). Leer: Registrierung + kostenlose Monate des Programms.', tr: 'Ücretsiz dönemin son günü (ileri bir tarih olabilir). Boş: kayıt + programın ücretsiz ay sayısı.' },
+  country: { en: 'Country, two letters (DE, NL, AT …). For information only.', de: 'Land, zwei Buchstaben (DE, NL, AT …). Nur zur Information.', tr: 'Ülke, iki harf (DE, NL, AT …). Yalnızca bilgi için.' },
   invoice_no: { en: 'Invoice number. Unique; a repeated delivery adds only what was paid since.', de: 'Rechnungsnummer. Eindeutig; eine erneute Lieferung ergänzt nur, was seitdem bezahlt wurde.', tr: 'Fatura no. Benzersiz; tekrar gelirse yalnızca sonradan ödenen tutar eklenir.' },
   invoice_date: { en: 'Invoice date', de: 'Rechnungsdatum', tr: 'Fatura tarihi' },
   billing_month: { en: 'Month billed (YYYY-MM)', de: 'Abgerechneter Monat (JJJJ-MM)', tr: 'Faturalanan ay (YYYY-AA)' },
@@ -47,8 +49,10 @@ const COLUMN_TEXT: Record<string, Text> = {
   refunded_on: { en: 'Day of the latest refund; required with refunded_amount. Empty with REFUNDED: the import day.', de: 'Tag der letzten Erstattung; Pflicht mit refunded_amount. Leer bei REFUNDED: der Importtag.', tr: 'Son iadenin günü; refunded_amount varsa zorunlu. REFUNDED ile boşsa: aktarım günü.' },
   commission_amount: { en: 'Commission as calculated', de: 'Provision wie berechnet', tr: 'Hesaplanmış komisyon' },
   payout_ref: { en: 'Your number for the transfer', de: 'Ihre Nummer der Überweisung', tr: 'Havalenin numarası' },
-  amount: { en: 'Amount transferred = sum of its commissions', de: 'Überwiesener Betrag = Summe der Provisionen', tr: 'Havale tutarı = komisyonların toplamı' },
+  calculation_note: { en: 'Why a hand-calculated commission is what it is (admins only)', de: 'Warum eine von Hand berechnete Provision so ist (nur Admins)', tr: 'Elle hesaplanan komisyonun gerekçesi (yalnızca adminler görür)' },
+  amount: { en: 'Amount transferred (+ deducted_amount) = sum of its commissions', de: 'Überwiesener Betrag (+ deducted_amount) = Summe der Provisionen', tr: 'Havale tutarı (+ deducted_amount) = komisyonların toplamı' },
   bank_reference: { en: 'Bank reference', de: 'Verwendungszweck', tr: 'Banka açıklaması' },
+  deducted_amount: { en: 'Debt taken off this transfer (a refunded commission). amount + deducted_amount = its commissions.', de: 'Von dieser Überweisung abgezogene Schuld (erstattete Provision). amount + deducted_amount = Summe der Provisionen.', tr: 'Bu havaleden düşülen borç (iade edilen komisyon). amount + deducted_amount = komisyonların toplamı.' },
 };
 
 export async function dataImportTemplate(): Promise<Buffer> {

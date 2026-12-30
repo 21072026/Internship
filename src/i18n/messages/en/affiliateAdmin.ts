@@ -432,6 +432,7 @@ const messages = {
   },
   affiliateCustomers: {
     campaign: 'Campaign: {tag}',
+    countryTitle: 'Country (from the data import)',
     colActions: 'Actions',
     showArchived: 'Show archived customers',
     showActive: 'Back to the customer list',
@@ -506,6 +507,7 @@ const messages = {
     laterPaymentOf: 'Later payment of invoice {invoice}',
     refundedLine: 'refunded: {amount}',
     beforeRefund: 'before the refund: {amount}',
+    calculationNoteTitle: 'Note from the previous system (data import); partners do not see it',
   },
   affiliatePayments: {
     closeForm: 'Close form',
@@ -982,6 +984,7 @@ const messages = {
       refund_day_without_amount: 'a refund day needs refunded_amount (or payment_status REFUNDED)',
       refund_exceeds_paid: 'more given back than was paid',
       refund_before_payment: 'refunded before it was paid',
+      invalid_country: 'not a country code (two letters, e.g. DE)',
       free_without_count: 'free transactions need the paid ones in transaction_count (0 when none)',
       invalid_date: 'not a valid day (YYYY-MM-DD or DD.MM.YYYY)',
       future_date: 'in the future',

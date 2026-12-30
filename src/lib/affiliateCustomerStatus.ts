@@ -50,7 +50,7 @@ export async function partnerCustomerStatuses(
     db.affiliateCustomer.findMany({
       where: { orgId, ...customerWhere },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      select: { id: true, partnerId: true, createdAt: true, endedAt: true, campaign: true },
+      select: { id: true, partnerId: true, createdAt: true, endedAt: true, freeUntil: true, campaign: true },
     }),
     db.affiliatePayment.groupBy({ by: ['customerId'], where: { orgId, customer: customerWhere }, _max: { receivedAt: true } }),
   ]);
@@ -61,7 +61,7 @@ export async function partnerCustomerStatuses(
     partnerId: c.partnerId,
     createdAt: c.createdAt,
     campaign: c.campaign,
-    status: customerStatus({ registeredAt: c.createdAt, lastPaymentAt: lastPaid.get(c.id) ?? null, endedAt: c.endedAt, now, settings }),
+    status: customerStatus({ registeredAt: c.createdAt, lastPaymentAt: lastPaid.get(c.id) ?? null, endedAt: c.endedAt, freeUntil: c.freeUntil, now, settings }),
   }));
 }
 

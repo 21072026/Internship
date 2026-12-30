@@ -64,6 +64,7 @@ export async function listAdminCustomers(
         partnerLabel: true,
         sourceName: true,
         campaign: true,
+        country: true,
         partner: { select: { id: true, code: true, displayName: true } },
         archivedAt: true,
         _count: { select: { payments: true, commissions: true } },
@@ -90,6 +91,8 @@ export async function listAdminCustomers(
         ref: c.externalRef,
         label: customerLabel(c),
         campaign: c.campaign,
+        // ISO country from the data import (#4740); null when not given.
+        country: c.country,
         partner: c.partner,
         firstPaymentAt: s?._min.receivedAt?.toISOString() ?? null,
         lastPaymentAt: s?._max.receivedAt?.toISOString() ?? null,

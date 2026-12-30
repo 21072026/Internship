@@ -86,3 +86,14 @@ test('an org without a settings row reads the defaults', () => {
   assert.deepEqual(storedCustomerStatusSettings(null), { freeMonths: DEFAULT_FREE_MONTHS, passiveAfterDays: DEFAULT_PASSIVE_AFTER_DAYS });
   assert.deepEqual(storedCustomerStatusSettings({ freeMonths: 3, passiveAfterDays: 30 }), { freeMonths: 3, passiveAfterDays: 30 });
 });
+
+test('a named free period end replaces registration + free months, its last day counting in full (#4740)', () => {
+  const freeUntil = at('2026-03-31T00:00:00Z');
+  // Long past the two free months, still inside the named period.
+  assert.equal(status({ freeUntil, now: at('2026-03-31T23:00:00Z') }), 'FREE_PERIOD');
+  assert.equal(status({ freeUntil, now: at('2026-04-01T00:00:00Z') }), 'NEVER_PAID');
+  // Shorter than the free months: it still decides.
+  assert.equal(status({ freeUntil: at('2026-01-12T00:00:00Z'), now: at('2026-01-20T00:00:00Z') }), 'NEVER_PAID');
+  // Null keeps the programme's rule.
+  assert.equal(status({ freeUntil: null }), 'FREE_PERIOD');
+});
