@@ -342,7 +342,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
             <p className="text-xs text-gray-400 mt-6">{interns} {t.projects.members}</p>
           )}
           {/* Finished work takes nobody in any more. */}
-          {!session && p.status === 'ACTIVE' && <JoinHint text={t.projects.joinHint} backTo={`/projects/${id}`} testId="project-join-hint" />}
+          {!session && p.status === 'ACTIVE' && <JoinHint text={t.projects.joinHint} backTo={`/projects/${id}`} orgId={p.orgId} testId="project-join-hint" />}
         </div>
       </div>
       </main>

@@ -94,6 +94,14 @@ export async function signUpDoorForHost(hostHeader: string | null | undefined): 
   }
 }
 
+/** The same for a public record (a mentor's profile, a project, a role): the way into ITS organization, wherever it is read. */
+export async function signUpDoorForOrg(orgId: string | null | undefined): Promise<string | null> {
+  if (!orgId || orgId === (await defaultOrgId())) return '/auth/register';
+  const org = await prisma.organization.findUnique({ where: { id: orgId }, select: { slug: true } });
+  const open = await openJoinLink(org?.slug);
+  return open ? `/join/${open.slug}` : null;
+}
+
 /** The page of every link that is not open: `-` is no organization's slug. */
 export const CLOSED_JOIN_PATH = '/join/-';
 

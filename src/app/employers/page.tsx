@@ -70,7 +70,7 @@ export default async function EmployersPage() {
           </ul>
         </section>
 
-        {!(await hasSessionCookie()) && <JoinHint text={e.directoryHint} backTo="/portal/jobs" testId="directory-join-hint" />}
+        {!(await hasSessionCookie()) && <JoinHint text={e.directoryHint} backTo="/portal/jobs" orgId={orgId} testId="directory-join-hint" />}
         <p className="mt-6 text-sm text-gray-600">
           <PublicLink href="/for-companies" className="text-blue-700 hover:underline dark:text-blue-400">{e.directoryForCompanies}</PublicLink>
         </p>

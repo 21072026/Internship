@@ -41,3 +41,9 @@ link is open, no button and the closed-link page while it is not. An invitation 
 The mentor application (`/apply-as-mentor`) on that domain is filed in the same
 organization, with its questions, and its admins decide (`programmeForHost()`). It
 needs no switch, because nothing happens before an approval.
+
+## On a public record
+
+The "create an account" link under a public project, role, mentor profile or a full
+mentor's application page leads into the record's organization (`signUpDoorForOrg()`,
+used by `JoinHint`). Where that takes people by invitation only, the hint says so.

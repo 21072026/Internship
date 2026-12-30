@@ -118,7 +118,7 @@ export default async function EmployerPage({ params }: Props) {
             </ul>
           )}
           {employer.roles.length > 0 && !(await hasSessionCookie()) && (
-            <JoinHint text={e.applyHint} backTo={employer.roles.length === 1 ? `/portal/jobs/${employer.roles[0].id}` : `/employers/${slug}`} testId="employer-apply-hint" />
+            <JoinHint text={e.applyHint} backTo={employer.roles.length === 1 ? `/portal/jobs/${employer.roles[0].id}` : `/employers/${slug}`} orgId={await employerOrgId(await headers())} testId="employer-apply-hint" />
           )}
         </section>
       </div>

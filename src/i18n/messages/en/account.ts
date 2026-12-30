@@ -92,6 +92,7 @@ const messages = {
     joinTitle: 'Join {programme}',
     joinDescription: 'Create your account. After that you confirm your e-mail address and can start.',
     joinClosedTitle: 'This sign-up link is closed',
+    joinByInvitation: 'Accounts in this programme are by invitation. If you have one, sign in to continue.',
     joinClosed: 'Ask the organisation that gave you the link for a new one. If you already have an account, sign in.',
     ssoCode: 'Organisation code',
     passwordMismatch: 'New passwords do not match',

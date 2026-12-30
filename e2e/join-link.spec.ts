@@ -95,6 +95,13 @@ test('a member shares a link into the own organization, and old links are sent t
   }
 });
 
+test('a full mentor\'s link offers an account in that programme', async ({ page }) => {
+  const mentor = await prisma.user.findFirstOrThrow({ where: { email: emails.mentor } });
+  await prisma.user.update({ where: { id: mentor.id }, data: { acceptingMentees: false } });
+  await page.goto(`/apply/${mentor.id}`);
+  await expect(page.getByTestId('apply-elsewhere').locator(`a[href="/join/${slug}?callbackUrl=%2Fmentors"]`)).toBeVisible();
+});
+
 test('with approval on, the account waits; closing the link closes the form that is still open', async ({ page, request }) => {
   expect((await signInViaApi(page.request, emails.admin, PW)).ok).toBe(true);
   await page.goto('/admin/invite');
@@ -126,6 +133,11 @@ test('with approval on, the account waits; closing the link closes the form that
   expect((await request.post('/api/register', register(uniqueEmail('jl-late'), slug))).status()).toBe(403);
   // Nothing to share while it is closed, and an old referral link opens no other door.
   const mentor = await prisma.user.findFirstOrThrow({ where: { email: emails.mentor } });
+  // A public record of the programme says so instead of offering an account elsewhere.
+  await prisma.user.update({ where: { id: mentor.id }, data: { acceptingMentees: false } });
+  const hint = async () => { await page.goto(`/apply/${mentor.id}`); return page.getByTestId('apply-elsewhere'); };
+  await expect(await hint()).toContainText('by invitation');
+  await expect(page.getByTestId('apply-elsewhere').getByRole('link')).toHaveCount(1);
   expect((await request.get(`/auth/register?ref=${mentor.referralCode}`)).status()).toBe(404);
   await page.context().clearCookies();
   expect((await signInViaApi(page.request, emails.mentor, PW)).ok).toBe(true);

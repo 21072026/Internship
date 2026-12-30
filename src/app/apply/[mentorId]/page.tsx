@@ -4,6 +4,7 @@ import { requestVerticalHas } from '@/lib/verticalPage';
 import { PublicShell } from '@/components/landing/PublicShell';
 import { JoinHint } from '@/components/landing/JoinHint';
 import { getServerDictionary } from '@/i18n/server';
+import { prisma } from '@/lib/prisma';
 import { ApplyForm } from '@/components/forms/ApplyForm';
 
 // A link a mentor hands out: it gets its own share text, which never names the
@@ -20,9 +21,10 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function ApplyPage({ params }: { params: Promise<{ mentorId: string }> }) {
   const { mentorId } = await params;
   const { t } = await getServerDictionary();
+  const mentor = await prisma.user.findFirst({ where: { id: mentorId, role: { in: ['MENTOR', 'ADMIN'] } }, select: { orgId: true } });
   return (
     <PublicShell>
-      <ApplyForm mentorId={mentorId} elsewhere={<JoinHint text={t.apply.elsewhere} backTo="/mentors" testId="apply-elsewhere" />} />
+      <ApplyForm mentorId={mentorId} elsewhere={<JoinHint text={t.apply.elsewhere} backTo="/mentors" orgId={mentor?.orgId} testId="apply-elsewhere" />} />
     </PublicShell>
   );
 }

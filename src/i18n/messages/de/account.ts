@@ -92,6 +92,7 @@ const messages: typeof en = {
     joinTitle: 'Bei {programme} mitmachen',
     joinDescription: 'Lege dein Konto an. Danach bestätigst du deine E-Mail-Adresse und kannst starten.',
     joinClosedTitle: 'Dieser Anmeldelink ist geschlossen',
+    joinByInvitation: 'In dieses Programm kommt man mit einer Einladung. Wenn du schon ein Konto hast, melde dich an und mach weiter.',
     joinClosed: 'Bitte die Organisation, von der du den Link hast, um einen neuen. Wenn du schon ein Konto hast, melde dich an.',
     ssoCode: 'Organisationscode',
     passwordMismatch: 'Die neuen Passwörter stimmen nicht überein',
