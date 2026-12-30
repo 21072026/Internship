@@ -8,8 +8,8 @@ import { REQUEST_ID_HEADER, resolveRequestId } from '@/lib/requestId';
 import { hostnameOf, servedHosts } from '@/lib/servedHosts';
 import { writeOriginVerdict } from '@/lib/writeOrigin';
 import { bodyLimitVerdict } from '@/lib/bodyLimitRule';
-import { LOCALE_HEADER, LOCALE_PATH_HEADER, isPrefixablePath, splitLocalePrefix } from '@/lib/localePath';
-import { LOCALE_COOKIE, type Locale } from '@/i18n/config';
+import { LOCALE_HEADER, LOCALE_PATH_HEADER, VISITED_LOCALE_COOKIE, VISITED_LOCALE_HEADER, isPrefixablePath, splitLocalePrefix } from '@/lib/localePath';
+import { LOCALE_COOKIE, isLocale, type Locale } from '@/i18n/config';
 import { REQUEST_SEARCH_HEADER } from '@/lib/signInPath';
 import { buildCsp, TEAMS_CONNECT, TEAMS_FRAME_ANCESTORS } from '@/lib/cspPolicy.cjs';
 import { EMBED_MARKER, embedCookieName, injectedCookieHeader, isEmbedSessionEnabled, secureCookies } from '@/lib/embedSession';
@@ -245,6 +245,7 @@ function nextWithRequestId(req: NextRequest, requestId: string, page: PageRoutin
   // Never trusted from outside: only this function says which language a URL is in.
   headers.delete(LOCALE_HEADER);
   headers.delete(LOCALE_PATH_HEADER);
+  headers.delete(VISITED_LOCALE_HEADER);
   headers.delete(REQUEST_SEARCH_HEADER);
   // Nor which nonce a page carries: Next.js reads it from either CSP request
   // header, the enforced one first, so a client-sent one must not survive.
@@ -262,6 +263,9 @@ function nextWithRequestId(req: NextRequest, requestId: string, page: PageRoutin
     headers.set(LOCALE_PATH_HEADER, page.path);
     if (req.nextUrl.search) headers.set(REQUEST_SEARCH_HEADER, req.nextUrl.search);
     if (page.locale) headers.set(LOCALE_HEADER, page.locale);
+    // A page with a language URL answers for itself; only the pages without one ask.
+    const visited = req.cookies.get(VISITED_LOCALE_COOKIE)?.value;
+    if (!page.locale && isLocale(visited) && !isPrefixablePath(page.path)) headers.set(VISITED_LOCALE_HEADER, visited);
   }
   if (page?.rewriteTo) {
     const url = req.nextUrl.clone();
@@ -271,6 +275,12 @@ function nextWithRequestId(req: NextRequest, requestId: string, page: PageRoutin
     res = NextResponse.next({ request: { headers } });
   }
   if (csp && policy) res.headers.set(csp.header, policy);
+  // Remembered for this browser session only. An explicit choice (LOCALE_COOKIE)
+  // outranks it anyway, and a link the browser merely prefetches is not a visit.
+  if (page?.rewriteTo && page.locale && !req.headers.has('next-router-prefetch')
+    && !req.cookies.has(LOCALE_COOKIE) && req.cookies.get(VISITED_LOCALE_COOKIE)?.value !== page.locale) {
+    res.cookies.set(VISITED_LOCALE_COOKIE, page.locale, { path: '/', sameSite: 'lax', httpOnly: true, secure: secureCookies() });
+  }
   if (isEmbedPath(req.nextUrl.pathname)) applyEmbedFraming(res, csp);
   return res;
 }

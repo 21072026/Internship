@@ -5,7 +5,7 @@ import { prisma } from '@/lib/prisma';
 import { hasSessionCookie } from '@/lib/sessionCookie';
 import { defaultLocale, isLocale, LOCALE_COOKIE, locales, type Locale } from './config';
 import { pickAcceptLanguage } from './acceptLanguage';
-import { LOCALE_HEADER } from '@/lib/localePath';
+import { LOCALE_HEADER, VISITED_LOCALE_HEADER } from '@/lib/localePath';
 import { getDictionary } from './dictionaries';
 import { applyVerticalOverlay } from './verticalOverlays';
 import { DEFAULT_VERTICAL, toVerticalKey, type VerticalKey } from '@/lib/verticals';
@@ -23,10 +23,13 @@ import { settingsOrgOfRow } from '@/lib/settingsOrg';
 //      whatever cookie the reader has;
 //   1. the explicit cookie the language switcher sets — a choice always wins;
 //   2. the signed-in user's saved preference — also their own decision;
-//   3. the browser's Accept-Language — what the visitor reads, before they
+//   3. on a page without a language URL (sign-in, registration, a form): the
+//      language of the `/tr/…` or `/de/…` page the visitor came through. A
+//      Turkish ad read on a German browser must not end in a German sign-up;
+//   4. the browser's Accept-Language — what the visitor reads, before they
 //      have said anything (a Turkish ad opened in English was the bug);
-//   4. the default.
-// Nothing here writes the cookie: step 3 is re-read on every request, and the
+//   5. the default.
+// Nothing here writes the cookie: step 4 is re-read on every request, and the
 // cookie stays the record of an explicit choice. Any failure degrades to the
 // next step.
 //
@@ -86,10 +89,13 @@ export async function urlLocale(): Promise<Locale | null> {
   }
 }
 
-// Step 3: the request's Accept-Language, or the default. `headers()` is the
+// Steps 3 to 5: the language URL this visit came through (the middleware hands it
+// over), the request's Accept-Language, or the default. `headers()` is the
 // incoming request, so this is free — no session, no query.
 async function browserLocale(): Promise<Locale> {
   try {
+    const visited = (await headers()).get(VISITED_LOCALE_HEADER);
+    if (isLocale(visited)) return visited;
     return pickAcceptLanguage((await headers()).get('accept-language'), locales) ?? defaultLocale;
   } catch {
     // Outside a request (a script, a cron render): there is no browser.

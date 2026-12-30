@@ -21,6 +21,10 @@ import { PUBLIC_ROUTES } from '@/lib/publicRoutes';
 
 /** Request headers the middleware sets on every page request it passes on. */
 export const LOCALE_HEADER = 'x-locale';
+/** Set on a page WITHOUT a language URL: the language of the last language URL this browser session opened. */
+export const VISITED_LOCALE_HEADER = 'x-locale-visited';
+/** The session cookie behind that header. Written by the middleware only; never the record of a choice (LOCALE_COOKIE is). */
+export const VISITED_LOCALE_COOKIE = 'locale_visited';
 /** The page's path WITHOUT a language prefix — what metadata builds URLs from. */
 export const LOCALE_PATH_HEADER = 'x-locale-path';
 
