@@ -13,6 +13,8 @@
 // an empty waitlist. The rules themselves are pure in groupEventRule.ts.
 
 import type { Prisma } from '@prisma/client';
+import { programGrantsFor } from '@/lib/authzScope';
+import { grantCohortIds } from '@/lib/programScopeRule';
 import { prisma } from '@/lib/prisma';
 import { logger } from '@/lib/logger';
 import { notifyIfAllowed } from '@/lib/notify';
@@ -263,15 +265,25 @@ export async function programIdsOf(userId: string): Promise<string[]> {
   return rows.map((r) => r.cohortId as string);
 }
 
+/** The actor behind a session, with a PROGRAM_ADMIN's programmes (#1577). */
+export async function eventActor(user: { id: string; role: string }, orgId: string | null): Promise<EventActor> {
+  const grants = await programGrantsFor({ id: user.id, role: user.role, orgId });
+  return { role: user.role, userId: user.id, orgId, ...(grants ? { programIds: grantCohortIds(grants) } : {}) };
+}
+
 /**
  * The ONE "which events may this actor list" filter. Admins: every event of
- * their org. Mentors and mentees: published events whose audience includes
+ * their org — a PROGRAM_ADMIN those of its programmes, those open to every
+ * programme and its own. Mentors and mentees: published events whose audience includes
  * their role, open to all or to a programme they are in — plus, for anyone,
  * events they host or hold a registration for. Anything else: nothing (null).
  */
 export async function visibleEventsWhere(actor: EventActor): Promise<Prisma.ProgramEventWhereInput | null> {
   if (!actor.orgId) return null;
-  if (actor.role === 'ADMIN') return { orgId: actor.orgId };
+  if (actor.role === 'ADMIN') {
+    if (actor.programIds === undefined) return { orgId: actor.orgId };
+    return { orgId: actor.orgId, OR: [{ hostId: actor.userId }, { programId: null }, { programId: { in: [...actor.programIds] } }] };
+  }
   if (actor.role !== 'MENTOR' && actor.role !== 'MENTEE') return null;
   const programs = await programIdsOf(actor.userId);
   const audiences = actor.role === 'MENTOR' ? ['MENTORS', 'ALL'] : ['MENTEES', 'ALL'];

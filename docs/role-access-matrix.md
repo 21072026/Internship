@@ -526,6 +526,10 @@ not hold or strip the cohort that put it in reach (`403 outside_scope`).
 | `GET /api/cohorts` | `listing: true`; the granted programmes, counted over the covered relations |
 | A single user by id (`GET /api/users/[id]`, the candidate detail) | `listing: true`; a person the grants reach (`programPeopleWhere`) with the covered relations only; anyone else is a **404**. Editing the person asks `user.write` — **403** |
 | `GET`/`POST /api/meetings`, `/api/calendar-events`, `/api/relation-health`, the personal ICS feed | the covered relations' rows; scheduling drops an uncovered pair like an unknown id |
+| Applications (`/api/applications`, `/[id]/stage`, `/bulk-stage`) and candidate messages (`GET /api/company/outreach`) | the granted people only: `visibleApplicationsWhere()` / `outreachActorWhere()` AND `programMenteeWhere(grants)`; another programme's application is a **404** (bulk: skipped) |
+| The account page (`/admin/companies/[id]`, a server read) | a company the grants reach, with the covered relations and their interactions only; else **404**. The printed letters of a postal campaign (`/print/post-campaign/[id]`) ask `content.read` — **404** |
+| Document review (`/api/documents/[id]/review`, `/review/invite`) | the granted people's documents; else **404** |
+| Group sessions (`/api/events/**`) | sees its programmes' sessions, those open to everybody and those it hosts; changes only its programmes' and its own (**404**). A new one must name a granted programme (**403** `invalid_program`) |
 
 **One thing by id (#1577).** Two forms, and a route uses one of them:
 

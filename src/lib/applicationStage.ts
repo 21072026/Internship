@@ -16,6 +16,7 @@
 // What this module does NOT decide: who may move what. That is
 // canPerformApplicationAction() in src/lib/applications.ts, and the flags it
 // takes are derived by the route from the DATABASE — never from a request body.
+import { programMenteeWhere, type GrantLike } from '@/lib/programScopeRule';
 import type { Prisma } from '@prisma/client';
 import {
   applicationFromInterest,
@@ -209,12 +210,18 @@ export interface ApplicationActor {
    * (src/lib/companySeatGate.ts). Undefined for every other seat and role.
    */
   interviewerMenteeIds?: string[];
+  /**
+   * A PROGRAM_ADMIN's grants (#1577): it reads and moves the applications of its
+   * own programmes' mentees. Resolved by seatScopedActor(); undefined for every
+   * other tier and role.
+   */
+  grants?: readonly GrantLike[];
 }
 
 /**
  * The rows an actor may see at all, as a Prisma filter — the same shape every
  * reader of applications uses, so "not yours" is a 404 everywhere and never a
- * 403 that confirms the id (#2542). ADMIN: the org. COMPANY: applications to
+ * 403 that confirms the id (#2542). ADMIN: the org (a PROGRAM_ADMIN: its programmes). COMPANY: applications to
  * its own requisitions. MENTEE: its own. MENTOR: mentees it actively mentors.
  * Null for an actor the funnel does not know, or a company login without a
  * company.
@@ -222,7 +229,7 @@ export interface ApplicationActor {
 export function visibleApplicationsWhere(actor: ApplicationActor): Prisma.ApplicationWhereInput | null {
   switch (actor.role) {
     case 'ADMIN':
-      return { orgId: actor.orgId };
+      return { orgId: actor.orgId, ...(actor.grants ? { mentee: programMenteeWhere(actor.grants) } : {}) };
     case 'COMPANY':
       if (!actor.companyId) return null;
       return {

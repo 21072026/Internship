@@ -11,7 +11,7 @@ import { isValidTimeZone } from '@/lib/timezone';
 import { resolveMeetingLink, meetingLinkRefusal } from '@/lib/meetingRoom';
 import { canManageEvent } from '@/lib/groupEventRule';
 import { updateEventSchema } from '@/lib/groupEventInput';
-import { audienceUserIds, eventSelect, eventView, noticeEvent, setEventCapacity, visibleEventsWhere } from '@/lib/groupEvents';
+import { eventActor, audienceUserIds, eventSelect, eventView, noticeEvent, setEventCapacity, visibleEventsWhere } from '@/lib/groupEvents';
 import { z } from 'zod';
 
 // One group session (#1856). GET answers 404 for an event the caller may not
@@ -24,7 +24,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     const orgId = resolveOrgId(session);
     const capGate = await requireCapability(orgId, 'mentorship');
     if (capGate) return capGate;
-    const actor = { role: session.user.role, userId: session.user.id, orgId };
+    const actor = await eventActor(session.user, orgId);
     const { id } = await params;
 
     return withTenantScope(session, async () => {
@@ -67,7 +67,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     const orgId = resolveOrgId(session);
     const capGate = await requireCapability(orgId, 'mentorship');
     if (capGate) return capGate;
-    const actor = { role: session.user.role, userId: session.user.id, orgId };
+    const actor = await eventActor(session.user, orgId);
     const parsed = updateEventSchema.safeParse(await request.json().catch(() => null));
     if (!parsed.success) return NextResponse.json({ error: 'Invalid request', code: 'validation_failed', details: z.flattenError(parsed.error) }, { status: 400 });
     const input = parsed.data;

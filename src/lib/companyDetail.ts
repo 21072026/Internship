@@ -35,6 +35,8 @@ import { CONTACT_SELECT } from '@/lib/companyContacts';
 import type { HeaderSource } from '@/lib/clientIp';
 import { openPositionsInclude } from '@/lib/openPositions';
 import { myAccountsWhere } from '@/lib/accountOwner';
+import { NO_MATCH, programGrantsFor, scopeForRole } from '@/lib/authzScope';
+import { programRelationWhere } from '@/lib/programScopeRule';
 
 /** Days of product usage the account page charts (#2448). */
 const USAGE_DAYS = 90;
@@ -60,11 +62,23 @@ export async function loadCompanyDetail({
   headers: HeaderSource['headers'];
   ownerId?: string;
 }) {
-  const ownRelations: Prisma.MentorshipRelationWhereInput = ownerId ? { mentorId: ownerId } : {};
+  // A PROGRAM_ADMIN (#1577) opens the accounts its grants reach, with the
+  // relations of its programmes only — what GET /api/companies/[id] answers.
+  const grants = ownerId ? null : await programGrantsFor(session.user);
+  const ownRelations: Prisma.MentorshipRelationWhereInput = ownerId
+    ? { mentorId: ownerId }
+    : grants
+      ? (programRelationWhere(grants) as Prisma.MentorshipRelationWhereInput)
+      : {};
+  const reach: Prisma.CompanyWhereInput = ownerId
+    ? myAccountsWhere(ownerId, tenant)
+    : grants
+      ? ((await scopeForRole(session.user, 'company')) ?? { id: NO_MATCH })
+      : {};
   return withTenantScope(session, async () => {
     const company = await prisma.company.findFirst({
       where: withinTenant(
-        ownerId ? { id, ...myAccountsWhere(ownerId, tenant) } : { id },
+        { AND: [{ id }, reach] },
         tenant,
       ),
       include: {
@@ -187,7 +201,7 @@ export async function loadCompanyDetail({
 
     const interactions = await prisma.interactionLog.findMany({
       where: {
-        relation: withinTenant(ownerId ? { companyId: company.id, mentorId: ownerId } : { companyId: company.id }, tenant),
+        relation: withinTenant({ AND: [{ companyId: company.id }, ownRelations] }, tenant),
       },
       orderBy: { date: 'desc' },
       take: INTERACTION_LIMIT,

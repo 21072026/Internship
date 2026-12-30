@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth';
 import { z } from 'zod';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { outsideProgram } from '@/lib/programReach';
 import { inCallerTenant } from '@/lib/tenantFilter';
 import { withTenantScope } from '@/lib/orgContext';
 import { withRequestScope } from '@/lib/requestContext';
@@ -33,6 +34,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     return withTenantScope(session, async () => {
       const doc = await loadReviewDocument(id);
       if (!doc || !doc.requirement || doc.reviews.length === 0 || !(await inCallerTenant(doc.requirement.orgId, orgId))) {
+        return NextResponse.json({ error: 'Not found' }, { status: 404 });
+      }
+      // A PROGRAM_ADMIN decides in its own programmes only (#1577).
+      if (await outsideProgram(session.user, doc.ownerId ? { personId: doc.ownerId } : null)) {
         return NextResponse.json({ error: 'Not found' }, { status: 404 });
       }
       const current = doc.reviewStatus === 'PENDING' ? nextStep(doc.reviews) : null;
