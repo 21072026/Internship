@@ -23,6 +23,18 @@ export interface ProgramViewer {
   orgId?: string | null;
 }
 
+/**
+ * Does this admin only read? The LIVE tier, for the shared helpers that let an
+ * admin of the tenant act on somebody else's thread or to-do list: they ask it
+ * on a write. Everything else is refused before the route
+ * (src/lib/readOnlyTierRule.ts). A seat of the person's own never gets here.
+ */
+export async function onlyReads(viewer: Pick<ProgramViewer, 'id' | 'role'>): Promise<boolean> {
+  if (viewer.role !== 'ADMIN') return false;
+  const row = await prisma.user.findUnique({ where: { id: viewer.id }, select: { adminLevel: true } });
+  return row?.adminLevel === 'OBSERVER';
+}
+
 export type ProgramTarget =
   | { relationId: string }
   /** The relation between these people — a direct conversation has no relation of its own. */

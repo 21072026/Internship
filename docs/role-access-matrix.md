@@ -341,6 +341,13 @@ Kurallar:
 - Deploy'daki `prisma/backfill-admin-level.mjs` kademesi boş her ADMIN'e
   `ORG_ADMIN` yazar (rolün zaten taşıdığı güç); dolu bir kademeye dokunmaz, yani
   daraltılmış bir admin'i asla geri genişletmez.
+- **`OBSERVER`'ın yazması tek yerde reddedilir**: `src/middleware.ts`, yolu
+  `src/lib/readOnlyTierRule.ts`'te açık sayılmayan her yazmayı 403 `permission_denied` ile
+  keser ve denetim satırını `/api/account/read-only-refusal` yazar. Açık olanlar: kişinin
+  kendi hesabı, herkese açık kapılar, `admin` (her rotası izin katmanına sorar) ve kararı
+  rotada verilen kendi yapılacakları ile kendi konuşmaları (`onlyReads()`,
+  `src/lib/programReach.ts`). Yeni bir yazma rotası kendiliğinden kapalıdır. Kademe JWT'den
+  okunur; bu güvenlidir, çünkü kademe değişikliği kişinin bütün oturumlarını kapatır.
 - Kararı veren katman `src/lib/authz.ts` (#1569): `requirePermission(permission,
   { subject, request })` route guard'ı, `can(actor, permission, subject)` ve kuralın
   saf hali `src/lib/authzRule.ts` (katalog `PERMISSIONS`, kademe tablosu

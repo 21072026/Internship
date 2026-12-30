@@ -16,7 +16,7 @@ import { reflectTaskInMinutes } from '@/lib/minutesSync';
 import { mayReachTodosOf } from '@/lib/todoAccess';
 import { canReadGoal } from '@/lib/goalVisibilityRule';
 import { readsAsAdmin } from '@/lib/goalAccess';
-import { outsideProgram } from '@/lib/programReach';
+import { onlyReads, outsideProgram } from '@/lib/programReach';
 
 // One to-do: tick it off, put it away, reword it, hand it over.
 //
@@ -49,6 +49,8 @@ async function taskFor(
   if (!task) return 'missing' as const;
   const rowOrgId = task.project ? task.project.orgId : (task.assignee?.orgId ?? task.author?.orgId ?? null);
   if (!(await inCallerTenant(rowOrgId, callerOrgId))) return 'missing' as const;
+  // An OBSERVER ticks only their own lines (both callers write).
+  if (task.assigneeId !== user.id && task.createdById !== user.id && (await onlyReads(user))) return null;
   // A personal to-do has no project to derive access from: it belongs to the
   // person it is on, and to whoever wrote it (their mentor) — plus an admin.
   if (!task.projectId || !task.project) {
@@ -179,7 +181,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ ta
         if (target !== goal?.relation.mentorId && target !== goal?.relation.menteeId) {
           return NextResponse.json({ error: 'A step is assigned to one of the pair', code: 'invalid_assignee' }, { status: 400 });
         }
-      } else if (!(await mayReachTodosOf(session.user, target, resolveOrgId(session)))) {
+      } else if (!(await mayReachTodosOf(session.user, target, resolveOrgId(session), { write: true }))) {
         // Handing a line over puts it on somebody's list, so it answers to the
         // same rule as writing one there (POST /api/todos).
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });

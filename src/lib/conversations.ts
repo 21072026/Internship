@@ -9,7 +9,7 @@ import { shellCapabilities } from '@/lib/shellCapabilities';
 import { hasSalesSurface } from '@/lib/salesSurface';
 import { isSalesStaffOf, orgOfSalesTeamKey, salesColleaguesMayMessage, salesTeamKey } from '@/lib/salesTeamMessagingRule';
 import { isUniqueViolation } from '@/lib/prismaErrors';
-import { outsideProgram } from '@/lib/programReach';
+import { onlyReads, outsideProgram } from '@/lib/programReach';
 
 interface SessionUser {
   id: string;
@@ -149,7 +149,7 @@ export async function hasApprovedOutreach(userAId: string, userBId: string): Pro
 
 // A conversation is accessible to its participants, or to any admin.
 // Returns the conversation (with participant ids) when allowed, else null.
-export async function getConversationIfAllowed(user: SessionUser, conversationId: string) {
+export async function getConversationIfAllowed(user: SessionUser, conversationId: string, opts: { write?: boolean } = {}) {
   if (!conversationId) return null;
   const conversation = await prisma.conversation.findUnique({
     where: { id: conversationId },
@@ -198,6 +198,8 @@ export async function getConversationIfAllowed(user: SessionUser, conversationId
   for (const person of people) {
     if (!(await inCallerTenant(person.orgId, user.orgId))) return null;
   }
+  // …an OBSERVER only to read it…
+  if (opts.write && (await onlyReads(user))) return null;
   // …and a PROGRAM_ADMIN only the thread of a pair in its programmes (#1577).
   if (await outsideProgram(user, { pair: conversation.participants.map((p) => p.userId) })) return null;
   return conversation;
@@ -488,9 +490,10 @@ export async function canPostToConversation(
 export async function canAccessMessage(
   user: SessionUser,
   message: { relationId: string | null; conversationId: string | null },
+  opts: { write?: boolean } = {},
 ): Promise<boolean> {
-  if (message.relationId && (await getThreadIfAllowed(user, message.relationId))) return true;
-  if (message.conversationId && (await getConversationIfAllowed(user, message.conversationId))) return true;
+  if (message.relationId && (await getThreadIfAllowed(user, message.relationId, opts))) return true;
+  if (message.conversationId && (await getConversationIfAllowed(user, message.conversationId, opts))) return true;
   return false;
 }
 
