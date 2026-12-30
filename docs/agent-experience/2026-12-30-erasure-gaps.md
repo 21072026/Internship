@@ -14,3 +14,9 @@
 - **Build address-matched ops before the address changes.** `addressErasureOps()` and
   `letterSnapshotOps()` pre-read; they are awaited before the transaction that rewrites
   `User.email` and `Company.contactName`.
+- **A second list of "every personal column" drifts unless a test ties it to the first** (#4577).
+  The preview sanitiser printed "verification passed" on a copy that still held contact names,
+  survey invitees and a live connector key. It is now compared with the erasure decisions.
+- **Withdrawing a consent is also an erasure** (#4575). A gate on the next call does not remove
+  what the last call stored. The AI task registry names each task's consent, so the withdrawal
+  reads what to delete from there.

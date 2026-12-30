@@ -395,7 +395,8 @@ dokunuyor ve kolonu adlandırıyor ya da satırları siliyor) ya da gerekçeli b
 listede olup şemada olmayan bir kolon da kırmızıdır. #4572'den beri aynı kontrol
 adı bir kişiyi düşündüren kısa kolonları (`NAMED_DECISIONS`) ve `User`'dan cascade
 olan her tabloyu da (`KEPT_ON_ANONYMISE`) sorar. Yeni bir kolon için
-`scripts/sanitize-db.mjs` envanteri de güncellenmeli.
+`scripts/sanitize-db.mjs` envanteri de güncellenmeli (#4577'den beri
+`scripts/test/sanitize-coverage.test.mjs` bunu sorar).
 
 ## Önizleme verisi: anonimleştirme (#1186)
 
