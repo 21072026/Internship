@@ -24,17 +24,20 @@ export function SocialIdentitiesSection() {
   const a = t.account;
   const [identities, setIdentities] = useState<Identity[] | null>(null);
   const [providers, setProviders] = useState<Provider[]>([]);
+  // A tenant's own domain cannot start a connection (socialWorksOnHost()); it still lists and removes them.
+  const [connectHere, setConnectHere] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [failed, setFailed] = useState(false);
 
   const load = useCallback(async () => {
-    const got = await loadJson<{ identities?: Identity[]; providers?: Provider[] }>('/api/account/identities');
+    const got = await loadJson<{ identities?: Identity[]; providers?: Provider[]; connectHere?: boolean }>('/api/account/identities');
     setFailed(got.state === 'failed');
     if (got.state !== 'ok') return;
     const { data } = got;
     setIdentities(data.identities ?? []);
     setProviders(data.providers ?? []);
+    setConnectHere(data.connectHere !== false);
   }, []);
   useEffect(() => {
     load();
@@ -57,7 +60,7 @@ export function SocialIdentitiesSection() {
   }, [shown]);
 
   if (identities === null && failed) return <LoadErrorLine onRetry={() => void load()} testId="social-identities-error" />;
-  if (identities === null || (providers.length === 0 && identities.length === 0)) return null;
+  if (identities === null || ((providers.length === 0 || !connectHere) && identities.length === 0)) return null;
   const label = (id: string) => providers.find((p) => p.id === id)?.label ?? id;
 
   const unlink = async (id: string) => {
@@ -103,7 +106,7 @@ export function SocialIdentitiesSection() {
       )}
       {error && <p className="mb-2 text-sm text-red-600" role="alert">{error}</p>}
       <div className="flex flex-wrap gap-2">
-        {providers.filter((p) => !linked.has(p.id)).map((p) => (
+        {providers.filter((p) => connectHere && !linked.has(p.id)).map((p) => (
           <a
             key={p.id}
             href={`/api/auth/social/${p.id}/login?link=1`}
