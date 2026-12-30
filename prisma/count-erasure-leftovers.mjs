@@ -12,14 +12,13 @@
 //   - a DELETED account is gone, but the activity log kept its id and, for as
 //     long as the log is kept, the address it signed in with. That address is
 //     compared inside its own organisation, and skipped when a living account
-//     holds it today (the person came back). It is never printed.
+//     there holds it today (the person came back). It is never printed.
 // So the address section is a LOWER bound: someone whose log entries have aged
 // out, or who never signed in, cannot be found. That is what erasure means.
 import { Prisma, PrismaClient } from '@prisma/client';
 
 const prisma = new PrismaClient();
 const TAG = 'erasure-leftovers';
-const ERASED = { endsWith: '@erased.local' };
 const SENTINEL = '!erased-no-login';
 const CHUNK = 500;
 
@@ -30,9 +29,9 @@ export const CONSENT_TASKS = {
 };
 
 async function anonymised() {
-  const user = { email: ERASED };
+  const user = { email: { endsWith: '@erased.local' } };
   const asSubject = { relation: { mentee: user } };
-  const ids = (await prisma.user.findMany({ where: user, select: { id: true } })).map((u) => u.id);
+  const ids = (await prisma.user.findMany({ where: { email: { endsWith: '@erased.local' } }, select: { id: true } })).map((u) => u.id);
   const byId = async (count) => {
     let n = 0;
     for (let i = 0; i < ids.length; i += CHUNK) n += await count({ in: ids.slice(i, i + CHUNK) });
@@ -40,10 +39,10 @@ async function anonymised() {
   };
   return {
     'anonymised accounts': ids.length,
-    'accounts with a live calendar link': await prisma.user.count({ where: { ...user, icsFeedToken: { not: null } } }),
-    'accounts with a password hash': await prisma.user.count({ where: { ...user, password: { not: SENTINEL } } }),
-    'accounts with a two-factor secret': await prisma.user.count({ where: { ...user, twoFactorSecret: { not: null } } }),
-    'accounts with a personal meeting room': await prisma.user.count({ where: { ...user, personalMeetingUrl: { not: null } } }),
+    'accounts with a live calendar link': await byId((id) => prisma.user.count({ where: { id, icsFeedToken: { not: null } } })),
+    'accounts with a password hash': await byId((id) => prisma.user.count({ where: { id, password: { not: SENTINEL } } })),
+    'accounts with a two-factor secret': await byId((id) => prisma.user.count({ where: { id, twoFactorSecret: { not: null } } })),
+    'accounts with a personal meeting room': await byId((id) => prisma.user.count({ where: { id, personalMeetingUrl: { not: null } } })),
     'form answers': await prisma.formResponse.count({ where: { user } }),
     'custom field values': await prisma.userAttributeValue.count({ where: { user } }),
     'practice interviews': await prisma.practiceSession.count({ where: { user } }),
@@ -65,7 +64,7 @@ async function anonymised() {
 
 /** Addresses of erased people the activity log still knows, per organisation. */
 async function loggedAddresses() {
-  const erased = new Set((await prisma.user.findMany({ where: { email: ERASED }, select: { id: true } })).map((u) => u.id));
+  const erased = new Set((await prisma.user.findMany({ where: { email: { endsWith: '@erased.local' } }, select: { id: true } })).map((u) => u.id));
   for (const l of await prisma.activityLog.findMany({ where: { action: 'account.delete' }, select: { actorId: true } })) if (l.actorId) erased.add(l.actorId);
   for (const l of await prisma.activityLog.findMany({ where: { action: { in: ['user.erase.delete', 'user.erase.anonymize'] } }, select: { targetId: true } })) if (l.targetId) erased.add(l.targetId);
   const ids = [...erased];
@@ -84,12 +83,19 @@ async function loggedAddresses() {
     }
   }
   const people = [];
-  for (const p of found.values()) if (!(await prisma.user.count({ where: { email: p.email } }))) people.push(p);
-  return { erased: ids.length, people };
+  for (const p of found.values()) {
+    // Back in the SAME organisation: the rows are theirs again. An account in
+    // another one does not make these rows its own (#2590).
+    const orgIds = p.isDefault ? [p.orgId, null] : [p.orgId];
+    let living = 0;
+    for (const orgId of orgIds) living += await prisma.user.count({ where: { email: p.email, orgId } });
+    if (!living) people.push(p);
+  }
+  return { ids, people };
 }
 
 async function byAddress() {
-  const { erased, people } = await loggedAddresses();
+  const { ids, people } = await loggedAddresses();
   const n = { invitations: 0, 'survey invitations': 0, 'meeting guests': 0, 'report subscriptions': 0, 'partner applications': 0, 'document reviewers': 0, 'source contacts': 0, 'sign-in counters': 0 };
   for (const { email, orgId, isDefault } of people) {
     // A row without an organisation is the default organisation's.
@@ -103,13 +109,14 @@ async function byAddress() {
     n['partner applications'] += await prisma.affiliateApplication.count({ where: { email, orgId } });
     n['document reviewers'] += await prisma.documentReview.count({ where: { reviewerEmail: email, orgId } });
     n['source contacts'] += await prisma.source.count({ where: { contactEmail: email, ...own } });
-    n['sign-in counters'] += await prisma.accountLockout.count({ where: { email } });
   }
-  return { 'erased people in the log': erased, 'with an address still known': people.length, ...n };
+  // Keyed on the address across organisations, so counted by the erased account's id.
+  for (let i = 0; i < ids.length; i += CHUNK) n['sign-in counters'] += await prisma.accountLockout.count({ where: { userId: { in: ids.slice(i, i + CHUNK) } } });
+  return { 'erased people in the log': ids.length, 'with an address still known': people.length, ...n };
 }
 
 async function withdrawn() {
-  const off = (type) => ({ consents: { some: { type, revokedAt: { not: null } } }, NOT: { email: ERASED } });
+  const off = (type) => ({ consents: { some: { type, revokedAt: { not: null } } }, NOT: { email: { endsWith: '@erased.local' } } });
   const out = { 'page views (activity tracking off)': await prisma.pageView.count({ where: { user: off('ACTIVITY_TRACKING') } }) };
   for (const [type, taskId] of Object.entries(CONSENT_TASKS)) {
     out[`AI texts (${type} off)`] = await prisma.aiArtifact.count({ where: { taskId: { in: taskId }, subject: off(type) } });
