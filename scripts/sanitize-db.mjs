@@ -356,6 +356,7 @@ async function run() {
     ['messageTemplate', () => prisma.messageTemplate.updateMany({ where: { ownerId: { not: null } }, data: { title: PLACEHOLDER, translations: Prisma.DbNull, subjects: Prisma.DbNull } })],
     ['affiliatePartner', () => prisma.affiliatePartner.updateMany({ data: { displayName: PLACEHOLDER, contactEmail: null, payoutDetailsCipher: null } })],
     ['affiliateRefund', () => prisma.affiliateRefund.updateMany({ where: { reason: { not: null } }, data: { reason: PLACEHOLDER } })],
+    ['affiliateCommission', () => prisma.affiliateCommission.updateMany({ where: { calculationNote: { not: null } }, data: { calculationNote: PLACEHOLDER } })],
     // Sign-in at a customer's identity provider, with their keys. Off, or
     // nobody could use the preview password in that organisation.
     ['organization', () => prisma.organization.updateMany({
