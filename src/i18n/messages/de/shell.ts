@@ -199,6 +199,7 @@ const messages: typeof en = {
     },
   },
   common: {
+    emailSuggestion: 'Soll es {email} heißen?',
     listCapped: 'Die ersten {count} Einträge werden angezeigt. Es gibt weitere.',
     listCappedMore: 'Mehr anzeigen',
     unsavedLeave: 'Du hast auf dieser Seite ungespeicherte Änderungen. Ohne Speichern verlassen?',

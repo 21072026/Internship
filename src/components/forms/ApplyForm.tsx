@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
+import { EmailInput } from '@/components/ui/EmailInput';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { SkillsField } from '@/components/ui/SkillsField';
@@ -104,7 +105,7 @@ export function ApplyForm({ mentorId }: { mentorId: string }) {
               {/* Honeypot: visually hidden, off-tab; real users never fill it. */}
               <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" value={website} onChange={(e) => setWebsite(e.target.value)} />
               <Input label={t.apply.fullName} autoComplete="name" required maxLength={TEXT_LIMITS.userFullName} value={form.fullName} onChange={(e) => set('fullName', e.target.value)} />
-              <Input label={t.apply.email} type="email" autoComplete="email" required value={form.email} onChange={(e) => set('email', e.target.value)} />
+              <EmailInput label={t.apply.email} autoComplete="email" required value={form.email} onChange={(e) => set('email', e.target.value)} />
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Input label={t.apply.phone} type="tel" autoComplete="tel" maxLength={TEXT_LIMITS.userPhone} value={form.phone} onChange={(e) => set('phone', e.target.value)} />
                 <Input label={t.apply.city} autoComplete="address-level2" maxLength={TEXT_LIMITS.profileShortText} value={form.city} onChange={(e) => set('city', e.target.value)} />

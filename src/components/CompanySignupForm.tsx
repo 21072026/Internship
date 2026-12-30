@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { PublicClientLink as Link } from '@/components/landing/PublicClientLink';
 import { CheckCircle } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { EmailInput } from '@/components/ui/EmailInput';
 import { Input } from '@/components/ui/Input';
 import { useT, useLocale } from '@/i18n/client';
 import { sendRequest } from '@/lib/sendRequest';
@@ -73,7 +74,7 @@ export function CompanySignupForm() {
     <form onSubmit={submit} method="post" className="space-y-4" data-testid="company-signup-form">
       <Input id="signup-company" label={s.companyName} autoComplete="organization" required value={companyName} maxLength={191} onChange={(e) => setCompanyName(e.target.value)} />
       <Input id="signup-contact" label={s.contactName} autoComplete="name" required value={contactName} maxLength={120} onChange={(e) => setContactName(e.target.value)} />
-      <Input id="signup-email" type="email" label={s.email} autoComplete="email" hint={s.emailHint} required value={email} maxLength={191} onChange={(e) => setEmail(e.target.value)} />
+      <EmailInput id="signup-email" label={s.email} autoComplete="email" hint={s.emailHint} required value={email} maxLength={191} onChange={(e) => setEmail(e.target.value)} />
       <Input id="signup-industry" label={s.industry} value={industry} maxLength={191} onChange={(e) => setIndustry(e.target.value)} />
       <Input id="signup-size" label={s.size} value={size} maxLength={TEXT_LIMITS.companySize} onChange={(e) => setSize(e.target.value)} />
 

@@ -6,6 +6,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
+import { EmailInput } from '@/components/ui/EmailInput';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
@@ -322,9 +323,8 @@ export default function InvitePage() {
             {/* Email-less invitations (#670): leaving this empty produces a link
                 to hand over in person — the invitee may not have an address on
                 file, or the sender simply may not know it. */}
-            <Input
+            <EmailInput
               label={t.invite.emailAddressOptional}
-              type="email"
               placeholder="user@example.com"
               hint={t.invite.emailOptionalHint}
               data-testid="invite-email"

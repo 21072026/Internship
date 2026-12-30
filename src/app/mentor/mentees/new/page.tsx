@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
+import { EmailInput } from '@/components/ui/EmailInput';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { ArrowLeft } from 'lucide-react';
@@ -171,7 +172,7 @@ export default function NewMenteePage() {
         )}
         <form onSubmit={submit} className="space-y-4">
           <Input label={t.mentor.fullName} required maxLength={TEXT_LIMITS.userFullName} value={form.fullName} onChange={(e) => set('fullName', e.target.value)} />
-          <Input label={t.mentor.emailOptional} type="email" autoComplete="off" value={form.email} onChange={(e) => set('email', e.target.value)} />
+          <EmailInput label={t.mentor.emailOptional} autoComplete="off" value={form.email} onChange={(e) => set('email', e.target.value)} />
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input label={t.mentor.phone} maxLength={TEXT_LIMITS.userPhone} value={form.phone} onChange={(e) => set('phone', e.target.value)} />
             <Input label={t.mentor.whatsapp} maxLength={TEXT_LIMITS.userPhone} value={form.whatsapp} onChange={(e) => set('whatsapp', e.target.value)} />

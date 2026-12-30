@@ -3,7 +3,7 @@ import { cn } from './cn';
 import { withHttps } from '@/lib/webAddress';
 import { FieldLabel, FieldNote, useFieldIds } from './Field';
 
-interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
+export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string;
   // Rendered beside the label, outside the <label> element — e.g. a HelpTip
   // (#4244), whose button must not sit inside the label it explains.
@@ -12,12 +12,17 @@ interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   hint?: string;
 }
 
-/** Completes a web address in place; the event tells a controlled field and react-hook-form alike. */
+/** Puts a value in as if it had been typed: the event tells a controlled field and react-hook-form alike. */
+export function typeInto(el: HTMLInputElement, value: string) {
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(el, value);
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+/** Completes a web address in place. */
 function completeAddress(el: HTMLInputElement) {
   const next = withHttps(el.value);
   if (next === el.value) return;
-  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(el, next);
-  el.dispatchEvent(new Event('input', { bubbles: true }));
+  typeInto(el, next);
 }
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(

@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "**Mistyped e-mail domains** (#4591) — `<EmailInput>` (`src/components/ui/EmailInput.tsx`) offers the likely address for `name@gmial.com` and the like, on the public, sign-up, invitation and lead forms. The rule is `suggestEmail()` (`src/lib/emailSuggestion.ts`); it never blocks a form.",
+  "notes": {
+    "en": [
+      "If an e-mail address looks mistyped (name@gmial.com), the form now suggests the right one. One click takes it, and you can always keep what you typed."
+    ],
+    "tr": [
+      "E-posta adresi yanlış yazılmış görünüyorsa (ad@gmial.com) form doğrusunu öneriyor. Tek tıkla kabul edebilir ya da yazdığın gibi bırakabilirsin."
+    ],
+    "de": [
+      "Sieht eine E-Mail-Adresse vertippt aus (name@gmial.com), schlägt das Formular die richtige vor. Ein Klick übernimmt sie, deine Eingabe kannst du aber immer behalten."
+    ]
+  }
+}

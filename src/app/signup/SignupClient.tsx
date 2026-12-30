@@ -5,6 +5,7 @@ import { PublicClientLink as Link } from '@/components/landing/PublicClientLink'
 import { MailCheck } from 'lucide-react';
 import { useLocale, useT } from '@/i18n/client';
 import { CompanyInquiryForm } from '@/components/CompanyInquiryForm';
+import { EmailInput } from '@/components/ui/EmailInput';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { ResendVerification } from '@/components/auth/ResendVerification';
@@ -105,7 +106,7 @@ export function SignupClient() {
       )}
       <Input label={s.fieldOrg} name="orgName" required maxLength={120} autoComplete="organization" value={form.orgName} onChange={set('orgName')} />
       <Input label={s.fieldName} name="fullName" required maxLength={120} autoComplete="name" value={form.fullName} onChange={set('fullName')} />
-      <Input label={s.fieldEmail} name="email" type="email" required autoComplete="email" value={form.email} onChange={set('email')} />
+      <EmailInput label={s.fieldEmail} name="email" required autoComplete="email" value={form.email} onChange={set('email')} />
       <Input label={s.fieldPassword} name="password" type="password" required autoComplete="new-password" value={form.password} onChange={set('password')} />
       <PasswordRules policy={pw.policy} rules={pw.rules} value={form.password} breachCheck={pw.breachCheck} />
       <label className="flex items-start gap-2 text-xs text-gray-600">

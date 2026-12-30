@@ -4,6 +4,7 @@ import { track, ANALYTICS_EVENTS } from '@/lib/track';
 import { useEffect, useRef, useState } from 'react';
 import { PublicClientLink as Link, usePublicHref } from '@/components/landing/PublicClientLink';
 import { Send, Check } from 'lucide-react';
+import { EmailInput } from '@/components/ui/EmailInput';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { Textarea } from '@/components/ui/Textarea';
@@ -165,7 +166,7 @@ export function CompanyInquiryForm({ variant = 'internship' }: { variant?: 'inte
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Input id="company" label={isProgram ? c.fieldOrganization : c.fieldCompany} required autoComplete="organization" maxLength={160} value={companyName} onChange={(e) => setCompanyName(e.target.value)} />
         <Input id="your-name" label={c.fieldContact} required autoComplete="name" maxLength={120} value={contactName} onChange={(e) => setContactName(e.target.value)} />
-        <Input id="work-email" label={c.fieldEmail} ref={emailField} type="email" required autoComplete="email" maxLength={191} value={email} onChange={(e) => { setEmail(e.target.value); setEmailInvalid(false); }} error={emailInvalid ? c.errorEmail : undefined} />
+        <EmailInput id="work-email" label={c.fieldEmail} ref={emailField} required autoComplete="email" maxLength={191} value={email} onChange={(e) => { setEmail(e.target.value); setEmailInvalid(false); }} error={emailInvalid ? c.errorEmail : undefined} />
         <Select
           label={c.fieldReach}
           value={reach}

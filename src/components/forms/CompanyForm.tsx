@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import { EmailInput } from '@/components/ui/EmailInput';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 import { TEXT_LIMITS } from '@/lib/textLimits';
@@ -134,9 +135,9 @@ export function CompanyForm({ defaultValues, onSubmit, onCancel, isEditing, comp
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <Input
+        <EmailInput
           label={t.companyForm.contactEmail}
-          type="email" autoComplete="off"
+          autoComplete="off"
           {...register('contactEmail')}
           error={errors.contactEmail?.message}
         />
