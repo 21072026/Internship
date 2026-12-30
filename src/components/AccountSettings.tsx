@@ -108,6 +108,7 @@ export function AccountSettings() {
   // them, or killing every device they are signed in on. The endpoints behind
   // them now 400 during impersonation, so the cards go with them.
   const impersonating = Boolean(session?.user?.impersonatorId);
+  const userId = session?.user?.id ?? null;
   const [email, setEmail] = useState('');
   const [emailPassword, setEmailPassword] = useState('');
   const [currentPassword, setCurrentPassword] = useState('');
@@ -135,17 +136,12 @@ export function AccountSettings() {
   // derived from the same JSON blob but flattened through the back-compat rules
   // in resolveEmailGroupPrefs (a legacy `mentorship: false` shows up here as
   // `mentorship_lifecycle: false` even though no `email:` key exists yet). The
-  // blob itself stays the single stored truth and is what we PUT back.
+  // blob itself stays the single stored truth.
   const [groupPrefs, setGroupPrefs] = useState<Record<EmailGroupId, boolean>>(() => resolveEmailGroupPrefs({}));
-  // Has GET /api/profile come back yet? Both switch lists below write the WHOLE
-  // notificationPrefs blob back (PUT /api/profile replaces that column, it does
-  // not merge), and until this is true `notifPrefs` is still the empty initial
-  // object. A click in that window would therefore PUT `{ 'email:digests':
-  // false }` and silently delete every key the user actually had — a legacy
-  // in-app opt-out, another group, all of it. The switches also render
-  // optimistically "on" during that window, so they are not merely unsaveable,
-  // they are showing a default rather than an answer. Both lists stay disabled
-  // until the stored truth has arrived.
+  // Has GET /api/profile come back yet? Until it has, the switches render
+  // optimistically "on": a default, not an answer. Both lists stay disabled until
+  // the stored truth has arrived, so nobody flips a switch that shows the wrong
+  // side.
   const [prefsLoaded, setPrefsLoaded] = useState(false);
   // …and if that request never answers usefully, SAY SO. Both lists below are
   // gated on `prefsLoaded`, so a 500 (or a `{}` body) used to leave twenty-three
@@ -349,14 +345,15 @@ export function AccountSettings() {
     // The device list is loaded by the effect above; re-asserting the
     // subscription can create the row a moment later, so reload it afterwards
     // or this browser is missing from its own list until the next visit.
-    if (on && pushSupported()) {
-      void registerPushSubscription().then((active) => {
+    // Not while impersonating: this browser is the admin's.
+    if (on && userId && !impersonating && pushSupported()) {
+      void registerPushSubscription(userId).then((active) => {
         setPushActive(active);
         if (active) void loadPushDevices();
       });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [userId, impersonating]);
 
   // One switch covers both halves of "notify me" (#1464): the foreground
   // notification a poll fires while a tab is open (#675 Kademe 1) and the Web
@@ -384,7 +381,7 @@ export function AccountSettings() {
       setBrowserNotifDenied(false);
       // Best effort by design: no VAPID keys on this deployment, or a browser
       // that cannot do push, leaves the foreground notifications working.
-      const subscribed = await registerPushSubscription();
+      const subscribed = userId && !impersonating ? await registerPushSubscription(userId) : false;
       setPushActive(subscribed);
       await loadPushDevices();
     } else {
@@ -552,8 +549,6 @@ export function AccountSettings() {
   };
 
   const togglePref = async (cat: string, next: boolean) => {
-    const previousPrefs = notifPrefs;
-    const previousGroups = groupPrefs;
     const updated = { ...notifPrefs, [cat]: next };
     setNotifPrefs(updated);
     // Re-resolve the twelve group answers from the new blob, exactly as the load
@@ -564,10 +559,11 @@ export function AccountSettings() {
     setGroupPrefs(resolveEmailGroupPrefs({ notificationPrefs: updated }));
     setSavingPrefs(true);
     try {
-      await putProfile({ notificationPrefs: updated });
+      await putProfile({ notificationPrefs: { [cat]: next } });
     } catch (err) {
-      setNotifPrefs(previousPrefs);
-      setGroupPrefs(previousGroups);
+      const reverted = { ...updated, [cat]: !next };
+      setNotifPrefs(reverted);
+      setGroupPrefs(resolveEmailGroupPrefs({ notificationPrefs: reverted }));
       flash(shownMessage(err, t.common.error), true);
     } finally {
       setSavingPrefs(false);
@@ -577,9 +573,10 @@ export function AccountSettings() {
   // Instant save, same optimistic-with-rollback shape as togglePref and with no
   // success toast, so flipping ten switches in a row does not fire ten toasts.
   //
-  // The PUT sends the WHOLE merged blob on purpose: PUT /api/profile replaces the
-  // notificationPrefs JSON column outright, it does not merge. Posting only the
-  // `email:` keys would silently wipe every legacy in-app opt-out the user has.
+  // Both toggles send the ONE switch that changed; the server merges it into the
+  // stored preferences. Sending the whole blob this page read when it opened put
+  // back whatever had been switched off elsewhere since — a mail's unsubscribe
+  // link, another tab.
   const toggleGroup = async (id: EmailGroupId, next: boolean) => {
     const previousPrefs = notifPrefs;
     const previousGroup = groupPrefs[id];
@@ -588,7 +585,7 @@ export function AccountSettings() {
     setNotifPrefs(updated);
     setSavingPrefs(true);
     try {
-      await putProfile({ notificationPrefs: updated }, t.unsubscribe.saveFailed);
+      await putProfile({ notificationPrefs: { [emailGroupPrefKey(id)]: next } }, t.unsubscribe.saveFailed);
     } catch (err) {
       setNotifPrefs(previousPrefs);
       setGroupPrefs((p) => ({ ...p, [id]: previousGroup }));
@@ -1051,7 +1048,7 @@ export function AccountSettings() {
         <Card id="email" className="scroll-mt-20">
           <CardHeader><CardTitle>{t.account.emailSection}</CardTitle></CardHeader>
           <form method="post" onSubmit={submitEmail} className="space-y-4">
-            <Input label={t.account.email} type="email" value={email} disabled={!profileLoaded} onChange={(e) => setEmail(e.target.value)} required />
+            <Input label={t.account.email} type="email" autoComplete="email" value={email} disabled={!profileLoaded} onChange={(e) => setEmail(e.target.value)} required />
             <Input id="email-current-password" label={t.account.currentPassword} type="password" autoComplete="current-password" hint={t.account.emailPwHint} value={emailPassword} onChange={(e) => setEmailPassword(e.target.value)} required />
             <Button type="submit" loading={savingEmail}>{t.account.updateEmail}</Button>
           </form>
@@ -1060,10 +1057,10 @@ export function AccountSettings() {
         <Card id="password" className="scroll-mt-20">
           <CardHeader><CardTitle>{t.account.passwordSection}</CardTitle></CardHeader>
           <form method="post" onSubmit={submitPassword} className="space-y-4">
-            <Input label={t.account.currentPassword} type="password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} required />
-            <Input label={t.account.newPassword} type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required />
+            <Input label={t.account.currentPassword} type="password" autoComplete="current-password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} required />
+            <Input label={t.account.newPassword} type="password" autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required />
             <PasswordRules policy={pw.policy} rules={pw.rules} value={newPassword} breachCheck={pw.breachCheck} />
-            <Input label={t.account.confirmPassword} type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required />
+            <Input label={t.account.confirmPassword} type="password" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required />
             <Button type="submit" loading={savingPw}>{t.account.updatePassword}</Button>
           </form>
         </Card>
@@ -1424,7 +1421,7 @@ export function AccountSettings() {
             notifications, and keeping the two visually separate is the whole
             point of the sub-headings. */}
         <section className="mt-4 pt-4 border-t border-gray-100" data-testid="email-groups-section">
-          <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300">{t.unsubscribe.sectionTitle}</h4>
+          <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300">{t.unsubscribe.sectionTitle}</h3>
           <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">{t.unsubscribe.sectionHint}</p>
           {/* The group switches stay interactive while the master switch is off —
               they mean something independent of it, and a user turning e-mail
@@ -1467,7 +1464,7 @@ export function AccountSettings() {
               disabled checkbox: a switch you cannot move is an invitation to
               try, and there is nothing here to toggle. */}
           <div className="mt-4">
-            <h5 className="text-sm font-medium text-gray-700 dark:text-gray-300">{t.unsubscribe.essentialHeading}</h5>
+            <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300">{t.unsubscribe.essentialHeading}</h4>
             <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">{t.unsubscribe.essentialHint}</p>
             <div className="mt-2 space-y-1.5 pl-6">
               {EMAIL_GROUPS.filter((g) => g.essential).map((g) => (
@@ -1491,7 +1488,7 @@ export function AccountSettings() {
               even when the e-mail master switch above is off. The labels are
               asserted verbatim by e2e/notif-prefs.spec.ts — do not reword them,
               and do not render this list twice. */}
-          <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300">{t.unsubscribe.legacyHeading}</h4>
+          <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300">{t.unsubscribe.legacyHeading}</h3>
           {/* ONE sentence about what these eleven switches do, because they do
               two things: they gate the in-app notifications, and they are still
               the back-compat default for the e-mail group each maps to — which

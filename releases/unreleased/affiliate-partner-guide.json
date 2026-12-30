@@ -1,9 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "Affiliate: in-app partner guide at `/affiliate/help` (new \"Help\" menu entry, mobile app menu included) — sharing the link, how commission is calculated, statuses, customers, payouts, bank details, questions, contract; one anchored section per topic linking to its portal page; open before the contract is accepted; text EN/TR/DE, read on the server only (#4242).",
-  "notes": {
-    "en": ["Partner portal: a new Help page explains how your commission is calculated, what the statuses mean and when you are paid."],
-    "tr": ["Partner portalı: yeni Yardım sayfası komisyonunuzun nasıl hesaplandığını, durumların ne anlama geldiğini ve ne zaman ödeme aldığınızı anlatıyor."],
-    "de": ["Partnerportal: Die neue Hilfeseite erklärt, wie Ihre Provision berechnet wird, was die Status bedeuten und wann Sie ausgezahlt werden."]
-  }
-}

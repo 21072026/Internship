@@ -10,6 +10,7 @@ import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnno
 import { usePeopleSearch } from '@/components/ui/PersonPicker';
 import { fillTemplate } from '@/components/ui/fillTemplate';
 import { PICKER_MAX_LIMIT, PICKER_ROLES } from '@/lib/userPickerQuery';
+import { sendRequest } from '@/lib/sendRequest';
 
 interface Person {
   id: string;
@@ -54,7 +55,7 @@ export function GroupRelationDialog({ mentors, onCreated }: { mentors: Person[];
     }
     setSaving(true);
     try {
-      const res = await fetch('/api/admin/relations/group', {
+      const res = await sendRequest('/api/admin/relations/group', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ mentorId, menteeIds: picked.map((p) => p.id) }),

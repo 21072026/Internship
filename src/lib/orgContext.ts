@@ -101,6 +101,8 @@ const TENANT_MODELS: ReadonlySet<Prisma.ModelName> = new Set([
   // Org-defined segmentation attributes and their values (#1920).
   'OrgAttribute',
   'UserAttributeValue',
+  // Pairs an admin ruled out as duplicates (#4331).
+  'DuplicateDismissal',
   // Company → candidate message requests (#1840).
   'CandidateOutreach',
   // A COMPANY user's seat and role at its company (#1870).
@@ -255,6 +257,9 @@ const TENANT_MODELS: ReadonlySet<Prisma.ModelName> = new Set([
   // which passes the company's own orgId; the erasure match is tenant-scoped
   // by hand (src/lib/companyContactErasure.ts).
   'CompanyContact',
+  // An account's own notes and contacts (#4162). The one writer,
+  // src/lib/accountNotes.ts, passes the company's own orgId.
+  'AccountNote',
   // Machine-source events (#2450): the idempotency claim is per org. The only
   // writer (src/lib/accountEventIngest.ts) runs under an API key's bound org and
   // passes `orgId` itself.
@@ -669,6 +674,7 @@ export function assertApiKeyRequestContext(caller: string): void {
     `${caller} ran outside runAsApiKeyRequest(): an API-key request must establish a tenant ` +
     'context before it reads anything. Route it through withApiKey() in src/lib/apiKey.ts (#1546).';
   if (process.env.NODE_ENV === 'production') {
+    // eslint-disable-next-line no-console -- no logger in here: it reads the org from this file's seam
     console.error(message);
     return;
   }

@@ -83,7 +83,7 @@ interface ProviderDocs {
 /**
  * One OIDC relying-party configuration, whoever owns it (#1962): a tenant's
  * SSO org row (orgClient() below) or an installation-wide social provider
- * (src/lib/socialProviders.ts). Everything that verifies a token reads only
+ * (src/lib/socialSignIn.ts). Everything that verifies a token reads only
  * this — there is one engine, not one per provider.
  */
 export interface OidcClient {

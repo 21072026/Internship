@@ -1,5 +1,12 @@
 import type { NewsletterIssueContent } from '@/lib/newsletter';
 
+// Every interpolation below is escaped. The content is admin-authored rather
+// than public, but "our own admins would never" is not a security boundary:
+// one pasted `"` in a tip title breaks every following attribute, and the brand
+// fields are tenant-supplied (the same reasoning as `brandHeader` in
+// emailService).
+import { escapeHtmlStrict as esc } from '@/lib/escapeHtml';
+
 /**
  * The newsletter's HTML body (#1469).
  *
@@ -45,6 +52,8 @@ export interface NewsletterEmailLabels {
 }
 
 export interface NewsletterEmailOptions {
+  /** The language this copy is written in, for screen readers and translators. */
+  locale: string;
   content: NewsletterIssueContent;
   brand: NewsletterBrand;
   labels: NewsletterEmailLabels;
@@ -64,22 +73,6 @@ export interface NewsletterEmailOptions {
   preferencesUrl: string;
   /** Omitted only for the admin preview, which has no recipient to unsubscribe. */
   unsubscribeUrl?: string | null;
-}
-
-/**
- * Every interpolation below is escaped. The content is admin-authored rather
- * than public, but "our own admins would never" is not a security boundary:
- * one pasted `"` in a tip title breaks every following attribute, and the brand
- * fields are tenant-supplied (the same reasoning as `brandHeader` in
- * emailService).
- */
-function esc(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
 }
 
 /** Author-typed newlines become paragraph breaks; nothing else is markup. */
@@ -133,7 +126,7 @@ function tipRow(emoji: string, title: string, body: string): string {
 }
 
 export function renderNewsletterHtml(options: NewsletterEmailOptions): string {
-  const { content, brand, labels, withMentorNote, imageSrc, imageAlt, archiveUrl, preferencesUrl, unsubscribeUrl } = options;
+  const { locale, content, brand, labels, withMentorNote, imageSrc, imageAlt, archiveUrl, preferencesUrl, unsubscribeUrl } = options;
   const accent = accentOf(brand);
   const soft = tint(accent);
 
@@ -173,7 +166,7 @@ export function renderNewsletterHtml(options: NewsletterEmailOptions): string {
 
   const cta = content.cta
     ? `<tr><td style="padding:22px 0 4px 0;">
-            <a href="${esc(content.cta.url)}" style="display:inline-block;background:${accent};color:#ffffff;font:600 15px/20px ${FONT};text-decoration:none;padding:12px 22px;border-radius:10px;">${esc(content.cta.label)} →</a>
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="${accent}" style="background:${accent};border-radius:10px;mso-padding-alt:12px 22px;"><a href="${esc(content.cta.url)}" style="display:inline-block;color:#ffffff;font:600 15px/20px ${FONT};text-decoration:none;padding:12px 22px;border-radius:10px;">${esc(content.cta.label)} →</a></td></tr></table>
           </td></tr>`
     : '';
 
@@ -186,7 +179,7 @@ export function renderNewsletterHtml(options: NewsletterEmailOptions): string {
   ].join(' &nbsp;·&nbsp; ');
 
   return `<!DOCTYPE html>
-<html lang="en"><head>
+<html lang="${esc(locale)}"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light">

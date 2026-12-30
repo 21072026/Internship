@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { getServerSession } from 'next-auth';
-import { Trophy, Users, CalendarDays, Coins } from 'lucide-react';
+import { BarChart3, Trophy, Users, CalendarDays, Coins } from 'lucide-react';
 import { authOptions } from '@/lib/auth';
 import { hasSalesSurface } from '@/lib/salesSurface';
 import { shellCapabilities } from '@/lib/shellCapabilities';
@@ -9,8 +9,13 @@ import { salesTargetApplies, type RankedEntry } from '@/lib/salesTargetRule';
 import { loadSalesTeamView, type StageCount, type WindowCounts } from '@/lib/salesTeam';
 import { boardColumnTone } from '@/lib/boardColumnTone';
 import { formatMinorAmount } from '@/lib/money';
+import type { CurrencyForecast, ForecastTally } from '@/lib/dealForecast';
+import { formatDate } from '@/lib/relativeTime';
+import type { Locale } from '@/i18n/config';
 import { getServerDictionary } from '@/i18n/server';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
+import { interpolate } from '@/lib/interpolate';
+import { signInHere } from '@/lib/signInHere';
 
 // The sales team page (#3779, MARKETING only): what the team follows, where it
 // stands and who won what — for every rep of the tenant. Names and counts only;
@@ -22,7 +27,7 @@ import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Ca
 
 export default async function SalesTeamPage() {
   const session = await getServerSession(authOptions);
-  if (!session?.user?.id) redirect('/auth/signin');
+  if (!session?.user?.id) redirect(await signInHere());
   // The second door (the layout is the first): a surface and a vertical check.
   const capabilities = await shellCapabilities(session.user.orgId);
   if (!hasSalesSurface(session.user.role, capabilities) || !salesTargetApplies(capabilities)) notFound();
@@ -34,14 +39,23 @@ export default async function SalesTeamPage() {
   // The team book's gate (salesTeamReadAllowed): the org setting is off for reps.
   if (!view) notFound();
   const keys = view.stages.map((x) => x.key);
-  const fill = (text: string, values: Record<string, string | number>) =>
-    text.replace(/\{(\w+)\}/g, (m, k: string) => (k in values ? String(values[k]) : m));
 
   return (
     <div data-testid="sales-team">
-      <div className="mb-8">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{s.title}</h1>
-        <p className="text-gray-500 mt-1">{s.subtitle}</p>
+      <div className="mb-8 flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{s.title}</h1>
+          <p className="text-gray-500 mt-1">{s.subtitle}</p>
+        </div>
+        {/* Reasons, conversion and earlier periods (#4273). */}
+        <Link
+          href="/sales/reports"
+          className="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-800"
+          data-testid="sales-team-report-link"
+        >
+          <BarChart3 className="h-4 w-4" aria-hidden="true" />
+          {t.sales.reports.title}
+        </Link>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6 mb-8">
@@ -54,13 +68,13 @@ export default async function SalesTeamPage() {
               <p className="text-2xl font-bold text-gray-900 tabular-nums" data-testid="sales-team-active">{view.activeTotal}</p>
               <p className="text-sm text-gray-500">{s.active}</p>
               <p className="mt-1 text-xs text-gray-500" data-testid="sales-team-overdue-total">
-                {fill(s.overdueTeam, { n: view.overdueTotal })}
+                {interpolate(s.overdueTeam, { n: view.overdueTotal })}
               </p>
             </div>
           </div>
         </Card>
-        <WindowCard title={s.thisWeek} hint={s.weekHint} counts={view.week} labels={s} testId="sales-team-week" />
-        <WindowCard title={s.thisMonth} counts={view.month} labels={s} testId="sales-team-month" />
+        <WindowCard title={s.thisWeek} hint={s.weekHint} counts={view.week} labels={s} period="week" testId="sales-team-week" />
+        <WindowCard title={s.thisMonth} counts={view.month} labels={s} period="month" testId="sales-team-month" />
         <Card data-testid="sales-team-value">
           <div className="flex items-start gap-4">
             <div className="w-12 h-12 shrink-0 bg-green-100 rounded-xl flex items-center justify-center">
@@ -75,7 +89,7 @@ export default async function SalesTeamPage() {
                   {view.pipelineValue.map((v) => (
                     <li key={v.currency} data-testid={`sales-team-value-${v.currency}`}>
                       <span className="text-lg font-semibold text-gray-900 tabular-nums">{formatMinorAmount(v.totalMinor, v.currency, locale)}</span>
-                      <span className="ml-2 text-xs text-gray-500">{fill(s.pipelineValueDeals, { n: v.deals })}</span>
+                      <span className="ml-2 text-xs text-gray-500">{interpolate(s.pipelineValueDeals, { n: v.deals })}</span>
                     </li>
                   ))}
                 </ul>
@@ -86,6 +100,59 @@ export default async function SalesTeamPage() {
         </Card>
       </div>
 
+      {view.forecast.length > 0 && (
+        <Card className="mb-8" data-testid="sales-team-forecast">
+          <CardHeader>
+            <CardTitle>{s.forecast.title}</CardTitle>
+            <CardDescription>{s.forecast.hint}</CardDescription>
+          </CardHeader>
+          <div className="space-y-6">
+            {view.forecast.map((c) => (
+              <ForecastTable key={c.currency} forecast={c} labels={s.forecast} locale={locale} />
+            ))}
+          </div>
+        </Card>
+      )}
+
+      {view.calls.week.calls + view.calls.month.calls > 0 && (
+        <Card className="mb-8" data-testid="sales-team-calls">
+          <CardHeader>
+            <CardTitle>{s.calls.title}</CardTitle>
+            <CardDescription>{s.calls.hint}</CardDescription>
+          </CardHeader>
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={s.calls.title}>
+            <table className="w-full text-left text-sm">
+              <thead>
+                <tr className="border-b border-gray-200 text-xs text-gray-500">
+                  <th scope="col" className="py-2 pr-3 font-medium">{s.calls.period}</th>
+                  <th scope="col" className="py-2 pr-3 font-medium text-right">{s.calls.calls}</th>
+                  <th scope="col" className="py-2 pr-3 font-medium text-right">{s.calls.reached}</th>
+                  <th scope="col" className="py-2 pr-3 font-medium text-right">{s.calls.outgoing}</th>
+                  <th scope="col" className="py-2 pr-3 font-medium text-right">{s.calls.incoming}</th>
+                  <th scope="col" className="py-2 font-medium text-right">{s.calls.minutes}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {([['week', s.thisWeek, view.calls.week], ['month', s.thisMonth, view.calls.month]] as const).map(([key, label, c]) => (
+                  <tr key={key} className="border-b border-gray-100 last:border-0" data-testid={`sales-team-calls-${key}`}>
+                    <th scope="row" className="py-2 pr-3 font-normal text-gray-900">{label}</th>
+                    {[c.calls, c.reached, c.outgoing, c.incoming].map((n, i) => (
+                      <td key={i} className="py-2 pr-3 text-right tabular-nums text-gray-900">{n}</td>
+                    ))}
+                    <td className="py-2 text-right tabular-nums text-gray-900">
+                      {c.timed === 0 ? '—' : c.minutes}
+                      {c.timed > 0 && c.timed < c.reached && (
+                        <span className="block text-xs text-gray-500">{interpolate(s.calls.timed, { n: c.timed })}</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
+
       <Card className="mb-8" data-testid="sales-team-stages">
         <CardHeader>
           <CardTitle>{s.stagesTitle}</CardTitle>
@@ -93,7 +160,12 @@ export default async function SalesTeamPage() {
         <ul className="space-y-2">
           {view.stages.map((st) => (
             <li key={st.key} className="grid grid-cols-[minmax(0,10rem)_1fr_auto] items-center gap-3 text-sm" data-testid={`sales-team-stage-${st.key}`}>
-              <span className="truncate text-gray-700" title={st.label}>{st.label}</span>
+              {/* An open stage leads to exactly the records it counts. */}
+              {st.open && st.count > 0 ? (
+                <Link href={`/sales/leads?scope=team&stage=${encodeURIComponent(st.key)}`} className="truncate text-blue-600 hover:underline" title={st.label}>{st.label}</Link>
+              ) : (
+                <span className="truncate text-gray-700" title={st.label}>{st.label}</span>
+              )}
               <StageBar stage={st} total={view.activeTotal} tone={boardColumnTone(st.key, keys)} />
               <span className="tabular-nums font-medium text-gray-900 text-right" data-testid={`sales-team-stage-count-${st.key}`}>{st.count}</span>
             </li>
@@ -144,7 +216,7 @@ export default async function SalesTeamPage() {
                       </th>
                       <td className="py-2 pr-3 text-right tabular-nums text-gray-900" data-testid="rep-open">{r.open}</td>
                       <td className="py-2 pr-3">
-                        <MiniDistribution stages={r.stages} total={r.open} keys={keys} fill={fill} barText={s.stageBar} />
+                        <MiniDistribution stages={r.stages} total={r.open} keys={keys} barText={s.stageBar} />
                       </td>
                       <td className="py-2 pr-3 text-right tabular-nums text-gray-900" data-testid="rep-won-week">{r.wonWeek}</td>
                       <td className="py-2 pr-3 text-right tabular-nums text-gray-900" data-testid="rep-won-month">{r.wonMonth}</td>
@@ -180,17 +252,72 @@ export default async function SalesTeamPage() {
   );
 }
 
+/** One currency's open records by expected close month, with the ones no month can hold below. */
+function ForecastTable({
+  forecast,
+  labels,
+  locale,
+}: {
+  forecast: CurrencyForecast;
+  labels: Record<'month' | 'records' | 'total' | 'weighted' | 'overdue' | 'undated' | 'unweighted' | 'caption', string>;
+  locale: Locale;
+}) {
+  const rows: Array<[string, string, ForecastTally | null]> = [
+    ...forecast.months.map((m): [string, string, ForecastTally] => [
+      m.month,
+      formatDate(`${m.month}-01`, locale, { timeZone: 'UTC', day: undefined, month: 'long', year: 'numeric' }),
+      m,
+    ]),
+    ['overdue', labels.overdue, forecast.overdue],
+    ['undated', labels.undated, forecast.undated],
+  ];
+  const caption = interpolate(labels.caption, { currency: forecast.currency });
+  return (
+    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={caption}>
+      <table className="w-full text-left text-sm">
+        <caption className="sr-only">{caption}</caption>
+        <thead>
+          <tr className="border-b border-gray-200 text-xs text-gray-500">
+            <th scope="col" className="py-2 pr-3 font-medium">{labels.month}</th>
+            <th scope="col" className="py-2 pr-3 font-medium text-right">{labels.records}</th>
+            <th scope="col" className="py-2 pr-3 font-medium text-right">{labels.total}</th>
+            <th scope="col" className="py-2 font-medium text-right">{labels.weighted}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(([key, label, tally]) => tally && (
+            <tr key={key} className="border-b border-gray-100 last:border-0" data-testid={`forecast-${forecast.currency}-${key}`}>
+              <th scope="row" className="py-2 pr-3 font-normal text-gray-900">{label}</th>
+              <td className="py-2 pr-3 text-right tabular-nums text-gray-900">{tally.deals}</td>
+              <td className="py-2 pr-3 text-right tabular-nums text-gray-900">{formatMinorAmount(tally.totalMinor, forecast.currency, locale)}</td>
+              <td className="py-2 text-right tabular-nums font-medium text-gray-900">
+                {tally.unweighted === tally.deals ? '—' : formatMinorAmount(tally.weightedMinor, forecast.currency, locale)}
+                {tally.unweighted > 0 && (
+                  <span className="block text-xs font-normal text-gray-500">{interpolate(labels.unweighted, { n: tally.unweighted })}</span>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 function WindowCard({
   title,
   hint,
   counts,
   labels,
+  period,
   testId,
 }: {
   title: string;
   hint?: string;
   counts: WindowCounts;
   labels: { newLeads: string; won: string; lost: string };
+  /** The sales report's period for the same window: its won and lost lists hold these records. */
+  period: 'week' | 'month';
   testId: string;
 }) {
   const rows: Array<[string, number, string]> = [
@@ -210,7 +337,13 @@ function WindowCard({
             {rows.map(([label, n, key]) => (
               <div key={key} className="flex items-baseline justify-between gap-3">
                 <dt className="min-w-0 text-sm text-gray-500">{label}</dt>
-                <dd className="text-lg font-semibold text-gray-900 tabular-nums" data-testid={`${testId}-${key}`}>{n}</dd>
+                <dd className="text-lg font-semibold text-gray-900 tabular-nums" data-testid={`${testId}-${key}`}>
+                  {key !== 'new' && n > 0 ? (
+                    <Link href={`/sales/reports?period=${period}&result=${key}#records`} className="text-blue-600 hover:underline">{n}</Link>
+                  ) : (
+                    n
+                  )}
+                </dd>
               </div>
             ))}
           </dl>
@@ -239,17 +372,15 @@ function MiniDistribution({
   stages,
   total,
   keys,
-  fill,
   barText,
 }: {
   stages: StageCount[];
   total: number;
   keys: string[];
-  fill: (text: string, values: Record<string, string | number>) => string;
   barText: string;
 }) {
   if (total === 0 || stages.length === 0) return <span className="text-gray-500">–</span>;
-  const text = stages.map((st) => fill(barText, { label: st.label, n: st.count, total })).join(', ');
+  const text = stages.map((st) => interpolate(barText, { label: st.label, n: st.count, total })).join(', ');
   return (
     <>
       <div className="flex h-3 w-full min-w-[6rem] overflow-hidden rounded-full bg-gray-100" aria-hidden="true" title={text}>

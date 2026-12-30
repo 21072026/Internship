@@ -170,7 +170,7 @@ export async function routeInboundEmail(input: InboundEmail): Promise<InboundRes
       recipientUser.id,
       'message.newByEmail',
       conversation ? { conversationId: conversation.id } : { relationId },
-      { channels: ['push'], preview: body, dedupeKey: `message:${storedId}` },
+      { channels: ['push'], preview: body, dedupeKey: `message:${storedId}`, messageId: storedId },
     );
   }
 
@@ -260,6 +260,7 @@ async function routeConversationReply(input: InboundEmail, conversationId: strin
       channels: ['push'],
       preview: body,
       dedupeKey: `message:${storedId}`,
+      messageId: storedId,
     });
   }
 

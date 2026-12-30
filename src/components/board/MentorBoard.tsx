@@ -12,6 +12,7 @@ import { useResolvedStages, useStageLabel } from '@/lib/pipelineStagesClient';
 import { groupResolvedStages } from '@/lib/pipeline';
 import { isWipSaturated } from '@/lib/boardWip';
 import { useT } from '@/i18n/client';
+import { useHasCapability } from '@/lib/capabilitiesClient';
 import { useToast } from '@/components/ui/Toast';
 import { stageGateFrom, useStageGateDialog } from '@/components/StageGateDialog';
 import { useIsNarrow } from '@/hooks/useIsNarrow';
@@ -25,7 +26,7 @@ import { useBoardWipLimits } from '@/components/board/useBoardWipLimits';
 import { DropoffReasonDialog } from '@/components/DropoffReasonDialog';
 import { StageClockChip } from '@/components/StageClockChip';
 import { useFilterAnnouncement } from '@/hooks/useFilterAnnouncement';
-import { foldSearchText, matchesMenteeQuery } from '@/lib/menteeFilter';
+import { matchesMenteeQuery } from '@/lib/menteeFilter';
 import { FollowUpChip } from '@/components/FollowUpPanel';
 import { TrialEndChip } from '@/components/TrialEndPanel';
 import { LostTrialOpenChip } from '@/components/LostTrialOpen';
@@ -130,6 +131,8 @@ export function MentorBoard({
   headerActions?: ReactNode;
 }) {
   const t = useT();
+  // The same board serves the sales vertical, where nobody adds a mentee.
+  const hasMentorship = useHasCapability('mentorship');
   const label = useStageLabel();
   const { show: showGate, dialog: gateDialog } = useStageGateDialog();
   const stages = useResolvedStages();
@@ -377,7 +380,7 @@ export function MentorBoard({
 
   // WCAG 4.1.3, same as the admin board: the box re-filters every column in
   // place and moves no focus, so the outcome is announced once typing settles.
-  const q = foldSearchText(search);
+  const q = search.trim();
   // Counted over the stage keys the columns actually walk, not over `relations`.
   // A row can carry a key the org's resolved catalogue no longer holds (stages
   // are per-tenant since #747 — an admin renamed or removed one after the row
@@ -399,7 +402,7 @@ export function MentorBoard({
       : null,
   );
 
-  if (loading) return <PageLoading label={t.common.loading} />;
+  if (loading || !leadHandoff.settled) return <PageLoading label={t.common.loading} />;
   if (loadError && relations.length === 0) {
     return <LoadErrorCard onRetry={() => { setLoading(true); fetchRelations(); }} testId="board-load-error" />;
   }
@@ -592,7 +595,7 @@ export function MentorBoard({
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder={t.mentor.menteeBoardSearchPlaceholder}
-                  className="min-h-11 w-full rounded-lg border border-gray-300 pl-9 pr-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400"
+                  className="min-h-11 w-full rounded-lg border border-gray-300 pl-9 pr-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
                 />
               </div>
             </div>
@@ -603,15 +606,20 @@ export function MentorBoard({
       {showHandoff && relations.length > 0 && leadHandoff.strip}
 
       {relations.length === 0 ? (
-        /* Day one for a mentor: no assignment yet, so no board. Deliberately no
-           button — assigning a mentorship is an admin action. */
+        /* Day one for a mentor: no assignment yet, so no board. A mentor may add
+           a mentee of their own (POST /api/mentor/mentees), a sales rep may not. */
         <Card>
           <EmptyState
             testId="mentor-board"
             icon={LayoutGrid}
             role="MENTOR"
             title={t.emptyStates.board.title}
-            byRole={{ MENTOR: { body: t.emptyStates.board.mentorBody } }}
+            byRole={{
+              MENTOR: {
+                body: t.emptyStates.board.mentorBody,
+                action: hasMentorship ? { label: t.mentor.addMentee, href: '/mentor/mentees/new' } : undefined,
+              },
+            }}
           />
         </Card>
       ) : narrow ? (

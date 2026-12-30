@@ -1,3 +1,4 @@
+import { myAccountsWhere } from '@/lib/accountOwner';
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
@@ -26,6 +27,8 @@ import {
 } from '@/lib/companySort';
 import { REAL_STAGE_MOVE } from '@/lib/stageChange';
 import type { Prisma } from '@prisma/client';
+import { searchWhere } from '@/lib/searchText';
+import { logger } from '@/lib/logger';
 
 // The `name` order, made total. `Company.name` is not unique (the marketing
 // import dedupes on name + country), and MySQL may return tied rows in a
@@ -127,11 +130,12 @@ export async function GET(request: Request) {
     // permits advertising mail by the one rule (src/lib/contactPermission.ts).
     // Any other value is no filter, never an error.
     const permissionFilter = searchParams.get('permission') === 'email' ? marketingEmailPermissionFilter() : undefined;
-    // "My accounts" (#2397): the companies behind at least one of the CALLER's
-    // own relations — the /sales/accounts rule, for an admin who also owns
-    // leads. Any other value is no filter.
+    // "My accounts" (#2397, #4162): the accounts the CALLER looks after or has
+    // records at — the /sales/accounts rule, for an admin who also owns leads.
+    // `none`: the accounts nobody is named for. Any other value is no filter.
+    const ownerParam = searchParams.get('owner');
     const ownerFilter: Prisma.CompanyWhereInput | undefined =
-      searchParams.get('owner') === 'me' ? { mentorships: { some: { mentorId: session.user.id } } } : undefined;
+      ownerParam === 'me' ? myAccountsWhere(session.user.id, {}) : ownerParam === 'none' ? { accountOwnerId: null } : undefined;
     // "From Klaviyo": the accounts a pull connector imported or matched — any
     // account with a Klaviyo profile link (docs/integrations/klaviyo.md). Any
     // other value is no filter.
@@ -148,7 +152,7 @@ export async function GET(request: Request) {
     // The same two columns the client-side `filter()` used to match on, so the
     // move to the server is not also a change of what "search" means.
     const searchFilter = search
-      ? { OR: [{ name: { contains: search } }, { industry: { contains: search } }] }
+      ? searchWhere<Prisma.CompanyWhereInput>(search, (text) => [{ name: text }, { industry: text }])
       : undefined;
 
     return await withTenantScope(session, async () => {
@@ -320,7 +324,7 @@ export async function GET(request: Request) {
       });
     });
   } catch (error) {
-    console.error('Get companies error:', error);
+    logger.error('Get companies error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
@@ -364,7 +368,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ company }, { status: 201 });
     });
   } catch (error) {
-    console.error('Create company error:', error);
+    logger.error('Create company error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

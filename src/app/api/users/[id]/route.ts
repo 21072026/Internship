@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { actorFromSession, can, requirePermission } from '@/lib/authz';
+import { requirePermission, sessionCan } from '@/lib/authz';
 import { prisma } from '@/lib/prisma';
 import { logActivity } from '@/lib/activity';
 import { withTenantScope } from '@/lib/orgContext';
@@ -19,6 +19,7 @@ import { blockingSkillIssue, parseSkills, skillErrorBody } from '@/lib/skills';
 import { syncUserSkills } from '@/lib/skillsResolve';
 import { countExemptAdmins } from '@/lib/ssoEnforcement';
 import { isLastActiveOrgAdmin } from '@/lib/adminTiers';
+import { logger } from '@/lib/logger';
 
 // Tenant (#2542): every lookup by id in this file is narrowed to the caller's
 // own tenant (`tenantWhere`, src/lib/tenantFilter.ts), so a record of another
@@ -143,14 +144,13 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
           // The admin half of POST /api/interactions' own rule, so the
           // click-to-call buttons are drawn only for whom that route accepts.
           canLogInteraction: await (async () => {
-            const actor = await actorFromSession(session);
-            return !!actor && (await can(actor, 'relation.write', undefined, session));
+            return await sessionCan(session, 'relation.write');
           })(),
         },
       });
     });
   } catch (error) {
-    console.error('Get user error:', error);
+    logger.error('Get user error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
@@ -197,7 +197,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       if (typeof body.isActive === 'boolean') {
         // Guard against an admin locking themselves out.
         if (id === session.user.id && body.isActive === false) {
-          return NextResponse.json({ error: 'You cannot deactivate your own account' }, { status: 400 });
+          return NextResponse.json({ error: 'You cannot deactivate your own account', code: 'self_target' }, { status: 400 });
         }
         // The org keeps an active ORG_ADMIN (#1579, src/lib/adminTierRule.ts):
         // the same guard a tier change and account deletion ask.
@@ -370,7 +370,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         // this same route), so the field is refused here instead.
         if (IS_DEMO_MODE) {
           return NextResponse.json(
-            { error: 'This is a shared demo, so that action is disabled here — it signs every other visitor out of the account.' },
+            { error: 'This is a shared demo, so that action is disabled here — it signs every other visitor out of the account.', code: 'demo_blocked' },
             { status: 403 }
           );
         }
@@ -387,13 +387,13 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
           return NextResponse.json({ error: 'User not found' }, { status: 404 });
         }
         if (target.role !== 'MENTOR' && target.role !== 'MENTEE') {
-          return NextResponse.json({ error: 'Only MENTOR and MENTEE accounts can be converted' }, { status: 400 });
+          return NextResponse.json({ error: 'Only MENTOR and MENTEE accounts can be converted', code: 'role_not_convertible' }, { status: 400 });
         }
         // An erased account is anonymized history, not a person to repurpose —
         // and erasure rewrites the address to a sentinel that must never be
         // mailed (same refusal as PATCH /api/mentor/mentees/[id]).
         if (isErasedAccount(target)) {
-          return NextResponse.json({ error: 'This account has been erased' }, { status: 400 });
+          return NextResponse.json({ error: 'This account has been erased', code: 'account_erased' }, { status: 400 });
         }
         if (target.role === body.role) {
           // Idempotent no-op: a second tab (or second admin) whose row was
@@ -535,19 +535,19 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         // @import.local stand-in that only bounces off the relay.
         if (!isUnusableEmail(convertedUser.email)) {
           sendRoleChangeEmail({
-            to: convertedUser.email,
+            userId: id,
             fullName: convertedUser.fullName,
             newRole,
             locale: convertedUser.preferredLanguage,
             orgId: convertedUser.orgId,
-          }).catch((e) => console.error('sendRoleChangeEmail failed:', e));
+          }).catch((e) => logger.error('sendRoleChangeEmail failed', { error: e }));
         }
       }
 
       return NextResponse.json({ user });
     });
   } catch (error) {
-    console.error('Update user error:', error);
+    logger.error('Update user error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

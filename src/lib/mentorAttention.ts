@@ -11,6 +11,8 @@ import { DEFAULT_DECISION_WINDOW_DAYS, decisionWindowEndsAt, isDecisionWindowClo
 import { settingByOrg } from '@/lib/settingsOrg';
 import { isNextActionOverdue } from '@/lib/nextActionRule';
 import { usageSignalsFor, type UsageNote } from '@/lib/usageSignals';
+import { isCloseDatePassed } from '@/lib/dealForecast';
+import { resolvePipelineStages } from '@/lib/pipelineStages';
 import { isCancellationPending } from '@/lib/contractEndRule';
 import { activeRelationWhere } from '@/lib/relationLifecycle';
 import { notBenched } from '@/lib/participantState';
@@ -18,7 +20,7 @@ import { loadPairMeetings } from '@/lib/meetingCadenceData';
 import { relationCadence } from '@/lib/meetingCadence';
 import { cadenceStatus } from '@/lib/relationEnding';
 
-export type AttentionReason = 'inactive' | 'overdue' | 'unanswered_question' | 'pending_meeting' | 'no_open_goal' | 'missing_weekly_reports' | 'trial_expired' | 'trial_no_end_date' | 'next_action_due' | 'evaluation_due' | 'usage_drop' | 'trial_inactive' | 'cancellation_pending' | 'decision_window_closing' | 'free_quota_exceeded' | 'behind_cadence';
+export type AttentionReason = 'inactive' | 'overdue' | 'unanswered_question' | 'pending_meeting' | 'no_open_goal' | 'missing_weekly_reports' | 'trial_expired' | 'trial_no_end_date' | 'next_action_due' | 'evaluation_due' | 'usage_drop' | 'trial_inactive' | 'cancellation_pending' | 'decision_window_closing' | 'free_quota_exceeded' | 'behind_cadence' | 'close_date_passed';
 
 // The relationship-health flags this queue shows (#1898) — every one the
 // table raises except `stage_stalled`, which belongs to the admin monitor.
@@ -34,6 +36,8 @@ export interface AttentionItem {
   contractEndsAt?: Date | null;
   /** The day an expired trial's decision window closes (#2843). */
   decisionWindowEndsAt?: Date | null;
+  /** The day the open deal was expected to close (`close_date_passed`, #4273). */
+  expectedCloseOn?: Date | null;
   /** `behind_cadence` (#1786): the agreed interval and the days since the pair last met. */
   cadence?: { intervalDays: number; daysSince: number } | null;
 }
@@ -101,6 +105,7 @@ export async function getAttentionItems(
       trialEndsAt: true,
       trialStartedAt: true,
       contractEndsAt: true,
+      value: { select: { expectedCloseOn: true } },
       expectedMeetingIntervalWeeks: true,
       companyId: true,
       mentee: { select: { id: true, fullName: true } },
@@ -150,6 +155,19 @@ export async function getAttentionItems(
   // The decision window is per organization (#2927): read once per org, and
   // only for a record that has a trial end at all.
   const decisionWindowRaw = settingByOrg('decisionWindowDays');
+
+  // Open is read off the stage: a won customer's record stays ACTIVE. Asked only
+  // for a record whose close date has passed, once per org.
+  const wantsCloseDate = !options.reasons || options.reasons.includes('close_date_passed');
+  const closedStages = new Map<string | null, Promise<Set<string>>>();
+  const closedStagesOf = (orgId: string | null) => {
+    let keys = closedStages.get(orgId);
+    if (!keys) {
+      keys = resolvePipelineStages(orgId).then((stages) => new Set(stages.filter((s) => s.isTerminal || s.isOffPath).map((s) => s.key)));
+      closedStages.set(orgId, keys);
+    }
+    return keys;
+  };
 
   const items: AttentionItem[] = [];
   let dormantCount = 0;
@@ -229,6 +247,12 @@ export async function getAttentionItems(
     const nowDate = new Date(now);
     const windowDays = r.trialEndsAt ? parseDecisionWindowDays(await decisionWindowRaw(r.orgId)) : DEFAULT_DECISION_WINDOW_DAYS;
     if (isDecisionWindowClosing(r, nowDate, windowDays)) reasons.push('decision_window_closing');
+    // The day this deal was expected to close has gone by and it is still open
+    // (#4273): the forecast already counts it as overdue, its owner should move
+    // the date or close it. Leaves on either write.
+    if (wantsCloseDate && isCloseDatePassed(r.value?.expectedCloseOn, nowDate) && !(await closedStagesOf(r.orgId)).has(r.pipelineStatus)) {
+      reasons.push('close_date_passed');
+    }
     // Meeting less often than the pair agreed (#1786, src/lib/relationEnding.ts):
     // derived, read-only, and silent for a pair that agreed no rhythm (`no_data`).
     let cadence: AttentionItem['cadence'] = null;
@@ -251,6 +275,7 @@ export async function getAttentionItems(
         contractEndsAt: r.contractEndsAt,
         decisionWindowEndsAt: decisionWindowEndsAt(r.trialEndsAt, windowDays),
         cadence,
+        expectedCloseOn: r.value?.expectedCloseOn ?? null,
       });
     }
   }

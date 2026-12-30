@@ -213,6 +213,8 @@ test("the rep's follow-ups are in their calendar subscription", async ({ request
   expect(feed.status()).toBe(200);
   const ics = await feed.text();
   expect(ics).toContain(`followup-${ids['rel-follow']}`);
+  // A follow-up is a day, not 01:00 at night (#4281).
+  expect(ics).toMatch(new RegExp(`UID:followup-${ids['rel-follow']}@[^]*?DTSTART;VALUE=DATE:${todayKey.replace(/-/g, '')}`));
   expect(ics).not.toContain(`followup-${ids['rel-colleague']}`);
   // Title and time only: no lead name, no note.
   expect(ics).not.toContain('Send the price sheet');

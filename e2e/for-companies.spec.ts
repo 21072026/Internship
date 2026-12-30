@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { prisma } from './helpers/db';
 import { dismissConsentBanner } from './helpers/consent';
+import { freshIp } from './helpers/rateLimit';
 
 test.afterAll(async () => {
   await prisma.$disconnect();
@@ -44,6 +45,68 @@ test('an enquiry is captured and shows up for admins', async ({ page }) => {
     expect(row?.status).toBe('NEW');
     // Consent is recorded server-side, not just checked in the UI (GDPR Art. 7).
     expect(row?.consentAt).not.toBeNull();
+  } finally {
+    await prisma.companyInquiry.deleteMany({ where: { email } });
+  }
+});
+
+test('a company that wants a call says when, and has somewhere to go afterwards', async ({ page }) => {
+  const email = `company-call-${Date.now()}@e2e.local`;
+  try {
+    await page.goto('/for-companies');
+    await dismissConsentBanner(page);
+    await page.fill('#company', 'E2E Call GmbH');
+    await page.fill('#your-name', 'Ada Lovelace');
+    await page.fill('#work-email', email);
+    const phone = page.getByTestId('inquiry-phone');
+    await expect(phone).not.toHaveAttribute('required');
+    await page.getByTestId('inquiry-reach').selectOption('morning');
+    // A call needs a number.
+    await expect(phone).toHaveAttribute('required');
+    await phone.fill('+49 30 1234567');
+    await page.getByRole('checkbox').check();
+    await page.waitForTimeout(3200);
+    await page.getByRole('button', { name: /Request a look/i }).click();
+
+    const success = page.getByTestId('company-inquiry-success');
+    await expect(success).toContainText('We call you', { timeout: 15_000 });
+    await expect(success).toBeFocused();
+    await expect(success.getByRole('link', { name: 'Try the live demo' })).toHaveAttribute('href', '/demo');
+    expect((await prisma.companyInquiry.findFirstOrThrow({ where: { email } })).message).toBe('[Please call in the morning]');
+  } finally {
+    await prisma.companyInquiry.deleteMany({ where: { email } });
+  }
+});
+
+test('a visitor whose clock runs ahead still reaches us, and an incomplete address is named at the field', async ({ page }) => {
+  const email = `company-clock-${Date.now()}@e2e.local`;
+  await page.setExtraHTTPHeaders(freshIp('company-inquiry-clock'));
+  // Ten minutes ahead: compared with the server's clock this used to read as a
+  // form sent before it was opened, thanked for and thrown away.
+  await page.addInitScript(() => {
+    const real = Date.now.bind(Date);
+    Date.now = () => real() + 10 * 60_000;
+  });
+  try {
+    await page.goto('/for-companies');
+    await dismissConsentBanner(page);
+    await page.fill('#company', 'E2E Clock GmbH');
+    await page.fill('#your-name', 'Ada Lovelace');
+    await page.fill('#work-email', 'ada@e2e');
+    await page.getByRole('checkbox').check();
+    await page.waitForTimeout(3200);
+    await page.getByRole('button', { name: /Request a look/i }).click();
+
+    const field = page.locator('#work-email');
+    await expect(field).toHaveAttribute('aria-invalid', 'true');
+    await expect(field).toBeFocused();
+    await expect(page.getByText('Please check the e-mail address')).toBeVisible();
+
+    await field.fill(email);
+    await expect(field).not.toHaveAttribute('aria-invalid', 'true');
+    await page.getByRole('button', { name: /Request a look/i }).click();
+    await expect(page.getByTestId('company-inquiry-success')).toBeVisible();
+    expect(await prisma.companyInquiry.count({ where: { email } })).toBe(1);
   } finally {
     await prisma.companyInquiry.deleteMany({ where: { email } });
   }

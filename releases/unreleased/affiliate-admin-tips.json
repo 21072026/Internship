@@ -1,9 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "Affiliate admin screens: a “?” help tip on every tab and on each field of the commission-terms dialog, each linking to its section of the affiliate guide (#4244). `HelpTip` gains `moreHref` and `align`; its Escape no longer closes a surrounding modal; `Input`/`Select` gain `labelAside`.",
-  "notes": {
-    "en": ["Every affiliate admin screen now has a “?” tip that explains it in two sentences and links to the matching part of the guide — including each field of the commission-terms dialog."],
-    "tr": ["Affiliate yönetim ekranlarının her birinde artık bir “?” ipucu var: ekranı iki cümlede açıklıyor ve kılavuzdaki ilgili bölüme bağlanıyor — komisyon şartları penceresindeki her alan dahil."],
-    "de": ["Jede Affiliate-Verwaltungsansicht hat jetzt einen „?“-Hinweis, der sie in zwei Sätzen erklärt und auf den passenden Teil des Leitfadens verweist — auch jedes Feld im Dialog für Provisionskonditionen."]
-  }
-}

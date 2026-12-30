@@ -17,7 +17,7 @@ export type AnalyticsEvent = typeof ANALYTICS_EVENTS[keyof typeof ANALYTICS_EVEN
 // UI categories are allowed: never form values, URLs, names, contact data or IDs.
 export type EventProps = {
   role?: 'mentee' | 'mentor' | 'company';
-  placement?: 'hero' | 'cta' | 'footer' | 'features';
+  placement?: 'hero' | 'cta' | 'footer' | 'features' | 'solution';
 };
 export type ExactEventProps<P extends EventProps> = P & {
   [K in Exclude<keyof P, keyof EventProps>]: never;
@@ -28,7 +28,7 @@ export function safeEventProps(props: EventProps): EventProps {
   const safe: EventProps = {};
   const { role, placement } = props;
   if (role === 'mentee' || role === 'mentor' || role === 'company') safe.role = role;
-  if (placement === 'hero' || placement === 'cta' || placement === 'footer' || placement === 'features') safe.placement = placement;
+  if (placement === 'hero' || placement === 'cta' || placement === 'footer' || placement === 'features' || placement === 'solution') safe.placement = placement;
   return safe;
 }
 

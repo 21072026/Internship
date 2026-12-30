@@ -362,6 +362,7 @@ test('a payout to a partner without payout details is confirmed first', async ({
   await page.context().setExtraHTTPHeaders(host);
   await signInAndSettle(page, emails[0], PW, '/admin');
   await gotoSettled(page, '/admin/affiliates/payouts');
+  await page.getByTestId('affiliate-payout-open').click();
   await page.getByTestId('affiliate-payout-partner').selectOption(bare.id);
   await expect(page.getByTestId('affiliate-payout-sum')).toBeVisible();
 
@@ -414,7 +415,7 @@ test('the settings are tabs in the URL, and an unsaved edit survives a look at a
   await gotoSettled(page, '/admin/affiliates/import');
   await page.getByTestId('data-import-takeover').click();
   await expect(page).toHaveURL(/\/admin\/affiliates\/migration$/);
-  await expect(page.getByRole('link', { name: 'Import', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('navigation', { name: 'Affiliate programme' }).getByRole('link', { name: 'Import', exact: true })).toHaveAttribute('aria-current', 'page');
 });
 
 test('the plan form reads its bands as ranges, one-off and percent phase apart (#4073)', async ({ page }) => {

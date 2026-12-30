@@ -4,7 +4,7 @@ import { resolveSetting } from '@/lib/settingsResolver';
 import { resolvePipelineStages } from '@/lib/pipelineStages';
 import { DEFAULT_HIRED_STAGE_KEY } from '@/lib/offers';
 import { validateDropoffReason } from '@/lib/stageChange';
-import { recordStageMove, stageMoveData } from '@/lib/stageMove';
+import { moveStage } from '@/lib/stageMove';
 import { decideOfferAutoAdvance, type AutoAdvanceDecision } from '@/lib/offerAutoAdvanceRule';
 
 // An accepted offer moves its relation to the hired stage, when the org opted in
@@ -54,13 +54,9 @@ export async function advanceOnAcceptedOffer(offer: { id: string; relationId: st
   const reasonCheck = await validateDropoffReason({ orgId: relation.orgId, toStatus: decision.to });
   if (!reasonCheck.ok) return skipped(offer.id, relation.id, { move: false, reason: 'reason_required' });
 
-  const moved = await prisma.mentorshipRelation.updateMany({
-    where: { id: relation.id, pipelineStatus: relation.pipelineStatus, status: 'ACTIVE' },
-    data: await stageMoveData(relation, decision.to),
-  });
-  if (moved.count === 0) return skipped(offer.id, relation.id, { move: false, reason: 'changed_meanwhile' });
+  const moved = await moveStage({ relation, toStatus: decision.to, actor: null, cause: `offer ${offer.id} accepted`, where: { status: 'ACTIVE' } });
+  if (!moved) return skipped(offer.id, relation.id, { move: false, reason: 'changed_meanwhile' });
 
-  await recordStageMove({ relation, toStatus: decision.to, actor: null, cause: `offer ${offer.id} accepted` });
   return decision;
 }
 

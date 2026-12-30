@@ -32,6 +32,7 @@ import type { Prisma } from '@prisma/client';
 //   list — so a tenant's custom pipeline is honored exactly the same way the
 //   board/candidate-detail reason gate honors it. A pre-existing StatusChange
 //   with no reasonCode groups under UNSPECIFIED_REASON ("Unspecified" in the UI).
+//   Counted over the same window as stageAging, by the day of the move (#4274).
 export async function GET(request: Request) {
   // A list read (#1577): a PROGRAM_ADMIN with grants passes, and every
   // relation below is ANDed with them (programRelationWhere) — an always-on
@@ -43,7 +44,7 @@ export async function GET(request: Request) {
   return await withTenantScope(session, async () => {
   // Optional date-range window (?from=YYYY-MM-DD&to=YYYY-MM-DD): only stage
   // transitions that COMPLETED (i.e. the candidate left the stage) within the
-  // window feed stageAging. oldestStuck/overdue describe the present, so they
+  // window feed stageAging, and only moves made in it feed dropReasons. oldestStuck/overdue describe the present, so they
   // are never date-filtered. Bad/inverted dates fall back to "all time".
   const { searchParams } = new URL(request.url);
   // Whole days (#1501). This one compares in JS (`leftAt <= toDate`), which is
@@ -55,7 +56,7 @@ export async function GET(request: Request) {
     !rangeOk || (leftAt >= fromDate!.getTime() && leftAt <= toDate!.getTime());
 
   const now = Date.now();
-  const orgId = (session.user as { orgId?: string | null }).orgId ?? null;
+  const orgId = session.user.orgId ?? null;
   // The caller's tenant, by hand (leak audit WP3): with MT_ENFORCE_ISOLATION
   // off this query had no `where` at all, so every org's candidates, stages
   // and dwell times — names included — were in every admin's report.
@@ -104,6 +105,7 @@ export async function GET(request: Request) {
       // stage is counted as somebody arriving there, with its reason code.
       if (!isStageTransition(c.fromStatus, c.toStatus)) continue;
       if (!negativeKeys.has(c.toStatus)) continue;
+      if (!inWindow(c.createdAt.getTime())) continue;
       const reasonCode = c.reasonCode ?? UNSPECIFIED_REASON;
       if (!dropCounts.has(c.toStatus)) dropCounts.set(c.toStatus, new Map());
       const byReason = dropCounts.get(c.toStatus)!;

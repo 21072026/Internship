@@ -41,8 +41,17 @@ export function GlobalSearch({ surface, mobile = false }: { surface?: 'sales'; m
   const ref = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const enterPending = useRef(false);
+
+  const go = useCallback((href: string) => {
+    setOpen(false);
+    setQ('');
+    setActiveIndex(-1);
+    router.push(href);
+  }, [router]);
 
   useEffect(() => {
+    enterPending.current = false;
     if (q.trim().length < 2) {
       setUsers([]); setCompanies([]); setSearched(false); setFailed(false); setLoading(false); setActiveIndex(-1);
       return;
@@ -60,9 +69,12 @@ export function GlobalSearch({ surface, mobile = false }: { surface?: 'sales'; m
       setLoading(false);
       setSearched(true);
       setActiveIndex(-1);
+      const first = got.state === 'ok' ? got.data.users?.[0] ?? got.data.companies?.[0] : undefined;
+      if (enterPending.current && first) go(first.href);
+      enterPending.current = false;
     }, 250);
     return () => { current = false; clearTimeout(id); };
-  }, [q, surface]);
+  }, [q, surface, go]);
 
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
@@ -80,13 +92,6 @@ export function GlobalSearch({ surface, mobile = false }: { surface?: 'sales'; m
   ], [users, companies]);
 
   const panelOpen = open && q.trim().length >= 2 && (options.length > 0 || searched || loading);
-
-  const go = useCallback((href: string) => {
-    setOpen(false);
-    setQ('');
-    setActiveIndex(-1);
-    router.push(href);
-  }, [router]);
 
   // Keep the highlighted option visible inside the max-h-96 scroll area.
   useEffect(() => {
@@ -110,9 +115,14 @@ export function GlobalSearch({ surface, mobile = false }: { surface?: 'sales'; m
       return;
     }
     if (e.key === 'Enter') {
-      if (panelOpen && activeIndex >= 0 && options[activeIndex]) {
-        e.preventDefault();
-        go(options[activeIndex].href);
+      if (q.trim().length < 2) return;
+      e.preventDefault();
+      // Nothing highlighted: Enter opens the best match, the first row. Pressed
+      // before the answer is in, it opens that row as soon as it arrives.
+      if (loading) enterPending.current = true;
+      else if (panelOpen) {
+        const target = options[Math.max(activeIndex, 0)];
+        if (target) go(target.href);
       }
       return;
     }

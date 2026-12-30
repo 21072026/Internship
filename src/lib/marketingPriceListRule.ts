@@ -120,8 +120,6 @@ export function parsePriceList(raw: string | null | undefined): PriceListParse {
   return { ok: true, value: parsed.data as PriceList };
 }
 
-export type PriceListSource = 'org' | 'none' | 'invalid';
-
 export type ResolvedPriceList =
   | { source: 'org'; list: PriceList }
   | { source: 'none' | 'invalid'; list: null };

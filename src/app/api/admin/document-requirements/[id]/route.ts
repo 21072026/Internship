@@ -1,5 +1,4 @@
 import { NextResponse } from 'next/server';
-import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { reviewChainSchema, storedReviewerRoles } from '@/lib/documentReview';
 import { prisma } from '@/lib/prisma';
@@ -7,6 +6,7 @@ import { logActivity } from '@/lib/activity';
 import { resolvePipelineStages } from '@/lib/pipelineStages';
 import { mayManageOrgRequirements } from '@/lib/documentRequirementAccess';
 import { requirePermission } from '@/lib/authz';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 
 // Deliberately not wrapped in withTenantScope (a super admin edits any
 // tenant's requirements; see src/lib/documentRequirementAccess.ts). The gate
@@ -53,7 +53,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     await logActivity({ action: 'document_requirement.update', actorId: session.user.id, actorEmail: session.user.email ?? null, targetType: 'document_requirement', targetId: id, detail: requirement.key, request });
     return NextResponse.json({ requirement });
   } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') return NextResponse.json({ error: 'A requirement with this key already exists' }, { status: 409 });
+    if (isUniqueViolation(error)) return NextResponse.json({ error: 'A requirement with this key already exists' }, { status: 409 });
     throw error;
   }
 }

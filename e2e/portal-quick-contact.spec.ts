@@ -5,7 +5,7 @@ test.afterAll(async () => {
   await prisma.$disconnect();
 });
 
-test('mentee portal shows a quick message-mentor action and the "Mentörüm" label (TR)', async ({ page }) => {
+test('mentee portal shows a quick message-mentor action and the "Mentorum" label (TR)', async ({ page }) => {
   const mentorEmail = uniqueEmail('pqc-mentor');
   const menteeEmail = uniqueEmail('pqc-mentee');
   const mentor = await seedUser(mentorEmail, 'x', 'MENTOR', 'PQC Mentor');
@@ -24,10 +24,10 @@ test('mentee portal shows a quick message-mentor action and the "Mentörüm" lab
     await page.goto('/portal');
     await expect(page.locator(`a[href="/messages/${rel.id}"]`).first()).toBeVisible({ timeout: 10_000 });
 
-    // Turkish label reads "Mentörüm" (not the awkward "Mentorun").
+    // Turkish label reads "Mentorum" (not the awkward "Mentorun").
     await page.evaluate(() => { document.cookie = 'locale=tr;path=/'; });
     await page.reload();
-    await expect(page.getByText('Mentörüm').first()).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText('Mentorum').first()).toBeVisible({ timeout: 10_000 });
   } finally {
     await prisma.mentorshipRelation.deleteMany({ where: { id: rel.id } });
     await cleanupByEmail(menteeEmail);

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
-import { timingSafeEqual } from 'crypto';
 import { captureError } from '@/lib/errorTracking';
+import { flushErrorLedger } from '@/lib/errorLedger';
 import { createWorker, concurrencyFromEnv, workerEnabled, type JobWorker } from '@/lib/jobs/worker';
 import { jobRegistry } from '@/lib/jobs/registry';
 import { prismaQueueStore } from '@/lib/jobs/queueStore';
@@ -11,6 +11,7 @@ import { logger } from '@/lib/logger';
 import { withRequestScope } from '@/lib/requestContext';
 import { registerAllJobs } from '@/jobs';
 import { runWithOrg } from '@/lib/orgContext';
+import { safeEqual } from '@/lib/secretBox';
 
 // Prisma and the handlers' mail — never the edge.
 export const runtime = 'nodejs';
@@ -30,15 +31,6 @@ export const dynamic = 'force-dynamic';
 // database) answers 200 { skipped } and claims nothing.
 export async function POST(request: Request) {
   return withRequestScope(request, () => handlePost(request));
-}
-
-function secretOk(got: string, expected: string): boolean {
-  if (got.length !== expected.length) return false;
-  try {
-    return timingSafeEqual(Buffer.from(got), Buffer.from(expected));
-  } catch {
-    return false;
-  }
 }
 
 // One worker per process, across hot reloads in dev.
@@ -92,6 +84,7 @@ function worker(): JobWorker {
   holder.__jobWorker = w;
   process.once('SIGTERM', () => {
     void w.shutdown(SHUTDOWN_GRACE_MS);
+    void flushErrorLedger();
   });
   void w.checkHandlers();
   return w;
@@ -100,10 +93,14 @@ function worker(): JobWorker {
 async function handlePost(request: Request) {
   const expected = process.env.CRON_SECRET || process.env.JOBS_WORKER_SECRET;
   if (!expected) return NextResponse.json({ error: 'Not configured' }, { status: 503 });
-  if (!secretOk(request.headers.get('x-cron-secret') || '', expected)) {
+  if (!safeEqual(request.headers.get('x-cron-secret') || '', expected)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
   if (!workerEnabled(process.env.JOBS_WORKER_ENABLED)) return NextResponse.json({ ok: true, skipped: 'disabled' });
+
+  // The errors captured in this process since the last tick (src/lib/errorLedger.ts).
+  // Before the jobs: a tick stays open until they settle, which can be minutes.
+  await flushErrorLedger();
 
   const summary = await worker().tick();
   // Quiet when idle — this runs every few seconds.

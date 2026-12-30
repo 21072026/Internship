@@ -1,6 +1,8 @@
 import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { gotoSettled } from './helpers/auth';
+import { makeUnsubscribeToken } from '../src/lib/unsubscribeToken';
+import { makeUnsubscribeToken as makeNewsletterToken } from '../src/lib/newsletterTokens';
 
 test.afterAll(async () => {
   await prisma.$disconnect();
@@ -74,9 +76,9 @@ test('the audit categories opt out through the account settings UI', async ({ pa
 // in-app list above and write into the same notificationPrefs JSON column, under
 // prefixed `email:<group>` keys. Two things have to hold, and only one of them
 // is visible: the switch persists, and it does NOT take the legacy keys with it.
-// /api/profile REPLACES that column rather than merging, so a UI that posted
-// only its own keys would silently wipe every in-app opt-out the user had — a
-// data-loss bug nobody would notice for months.
+// /api/profile merges the switches it is sent into that column; replacing it
+// would silently wipe every in-app opt-out the user had — a data-loss bug nobody
+// would notice for months.
 test('an e-mail group opts out through account settings without clobbering the legacy keys', async ({ page }) => {
   const email = uniqueEmail('np-group');
   const user = await seedUser(email, 'UserPass123', 'MENTEE', 'NP Group');
@@ -248,8 +250,8 @@ test('unticking a legacy category moves the e-mail group switch it maps to, with
   }
 });
 
-// The channel matrix and quiet hours (#1714). Its endpoint merges, and the
-// profile PUT — which replaces the column — must carry its keys over.
+// The channel matrix and quiet hours (#1714) share the column with the switches;
+// neither endpoint may drop the other's keys.
 test('the channel matrix and quiet hours save through the account page and survive a category switch', async ({ page }) => {
   const email = uniqueEmail('np-matrix');
   await seedUser(email, 'UserPass123', 'MENTEE', 'NP Matrix');
@@ -279,7 +281,7 @@ test('the channel matrix and quiet hours save through the account page and survi
     await page.getByTestId('quiet-hours-save').click();
     await expect(page.getByTestId('quiet-hours-status')).toBeVisible();
 
-    // A legacy category switch PUTs the whole blob to /api/profile …
+    // A legacy category switch is saved through /api/profile …
     await page.locator('label', { hasText: 'Mentorship updates' }).getByRole('checkbox').uncheck();
     await expect
       .poll(async () => (await (await page.request.get('/api/profile')).json()).user.notificationPrefs?.mentorship)
@@ -322,6 +324,59 @@ test('the channel endpoint refuses what the router would ignore', async ({ page 
     expect((await put({ quietHours: null })).ok()).toBeTruthy();
     const me = await (await page.request.get('/api/profile')).json();
     expect(me.user.notificationPrefs?.quietHours).toBeUndefined();
+  } finally {
+    await cleanupByEmail(email);
+  }
+});
+
+// The column has several writers that know nothing of each other. A tab opened
+// before the person left a group through a mail's footer link must not put the
+// group back when any other switch is flipped in it.
+test('a switch flipped in an old tab does not undo an unsubscribe made meanwhile', async ({ page, request }) => {
+  const email = uniqueEmail('np-stale');
+  const user = await seedUser(email, 'UserPass123', 'MENTEE', 'NP Stale');
+
+  try {
+    await prisma.user.update({ where: { id: user.id }, data: { notificationPrefs: { 'email:digests': true } } });
+    await gotoSettled(page, '/auth/signin');
+    await page.fill('input[type="email"], input[name="email"]', email);
+    await page.fill('input[type="password"]', 'UserPass123');
+    await page.click('button[type="submit"]');
+    await page.waitForURL((u) => u.pathname.startsWith('/portal'), { timeout: 20_000 });
+
+    await gotoSettled(page, '/account');
+    const mentorship = page.locator('label', { hasText: 'Mentorship updates' }).getByRole('checkbox');
+    await expect(mentorship).toBeEnabled({ timeout: 15_000 });
+
+    // Meanwhile, from a mail client with no session.
+    const left = await request.post('/api/unsubscribe', { data: { token: makeUnsubscribeToken(user.id, 'digests') } });
+    expect(left.status()).toBe(200);
+
+    await mentorship.uncheck();
+    await expect
+      .poll(async () => (await prisma.user.findUnique({ where: { id: user.id } }))?.notificationPrefs)
+      .toEqual({ 'email:digests': false, mentorship: false });
+  } finally {
+    await cleanupByEmail(email);
+  }
+});
+
+test('opt-outs arriving at the same moment all take effect', async ({ request }) => {
+  const email = uniqueEmail('np-race');
+  const user = await seedUser(email, 'UserPass123', 'MENTEE', 'NP Race');
+  const groups = ['digests', 'announcements', 'task_reminders', 'surveys'] as const;
+
+  try {
+    const answers = await Promise.all([
+      ...groups.map((g) => request.post('/api/unsubscribe', { data: { token: makeUnsubscribeToken(user.id, g) } })),
+      request.post('/api/newsletter/unsubscribe', { data: { token: makeNewsletterToken(user.id) } }),
+    ]);
+    expect(answers.map((r) => r.status())).toEqual([200, 200, 200, 200, 200]);
+    const stored = await prisma.user.findUnique({ where: { id: user.id }, select: { notificationPrefs: true } });
+    expect(stored?.notificationPrefs).toEqual({
+      ...Object.fromEntries(groups.map((g) => [`email:${g}`, false])),
+      newsletter: false,
+    });
   } finally {
     await cleanupByEmail(email);
   }

@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
-import { signInAndSettle } from './helpers/auth';
+import { gotoSettled, signInAndSettle } from './helpers/auth';
 
 // #1408 — a mentorship marked COMPLETED used to empty the mentee's portal: every
 // page asked for `status: 'ACTIVE'` only, so the mentor, company, stage bar,
@@ -45,20 +45,20 @@ test('a completed mentorship reads as an archive, not as "no mentor yet"', async
     await expect(page.getByText('Archived Mentor').first()).toBeVisible();
 
     // The journey page keeps the stage bar and the full mentor card.
-    await page.goto('/portal/journey');
+    await gotoSettled(page, '/portal/journey');
     await expect(page.getByTestId('mentorship-archived-notice')).toBeVisible();
     await expect(page.getByText('Archived Mentor').first()).toBeVisible();
     await expect(page.getByText('490 · Internship completed').first()).toBeVisible();
 
     // Goals stay readable; the add form is gone. `input[type="date"]` is the
     // add-goal due date and only exists inside that form.
-    await page.goto('/portal/goals');
+    await gotoSettled(page, '/portal/goals');
     await expect(page.getByTestId(`goal-${goal.id}`)).toBeVisible();
     await expect(page.locator('input[type="date"]')).toHaveCount(0);
 
     // Questions and meeting requests are closed: no compose textarea and no
     // proposed-time input on the whole page.
-    await page.goto('/portal/requests');
+    await gotoSettled(page, '/portal/requests');
     await expect(page.getByTestId('mentorship-archived-notice')).toBeVisible();
     await expect(page.locator('textarea')).toHaveCount(0);
     await expect(page.locator('input[type="datetime-local"]')).toHaveCount(0);
@@ -84,7 +84,7 @@ test('a completed mentorship reads as an archive, not as "no mentor yet"', async
       where: { id: relationId },
       data: { status: 'ACTIVE', completedAt: null },
     });
-    await page.goto('/portal/requests');
+    await gotoSettled(page, '/portal/requests');
     await expect(page.getByTestId('mentorship-archived-notice')).toHaveCount(0);
     await expect(page.locator('textarea')).toHaveCount(1);
   } finally {

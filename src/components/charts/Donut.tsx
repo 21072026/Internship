@@ -3,11 +3,13 @@
 import { Group } from '@visx/group';
 import { Pie } from '@visx/shape';
 import type { DonutProps, DonutSlice } from './types';
-import { defaultFormat } from './layout';
+import { useNumberFormat } from '@/lib/useNumberFormat';
 
 /** Parts of a whole as a ring (#1890). A fixed diameter: a donut has no
  *  meaningful aspect to stretch, so it is not measured. */
-export default function Donut({ slices, ariaLabel, size = 140, center, formatValue = defaultFormat }: DonutProps) {
+export default function Donut({ slices, ariaLabel, size = 140, center, formatValue: ownFormat }: DonutProps) {
+  const nf = useNumberFormat();
+  const formatValue = ownFormat ?? ((value: number) => nf.decimal(value));
   const radius = size / 2;
   const total = slices.reduce((sum, s) => sum + s.value, 0);
   return (

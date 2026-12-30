@@ -22,3 +22,14 @@ export async function drainNotificationMail(userIds: string[]): Promise<number> 
   }
   return ran;
 }
+
+/**
+ * Push these recipients' waiting mail jobs a day ahead, so the app's worker (a
+ * 5-second tick on the same database) cannot take them before the spec does.
+ * Call it right after the send; drainNotificationMail() ignores `runAt`.
+ */
+export async function holdNotificationMail(userIds: string[]): Promise<void> {
+  const jobs = await prisma.job.findMany({ where: { name: 'notification.email', status: 'PENDING' }, select: { id: true, payload: true } });
+  const ids = jobs.filter((j) => userIds.includes((j.payload as { userId?: string }).userId ?? '')).map((j) => j.id);
+  await prisma.job.updateMany({ where: { id: { in: ids }, status: 'PENDING' }, data: { runAt: new Date(Date.now() + 86_400_000) } });
+}

@@ -157,7 +157,7 @@ test(
   }
 );
 
-test('the panel writes minutes, shows who edited, and lists the versions', async ({ page }) => {
+test('the panel writes minutes, shows who edited, and lists the versions', async ({ page, playwright }) => {
   test.setTimeout(120_000);
   const p = await seedPair('minutes-ui');
   try {
@@ -190,6 +190,28 @@ test('the panel writes minutes, shows who edited, and lists the versions', async
     await expect(history).toContainText('Current version');
     await expect(history).toContainText('Saved by Minutes Mentor');
     expect(await prisma.sessionNoteRevision.count({ where: { noteId: stored.id } })).toBe(2);
+
+    // The mentee saves while the mentor is still typing (#4354): nothing is
+    // overwritten unseen, and what the mentor typed stays in the editor.
+    const mentee = await playwright.request.newContext();
+    try {
+      expect((await signInViaApi(mentee, p.menteeEmail, PASSWORD)).ok).toBeTruthy();
+      await panel.getByTestId(`session-note-edit-${stored.id}`).click();
+      const editor = panel.getByTestId(`session-note-editor-${stored.id}`);
+      await editor.fill('Mentor text');
+      expect((await mentee.patch(`/api/session-notes/${stored.id}`, { data: { body: 'Mentee text' } })).status()).toBe(200);
+      await panel.getByTestId(`session-note-save-${stored.id}`).click();
+      const conflict = panel.getByTestId(`session-note-conflict-${stored.id}`);
+      await expect(conflict).toContainText('Minutes Mentee');
+      await expect(conflict).toContainText('Mentee text');
+      await expect(editor).toHaveValue('Mentor text');
+      expect((await prisma.sessionNote.findUniqueOrThrow({ where: { id: stored.id } })).body).toBe('Mentee text');
+      await editor.fill('Mentor text and Mentee text');
+      await panel.getByTestId(`session-note-save-${stored.id}`).click();
+      await expect(row.getByTestId(`session-note-body-${stored.id}`)).toHaveText('Mentor text and Mentee text');
+    } finally {
+      await mentee.dispose();
+    }
   } finally {
     await p.cleanup();
   }

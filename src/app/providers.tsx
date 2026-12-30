@@ -1,6 +1,7 @@
 'use client';
 
 import { SessionProvider } from 'next-auth/react';
+import { PushSession } from '@/components/PushSession';
 import { installZodV3Messages } from '@/lib/zodV3Messages';
 import { LocaleProvider } from '@/i18n/client';
 import { ToastProvider } from '@/components/ui/Toast';
@@ -51,6 +52,7 @@ export function Providers({
 }) {
   return (
     <SessionProvider>
+      <PushSession />
       <LocaleProvider locale={locale} dict={dict}>
       <VerticalProvider vertical={vertical}>
       <BrandProvider brand={brand}>

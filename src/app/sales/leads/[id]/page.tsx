@@ -4,8 +4,9 @@ import { AffiliateSourceBadge } from '@/components/AffiliateSourceBadge';
 import { affiliatePartnerNames, affiliatePartnerNameFor } from '@/lib/affiliateLeadSource';
 import { notFound } from 'next/navigation';
 import { getServerSession } from 'next-auth';
-import { ArrowLeft } from 'lucide-react';
+import { LeadTrailNav } from '@/components/sales/LeadTrail';
 import { authOptions } from '@/lib/auth';
+import { closeDayText } from '@/lib/dealForecast';
 import { prisma } from '@/lib/prisma';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { formatInTimeZone } from '@/lib/timezone';
@@ -107,7 +108,7 @@ export default async function SalesLeadPage({ params }: { params: Promise<{ id: 
       contractEndsAt: true,
       // The record's estimated monthly value (#2422) — its own row, read by
       // name here and on the owner/ADMIN value route only.
-      value: { select: { valueMinor: true, currency: true, source: true } },
+      value: { select: { valueMinor: true, currency: true, source: true, expectedCloseOn: true, probability: true } },
       mentee: { select: { id: true, fullName: true, email: true, phone: true, source: { select: { name: true } } } },
       // Through the tenant filter too: a record pointing at another tenant's
       // company (a bad import) shows no account rather than a foreign one.
@@ -152,7 +153,7 @@ export default async function SalesLeadPage({ params }: { params: Promise<{ id: 
       where: { relationId: relation.id },
       orderBy: { date: 'desc' },
       take: INTERACTION_LIMIT,
-      select: { id: true, date: true, type: true, subject: true, notes: true, outcome: true },
+      select: { id: true, date: true, type: true, subject: true, notes: true, outcome: true, callDirection: true, callMinutes: true },
     }),
     earlierPeriods(relation),
     relation.status === 'ACTIVE' ? null : currentSuccessor(relation),
@@ -342,10 +343,7 @@ export default async function SalesLeadPage({ params }: { params: Promise<{ id: 
   return (
     <div data-testid="sales-lead">
       {justSeen && <RefreshRouterCache />}
-      <Link href="/sales" className="mb-4 inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-800">
-        <ArrowLeft className="h-4 w-4" />
-        {s.back}
-      </Link>
+      <LeadTrailNav userId={session.user.id} leadId={relation.id} back={s.back} />
 
       {successor && (
         <p
@@ -467,6 +465,8 @@ export default async function SalesLeadPage({ params }: { params: Promise<{ id: 
                 valueMinor: relation.value?.valueMinor ?? null,
                 currency: relation.value?.currency ?? null,
                 source: relation.value?.source ?? null,
+                expectedCloseOn: closeDayText(relation.value?.expectedCloseOn),
+                probability: relation.value?.probability ?? null,
               }
             : undefined
         }
@@ -476,7 +476,7 @@ export default async function SalesLeadPage({ params }: { params: Promise<{ id: 
           <SalesInteractionsCard
             relationId={relation.id}
             canLog={canLog}
-            interactions={interactions.map((i) => ({ id: i.id, date: i.date.toISOString(), type: i.type, subject: i.subject, notes: i.notes, outcome: i.outcome }))}
+            interactions={interactions.map((i) => ({ id: i.id, date: i.date.toISOString(), type: i.type, subject: i.subject, notes: i.notes, outcome: i.outcome, callDirection: i.callDirection, callMinutes: i.callMinutes }))}
             systemEvents={systemEvents}
             attemptCount={attemptCount}
             // The next follow-up from the interaction form (#4052): the owner's, like the follow-up card.
@@ -499,7 +499,7 @@ export default async function SalesLeadPage({ params }: { params: Promise<{ id: 
               ownerName: p.ownerName,
               from: date(p.from),
               to: p.to ? date(p.to) : null,
-              interactions: p.interactions.map((i) => ({ id: i.id, date: i.date.toISOString(), type: i.type, subject: i.subject, notes: i.notes, outcome: i.outcome })),
+              interactions: p.interactions.map((i) => ({ id: i.id, date: i.date.toISOString(), type: i.type, subject: i.subject, notes: i.notes, outcome: i.outcome, callDirection: i.callDirection, callMinutes: i.callMinutes })),
               events: earlierFollowUps[idx].map((e) => followUpLine(e, earlierImageMaps[idx])),
             }))}
           />

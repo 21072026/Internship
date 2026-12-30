@@ -97,9 +97,9 @@ async function recordOutcome(
 }
 
 /**
- * Run one feed now, under its claim. Never throws: a run that came apart is
+ * Run one feed now, under its claim. A run that came apart does not throw: it is
  * `{ status: 'error' }` with a message safe to show an admin (the engine's own
- * messages never carry the credential).
+ * messages never carry the credential). Only a failed bookkeeping write throws.
  */
 export async function runFeed(feedId: string, options: RunFeedOptions = {}): Promise<RunFeedOutcome> {
   const now = options.now ?? new Date();
@@ -148,8 +148,15 @@ export async function sweepDueRosterFeeds(
   const out: { feedId: string; status: RunFeedOutcome['status'] }[] = [];
   for (const feed of feeds) {
     if (!isFeedDue(feed, now)) continue;
-    const outcome = await runFeed(feed.id, { now });
-    out.push({ feedId: feed.id, status: outcome.status });
+    // runFeed() answers a failed import itself; what can still escape it is its
+    // own bookkeeping, and that must not cost the feeds after it their run.
+    try {
+      const outcome = await runFeed(feed.id, { now });
+      out.push({ feedId: feed.id, status: outcome.status });
+    } catch (e) {
+      logger.error('Roster feed run came apart', { feedId: feed.id, error: String(e) });
+      out.push({ feedId: feed.id, status: 'error' });
+    }
   }
   return out;
 }

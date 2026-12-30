@@ -512,7 +512,8 @@ sent to it again until an admin deliberately delists it.
   it back on; that is the person's own switch.
 - A **soft bounce** (a full mailbox) suppresses only after
   `SOFT_BOUNCE_THRESHOLD` (3) inside `SOFT_BOUNCE_WINDOW_DAYS` (7). One full
-  mailbox is temporary; suppressing on it would lose a real recipient.
+  mailbox is temporary; suppressing on it would lose a real recipient. Bounces
+  from before a delist do not count again.
 - Brevo `blocked` and every non-address event (delivered, opened, …) are
   acknowledged and ignored.
 - An address is stored and matched **trimmed and lower-cased** — a suppression

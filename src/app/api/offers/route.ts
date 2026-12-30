@@ -6,6 +6,7 @@ import { Prisma } from '@prisma/client';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
+import { defaultOrgId } from '@/lib/defaultOrg';
 import { withTenantScope } from '@/lib/orgContext';
 import { logActivity } from '@/lib/activity';
 import { canSeeCompensation, compensationSelect, isDeclineReasonCode, isOfferStatus, letterSelect } from '@/lib/offers';
@@ -14,6 +15,7 @@ import { compensationInputShape, mergeCompensation, pickCompensationInput } from
 import { validateOfferRequisition } from '@/lib/requisitions';
 import { resolveOrgId } from '@/lib/orgScope';
 import { requirePermission, requireRoleOrPermission } from '@/lib/authz';
+import { searchWhere } from '@/lib/searchText';
 
 // Fields every authorized caller may see. The compensation columns (the note
 // and, since #1851, the structured figures — OFFER_COMPENSATION_FIELDS) are
@@ -87,10 +89,7 @@ function adminFilters(sp: URLSearchParams): Prisma.OfferWhereInput {
 
   const q = sp.get('q')?.trim();
   if (q) {
-    where.OR = [
-      { position: { contains: q } },
-      { relation: { mentee: { fullName: { contains: q } } } },
-    ];
+    where.AND = searchWhere<Prisma.OfferWhereInput>(q, (text) => [{ position: text }, { relation: { mentee: { fullName: text } } }]).AND;
   }
 
   return where;
@@ -102,7 +101,7 @@ async function withRequisitionTitles<T extends { requisitionId: string | null }>
   const requisitionIds = [...new Set(offers.flatMap((offer) => offer.requisitionId ? [offer.requisitionId] : []))];
   const requisitions = requisitionIds.length
     ? await prisma.requisition.findMany({
-        where: { id: { in: requisitionIds }, ...(orgId ? { orgId } : {}) },
+        where: { id: { in: requisitionIds }, orgId: orgId ?? (await defaultOrgId()) },
         select: { id: true, title: true },
       })
     : [];

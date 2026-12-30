@@ -1,5 +1,6 @@
 'use client';
 
+import { NoMatches } from '@/components/ui/NoMatches';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
@@ -11,6 +12,9 @@ import { useT, useLocale } from '@/i18n/client';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { locales, type Locale } from '@/i18n/config';
 import type { EmailGroupId } from '@/lib/emailGroups';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
+import { sendRequest } from '@/lib/sendRequest';
 
 // The notification template editor (#1719, data #1718, docs/notification-templates.md).
 //
@@ -42,6 +46,7 @@ export default function NotificationTemplatesPage() {
   const n = t.notificationTemplates;
   const uiLocale = useLocale();
   const [groups, setGroups] = useState<Group[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const [programs, setPrograms] = useState<Program[]>([]);
   const [programId, setProgramId] = useState('');
   const [filter, setFilter] = useState('');
@@ -55,9 +60,10 @@ export default function NotificationTemplatesPage() {
   const bodyRef = useRef<HTMLTextAreaElement | null>(null);
 
   const load = useCallback(async (pid: string) => {
-    const res = await fetch(`/api/admin/notification-templates${pid ? `?programId=${encodeURIComponent(pid)}` : ''}`);
-    if (!res.ok) return;
-    const d = await res.json();
+    setFailed(false);
+    const got = await loadJson<{ groups: Group[]; programs?: Program[] }>(`/api/admin/notification-templates${pid ? `?programId=${encodeURIComponent(pid)}` : ''}`);
+    if (got.state !== 'ok') { setFailed(true); return; }
+    const d = got.data;
     setGroups(d.groups);
     setPrograms(d.programs ?? []);
   }, []);
@@ -103,12 +109,12 @@ export default function NotificationTemplatesPage() {
       const q = new URLSearchParams({ eventKey: event.key, locale: lang, ...(programId ? { programId } : {}) });
       const res =
         method === 'PUT'
-          ? await fetch('/api/admin/notification-templates', {
+          ? await sendRequest('/api/admin/notification-templates', {
               method: 'PUT',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ eventKey: event.key, locale: lang, subject, body, ...(programId ? { programId } : {}) }),
             })
-          : await fetch(`/api/admin/notification-templates?${q}`, { method: 'DELETE' });
+          : await sendRequest(`/api/admin/notification-templates?${q}`, { method: 'DELETE' });
       if (!res.ok) {
         const d = await res.json().catch(() => null);
         setMessage(d?.code ? (n.refusals as Record<string, string>)[d.code] ?? n.failed : n.failed);
@@ -126,7 +132,7 @@ export default function NotificationTemplatesPage() {
     setBusy(true);
     setMessage(null);
     try {
-      const res = await fetch('/api/admin/notification-templates/test', {
+      const res = await sendRequest('/api/admin/notification-templates/test', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ eventKey: event.key, locale: lang, subject, body }),
@@ -191,7 +197,9 @@ export default function NotificationTemplatesPage() {
           <CardHeader>
             <CardTitle>{n.events}</CardTitle>
           </CardHeader>
-          {!groups ? (
+          {failed ? (
+            <LoadErrorLine onRetry={() => void load(programId)} />
+          ) : !groups ? (
             <p className="text-sm text-gray-500">{n.loading}</p>
           ) : (
             <>
@@ -204,7 +212,7 @@ export default function NotificationTemplatesPage() {
               data-testid="templates-search"
               className="mb-3 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-800"
             />
-            {shownGroups.length === 0 && <p className="text-sm text-gray-500">{n.noMatch}</p>}
+            {shownGroups.length === 0 && <NoMatches onClear={() => setFilter('')} />}
             {/* Scrolls on its own, so the editor stays in reach: beside it, or right below on a phone. */}
             <div className="max-h-[45vh] space-y-4 overflow-y-auto lg:max-h-[70vh]" data-testid="templates-list">
               {shownGroups.map((g) => (

@@ -241,7 +241,7 @@ export function AvailabilityEditor({ mentorId }: { mentorId?: string }) {
           <Button size="sm" loading={saving} onClick={saveEdit} data-testid="slot-edit-save">{t.common.save}</Button>
           <Button size="sm" variant="outline" onClick={() => { setEditing(null); setEditError(''); }}>{t.common.cancel}</Button>
         </div>
-        {editError && <p data-testid="slot-edit-error" className="text-sm text-red-600">{editError}</p>}
+        {editError && <p role="alert" data-testid="slot-edit-error" className="text-sm text-red-600">{editError}</p>}
       </div>
     ) : (
       <div key={s.id} data-testid={`slot-${s.id}`} className="flex items-center justify-between gap-2 text-sm">
@@ -295,7 +295,7 @@ export function AvailabilityEditor({ mentorId }: { mentorId?: string }) {
 
       <Card className="mb-6 max-w-2xl">
         <CardHeader><CardTitle>{t.availability.addSlot}</CardTitle></CardHeader>
-        {error && <div className="mb-3 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>}
+        {error && <div role="alert" className="mb-3 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>}
         <form onSubmit={add} className="flex flex-wrap items-end gap-3">
           <div className="min-w-[160px]">
             <Select label={t.availability.kind} value={oneOff ? 'once' : 'weekly'} onChange={(e) => setOneOff(e.target.value === 'once')} data-testid="slot-kind"
@@ -333,7 +333,7 @@ export function AvailabilityEditor({ mentorId }: { mentorId?: string }) {
       <Card className="mb-6">
         <CardHeader><CardTitle>{mentorId ? t.adminAvailability.mentorSlots : t.availability.yourSlots}{slotsState === 'ready' && ` (${slots.length})`}</CardTitle></CardHeader>
         {deleteError && (
-          <div
+          <div role="alert"
             data-testid="availability-delete-error"
             className="mb-3 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm"
           >
@@ -381,7 +381,7 @@ export function AvailabilityEditor({ mentorId }: { mentorId?: string }) {
             <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{t.availability.away.subtitle}</p>
           </div>
         </CardHeader>
-        {awayError && <div className="mb-3 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{awayError}</div>}
+        {awayError && <div role="alert" className="mb-3 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{awayError}</div>}
         <form onSubmit={addAway} className="flex flex-wrap items-end gap-3 mb-4">
           <div>
             <label htmlFor="availability-editor-away-from" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">{t.availability.away.from}</label>

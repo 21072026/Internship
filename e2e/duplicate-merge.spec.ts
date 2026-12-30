@@ -270,6 +270,289 @@ test('merging two records whose active mentors differ is refused, and nothing is
   expect((await prisma.mentorshipRelation.findUnique({ where: { id: relD.id } }))?.menteeId).toBe(primary.id);
 });
 
+// #4285 — everything added to the schema after #841 went with the absorbed row
+// (`onDelete: Cascade`). The inventory itself is compared with the schema by
+// scripts/test/merge-coverage.test.mjs; this proves the merge acts on it.
+test('a merge keeps applications, placements, tags, custom fields, seats and notes', async ({ page }) => {
+  const stamp = Date.now();
+  const org = await prisma.organization.create({ data: { name: 'KeepMerge E2E Org', slug: `keepmerge-e2e-${stamp}` } });
+  try {
+    const inOrg = async (prefix: string, password: string, role: 'ADMIN' | 'MENTOR' | 'MENTEE', name: string) => {
+      const user = await seedUser(trackEmail(prefix), password, role, name);
+      return prisma.user.update({ where: { id: user.id }, data: { orgId: org.id } });
+    };
+    const admin = await inOrg('keepmerge-admin', ADMIN_PASSWORD, 'ADMIN', 'KeepMerge Admin');
+    adminIds.push(admin.id);
+    const mentor = await inOrg('keepmerge-mentor', MENTOR_PASSWORD, 'MENTOR', 'KeepMerge Mentor');
+    const primary = await inOrg('keepmerge-primary', 'MenteePass123!', 'MENTEE', 'Aylin Demir');
+    const duplicate = await inOrg('keepmerge-dup', 'MenteePass123!', 'MENTEE', 'Aylin Demır');
+    const waiting = await inOrg('keepmerge-wait', 'MenteePass123!', 'MENTEE', 'Waiting Person');
+    // The two records name each other: neither may end up referring themselves.
+    await prisma.user.update({ where: { id: primary.id }, data: { referredById: duplicate.id } });
+
+    // Same mentor: the primary's mentorship is over, the duplicate's is running.
+    const ended = await prisma.mentorshipRelation.create({
+      data: { orgId: org.id, mentorId: mentor.id, menteeId: primary.id, status: 'COMPLETED', completedAt: new Date(), startDate: new Date('2026-01-01') },
+    });
+    const running = await prisma.mentorshipRelation.create({
+      data: { orgId: org.id, mentorId: mentor.id, menteeId: duplicate.id, status: 'ACTIVE', pipelineStatus: 'HIREABLE_600' },
+    });
+    const note = await prisma.sessionNote.create({ data: { relationId: ended.id, body: 'What we agreed on', createdById: mentor.id } });
+    const placement = await prisma.placement.create({
+      data: { orgId: org.id, relationId: ended.id, menteeId: primary.id, placedAt: new Date(), feeMinor: 250000, feeCurrency: 'EUR' },
+    });
+    // The same imported entry on both: a unique key that used to end in a 500.
+    for (const relationId of [ended.id, running.id]) {
+      await prisma.interactionLog.create({ data: { relationId, date: new Date(), notes: 'Imported call', type: 'Meeting', sourceRef: `import-${stamp}` } });
+    }
+    // Restrict: the duplicate changed a lifecycle state once, and could not be deleted.
+    const lifecycle = await prisma.relationLifecycleEvent.create({
+      data: { relationId: running.id, fromState: 'ACTIVE', toState: 'PAUSED', changedById: duplicate.id },
+    });
+
+    const company = await prisma.company.create({ data: { orgId: org.id, name: 'KeepMerge Co' } });
+    const role = (title: string) => prisma.requisition.create({ data: { orgId: org.id, companyId: company.id, title, openings: 1 } });
+    const [both, onlyDup] = [await role('Both applied'), await role('Only the duplicate')];
+    const apply = (requisitionId: string, menteeId: string, stage: string) =>
+      prisma.application.create({
+        data: { orgId: org.id, companyId: company.id, requisitionId, menteeId, stage, events: { create: { toStage: stage, actorId: menteeId } } },
+      });
+    await apply(both.id, primary.id, 'APPLIED');
+    const further = await apply(both.id, duplicate.id, 'INTERVIEW');
+    const single = await apply(onlyDup.id, duplicate.id, 'SCREENING');
+
+    const [shared, extra] = await Promise.all(['shared', 'extra'].map((name) => prisma.tag.create({ data: { orgId: org.id, name } })));
+    await prisma.userTag.createMany({
+      data: [
+        { userId: primary.id, tagId: shared.id },
+        { userId: duplicate.id, tagId: shared.id },
+        { userId: duplicate.id, tagId: extra.id },
+      ],
+    });
+    const attribute = await prisma.orgAttribute.create({
+      data: { orgId: org.id, key: 'track', labelEn: 'Track', labelTr: 'Track', labelDe: 'Track', type: 'TEXT' },
+    });
+    await prisma.userAttributeValue.create({ data: { orgId: org.id, userId: duplicate.id, attributeId: attribute.id, value: 'Backend' } });
+
+    // Both records hold a seat at a full session: one is given back, and the
+    // person at the head of the queue gets it.
+    const event = await prisma.programEvent.create({
+      data: {
+        orgId: org.id, title: 'Office hours', startsAt: new Date(stamp + 7 * 86_400_000), timeZone: 'Europe/Berlin',
+        capacity: 2, seatsTaken: 2, hostId: mentor.id, createdById: mentor.id, publishedAt: new Date(),
+      },
+    });
+    await prisma.eventRegistration.createMany({
+      data: [
+        { eventId: event.id, userId: primary.id, state: 'REGISTERED' },
+        { eventId: event.id, userId: duplicate.id, state: 'REGISTERED' },
+        { eventId: event.id, userId: waiting.id, state: 'WAITLISTED' },
+      ],
+    });
+
+    await signIn(page, admin.email, ADMIN_PASSWORD, '/admin');
+    const res = await page.request.post('/api/admin/duplicates/merge', {
+      data: { primaryId: primary.id, duplicateId: duplicate.id, confirmName: duplicate.fullName, adminPassword: ADMIN_PASSWORD },
+    });
+    expect(res.ok(), await res.text()).toBeTruthy();
+
+    // One relation is left, and it is the running one, at its stage.
+    const relations = await prisma.mentorshipRelation.findMany({ where: { menteeId: primary.id } });
+    expect(relations.map((r) => [r.id, r.status, r.pipelineStatus])).toEqual([[running.id, 'ACTIVE', 'HIREABLE_600']]);
+    expect((await prisma.sessionNote.findUnique({ where: { id: note.id } }))?.relationId).toBe(running.id);
+    expect(await prisma.placement.findUnique({ where: { id: placement.id } })).toMatchObject({ relationId: running.id, menteeId: primary.id, feeMinor: 250000 });
+    expect(await prisma.interactionLog.count({ where: { relationId: running.id } })).toBe(1);
+    expect((await prisma.relationLifecycleEvent.findUnique({ where: { id: lifecycle.id } }))?.changedById).toBe(primary.id);
+
+    const applications = await prisma.application.findMany({ where: { menteeId: primary.id }, include: { events: true } });
+    expect(applications.map((a) => a.id).sort()).toEqual([further.id, single.id].sort());
+    expect(applications.find((a) => a.id === further.id)).toMatchObject({ stage: 'INTERVIEW' });
+    expect(applications.find((a) => a.id === further.id)?.events).toHaveLength(2);
+
+    expect((await prisma.userTag.findMany({ where: { userId: primary.id } })).map((t) => t.tagId).sort()).toEqual([shared.id, extra.id].sort());
+    expect(await prisma.userAttributeValue.findFirst({ where: { userId: primary.id } })).toMatchObject({ value: 'Backend' });
+    expect((await prisma.user.findUnique({ where: { id: primary.id } }))?.referredById).toBeNull();
+
+    const seats = await prisma.eventRegistration.findMany({ where: { eventId: event.id, state: 'REGISTERED' } });
+    expect(seats.map((s) => s.userId).sort()).toEqual([primary.id, waiting.id].sort());
+    expect((await prisma.programEvent.findUnique({ where: { id: event.id } }))?.seatsTaken).toBe(2);
+  } finally {
+    for (const email of [...seededEmails]) if (email.startsWith('keepmerge')) await cleanupByEmail(email);
+    await prisma.programEvent.deleteMany({ where: { orgId: org.id } });
+    await prisma.company.deleteMany({ where: { orgId: org.id } });
+    await prisma.organization.delete({ where: { id: org.id } }).catch(() => {});
+  }
+});
+
+// #4331 — the comparison, the choice per field, the login, and ruling a pair out.
+test('compare, choose a field, keep the login; a ruled-out pair leaves the list and comes back', async ({ page }) => {
+  const stamp = Date.now();
+  const org = await prisma.organization.create({ data: { name: 'CompareMerge E2E Org', slug: `comparemerge-e2e-${stamp}` } });
+  try {
+    const admin = await seedUser(trackEmail('comparemerge-admin'), ADMIN_PASSWORD, 'ADMIN', 'CompareMerge Admin');
+    adminIds.push(admin.id);
+    const mentor = await seedUser(trackEmail('comparemerge-mentor'), MENTOR_PASSWORD, 'MENTOR', 'CompareMerge Mentor');
+    // Typed in by the mentor first: no address, no password, but the history.
+    const standIn = `mentee.comparemerge.${stamp.toString(16)}@import.local`;
+    seededEmails.push(standIn);
+    const typed = await prisma.user.create({
+      data: { email: standIn, password: '!created-no-login', role: 'MENTEE', fullName: 'Selin Kaya', orgId: org.id, city: 'Köln', phone: '+49 170 1112233' },
+    });
+    const ownEmail = trackEmail('comparemerge-own');
+    const own = await seedUser(ownEmail, 'MenteePass123!', 'MENTEE', 'Selin Kaya');
+    await prisma.user.updateMany({ where: { id: { in: [admin.id, mentor.id, own.id] } }, data: { orgId: org.id } });
+    await prisma.user.update({ where: { id: own.id }, data: { city: 'Berlin', phone: '0170 1112233', department: 'Informatik' } });
+    await prisma.mentorshipRelation.create({ data: { orgId: org.id, mentorId: mentor.id, menteeId: typed.id } });
+
+    await signIn(page, admin.email, ADMIN_PASSWORD, '/admin');
+    await page.goto('/admin/duplicates');
+    const card = page.getByTestId('duplicate-pair');
+    await expect(card).toHaveCount(1);
+
+    await card.getByTestId('duplicate-dismiss').click();
+    await expect(card).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByTestId('empty-duplicates')).toBeVisible();
+    await page.getByTestId('duplicates-toggle-dismissed').click();
+    await expect(card).toHaveCount(1);
+    await card.getByTestId('duplicate-dismiss').click();
+    await expect(card).toHaveCount(0);
+    await page.getByTestId('duplicates-toggle-dismissed').click();
+    await expect(card).toHaveCount(1);
+
+    await card.getByRole('button').first().click();
+    const form = page.getByTestId('merge-form');
+    await expect(form.getByTestId(`merge-related-${typed.id}`)).toContainText('CompareMerge Mentor');
+    // The account the person signs in to is suggested, although it is newer.
+    const keep = form.locator('input[name^="keep-"]');
+    await expect(keep.nth(1)).toBeChecked();
+    await expect(form.getByTestId('merge-takes-login')).toHaveCount(0);
+    // The admin decides otherwise: the login then has to come along.
+    await keep.nth(0).check();
+    await expect(form.getByTestId('merge-takes-login')).toBeVisible();
+    await expect(form.getByTestId('merge-filled')).toBeVisible();
+    const city = form.getByTestId('merge-field-city');
+    await city.getByText('Berlin').click();
+    await form.getByTestId('merge-confirm-name').fill('Selin Kaya');
+    await form.getByTestId('merge-admin-password').fill(ADMIN_PASSWORD);
+    await form.locator('button').first().click();
+    await expect(page.getByTestId('merge-success')).toBeVisible();
+
+    const kept = await prisma.user.findUniqueOrThrow({ where: { id: typed.id } });
+    expect(kept).toMatchObject({ email: ownEmail, city: 'Berlin', phone: '+49 170 1112233', department: 'Informatik' });
+    expect(kept.password).not.toMatch(/^!/);
+    expect(await prisma.user.findUnique({ where: { id: own.id } })).toBeNull();
+
+    // Another tenant's records are not there.
+    const foreign = await seedUser(trackEmail('comparemerge-foreign'), 'MenteePass123!', 'MENTEE', 'Foreign Person');
+    const peek = await page.request.get(`/api/admin/duplicates/preview?a=${typed.id}&b=${foreign.id}`);
+    expect(peek.status()).toBe(404);
+    const rule = await page.request.post('/api/admin/duplicates/dismiss', { data: { aId: typed.id, bId: foreign.id } });
+    expect(rule.status()).toBe(404);
+  } finally {
+    for (const email of [...seededEmails]) if (email.includes('comparemerge')) await cleanupByEmail(email);
+    await prisma.organization.delete({ where: { id: org.id } }).catch(() => {});
+  }
+});
+
+// #4352: the company tab. Two entries for one account, with something on each.
+test('two entries of one company: compare, merge, and nothing on either is lost', async ({ page }) => {
+  const stamp = Date.now();
+  const org = await prisma.organization.create({ data: { name: 'CompanyMerge E2E Org', slug: `companymerge-e2e-${stamp}` } });
+  const other = await prisma.organization.create({ data: { name: 'CompanyMerge Other Org', slug: `companymerge-other-${stamp}` } });
+  try {
+    const admin = await seedUser(trackEmail('companymerge-admin'), ADMIN_PASSWORD, 'ADMIN', 'CompanyMerge Admin');
+    adminIds.push(admin.id);
+    const mentor = await seedUser(trackEmail('companymerge-mentor'), MENTOR_PASSWORD, 'MENTOR', 'CompanyMerge Mentor');
+    const mentee = await seedUser(trackEmail('companymerge-mentee'), 'MenteePass123!', 'MENTEE', 'CompanyMerge Mentee');
+    const login = await seedUser(trackEmail('companymerge-login'), 'CompanyPass123!', 'COMPANY', 'CompanyMerge Login');
+    await prisma.user.updateMany({ where: { id: { in: [admin.id, mentor.id, mentee.id, login.id] } }, data: { orgId: org.id } });
+
+    const fed = await prisma.company.create({
+      data: { orgId: org.id, name: 'Nordlicht Handel GmbH', externalId: `ext-${stamp}`, createdBySource: 'demo-feed', contactName: 'Eva Weber', contactEmail: 'eva@nordlicht.test', industry: 'Retail' },
+    });
+    const typed = await prisma.company.create({
+      data: { orgId: org.id, name: 'Nordlicht Handel', vatId: `DE${stamp}`, slug: 'nordlicht', websiteUrl: 'https://www.nordlicht.test', contactName: 'Jan Kaya', contactEmail: 'jan@nordlicht.test', industry: 'Wholesale' },
+    });
+    const foreign = await prisma.company.create({ data: { orgId: other.id, name: 'Nordlicht Handel' } });
+
+    await prisma.user.update({ where: { id: login.id }, data: { companyId: typed.id } });
+    await prisma.companyMembership.create({ data: { orgId: org.id, companyId: typed.id, userId: login.id, seatRole: 'OWNER' } });
+    const relation = await prisma.mentorshipRelation.create({ data: { orgId: org.id, mentorId: mentor.id, menteeId: mentee.id, companyId: typed.id } });
+    await prisma.accountNote.create({ data: { orgId: org.id, companyId: typed.id, body: 'Called, wants a quote', happenedAt: new Date() } });
+    await prisma.companyInterest.create({ data: { companyId: typed.id, menteeId: mentee.id, scopeKey: `legacy:${typed.id}:${mentee.id}`, status: 'INTERESTED' } });
+    // The same channel on both, another one on the absorbed company only.
+    for (const [companyId, channel] of [[fed.id, 'amazon'], [typed.id, 'amazon'], [typed.id, 'ebay']]) {
+      await prisma.companyChannel.create({ data: { orgId: org.id, companyId, channel } });
+    }
+    // The feed's record may be written to, the typed-in one objected.
+    await prisma.contactPermission.create({ data: { orgId: org.id, companyId: fed.id, channel: 'EMAIL', basis: 'DOI_CONFIRMED', source: 'DOI_LINK', address: 'eva@nordlicht.test', confirmedAt: new Date() } });
+    await prisma.contactPermission.create({ data: { orgId: org.id, companyId: typed.id, channel: 'EMAIL', basis: 'NONE', source: 'DOI_LINK', address: 'jan@nordlicht.test', revokedAt: new Date(), revokedVia: 'LINK' } });
+
+    await signIn(page, admin.email, ADMIN_PASSWORD, '/admin');
+    await page.goto('/admin/duplicates?tab=companies');
+    const card = page.getByTestId('duplicate-pair');
+    await expect(card).toHaveCount(1); // not the other tenant's namesake
+
+    await card.getByTestId('duplicate-dismiss').click();
+    await expect(card).toHaveCount(0);
+    await page.getByTestId('duplicates-toggle-dismissed').click();
+    await expect(card).toHaveCount(1);
+    await card.getByTestId('duplicate-dismiss').click();
+    await expect(card).toHaveCount(0);
+    await page.getByTestId('duplicates-toggle-dismissed').click();
+    await expect(card).toHaveCount(1);
+
+    await card.getByRole('button').first().click();
+    const form = page.getByTestId('merge-form');
+    // The one the source system knows is suggested.
+    await expect(form.locator('input[name^="keep-"]').nth(0)).toBeChecked();
+    await expect(form.getByTestId('merge-moves-logins')).toBeVisible();
+    await expect(form.getByTestId('merge-objected')).toBeVisible();
+    await form.getByTestId('merge-field-industry').getByText('Wholesale').click();
+    await form.getByTestId('merge-confirm-name').fill('Nordlicht Handel');
+    await form.getByTestId('merge-admin-password').fill('wrong');
+    await form.locator('button').first().click();
+    await expect(form.getByTestId('merge-error')).toBeVisible();
+    await form.getByTestId('merge-admin-password').fill(ADMIN_PASSWORD);
+    await form.locator('button').first().click();
+    await expect(page.getByTestId('merge-success')).toBeVisible();
+
+    expect(await prisma.company.findUnique({ where: { id: typed.id } })).toBeNull();
+    const kept = await prisma.company.findUniqueOrThrow({
+      where: { id: fed.id },
+      include: { contacts: true, channels: true, accountNotes: true, contactPermissions: true, memberships: true, interests: true },
+    });
+    expect(kept).toMatchObject({ name: 'Nordlicht Handel GmbH', vatId: `DE${stamp}`, slug: 'nordlicht', industry: 'Wholesale', contactEmail: 'eva@nordlicht.test', createdBySource: null });
+    expect(kept.contacts).toMatchObject([{ name: 'Jan Kaya', email: 'jan@nordlicht.test' }]);
+    expect(kept.channels.map((c) => c.channel).sort()).toEqual(['amazon', 'ebay']);
+    expect(kept.accountNotes).toHaveLength(1);
+    expect(kept.memberships).toMatchObject([{ userId: login.id, seatRole: 'OWNER' }]);
+    expect(kept.interests).toMatchObject([{ scopeKey: `legacy:${fed.id}:${mentee.id}` }]);
+    expect(kept.contactPermissions).toMatchObject([{ basis: 'NONE', revokedVia: 'LINK' }]);
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: login.id } })).companyId).toBe(fed.id);
+    expect((await prisma.mentorshipRelation.findUniqueOrThrow({ where: { id: relation.id } })).companyId).toBe(fed.id);
+    const audit = await prisma.auditLog.findFirstOrThrow({ where: { action: 'COMPANY_MERGE', targetId: fed.id } });
+    expect(audit.detail).toContain('DOI_CONFIRMED');
+    expect(audit.detail).not.toContain('eva@nordlicht.test');
+
+    // Refusals: another tenant's company, two known identities, an unchecked self-signup.
+    const merge = (duplicateId: string, confirmName: string) =>
+      page.request.post('/api/admin/duplicates/companies/merge', { data: { primaryId: fed.id, duplicateId, confirmName, adminPassword: ADMIN_PASSWORD } });
+    expect((await merge(foreign.id, foreign.name)).status()).toBe(404);
+    expect((await page.request.get(`/api/admin/duplicates/companies/preview?a=${fed.id}&b=${foreign.id}`)).status()).toBe(404);
+    expect((await page.request.post('/api/admin/duplicates/dismiss', { data: { kind: 'COMPANY', aId: fed.id, bId: foreign.id } })).status()).toBe(404);
+    const elsewhere = await prisma.company.create({ data: { orgId: org.id, name: 'Nordlicht Nord', vatId: `AT${stamp}` } });
+    expect(await (await merge(elsewhere.id, elsewhere.name)).json()).toMatchObject({ error: 'different_companies' });
+    const pending = await prisma.company.create({ data: { orgId: org.id, name: 'Nordlicht Neu', verificationStatus: 'PENDING' } });
+    expect(await (await merge(pending.id, pending.name)).json()).toMatchObject({ error: 'verification_differs' });
+  } finally {
+    await prisma.company.deleteMany({ where: { orgId: { in: [org.id, other.id] } } });
+    for (const email of [...seededEmails]) if (email.includes('companymerge')) await cleanupByEmail(email);
+    await prisma.organization.deleteMany({ where: { id: { in: [org.id, other.id] } } }).catch(() => {});
+  }
+});
+
 test('scan page lists the pair and typed-name gate blocks a wrong name', async ({ page }) => {
   const admin = await seedUser(trackEmail('dupscan-admin'), ADMIN_PASSWORD, 'ADMIN', 'DupScan Admin');
   adminIds.push(admin.id);

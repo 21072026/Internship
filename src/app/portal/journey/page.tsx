@@ -20,6 +20,7 @@ import { REAL_STAGE_MOVE } from '@/lib/stageChange';
 import { PortalCertificateCard } from '@/components/PortalCertificateCard';
 import { JourneyView } from '@/components/JourneyView';
 import { RelationLifecycleBadge } from '@/components/ui/RelationLifecycleBadge';
+import { signInHere } from '@/lib/signInHere';
 
 // ACTIVE, else the latest COMPLETED one shown as an archive (#1408).
 async function getMenteeRelation(menteeId: string) {
@@ -50,7 +51,7 @@ export default async function PortalJourneyPage() {
   // The layout gates unauthenticated users, but the session can be revoked
   // between the layout check and this render (e.g. "sign out of all devices"),
   // in which case session is null here — redirect instead of crashing.
-  if (!session?.user?.id) redirect('/auth/signin');
+  if (!session?.user?.id) redirect(await signInHere());
   const { t, locale } = await getServerDictionary();
   const { relation, isArchived } = await getMenteeRelation(session.user.id);
 
@@ -112,6 +113,9 @@ export default async function PortalJourneyPage() {
               {t.portal.noMentorHint}
             </p>
             <p className="text-sm text-gray-400 mt-1">{t.portal.noRelationSection}</p>
+            <Link href="/portal#mentor-request" data-testid="no-mentor-request" className="mt-4 inline-flex min-h-11 items-center rounded-lg bg-blue-600 px-4 text-sm font-medium text-white hover:bg-blue-700">
+              {t.mentorDirectory.emptyAction}
+            </Link>
           </div>
         ) : (
           <div className="space-y-6">

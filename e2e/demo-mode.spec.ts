@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { E2E_MARKETING_HOST } from './helpers/marketingHost';
 
 // Public demo instance (#966).
 //
@@ -26,10 +27,16 @@ test('the demo banner is absent when DEMO_MODE is off', async ({ page }) => {
   await expect(page.getByTestId('demo-mode-banner')).toHaveCount(0);
 });
 
-test('/demo is not reachable when DEMO_MODE is off', async ({ page }) => {
-  const res = await page.goto('/demo');
-  expect(res?.status()).toBe(404);
-  await expect(page.getByTestId('demo-credentials')).toHaveCount(0);
+// Off the demo the shared accounts do not exist, so /demo leads to where a demo
+// is: the public demo for the internship product, the request form for the
+// marketing one (which has no public demo).
+test('/demo leads to a demo when DEMO_MODE is off', async ({ request }) => {
+  const own = await request.get('/demo', { maxRedirects: 0 });
+  expect(own.status()).toBe(307);
+  expect(new URL(own.headers().location).hostname).toBe('demo.interncrm.com');
+  const marketing = await request.get('/de/demo', { maxRedirects: 0, headers: { 'x-forwarded-host': E2E_MARKETING_HOST } });
+  expect(marketing.status()).toBe(307);
+  expect(marketing.headers().location).toMatch(/\/de#demo$/);
 });
 
 // PUT /api/account and POST /api/avatar are the first entries in each half of

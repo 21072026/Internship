@@ -293,7 +293,9 @@ export function CalendarView({
                 : e.type === 'trial'
                   ? `${t.calendar.trialEnd} · ${e.who}`
                   : label,
-          start: eventDay(e),
+          // An all-day entry with a time (a follow-up "at 14:30") is on the reader's clock.
+          start: e.allDay && e.wallTime ? new Date(`${e.date.slice(0, 10)}T${e.wallTime}:00`) : eventDay(e),
+          day: e.allDay && !e.wallTime ? e.date.slice(0, 10) : undefined,
           durationMinutes: marker ? DEADLINE_EVENT_MINUTES : e.durationMinutes ?? null,
         };
       })
@@ -367,9 +369,9 @@ export function CalendarView({
       </span>
     );
     return (
-      <div title={`${detail(e)} · ${e.who}`} className={`rounded px-1 py-0.5 text-[10px] ${cls}`}>
+      <div title={[detail(e), e.who].filter(Boolean).join(' · ')} className={`rounded text-[10px] leading-4 ${e.link ? '' : 'px-1 py-1 '}${cls}`}>
         {e.link ? (
-          <a href={e.link} target={e.link.startsWith('http') ? '_blank' : undefined} rel="noopener noreferrer">
+          <a className="block px-1 py-1" href={e.link} target={e.link.startsWith('http') ? '_blank' : undefined} rel="noopener noreferrer">
             {inner}
           </a>
         ) : (
@@ -490,14 +492,9 @@ export function CalendarView({
           const outside = d.getMonth() !== cursor.getMonth();
           const selected = selectedDay === k;
           return (
-            <button
-              type="button"
+            <div
               key={k}
-              onClick={() => setSelectedDay(selected ? null : k)}
-              // A toggle: it opens and closes the selected-day panel below (#2153).
-              aria-pressed={selected}
-              data-testid={`calendar-cell-${k}`}
-              className={`min-h-[54px] rounded-lg border p-1 text-left align-top sm:min-h-[68px] ${
+              className={`relative min-h-[54px] rounded-lg border p-1 text-left align-top sm:min-h-[68px] ${
                 selected
                   ? 'border-blue-400 ring-1 ring-blue-300'
                   : k === todayKey
@@ -507,41 +504,53 @@ export function CalendarView({
                       : 'border-gray-100 dark:border-gray-800'
               }`}
             >
-              {/* The accessible name (#2153) is built from the cell's content, not
-                  an aria-label — a label would replace it and the event chips
-                  would stop being read. So: the full date for screen readers,
-                  and the bare visible number hidden from them. */}
-              <span className="sr-only" data-testid="calendar-cell-date">{dayFull(d)}</span>
-              <div
-                aria-hidden="true"
-                className={`mb-0.5 text-[11px] ${outside ? 'text-gray-500 dark:text-gray-300' : 'text-gray-600 dark:text-gray-300'}`}
-                data-testid="calendar-day-number"
-                data-outside-month={outside ? 'true' : 'false'}
+              {/* The day toggle covers the whole cell but is a SIBLING of the event
+                  links, not their parent: a link inside a button is not reachable
+                  as a link for a screen reader, and its click also toggled the day. */}
+              <button
+                type="button"
+                onClick={() => setSelectedDay(selected ? null : k)}
+                // A toggle: it opens and closes the selected-day panel below (#2153).
+                aria-pressed={selected}
+                data-testid={`calendar-cell-${k}`}
+                className="absolute inset-0 rounded-lg"
               >
-                {d.getDate()}
-              </div>
-              {/* Phones get dots, which say nothing to a screen reader, so the
-                  count is spoken instead; from sm: up the chips are read. */}
-              {evs.length > 0 && (
-                <span className="sr-only sm:hidden">{t.calendar.eventCount.replace('{n}', String(evs.length))}</span>
-              )}
-              {/* Phones get dots — three chips in a 45px-wide cell is noise. */}
-              <div className="flex flex-wrap gap-0.5 sm:hidden" aria-hidden="true">
-                {evs.slice(0, 4).map((e) => (
-                  <span key={e.id} className={`h-1.5 w-1.5 rounded-full ${DOT[e.type]}`} />
-                ))}
-              </div>
-              <div className="hidden space-y-0.5 sm:block">
-                {evs.slice(0, 3).map((e) => (
-                  <Chip key={e.id} e={e} />
-                ))}
-                {evs.length > 3 && (
-                  <div className="px-1 text-[10px] text-gray-400">
-                    {t.calendar.moreEvents.replace('{n}', String(evs.length - 3))}
-                  </div>
+                {/* The accessible name (#2153): the full date, then what is on it.
+                    The bare visible number is hidden from screen readers. */}
+                <span className="sr-only" data-testid="calendar-cell-date">{dayFull(d)}</span>
+                {evs.length > 0 && (
+                  <span className="sr-only">
+                    {` · ${t.calendar.eventCount.replace('{n}', String(evs.length))}: ${evs.slice(0, 3).map(primaryLabel).join(', ')}`}
+                  </span>
                 )}
+              </button>
+              <div className="pointer-events-none relative">
+                <div
+                  aria-hidden="true"
+                  className={`mb-0.5 text-[11px] ${outside ? 'text-gray-500 dark:text-gray-300' : 'text-gray-600 dark:text-gray-300'}`}
+                  data-testid="calendar-day-number"
+                  data-outside-month={outside ? 'true' : 'false'}
+                >
+                  {d.getDate()}
+                </div>
+                {/* Phones get dots — three chips in a 45px-wide cell is noise. */}
+                <div className="flex flex-wrap gap-0.5 sm:hidden" aria-hidden="true">
+                  {evs.slice(0, 4).map((e) => (
+                    <span key={e.id} className={`h-1.5 w-1.5 rounded-full ${DOT[e.type]}`} />
+                  ))}
+                </div>
+                <div className="hidden space-y-0.5 sm:block [&_a]:pointer-events-auto">
+                  {evs.slice(0, 3).map((e) => (
+                    <Chip key={e.id} e={e} />
+                  ))}
+                  {evs.length > 3 && (
+                    <div className="px-1 text-[10px] text-gray-400">
+                      {t.calendar.moreEvents.replace('{n}', String(evs.length - 3))}
+                    </div>
+                  )}
+                </div>
               </div>
-            </button>
+            </div>
           );
         })}
       </div>

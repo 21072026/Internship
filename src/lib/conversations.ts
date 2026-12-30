@@ -8,6 +8,7 @@ import { projectInCallerTenant } from '@/lib/projectAccess';
 import { shellCapabilities } from '@/lib/shellCapabilities';
 import { hasSalesSurface } from '@/lib/salesSurface';
 import { isSalesStaffOf, orgOfSalesTeamKey, salesColleaguesMayMessage, salesTeamKey } from '@/lib/salesTeamMessagingRule';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 
 interface SessionUser {
   id: string;
@@ -145,16 +146,6 @@ export async function hasApprovedOutreach(userAId: string, userBId: string): Pro
   return hit !== null;
 }
 
-// Filter a list of candidate userIds down to the ones the given user may
-// message. Used by "start a conversation" pickers so the server, not the client,
-// decides the allowed set.
-export async function messageableUserIds(userId: string, candidateIds: string[]): Promise<string[]> {
-  const unique = [...new Set(candidateIds)].filter((id) => id && id !== userId);
-  if (unique.length === 0) return [];
-  const results = await Promise.all(unique.map(async (id) => ((await canMessage(userId, id)) ? id : null)));
-  return results.filter((id): id is string => id !== null);
-}
-
 // A conversation is accessible to its participants, or to any admin.
 // Returns the conversation (with participant ids) when allowed, else null.
 export async function getConversationIfAllowed(user: SessionUser, conversationId: string) {
@@ -287,7 +278,7 @@ export async function findOrCreateDirectConversation(userAId: string, userBId: s
     });
   } catch (e) {
     // Lost the race — the other request created it microseconds earlier.
-    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
+    if (isUniqueViolation(e)) {
       return prisma.conversation.findUnique({ where: { directKey: key }, include: CONVERSATION_INCLUDE });
     }
     throw e;
@@ -345,9 +336,10 @@ export function directCounterpartId(
 //
 // No canMessage() check: a mentorship IS permission to message (see
 // hasMentorship above), so re-deriving it here would only cost queries on a page
-// that resolves one of these per mentee. The adoption is a single indexed UPDATE
-// and idempotent — messages already carrying a conversationId are left alone, so
-// this is safe to call on every page load.
+// that resolves one of these per mentee. The adoption is idempotent — messages
+// already carrying a conversationId are left alone, so this is safe to call on
+// every page load. It asks before it writes: an UPDATE that matches nothing still
+// locks every message of the relation while it looks, against the person typing.
 export async function conversationForRelation(relation: { id: string; mentorId: string; menteeId: string }) {
   const key = directKeyFor(relation.mentorId, relation.menteeId);
   let conversation = await prisma.conversation.findUnique({ where: { directKey: key }, include: CONVERSATION_INCLUDE });
@@ -364,16 +356,31 @@ export async function conversationForRelation(relation: { id: string; mentorId: 
     } catch (e) {
       // Lost the race with another request (or a second relation for the same
       // pair, resolved in parallel) — read the winner's row.
-      if (!(e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002')) throw e;
+      if (!isUniqueViolation(e)) throw e;
       conversation = await prisma.conversation.findUnique({ where: { directKey: key }, include: CONVERSATION_INCLUDE });
     }
   }
   if (!conversation) return null;
-  await prisma.message.updateMany({
-    where: { relationId: relation.id, conversationId: null },
-    data: { conversationId: conversation.id },
-  });
+  const unadopted = { relationId: relation.id, conversationId: null };
+  if (await prisma.message.findFirst({ where: unadopted, select: { id: true } })) {
+    await prisma.message.updateMany({ where: unadopted, data: { conversationId: conversation.id } });
+  }
   return conversation;
+}
+
+// The same for every mentorship of an inbox: two reads tell which pairs still need
+// something, and only those go through conversationForRelation(). After the first
+// visit that is none, where it used to be one UPDATE per mentee on every render (#4457).
+export async function adoptRelationConversations(relations: { id: string; mentorId: string; menteeId: string }[]) {
+  if (relations.length === 0) return;
+  const keyOf = (r: { mentorId: string; menteeId: string }) => directKeyFor(r.mentorId, r.menteeId);
+  const [conversations, unadopted] = await Promise.all([
+    prisma.conversation.findMany({ where: { directKey: { in: relations.map(keyOf) } }, select: { directKey: true } }),
+    prisma.message.groupBy({ by: ['relationId'], where: { relationId: { in: relations.map((r) => r.id) }, conversationId: null } }),
+  ]);
+  const existing = new Set(conversations.map((c) => c.directKey));
+  const waiting = new Set(unadopted.map((m) => m.relationId));
+  await Promise.all(relations.filter((r) => !existing.has(keyOf(r)) || waiting.has(r.id)).map(conversationForRelation));
 }
 
 // Creates the project's single GROUP conversation on first use and reconciles
@@ -422,7 +429,7 @@ async function upsertProjectConversation(projectId: string, memberIds: string[])
       include: CONVERSATION_INCLUDE,
     });
   } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+    if (isUniqueViolation(error)) {
       return prisma.conversation.findUnique({
         where: { type_projectId: { type: 'GROUP', projectId } },
         include: CONVERSATION_INCLUDE,
@@ -575,7 +582,7 @@ async function upsertTeamRoom(teamKey: string, staff: string[]) {
     });
   } catch (error) {
     // Lost the race to create it: the unique teamKey kept it to one room.
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+    if (isUniqueViolation(error)) {
       return prisma.conversation.findUnique({ where: { teamKey }, include: CONVERSATION_INCLUDE });
     }
     throw error;

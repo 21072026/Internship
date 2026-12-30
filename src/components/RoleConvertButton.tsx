@@ -5,6 +5,8 @@ import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n/client';
 import { PromotionRelationsChoice, type OpenRelationSummary } from '@/components/PromotionRelationsChoice';
 import type { PromotionChoice } from '@/lib/promotionRelationsRule';
+import { adminFailure } from '@/lib/adminFailure';
+import { ShownError, shownMessage } from '@/lib/apiFailure';
 
 // Convert a MENTOR ↔ MENTEE account (#1243), from anywhere an admin looks at
 // the person — the users list and both profile pages (#1252). Kept as a
@@ -52,14 +54,14 @@ export function RoleConvertButton({
           setOpenRelations(data.openRelations);
           return;
         }
-        throw new Error(data.error ?? t.common.error);
+        throw new ShownError(adminFailure(res, data, t));
       }
       setOpen(false);
       setOpenRelations(null);
       setChoice(null);
       await onDone();
     } catch (e) {
-      setError(t.usersAdmin.convertFailed.replace('{e}', e instanceof Error ? e.message : String(e)));
+      setError(t.usersAdmin.convertFailed.replace('{e}', shownMessage(e, t.common.error)));
       // Refresh alongside the error: the usual cause is a stale row (another
       // tab or admin already changed the account), and retrying against it
       // would just loop on the same answer.
@@ -91,7 +93,7 @@ export function RoleConvertButton({
           {/* Inside the panel: the panel stays open on error (component state
               survives the onDone reload), so the message is always visible. */}
           {error && (
-            <p className="text-xs text-red-600 mt-2" data-testid={`convert-role-error-${userId}`}>{error}</p>
+            <p role="alert" className="text-xs text-red-600 mt-2" data-testid={`convert-role-error-${userId}`}>{error}</p>
           )}
           {openRelations && openRelations.length > 0 && (
             <PromotionRelationsChoice relations={openRelations} choice={choice} onChoice={setChoice} testIdPrefix={`convert-role-${userId}`} />

@@ -1,3 +1,5 @@
+import { nameOperations, webhookOperations } from '@/lib/api/v1Operations';
+import { HOOK_DELIVERIES_DEFAULT, HOOK_DELIVERIES_MAX } from '@/lib/api/v1Hooks';
 import { NextResponse } from 'next/server';
 import { MAX_HOOKS_PER_KEY, WEBHOOK_EVENTS } from '@/lib/webhooks';
 import { publicEventPayloads } from '@/lib/events/payloadSchema';
@@ -29,6 +31,7 @@ const errorResponses = {
   '401': { $ref: '#/components/responses/Unauthorized' },
   '403': { $ref: '#/components/responses/Forbidden' },
   '429': { $ref: '#/components/responses/TooManyRequests' },
+  '500': { $ref: '#/components/responses/InternalError' },
 };
 
 const str = { type: 'string' };
@@ -181,13 +184,13 @@ export async function GET(request: Request) {
           name: 'Idempotency-Key',
           in: 'header',
           description:
-            'Optional on every write (1-200 printable ASCII characters). A retry with the same key and the same request replays the stored success (with `Idempotent-Replayed: true`) and writes nothing; the same key with a different request is 409 `idempotency_key_reused`; a retry while the first is still running is 409 `idempotency_in_progress`. Only successes are remembered, for 24 hours; a refused write frees its key.',
+            'Optional on every write (1-200 printable ASCII characters). A retry with the same key and the same request replays the stored success (with `Idempotent-Replayed: true`) and writes nothing; the same key with a different request is 409 `idempotency_key_reused`; a retry while the first is still running is 409 `idempotency_in_progress`. Only successes are remembered, for 24 hours; a refused write frees its key, and so does one that never finished, after 10 minutes.',
           schema: { type: 'string', maxLength: 200 },
         },
         UpdatedSince: {
           name: 'updatedSince',
           in: 'query',
-          description: 'Only rows changed at or after this instant (ISO-8601 date-time with a zone, e.g. `2026-10-01T00:00:00Z`). Combine with `cursor` for an incremental sync.',
+          description: 'Only rows changed at or after this instant (ISO-8601 date-time with a zone, e.g. `2026-10-01T00:00:00Z`). Combine with `cursor` for an incremental sync. A deleted row is not reported: compare ids with a full walk or an export now and then.',
           schema: { type: 'string', format: 'date-time' },
         },
       },
@@ -220,6 +223,7 @@ export async function GET(request: Request) {
               description: 'On `validation_failed`: one entry per offending parameter or field.',
               items: { type: 'object', required: ['field', 'message'], properties: { field: { type: 'string' }, message: { type: 'string' } } },
             },
+            requestId: { type: 'string', description: 'On `internal_error`: the id to quote to support, also the `X-Request-Id` header of every response.' },
             resetAt: { type: 'string', format: 'date-time', description: 'On `quota_exceeded`: when the allowance resets (UTC).' },
           },
         },
@@ -233,7 +237,7 @@ export async function GET(request: Request) {
             department: { type: ['string', 'null'] },
             graduationYear: { type: ['integer', 'null'] },
             skills: { description: 'Skill list as stored (JSON).' },
-            stage: { type: ['string', 'null'], description: 'Pipeline stage of the active relationship, if any.' },
+            stage: { type: ['string', 'null'], description: 'Pipeline stage of the active relationship, if any. A stage move changes the `updatedAt` of the relationship, not of the candidate: to sync stages, walk `/relationships`.' },
             createdAt: { type: 'string', format: 'date-time' },
             updatedAt: { type: 'string', format: 'date-time' },
           },
@@ -308,7 +312,7 @@ export async function GET(request: Request) {
           required: ['id', 'name', 'openRequisitionCount', 'updatedAt'],
           properties: {
             id: str, name: str, country: nstr, industry: nstr, size: nstr,
-            openRequisitionCount: { type: 'integer' }, createdAt: when, updatedAt: when,
+            openRequisitionCount: { type: 'integer', description: 'Counted at the time of the request; a change does not move this `updatedAt`.' }, createdAt: when, updatedAt: when,
           },
         },
         Requisition: {
@@ -338,7 +342,27 @@ export async function GET(request: Request) {
           properties: {
             id: str, targetUrl: str, event: { type: ['string', 'null'] },
             events: { type: 'array', items: { type: 'string', enum: [...WEBHOOK_EVENTS] } },
-            active: { type: 'boolean' }, createdAt: when,
+            active: { type: 'boolean', description: 'Whether it receives events. False once it was switched off after repeated failures (`disabledAt`): an admin can switch it on again, or delete it and subscribe anew.' },
+            createdAt: when,
+            lastSuccessAt: { ...nwhen, description: 'The last delivery the target answered with a 2xx.' },
+            disabledAt: nwhen,
+            disabledReason: nstr,
+          },
+        },
+        HookDelivery: {
+          type: 'object',
+          description: 'One attempt to deliver one event.',
+          required: ['id', 'deliveryId', 'event', 'attempt', 'status', 'createdAt'],
+          properties: {
+            id: str,
+            deliveryId: { type: 'string', description: 'The `X-Delivery-Id` header: the same on every attempt of one event.' },
+            event: str,
+            attempt: { type: 'integer' },
+            status: { type: 'string', enum: ['PENDING', 'SUCCESS', 'FAILED', 'DEAD'], description: 'FAILED is retried; DEAD is not.' },
+            responseCode: { type: ['integer', 'null'], description: 'What the target answered; null when it did not.' },
+            error: { type: ['string', 'null'], description: 'Why there was no answer.' },
+            durationMs: { type: ['integer', 'null'] },
+            createdAt: when,
           },
         },
         Export: {
@@ -429,6 +453,10 @@ export async function GET(request: Request) {
           description: '`insufficient_scope` — the key lacks the operation’s scope; `org_unbound` — the key is not bound to an organisation; `feature_locked` — the organisation’s plan does not include API access; `capability_unavailable` — the endpoint belongs to a module the organisation’s product does not have (internship hiring in a marketing organisation).',
           content: problem,
         },
+        InternalError: {
+          description: '`internal_error` — an unexpected failure on our side; `requestId` names the request. Safe to retry: a GET as it is, a write with its Idempotency-Key.',
+          content: problem,
+        },
         TooManyRequests: {
           description:
             'Refused by a limit. `type: rate_limited` — the per-minute window (per key; per address for requests without a working key); `type: quota_exceeded` — the key’s daily or monthly allowance is spent until `resetAt` (UTC). Both carry Retry-After.',
@@ -437,7 +465,7 @@ export async function GET(request: Request) {
         },
       },
     },
-    paths: {
+    paths: nameOperations({
       '/candidates': {
         get: {
           summary: 'List candidates (mentees)',
@@ -582,13 +610,33 @@ export async function GET(request: Request) {
         },
       },
       '/hooks/{id}': {
+        ...itemPath('hooks:write', 'Hook', 'Get a subscription'),
         delete: {
           summary: 'Unsubscribe',
           description: 'Requires `hooks:write`. Deletes a subscription the calling key owns. Any other id — another key\u2019s, an admin-created one, another organisation\u2019s — is 404, exactly like a missing one.',
           security: [{ apiKey: ['hooks:write'] }],
           parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }, { $ref: '#/components/parameters/IdempotencyKey' }],
           responses: {
-            '200': { description: 'Deleted', content: { 'application/json': { schema: { type: 'object', properties: { data: { type: 'object', properties: { id: str, deleted: { type: 'boolean' } } } } } } } },
+            '200': { description: 'Deleted', headers: rateLimitResponseHeaders, content: { 'application/json': { schema: { type: 'object', properties: { data: { type: 'object', properties: { id: str, deleted: { type: 'boolean' } } } } } } } },
+            '404': { $ref: '#/components/responses/NotFound' },
+            '409': { $ref: '#/components/responses/Conflict' },
+            '422': { $ref: '#/components/responses/UnprocessableEntity' },
+            ...errorResponses,
+          },
+        },
+      },
+      '/hooks/{id}/deliveries': {
+        get: {
+          summary: 'List a subscription\u2019s last delivery attempts',
+          description: `Requires \`hooks:write\`. Newest first, at most ${HOOK_DELIVERIES_MAX} (default ${HOOK_DELIVERIES_DEFAULT}); no cursor. Only a subscription the calling key owns, any other id is 404.`,
+          security: [{ apiKey: ['hooks:write'] }],
+          parameters: [idParam, { name: 'limit', in: 'query', description: `A larger value is clamped to ${HOOK_DELIVERIES_MAX}.`, schema: { type: 'integer', minimum: 1, default: HOOK_DELIVERIES_DEFAULT, maximum: HOOK_DELIVERIES_MAX } }],
+          responses: {
+            '200': {
+              description: 'The attempts',
+              headers: rateLimitResponseHeaders,
+              content: { 'application/json': { schema: { type: 'object', required: ['data'], properties: { data: { type: 'array', items: { $ref: '#/components/schemas/HookDelivery' } } } } } },
+            },
             '404': { $ref: '#/components/responses/NotFound' },
             ...errorResponses,
           },
@@ -777,7 +825,7 @@ export async function GET(request: Request) {
           },
           'SupportReport',
           '200',
-          'Not used.',
+          '`conflict` — the report changed meanwhile; read it again and retry.',
           [idParam],
         ),
       },
@@ -794,7 +842,7 @@ export async function GET(request: Request) {
           },
         },
       },
-    },
+    }),
     'x-api-key-scopes': {
       description:
         'Scopes an API key can hold, in the canonical `<resource>:<action>` shape. A key must hold at least one. Each operation names the scope it requires under `security`; a key presenting without it is refused with 403 rather than served a filtered result.',
@@ -808,9 +856,11 @@ export async function GET(request: Request) {
       deprecationHeaders: DEPRECATION_HEADERS,
       deprecations: API_DEPRECATIONS,
     },
+    webhooks: webhookOperations(publicEventPayloads()),
+    // The same events in our own shape, published before `webhooks` (#1611).
     'x-webhooks': {
       description:
-        'Outgoing webhooks are POSTed as `{ event, data, sentAt }` with an `X-Signature` header (hex HMAC-SHA256 of the exact request body under the hook secret), `X-Event` and `X-Delivery-Id`. `payloads` gives the schema of `data` for each event, keyed `name@version`; a published version never changes shape — a breaking change ships as a new version (#1611).',
+        'Outgoing webhooks are POSTed as `{ event, data, sentAt }` with an `X-Signature` header (hex HMAC-SHA256 of the exact request body under the hook secret), `X-Event` and `X-Delivery-Id`. For 24 hours after the secret is rotated, `X-Signature-Previous` carries the same HMAC under the replaced secret. `payloads` gives the schema of `data` for each event, keyed `name@version`; a published version never changes shape — a breaking change ships as a new version (#1611).',
       events: WEBHOOK_EVENTS,
       payload: {
         type: 'object',

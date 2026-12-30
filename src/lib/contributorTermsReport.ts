@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma';
+import { withinTenant, type TenantWhere } from '@/lib/tenantFilter';
 import { DEFAULT_TERMS_KEY, getActiveTerms } from '@/lib/contributorTerms';
 
 /**
@@ -47,15 +48,16 @@ export interface Report {
  */
 const CONTRIBUTOR_ROLES = ['ADMIN', 'MENTOR', 'MENTEE'] as const;
 
-export async function buildAcceptanceReport(): Promise<Report> {
+/** `tenant` is the caller's (`tenantWhere(session)`): the report lists people by name and address. */
+export async function buildAcceptanceReport(tenant: TenantWhere): Promise<Report> {
   const [users, projects, acceptances] = await Promise.all([
     prisma.user.findMany({
-      where: { role: { in: [...CONTRIBUTOR_ROLES] } },
+      where: withinTenant({ role: { in: [...CONTRIBUTOR_ROLES] } }, tenant),
       orderBy: { fullName: 'asc' },
       select: { id: true, fullName: true, email: true, role: true },
     }),
     prisma.project.findMany({
-      where: { contributorTermsRequired: true },
+      where: withinTenant({ contributorTermsRequired: true }, tenant),
       select: {
         id: true, name: true, contributorTermsKey: true,
         members: { select: { userId: true } },
@@ -63,6 +65,7 @@ export async function buildAcceptanceReport(): Promise<Report> {
       },
     }),
     prisma.contributorTermsAcceptance.findMany({
+      where: { user: tenant },
       select: { userId: true, termsKey: true, version: true, projectId: true, acceptedAt: true, ipHash: true, uaHash: true },
       orderBy: { acceptedAt: 'asc' },
     }),

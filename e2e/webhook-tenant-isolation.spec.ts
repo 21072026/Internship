@@ -56,6 +56,23 @@ test('a tenant admin sees, edits and deletes only its own webhooks', async ({ pa
     const ping = await page.request.post(`/api/admin/webhooks/test?id=${hookB.id}`);
     expect(ping.status()).toBe(404);
 
+    // A's own webhook rotates: the replaced secret is kept for the overlap (#4440).
+    const own = await page.request.post(`/api/admin/webhooks/rotate-secret?id=${hookA.id}`);
+    expect(own.status()).toBe(200);
+    const rotated = await own.json();
+    const row = await prisma.webhook.findUnique({ where: { id: hookA.id } });
+    expect(row?.secret).toBe(rotated.secret);
+    expect(row?.previousSecret).toBe(hookA.secret);
+    expect(row?.previousSecretUntil?.toISOString()).toBe(rotated.previousSecretUntil);
+    expect(row!.previousSecretUntil!.getTime()).toBeGreaterThan(Date.now() + 23 * 3_600_000);
+
+    // The page says until when the replaced secret still signs.
+    await page.goto('/admin/integrations?tab=api');
+    await page.getByRole('button', { name: 'Rotate secret' }).click();
+    await page.getByTestId('confirm-dialog-confirm').click();
+    await expect(page.getByTestId('webhook-old-secret-until')).toContainText('X-Signature-Previous');
+    await expect(page.getByTestId('webhook-old-secret-until')).toBeInViewport();
+
     // A's own webhook CAN be deleted.
     await page.request.delete(`/api/admin/webhooks?id=${hookA.id}`);
     expect(await prisma.webhook.findUnique({ where: { id: hookA.id } })).toBeNull();
@@ -116,6 +133,17 @@ test('the integration health board counts only the caller’s own tenant', { tag
     // B's half-configured SSO would read "failing" across tenants.
     expect(row('sso').state).toBe('not_configured');
     expect(row('sso').detail.enabledOrgs).toBe(0);
+
+    // The row reads the delivery log (#4316): a switched-off hook is not healthy.
+    const hookA = await prisma.webhook.create({
+      data: { url: 'https://a.example/health', secret: 's', events: ['interaction.logged'], orgId: a.org.id, consecutiveFailures: 20, disabledAt: new Date(), disabledReason: '20 consecutive failed deliveries' },
+    });
+    const event = await prisma.domainEvent.create({ data: { orgId: a.org.id, name: 'interaction.logged', version: 1, payload: {} } });
+    await prisma.webhookDelivery.create({
+      data: { orgId: a.org.id, webhookId: hookA.id, eventId: event.id, eventName: event.name, deliveryId: 'whd_health', attempt: 1, status: 'DEAD', responseCode: 503 },
+    });
+    const after = (await (await page.request.get('/api/admin/integrations/health')).json()).connectors.find((c: { connector: string }) => c.connector === 'webhooks');
+    expect(after).toMatchObject({ state: 'failing', lastError: 'HTTP 503', detail: { total: 1, active: 0, troubled: 1 } });
   } finally {
     await prisma.webhook.deleteMany({ where: { id: hookB.id } }).catch(() => {});
     await prisma.auditDrain.deleteMany({ where: { id: drainB.id } }).catch(() => {});

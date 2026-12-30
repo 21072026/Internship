@@ -28,9 +28,22 @@
     --top-banner-inset: 0px;
   }
 
+  /*
+   * The cookie banner steps aside while a dialog is open: it is painted above
+   * every dialog and covered the dialog's own Save button, and the dialog's
+   * focus trap kept the keyboard from reaching the banner. The question comes
+   * back when the dialog closes. Verified by e2e/mobile-fixed-bars.spec.ts.
+   */
+  body:has([aria-modal='true']) [data-testid='cookie-banner'] {
+    visibility: hidden;
+  }
+
   body {
     @apply bg-gray-50 text-gray-900 antialiased;
     padding-bottom: var(--fixed-bottom-inset);
+    /* A long German compound or a file name breaks rather than pushing the page
+       sideways once the reader widens the text spacing (WCAG 1.4.12, 1.4.10). */
+    overflow-wrap: break-word;
   }
 
   /*
@@ -118,9 +131,12 @@ html.density-compact .space-y-4 > :not([hidden]) ~ :not([hidden]) { margin-top: 
  * instead of rewriting ~590 `text-gray-400` occurrences across ~180 files and
  * hoping none of them was the one that mattered.
  *
- * gray-500 (#6b7280) is 4.83:1 on white and 4.4:1 on a gray-50 box — enough for
- * body text on the surfaces this token actually lands on, and still visibly a
- * step below `text-gray-600`/`text-gray-700` so the hierarchy survives. Icons
+ * Tailwind's own gray-500 (#6b7280) is 4.83:1 on white but only 4.39:1 on a
+ * gray-100 chip and 4.44:1 on a blue-50 box, and both utilities land on those
+ * surfaces all over the app. #676e7c is one shade darker: 5.12:1 on white,
+ * 4.90 on gray-50, 4.71 on blue-50, 4.66 on gray-100 — AA on every one of them,
+ * and still visibly a step below `text-gray-600`/`text-gray-700` so the
+ * hierarchy survives. Icons
  * drawn in gray-400 move with it: 2.5:1 was below the 3:1 that WCAG 1.4.11 asks
  * of meaningful non-text content anyway, so this is a fix there too.
  *
@@ -128,7 +144,11 @@ html.density-compact .space-y-4 > :not([hidden]) ~ :not([hidden]) { margin-top: 
  * pushes the same utility to gray-700 and must keep winning, and it does so on
  * source order at equal specificity.
  */
-.text-gray-400 { color: #6b7280; }              /* gray-500 — 4.83:1 on white */
+.text-gray-400,
+.text-gray-500 { color: #676e7c; }
+/* A placeholder is text too: Tailwind's default gray-400 is 2.5:1 on white. */
+input::placeholder,
+textarea::placeholder { color: #676e7c; }
 
 /* Dark mode base surfaces (class strategy); primitives add their own dark: */
 html.dark body { background-color: #030712; color: #f3f4f6; }
@@ -182,7 +202,8 @@ html.dark .text-gray-500 { color: #9ca3af; }
    #9ca3af on #374151 — 4.05:1, just under AA. Lift the text on that one pair
    to gray-300 (7.5:1); gray-600 on a gray-900 surface keeps the rule above
    (#1412: /portal's "No response yet" pill, /portal/notes' filter pills). */
-html.dark .bg-gray-100.text-gray-600 { color: #d1d5db; }
+html.dark .bg-gray-100.text-gray-600,
+html.dark .bg-gray-100.text-gray-500 { color: #d1d5db; }
 /* Same pair on the step circle above (#1614): gray-500 → #9ca3af on gray-700
    is the same 4.05:1. */
 html.dark .bg-gray-200.text-gray-500 { color: #d1d5db; }
@@ -197,6 +218,12 @@ html.dark .bg-gray-200.text-gray-500 { color: #d1d5db; }
    were dropped in #2131; if you need a per-element dark colour on a remapped
    base utility, pin it with a `dark:!` utility instead. */
 html.dark .text-gray-400 { color: #9ca3af; }
+/* Muted text one level inside a gray-100 surface (tab strips, reply quotes, chat
+   bubbles): #9ca3af on #374151 is 4.05:1, so it gets the lighter gray too. A
+   surface painted in between resets it. The surfaces sit in :where() so both
+   rules keep the weight of the flat ones above and prefers-contrast still wins. */
+html.dark :where(.bg-gray-100) :is(.text-gray-400, .text-gray-500, .text-gray-600) { color: #d1d5db; }
+html.dark :where(.bg-gray-100 :is(.bg-white, .bg-gray-50)) :is(.text-gray-400, .text-gray-500, .text-gray-600) { color: #9ca3af; }
 /* Borders */
 html.dark .border-gray-50 { border-color: #1f2937; } /* was near-white row lines on 50 lists */
 html.dark .border-gray-100 { border-color: #1f2937; }
@@ -319,6 +346,13 @@ html.dark .bg-yellow-50.text-yellow-900,
 html.dark .bg-yellow-50 .text-yellow-900,
 html.dark .bg-yellow-50.text-yellow-500,
 html.dark .bg-yellow-50 .text-yellow-500 { color: #fde047; } /* yellow-300 */
+html.dark .bg-violet-50.text-violet-700,
+html.dark .bg-violet-50 .text-violet-700,
+html.dark .bg-violet-50 .text-violet-600,
+html.dark .bg-violet-50.text-violet-800,
+html.dark .bg-violet-50 .text-violet-800,
+html.dark .bg-violet-50.text-violet-900,
+html.dark .bg-violet-50 .text-violet-900 { color: #c4b5fd; } /* violet-300 */
 html.dark .bg-purple-50.text-purple-700,
 html.dark .bg-purple-50 .text-purple-700,
 html.dark .bg-purple-50 .text-purple-600,
@@ -363,7 +397,10 @@ html.dark .match-score .text-red-700 { color: #fca5a5; }   /* red-300 */
 /* Per-accent palettes. "blue" mirrors Tailwind's blue exactly, so
    data-accent="blue" is a visual no-op; the others recolor. --accent-tint and
    --accent-tint-hover are the dark-mode translucent forms of the softest box
-   (bg-blue-50), i.e. shade 900 at 25% / 35% opacity. */
+   (bg-blue-50), i.e. shade 900 at 25% / 35% opacity.
+   Green, teal and amber sit one Tailwind step darker from -500 up: their own
+   -600 gives white button text only 3.2–3.7:1 and their -500 focus ring 2.2:1; rose -600 is a hair darker for the gray-50 page.
+   e2e/accent-contrast.unit.spec.ts measures every ramp. */
 html[data-accent="blue"] {
   --accent-50:#eff6ff; --accent-100:#dbeafe; --accent-200:#bfdbfe; --accent-300:#93c5fd;
   --accent-400:#60a5fa; --accent-500:#3b82f6; --accent-600:#2563eb; --accent-700:#1d4ed8;
@@ -372,8 +409,8 @@ html[data-accent="blue"] {
 }
 html[data-accent="green"] {
   --accent-50:#f0fdf4; --accent-100:#dcfce7; --accent-200:#bbf7d0; --accent-300:#86efac;
-  --accent-400:#4ade80; --accent-500:#22c55e; --accent-600:#16a34a; --accent-700:#15803d;
-  --accent-800:#166534; --accent-900:#14532d;
+  --accent-400:#4ade80; --accent-500:#16a34a; --accent-600:#15803d; --accent-700:#166534;
+  --accent-800:#14532d; --accent-900:#052e16;
   --accent-tint:rgba(20,83,45,0.25); --accent-tint-hover:rgba(20,83,45,0.35);
 }
 html[data-accent="purple"] {
@@ -384,20 +421,20 @@ html[data-accent="purple"] {
 }
 html[data-accent="rose"] {
   --accent-50:#fff1f2; --accent-100:#ffe4e6; --accent-200:#fecdd3; --accent-300:#fda4af;
-  --accent-400:#fb7185; --accent-500:#f43f5e; --accent-600:#e11d48; --accent-700:#be123c;
+  --accent-400:#fb7185; --accent-500:#f43f5e; --accent-600:#db1a44; --accent-700:#be123c;
   --accent-800:#9f1239; --accent-900:#881337;
   --accent-tint:rgba(136,19,55,0.25); --accent-tint-hover:rgba(136,19,55,0.35);
 }
 html[data-accent="teal"] {
   --accent-50:#f0fdfa; --accent-100:#ccfbf1; --accent-200:#99f6e4; --accent-300:#5eead4;
-  --accent-400:#2dd4bf; --accent-500:#14b8a6; --accent-600:#0d9488; --accent-700:#0f766e;
-  --accent-800:#115e59; --accent-900:#134e4a;
+  --accent-400:#2dd4bf; --accent-500:#0d9488; --accent-600:#0f766e; --accent-700:#115e59;
+  --accent-800:#134e4a; --accent-900:#042f2e;
   --accent-tint:rgba(19,78,74,0.25); --accent-tint-hover:rgba(19,78,74,0.35);
 }
 html[data-accent="amber"] {
   --accent-50:#fffbeb; --accent-100:#fef3c7; --accent-200:#fde68a; --accent-300:#fcd34d;
-  --accent-400:#fbbf24; --accent-500:#f59e0b; --accent-600:#d97706; --accent-700:#b45309;
-  --accent-800:#92400e; --accent-900:#78350f;
+  --accent-400:#fbbf24; --accent-500:#d97706; --accent-600:#b45309; --accent-700:#92400e;
+  --accent-800:#78350f; --accent-900:#451a03;
   --accent-tint:rgba(120,53,15,0.25); --accent-tint-hover:rgba(120,53,15,0.35);
 }
 /* Magenta — a pickable accent, on Tailwind's fuchsia ramp (600 = #c026d3:
@@ -525,13 +562,12 @@ html[data-accent] .border-blue-900:not(:where(.dark [class*="dark:border-"])) { 
 html[data-accent] .hover\:border-blue-200:hover { border-color: var(--accent-200); }
 html[data-accent] .hover\:border-blue-300:hover { border-color: var(--accent-300); }
 html[data-accent] .hover\:border-blue-400:hover { border-color: var(--accent-400); }
-html[data-accent] .focus\:border-blue-400:focus { border-color: var(--accent-400); }
+html[data-accent] .focus\:border-blue-500:focus { border-color: var(--accent-500); }
 /* Focus rings (Tailwind ring utilities set --tw-ring-color) */
 html[data-accent] .ring-blue-100:not(:where(.dark [class*="dark:ring-"])) { --tw-ring-color: var(--accent-100); }
 /* The board's drop target (#3675): a column keeps its stage tone and gains this
    ring, which must follow the org accent like every other blue here. */
 html[data-accent] .ring-blue-500:not(:where(.dark [class*="dark:ring-"])) { --tw-ring-color: var(--accent-500); }
-html[data-accent] .focus\:ring-blue-100:focus { --tw-ring-color: var(--accent-100); }
 html[data-accent] .focus\:ring-blue-500:focus { --tw-ring-color: var(--accent-500); }
 html[data-accent] .focus-visible\:ring-blue-500:focus-visible { --tw-ring-color: var(--accent-500); }
 /* Keyboard focus outline (the a11y ring below defaults to blue) */
@@ -583,14 +619,8 @@ html.dark textarea {
   border-color: #374151;
 }
 html.dark input::placeholder,
-html.dark textarea::placeholder { color: #6b7280; }
+html.dark textarea::placeholder { color: #9ca3af; }
 html.dark option { background-color: #111827; color: #f3f4f6; }
-
-@layer components {
-  .container-page {
-    @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
-  }
-}
 
 /* Print: hide app chrome so pages like analytics print as clean reports. */
 @media print {
@@ -907,5 +937,41 @@ html[data-embedded-app] [data-app-chrome] {
 @media (max-width: 639.98px) {
   :is(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']), select, textarea) {
     font-size: max(1rem, 16px);
+  }
+}
+
+/*
+ * A table whose row is read on its own (offers, placements, skills …): on a
+ * phone each row becomes a block with the column's name in front of the value,
+ * instead of a strip that hides its last columns. The markup carries the ARIA
+ * table roles, because a browser drops them with `display: table`.
+ * `data-empty` leaves a cell without a value out of the block. Not for a matrix
+ * that compares columns; that one scrolls sideways.
+ */
+@media (max-width: 767.98px) {
+  .stack-table,
+  .stack-table > tbody,
+  .stack-table > tbody > tr,
+  .stack-table > tbody > tr > td {
+    display: block;
+  }
+  .stack-table > thead {
+    display: none;
+  }
+  .stack-table > tbody > tr {
+    padding-block: 0.75rem;
+  }
+  .stack-table > tbody > tr > td {
+    padding-block: 0.125rem;
+    text-align: start;
+    white-space: normal;
+  }
+  .stack-table > tbody > tr > td[data-empty],
+  .stack-table > tbody > tr > td:empty {
+    display: none;
+  }
+  .stack-table > tbody > tr > td[data-label]::before {
+    content: attr(data-label) ': ';
+    @apply mr-1 text-xs text-gray-500 dark:text-gray-400;
   }
 }

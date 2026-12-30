@@ -9,6 +9,7 @@ import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { groupResolvedStages } from '@/lib/pipeline';
 import { useResolvedStages, useStageLabel } from '@/lib/pipelineStagesClient';
+import { useVertical } from '@/lib/verticalClient';
 import { useT } from '@/i18n/client';
 import { useToast } from '@/components/ui/Toast';
 import { stageGateFrom, useStageGateDialog } from '@/components/StageGateDialog';
@@ -31,6 +32,9 @@ import { isWipSaturated, type WipColumn } from '@/lib/boardWip';
 import { HelpTip } from '@/components/guidance/HelpTip';
 import { HandoffCardButton, useLeadHandoff } from '@/components/board/LeadHandoff';
 import { BoardOwnerFilter, useOwnerOptions } from '@/components/board/BoardOwnerFilter';
+import { matchesSearch } from '@/lib/searchText';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
 
 interface Relation {
   id: string;
@@ -46,6 +50,7 @@ interface Relation {
   trialEndsAt?: string | null;
   mentee: { id: string; fullName: string; university?: string };
   mentor: { id: string; fullName: string };
+  company?: { name: string } | null;
   /** The affiliate partner behind the lead, named by GET /api/mentorship (#3647). */
   affiliatePartner?: string | null;
   _count: { interactions: number };
@@ -55,6 +60,9 @@ interface Relation {
 // Stages are grouped into three collapsible phases so 13 columns don't sprawl.
 export default function AdminBoardPage() {
   const t = useT();
+  // A marketing lead never signs in: an empty screen offers the lead form and
+  // the list import there, not an invitation (#4350).
+  const isMarketing = useVertical() === 'MARKETING';
   const stages = useResolvedStages();
   const stageKeys = useMemo(() => [...stages].sort((a, b) => a.order - b.order).map((s) => s.key), [stages]);
   // What each stage means (#3660), for the column header's info icon.
@@ -90,6 +98,7 @@ export default function AdminBoardPage() {
   const [pagesLoaded, setPagesLoaded] = useState<Record<string, number>>({});
   const [loadingMore, setLoadingMore] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [dragOver, setDragOver] = useState<string | null>(null);
   const { search, setSearch, hideEmpty, setHideEmpty } = useBoardFilters();
   // The owner filter (#3658): which owners' records the board shows. Kept in
@@ -133,12 +142,15 @@ export default function AdminBoardPage() {
   );
 
   const fetchRelations = useCallback(async () => {
-    const res = await fetch(boardUrl());
-    const data = await res.json();
+    const got = await loadJson<{ relations?: Relation[]; counts?: Record<string, number> }>(boardUrl());
+    setLoading(false);
+    setFailed(got.state !== 'ok');
+    // The cards already on screen stay; an empty board would read as "nobody here".
+    if (got.state !== 'ok') return;
+    const data = got.data;
     setRelations(data.relations ?? []);
     setCounts(data.counts ?? {});
     setPagesLoaded({});
-    setLoading(false);
   }, [boardUrl]);
 
   // One more page of one column, appended without duplicates (a card moved in
@@ -259,7 +271,7 @@ export default function AdminBoardPage() {
   // WCAG 4.1.3: the search box re-filters every column in place and moves no
   // focus, so the result count is a visual-only change. Announce it once the
   // typing settles (the hook debounces and de-duplicates).
-  const q = search.trim().toLowerCase();
+  const q = search.trim();
   // The server's total for the search, not the cards loaded.
   const matchCount = useMemo(() => (q ? Object.values(counts).reduce((a, b) => a + b, 0) : 0), [counts, q]);
   useFilterAnnouncement(
@@ -272,14 +284,14 @@ export default function AdminBoardPage() {
       : null
   );
 
-  if (loading) return <div className="text-center py-12 text-gray-400" data-testid="page-loading">{t.common.loading}</div>;
+  if (loading || !leadHandoff.settled) return <div className="text-center py-12 text-gray-400" data-testid="page-loading">{t.common.loading}</div>;
 
   const now = Date.now();
   const itemsFor = (status: string) =>
     relations.filter(
       (r) => r.pipelineStatus === status &&
         (owners.length === 0 || owners.includes(r.mentor.id)) &&
-        (!q || r.mentee.fullName.toLowerCase().includes(q) || r.mentor.fullName.toLowerCase().includes(q))
+        matchesSearch(q, [r.mentee.fullName, r.mentor.fullName, r.company?.name])
     );
 
   // A column's true size (#1438) — after the search, which the server applies.
@@ -364,7 +376,7 @@ export default function AdminBoardPage() {
   // "Show more" under a column whose cards are not all loaded (#1438).
   const renderLoadMore = (status: string, shown: number) =>
     // Hidden only while a typed search has not reached the server yet.
-    (!q || q === serverSearch.toLowerCase()) && shown < countFor(status) ? (
+    (!q || q === serverSearch) && shown < countFor(status) ? (
       <button
         type="button"
         data-testid={`board-load-more-${status}`}
@@ -426,6 +438,7 @@ export default function AdminBoardPage() {
         </h1>
         <p className="text-gray-500 mt-1">{t.adminBoard.subtitle}</p>
       </div>
+      {failed && <LoadErrorCard onRetry={() => void fetchRelations()} />}
       {/* One toolbar row above the colleague strip (#3838): saved views, the
           owner filter and "hide empty stages", with the search at the far
           right. Wraps on a narrow screen. */}
@@ -452,7 +465,7 @@ export default function AdminBoardPage() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder={t.adminBoard.searchPlaceholder}
-          className="w-full rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 sm:w-80"
+          className="w-full rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 sm:w-80"
         />
       </div>
       {leadHandoff.strip}
@@ -469,7 +482,8 @@ export default function AdminBoardPage() {
             byRole={{
               ADMIN: {
                 body: t.emptyStates.board.adminBody,
-                action: { label: t.emptyStates.board.adminCta, href: '/admin/invite' },
+                action: { label: t.emptyStates.board.adminCta, href: isMarketing ? '/admin/companies?new=lead' : '/admin/invite' },
+                  secondary: isMarketing ? { label: t.emptyStates.importList, href: '/admin/import' } : { label: t.bulkInvite.entryLink, href: '/admin/invite/bulk' },
               },
             }}
           />

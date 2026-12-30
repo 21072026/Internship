@@ -15,6 +15,8 @@ import type { FunnelBoard, FunnelBoardPartnerRow } from '@/lib/affiliateFunnelBo
 import { AffiliateTabs } from '../AffiliateTabs';
 import { HelpTip } from '@/components/guidance/HelpTip';
 import { affiliateGuideHref } from '@/lib/affiliateGuide';
+import { sendRequest } from '@/lib/sendRequest';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 
 // The partner funnel (docs/affiliate-module.md § Partner funnel, #3544): one row
 // per partner — clicks, registrations, paying, active, passive, conversion, the
@@ -66,13 +68,14 @@ function AffiliateFunnelScreen() {
 
   const [data, setData] = useState<Data | null>(null);
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [forbidden, setForbidden] = useState(false);
 
   useEffect(() => {
     let live = true;
     setFailed(false);
     void (async () => {
-      const res = await fetch(`/api/admin/affiliate/funnel?${qs}`);
+      const res = await sendRequest(`/api/admin/affiliate/funnel?${qs}`);
       if (!live) return;
       if (res.status === 403) setForbidden(true);
       else if (!res.ok) setFailed(true);
@@ -81,7 +84,7 @@ function AffiliateFunnelScreen() {
     return () => {
       live = false;
     };
-  }, [qs]);
+  }, [qs, attempt]);
 
   const go = (next: Partial<FunnelBoardQuery>) => {
     const q = { ...query, ...next };
@@ -128,7 +131,7 @@ function AffiliateFunnelScreen() {
       </div>
 
       {failed ? (
-        <p className="text-sm text-red-600" role="alert">{L.loadFailed}</p>
+        <LoadErrorCard onRetry={() => setAttempt((n) => n + 1)} />
       ) : !data ? (
         <SkeletonRows rows={5} />
       ) : data.totalRows === 0 ? (

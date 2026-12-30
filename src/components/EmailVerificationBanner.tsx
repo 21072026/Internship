@@ -39,7 +39,7 @@ export function EmailVerificationBanner() {
     <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
       <AlertTriangle className="h-4 w-4 shrink-0" />
       <span className="flex-1 min-w-0">{t.accountChrome.unverifiedBanner}</span>
-      {error && <span className="font-medium text-red-700">{error}</span>}
+      {error && <span role="alert" className="font-medium text-red-700">{error}</span>}
       {sent ? (
         <span className="font-medium">{t.accountChrome.verifyResent}</span>
       ) : (

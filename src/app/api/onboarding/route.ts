@@ -5,7 +5,7 @@ import { prisma } from '@/lib/prisma';
 import { withTenantScope } from '@/lib/orgContext';
 import { orgScoped, resolveOrgId } from '@/lib/orgScope';
 import { checklistGuidanceKey, isGuidanceDismissed } from '@/lib/guidance';
-import { actorFromSession, can } from '@/lib/authz';
+import { sessionCan } from '@/lib/authz';
 import { resolveDefaultLeadOwner } from '@/lib/leadOwner';
 import { shellCapabilities } from '@/lib/shellCapabilities';
 
@@ -36,8 +36,7 @@ function withGuides(steps: Omit<Step, 'guideKey'>[]): Step[] {
 export async function GET() {
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  const actor = await actorFromSession(session);
-  const isAdmin = !!actor && (await can(actor, 'program.read', undefined, session));
+  const isAdmin = await sessionCan(session, 'program.read');
 
   return await withTenantScope(session, async () => {
     const { id, role } = session.user;
@@ -46,7 +45,13 @@ export async function GET() {
     if (role === 'MENTEE') {
       const user = await prisma.user.findUnique({
         where: { id },
-        select: { university: true, skills: true, publicProfile: true, cvFile: { select: { id: true } } },
+        select: {
+          university: true,
+          skills: true,
+          publicProfile: true,
+          cvFile: { select: { id: true } },
+          _count: { select: { menteeRelations: true, mentorshipRequests: { where: { status: 'PENDING' } } } },
+        },
       });
       const skills = Array.isArray(user?.skills) ? (user!.skills as unknown[]) : [];
       return NextResponse.json({
@@ -55,7 +60,10 @@ export async function GET() {
         steps: withGuides([
           { key: 'profile', done: !!(user?.university && skills.length > 0), href: '/portal/profile' },
           { key: 'cv', done: !!user?.cvFile, href: '/portal/profile' },
-          { key: 'public', done: !!user?.publicProfile, href: '/portal/profile' },
+          // What the first two are for. Assigned by an admin counts as well.
+          { key: 'requestMentor', done: !!user && user._count.menteeRelations + user._count.mentorshipRequests > 0, href: '/portal#mentor-request' },
+          // Optional, as its own guide says: publishing oneself is a choice.
+          { key: 'public', done: !!user?.publicProfile, href: '/portal/profile', optional: true },
         ]),
       });
     }
@@ -116,15 +124,17 @@ export async function GET() {
         orgId ? prisma.stageSla.count({ where: { orgId, days: { not: null } } }) : Promise.resolve(0),
         orgId ? prisma.documentRequirement.count({ where: { orgId } }) : Promise.resolve(0),
         orgId ? prisma.evaluationTemplate.count({ where: { orgId, active: true } }) : Promise.resolve(0),
-        prisma.user.count({ where: orgScoped({ role: 'MENTOR' as const }, orgId) }),
-        prisma.user.count({ where: orgScoped({ role: 'MENTEE' as const }, orgId) }),
+        // The sample programme (#2066) never ticks a step off: made-up people are
+        // not the customer's first mentor.
+        prisma.user.count({ where: orgScoped({ role: 'MENTOR' as const, sampleData: false }, orgId) }),
+        prisma.user.count({ where: orgScoped({ role: 'MENTEE' as const, sampleData: false }, orgId) }),
         // Scoped like the user counts above. Unscoped, a new organisation's
         // admin saw "Add a company", "Assign the first mentorship" and "Log the
         // first conversation" ticked off by OTHER tenants' rows. InteractionLog
         // has no orgId of its own; it is reached through its relation.
-        prisma.company.count({ where: orgScoped({}, orgId) }),
-        prisma.mentorshipRelation.count({ where: orgScoped({}, orgId) }),
-        prisma.interactionLog.count({ where: orgId ? { relation: { orgId } } : {} }),
+        prisma.company.count({ where: orgScoped({ sampleData: false }, orgId) }),
+        prisma.mentorshipRelation.count({ where: orgScoped({ sampleData: false }, orgId) }),
+        prisma.interactionLog.count({ where: { relation: { ...(orgId ? { orgId } : {}), sampleData: false } } }),
       ]);
       return NextResponse.json({
         role,
@@ -161,7 +171,7 @@ export async function GET() {
           },
           { key: 'setStageSlas', done: slas > 0, href: '/admin/settings?tab=pipeline' },
           // A sales team need not collect paperwork at all.
-          { key: 'documentRequirements', done: documentRequirements > 0, href: '/admin/documents', optional: isSales || undefined },
+          { key: 'documentRequirements', done: documentRequirements > 0, href: '/admin/documents?tab=requirements', optional: isSales || undefined },
           ...(hasEvaluations ? [{ key: 'evaluationTemplate', done: evaluationTemplates > 0, href: '/admin/settings?tab=evaluation' }] : []),
         ]),
       });

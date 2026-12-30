@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **Requisitions: a refused save is said in the form, cancelling asks first, one click is one move** (#4195). The save error of the requisition dialog was rendered on the page underneath it, and a company user who opened the form before the list had loaded was always refused. \"Cancel requisition\" goes through `ConfirmDialog`. On the applicant board, moving, bulk moving and adding a candidate run one at a time, a refusal is also a toast, and a load without a connection shows the failure instead of loading forever.",
-  "notes": {
-    "en": ["Companies: the form for a job now says why it could not be saved, and cancelling a job asks before it happens."],
-    "tr": ["Şirketler: ilan formu artık neden kaydedilemediğini formun içinde söylüyor, ilan iptal edilmeden önce de onay soruluyor."],
-    "de": ["Unternehmen: Das Stellenformular sagt jetzt, warum es nicht gespeichert werden konnte, und vor dem Stornieren einer Stelle wird nachgefragt."]
-  }
-}

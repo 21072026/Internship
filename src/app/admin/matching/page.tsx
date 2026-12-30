@@ -16,6 +16,10 @@ import type { MatchRuleDraft } from '@/lib/matching/ruleSetSchema';
 import { localized } from '@/components/forms/FormFieldInput';
 import { humanizeCustomKey } from '@/components/matching/useCustomFieldLabels';
 import type { LocalizedText } from '@/lib/forms/schema';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
+import { sendRequest } from '@/lib/sendRequest';
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 
 // /admin/matching (#1783): the org's matching rule sets — weights, hard rules,
 // per-dimension settings — and a dry run of the draft on screen. Nothing on
@@ -39,6 +43,8 @@ interface Draft {
 }
 
 const KINDS: MatchRuleKind[] = ['WEIGHTED', 'HARD_REQUIRE', 'HARD_EXCLUDE'];
+
+const body = (d: Draft) => ({ name: d.name.trim(), description: d.description.trim() || null, rules: d.rules });
 
 export default function MatchingRulesPage() {
   const t = useT();
@@ -67,6 +73,7 @@ export default function MatchingRulesPage() {
   const orphaned = (d: string) => (d.startsWith('customField:') && !customOf(d)) || (d.startsWith('attribute:') && !attributeOf(d));
 
   const [sets, setSets] = useState<RuleSet[]>([]);
+  const [failed, setFailed] = useState(false);
   const [builtIn, setBuiltIn] = useState<MatchRuleDraft[]>([]);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [busy, setBusy] = useState(false);
@@ -78,9 +85,10 @@ export default function MatchingRulesPage() {
   const [simBusy, setSimBusy] = useState(false);
 
   const load = useCallback(async () => {
-    const res = await fetch('/api/admin/matching/rule-sets');
-    if (!res.ok) return;
-    const d = await res.json();
+    const got = await loadJson<{ ruleSets?: RuleSet[]; customFields?: typeof customFields; attributes?: typeof attributes; builtIn?: { rules?: MatchRuleDraft[] } }>('/api/admin/matching/rule-sets');
+    setFailed(got.state !== 'ok');
+    if (got.state !== 'ok') return;
+    const d = got.data;
     setSets(d.ruleSets ?? []);
     setCustomFields(Array.isArray(d.customFields) ? d.customFields : []);
     setAttributes(Array.isArray(d.attributes) ? d.attributes : []);
@@ -94,7 +102,10 @@ export default function MatchingRulesPage() {
       .catch(() => {});
   }, []);
 
+  const markSaved = useUnsavedChanges(draft ? body(draft) : null);
+
   const open = (s: RuleSet | null) => {
+    markSaved();
     setMsg('');
     setSim(null);
     setDraft(
@@ -124,14 +135,12 @@ export default function MatchingRulesPage() {
       };
     });
 
-  const body = (d: Draft) => ({ name: d.name.trim(), description: d.description.trim() || null, rules: d.rules });
-
   const save = async (makeDefault: boolean) => {
     if (!draft) return;
     setBusy(true);
     setMsg('');
     try {
-      const res = await fetch('/api/admin/matching/rule-sets', {
+      const res = await sendRequest('/api/admin/matching/rule-sets', {
         method: draft.id ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...(draft.id ? { id: draft.id } : {}), ...body(draft), ...(makeDefault ? { isDefault: true } : {}) }),
@@ -143,6 +152,7 @@ export default function MatchingRulesPage() {
       }
       const d = await res.json();
       setDraft((cur) => (cur ? { ...cur, id: d.ruleSet.id } : cur));
+      markSaved();
       setMsg(L.saved);
       await load();
     } finally {
@@ -153,7 +163,7 @@ export default function MatchingRulesPage() {
   const archive = async () => {
     if (!draft?.id) return;
     setArchiving(false);
-    const res = await fetch(`/api/admin/matching/rule-sets/${draft.id}`, { method: 'DELETE' });
+    const res = await sendRequest(`/api/admin/matching/rule-sets/${draft.id}`, { method: 'DELETE' });
     if (res.ok) {
       setDraft(null);
       await load();
@@ -164,7 +174,7 @@ export default function MatchingRulesPage() {
     if (!draft) return;
     setSimBusy(true);
     try {
-      const res = await fetch('/api/admin/matching/simulate', {
+      const res = await sendRequest('/api/admin/matching/simulate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -187,7 +197,7 @@ export default function MatchingRulesPage() {
           <p className="text-gray-500 mt-1 max-w-3xl">{L.intro}</p>
         </div>
         {/* The bulk rounds (#1796) are scored by these rules. */}
-        <Link href="/admin/matching/rounds" className="text-sm font-medium text-blue-700 hover:underline" data-testid="matching-rounds-link">
+        <Link href="/admin/matching/rounds" className="text-sm font-medium text-blue-700 hover:underline dark:text-blue-400" data-testid="matching-rounds-link">
           {t.matchRounds.roundsLink}
         </Link>
       </div>
@@ -214,9 +224,13 @@ export default function MatchingRulesPage() {
               </li>
             ))}
           </ul>
-          <Button size="sm" variant="outline" className="mt-3 w-full" onClick={() => open(null)} data-testid="matching-new-set">
-            <Plus className="h-4 w-4" /> {L.newSet}
-          </Button>
+          {failed ? (
+            <LoadErrorLine onRetry={() => void load()} />
+          ) : (
+            <Button size="sm" variant="outline" className="mt-3 w-full" onClick={() => open(null)} data-testid="matching-new-set">
+              <Plus className="h-4 w-4" /> {L.newSet}
+            </Button>
+          )}
         </Card>
 
         {draft && (
@@ -411,7 +425,7 @@ export default function MatchingRulesPage() {
                   <Plus className="h-4 w-4" /> {L.addRule}
                 </Button>
                 <span className="flex-1" />
-                {msg && <span className="text-sm text-gray-600" data-testid="matching-msg">{msg}</span>}
+                {msg && <span role="status" className="text-sm text-gray-600" data-testid="matching-msg">{msg}</span>}
                 {draft.id && (
                   <Button size="sm" variant="ghost" onClick={() => setArchiving(true)} data-testid="matching-archive">
                     <Archive className="h-4 w-4" /> {L.archive}

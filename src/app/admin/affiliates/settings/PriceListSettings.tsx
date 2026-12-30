@@ -9,6 +9,9 @@ import { useLocale, useT } from '@/i18n/client';
 import { formatMinorAmount } from '@/lib/money';
 import { interpolate } from '@/lib/interpolate';
 import { listPriceMinor, MAX_PRICE_STEPS, parsePriceList, type PriceList } from '@/lib/affiliatePriceListRule';
+import { sendRequest } from '@/lib/sendRequest';
+import { adminFailure } from '@/lib/adminFailure';
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 
 // The transaction price list (#3843, src/lib/affiliatePriceListRule.ts): what a
 // month's transaction count costs, the base of a first payment's one-off
@@ -98,11 +101,13 @@ export function PriceListSettings({ initial, currency, readOnly }: { initial: Pr
   const draft = useMemo(() => parsePriceList(listFrom(form)), [form]);
   const examples = draft.ok ? exampleCounts(draft.priceList) : [];
 
+  const markSaved = useUnsavedChanges(form);
+
   async function put(priceList: unknown) {
     setBusy(true);
     setIssues(new Set());
     try {
-      const res = await fetch('/api/admin/affiliate/settings/price-list', {
+      const res = await sendRequest('/api/admin/affiliate/settings/price-list', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ priceList }),
@@ -112,10 +117,11 @@ export function PriceListSettings({ initial, currency, readOnly }: { initial: Pr
         toast(body.changed ? L.priceListSaved : L.priceListUnchanged);
         setConfigured(body.priceList !== null);
         setForm(formFrom(body.priceList, locale));
+        markSaved();
       } else if (body.code === 'invalid_price_list') {
         setIssues(new Set((body.issues ?? []).map((i: { field: string }) => i.field)));
         toast(L.errorInvalid, 'error');
-      } else toast(body.code === 'conflict' ? L.errorConflict : L.loadFailed, 'error');
+      } else toast(body.code === 'conflict' ? L.errorConflict : adminFailure(res, body, t), 'error');
     } finally {
       setBusy(false);
     }

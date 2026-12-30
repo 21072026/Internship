@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { useT } from '@/i18n/client';
+import { sendRequest } from '@/lib/sendRequest';
 
 // An organization's impersonation policy (#1586) on /admin/organizations.
 // Reads and writes /api/admin/organizations/[id]/impersonation-policy; the
@@ -21,7 +22,7 @@ export function ImpersonationPolicyCard({ orgId }: { orgId: string }) {
 
   const load = useCallback(async () => {
     if (!orgId) return;
-    const res = await fetch(api);
+    const res = await sendRequest(api);
     if (res.ok) setPolicy((await res.json()).policy);
   }, [api, orgId]);
   useEffect(() => {
@@ -33,7 +34,7 @@ export function ImpersonationPolicyCard({ orgId }: { orgId: string }) {
     setBusy(true);
     setMsg('');
     try {
-      const res = await fetch(api, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ policy: next }) });
+      const res = await sendRequest(api, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ policy: next }) });
       if (res.ok) {
         setPolicy(next);
         setMsg(o.impersonationSaved);

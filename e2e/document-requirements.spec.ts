@@ -67,7 +67,7 @@ test('admin CRUD validates keys, roles, stages and organization boundaries', asy
       requestedPages.push(requestedPage);
       return route.fulfill({ json: { rows: [], eligibleUserCount: 51, page: requestedPage, pageSize: 50, hasNextPage: requestedPage === 1 } });
     });
-    await page.goto('/admin/documents');
+    await page.goto('/admin/documents?tab=requirements');
     const pagination = page.getByTestId('missing-documents-pagination');
     await expect(pagination).toContainText('51 eligible users');
     await pagination.getByRole('button', { name: 'Next' }).click();
@@ -217,7 +217,9 @@ test('portal warning and weekly reminders are missing-driven and deduped by UTC 
     expect((await page.request.get('/api/cron?job=missing-documents')).ok()).toBeTruthy();
     expect((await page.request.get('/api/cron?job=missing-documents')).ok()).toBeTruthy();
     expect(await prisma.documentRequirementReminder.count({ where: { requirementId: requirement.id, menteeId: mentee.id } })).toBe(3);
-    expect(await prisma.notification.count({ where: { userId: { in: [mentee.id, mentor.id, optedOutMentor.id] }, type: { startsWith: 'missing_document.' } } })).toBe(3);
+    expect(await prisma.notification.count({ where: { userId: { in: [mentee.id, mentor.id] }, type: { startsWith: 'missing_document.' } } })).toBe(2);
+    // `documents: false` switches the whole category off, the bell included (#4516).
+    expect(await prisma.notification.count({ where: { userId: optedOutMentor.id, type: { startsWith: 'missing_document.' } } })).toBe(0);
     expect(await prisma.notification.count({ where: { userId: { in: [inactiveMentor.id, completedMentor.id] }, type: { startsWith: 'missing_document.' } } })).toBe(0);
     // The mail leaves through the router's e-mail job (#1711), drained by the
     // worker on its own schedule — polled, not read at once.

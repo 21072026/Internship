@@ -69,7 +69,7 @@ test('an unentitled admin opens analytics with no failed requests', async ({ pag
 
     // --- the server gate is untouched -------------------------------------
     // Same session, same locked tier: every premium endpoint still refuses.
-    for (const path of ['/api/admin/analytics/cohorts', '/api/admin/analytics/sources', '/api/admin/analytics/benchmark']) {
+    for (const path of ['/api/admin/analytics/programs', '/api/admin/analytics/sources', '/api/admin/analytics/benchmark']) {
       const res = await page.request.get(path);
       expect(res.status(), path).toBe(403);
       expect((await res.json()).error).toBe('feature_locked');

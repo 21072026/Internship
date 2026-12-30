@@ -1,12 +1,14 @@
 import { createHmac } from 'crypto';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import { pickActiveText, type ActiveVersionedText } from '@/lib/versionedText';
 import { requireServerSecret } from '@/lib/serverSecret';
 import { clientIp, type HeaderSource } from '@/lib/clientIp';
 import { agreementStatusOf, type AgreementStatus } from '@/lib/mentoringAgreementRule';
 import { defaultOrgId } from '@/lib/defaultOrg';
 import { orgWhere } from '@/lib/tenantFilter';
 import { DEFAULT_AGREEMENT_AUTHORITATIVE, DEFAULT_AGREEMENT_BODY, DEFAULT_AGREEMENT_VERSION } from '@/lib/mentoringAgreementDefault';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 
 /**
  * The mentoring agreement (#1790) — the contributor-terms design
@@ -21,16 +23,7 @@ export const DEFAULT_AGREEMENT_KEY = 'default';
 export const AGREEMENT_LOCALES = ['en', 'tr', 'de'] as const;
 export type AgreementLocale = (typeof AGREEMENT_LOCALES)[number];
 
-export interface ActiveAgreement {
-  key: string;
-  version: string;
-  locale: string;
-  isAuthoritative: boolean;
-  body: string;
-  effectiveFrom: Date;
-  /** The locale that binds, when the reader is shown a translation. */
-  authoritativeLocale: string | null;
-}
+export type ActiveAgreement = ActiveVersionedText;
 
 /** A write the rules refuse — the route answers `status` with `code`. */
 export class AgreementWriteError extends Error {
@@ -91,20 +84,7 @@ export async function getActiveAgreement(rawOrgId: string | null, locale = 'en',
     where: { orgId, key, effectiveFrom: { lte: now } },
     orderBy: [{ effectiveFrom: 'desc' }, { createdAt: 'desc' }],
   });
-  if (rows.length === 0) return null;
-  const newest = rows[0];
-  const sameVersion = rows.filter((r) => r.version === newest.version);
-  const authoritative = sameVersion.find((r) => r.isAuthoritative) ?? null;
-  const chosen = sameVersion.find((r) => r.locale === locale) ?? authoritative ?? newest;
-  return {
-    key: chosen.key,
-    version: chosen.version,
-    locale: chosen.locale,
-    isAuthoritative: chosen.isAuthoritative,
-    body: chosen.body,
-    effectiveFrom: chosen.effectiveFrom,
-    authoritativeLocale: authoritative && authoritative.locale !== chosen.locale ? authoritative.locale : null,
-  };
+  return pickActiveText(rows, locale);
 }
 
 /** The exact text of one version — what an acceptance points at, years later. */
@@ -233,7 +213,7 @@ export async function acceptAgreement(input: { relationId: string; userId: strin
       },
     });
   } catch (error) {
-    if ((error as { code?: string })?.code === 'P2002') return prisma.mentoringAgreementAcceptance.findUniqueOrThrow({ where });
+    if (isUniqueViolation(error)) return prisma.mentoringAgreementAcceptance.findUniqueOrThrow({ where });
     throw error;
   }
 }

@@ -183,7 +183,8 @@ test('a rep sees the team totals, the stages, both windows, the value and the pe
   await expect(page.getByTestId('sales-team-value-USD')).toContainText('50.00');
 
   const r1 = page.getByTestId(`sales-team-rep-${ids.rep1}`);
-  await expect(r1.getByTestId('rep-open')).toHaveText('5');
+  // Won and lost records are followed, but not open.
+  await expect(r1.getByTestId('rep-open')).toHaveText('3');
   await expect(r1.getByTestId('rep-won-week')).toHaveText(String(wonWeek));
   await expect(r1.getByTestId('rep-won-month')).toHaveText(String(wonMonth));
   await expect(r1).toHaveAttribute('aria-current', 'true');
@@ -193,7 +194,11 @@ test('a rep sees the team totals, the stages, both windows, the value and the pe
     `/sales/board?view=team&owners=${ids.rep2}`,
   );
   const r2 = page.getByTestId(`sales-team-rep-${ids.rep2}`);
-  await expect(r2.getByTestId('rep-open')).toHaveText('2');
+  await expect(r2.getByTestId('rep-open')).toHaveText('1');
+  // A figure leads to the records it counts, in the same window.
+  await expect(page.getByTestId('sales-team-month-won').getByRole('link')).toHaveAttribute('href', '/sales/reports?period=month&result=won#records');
+  await expect(page.getByTestId(`sales-team-stage-${K.FIRST}`).getByRole('link')).toHaveAttribute('href', `/sales/leads?scope=team&stage=${K.FIRST}`);
+  await expect(page.getByTestId(`sales-team-stage-${K.WON}`).getByRole('link')).toHaveCount(0);
   await expect(r2.getByTestId('rep-won-month')).toHaveText('0');
   // A rep who reads the team sees the per-person overdue column too, like an admin (#4023).
   await expect(page.getByTestId('sales-team-overdue-total')).toHaveText('1 follow-ups overdue across the team');
@@ -225,6 +230,24 @@ test('an admin sees the per-person overdue counts', async ({ page }) => {
   await expect(page.getByTestId('sales-team-reps').getByRole('columnheader', { name: 'Follow-ups overdue' })).toBeVisible();
   await expect(page.getByTestId(`sales-team-rep-${ids.rep1}`).getByTestId('rep-overdue')).toHaveText('1');
   await expect(page.getByTestId(`sales-team-rep-${ids.rep2}`).getByTestId('rep-overdue')).toHaveText('0');
+});
+
+test('the forecast weighs open deals by their chance, month by month (#4162)', async ({ page }) => {
+  const eur = (await prisma.relationValue.findFirst({ where: { orgId: ids.orgA, valueMinor: 150_000 } }))!;
+  await prisma.relationValue.update({
+    where: { relationId: eur.relationId },
+    data: { expectedCloseOn: new Date('2099-03-15'), probability: 40 },
+  });
+  await page.context().setExtraHTTPHeaders(asHost(MARKETING_HOST));
+  await signInAndSettle(page, E.admin, PASSWORD, '/admin');
+  await gotoSettled(page, '/sales/team');
+  const march = page.getByTestId('forecast-EUR-2099-03');
+  await expect(march).toContainText('March 2099');
+  await expect(march).toContainText('€1,500.00');
+  await expect(march).toContainText('€600.00');
+  // The won deal (€999.99) is no forecast, and the dollar deal has no date.
+  await expect(page.getByTestId('sales-team-forecast')).not.toContainText('999.99');
+  await expect(page.getByTestId('forecast-USD-undated')).toContainText('USD 50.00');
 });
 
 test("the stage counts are the reps' boards added up", async ({ browser }) => {

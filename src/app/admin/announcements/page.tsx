@@ -1,5 +1,6 @@
 'use client';
 
+import { tabKeys } from '@/components/ui/rovingKeys';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ANNOUNCEMENT_READ_FLOOR } from '@/lib/announcementReachRule';
 import { ImagePlus, X, Pencil, Trash2 } from 'lucide-react';
@@ -31,6 +32,12 @@ import {
   useBroadcastQuota,
   useBroadcastQuotaMessage,
 } from '@/components/ui/BroadcastQuota';
+import { adminFailure } from '@/lib/adminFailure';
+import { ShownError, shownMessage } from '@/lib/apiFailure';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
+import { sendRequest } from '@/lib/sendRequest';
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 
 type Bodies = Partial<Record<Locale, string>>;
 
@@ -72,9 +79,11 @@ export default function AdminAnnouncementsPage() {
   // per language and a tab for the one being typed; each reader is served their
   // own, falling back to whichever was written.
   const [bodies, setBodies] = useState<Bodies>({});
+  const [link, setLink] = useState('');
+  // Sending empties the composer, which is its saved state again.
+  useUnsavedChanges(filledLocales(bodies).map((l) => bodies[l]).concat(link.trim() || []));
   const [machine, setMachine] = useState<Locale[]>([]);
   const [tab, setTab] = useState<Locale>(locale);
-  const [link, setLink] = useState('');
   const [email, setEmail] = useState(false);
   // Who it is for and when (#1721): criteria, never a list of people.
   const [audience, setAudience] = useState<Audience>({});
@@ -84,6 +93,7 @@ export default function AdminAnnouncementsPage() {
   const [result, setResult] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [history, setHistory] = useState<AnnouncementRecord[]>([]);
+  const [historyFailed, setHistoryFailed] = useState(false);
   const [historyLoading, setHistoryLoading] = useState(true);
   const fileRef = useRef<HTMLInputElement>(null);
   // Editing a published announcement (#1162): which row is open, and the draft
@@ -106,9 +116,9 @@ export default function AdminAnnouncementsPage() {
   const fetchHistory = useCallback(async () => {
     setHistoryLoading(true);
     try {
-      const res = await fetch('/api/admin/announcements');
-      const data = await res.json();
-      setHistory(data.announcements || []);
+      const got = await loadJson<{ announcements?: AnnouncementRecord[] }>('/api/admin/announcements');
+      setHistoryFailed(got.state !== 'ok');
+      if (got.state === 'ok') setHistory(got.data.announcements ?? []);
     } finally {
       setHistoryLoading(false);
     }
@@ -203,7 +213,7 @@ export default function AdminAnnouncementsPage() {
           await refreshQuota();
           return;
         }
-        throw new Error(data.error ?? t.common.error);
+        throw new ShownError(adminFailure(res, data, t));
       }
       setBodies({}); setMachine([]); setLink(''); setEmail(false); clearImage(); setAudience({}); setScheduleAt('');
       if (data.scheduled) {
@@ -215,7 +225,7 @@ export default function AdminAnnouncementsPage() {
       }
       await Promise.all([fetchHistory(), refreshQuota()]);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t.common.error);
+      setError(shownMessage(err, t.common.error));
     } finally {
       setSending(false);
     }
@@ -224,7 +234,7 @@ export default function AdminAnnouncementsPage() {
   const cancelScheduled = async (id: string) => {
     setError(null);
     setResult(null);
-    const res = await fetch(`/api/admin/announcements/${id}/cancel`, { method: 'POST' });
+    const res = await sendRequest(`/api/admin/announcements/${id}/cancel`, { method: 'POST' });
     if (res.ok) setResult(t.announcements.canceled);
     else setError(t.common.error);
     await fetchHistory();
@@ -269,12 +279,12 @@ export default function AdminAnnouncementsPage() {
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? t.common.error);
+      if (!res.ok) throw new ShownError(adminFailure(res, data, t));
       cancelEdit();
       setResult(t.announcements.updated);
       await fetchHistory();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t.common.error);
+      setError(shownMessage(err, t.common.error));
     } finally {
       setRowBusy(false);
     }
@@ -288,14 +298,14 @@ export default function AdminAnnouncementsPage() {
       const res = await fetch(`/api/admin/announcements/${deleteId}`, { method: 'DELETE' });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        throw new Error(data.error ?? t.common.error);
+        throw new ShownError(adminFailure(res, data, t));
       }
       if (editId === deleteId) cancelEdit();
       setDeleteId(null);
       setResult(t.announcements.deleted);
       await fetchHistory();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t.common.error);
+      setError(shownMessage(err, t.common.error));
     } finally {
       setRowBusy(false);
     }
@@ -307,7 +317,7 @@ export default function AdminAnnouncementsPage() {
   // box instead — and the dots keep "which have I filled in?" answerable at a
   // glance.
   const languageTabs = (bodies: Bodies, active: Locale, onPick: (l: Locale) => void, idPrefix: string) => (
-    <div className="flex gap-1" role="tablist">
+    <div className="flex gap-1" role="tablist" onKeyDown={tabKeys}>
       {locales.map((l) => {
         const filled = !!bodies[l]?.trim();
         return (
@@ -316,6 +326,7 @@ export default function AdminAnnouncementsPage() {
             type="button"
             role="tab"
             aria-selected={active === l}
+            tabIndex={active === l ? 0 : -1}
             data-testid={`${idPrefix}-tab-${l}`}
             data-filled={filled ? 'true' : 'false'}
             onClick={() => onPick(l)}
@@ -345,8 +356,8 @@ export default function AdminAnnouncementsPage() {
         <p className="text-gray-500 mt-1">{t.announcements.subtitle}</p>
       </div>
 
-      {result && <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm">✓ {result}</div>}
-      {error && <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>}
+      {result && <div role="status" className="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm">✓ {result}</div>}
+      {error && <div role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card>
@@ -374,6 +385,7 @@ export default function AdminAnnouncementsPage() {
                 rows={4}
                 maxLength={TEXT_LIMITS.announcementText}
                 showCounter
+                aria-label={t.announcements.messagePlaceholder}
                 placeholder={t.announcements.messagePlaceholder}
               />
               {machine.includes(tab) && <MachineTranslatedChip label={tab.toUpperCase()} onConfirm={() => setMachine(machine.filter((x) => x !== tab))} testId={`announcement-${tab}-machine`} />}
@@ -483,6 +495,8 @@ export default function AdminAnnouncementsPage() {
           <CardHeader><CardTitle>{t.announcements.history}</CardTitle></CardHeader>
           {historyLoading ? (
             <SkeletonRows rows={4} />
+          ) : historyFailed ? (
+            <LoadErrorLine onRetry={() => void fetchHistory()} />
           ) : history.length === 0 ? (
             <p className="text-sm text-gray-400">{t.announcements.noHistory}</p>
           ) : (
@@ -497,6 +511,7 @@ export default function AdminAnnouncementsPage() {
                       </div>
                       <Textarea
                         data-testid="announcement-edit-text"
+                        aria-label={t.announcements.message}
                         value={editBodies[editTab] ?? ''}
                         onChange={(e) => {
                           const next = { ...editBodies, [editTab]: e.target.value };
@@ -510,6 +525,7 @@ export default function AdminAnnouncementsPage() {
                       {editMachine.includes(editTab) && <MachineTranslatedChip label={editTab.toUpperCase()} onConfirm={() => setEditMachine(editMachine.filter((x) => x !== editTab))} testId={`announcement-edit-${editTab}-machine`} />}
                       <Input
                         data-testid="announcement-edit-link"
+                        aria-label={t.announcements.link}
                         type="url"
                         placeholder="https://..."
                         maxLength={TEXT_LIMITS.announcementLink}

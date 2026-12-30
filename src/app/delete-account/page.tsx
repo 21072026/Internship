@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import { PublicLink as Link } from '@/components/landing/PublicLink';
 import { UserX } from 'lucide-react';
 import { getServerDictionary } from '@/i18n/server';
 import { PublicShell } from '@/components/landing/PublicShell';
@@ -69,7 +69,7 @@ export default async function DeleteAccountPage() {
               <h2 className="font-semibold text-gray-900 dark:text-gray-100 mb-2">{d.noAccessTitle}</h2>
               <p>
                 {d.noAccessReset}{' '}
-                <Link href="/auth/forgot" className="text-blue-600 hover:underline">{d.noAccessResetLink}</Link>
+                <Link href="/auth/forgot" className="text-blue-600 underline">{d.noAccessResetLink}</Link>
               </p>
               <p className="mt-2" data-testid="delete-account-no-access">{noAccess}</p>
             </section>

@@ -58,9 +58,8 @@ avoidable mistake in the prior session.
 
 ## 3. i18n (if any user-facing string changed or was added)
 
-- New keys go in **all three** locale blocks in `src/i18n/dictionaries.ts` (EN → TR → DE, in
-  that file order). Find each block fresh via `grep -n "^  <section>: {" src/i18n/dictionaries.ts`
-  before every edit — line numbers shift after each insertion.
+- New keys go in the same area file of **all three** locales, `src/i18n/messages/{en,tr,de}/<area>.ts`.
+  Find the area via `grep -rn "^  <section>: {" src/i18n/messages/`.
 - Run `npm run check:i18n` — must report `i18n OK — N keys × 3 locales` with no missing/empty
   translations.
 
@@ -122,7 +121,7 @@ until s=$(gh pr checks <PR> 2>/dev/null | awk -F'\t' '{print $2}' | sort -u); [ 
 gh pr checks <PR>
 ```
 
-Three required checks: **Lint · Typecheck · Build**, **Playwright smoke**, **Preview Deploy**.
+Two required checks: **Playwright smoke** and **Forbidden terms (PR)**. Branch protection waits for those only, so read **Lint · Typecheck · Build** yourself before merging.
 
 If **Playwright smoke** fails, inspect the actual failure before assuming it's unrelated:
 

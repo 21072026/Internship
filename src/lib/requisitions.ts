@@ -1,11 +1,11 @@
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
+import { defaultOrgId } from '@/lib/defaultOrg';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { parseSkills, REQUISITION_SKILL_LIMITS } from '@/lib/skills';
 import { screeningQuestionsSchema } from '@/lib/screeningQuestions';
 
 export const REQUISITION_STATUSES = ['DRAFT', 'OPEN', 'ON_HOLD', 'FILLED', 'CANCELLED'] as const;
-export type RequisitionStatus = (typeof REQUISITION_STATUSES)[number];
 
 export const REQUISITION_LIMITS = {
   title: 191,
@@ -93,7 +93,7 @@ export async function validateOfferRequisition(
 ) {
   if (!requisitionId) return { ok: true as const };
   const requisition = await prisma.requisition.findFirst({
-    where: { id: requisitionId, ...(orgId ? { orgId } : {}) },
+    where: { id: requisitionId, orgId: orgId ?? (await defaultOrgId()) },
     select: { companyId: true },
   });
   if (!requisition) return { ok: false as const, status: 404, code: 'requisition_not_found' as const };

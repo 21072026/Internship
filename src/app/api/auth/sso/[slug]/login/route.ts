@@ -7,6 +7,7 @@ import { configuredOrigin, requestOrigin } from '@/lib/servedHosts';
 import { worldForHeaders } from '@/lib/hostWorld';
 import { worldOfOrg } from '@/lib/userWorld';
 import { verifiedTenantHosts } from '@/lib/hostOrg';
+import { logger } from '@/lib/logger';
 
 // GET /api/auth/sso/[slug]/login — SP-initiated SSO. Resolve the tenant, and if
 // SSO is active build the request for its protocol — a SAML AuthnRequest, or an
@@ -49,7 +50,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
       });
       return res;
     } catch (e) {
-      console.error('SSO (OIDC) login init failed:', e instanceof Error ? e.message : e);
+      logger.error('SSO (OIDC) login init failed', { error: e });
       return NextResponse.redirect(`${origin}/auth/signin?error=sso_failed`);
     }
   }
@@ -67,7 +68,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
     const url = await saml.getAuthorizeUrlAsync(relayState, undefined, {});
     return NextResponse.redirect(url);
   } catch (e) {
-    console.error('SSO login init failed:', e);
+    logger.error('SSO login init failed', { error: e });
     return NextResponse.redirect(`${origin}/auth/signin?error=sso_failed`);
   }
 }

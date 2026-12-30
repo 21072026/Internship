@@ -272,9 +272,8 @@ export const DOMAIN_EVENT_RETENTION_DAYS = 90;
  * Every tenant's rows in one pass, by the explicit `createdAt` filter alone: the
  * sweep runs with no session, so it must not depend on a bound org (with
  * MT_ENFORCE_ISOLATION on and a context bound it would see one tenant only).
- * Served by DomainEvent's @@index([createdAt]). When the outbox (#1680) adds
- * its relay columns, a row not yet relayed
- * must be excluded here — this is the one place to add that condition.
+ * Served by DomainEvent's @@index([createdAt]). A row the outbox still owes a
+ * delivery (PENDING, #1680) is kept whatever its age.
  */
 export async function pruneDomainEvents(
   cutoff: Date,
@@ -286,7 +285,7 @@ export async function pruneDomainEvents(
     selectIds: async (take) =>
       (
         await prisma.domainEvent.findMany({
-          where: { createdAt: { lt: cutoff } },
+          where: { createdAt: { lt: cutoff }, status: { not: 'PENDING' } },
           orderBy: { createdAt: 'asc' },
           select: { id: true },
           take,
@@ -1046,6 +1045,23 @@ export const BUILT_IN_RETENTION_ENTRIES: RetentionEntry[] = [
     reason:
       'A finished job is read for debugging within days, and the queue is the highest-churn table in the product. Thirty days covers "what ran last month?" and keeps the table small enough that the claim query stays fast. DEAD_LETTER and FAILED rows are never pruned.',
     run: pruneFinishedJobs,
+  },
+  {
+    key: 'errorGroup',
+    // No setting: operator tooling, one row per distinct error.
+    defaultDays: 90,
+    reason:
+      'One row per distinct application error, dropped 90 days after it was last seen. It carries no person: masked first message line, code locations, a count and a request id. Ninety days spans enough releases to answer "is this one back?", and an error that quiet has either been fixed or its code is gone.',
+    run: async (ctx) => {
+      const { processed, capped } = await pruneInBatches({
+        batchSize: ctx.batchSize,
+        budget: ctx.budget,
+        selectIds: async (take) =>
+          (await prisma.errorGroup.findMany({ where: { lastSeenAt: { lt: ctx.cutoff } }, orderBy: { lastSeenAt: 'asc' }, select: { id: true }, take })).map((r) => r.id),
+        handleBatch: async (ids) => (await prisma.errorGroup.deleteMany({ where: { id: { in: ids } } })).count,
+      });
+      return { deleted: processed, capped };
+    },
   },
   {
     key: 'domainEvent',

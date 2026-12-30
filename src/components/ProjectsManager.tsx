@@ -16,6 +16,7 @@ import { scrollBehavior } from '@/lib/motion';
 import { useSave } from '@/lib/useSave';
 import { loadJson } from '@/lib/loadJson';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { useNumberFormat } from '@/lib/useNumberFormat';
 
 interface Task {
   id: string;
@@ -56,6 +57,7 @@ const STATUS_VARIANT: Record<ProjectStatus, 'success' | 'info' | 'default' | 'wa
 
 export function ProjectsManager({ isAdmin }: { isAdmin: boolean }) {
   const t = useT();
+  const nf = useNumberFormat();
   const sendSave = useSave();
   const locale = useLocale();
   const [projects, setProjects] = useState<Project[]>([]);
@@ -237,7 +239,7 @@ export function ProjectsManager({ isAdmin }: { isAdmin: boolean }) {
                         <div className="mt-3 max-w-md">
                           <div className="flex justify-between text-xs text-gray-500 mb-1">
                             <span>{done}/{tasks.length} {t.projects.tasksDone}</span>
-                            <span>{pct}%</span>
+                            <span>{nf.rate(pct)}</span>
                           </div>
                           <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
                             <div className="h-full bg-green-500 transition-all" style={{ width: `${pct}%` }} />

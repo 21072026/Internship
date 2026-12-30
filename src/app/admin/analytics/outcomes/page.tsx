@@ -9,6 +9,7 @@ import { Select } from '@/components/ui/Select';
 import { useT, useLocale } from '@/i18n/client';
 import { formatDate } from '@/lib/relativeTime';
 import { DESTINATIONS, OUTCOME_DEFAULT_OFFSET, OUTCOME_OFFSETS, destinationLabels, type OutcomeBucket, type OutcomeSummary } from '@/lib/outcomeDestination';
+import { useNumberFormat } from '@/lib/useNumberFormat';
 
 // First destination (#1912): where participants ended up, and — on the same
 // line, always — how many of them we know about. The page doubles as the
@@ -24,13 +25,14 @@ interface Setup {
 type Report = OutcomeSummary & { from: string; to: string; setup: Setup | null };
 
 const isoDay = (d: Date) => d.toISOString().slice(0, 10);
-const pct = (v: number | null) => (v === null ? '—' : `${Math.round(v * 100)}%`);
 
 export default function OutcomesPage() {
   const t = useT();
+  const nf = useNumberFormat();
+  const pct = (v: number | null) => (v === null ? '—' : nf.percent(v));
   const o = t.outcomes;
   const locale = useLocale();
-  const labels = destinationLabels(locale === 'tr' || locale === 'de' ? locale : 'en');
+  const labels = destinationLabels(t.surveyTemplates);
   const [to, setTo] = useState(() => isoDay(new Date()));
   const [from, setFrom] = useState(() => isoDay(new Date(Date.now() - 364 * 24 * 60 * 60 * 1000)));
   const [data, setData] = useState<Report | null>(null);
@@ -159,7 +161,7 @@ export default function OutcomesPage() {
         </label>
       </div>
 
-      {error && <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>}
+      {error && <div role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>}
 
       {data && (
         <Card className="no-print mb-6" data-testid="outcomes-setup">

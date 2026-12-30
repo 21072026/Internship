@@ -238,8 +238,8 @@ test('a stage the organization does not have is an ERROR naming the ones it does
   assert.match(report.rows[0].reason, /LEAD_NEW/);
 });
 
-test('country must be ISO-3166-1 alpha-2, and a bad locale is refused', async () => {
-  const bad = await runFile(`${HEADER}\nAcme,,Germany,,,,,,,,,,,,,,\n`, memoryStore());
+test('a country nobody knows and a bad locale are refused', async () => {
+  const bad = await runFile(`${HEADER}\nAcme,,Atlantis,,,,,,,,,,,,,,\n`, memoryStore());
   assert.match(bad.rows[0].reason, /alpha-2/);
   const locale = await runFile(`${HEADER}\nAcme,,DE,,,,,fr,,,,,,,,,\n`, memoryStore());
   assert.match(locale.rows[0].reason, /locale/);
@@ -814,7 +814,7 @@ test('an owner_email nobody in the organization has keeps the account and warns'
 
 // ── The funnel record's data blocks and the trial window (#2551) ─────────────
 //
-// The import never calls emitStageChange() (stand-in leads must not be
+// The import never calls runStageChangeEffects() (stand-in leads must not be
 // notified), so the data block it writes is the ONLY place a record created in
 // TRIAL_ACTIVE can get its trial dates. The store spreads these builders
 // verbatim into its create/update.
@@ -919,7 +919,7 @@ test('manual: the form row goes through the import validator (VAT normalized, ba
   assert.equal(ok.value.name, 'Acme');
   assert.equal(ok.value.vatId, 'DE123456789');
   assert.equal(ok.value.contactEmail, 'ada@acme.example');
-  const bad = manualAccountTable({ name: 'Acme', country: 'Germany' });
+  const bad = manualAccountTable({ name: 'Acme', country: 'Atlantis' });
   assert.equal(validate(bad.rows[0], bad.header).ok, false);
 });
 

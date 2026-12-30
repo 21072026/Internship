@@ -33,7 +33,7 @@ export async function POST(request: Request) {
   if ('error' in gate) return gate.error;
   const { session } = gate;
   if (session.user.impersonatorId) {
-    return NextResponse.json({ error: 'Cannot erase contacts while impersonating' }, { status: 400 });
+    return NextResponse.json({ error: 'Cannot erase contacts while impersonating', code: 'impersonating' }, { status: 400 });
   }
 
   return await withTenantScope(session, async () => {
@@ -46,7 +46,7 @@ export async function POST(request: Request) {
 
     const admin = await prisma.user.findUnique({ where: { id: session.user.id }, select: { password: true } });
     if (!admin || !(await bcrypt.compare(parsed.data.adminPassword, admin.password))) {
-      return NextResponse.json({ error: 'Your password is incorrect' }, { status: 400 });
+      return NextResponse.json({ error: 'Your password is incorrect', code: 'password_incorrect' }, { status: 400 });
     }
 
     // Somebody with an ACCOUNT here is erased through that account, which also

@@ -124,7 +124,7 @@ async function raise(
   if (raised.size > 64) raised.clear();
   raised.add(key);
 
-  logger.error('mail_ops.alert', facts);
+  logger.error('mail_ops.alert', facts, { report: false });
   // ActivityLog.detail is VARCHAR(191): one small object, capped.
   await logActivity({ level: 'error', action: 'mail_ops.alert', targetType: 'email', detail: JSON.stringify(facts).slice(0, 191) });
 

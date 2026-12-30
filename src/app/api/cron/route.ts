@@ -39,6 +39,7 @@ import { isSuperAdmin, isSuperAdminFor, logCrossTenantDenial } from '@/lib/super
 import { enqueue } from '@/lib/jobs/queue';
 import { manualJobFor } from '@/lib/jobs/manualJobs';
 import { requirePermission } from '@/lib/authz';
+import { logger } from '@/lib/logger';
 
 // The named jobs that are scoped to the CALLER's own organization (they read
 // it from the session, never from the request). Every other job — and the
@@ -331,7 +332,7 @@ export async function GET(request: Request) {
       newsletters,
     });
   } catch (error) {
-    console.error('Cron error:', error);
+    logger.error('Cron error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

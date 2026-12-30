@@ -1,5 +1,5 @@
 'use client';
-import { useT } from "@/i18n/client";
+import { useLocale, useT } from "@/i18n/client";
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Card } from '@/components/ui/Card';
@@ -23,11 +23,17 @@ import { RelationLifecycleBadge } from '@/components/ui/RelationLifecycleBadge';
 import {
   EMPTY_MENTEE_FILTERS,
   MENTEE_STATUS_FILTERS,
+  MENTEE_SORTS,
   filterMenteeRows,
   hasActiveMenteeFilters,
+  sortMenteeRows,
   type MenteeFilters,
-  type MenteeStatusFilter,
 } from '@/lib/menteeFilter';
+import { useListState, useListScroll } from '@/lib/useListState';
+import { knownValue } from '@/lib/listUrlState';
+import { FollowUpChip } from '@/components/FollowUpPanel';
+import { RelativeTime } from '@/components/ui/RelativeTime';
+import { fillTemplate } from '@/components/ui/fillTemplate';
 
 interface MentorshipRelation {
   id: string;
@@ -58,6 +64,10 @@ interface MentorshipRelation {
   };
   company: { id: string; name: string; industry?: string } | null;
   _count: { interactions: number };
+  // The one last-contact rule (docs/last-contact.md) and the owner's next step (#2563).
+  lastContactAt?: string | null;
+  nextActionAt?: string | null;
+  nextActionNote?: string | null;
 }
 
 export default function MenteesPage() {
@@ -67,13 +77,26 @@ export default function MenteesPage() {
   // Dormant mentees are hidden by default — that is the point of flagging them.
   // The toggle is always one click away, and it counts them, so "where did they
   // go?" is answered on the screen rather than in a support message.
-  const [showDormant, setShowDormant] = useState(false);
   // Search + status + stage, all client-side over the full list this page
   // already loads (GET /api/mentorship only paginates for callers that ask for
   // a page, and this one never does). See src/lib/menteeFilter.ts for why the
   // matching itself lives outside this component.
-  const [filters, setFilters] = useState<MenteeFilters>(EMPTY_MENTEE_FILTERS);
+  // They live in the address (docs/lists.md): Back from a mentee returns here.
+  const { values, set } = useListState({ search: '', status: 'ALL', stage: '', sort: 'newest', dormant: '' });
+  const showDormant = values.dormant === '1';
+  const sort = knownValue(values.sort, MENTEE_SORTS, 'newest');
+  const locale = useLocale();
   const stages = useResolvedStages();
+  // A saved view or a link can name a stage the org has since renamed or
+  // removed; keeping it would empty the grid with no visible cause.
+  const filters = useMemo<MenteeFilters>(
+    () => ({
+      search: values.search,
+      status: knownValue(values.status, MENTEE_STATUS_FILTERS, 'ALL'),
+      stage: stages.some((s) => s.key === values.stage) ? values.stage : '',
+    }),
+    [values, stages],
+  );
   const labelOf = useStageLabel();
   const stageKeys = useMemo(() => stages.map((s) => s.key), [stages]);
   const paintOf = (key: string) => boardColumnPaint(key, stageKeys, stages.find((s) => s.key === key)?.color);
@@ -86,7 +109,7 @@ export default function MenteesPage() {
     setLoading(true);
     setLoadError(false);
     try {
-      const res = await fetch('/api/mentorship');
+      const res = await fetch('/api/mentorship?lastContact=1');
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       setRelations(data.relations || []);
@@ -106,12 +129,17 @@ export default function MenteesPage() {
   // the mentor's own filters — so the dormant count keeps counting everyone.
   const visibleRelations = useMemo(
     () =>
-      filterMenteeRows(
-        showDormant ? relations : relations.filter((rel) => !rel.dormantSince),
-        filters,
+      sortMenteeRows(
+        filterMenteeRows(
+          showDormant ? relations : relations.filter((rel) => !rel.dormantSince),
+          filters,
+        ),
+        sort,
+        locale,
       ),
-    [relations, showDormant, filters],
+    [relations, showDormant, filters, sort, locale],
   );
+  useListScroll(!loading);
   const filtering = hasActiveMenteeFilters(filters);
 
   // ...but a filter the dormant toggle silently overrules is worse than no
@@ -170,7 +198,7 @@ export default function MenteesPage() {
           <Button
             size="sm"
             variant="outline"
-            onClick={() => setShowDormant((v) => !v)}
+            onClick={() => set({ dormant: showDormant ? '' : '1' })}
             data-testid="toggle-dormant-mentees"
           >
             {showDormant ? t.mentor.dormantHide : t.mentor.dormantShow.replace('{n}', String(dormantCount))}
@@ -184,7 +212,7 @@ export default function MenteesPage() {
             {MENTEE_STATUS_FILTERS.map((sf) => (
               <button
                 key={sf}
-                onClick={() => setFilters((f) => ({ ...f, status: sf }))}
+                onClick={() => set({ status: sf })}
                 aria-pressed={filters.status === sf}
                 data-testid={`mentee-status-filter-${sf}`}
                 className={`min-h-11 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
@@ -193,7 +221,7 @@ export default function MenteesPage() {
                     : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
                 }`}
               >
-                {sf === 'ALL' ? t.usersAdmin.all : sf === 'ACTIVE' ? t.mentorships.active : t.mentorships.completed}
+                {sf === 'ALL' ? t.common.all : sf === 'ACTIVE' ? t.mentorships.active : t.mentorships.completed}
               </button>
             ))}
             {/* The org's OWN stages (#747) — never the canonical enum. */}
@@ -201,12 +229,23 @@ export default function MenteesPage() {
               data-testid="mentee-stage-filter"
               aria-label={t.mentor.menteeStageFilter}
               value={filters.stage}
-              onChange={(e) => setFilters((f) => ({ ...f, stage: e.target.value }))}
-              className="min-h-11 rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400"
+              onChange={(e) => set({ stage: e.target.value })}
+              className="min-h-11 rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
             >
               <option value="">{t.mentor.menteeAllStages}</option>
               {stages.map((stage) => (
                 <option key={stage.key} value={stage.key}>{stage.label}</option>
+              ))}
+            </select>
+            <select
+              data-testid="mentee-sort"
+              aria-label={t.mentor.menteeSortLabel}
+              value={sort}
+              onChange={(e) => set({ sort: e.target.value })}
+              className="min-h-11 rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
+            >
+              {MENTEE_SORTS.map((key) => (
+                <option key={key} value={key}>{t.mentor.menteeSorts[key]}</option>
               ))}
             </select>
             <div className="relative ml-auto w-full sm:w-72">
@@ -216,28 +255,18 @@ export default function MenteesPage() {
                 data-testid="mentee-search"
                 aria-label={t.mentor.menteeSearchPlaceholder}
                 value={filters.search}
-                onChange={(e) => setFilters((f) => ({ ...f, search: e.target.value }))}
+                onChange={(e) => set({ search: e.target.value })}
                 placeholder={t.mentor.menteeSearchPlaceholder}
-                className="min-h-11 w-full rounded-lg border border-gray-300 pl-9 pr-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400"
+                className="min-h-11 w-full rounded-lg border border-gray-300 pl-9 pr-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
               />
             </div>
           </div>
           <div className="mb-4">
             <SavedViews
               storageKey="mentor-mentees-views"
-              current={{ search: filters.search, status: filters.status, stage: filters.stage }}
-              onApply={(f) =>
-                setFilters({
-                  search: f.search || '',
-                  status: (MENTEE_STATUS_FILTERS as readonly string[]).includes(f.status)
-                    ? (f.status as MenteeStatusFilter)
-                    : 'ALL',
-                  // A saved view can name a stage the org has since renamed or
-                  // removed; keeping it would filter the grid down to nothing
-                  // with no visible cause, so an unknown key falls back to all.
-                  stage: stages.some((stage) => stage.key === f.stage) ? f.stage : '',
-                })
-              }
+              surface="mentees"
+              current={{ search: filters.search, status: filters.status, stage: filters.stage, sort }}
+              onApply={(f) => set({ search: f.search || '', status: f.status || 'ALL', stage: f.stage || '', sort: f.sort || 'newest' })}
             />
           </div>
         </>
@@ -255,7 +284,7 @@ export default function MenteesPage() {
           <Button
             size="sm"
             variant="outline"
-            onClick={() => setShowDormant(true)}
+            onClick={() => set({ dormant: '1' })}
             data-testid="show-dormant-matches"
           >
             {t.mentor.menteeShowDormantMatches}
@@ -280,8 +309,8 @@ export default function MenteesPage() {
             body={hiddenDormantMatches > 0 ? dormantMatchText : t.mentor.noMatchingMenteesHint}
             action={
               hiddenDormantMatches > 0
-                ? { label: t.mentor.menteeShowDormantMatches, onClick: () => setShowDormant(true) }
-                : { label: t.mentor.clearMenteeFilters, onClick: () => setFilters(EMPTY_MENTEE_FILTERS) }
+                ? { label: t.mentor.menteeShowDormantMatches, onClick: () => set({ dormant: '1' }) }
+                : { label: t.mentor.clearMenteeFilters, onClick: () => set({ ...EMPTY_MENTEE_FILTERS }) }
             }
           />
         </Card>
@@ -305,9 +334,9 @@ export default function MenteesPage() {
                     badge (#1305). The name is a hover-card trigger (#1302); the
                     truncation stays on the heading so the link inherits it. */}
                 <div className="min-w-0">
-                  <h3 className="font-semibold text-gray-900 text-lg truncate">
+                  <h2 className="font-semibold text-gray-900 text-lg truncate">
                     <PersonHoverCard personId={rel.mentee.id} name={rel.mentee.fullName} role="MENTEE" />
-                  </h3>
+                  </h2>
                   <p className="text-sm text-gray-500 truncate">{rel.mentee.email}</p>
                 </div>
                 <div className="flex flex-shrink-0 flex-col items-end gap-1">
@@ -361,6 +390,22 @@ export default function MenteesPage() {
                   </p>
                 )}
               </div>
+
+              {rel.status === 'ACTIVE' && (
+                <div className="mb-4 space-y-1 text-sm text-gray-600" data-testid={`mentee-contact-${rel.id}`}>
+                  <p>
+                    {rel.lastContactAt
+                      ? fillTemplate(t.mentor.menteeLastContact, { when: <RelativeTime date={rel.lastContactAt} /> })
+                      : t.mentor.menteeNoContact}
+                  </p>
+                  {(rel.nextActionAt || rel.nextActionNote) && (
+                    <p className="flex min-w-0 flex-wrap items-center gap-x-2">
+                      <FollowUpChip at={rel.nextActionAt} />
+                      {rel.nextActionNote && <span className="min-w-0 truncate">{rel.nextActionNote}</span>}
+                    </p>
+                  )}
+                </div>
+              )}
 
               {rel.mentee.skills.length > 0 && (
                 <div className="flex flex-wrap gap-1 mb-4">

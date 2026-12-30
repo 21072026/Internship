@@ -1,6 +1,5 @@
-import { createHmac } from 'crypto';
-import { requireServerSecret } from '@/lib/serverSecret';
-import { safeEqual } from '@/lib/secretBox';
+import { signToken, openToken } from '@/lib/signedToken';
+import { mailLinkOrigin } from '@/lib/mailLinkOrigin';
 
 /**
  * Server-only half of report subscriptions (#1905): the signed unsubscribe
@@ -16,20 +15,14 @@ import { safeEqual } from '@/lib/secretBox';
  * working way out.
  */
 
-function sign(subscriptionId: string): string {
-  return createHmac('sha256', requireServerSecret()).update(`report-sub-unsub:${subscriptionId}`).digest('hex').slice(0, 32);
-}
+const PURPOSE = 'report-sub-unsub:';
 
 export function makeReportUnsubscribeToken(subscriptionId: string): string {
-  return `${subscriptionId}.${sign(subscriptionId)}`;
+  return signToken(PURPOSE, subscriptionId);
 }
 
 export function verifyReportUnsubscribeToken(token: string): string | null {
-  const dot = token.lastIndexOf('.');
-  if (dot <= 0) return null;
-  const id = token.slice(0, dot);
-  if (!safeEqual(token.slice(dot + 1), sign(id))) return null;
-  return id;
+  return openToken(PURPOSE, token);
 }
 
 /**
@@ -38,6 +31,5 @@ export function verifyReportUnsubscribeToken(token: string): string | null {
  * The page POSTs.
  */
 export function reportUnsubscribeUrl(subscriptionId: string, origin?: string | null): string {
-  const base = origin || process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
-  return `${base}/reports/unsubscribe?token=${encodeURIComponent(makeReportUnsubscribeToken(subscriptionId))}`;
+  return `${mailLinkOrigin(origin)}/reports/unsubscribe?token=${encodeURIComponent(makeReportUnsubscribeToken(subscriptionId))}`;
 }

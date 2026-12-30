@@ -1,128 +1,25 @@
-'use client';
+import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/pageMetadata';
+import { requestVerticalHas } from '@/lib/verticalPage';
+import { PublicShell } from '@/components/landing/PublicShell';
+import { ApplyForm } from '@/components/forms/ApplyForm';
 
-import { use, useCallback, useEffect, useState } from 'react';
-import { GraduationCap, CheckCircle2 } from 'lucide-react';
-import { Input } from '@/components/ui/Input';
-import { Button } from '@/components/ui/Button';
-import { SkillsField } from '@/components/ui/SkillsField';
-import { useT } from '@/i18n/client';
-import { DynamicFields, useDynamicFields } from '@/components/forms/DynamicFields';
-import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
-import { loadJson } from '@/lib/loadJson';
-import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
-
-export default function ApplyPage({ params }: { params: Promise<{ mentorId: string }> }) {
-  const { mentorId } = use(params);
-  const t = useT();
-  const [mentorName, setMentorName] = useState<string | null | undefined>(undefined);
-  // Whether the link is open (#1188): a full or paused mentor's link explains
-  // itself BEFORE any form is shown — never an empty form that fails on submit.
-  const [accepting, setAccepting] = useState(true);
-  const [form, setForm] = useState({ fullName: '', email: '', phone: '', city: '', university: '', department: '' });
-  // A list, not a comma-joined string: a pasted CV block has to survive the
-  // trip intact (@/lib/skills, #2314).
-  const [skills, setSkills] = useState<string[]>([]);
-  const [sending, setSending] = useState(false);
-  const [error, setError] = useState('');
-  const [done, setDone] = useState(false);
-  const [loadFailed, setLoadFailed] = useState(false);
-
-  const set = (k: string, v: string) => setForm((p) => ({ ...p, [k]: v }));
-  // The org's own registration questions (#1803), from the mentor's link.
-  const customFields = useDynamicFields('REGISTRATION', { publicQuery: `for=apply&mentorId=${encodeURIComponent(mentorId)}` });
-
-  const load = useCallback(async () => {
-    setLoadFailed(false);
-    const got = await loadJson<{ mentorName?: string | null; accepting?: boolean }>(`/api/apply?mentorId=${encodeURIComponent(mentorId)}`);
-    // Only an answer may say the link is invalid (#4200).
-    if (got.state === 'failed') { setLoadFailed(true); return; }
-    setMentorName(got.state === 'ok' ? got.data.mentorName ?? null : null);
-    setAccepting(got.state !== 'ok' || got.data.accepting !== false);
-  }, [mentorId]);
-  useEffect(() => { void load(); }, [load]);
-
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!customFields.validate()) return;
-    setSending(true);
-    setError('');
-    try {
-      const res = await fetch('/api/apply', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mentorId, ...form, skills, formAnswers: customFields.payload() }),
-      });
-      const data = await res.json();
-      // A full programme reads as a capacity message in the applicant's own
-      // language (#1745) — never a plan, a price or the server's English text.
-      if (!res.ok) throw new ShownError(data.code === 'program_full' ? t.apply.programFull : data.code === 'not_eligible' ? t.apply.notEligible : data.code === 'invalid_answers' ? t.dynamicFields.answersFailed : data.code === 'mentor_full' || data.code === 'mentor_not_accepting' ? t.apply.fullTitle : apiFailure(res, data, t));
-      setDone(true);
-    } catch (err) {
-      setError(shownMessage(err, t.common.error));
-    } finally {
-      setSending(false);
-    }
+// A link a mentor hands out: it gets its own share text, which never names the
+// mentor, and stays out of the search index (src/lib/publicRoutes.ts).
+export async function generateMetadata(): Promise<Metadata> {
+  // Emitted on the page's 404 too (see /for-companies).
+  if (!(await requestVerticalHas('mentorship'))) return {};
+  return {
+    ...(await pageMetadata((t) => ({ title: t.apply.title, description: t.apply.shareDescription }))),
+    robots: { index: false, follow: true },
   };
+}
 
+export default async function ApplyPage({ params }: { params: Promise<{ mentorId: string }> }) {
+  const { mentorId } = await params;
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-50 flex items-center justify-center p-4">
-      <div className="w-full max-w-lg">
-        <div className="flex justify-center mb-6">
-          <div className="w-14 h-14 bg-blue-600 rounded-2xl flex items-center justify-center">
-            <GraduationCap className="h-8 w-8 text-white" />
-          </div>
-        </div>
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-8">
-          {loadFailed ? (
-            <LoadErrorLine onRetry={() => void load()} />
-          ) : mentorName === undefined ? (
-            <p className="text-gray-500 text-center">…</p>
-          ) : mentorName === null ? (
-            <p className="text-gray-500 text-center">{t.apply.invalid}</p>
-          ) : done ? (
-            <div className="text-center">
-              <CheckCircle2 className="h-12 w-12 text-green-500 mx-auto mb-3" />
-              <h1 className="text-xl font-bold text-gray-900 mb-1">{t.apply.thanksTitle}</h1>
-              <p className="text-gray-500 text-sm">{t.apply.thanksBody}</p>
-            </div>
-          ) : !accepting ? (
-            <div className="text-center" data-testid="apply-closed">
-              <h1 className="text-xl font-bold text-gray-900 mb-2">{t.apply.fullTitle}</h1>
-              <p className="text-gray-500 text-sm">{t.apply.fullBody.replace('{mentor}', mentorName)}</p>
-            </div>
-          ) : (
-            <>
-              <h1 className="text-2xl font-bold text-gray-900 text-center">{t.apply.title}</h1>
-              <p className="text-gray-500 mt-1 mb-6 text-center">
-                {t.apply.subtitle.replace('{mentor}', mentorName)}
-              </p>
-              {error && <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>}
-              <form onSubmit={submit} className="space-y-4">
-                <Input label={t.apply.fullName} required value={form.fullName} onChange={(e) => set('fullName', e.target.value)} />
-                <Input label={t.apply.email} type="email" required value={form.email} onChange={(e) => set('email', e.target.value)} />
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <Input label={t.apply.phone} value={form.phone} onChange={(e) => set('phone', e.target.value)} />
-                  <Input label={t.apply.city} value={form.city} onChange={(e) => set('city', e.target.value)} />
-                  <Input label={t.apply.university} value={form.university} onChange={(e) => set('university', e.target.value)} />
-                  <Input label={t.apply.department} value={form.department} onChange={(e) => set('department', e.target.value)} />
-                </div>
-                <SkillsField
-                  label={t.apply.skills}
-                  placeholder="React, Python…"
-                  value={skills}
-                  onChange={setSkills}
-                  // Signed out: the mentor's link names whose vocabulary to offer.
-                  suggestUrl={`/api/skills/suggest?mentorId=${encodeURIComponent(mentorId)}`}
-                />
-                <DynamicFields state={customFields} />
-                <Button type="submit" className="w-full" size="lg" loading={sending}>
-                  {t.apply.submit}
-                </Button>
-              </form>
-            </>
-          )}
-        </div>
-      </div>
-    </div>
+    <PublicShell>
+      <ApplyForm mentorId={mentorId} />
+    </PublicShell>
   );
 }

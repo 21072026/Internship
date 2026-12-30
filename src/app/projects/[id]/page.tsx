@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { pageMetadata } from '@/lib/pageMetadata';
-import Link from 'next/link';
+import { PublicLink as Link } from '@/components/landing/PublicLink';
 import { notFound } from 'next/navigation';
 import { getServerSession } from 'next-auth';
 import { GraduationCap, Github, ExternalLink, Trello, ArrowLeft } from 'lucide-react';
@@ -18,6 +18,8 @@ import { ProjectJoinRequests } from '@/components/project/ProjectJoinRequests';
 import { ProjectMembersPanel } from '@/components/project/ProjectMembersPanel';
 import { BrandWordmark } from '@/components/BrandWordmark';
 import { PersonHoverCard } from '@/components/PersonHoverCard';
+import { JoinHint } from '@/components/landing/JoinHint';
+import { snippet } from '@/lib/snippet';
 import { roleHome } from '@/lib/roleHome';
 import { projectTermsState } from '@/lib/contributorTerms';
 import { templateToHtml } from '@/lib/renderTemplate';
@@ -45,10 +47,10 @@ const STATUS_VARIANT: Record<string, 'success' | 'info' | 'default' | 'warning'>
 // they may not see it. Everything else gets the showcase's title.
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
-  const project = await prisma.project.findFirst({ where: { id, isPublic: true }, select: { name: true } });
+  const project = await prisma.project.findFirst({ where: { id, isPublic: true }, select: { name: true, description: true } });
   return pageMetadata((t) =>
     project
-      ? { title: project.name, description: t.seo.projectDescription.replace('{name}', project.name) }
+      ? { title: project.name, description: snippet(project.description) ?? t.seo.projectDescription.replace('{name}', project.name) }
       : { title: t.projects.showcaseTitle },
     // Its own card; for a private or unknown id that route answers with the
     // generic brand card (#1378), so the URL itself reveals nothing.
@@ -146,7 +148,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
             </Link>
           </div>
         </header>
-        <div className="mx-auto max-w-2xl px-3 py-6 sm:px-4 sm:py-12">
+        <main id="main-content" className="mx-auto max-w-2xl px-3 py-6 sm:px-4 sm:py-12">
           <Link
             href={role === 'MENTOR' ? '/mentor/projects' : '/portal/projects'}
             className="mb-6 inline-flex items-center gap-2 text-sm text-gray-500 hover:text-gray-700"
@@ -173,6 +175,8 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
             )}
             <article
               data-testid="terms-body"
+              tabIndex={0}
+              aria-label={c.stepTitle}
               className="prose prose-sm mt-4 max-h-[26rem] max-w-none overflow-y-auto rounded-lg border border-gray-100 p-4 text-gray-700 [&_h1]:text-lg [&_h1]:font-bold [&_h2]:mt-4 [&_h2]:text-base [&_h2]:font-semibold [&_li]:my-1 [&_ul]:list-disc [&_ul]:pl-5"
               dangerouslySetInnerHTML={{ __html: templateToHtml(gate.terms.body) }}
             />
@@ -188,7 +192,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
               }}
             />
           </div>
-        </div>
+        </main>
       </div>
     );
   }
@@ -231,7 +235,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
           </Link>
         </div>
       </header>
-      <div className="px-3 py-6 sm:px-4 sm:py-12">
+      <main id="main-content" className="px-3 py-6 sm:px-4 sm:py-12">
       <div className="max-w-2xl mx-auto">
         {/* Back link: internal viewers return to their own project list (where
             they came from); public visitors get the showcase header link. A
@@ -334,9 +338,11 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
           ) : (
             <p className="text-xs text-gray-400 mt-6">{interns} {t.projects.members}</p>
           )}
+          {/* Finished work takes nobody in any more. */}
+          {!session && p.status === 'ACTIVE' && <JoinHint text={t.projects.joinHint} backTo={`/projects/${id}`} testId="project-join-hint" />}
         </div>
       </div>
-      </div>
+      </main>
     </div>
   );
 }

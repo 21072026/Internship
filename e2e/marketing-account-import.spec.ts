@@ -83,7 +83,7 @@ test('the sample file: preview writes nothing, apply lands it, a second apply is
   try {
     await page.context().setExtraHTTPHeaders(asHost(MARKETING_HOST)); // MARKETING-org account => marketing host only (#2590)
     await signInAndSettle(page, adminEmail, PW, '/admin');
-    await gotoSettled(page, '/admin/settings?tab=data');
+    await gotoSettled(page, '/admin/import');
 
     // A MARKETING org opens the panel on its own product's import.
     await expect(page.getByTestId('import-mode-marketing')).toHaveAttribute('aria-pressed', 'true');
@@ -98,8 +98,8 @@ test('the sample file: preview writes nothing, apply lands it, a second apply is
     expect(await counts(page)).toEqual({ CREATE: 6, UPDATE: 0, UNCHANGED: 0, SKIP: 0, ERROR: 0 });
     // The two soft cases are in the attention list: a stage without a contact
     // (row 3) and a trial without an end date (row 6, #2554's default window).
-    await expect(report.getByTestId('marketing-import-row-3')).toContainText('no primary contact e-mail');
-    await expect(report.getByTestId('marketing-import-row-6')).toContainText('default trial window applies (30 days from the import day)');
+    await expect(report.getByTestId('marketing-import-row-3')).toContainText('the row has no contact_email');
+    await expect(report.getByTestId('marketing-import-row-6')).toContainText('the trial runs 30 days from the day of the import');
     // The PII-free cutover numbers (#2555).
     await expect(report.getByTestId('marketing-import-metrics')).toHaveText(
       '6 accounts (0 matched) · external id on 5 · 2 trials: end from file 1, kept 0, default window 1, missing 0',
@@ -180,7 +180,7 @@ test('INTERNSHIP never sees the mode and gets 403 vertical_mismatch; a MARKETING
   const body = { text: readFileSync(FIXTURE, 'utf8') };
   try {
     await signInAndSettle(page, intAdminEmail, PW, '/admin');
-    await gotoSettled(page, '/admin/settings?tab=data');
+    await gotoSettled(page, '/admin/import');
     // The mentee importer is there, the marketing mode is not.
     await expect(page.getByPlaceholder(/fullName,email/)).toBeVisible();
     await expect(page.getByTestId('import-mode-marketing')).toHaveCount(0);

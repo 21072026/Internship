@@ -24,8 +24,9 @@
 import { offerSurveyInChat } from '@/lib/chat/surveyInChat';
 import type { MentorshipRelation, SurveyAudience, SurveyCampaign, User } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 import { logger } from '@/lib/logger';
-import { orgWhere } from '@/lib/tenantFilter';
+import { rowOrgWhere } from '@/lib/tenantFilter';
 import { resolvePipelineStages } from '@/lib/pipelineStages';
 import { emailGroupAllowed } from '@/lib/emailGroups';
 import { settingsOrgOfRow } from '@/lib/settingsOrg';
@@ -34,8 +35,9 @@ import { createSurveyInvitation, surveyInviteUrl, SURVEY_INVITE_TTL_DAYS } from 
 import { emailDictionary } from '@/i18n/emailDictionary';
 import { defaultLocale, isLocale, type Locale } from '@/i18n/config';
 import { formatDate } from '@/lib/relativeTime';
-import { emailBrand, sendEmail } from '@/services/emailService';
+import { ctaBlock, emailBrand, sendEmail } from '@/services/emailService';
 import { dedupeKeyFor } from '@/lib/mailDeliveryRule';
+import { escapeHtml as esc } from '@/lib/escapeHtml';
 
 export const SWEEP_BATCH = 50;
 export const LOOKBACK_DAYS = 7;
@@ -90,7 +92,7 @@ export async function dueCampaignTargets(now = new Date(), opts: { orgIds?: stri
     const audience = campaign.audience ?? campaign.survey.audience;
     // The window: never before the campaign existed, never more than the lookback.
     const since = new Date(Math.max(campaign.createdAt.getTime(), now.getTime() - LOOKBACK_DAYS * DAY));
-    const scope = campaign.orgId ? await orgWhere(campaign.orgId) : {};
+    const scope = await rowOrgWhere(campaign.orgId);
     const relSelect = { id: true, startDate: true, stageDeadline: true, mentor: { select: PERSON }, mentee: { select: PERSON } } as const;
     const push = (r: RelationWithPeople, periodKey: string, legacyPeriodKey?: string) => {
       for (const user of peopleFor(audience, r)) targets.push({ campaign, user, relationId: r.id, periodKey, legacyPeriodKey });
@@ -211,7 +213,7 @@ export async function dispatchDueSurveyCampaigns(now = new Date(), opts: { orgId
         select: { id: true },
       });
     } catch (error) {
-      if ((error as { code?: string })?.code === 'P2002') continue; // already sent this period
+      if (isUniqueViolation(error)) continue; // already sent this period
       throw error;
     }
     // A recurring pulse, and an end-of-pairing survey (one per pairing, #1795),
@@ -237,7 +239,6 @@ async function sendInvite(user: Person, campaign: SurveyCampaign, token: string,
   const org = await settingsOrgOfRow(campaign.orgId ?? user.orgId);
   const t = await emailDictionary(locale, org);
   const brand = await emailBrand(org);
-  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const url = surveyInviteUrl(token, brand.appUrl);
   const body = t.programSurvey.invite.body.replace('{name}', user.fullName);
   const expires = t.surveyCampaign.expires.replace('{date}', formatDate(new Date(now.getTime() + SURVEY_INVITE_TTL_DAYS * DAY), locale));
@@ -254,7 +255,7 @@ async function sendInvite(user: Person, campaign: SurveyCampaign, token: string,
     subject: t.programSurvey.invite.subject,
     html: `<div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto;">
         ${body.split('\n').map((line) => `<p>${esc(line)}</p>`).join('')}
-        <p><a href="${esc(url)}" style="display:inline-block;padding:10px 18px;border-radius:8px;background:${esc(brand.accent)};color:#fff;text-decoration:none;">${esc(t.surveyCampaign.cta)}</a></p>
+        ${ctaBlock(brand, esc(url), esc(t.surveyCampaign.cta))}
         <p style="font-size:12px;color:#6b7280;">${esc(expires)}</p>
       </div>`,
   }).catch((error) => logger.error('Survey invite failed', { campaignId: campaign.id, userId: user.id, error: String(error) }));

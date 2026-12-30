@@ -114,7 +114,7 @@ export function CvFeedback() {
           </select>
         </label>
       )}
-      {notice && <p className="text-xs text-amber-600 dark:text-amber-400 mt-2" data-testid="cv-feedback-notice">{notice}</p>}
+      {notice && <p role="status" className="text-xs text-amber-600 dark:text-amber-400 mt-2" data-testid="cv-feedback-notice">{notice}</p>}
       {feedback && (
         <div className="mt-3 rounded-lg bg-blue-50 dark:bg-blue-900/10 border border-blue-100 dark:border-blue-900 p-3 text-sm text-gray-800 dark:text-gray-200">
           {/* Marked, because a mentee acting on advice about their own CV

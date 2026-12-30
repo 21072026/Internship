@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useCallback, useContext, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { CheckCircle2, XCircle } from 'lucide-react';
 
 type ToastType = 'success' | 'error';
@@ -11,7 +11,10 @@ interface ToastItem { id: number; message: string; type: ToastType; action?: Toa
 
 // Minimal, dependency-free toast system. `useToast()` returns a `toast(message,
 // type?, action?)` function; toasts auto-dismiss after a few seconds. Rendered in
-// a fixed bottom-right stack, dark-mode aware, and announced via role="status".
+// a fixed bottom-right stack, dark-mode aware. The stack itself is the live region:
+// it is in the page before the first message arrives, which is what makes a screen
+// reader speak it. A toast waits while the pointer or the focus is on it, so its
+// action can be reached (WCAG 2.2.1).
 const ToastContext = createContext<((message: string, type?: ToastType, action?: ToastAction) => void) | null>(null);
 
 const DISMISS_MS = 3200;
@@ -23,31 +26,55 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<ToastItem[]>([]);
   const idRef = useRef(0);
 
+  // Pointer or focus on the stack holds every toast; leaving starts the clocks again.
+  const [held, setHeld] = useState(false);
+  const timers = useRef(new Map<number, ReturnType<typeof setTimeout>>());
+
+  useEffect(() => {
+    const running = timers.current;
+    if (held) {
+      running.forEach((timer) => clearTimeout(timer));
+      running.clear();
+      return;
+    }
+    for (const it of items) {
+      if (running.has(it.id)) continue;
+      running.set(it.id, setTimeout(() => {
+        running.delete(it.id);
+        setItems((prev) => prev.filter((other) => other.id !== it.id));
+      }, it.action ? DISMISS_WITH_ACTION_MS : it.type === 'error' ? DISMISS_ERROR_MS : DISMISS_MS));
+    }
+  }, [items, held]);
+
   const toast = useCallback((message: string, type: ToastType = 'success', action?: ToastAction) => {
     const id = ++idRef.current;
     setItems((prev) => [...prev, { id, message, type, action }]);
-    setTimeout(
-      () => setItems((prev) => prev.filter((it) => it.id !== id)),
-      action ? DISMISS_WITH_ACTION_MS : type === 'error' ? DISMISS_ERROR_MS : DISMISS_MS,
-    );
   }, []);
 
   return (
     <ToastContext.Provider value={toast}>
       {children}
-      <div className="fixed bottom-4 right-4 z-[200] flex flex-col gap-2 pointer-events-none">
+      <div
+        role="status"
+        aria-atomic="false"
+        data-testid="toast-stack"
+        onMouseEnter={() => setHeld(true)}
+        onMouseLeave={() => setHeld(false)}
+        onFocus={() => setHeld(true)}
+        onBlur={() => setHeld(false)}
+        className="fixed bottom-4 right-4 z-[200] flex flex-col gap-2 pointer-events-none"
+      >
         {items.map((it) => (
           <div
             key={it.id}
-            role="status"
             className={`pointer-events-auto flex items-center gap-2 rounded-lg border px-4 py-2.5 text-sm shadow-lg bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 ${
               it.type === 'success' ? 'border-green-200 dark:border-green-900' : 'border-red-200 dark:border-red-900'
             }`}
           >
             {it.type === 'success' ? (
-              <CheckCircle2 className="h-4 w-4 text-green-600 flex-shrink-0" />
+              <CheckCircle2 aria-hidden className="h-4 w-4 text-green-600 flex-shrink-0" />
             ) : (
-              <XCircle className="h-4 w-4 text-red-600 flex-shrink-0" />
+              <XCircle aria-hidden className="h-4 w-4 text-red-600 flex-shrink-0" />
             )}
             <span>{it.message}</span>
             {it.action && (
@@ -55,6 +82,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                 type="button"
                 onClick={() => {
                   setItems((prev) => prev.filter((other) => other.id !== it.id));
+                  // The focused button is removed with its toast, without a blur event.
+                  setHeld(false);
                   it.action?.onClick();
                 }}
                 className="ml-1 rounded px-2 py-0.5 text-sm font-medium text-blue-600 hover:bg-blue-50 dark:text-blue-300 dark:hover:bg-blue-900/40"

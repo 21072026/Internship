@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { requireCapability } from '@/lib/capabilityGate';
-import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
@@ -11,6 +10,7 @@ import { withTenantScope } from '@/lib/orgContext';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { utcWeekStart } from '@/lib/week';
 import { canReadWeeklyReports, reportOrganizationId, tellMentorOfWeeklyReport, weeklyReportRelation } from '@/lib/weeklyReports';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 
 const createSchema = z.strictObject({
   relationId: z.string().min(1),
@@ -83,7 +83,7 @@ export async function POST(request: Request) {
       }
       return NextResponse.json({ report }, { status: 201 });
     } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      if (isUniqueViolation(error)) {
         return NextResponse.json({ error: 'A report already exists for this week', code: 'weekly_report_exists' }, { status: 409 });
       }
       throw error;

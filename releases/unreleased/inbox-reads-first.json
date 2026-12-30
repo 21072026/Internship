@@ -1,0 +1,4 @@
+{
+  "bump": "patch",
+  "changelog": "**Opening the inbox no longer writes for every mentorship.** `/messages` and `GET /api/conversations` ran one `UPDATE Message` per mentorship on every visit to move old relation messages into the pair's conversation, although after the first visit there is nothing to move, and each one locked the messages it scanned. Two reads now tell which pairs still need it (#4457)."
+}

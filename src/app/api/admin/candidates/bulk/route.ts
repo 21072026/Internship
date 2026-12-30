@@ -4,7 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { logActivity } from '@/lib/activity';
 import { nextOnPathStage, type ResolvedStage } from '@/lib/pipeline';
 import { resolvePipelineStages } from '@/lib/pipelineStages';
-import { recordStageMove, stageMoveData } from '@/lib/stageMove';
+import { commitStageMove, recordStageMove, stageMoveData } from '@/lib/stageMove';
 import { withTenantScope } from '@/lib/orgContext';
 import { statusChangeData, validateDropoffReason } from '@/lib/stageChange';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
@@ -19,6 +19,7 @@ import { sendMenteesBulkAssignedEmail } from '@/services/emailService';
 import { requirePermission } from '@/lib/authz';
 import { canTransition, createStageGateCache, type GateFailure } from '@/lib/stageGate';
 import { getLocale } from '@/i18n/server';
+import { logger } from '@/lib/logger';
 
 const bodySchema = z.object({
   candidateIds: z.array(z.string().min(1)).min(1).max(200),
@@ -223,7 +224,7 @@ export async function POST(request: Request) {
           drainedFrom.set(rel.mentorId, (drainedFrom.get(rel.mentorId) ?? 0) + 1);
         }
       } catch (e) {
-        console.error('Bulk owner assignment stopped early:', e);
+        logger.error('Bulk owner assignment stopped early', { error: e });
         partial = true;
         break;
       }
@@ -245,7 +246,7 @@ export async function POST(request: Request) {
           await sendMenteesBulkAssignedEmail({ userId: ownerId, count: reassigned, orgId: incoming.orgId });
         }
       } catch (e) {
-        console.error('Bulk owner assignment mail failed:', e);
+        logger.error('Bulk owner assignment mail failed', { error: e });
       }
     }
     for (const [fromMentorId, count] of drainedFrom) {
@@ -380,21 +381,19 @@ export async function POST(request: Request) {
       }
 
       // The shared stage write path (#2658): the columns from stageMoveData()
-      // (stage + the trial window, #2551), the history row in the same
-      // transaction, then recordStageMove() for the activity line and the
+      // (stage + the trial window, #2551), the history row and the event in the
+      // same transaction, then recordStageMove() for the activity line and the
       // effects — notification, webhook, SLA deadline and breach (#926/#817).
       const data = await stageMoveData(rel, nextStatus);
-      await prisma.$transaction([
-        prisma.mentorshipRelation.update({ where: { id: rel.id }, data }),
-        prisma.statusChange.create({ data: auditRow }),
-      ]);
+      const move = { relation: rel, toStatus: nextStatus, actor: { id: session.user.id, email: session.user.email } };
+      await prisma.$transaction(async (tx) => {
+        await tx.mentorshipRelation.update({ where: { id: rel.id }, data });
+        await commitStageMove(tx, move);
+      });
       // One notification per PERSON even if a mentee has two active relations
       // in the batch (no notification storm), webhook per relation regardless.
       await recordStageMove({
-        relation: rel,
-        toStatus: nextStatus,
-        actor: { id: session.user.id, email: session.user.email },
-        historyWritten: true,
+        ...move,
         skipNotify: notifiedMentees.has(rel.menteeId),
       });
       notifiedMentees.add(rel.menteeId);
@@ -418,7 +417,7 @@ export async function POST(request: Request) {
   return NextResponse.json({ error: 'Unknown action' }, { status: 400 });
   });
   } catch (error) {
-    console.error('Bulk candidates error:', error);
+    logger.error('Bulk candidates error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

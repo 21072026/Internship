@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "- **Analytics figures** — `from=all` really reaches back to the first record (`src/lib/adminAnalyticsData.ts`; the screen's \"All time\" used to get the six-month default), a trend over 24 months keeps the newest ones, loss reasons follow the selected range, interaction bars count what the headline counts, and a handed-over record is one record in the funnel, the pipeline reports and the programme comparison (`src/lib/dealChainWhere.ts`). `toCsv()` neutralises cells a spreadsheet would run as a formula (#4274).",
+  "notes": {
+    "en": ["Analytics: “All time” now really shows everything, loss reasons follow the selected period, and a record handed over to a colleague is counted once."],
+    "tr": ["Analitik: “Tüm zamanlar” artık gerçekten her şeyi gösteriyor, kayıp nedenleri seçilen döneme uyuyor ve bir iş arkadaşına devredilen kayıt bir kez sayılıyor."],
+    "de": ["Analytics: „Gesamter Zeitraum“ zeigt jetzt wirklich alles, Verlustgründe folgen dem gewählten Zeitraum, und ein an Kollegen übergebener Datensatz zählt nur einmal."]
+  }
+}

@@ -1,6 +1,7 @@
 'use client';
 
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { Plus, X } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -20,6 +21,9 @@ import { PAYOUT_LIST, hasListFilter, listQueryParams } from '@/lib/affiliateList
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { HelpTip } from '@/components/guidance/HelpTip';
 import { affiliateGuideHref } from '@/lib/affiliateGuide';
+import { sendRequest } from '@/lib/sendRequest';
+import { adminFailure } from '@/lib/adminFailure';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 
 // Payouts (docs/affiliate-module.md, #3116): after the bank transfer, record it —
 // the selected APPROVED commissions of one partner become PAID together, or
@@ -84,6 +88,7 @@ function AffiliatePayouts() {
   const [approved, setApproved] = useState<Commission[] | null>(null);
   const [approvedAll, setApprovedAll] = useState<{ totalCount: number; totalAmountMinor: number } | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [formOpen, setFormOpen] = useState(false);
   const [paidOn, setPaidOn] = useState(today());
   const [reference, setReference] = useState('');
   const [failed, setFailed] = useState(false);
@@ -94,7 +99,7 @@ function AffiliatePayouts() {
   const beginRequest = useLatestRequest();
   const load = useCallback(async () => {
     const isLatest = beginRequest();
-    const [p, q] = await Promise.all([fetch(`/api/admin/affiliate/payouts?${qs}`), fetch('/api/admin/affiliate/partners')]);
+    const [p, q] = await Promise.all([sendRequest(`/api/admin/affiliate/payouts?${qs}`), sendRequest('/api/admin/affiliate/partners')]);
     if (!isLatest()) return;
     if (p.status === 403 || q.status === 403) {
       setForbidden(true);
@@ -113,7 +118,7 @@ function AffiliatePayouts() {
     if (!id) return;
     // Not paged: everything a payout can take (up to the writer's limit), with the
     // totals of all approved rows — the sum shown is always the rows listed.
-    const res = await fetch(`/api/admin/affiliate/payouts/candidates?partnerId=${encodeURIComponent(id)}`);
+    const res = await sendRequest(`/api/admin/affiliate/payouts/candidates?partnerId=${encodeURIComponent(id)}`);
     const body = res.ok ? await res.json() : { rows: [], totalCount: 0, totalAmountMinor: 0 };
     const rows: Commission[] = body.rows;
     setApproved(rows);
@@ -136,7 +141,7 @@ function AffiliatePayouts() {
     setConfirmNoDetails(false);
     setBusy(true);
     try {
-      const res = await fetch('/api/admin/affiliate/payouts', {
+      const res = await sendRequest('/api/admin/affiliate/payouts', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ partnerId, commissionIds: [...selected], paidOn, reference: reference || null }),
@@ -146,14 +151,14 @@ function AffiliatePayouts() {
         toast(interpolate(L.saved, { amount: money(body.amountMinor, body.currency), n: String(body.count) }));
         setReference('');
         await Promise.all([load(), loadApproved(partnerId)]);
-      } else toast(body.code === 'payout_mismatch' ? L.mismatch : body.code === 'payout_before_accrual' ? L.beforeAccrual : L.failed, 'error');
+      } else toast(body.code === 'payout_mismatch' ? L.mismatch : body.code === 'payout_before_accrual' ? L.beforeAccrual : adminFailure(res, body, t, { fallback: L.failed }), 'error');
     } finally {
       setBusy(false);
     }
   }
 
   if (forbidden) return <p className="text-sm text-gray-600 dark:text-gray-400">{t.affiliateAdmin.noAccess}</p>;
-  if (failed) return <p className="text-sm text-red-600" role="alert">{L.failed}</p>;
+  if (failed) return <LoadErrorCard onRetry={() => { setFailed(false); void load(); }} />;
 
   return (
     <div className="space-y-6">
@@ -161,8 +166,19 @@ function AffiliatePayouts() {
       <AffiliateTabs />
       {payouts && !payouts.canWrite && <p className="text-sm text-gray-600 dark:text-gray-400">{L.readOnly}</p>}
 
-      {payouts?.canWrite && (
-        <Card>
+      {/* The history's title and the entry form's switch share one row (#4272). */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">{L.history}</h2>
+        {payouts?.canWrite && (
+          <Button type="button" onClick={() => setFormOpen((o) => !o)} aria-expanded={formOpen} aria-controls="affiliate-payout-form" data-testid="affiliate-payout-open">
+            {formOpen ? <X className="mr-1.5 h-4 w-4" aria-hidden /> : <Plus className="mr-1.5 h-4 w-4" aria-hidden />}
+            {formOpen ? L.closeForm : L.record}
+          </Button>
+        )}
+      </div>
+
+      {payouts?.canWrite && formOpen && (
+        <Card id="affiliate-payout-form">
           <CardHeader>
             <CardTitle className="flex items-center gap-1">{L.record} <HelpTip helpKey="affiliatePayouts" moreHref={affiliateGuideHref('payouts')} /></CardTitle>
             <p className="text-sm text-gray-600 dark:text-gray-400">{L.recordHint}</p>
@@ -239,9 +255,6 @@ function AffiliatePayouts() {
       />
 
       <Card padding="none">
-        <div className="px-4 pt-4">
-          <CardTitle>{L.history}</CardTitle>
-        </div>
         <div className="px-4 pt-4">
           <AffiliateListToolbar spec={PAYOUT_LIST} query={query} set={set} partners={partners} searchLabel={A.searchPayouts} dateLabel={A.datePaid} resultCount={payouts?.total ?? null} />
         </div>

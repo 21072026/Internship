@@ -12,7 +12,7 @@ works*. Plan for ~30 minutes. If you only read one other file afterwards, read
 
 ## 1. Prerequisites
 
-- **Node.js 20+** and npm
+- **Node.js 24** and npm
 - **Docker** (easiest way to get a local MySQL) — or any MySQL 8 you can reach
 - **git** and a GitHub account with access to the repo
 

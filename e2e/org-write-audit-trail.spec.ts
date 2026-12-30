@@ -56,6 +56,8 @@ test.afterAll(async () => {
   await prisma.$disconnect();
 });
 
+const LONG_STAGE_KEYS = Array.from({ length: 8 }, (_, i) => `AUDIT_TRAIL_CUSTOM_STAGE_${i}`);
+
 test(
   "creating a tenant files its name and first admin's address under the NEW org, not the operator's",
   { tag: '@smoke' },
@@ -119,6 +121,9 @@ test("a super admin's writes to another tenant land in that tenant's audit trail
       stages: [
         { key: 'APPLICATION_100', label: 'Applied', order: 0 },
         { key: 'HIRED_660', label: 'Hired', order: 1, isTerminal: true },
+        // Enough stages for a detail over 191 characters: the activity column
+        // was that short, and the entry was dropped without a word.
+        ...LONG_STAGE_KEYS.map((key, i) => ({ key, label: key, order: i + 2 })),
       ],
     },
   });
@@ -146,6 +151,8 @@ test("a super admin's writes to another tenant land in that tenant's audit trail
 
   const activity = await prisma.activityLog.findMany({ where: { actorId: user.id, action: { in: expected } } });
   expect(activity).toHaveLength(expected.length);
+  const replaced = activity.find((r) => r.action === 'org.pipeline_stages_replaced');
+  expect(replaced?.detail).toContain(LONG_STAGE_KEYS.join(', '));
   for (const row of activity) {
     expect(row.orgId).toBe(tenant.id);
     expect(row.targetType).toBe('organization');

@@ -1,5 +1,6 @@
 'use client';
 
+import { tabKeys } from '@/components/ui/rovingKeys';
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -11,7 +12,6 @@ import { LanguageBadge, languageBreakdown } from '@/components/LanguageBadge';
 import { PersonHoverCard } from '@/components/PersonHoverCard';
 import { Sparkles, UserRound } from 'lucide-react';
 import { locales, type Locale } from '@/i18n/config';
-import { getDictionary } from '@/i18n/dictionaries';
 import { BULK_DRAFT_MAX_RECIPIENTS } from '@/lib/outreachRules';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { sendRequest } from '@/lib/sendRequest';
@@ -19,6 +19,7 @@ import { loadJson } from '@/lib/loadJson';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { useToast } from '@/components/ui/Toast';
+import { apiFailure } from '@/lib/apiFailure';
 
 interface EmailDraft {
   subject: string;
@@ -48,7 +49,10 @@ interface Relation {
 // (/admin/email) screens — admin ⊇ mentor parity (#708). Fetches the caller's
 // mentorship relations (admin gets all) and posts to /api/mentor/email, which
 // already authorizes ADMIN and respects each recipient's email opt-out.
-export function TargetedEmailComposer() {
+//
+// `templates` is the `emailTemplates` namespace in every locale (emailTemplateTexts(),
+// read by the page on the server): a client import of the dictionary would ship all of it.
+export function TargetedEmailComposer({ templates }: { templates: Record<Locale, Record<string, EmailDraft>> }) {
   const t = useT();
   const locale = useLocale();
   // One page of the recipient list at a time, searched on the server (#1438):
@@ -172,16 +176,16 @@ export function TargetedEmailComposer() {
 
   // Picking a template fills EVERY language at once, not just the one on screen
   // — the whole point is that the sender does not hand-translate.
-  const applyTemplate = (key: string) => {
+  const applyTemplate = useCallback((key: string) => {
     setDrafts((prev) => {
       const next = { ...prev };
       for (const l of locales) {
-        const tpl = (getDictionary(l).emailTemplates as Record<string, EmailDraft>)[key];
+        const tpl = templates[l][key];
         if (tpl) next[l] = { subject: tpl.subject, body: tpl.body };
       }
       return next;
     });
-  };
+  }, [templates]);
 
   // Asked for by id, and only for a relation the caller actually has — the
   // server's scope answers, so a stale or foreign id simply prefills nothing.
@@ -203,9 +207,7 @@ export function TargetedEmailComposer() {
     return () => {
       cancelled = true;
     };
-    // applyTemplate is a stable local.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [prefillRelation, prefillTemplate]);
+  }, [prefillRelation, prefillTemplate, applyTemplate]);
 
   const patchDraft = (patch: Partial<EmailDraft>) =>
     setDrafts((prev) => ({ ...prev, [tab]: { ...prev[tab], ...patch } }));
@@ -289,7 +291,7 @@ export function TargetedEmailComposer() {
         setSelected({});
         setAllFor(null);
       } else {
-        setResult(data.error || 'Failed');
+        setResult(apiFailure(res, data, t));
       }
     } finally {
       setSending(false);
@@ -304,7 +306,7 @@ export function TargetedEmailComposer() {
       </div>
 
       {result && (
-        <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm">{result}</div>
+        <div role="status" className="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm">{result}</div>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -358,6 +360,7 @@ export function TargetedEmailComposer() {
                       and the card still opens on hover/tap/focus (#1166). */}
                   <PersonHoverCard
                     personId={r.mentee.id}
+                    name={r.mentee.fullName}
                     role="MENTEE"
                     className="no-underline inline-flex h-6 w-6 shrink-0 items-center justify-center"
                   >
@@ -451,7 +454,7 @@ export function TargetedEmailComposer() {
                   if (e.target.value) applyTemplate(e.target.value);
                   e.target.value = '';
                 }}
-                className="block w-full rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm focus:border-blue-400 focus:ring-2 focus:ring-blue-100 focus:outline-none"
+                className="block w-full rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none"
               >
                 <option value="">{t.mentorEmail.templatePlaceholder}</option>
                 {TEMPLATE_KEYS.map((k) => (
@@ -461,13 +464,14 @@ export function TargetedEmailComposer() {
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-sm font-medium text-gray-700">{t.mentorEmail.languages}</span>
-              <div className="flex gap-1" role="tablist">
+              <div className="flex gap-1" role="tablist" onKeyDown={tabKeys}>
                 {locales.map((l) => (
                   <button
                     key={l}
                     type="button"
                     role="tab"
                     aria-selected={tab === l}
+                    tabIndex={tab === l ? 0 : -1}
                     data-testid={`email-tab-${l}`}
                     data-filled={isWritten(drafts[l]) ? 'true' : 'false'}
                     onClick={() => setTab(l)}

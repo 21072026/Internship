@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "- **Affiliate customer search follows the shared search rule** — every word in any order, ı as i, ß as ss, and a typed `%` or `_` is text (`searchWhere()`, docs/search.md).",
+  "notes": {
+    "en": ["The partner programme's customer search finds names whatever the word order or spelling of ı and ß."],
+    "tr": ["Partner programındaki müşteri araması, kelime sırası ya da ı ve ß yazımı farklı olsa da adı buluyor."],
+    "de": ["Die Kundensuche im Partnerprogramm findet Namen unabhängig von Wortreihenfolge und Schreibweise von ı und ß."]
+  }
+}

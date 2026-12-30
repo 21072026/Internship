@@ -2,8 +2,11 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Check, GitMerge, Loader2, Pencil, Trash2, X } from 'lucide-react';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { useT } from '@/i18n/client';
 import { MAX_TAGS_PER_ORG, isValidTagName } from '@/lib/tags';
+import { adminFailure } from '@/lib/adminFailure';
+import { sendRequest } from '@/lib/sendRequest';
 
 interface Row {
   id: string;
@@ -37,12 +40,13 @@ export function TagManager() {
   const [mergeInto, setMergeInto] = useState('');
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
 
+  const [failed, setFailed] = useState(false);
   const load = useCallback(() => {
     setLoading(true);
     fetch('/api/tags')
-      .then((r) => (r.ok ? r.json() : { tags: [] }))
-      .then((d) => setRows(d.tags ?? []))
-      .catch(() => {})
+      .then((r) => { if (!r.ok) throw new Error('load'); return r.json(); })
+      .then((d) => { setRows(d.tags ?? []); setFailed(false); })
+      .catch(() => setFailed(true))
       .finally(() => setLoading(false));
   }, []);
 
@@ -52,10 +56,10 @@ export function TagManager() {
     setBusyId(id);
     setError('');
     try {
-      const res = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...init });
+      const res = await sendRequest(url, { headers: { 'Content-Type': 'application/json' }, ...init });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
-        setError(body?.code === 'duplicate' ? m.errorDuplicate : (body?.error ?? m.errorGeneric));
+        setError(adminFailure(res, body, t, { codes: { duplicate: m.errorDuplicate }, fallback: m.errorGeneric }));
         return false;
       }
       load();
@@ -95,6 +99,7 @@ export function TagManager() {
 
   if (loading) return <p className="text-sm text-gray-400">{m.loading}</p>;
 
+  if (failed) return <LoadErrorLine onRetry={load} />;
   if (rows.length === 0) {
     return (
       <div data-testid="tag-admin-empty" className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-10 text-center">
@@ -108,7 +113,7 @@ export function TagManager() {
     <div>
       <p className="mb-3 text-xs text-gray-400">{m.count.replace('{n}', String(rows.length)).replace('{max}', String(MAX_TAGS_PER_ORG))}</p>
       {error && (
-        <p data-testid="tag-admin-error" className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">
+        <p role="alert" data-testid="tag-admin-error" className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">
           {error}
         </p>
       )}
@@ -119,7 +124,7 @@ export function TagManager() {
             <tr className="border-b border-gray-200 dark:border-gray-800 text-left text-gray-500">
               <th className="px-4 py-3 font-medium">{m.colName}</th>
               <th className="px-4 py-3 font-medium">{m.colUsage}</th>
-              <th className="px-4 py-3 font-medium text-right"></th>
+              <td className="px-4 py-3 font-medium text-right" />
             </tr>
           </thead>
           <tbody>
@@ -131,6 +136,7 @@ export function TagManager() {
                       <input
                         value={draftName}
                         onChange={(e) => setDraftName(e.target.value)}
+                        aria-label={m.colName}
                         data-testid="tag-edit-name"
                         className="rounded-lg border border-gray-300 dark:border-gray-700 px-2 py-1 text-sm dark:bg-gray-800"
                       />
@@ -159,6 +165,7 @@ export function TagManager() {
                       <select
                         value={mergeInto}
                         onChange={(e) => setMergeInto(e.target.value)}
+                        aria-label={m.mergePick}
                         data-testid="tag-merge-target"
                         className="rounded-lg border border-gray-300 dark:border-gray-700 px-2 py-1 text-sm dark:bg-gray-800"
                       >

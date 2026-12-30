@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { CheckCircle2, Circle } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -14,6 +14,8 @@ import type { Funnel } from '@/lib/affiliateFunnelRule';
 import { AffiliateTabs } from './AffiliateTabs';
 import { HelpTip } from '@/components/guidance/HelpTip';
 import { affiliateGuideHref } from '@/lib/affiliateGuide';
+import { sendRequest } from '@/lib/sendRequest';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 
 // The partner programme's home (docs/affiliate-module.md, #3173): what the
 // programme holds now, read through GET /api/admin/affiliate/overview — the same
@@ -25,6 +27,9 @@ const PARTNER_STATUSES = ['ACTIVE', 'SUSPENDED', 'TERMINATED'] as const;
 // Funnel tab's total row for "all time".
 const FUNNEL_STEPS = ['clicks', 'uniqueClicks', 'registrations', 'paying', 'active', 'passive'] as const;
 
+// The last day that counts as overdue (UTC, like the overview's own sum); `to` is inclusive.
+const yesterday = () => new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
 export default function AdminAffiliatesPage() {
   const t = useT();
   const L = t.affiliateAdmin;
@@ -35,14 +40,14 @@ export default function AdminAffiliatesPage() {
   const [failed, setFailed] = useState(false);
   const [forbidden, setForbidden] = useState(false);
 
-  useEffect(() => {
-    void (async () => {
-      const res = await fetch('/api/admin/affiliate/overview');
-      if (res.status === 403) setForbidden(true);
-      else if (!res.ok) setFailed(true);
-      else setData(await res.json());
-    })();
+  const load = useCallback(async () => {
+    setFailed(false);
+    const res = await sendRequest('/api/admin/affiliate/overview');
+    if (res.status === 403) setForbidden(true);
+    else if (!res.ok) setFailed(true);
+    else setData(await res.json());
   }, []);
+  useEffect(() => { void load(); }, [load]);
 
   if (forbidden) return <p className="text-sm text-gray-600 dark:text-gray-400">{L.noAccess}</p>;
   // A count always says what it counts (#4009): "107 commissions", "5 payouts" —
@@ -66,7 +71,7 @@ export default function AdminAffiliatesPage() {
       </h1>
       <AffiliateTabs />
       {failed ? (
-        <p className="text-sm text-red-600" role="alert">{L.overviewFailed}</p>
+        <LoadErrorCard onRetry={() => void load()} />
       ) : !data ? (
         <SkeletonRows rows={4} />
       ) : (
@@ -121,6 +126,25 @@ export default function AdminAffiliatesPage() {
                   </Link>
                 )}
               </div>
+
+              {(data.overdue.count > 0 || data.withoutBankDetails.count > 0) && (
+                <ul className="space-y-1 rounded-lg bg-amber-50 p-3 text-sm text-amber-800" data-testid="affiliate-overview-attention">
+                  {data.overdue.count > 0 && (
+                    <li>
+                      <Link href={`/admin/affiliates/commissions?status=APPROVED&to=${yesterday()}`} className="underline" data-testid="affiliate-overview-overdue">
+                        {interpolate(L.overdue, { count: counted(data.overdue.count, L.commissionCountOne, L.commissionCount), amount: money(data.overdue.amountMinor) })}
+                      </Link>
+                    </li>
+                  )}
+                  {data.withoutBankDetails.count > 0 && (
+                    <li>
+                      <Link href="/admin/affiliates/partners?payout=none" className="underline" data-testid="affiliate-overview-no-details">
+                        {interpolate(L.noBankDetails, { count: counted(data.withoutBankDetails.count, L.commissionCountOne, L.commissionCount), amount: money(data.withoutBankDetails.amountMinor) })}
+                      </Link>
+                    </li>
+                  )}
+                </ul>
+              )}
 
               <Card data-testid="affiliate-overview-funnel">
                 <CardHeader>

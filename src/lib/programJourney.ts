@@ -53,6 +53,7 @@ import {
   type SatisfactionFacts,
   type StepTimelineEntry,
 } from '@/lib/programJourneyRule';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -153,34 +154,6 @@ async function candidateRelations(step: StepRow, now: Date, take: number): Promi
   });
 }
 
-/**
- * The live steps of a relation's programme that are due for it right now and
- * have not run — what the participant view (#1855) shows as "due now".
- */
-export async function dueSteps(relationId: string, now = new Date()): Promise<{ step: StepRow; dueAt: Date }[]> {
-  const rel = await prisma.mentorshipRelation.findUnique({
-    where: { id: relationId },
-    select: {
-      ...RELATION_SELECT,
-      cohortId: true,
-      statusChanges: { orderBy: { createdAt: 'asc' }, select: { toStatus: true, createdAt: true } },
-      programStepRuns: { select: { stepId: true } },
-    },
-  });
-  if (!rel?.cohortId) return [];
-  const steps = await prisma.programStep.findMany({ where: { programId: rel.cohortId, orgId: rel.orgId }, orderBy: { order: 'asc' } });
-  const ran = new Set(rel.programStepRuns.map((r) => r.stepId));
-  const stageKeys = new Set((await resolvePipelineStages(rel.orgId)).map((s) => s.key));
-  const facts = anchorFacts(rel);
-  const out: { step: StepRow; dueAt: Date }[] = [];
-  for (const step of steps) {
-    if (ran.has(step.id) || !isLiveStep(step, now)) continue;
-    const due = resolveDueAt(step, facts, stageKeys);
-    if (due.kind === 'due' && isDeliverable(due.dueAt, now)) out.push({ step, dueAt: due.dueAt });
-  }
-  return out;
-}
-
 function anchorFacts(rel: { startDate: Date; statusChanges?: { toStatus: string; createdAt: Date }[]; pipelineStatus?: string }) {
   const stageEntries = new Map<string, Date>();
   for (const c of rel.statusChanges ?? []) if (!stageEntries.has(c.toStatus)) stageEntries.set(c.toStatus, c.createdAt);
@@ -257,7 +230,7 @@ async function runOne(step: StepRow, rel: RelationRow, dueAt: Date, now: Date, r
     });
     runId = run.id;
   } catch (error) {
-    if ((error as { code?: string })?.code === 'P2002') {
+    if (isUniqueViolation(error)) {
       result.alreadyClaimed++;
       return;
     }
@@ -353,5 +326,3 @@ export async function previewJourney(programId: string, relationId: string, now 
 }
 
 // ── Scheduling ───────────────────────────────────────────────────────────────
-
-

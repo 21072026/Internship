@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { z } from 'zod';
 import { authOptions } from '@/lib/auth';
-import { actorFromSession, can } from '@/lib/authz';
+import { sessionCan } from '@/lib/authz';
 import { prisma } from '@/lib/prisma';
 import { withTenantScope } from '@/lib/orgContext';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
@@ -29,8 +29,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const capGate = await requireCapability(session.user.orgId, 'mentorship');
   if (capGate) return capGate;
   const { id } = await params;
-  const actor = await actorFromSession(session);
-  const isAdmin = !!actor && (await can(actor, 'relation.write', undefined, session));
+  const isAdmin = await sessionCan(session, 'relation.write');
 
   return withTenantScope(session, async () => {
     const relation = await prisma.mentorshipRelation.findFirst({

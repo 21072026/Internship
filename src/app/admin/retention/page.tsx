@@ -39,7 +39,7 @@ export default async function AdminRetentionPage() {
                 <th className="px-4 py-3 font-medium">{r.colConsent}</th>
                 <th className="px-4 py-3 font-medium">{r.colMonths}</th>
                 <th className="px-4 py-3 font-medium">{r.colStatus}</th>
-                <th className="px-4 py-3 font-medium"></th>
+                <td className="px-4 py-3 font-medium" />
               </tr>
             </thead>
             <tbody>

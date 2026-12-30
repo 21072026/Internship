@@ -13,6 +13,7 @@ import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { tenantAdminIds } from '@/lib/tenantAdmins';
 import { requireCapability } from '@/lib/capabilityGate';
 import { requirePermission } from '@/lib/authz';
+import { httpUrl } from '@/lib/httpUrl';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { capSkills } from '@/lib/skills';
 import { emailTakenInOrgWorld } from '@/lib/userWorld';
@@ -21,6 +22,8 @@ import { resolveRequestVertical } from '@/i18n/server';
 import { verticalHasCapability } from '@/lib/verticals';
 import type { Prisma } from '@prisma/client';
 import { checkPublicAnswers, publicAnswersSchema } from '@/lib/forms/publicAnswers';
+import { logger } from '@/lib/logger';
+import { looksAutomated } from '@/lib/formTiming';
 
 // Public "become a mentor" applications (#904): anyone can apply without an
 // account; an admin reviews the queue (#905/#933). Deliberately does NOT
@@ -39,13 +42,15 @@ const applySchema = z.object({
   experience: z.string().max(TEXT_LIMITS.mentorApplicationExperience).optional(),
   motivation: z.string().max(TEXT_LIMITS.mentorApplicationMotivation).optional(),
   capacity: z.number().int().min(1).optional(),
-  linkedinUrl: z.url().max(TEXT_LIMITS.profileUrl).optional().or(z.literal('')),
+  linkedinUrl: httpUrl().max(TEXT_LIMITS.profileUrl).optional().or(z.literal('')),
   locale: z.enum(locales).optional(),
   // Anti-spam (mirrors the public-contact form, src/app/api/public-contact/[userId]/route.ts):
   // a hidden honeypot field bots fill in, and a client-stamped render time to
   // reject implausibly fast submits. Accept any value so a filled trap still
   // passes validation — a 400 here would tip bots off.
   website: z.string().max(500).optional(),
+  // Milliseconds the form was open; `renderedAt` is the same signal from an older page (@/lib/formTiming).
+  elapsedMs: z.number().optional(),
   renderedAt: z.number().int().optional(),
   // Answers to the org's REGISTRATION questions for mentors (#1803), staged on the row.
   formAnswers: publicAnswersSchema,
@@ -66,15 +71,14 @@ export async function POST(request: Request) {
   if (!parsed.success) {
     return NextResponse.json({ error: 'Validation failed' }, { status: 400 });
   }
-  const { fullName, phone, expertise, experience, motivation, capacity, linkedinUrl, locale, website, renderedAt } = parsed.data;
+  const { fullName, phone, expertise, experience, motivation, capacity, linkedinUrl, locale, website } = parsed.data;
   // Normalize (trim + lowercase) so a casing/whitespace difference can't dodge
   // the duplicate-pending and existing-account checks below.
   const email = parsed.data.email.trim().toLowerCase();
 
   // Honeypot filled, or submitted implausibly fast (<3s) → silently accept so
   // bots get no signal, but nothing is created.
-  const tooFast = typeof renderedAt === 'number' && Date.now() - renderedAt < 3000;
-  if (website || tooFast) return NextResponse.json({ ok: true });
+  if (looksAutomated({ ...parsed.data, honeypot: website })) return NextResponse.json({ ok: true });
 
   // Per-email limit in addition to the per-IP one above: an attacker rotating
   // IPs must not be able to hammer one address (mirrors the login brute-force
@@ -158,7 +162,7 @@ export async function POST(request: Request) {
   // (src/app/api/invite/route.ts), which trades responsiveness for reporting
   // send success back to an admin who is watching a spinner.
   void sendMentorApplicationReceivedEmail({ to: email, fullName, locale }).catch((e) => {
-    console.error('Mentor application received email failed:', e);
+    logger.error('Mentor application received email failed', { error: e });
   });
 
   return NextResponse.json({ ok: true });
@@ -194,7 +198,7 @@ export async function GET(request: Request) {
     const [items, total] = await Promise.all([
       prisma.mentorApplication.findMany({
         where,
-        orderBy: { createdAt: 'desc' },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         skip: (page - 1) * PAGE_SIZE,
         take: PAGE_SIZE,
       }),

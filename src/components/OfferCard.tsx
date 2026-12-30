@@ -189,7 +189,7 @@ export function OfferCard() {
           </a>
         </div>
         {letterOpen && offer.letterSnapshot && (
-          <div className="mt-3 max-h-96 overflow-y-auto">
+          <div tabIndex={0} role="region" aria-label={t.offers.letter.title} className="mt-3 max-h-96 overflow-y-auto">
             <OfferLetterView markdown={offer.letterSnapshot} testId="offer-letter-text" />
           </div>
         )}

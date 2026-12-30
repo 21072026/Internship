@@ -1,6 +1,10 @@
 import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { signInViaApi } from './helpers/auth';
+import { freshIp } from './helpers/rateLimit';
+
+// Scheduling is limited to 20 a minute per address: this file spends its own.
+test.use({ extraHTTPHeaders: freshIp('auto-meet-link') });
 
 test.afterAll(async () => {
   await prisma.$disconnect();

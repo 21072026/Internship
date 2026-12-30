@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { programPeopleWhere } from '@/lib/programScopeRule';
 import { requireRoleOrPermission } from '@/lib/authz';
+import { parseListSort, userOrderBy } from '@/lib/listSort';
 import { prisma } from '@/lib/prisma';
 import { withTenantScope } from '@/lib/orgContext';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
@@ -9,6 +10,8 @@ import { getMentorAvailability } from '@/lib/mentorAvailability';
 import type { Prisma } from '@prisma/client';
 import { isTagMode, parseTagIds } from '@/lib/tags';
 import { pickerLimit, pickerRoles } from '@/lib/userPickerQuery';
+import { searchWhere } from '@/lib/searchText';
+import { logger } from '@/lib/logger';
 
 // Field sets, narrowest first (#855). The admin list used to return every
 // column — email, phone, university, department, birth year — for every user in
@@ -170,9 +173,8 @@ export async function GET(request: Request) {
         filters.isActive = true;
         filters.participantState = 'BENCHED';
       }
-      if (search) {
-        filters.OR = [{ fullName: { contains: search } }, { email: { contains: search } }];
-      }
+      // Its own conjunct below: the tag filter owns `filters.AND`.
+      const searchFilter = searchWhere<Prisma.UserWhereInput>(search ?? '', (text) => [{ fullName: text }, { email: text }]);
 
       // Tag filter (#887), evaluated in the DATABASE. The candidate list pages
       // through the server, so filtering client-side would filter one page and
@@ -197,7 +199,7 @@ export async function GET(request: Request) {
       // an `AND`, so the search's `OR` and the tag filter's `AND` above can
       // neither widen nor replace it.
       const programScope: Prisma.UserWhereInput[] = grants ? [programPeopleWhere(grants) as Prisma.UserWhereInput] : [];
-      const where = withinTenant<Prisma.UserWhereInput>({ AND: [filters, ...programScope] }, tenant);
+      const where = withinTenant<Prisma.UserWhereInput>({ AND: [filters, searchFilter, ...programScope] }, tenant);
 
       // Mentor picker with capacity/availability (#942): same `where` filters
       // as everything else here, but the response needs two computed fields no
@@ -216,7 +218,7 @@ export async function GET(request: Request) {
       if (view === 'mentorAvailability') {
         const roles = pickerRoles(searchParams.get('roles'), roleParam);
         const limit = pickerLimit(searchParams.get('limit'));
-        const pickerWhere = withinTenant<Prisma.UserWhereInput>({ ...filters, role: { in: roles } }, tenant);
+        const pickerWhere = withinTenant<Prisma.UserWhereInput>({ AND: [filters, searchFilter, { role: { in: roles } }] }, tenant);
         const [users, total] = await Promise.all([
           prisma.user.findMany({
             where: pickerWhere,
@@ -270,7 +272,7 @@ export async function GET(request: Request) {
         prisma.user.findMany({
           where,
           select,
-          orderBy: { createdAt: 'desc' },
+          orderBy: userOrderBy(parseListSort(searchParams.get('sort'))),
           skip: (page - 1) * perPage,
           take: perPage,
         }),
@@ -279,7 +281,7 @@ export async function GET(request: Request) {
       return NextResponse.json({ users: withAccountState(users), total, page, perPage, archivedCount });
     });
   } catch (error) {
-    console.error('Get users error:', error);
+    logger.error('Get users error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

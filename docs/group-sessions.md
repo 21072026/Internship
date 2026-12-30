@@ -50,14 +50,14 @@ first. `GET /api/events` lists a session as upcoming until it **ends**, then und
 In-app (`notifyIfAllowed`, category `meetingReminders`): `event.published` to the audience,
 `event.promoted`, `event.cancelled`, `event.updated` (a new time) and `event.placeChanged` (a new
 place or link; one notice when both change). A **promotion** and a **call-off** are
-also mailed through `sendEmail()` (`sendGroupEventEmail()`, category `meeting-invite`, so the
-person's meeting-invitation opt-out, the lane and the outbound-approval entry all already
-apply). A publish is never mailed: the audience can be the whole org.
+also mailed (`sendGroupEventEmail()`, category `meeting-invite`, through the notification
+router, so the person's meeting-invitation opt-out, quiet hours, the lane and the
+outbound-approval entry all apply; a mail held past the start is dropped). A publish is never mailed: the audience can be the whole org.
 
 **Reminders** (#4222): the quarter-hourly job `meetings.groupSessionReminders`
 (`src/lib/groupEventReminders.ts`) tells the host and every REGISTERED person at the
-organization's `meetingReminderLeadsMinutes`, else a day and an hour before — bell and push. A
-mail under `meeting_reminders` is built but off (`{ email: true }`, not passed by the job). There is no stamp on the session: the ledger's dedupe key (session,
+organization's `meetingReminderLeadsMinutes`, else a day and an hour before — bell, push and mail,
+each following the person's `meeting_reminders` choices. There is no stamp on the session: the ledger's dedupe key (session,
 start, lead, person) is the single shot, so a session that moved is reminded again.
 
 ## Video

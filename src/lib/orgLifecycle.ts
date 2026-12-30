@@ -25,6 +25,7 @@ import {
   type ArchiveRefusal,
   type RenameRefusal,
 } from '@/lib/orgLifecycleRule';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 
 export interface LifecycleActor {
   id: string;
@@ -101,7 +102,7 @@ export async function renameOrganization(
     });
   } catch (e) {
     // The unique index is the real arbiter: two renames racing for one slug.
-    if ((e as { code?: string }).code === 'P2002') return { ok: false, code: 'slug_taken' };
+    if (isUniqueViolation(e)) return { ok: false, code: 'slug_taken' };
     throw e;
   }
 

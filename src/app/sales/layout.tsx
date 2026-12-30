@@ -10,6 +10,7 @@ import { ResponsiveShell } from '@/components/ResponsiveShell';
 import { BrandWordmark } from '@/components/BrandWordmark';
 import { InstallAppButton } from '@/components/InstallAppButton';
 import { GlobalSearch } from '@/components/GlobalSearch';
+import { TourProvider } from '@/components/guidance/TourProvider';
 import { MentorNav } from '@/components/MentorNav';
 import { getServerDictionary } from '@/i18n/server';
 import { APP_VERSION } from '@/lib/version';
@@ -23,6 +24,7 @@ import { hasSalesSurface, NEUTRAL_HOME } from '@/lib/salesSurface';
 import { ModeSwitcher } from '@/components/ModeSwitcher';
 import { availableModes } from '@/lib/dualRole';
 import { I18nScope } from '@/i18n/scope';
+import { signInHere } from '@/lib/signInHere';
 
 // Signed-in area: never in a search result (#1376).
 export const metadata = NO_INDEX;
@@ -43,7 +45,7 @@ export const metadata = NO_INDEX;
 // switch appears only for an ADMIN who also sells (admin ↔ sales).
 async function SalesLayout({ children }: { children: React.ReactNode }) {
   const session = await getServerSession(authOptions);
-  if (!session) redirect('/auth/signin');
+  if (!session) redirect(await signInHere());
 
   const capabilities = await shellCapabilities(session.user.orgId);
   if (!hasSalesSurface(session.user.role, capabilities)) {
@@ -72,45 +74,47 @@ async function SalesLayout({ children }: { children: React.ReactNode }) {
   const customStages = await resolveCustomStages(session.user.orgId);
 
   return (
-    <ResponsiveShell
-      brand={<BrandWordmark oneLine href={'/sales'} />}
-      headerExtra={<GlobalSearch surface="sales" />}
-      mobileSearch={<GlobalSearch mobile surface="sales" />}
-      sidebar={
-        <aside className="w-64 h-full bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 flex flex-col">
-          <div className="p-6 border-b border-gray-200">
-            <div className="flex items-center gap-2">
-              <BrandWordmark href={'/sales'} />
-              <BetaBadge />
+    <TourProvider role="SALES" autostart={session.user.role === 'MENTOR' && !session.user.impersonatorId}>
+      <ResponsiveShell
+        brand={<BrandWordmark oneLine href={'/sales'} />}
+        headerExtra={<GlobalSearch surface="sales" />}
+        mobileSearch={<GlobalSearch mobile surface="sales" />}
+        sidebar={
+          <aside className="w-64 h-full bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 flex flex-col">
+            <div className="p-6 border-b border-gray-200">
+              <div className="flex items-center gap-2">
+                <BrandWordmark href={'/sales'} />
+                <BetaBadge />
+              </div>
+              <p className="text-xs text-gray-500 mt-1" data-testid="sales-panel-label">
+                {t.panel.sales}
+              </p>
             </div>
-            <p className="text-xs text-gray-500 mt-1" data-testid="sales-panel-label">
-              {t.panel.sales}
-            </p>
-          </div>
 
-          <nav className="flex-1 p-4 space-y-1 overflow-y-auto" data-testid="sales-nav">
-            <MentorNav capabilities={capabilities} set="sales" />
-            <InstallAppButton />
-          </nav>
+            <nav className="flex-1 p-4 space-y-1 overflow-y-auto" data-testid="sales-nav">
+              <MentorNav capabilities={capabilities} set="sales" />
+              <InstallAppButton />
+            </nav>
 
-          <ModeSwitcher modes={modes} />
+            <ModeSwitcher modes={modes} />
 
-          <AccountMenu
-            name={session.user.name}
-            email={session.user.email}
-            avatarUrl={me?.avatarUrl}
-            fallback="S"
-            avatarClassName="bg-green-100 text-green-700"
-            accountHref="/account"
-            locale={locale}
-            partnerPortal={await offersPartnerPortal(session.user)}
-            version={APP_VERSION}
-          />
-        </aside>
-      }
-    >
-      <PipelineStagesProvider stages={customStages}>{children}</PipelineStagesProvider>
-    </ResponsiveShell>
+            <AccountMenu
+              name={session.user.name}
+              email={session.user.email}
+              avatarUrl={me?.avatarUrl}
+              fallback="S"
+              avatarClassName="bg-green-100 text-green-700"
+              accountHref="/account"
+              locale={locale}
+              partnerPortal={await offersPartnerPortal(session.user)}
+              version={APP_VERSION}
+            />
+          </aside>
+        }
+      >
+        <PipelineStagesProvider stages={customStages}>{children}</PipelineStagesProvider>
+      </ResponsiveShell>
+    </TourProvider>
   );
 }
 

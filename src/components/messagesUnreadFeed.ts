@@ -1,3 +1,4 @@
+// i18n-scopes: no-dictionary — `signal.counts.messages` is a count, not a namespace.
 'use client';
 
 // The header's unread-message count, ONE copy per tab (#3593).

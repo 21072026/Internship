@@ -8,6 +8,8 @@ import type { Role } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import type { Locale } from '@/i18n/config';
 import { isSatisfied } from '@/lib/documentReview';
+import { searchWhere } from '@/lib/searchText';
+import type { Prisma } from '@prisma/client';
 
 export interface RequirementLabels { en: string; tr: string; de: string }
 
@@ -198,7 +200,7 @@ export async function bulkMissingRequirements(options: {
     orgId: options.orgId,
     role: options.role,
     isActive: true,
-    ...(search ? { OR: [{ fullName: { contains: search } }, { email: { contains: search } }] } : {}),
+    ...searchWhere<Prisma.UserWhereInput>(search ?? '', (text) => [{ fullName: text }, { email: text }]),
     ...(options.stage ? { menteeRelations: { some: { status: 'ACTIVE' as const, pipelineStatus: options.stage } } } : {}),
   };
   const [requirements, users, eligibleUserCount] = await Promise.all([
@@ -219,7 +221,7 @@ export async function bulkMissingRequirements(options: {
         menteeRelations: { where: { status: 'ACTIVE' }, select: { pipelineStatus: true } },
         documents: { where: { isTemplate: false, requirementId: { not: null } }, select: satisfactionSelect },
       },
-      orderBy: { fullName: 'asc' },
+      orderBy: [{ fullName: 'asc' }, { id: 'asc' }],
       skip: (options.page - 1) * options.pageSize,
       take: options.pageSize,
     }),

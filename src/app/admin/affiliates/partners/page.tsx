@@ -4,6 +4,7 @@ import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, ty
 import { createPortal } from 'react-dom';
 import { Filter, MoreHorizontal, UserPlus } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
+import { revealFocused } from '@/lib/revealFocused';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -24,6 +25,9 @@ import { PARTNER_LIST, hasListFilter, listQueryParams } from '@/lib/affiliateLis
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { HelpTip } from '@/components/guidance/HelpTip';
 import { affiliateGuideHref } from '@/lib/affiliateGuide';
+import { sendRequest } from '@/lib/sendRequest';
+import { adminFailure } from '@/lib/adminFailure';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 
 // The programme's partners (docs/affiliate-module.md, #3116): list with totals,
 // add a partner, suspend / reactivate / terminate, and reveal the payout IBAN for
@@ -94,7 +98,7 @@ function AffiliatePartners() {
   const beginRequest = useLatestRequest();
   const load = useCallback(async () => {
     const isLatest = beginRequest();
-    const res = await fetch(`/api/admin/affiliate/partners?${qs}`);
+    const res = await sendRequest(`/api/admin/affiliate/partners?${qs}`);
     if (!isLatest()) return;
     if (res.status === 403) {
       setForbidden(true);
@@ -120,7 +124,7 @@ function AffiliatePartners() {
     setBusy(true);
     setIssues(new Set());
     try {
-      const res = await fetch('/api/admin/affiliate/partners', {
+      const res = await sendRequest('/api/admin/affiliate/partners', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(form),
@@ -137,7 +141,7 @@ function AffiliatePartners() {
       } else if (body.code === 'invalid_input') {
         setIssues(new Set(body.issues));
         toast(L.invalid, 'error');
-      } else toast(L.failed, 'error');
+      } else toast(adminFailure(res, body, t, { fallback: L.failed }), 'error');
     } finally {
       setBusy(false);
     }
@@ -148,7 +152,7 @@ function AffiliatePartners() {
     setEmailIssues(new Set());
     setEmailInviteLink(null);
     try {
-      const res = await fetch('/api/admin/affiliate/partners/invite', {
+      const res = await sendRequest('/api/admin/affiliate/partners/invite', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(emailInvite),
@@ -158,7 +162,7 @@ function AffiliatePartners() {
         setEmailInvite({ email: '', displayName: '' });
         if (body.inviteError) {
           const code = body.inviteError as keyof typeof L.inviteErrors;
-          toast(code in L.inviteErrors ? L.inviteErrors[code] : L.failed, 'error');
+          toast(code in L.inviteErrors ? L.inviteErrors[code] : adminFailure(res, body, t, { fallback: L.failed }), 'error');
         } else if (body.invitation?.emailSent) {
           toast(body.invitation.existingAccount ? L.invitedExisting : L.invited);
           setInviting(false);
@@ -173,7 +177,7 @@ function AffiliatePartners() {
       } else if (body.code === 'invalid_input') {
         setEmailIssues(new Set(body.issues));
         toast(L.invalid, 'error');
-      } else toast(L.failed, 'error');
+      } else toast(adminFailure(res, body, t, { fallback: L.failed }), 'error');
     } finally {
       setBusy(false);
     }
@@ -182,7 +186,7 @@ function AffiliatePartners() {
   async function setState(id: string, status: Status, noticeEffectiveOn: string | null = null) {
     setBusy(true);
     try {
-      const res = await fetch(`/api/admin/affiliate/partners/${id}`, {
+      const res = await sendRequest(`/api/admin/affiliate/partners/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status, noticeEffectiveOn }),
@@ -193,7 +197,7 @@ function AffiliatePartners() {
         if (body.drift > 0) toast(interpolate(L.drift, { n: String(body.drift) }), 'error');
         setTerminating(null);
         await load();
-      } else toast(body.code === 'invalid_transition' ? t.affiliatePayments.errors.invalid_transition : L.failed, 'error');
+      } else toast(body.code === 'invalid_transition' ? t.affiliatePayments.errors.invalid_transition : adminFailure(res, body, t, { fallback: L.failed }), 'error');
     } finally {
       setBusy(false);
     }
@@ -202,7 +206,7 @@ function AffiliatePartners() {
   async function invite(id: string) {
     setBusy(true);
     try {
-      const res = await fetch(`/api/admin/affiliate/partners/${id}/invite`, { method: 'POST' });
+      const res = await sendRequest(`/api/admin/affiliate/partners/${id}/invite`, { method: 'POST' });
       const body = await res.json().catch(() => ({}));
       if (res.ok) {
         if (body.emailSent) toast(body.existingAccount ? L.invitedExisting : L.invited);
@@ -210,7 +214,7 @@ function AffiliatePartners() {
         await load();
       } else {
         const code = body.code as keyof typeof L.inviteErrors | undefined;
-        toast(code && code in L.inviteErrors ? L.inviteErrors[code] : L.failed, 'error');
+        toast(code && code in L.inviteErrors ? L.inviteErrors[code] : adminFailure(res, body, t, { fallback: L.failed }), 'error');
       }
     } finally {
       setBusy(false);
@@ -218,14 +222,14 @@ function AffiliatePartners() {
   }
 
   async function reveal(id: string) {
-    const res = await fetch(`/api/admin/affiliate/partners/${id}/payout-details`);
+    const res = await sendRequest(`/api/admin/affiliate/partners/${id}/payout-details`);
     const body = await res.json().catch(() => ({}));
     if (res.ok && body.details) setRevealed({ ...revealed, [id]: body.details });
-    else toast(L.failed, 'error');
+    else toast(adminFailure(res, body, t, { fallback: L.failed }), 'error');
   }
 
   if (forbidden) return <p className="text-sm text-gray-600 dark:text-gray-400">{t.affiliateAdmin.noAccess}</p>;
-  if (failed) return <p className="text-sm text-red-600" role="alert">{L.failed}</p>;
+  if (failed) return <LoadErrorCard onRetry={() => { setFailed(false); void load(); }} />;
 
   const T = L.table;
   const terminatingRow = terminating ? rows?.find((r) => r.id === terminating.id) ?? null : null;
@@ -257,7 +261,7 @@ function AffiliatePartners() {
         <EmptyState testId="affiliate-partners" title={L.empty} />
       ) : (
         <Card padding="none">
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto" onFocus={revealFocused}>
             <table className="w-full text-sm" data-testid="affiliate-partner-list">
               <thead className="text-left text-xs font-medium text-gray-500">
                 <tr className="border-b border-gray-100 dark:border-gray-800">

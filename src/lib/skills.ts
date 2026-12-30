@@ -318,7 +318,7 @@ function truncateSkill(skill: string, max: number): string {
 
 /**
  * The label a dense list view shows. A display-side net only: the data is fixed
- * by the rules above and by `prisma/split-oversized-skills.mjs`, but rows
+ * by the rules above and by `prisma/backfill-skill-lists.mjs`, but rows
  * written before either existed are still out there, and no card should be
  * destroyed by one of them again.
  */

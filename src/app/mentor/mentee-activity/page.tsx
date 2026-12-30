@@ -4,12 +4,13 @@ import { redirect } from 'next/navigation';
 import { getServerDictionary } from '@/i18n/server';
 import { getMentorMenteeActivity } from '@/lib/activityReport';
 import { ActivityReportView } from '@/components/ActivityReportView';
+import { signInHere } from '@/lib/signInHere';
 
 const ALLOWED_DAYS = [1, 7, 30];
 
 export default async function MentorActivityPage({ searchParams }: { searchParams: Promise<{ days?: string }> }) {
   const session = await getServerSession(authOptions);
-  if (!session) redirect('/auth/signin');
+  if (!session) redirect(await signInHere());
   const { locale, t } = await getServerDictionary();
 
   const sp = await searchParams;

@@ -1,5 +1,6 @@
 'use client';
 
+import { tabKeys } from '@/components/ui/rovingKeys';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -16,6 +17,7 @@ import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 import { fillTemplate } from '@/components/ui/fillTemplate';
 import { useLocale, useT } from '@/i18n/client';
 import { useLatestRequest } from '@/lib/useLatestRequest';
+import { useAdminWrite } from '@/hooks/useAdminWrite';
 
 // /admin/safeguarding (#2056) — the review queue for messages that shared a
 // contact detail or hit the org's watch list, plus the watch list itself and
@@ -146,6 +148,7 @@ function SettingsCard() {
 
 export default function SafeguardingPage() {
   const t = useT();
+  const write = useAdminWrite();
   const s = t.safeguarding;
   const locale = useLocale();
   const [status, setStatus] = useState<Status>('open');
@@ -190,13 +193,13 @@ export default function SafeguardingPage() {
 
   const review = async (id: string, body: { outcome: Outcome } | { reopen: true }) => {
     setBusy(id);
-    const res = await fetch(`/api/admin/safeguarding/${encodeURIComponent(id)}`, {
+    const res = await write(`/api/admin/safeguarding/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
-    }).catch(() => null);
+    });
     setBusy(null);
-    if (res?.ok) void load();
+    if (res.ok) void load();
   };
 
   const tabs: { key: Status; label: string }[] = [
@@ -223,13 +226,14 @@ export default function SafeguardingPage() {
       </div>
 
       <Card className="p-5 space-y-4">
-        <div className="flex flex-wrap items-center gap-2" role="tablist">
+        <div className="flex flex-wrap items-center gap-2" role="tablist" onKeyDown={tabKeys}>
           {tabs.map((tab) => (
             <button
               key={tab.key}
               type="button"
               role="tab"
               aria-selected={status === tab.key}
+              tabIndex={status === tab.key ? 0 : -1}
               onClick={() => {
                 setStatus(tab.key);
                 setPage(1);

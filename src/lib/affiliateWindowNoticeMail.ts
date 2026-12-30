@@ -13,8 +13,8 @@
 //
 // Through the router (#1711): the copy is built here and sealed in the job, sent
 // as-is under the category `affiliate-window-ending` (task_reminders,
-// src/lib/emailGroups.ts). The partner portal has no bell, so the channel is
-// e-mail only; the portal shows the same date in its own column (#3557).
+// src/lib/emailGroups.ts). The portal's bell gets one line with the
+// number of customers; the portal shows the dates in its own column (#3557).
 
 import { createHash } from 'node:crypto';
 import { defaultLocale, isLocale, type Locale } from '@/i18n/config';
@@ -65,7 +65,7 @@ export async function sendAffiliateWindowNotice(input: {
     .join('');
 
   return notifyEvent(input.userId, 'affiliate.windowEnding', { count: String(input.items.length) }, {
-    channels: ['email'],
+    channels: ['inApp', 'email'],
     orgId: input.orgId,
     dedupeKey: windowNoticeDedupeKey(input.partnerId, input.items),
     email: {

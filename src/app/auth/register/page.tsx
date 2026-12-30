@@ -1,5 +1,5 @@
 import { BrandProvider } from '@/lib/brandClient';
-import { invitationBrand } from '@/lib/invitationBrand';
+import { invitationLanding } from '@/lib/invitationBrand';
 import { headers } from 'next/headers';
 import RegisterClient from './RegisterClient';
 import { demoFormOpen } from '@/lib/demoForm';
@@ -13,16 +13,12 @@ import { socialButtonsForHeaders } from '@/lib/socialSignIn';
 // brand as it was — the same answer, so the page says nothing about a token.
 export default async function RegisterPage({ searchParams }: { searchParams: Promise<{ token?: string | string[] }> }) {
   const { token } = await searchParams;
-  const brand = await invitationBrand(typeof token === 'string' ? token : null);
+  const landing = await invitationLanding(typeof token === 'string' ? token : null);
   const h = await headers();
   // Social sign-up (#1962): only the providers the operator configured.
   const social = socialButtonsForHeaders((n) => h.get(n));
   const offerDemo = await demoFormOpen();
-  return brand ? (
-    <BrandProvider brand={brand}>
-      <RegisterClient social={social} offerDemo={offerDemo} />
-    </BrandProvider>
-  ) : (
-    <RegisterClient social={social} offerDemo={offerDemo} />
-  );
+  const invitation = landing && { inviter: landing.inviter, role: landing.role, boundToEmail: landing.boundToEmail };
+  const form = <RegisterClient social={social} offerDemo={offerDemo} invitation={invitation} />;
+  return landing?.brand ? <BrandProvider brand={landing.brand}>{form}</BrandProvider> : form;
 }

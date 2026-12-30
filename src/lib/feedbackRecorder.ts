@@ -85,10 +85,6 @@ export function stopFeedbackRecorder(): void {
   onManualFull = null;
 }
 
-export function isRecorderRunning(): boolean {
-  return !!stop;
-}
-
 /** The rolling window as it is now, frozen — what a report attaches by default. */
 export function freezeRollingWindow(): ReplayEvent[] | null {
   const events = buffer?.export() ?? [];

@@ -2,6 +2,7 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { ExpoConfig } from 'expo/config';
+import { withAndroidManifest, type ConfigPlugin } from 'expo/config-plugins';
 
 // One app for every product a build serves (#2775): the internship product,
 // plus any the build adds through EXPO_PUBLIC_EXTRA_PRODUCTS
@@ -47,6 +48,16 @@ const localGoogleServices = resolve(__dirname, 'google-services.json');
 const googleServicesFile =
   process.env.GOOGLE_SERVICES_JSON ?? (existsSync(localGoogleServices) ? './google-services.json' : undefined);
 
+// The camera and microphone permissions make Google Play hide the app from a
+// device without them, unless the manifest says the app also runs without.
+const withOptionalCallHardware: ConfigPlugin = (cfg) =>
+  withAndroidManifest(cfg, (c) => {
+    c.modResults.manifest['uses-feature'] = ['android.hardware.camera', 'android.hardware.camera.autofocus', 'android.hardware.microphone'].map((name) => ({
+      $: { 'android:name': name, 'android:required': 'false' },
+    }));
+    return c;
+  });
+
 const config: ExpoConfig = {
   name: 'Internship CRM',
   slug: 'interncrm',
@@ -59,9 +70,18 @@ const config: ExpoConfig = {
   ios: {
     bundleIdentifier,
     supportsTablet: true,
+    // Video calls run in the in-app web view, and a web file picker offers the
+    // camera. iOS ends an app that reaches for either without these sentences.
+    infoPlist: {
+      NSCameraUsageDescription: 'Used for video calls and to take a photo you attach.',
+      NSMicrophoneUsageDescription: 'Used for video calls.',
+      NSPhotoLibraryUsageDescription: 'Used to attach a photo to a message.',
+    },
   },
   android: {
     package: androidPackage,
+    // Asked for by the phone when a video call starts, never at launch.
+    permissions: ['android.permission.CAMERA', 'android.permission.RECORD_AUDIO', 'android.permission.MODIFY_AUDIO_SETTINGS'],
     adaptiveIcon: {
       backgroundColor: '#1D4ED8',
       foregroundImage: './assets/android-icon-foreground.png',
@@ -70,9 +90,36 @@ const config: ExpoConfig = {
     },
     ...(googleServicesFile ? { googleServicesFile } : {}),
   },
+  // The permission sentences above in the app's other languages.
+  locales: {
+    tr: {
+      ios: {
+        NSCameraUsageDescription: 'Görüntülü görüşmeler ve ekleyeceğin fotoğrafı çekmek için kullanılır.',
+        NSMicrophoneUsageDescription: 'Görüntülü görüşmeler için kullanılır.',
+        NSPhotoLibraryUsageDescription: 'Mesaja fotoğraf eklemek için kullanılır.',
+      },
+    },
+    de: {
+      ios: {
+        NSCameraUsageDescription: 'Für Videoanrufe und um ein Foto aufzunehmen, das Sie anhängen.',
+        NSMicrophoneUsageDescription: 'Für Videoanrufe.',
+        NSPhotoLibraryUsageDescription: 'Um einer Nachricht ein Foto anzuhängen.',
+      },
+    },
+  },
   plugins: [
     'expo-router',
     'expo-localization',
+    // The system photo picker asks for nothing; Apple wants the sentence because
+    // the library could. Camera and microphone stay the sentences above.
+    [
+      'expo-image-picker',
+      {
+        photosPermission: 'Used to attach a photo to a message.',
+        cameraPermission: 'Used for video calls and to take a photo you attach.',
+        microphonePermission: 'Used for video calls.',
+      },
+    ],
     [
       'expo-notifications',
       {
@@ -92,4 +139,4 @@ const config: ExpoConfig = {
   },
 };
 
-export default config;
+export default withOptionalCallHardware(config);

@@ -1,8 +1,8 @@
-import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { chatClientFor, type ChatPlatformClient, type ChatTarget } from '@/lib/chat/client';
 import { ChatClientError } from '@/lib/chat/client/errors';
 import { freshSlackBotToken } from '@/lib/chat/tokenRefresh';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 
 // "This chat member is this CRM user" (#1937) — the join everything in the chat
 // epic stands on. A wrong mapping DMs one mentee's interview approval to
@@ -92,7 +92,7 @@ export async function proposeIdentitiesForWorkspace(orgId: string, workspaceId: 
     } catch (e) {
       // Either unique constraint: this user already has a member here, or this
       // member is already someone's. Never overwritten by a proposal.
-      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') result.alreadyLinked += 1;
+      if (isUniqueViolation(e)) result.alreadyLinked += 1;
       else throw e;
     }
   }

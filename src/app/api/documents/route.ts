@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { z } from 'zod';
 import { authOptions } from '@/lib/auth';
-import { actorFromSession, can } from '@/lib/authz';
+import { sessionCan } from '@/lib/authz';
 import { prisma } from '@/lib/prisma';
 import { emit } from '@/lib/events/emit';
 import { canAccessUserDocs, DOCUMENT_TYPES, ALLOWED_DOC_MIME, MAX_DOC_BYTES } from '@/lib/documentAccess';
@@ -115,8 +115,7 @@ export async function POST(request: Request) {
   // Templates are admin-only and have no owner.
   if (isTemplate) {
     // A template is the programme's content: an admin's write, by the permission layer (#1571).
-    const actor = await actorFromSession(session);
-    if (!actor || !(await can(actor, 'content.write', undefined, session))) {
+    if (!(await sessionCan(session, 'content.write'))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
   }

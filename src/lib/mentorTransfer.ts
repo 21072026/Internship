@@ -21,6 +21,7 @@ import { raiseLifecycleChanged } from '@/lib/lifecycleEvents';
 import { emit } from '@/lib/events/emit';
 import { carriedOverFields, hasRelationHistory } from '@/lib/relationHistory';
 import { SALES_HANDOFF_REASON } from '@/lib/leadHandoffRule';
+import { logger } from '@/lib/logger';
 
 // ---------------------------------------------------------------------------
 // CHANGE THIS MENTEE'S MENTOR — one operation (#2289).
@@ -327,7 +328,7 @@ export async function transferMentorship(opts: {
       // back transfer leaves no orphan estimate behind.
       const value = await tx.relationValue.findUnique({
         where: { relationId: relation.id },
-        select: { valueMinor: true, currency: true, source: true },
+        select: { valueMinor: true, currency: true, source: true, expectedCloseOn: true, probability: true },
       });
       if (value) {
         await tx.relationValue.create({
@@ -421,7 +422,7 @@ export async function transferMentorship(opts: {
         userId: mentee.id,
       });
     } catch (e) {
-      console.error('Mentor transfer mentee email failed:', e);
+      logger.error('Mentor transfer mentee email failed', { error: e });
     }
   }
   if (
@@ -439,7 +440,7 @@ export async function transferMentorship(opts: {
         userId: incoming.id,
       });
     } catch (e) {
-      console.error('Mentor transfer incoming email failed:', e);
+      logger.error('Mentor transfer incoming email failed', { error: e });
     }
   }
   // Only a real transfer mails the outgoing mentor, and it reuses the re-match
@@ -464,7 +465,7 @@ export async function transferMentorship(opts: {
         userId: outgoing.id,
       });
     } catch (e) {
-      console.error('Mentor transfer outgoing email failed:', e);
+      logger.error('Mentor transfer outgoing email failed', { error: e });
     }
   }
 

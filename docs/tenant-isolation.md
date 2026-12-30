@@ -32,7 +32,12 @@ reads every org's rows in production, where the middleware is off. Sites that
 are safe for a reason the scan cannot see (an id from a row already fetched with
 an org filter, a sessionless token route, a public asset) are pinned per file in
 `scripts/tenant-queries-baseline.json`, **each with the reason**, and the list
-only shrinks (`-- --shrink`). A new unscoped query fails the check: scope it, or
+only shrinks (`-- --shrink`). For
+`src/lib/**` and `src/services/**` the same script counts only the queries over a
+**whole table** (a `where` with neither a tenant nor any id): a helper is handed
+ids its route already checked, but it can still list every tenant's rows by
+itself. An `orgId` that may be NULL goes through `rowOrgWhere(orgId)` — NULL is
+the default org's row, never `{}`. A new unscoped query fails the check: scope it, or
 add a reviewed entry that says why it is safe. `-- --list` prints every site.
 
 ## The leak matrix runs twice (#3588)

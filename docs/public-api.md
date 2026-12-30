@@ -43,7 +43,13 @@ Error types: `invalid_api_key` (401 — unknown, expired and revoked look the
 same on purpose), `insufficient_scope`, `org_unbound`, `feature_locked` (403),
 `capability_unavailable` (403, MKT-6b — see below), `rate_limited`,
 `quota_exceeded` (429, with `Retry-After`), `validation_failed` (400, with
-`fields[]`), `not_found` (404).
+`fields[]`), `not_found` (404), `internal_error` (500, with `requestId`).
+
+The door answers an exception too (#4275): `withApiKey()` catches it, logs it, reports it to
+the error tracker and returns `500 internal_error`; the body never says what failed. A path
+that does not exist under `/api/v1` is a `404 not_found` problem document from the catch-all
+`src/app/api/v1/[[...path]]/route.ts`, for every method and without a key (the paths are
+public in the OpenAPI document). A `401` carries `WWW-Authenticate: Bearer`.
 
 ## Scopes follow the product (MKT-6b, `src/lib/apiScopes.ts`)
 
@@ -100,7 +106,7 @@ Three rules are load-bearing:
 
 | Path | Scope | Tenant anchor | Filters |
 |---|---|---|---|
-| `/candidates` | `candidates:read` | `User.orgId` | — |
+| `/candidates` | `candidates:read` | `User.orgId` | `email` (exact; matched, never returned) |
 | `/relationships` | `relationships:read` | `MentorshipRelation.orgId` | `status`, `stage`, `mentorId`, `companyId` |
 | `/interactions` | `interactions:read` (+ `interactions:read_notes` for the note body) | the relationship's org | `relationId` |
 | `/meetings` | `meetings:read` | the relationship's or project's org | — |
@@ -123,7 +129,9 @@ nor a project (a group-conversation call) has no org anchor and is not exposed.
 
 `updatedAt` on `MentorshipRelation`, `InteractionLog`, `Meeting` and
 `Requisition` was added for the keyset (#1990) with `@default(now())`, so
-existing rows start at the deploy instant. It is stamped by Prisma; a raw SQL
+existing rows start at the deploy instant. A delta walk does not see everything: deletions
+are not reported, and a candidate's `stage` or a company's `openRequisitionCount` changes
+without moving that row (the spec says so per field). It is stamped by Prisma; a raw SQL
 `UPDATE` does not move it.
 
 The async bulk export is #3002.
@@ -169,7 +177,8 @@ A write route is `withApiKey(request, '<resource>:write', (key) => apiWrite(requ
 
 Only successes are remembered (`ApiIdempotencyKey`, a tenant model): a refused
 or failed write frees its key, so a caller that fixes its body can retry with
-it. Rows are replayed for 24 hours and swept nightly at 03:40 (the count is
+it. So does a request whose process died before it answered: after 10 minutes a retry
+of the same request takes the key over (#4315). Rows are replayed for 24 hours and swept nightly at 03:40 (the count is
 logged every night). A stored body over 32 KB is replayed as its status alone.
 Domain events are emitted by the domain writer the handler calls, never by
 `apiWrite`, so an API write and a UI write of the same thing emit the same event.
@@ -204,6 +213,12 @@ import is #3015.
   (`422 unreachable_target`), at most `MAX_HOOKS_PER_KEY` (25) per key
   (`409 limit_reached`), the secret returned once.
 - **`GET /hooks`** — the calling key's own subscriptions, no secrets.
+- **`GET /hooks/{id}`** — one of them. `active` says whether it receives anything:
+  it is false once the hook was auto-disabled, with `disabledAt` / `disabledReason`
+  (#4304; before, a disabled hook still read as active). There is no re-enable for a
+  key: an admin does it, or the connector deletes it and subscribes again.
+- **`GET /hooks/{id}/deliveries?limit=`** — its last attempts, newest first (25,
+  at most 100), without a cursor and without the receiver's response body.
 - **`DELETE /hooks/{id}`** — ownership is in the delete's own `where`
   (`apiKeyId` AND `orgId`); any other id (another key's, an admin's, another
   org's) is the same `404`.
@@ -273,6 +288,8 @@ be in `COMPANY_WEBHOOK_EVENTS` — the hiring events whose subject is one compan
 (applications, interview requests, panel outcomes, offers, a filled requisition,
 the company's own interest flags); anything else is `403 event_above_ceiling`.
 Same SSRF guard, plan gate, one-time secret and warning-level audit as the admin form.
+`PATCH ?id=` with `{ "enabled": true }` resumes a hook that was switched off after a
+failure streak (#4351, the SOURCE route too); it never lifts an admin's own pause (`active`).
 
 **The check is at delivery, not only at registration.** `fanOutWebhookEvent()`
 asks `companyReceiverCheck(event)` per company hook: the event must be in the list
@@ -388,7 +405,8 @@ Two tests stop a field rename from shipping green and silently breaking an integ
   `src/lib/events/payloadSchema.ts`). `scripts/test/webhook-contract.test.mjs` compares them
   with the committed `scripts/test/fixtures/webhook-payloads.json` and checks the delivery
   itself: body `{ event, data, sentAt }`, `X-Signature` = hex HMAC-SHA256 of exactly that body
-  under the hook secret, `X-Event`, `X-Delivery-Id`.
+  under the hook secret, `X-Event`, `X-Delivery-Id` (and `X-Signature-Previous` for 24 h after a
+  secret rotation).
 
 When one of them goes red, the fix is never to edit the test until it agrees with the code:
 
@@ -406,7 +424,8 @@ When one of them goes red, the fix is never to edit the test until it agrees wit
    and `keysetWhere` → `paginate` → `apiOk`. No raw `NextResponse.json` for an
    error.
 3. The path in `src/app/api/v1/openapi.json/route.ts`, reusing the
-   `Limit`/`Cursor`/`UpdatedSince` parameters and the shared error responses.
+   `Limit`/`Cursor`/`UpdatedSince` parameters and the shared error responses, and its
+   `operationId` and tag in `src/lib/api/v1Operations.ts` (#4320; an id is never renamed).
 4. An e2e spec; a security boundary (scope, tenant) is tagged `@smoke`. A new GET is picked up
    by the response-contract spec automatically. Seed it a row there (§ Published contracts).
 5. Never add `/api/v1/*` to a k6 scenario (rate-limited, one shared runner IP).

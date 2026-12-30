@@ -6,6 +6,7 @@ import { prisma } from '@/lib/prisma';
 import { logger } from '@/lib/logger';
 import type { NotificationChannel } from './catalog';
 import type { SkipReason } from './adapters/types';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 
 export interface LedgerRow {
   orgId: string | null;
@@ -13,10 +14,6 @@ export interface LedgerRow {
   eventKey: string;
   channel: NotificationChannel;
   dedupeKey: string;
-}
-
-export function isUniqueViolation(e: unknown): boolean {
-  return !!e && typeof e === 'object' && (e as { code?: string }).code === 'P2002';
 }
 
 /**
@@ -45,9 +42,35 @@ export async function recordSkipped(row: LedgerRow, reason: SkipReason): Promise
 }
 
 /**
+ * Reasons that describe the recipient at that moment, not the send: a switch
+ * they had off, an address they did not have. They can change, and then the
+ * same send is owed after all.
+ */
+const REVERSIBLE_SKIPS: SkipReason[] = ['category_off', 'channel_off', 'group_off', 'email_off', 'no_address', 'account_off'];
+
+/**
+ * Take over a row that only says "suppressed by a preference". One guarded
+ * UPDATE, so two callers cannot both win it.
+ *
+ * `templateId: null` keeps it to rows that were never claimed: a delivery that
+ * was held for quiet hours and then skipped has had its one try, and its keyed
+ * job is used up.
+ */
+async function reclaimSkipped(dedupeKey: string): Promise<string | null> {
+  const { count } = await prisma.notificationDelivery.updateMany({
+    where: { dedupeKey, status: 'SKIPPED', skipReason: { in: REVERSIBLE_SKIPS }, templateId: null },
+    data: { status: 'QUEUED', skipReason: null },
+  });
+  if (count !== 1) return null;
+  const row = await prisma.notificationDelivery.findUnique({ where: { dedupeKey }, select: { id: true } });
+  return row?.id ?? null;
+}
+
+/**
  * Claim the right to send. Returns the row id when this call created it, and
  * `null` when an identical send already exists (or the ledger write failed —
- * see below).
+ * see below). A row that was only ever suppressed by a preference is not a send:
+ * it is taken over, so whoever turned the category back on gets the next raise.
  *
  * A failed claim FAILS CLOSED. If the ledger is unwritable we do not send: a
  * send whose record was lost is exactly the "did anybody actually tell them?"
@@ -60,14 +83,20 @@ export async function claimDelivery(row: LedgerRow): Promise<string | null> {
     const created = await prisma.notificationDelivery.create({ data: { ...row, status: 'QUEUED' } });
     return created.id;
   } catch (e) {
-    if (!isUniqueViolation(e)) {
-      logger.error('Failed to claim notification delivery', {
-        userId: row.userId,
-        eventKey: row.eventKey,
-        channel: row.channel,
-        error: String(e),
-      });
+    let error = e;
+    if (isUniqueViolation(e)) {
+      try {
+        return await reclaimSkipped(row.dedupeKey);
+      } catch (again) {
+        error = again;
+      }
     }
+    logger.error('Failed to claim notification delivery', {
+      userId: row.userId,
+      eventKey: row.eventKey,
+      channel: row.channel,
+      error: String(error),
+    });
     return null;
   }
 }

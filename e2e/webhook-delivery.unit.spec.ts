@@ -13,10 +13,13 @@ import {
   attemptStatus,
   classifyAttempt,
   clampReplayCount,
+  describeFetchError,
+  parseRetryAfter,
   nextHealth,
   runDeliveryAttempt,
   truncateText,
   webhookDeliveryId,
+  webhookFleetHealth,
   webhookJobKey,
   WEBHOOK_DISABLE_AFTER_FAILURES,
   WEBHOOK_DISABLE_AFTER_MS,
@@ -52,7 +55,7 @@ function harness(answers: (AttemptResult | (() => AttemptResult))[], hookOverrid
   const store: QueueStore = createMemoryQueueStore();
   const rows: Row[] = [];
   const hook: DeliveryHook & { disabledAt: Date | null; active: boolean } = {
-    id: 'hook-1', orgId: 'org-a', url: 'https://receiver.example/hook', secret: 's',
+    id: 'hook-1', orgId: 'org-a', url: 'https://receiver.example/hook', secret: 's', previousSecret: null, previousSecretUntil: null,
     consecutiveFailures: 0, failingSince: null, lastSuccessAt: null, disabledAt: null, active: true,
     ...hookOverrides,
   };
@@ -62,6 +65,9 @@ function harness(answers: (AttemptResult | (() => AttemptResult))[], hookOverrid
   const deps: DeliveryDeps = {
     loadEvent: async (id) => (id === 'evt-1' ? { id, name: 'mentorship.created', orgId: 'org-a', payload: { relationId: 'r1' } } : null),
     loadLiveHook: async (id, orgId) => (id === hook.id && orgId === hook.orgId && hook.active && !hook.disabledAt ? { ...hook } : null),
+    settleInterrupted: async (eventId, webhookId) => {
+      for (const r of rows) if (r.eventId === eventId && r.webhookId === webhookId && r.status === 'PENDING') Object.assign(r, { status: 'FAILED', error: 'interrupted' });
+    },
     insertAttempt: async (r) => {
       const row: Row = { id: `row-${rows.length + 1}`, ...r, status: 'PENDING', responseCode: null, responseBody: null, error: null };
       rows.push(row);
@@ -97,7 +103,7 @@ function harness(answers: (AttemptResult | (() => AttemptResult))[], hookOverrid
       clock = new Date(clock.getTime() + 2 * 60 * 60 * 1000);
     }
   };
-  return { rows, hook, posted, notices, queue, drain, store, advance: (ms: number) => (clock = new Date(clock.getTime() + ms)) };
+  return { now, tick: () => worker.tick(), rows, hook, posted, notices, queue, drain, store, advance: (ms: number) => (clock = new Date(clock.getTime() + ms)) };
 }
 
 const ok = (status = 200, body = 'ok'): AttemptResult => ({ kind: 'response', status, body, ms: 12 });
@@ -145,6 +151,40 @@ test.describe('webhook delivery (#1695)', { tag: '@smoke' }, () => {
     await refused.drain();
     expect(refused.rows.map((r) => r.status)).toEqual(['DEAD']);
     expect(refused.rows[0].error).toContain('private address');
+  });
+
+  test('a Retry-After lengthens the wait up to the cap, and never shortens the backoff (#4304)', async () => {
+    const wait = async (retryAfterMs: number) => {
+      const h = harness([{ kind: 'response', status: 429, body: '', ms: 1, retryAfterMs }, ok(200)]);
+      const job = await h.queue();
+      const at = h.now().getTime();
+      await h.tick();
+      const row = await h.store.findJobByIdempotencyKey(job.idempotencyKey!);
+      expect(row?.status).toBe('PENDING');
+      return row!.runAt.getTime() - at;
+    };
+    expect(await wait(600_000)).toBe(600_000);
+    expect(await wait(1_000)).toBe(30_000);
+    expect(await wait(24 * 3_600_000)).toBe(3_600_000);
+  });
+
+  test('Retry-After is seconds or an HTTP date; a fetch error names its cause (#4304)', () => {
+    const now = new Date('2026-12-29T12:00:00.000Z');
+    expect(parseRetryAfter('120', now)).toBe(120_000);
+    expect(parseRetryAfter('Tue, 29 Dec 2026 12:05:00 GMT', now)).toBe(300_000);
+    expect(parseRetryAfter('Tue, 29 Dec 2026 11:00:00 GMT', now)).toBe(0);
+    for (const bad of [null, '', 'soon', '-5', '5.5']) expect(parseRetryAfter(bad, now), String(bad)).toBeNull();
+    const cause = Object.assign(new Error('connect ECONNREFUSED 203.0.113.9:443'), { code: 'ECONNREFUSED' });
+    expect(describeFetchError(new TypeError('fetch failed', { cause }))).toBe('TypeError: fetch failed (ECONNREFUSED: connect ECONNREFUSED 203.0.113.9:443)');
+    expect(describeFetchError(new Error('plain'))).toBe('Error: plain');
+  });
+
+  test('a row left PENDING by a killed process is closed by the next attempt (#4304)', async () => {
+    const h = harness([ok(200)]);
+    h.rows.push({ id: 'row-0', webhookId: 'hook-1', eventId: 'evt-1', deliveryId: webhookDeliveryId('evt-1', 'hook-1'), attempt: 1, status: 'PENDING', responseCode: null, responseBody: null, error: null });
+    await h.queue();
+    await h.drain();
+    expect(h.rows.map((r) => r.status)).toEqual(['FAILED', 'SUCCESS']);
   });
 
   test('a stored response body is truncated', async () => {
@@ -210,6 +250,17 @@ test.describe('webhook delivery rules', { tag: '@smoke' }, () => {
     expect(nextHealth({ consecutiveFailures: 3, failingSince: since, lastSuccessAt: null }, 'success', later)).toMatchObject({
       consecutiveFailures: 0, failingSince: null, disableReason: null,
     });
+  });
+
+  test('the integrations board counts failing and switched-off hooks, not paused ones (#4316)', () => {
+    const hook = (id: string, over: Partial<{ active: boolean; disabledAt: Date | null; consecutiveFailures: number }> = {}) => ({ id, active: true, disabledAt: null, consecutiveFailures: 0, ...over });
+    const off = { disabledAt: new Date(), consecutiveFailures: 20 };
+    expect(webhookFleetHealth([])).toEqual({ state: 'not_configured', troubled: [] });
+    expect(webhookFleetHealth([hook('a'), hook('b', { active: false, consecutiveFailures: 3 })])).toEqual({ state: 'ok', troubled: [] });
+    expect(webhookFleetHealth([hook('a'), hook('b', { consecutiveFailures: 1 })])).toEqual({ state: 'degraded', troubled: ['b'] });
+    expect(webhookFleetHealth([hook('a'), hook('b', off)])).toEqual({ state: 'degraded', troubled: ['b'] });
+    expect(webhookFleetHealth([hook('b', off), hook('c', { active: false })])).toEqual({ state: 'failing', troubled: ['b'] });
+    expect(webhookFleetHealth([hook('a', { active: false })])).toEqual({ state: 'degraded', troubled: [] });
   });
 
   test('delivery id is stable per (event × hook) and opaque', () => {

@@ -283,10 +283,6 @@ export function isPlanKey(value: unknown): value is PlanKey {
   return typeof value === 'string' && BY_KEY.has(value as PlanKey);
 }
 
-export function isBillingInterval(value: unknown): value is BillingInterval {
-  return typeof value === 'string' && (BILLING_INTERVALS as readonly string[]).includes(value);
-}
-
 export function isSubscriptionStatus(value: unknown): value is SubscriptionStatus {
   return typeof value === 'string' && (SUBSCRIPTION_STATUSES as readonly string[]).includes(value);
 }
@@ -507,7 +503,6 @@ export const NEVER_METERED = [
   'portal',
   'pipeline',
 ] as const;
-export type NeverMeteredCapability = (typeof NEVER_METERED)[number];
 
 // Going over the band is not a penalty, and the page makes that checkable by
 // publishing the RULE instead of a number: one extra pair costs this share of

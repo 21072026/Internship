@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "- **Call direction and duration** — `InteractionLog.callDirection` / `callMinutes` for calls only (`src/lib/callDetails.ts`), shown on the lead, with minutes per week and month on the team page as team totals (#4162).",
+  "notes": {
+    "en": [
+      "When you log a call you can note who called and how long it took. The team page adds up the calls and minutes of the week and the month."
+    ],
+    "tr": [
+      "Arama kaydederken kimin aradığını ve kaç dakika sürdüğünü yazabilirsin. Ekip sayfası haftanın ve ayın arama sayısını ve dakikasını toplar."
+    ],
+    "de": [
+      "Beim Erfassen eines Anrufs kannst du festhalten, wer angerufen hat und wie lange es gedauert hat. Die Teamseite summiert Anrufe und Minuten der Woche und des Monats."
+    ]
+  }
+}

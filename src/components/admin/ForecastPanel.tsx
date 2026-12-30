@@ -5,6 +5,7 @@ import { Info } from 'lucide-react';
 import { useLocale, useT } from '@/i18n/client';
 import { fillTemplate } from '@/components/ui/fillTemplate';
 import type { CapacityRequirement, Placements } from '@/lib/forecast';
+import { formatDecimal } from '@/lib/money';
 
 // The forecast and capacity panel on the executive dashboard (#1897): the
 // sentence a sponsor renews on, the stage where mentor capacity runs out, and
@@ -78,7 +79,7 @@ export function ForecastPanel() {
         </label>
       </div>
 
-      {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
+      {error && <p role="alert" className="mt-3 text-sm text-red-600">{error}</p>}
       {data && p && (
         <>
           {p.status === 'insufficient' && (
@@ -142,7 +143,7 @@ export function ForecastPanel() {
                             <td className="py-1 pr-3 text-right">{fillTemplate(f.rateCell, { advanced: s.advanced, entered: s.entered })}</td>
                             <td className="py-1 pr-3 text-right">{s.medianDwellDays ?? '—'}</td>
                             <td className="py-1 pr-3 text-right">{row ? (row.dwellToFinishDays ?? '—') : ''}</td>
-                            <td className="py-1 pr-3 text-right">{row ? (row.fits ? `${row.count} × ${row.remainingConversion.toFixed(3)} = ${row.expected}` : f.notInHorizon) : ''}</td>
+                            <td className="py-1 pr-3 text-right">{row ? (row.fits ? `${row.count} × ${formatDecimal(row.remainingConversion, locale, 3)} = ${row.expected}` : f.notInHorizon) : ''}</td>
                             {c?.status === 'ok' && <td className="py-1 text-right">{loadOf(s.key) ?? 0}</td>}
                           </tr>
                         );

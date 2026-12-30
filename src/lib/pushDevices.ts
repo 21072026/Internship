@@ -110,3 +110,14 @@ export async function revokePushDevice(id: string, userId: string): Promise<'bro
   const app = await prisma.nativePushToken.deleteMany({ where: { id, userId } });
   return app.count > 0 ? 'app' : null;
 }
+
+/**
+ * Forget every subscribed browser of these accounts — the browser half of
+ * `revokeNativePushTokens` (src/lib/expoPush.ts), called with it whenever sessions
+ * are revoked. A browser gets its subscription back when its owner signs in there
+ * again (src/lib/pushSessionRule.ts).
+ */
+export async function revokeBrowserPush(userIds: string[]): Promise<void> {
+  if (userIds.length === 0) return;
+  await prisma.pushSubscription.deleteMany({ where: { userId: { in: userIds } } });
+}

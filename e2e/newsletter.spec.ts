@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { signInAndSettle, gotoSettled } from './helpers/auth';
 import { canonicalNewsletterContent, normalizeNewsletterContent } from '../src/lib/newsletter';
-import { newNewsletterBrandCache, renderNewsletterFor } from '../src/lib/newsletterDispatch';
+import { STALE_RUN_MS, dispatchNewsletter, newNewsletterBrandCache, renderNewsletterFor } from '../src/lib/newsletterDispatch';
 
 /**
  * The newsletter module (#1469).
@@ -74,7 +74,7 @@ test('an issue from the library sends, records every recipient, and stays on the
     expect(deleteRes.status()).toBe(409);
 
     // And it survives a reload, i.e. it is a real row rather than local state.
-    await page.reload();
+    await gotoSettled(page, '/admin/newsletters?tab=issues');
     await expect(page.getByTestId('newsletter-history')).toContainText(issue!.subject);
   } finally {
     if (newsletterId) await prisma.newsletter.deleteMany({ where: { id: newsletterId } });
@@ -263,5 +263,51 @@ test("one issue brands every copy with that recipient's own tenant", async ({ pa
   } finally {
     await cleanupByEmail(adminEmail);
     await prisma.organization.deleteMany({ where: { id: { in: [alpha.id, beta.id] } } });
+  }
+});
+
+test('an issue another run is still sending is left alone, a run that stopped is finished once (#4506)', async () => {
+  const stamp = Date.now();
+  const adminEmail = uniqueEmail('nl-run-admin');
+  const menteeEmail = uniqueEmail('nl-run-mentee');
+  const savedSmtpUser = process.env.SMTP_USER;
+  // This process is not the app server: never let a test mail somebody.
+  process.env.SMTP_USER = '';
+  const org = await prisma.organization.create({ data: { name: `NL Run ${stamp}`, slug: `nl-run-${stamp}` } });
+  const admin = await seedUser(adminEmail, 'AdminPass123', 'ADMIN', 'Run Admin');
+  const mentee = await seedUser(menteeEmail, 'MenteePass123', 'MENTEE', 'Run Mentee');
+  await prisma.user.updateMany({ where: { id: { in: [admin.id, mentee.id] } }, data: { orgId: org.id } });
+  const issue = await prisma.newsletter.create({
+    data: {
+      orgId: org.id,
+      audience: 'MENTEE',
+      status: 'SENDING',
+      subject: 'Run',
+      content: { en: { subject: 'Run', intro: 'Intro.', tips: [{ emoji: '💡', title: 'Tip', body: 'One line.' }] } },
+      scheduledAt: new Date(),
+      createdById: admin.id,
+    },
+  });
+  const read = () => prisma.newsletter.findUniqueOrThrow({ where: { id: issue.id } });
+  const sends = () => prisma.newsletterSend.count({ where: { newsletterId: issue.id } });
+  try {
+    expect(await dispatchNewsletter(issue.id)).toMatchObject({ noop: true, reason: 'in_progress' });
+    expect((await read()).status).toBe('SENDING');
+    expect(await sends()).toBe(0);
+
+    await prisma.newsletter.update({ where: { id: issue.id }, data: { updatedAt: new Date(Date.now() - STALE_RUN_MS - 1_000) } });
+    // Two ticks find it at the same moment: one takes it over.
+    const both = await Promise.all([dispatchNewsletter(issue.id), dispatchNewsletter(issue.id)]);
+    expect(both.filter((r) => !r.noop)).toHaveLength(1);
+    expect(await sends()).toBe(1);
+    expect(await read()).toMatchObject({ status: 'SENT', recipientCount: 1 });
+  } finally {
+    if (savedSmtpUser === undefined) delete process.env.SMTP_USER;
+    else process.env.SMTP_USER = savedSmtpUser;
+    await prisma.newsletter.deleteMany({ where: { id: issue.id } });
+    await prisma.emailLog.deleteMany({ where: { to: menteeEmail } });
+    await cleanupByEmail(menteeEmail);
+    await cleanupByEmail(adminEmail);
+    await prisma.organization.deleteMany({ where: { id: org.id } });
   }
 });

@@ -29,6 +29,9 @@ import { UNSPECIFIED_REASON } from '@/lib/dropoffReasons';
 import { PersonHoverCard } from '@/components/PersonHoverCard';
 import type { VerticalCapability } from '@/lib/verticals';
 import { DEFAULT_MIN_COHORT } from '@/lib/reports/definitions';
+import { useNumberFormat } from '@/lib/useNumberFormat';
+import { rangeQuery, type RangePreset } from '@/lib/rangePreset';
+import { sendRequest } from '@/lib/sendRequest';
 
 interface Analytics {
   funnel: Record<string, number>;
@@ -64,22 +67,6 @@ interface Analytics {
   programs?: { id: string; name: string; term: string | null }[];
 }
 
-type RangePreset = '30' | '90' | '6m' | '12m' | 'all';
-
-// Turn a preset into a from/to query string. "All time" sends no bounds so the
-// API falls back to its default (which then reports the widest sensible window).
-function rangeQuery(preset: RangePreset): string {
-  if (preset === 'all') return '';
-  const to = new Date();
-  const from = new Date(to);
-  if (preset === '30') from.setDate(from.getDate() - 30);
-  else if (preset === '90') from.setDate(from.getDate() - 90);
-  else if (preset === '6m') from.setMonth(from.getMonth() - 6);
-  else if (preset === '12m') from.setMonth(from.getMonth() - 12);
-  const iso = (d: Date) => d.toISOString().slice(0, 10);
-  return `?from=${iso(from)}&to=${iso(to)}`;
-}
-
 // The range query plus the programme filter (#1652). 'all' adds nothing, so
 // the unfiltered screen sends exactly the requests it always did.
 function analyticsQuery(preset: RangePreset, program: string): string {
@@ -110,6 +97,25 @@ interface Aging {
   // False when the org's vertical lacks `mentorship`: the per-candidate lists
   // were withheld server-side, so the panel is not drawn (leak audit WP3).
   candidateLists?: boolean;
+}
+
+type SectionKey = 'overview' | 'conversion' | 'speed' | 'people' | 'compare';
+
+/** Jump links to the page's groups; anchors, so a link to one can be shared. */
+function SectionNav({ label, items }: { label: string; items: { key: SectionKey; label: string }[] }) {
+  return (
+    <nav aria-label={label} className="no-print mb-6 flex flex-wrap gap-2" data-testid="analytics-sections">
+      {items.map((i) => (
+        <a
+          key={i.key}
+          href={`#analytics-${i.key}`}
+          className="inline-flex max-lg:min-h-11 items-center rounded-full border border-gray-200 bg-white px-3 py-1 text-sm text-gray-700 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-gray-700 dark:text-gray-200"
+        >
+          {i.label}
+        </a>
+      ))}
+    </nav>
+  );
 }
 
 function Stat({ label, value, testId }: { label: string; value: string | number; testId?: string }) {
@@ -178,6 +184,7 @@ const menuItem = 'block rounded-md px-3 py-2 text-sm text-gray-700 hover:bg-gray
 
 export default function AdminAnalyticsPage() {
   const t = useT();
+  const nf = useNumberFormat();
   const label = useStageLabel();
   const stages = useResolvedStages();
   const [data, setData] = useState<Analytics | null>(null);
@@ -274,7 +281,7 @@ export default function AdminAnalyticsPage() {
   // #1903), gated by the org's REPORT_EXPORT entitlement (the full report also
   // by ADVANCED_ANALYTICS). This screen only writes the file.
   const exportWorkbook = async (dataset: 'analytics' | 'analytics-full') => {
-    const res = await fetch(`/api/admin/export/${dataset}${analyticsQuery(range, program)}`);
+    const res = await sendRequest(`/api/admin/export/${dataset}${analyticsQuery(range, program)}`);
     if (!res.ok) {
       setError(res.status === 403 ? t.common.exportLocked : t.common.error);
       return;
@@ -287,6 +294,17 @@ export default function AdminAnalyticsPage() {
   // Premium full-report Excel (#540): funnel, KPIs, trends, mentor workload
   // and the cohort/source reports — the latter two behind the privacy floor.
   const exportFullExcel = () => exportWorkbook('analytics-full');
+
+  // The cards in five groups with a jump strip (#4181 follow-up). Headings rather
+  // than tabs: everything stays on the page, so printing and Ctrl+F still see it.
+  const hasPeople = showMentorship || (showProjects && (data?.projectWorkload?.length ?? 0) > 0);
+  const sections: SectionKey[] = ['overview', 'conversion', 'speed', ...(hasPeople ? ['people' as const] : []), ...(premium === null ? [] : ['compare' as const])];
+  const sectionProps = (key: SectionKey) => ({ id: `analytics-${key}`, 'aria-labelledby': `analytics-${key}-title`, className: 'mb-10 scroll-mt-20' });
+  const sectionHeading = (key: SectionKey) => (
+    <h2 id={`analytics-${key}-title`} className="mb-4 border-b border-gray-200 pb-2 text-lg font-semibold text-gray-900 dark:border-gray-700 dark:text-gray-100">
+      {t.analytics.sections[key]}
+    </h2>
+  );
 
   return (
     <div>
@@ -362,11 +380,6 @@ export default function AdminAnalyticsPage() {
 
       {/* "What changed" (#2046): AI prose grounded only in the figures below. */}
       <AnalyticsNarrative query={analyticsQuery(range, program)} />
-      {/* Who actually met, and on the promised rhythm (#2014). */}
-      {data && showMentorship && <MeetingAttendanceCard />}
-      {/* Stage-SLA compliance (#1723) — free core, never behind premiumAnalytics. */}
-      <div className="mb-6 empty:mb-0"><SlaComplianceCard /></div>
-
       {error && (
         <div className="mb-4 flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
           <AlertTriangle className="h-4 w-4 shrink-0" />
@@ -380,15 +393,59 @@ export default function AdminAnalyticsPage() {
         <div className="text-center py-12 text-gray-400">{t.common.notFound}</div>
       ) : (
         <>
+      <SectionNav label={t.analytics.sections.label} items={sections.map((key) => ({ key, label: t.analytics.sections[key] }))} />
+      <section {...sectionProps('overview')}>
+      {sectionHeading('overview')}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <Stat label={t.analytics.totalRelations} value={data.totalRelations} />
-        <Stat label={conversionLabel} value={`${data.conversionToHired}%`} testId="headline-conversion" />
+        <Stat label={conversionLabel} value={nf.rate(data.conversionToHired)} testId="headline-conversion" />
         <Stat label={t.analytics.interactions} value={data.engagement.interactions} />
         {showMentorship && (
-          <Stat label={t.analytics.rsvpRate} value={data.rsvp.acceptanceRate === null ? '—' : `${data.rsvp.acceptanceRate}%`} testId="headline-rsvp" />
+          <Stat label={t.analytics.rsvpRate} value={data.rsvp.acceptanceRate === null ? '—' : nf.rate(data.rsvp.acceptanceRate)} testId="headline-rsvp" />
         )}
       </div>
 
+      {data.trends && data.trends.months.length > 0 && (
+        <Card className="mb-6">
+          <CardHeader><CardTitle>{t.analytics.trends}</CardTitle></CardHeader>
+          {/* SVG bars sized from a measured width (#1890). The hand-rolled
+              track this replaces sized its bars with CSS percentages, which
+              only resolve against a DEFINITE parent height — it collapsed to
+              0px once (#1425) and needed a pinned pixel row to stay up. */}
+          <BarChart
+            testId="analytics-trend-chart"
+            ariaLabel={t.analytics.trends}
+            height={176}
+            categories={data.trends.months.map((m) => m.slice(2))}
+            series={[
+              { key: 'new', label: t.analytics.trendNewRelations, color: 'var(--chart-1)', values: data.trends.newRelations, testIdPrefix: 'trend-bar-new-' },
+              { key: 'interactions', label: t.analytics.trendInteractions, color: 'var(--chart-2)', values: data.trends.interactions, testIdPrefix: 'trend-bar-interactions-' },
+            ]}
+          />
+        </Card>
+      )}
+
+      {/* Trial → paid (#2556) — only for a tenant whose stage set has a trial
+          stage; the route returns null for everyone else. */}
+      {kpi?.trialConversion && <TrialConversionCard data={kpi.trialConversion} />}
+
+      {/* Go-live week (#2578) — MARKETING only: the route sends these keys for
+          no other vertical. */}
+      {kpi && kpi.medianFirstContactHours !== undefined && kpi.firstContact && kpi.trialEndCoverage && (
+        <GoLiveMetricsCard
+          data={{ medianFirstContactHours: kpi.medianFirstContactHours, firstContact: kpi.firstContact, trialEndCoverage: kpi.trialEndCoverage }}
+        />
+      )}
+
+      {/* The estimated value of won deals (#2422) — MARKETING only: the route
+          answers `enabled: false` for any other vertical and the card then
+          draws nothing, so INTERNSHIP's page is unchanged. */}
+      <DealValueCard query={rangeQuery(range)} />
+
+      </section>
+
+      <section {...sectionProps('conversion')}>
+      {sectionHeading('conversion')}
       {/* Signup funnel (#1191): registered → verified → active for the last 7
           and 30 days. Its job is to expose a SILENT failure — if verification
           mail stops arriving, everything else still looks fine. Rates are
@@ -430,11 +487,11 @@ export default function AdminAnalyticsPage() {
                 <p className="mt-1.5 text-xs text-gray-500" data-testid={`signup-funnel-rates-${w.days}`}>
                   {t.analytics.signupFunnel.verifiedRate}:{' '}
                   <span className={w.warn ? 'font-semibold text-amber-700 dark:text-amber-400' : 'text-gray-700 dark:text-gray-300'}>
-                    {w.verifiedRate === null ? '—' : `${w.verifiedRate}%`}
+                    {w.verifiedRate === null ? '—' : nf.rate(w.verifiedRate)}
                   </span>
                   {' · '}
                   {t.analytics.signupFunnel.activeRate}:{' '}
-                  <span className="text-gray-700 dark:text-gray-300">{w.activeRate === null ? '—' : `${w.activeRate}%`}</span>
+                  <span className="text-gray-700 dark:text-gray-300">{w.activeRate === null ? '—' : nf.rate(w.activeRate)}</span>
                 </p>
                 {w.warn && (
                   <p className="mt-2 flex items-start gap-1.5 text-xs text-amber-800 dark:text-amber-300" data-testid={`signup-funnel-warning-${w.days}`}>
@@ -482,7 +539,7 @@ export default function AdminAnalyticsPage() {
                       {/* No rate to show in two cases: nobody reached the stage
                           (0% would claim they all dropped out of it), and the
                           last stage (where "did not advance" means finished). */}
-                      {c.rate === null ? (c.terminal ? '—' : t.analytics.funnelKpi.noData) : `${c.rate}%`}
+                      {c.rate === null ? (c.terminal ? '—' : t.analytics.funnelKpi.noData) : nf.rate(c.rate)}
                     </span>
                     <div className="min-w-0 bg-gray-100 dark:bg-gray-800 rounded h-4 overflow-hidden sm:order-2 sm:flex-1">
                       <div
@@ -554,7 +611,7 @@ export default function AdminAnalyticsPage() {
                       <th className="py-1.5 pr-3">{t.analytics.funnelKpi.mentor}</th>
                       <th className="py-1.5 pr-3">{t.analytics.funnelKpi.activeMentees}</th>
                       <th className="py-1.5 pr-3">{t.analytics.funnelKpi.ceiling}</th>
-                      <th className="py-1.5"> </th>
+                      <td className="py-1.5" />
                     </tr>
                   </thead>
                   <tbody data-testid="capacity-table">
@@ -614,7 +671,7 @@ export default function AdminAnalyticsPage() {
                   ariaLabel={t.analytics.cohortKpi.conversion}
                   height={140}
                   yMax={100}
-                  formatValue={(v) => `${v}%`}
+                  formatValue={(v) => nf.rate(v)}
                   categories={kpi.cohortConversion.months.map((m) => m.month.slice(2))}
                   series={[
                     { key: 'rate', label: t.analytics.cohortKpi.rate, color: 'var(--chart-1)', values: kpi.cohortConversion.months.map((m) => m.rate), testIdPrefix: 'conversion-point-' },
@@ -640,7 +697,7 @@ export default function AdminAnalyticsPage() {
                             className="py-1.5 text-right font-medium text-gray-900 dark:text-gray-100"
                             data-testid={`cohort-conversion-${m.month}`}
                           >
-                            {m.rate === null ? '—' : `${m.rate}%`}
+                            {m.rate === null ? '—' : nf.rate(m.rate)}
                           </td>
                         </tr>
                       ))}
@@ -695,7 +752,7 @@ export default function AdminAnalyticsPage() {
                             >
                               {/* An open window is NOT 0% churn — the cohort
                                   has not had the chance to leave yet. */}
-                              {b.rate === null ? '—' : `${b.rate}%`}
+                              {b.rate === null ? '—' : nf.rate(b.rate)}
                             </td>
                           ))}
                         </tr>
@@ -710,23 +767,6 @@ export default function AdminAnalyticsPage() {
         </Card>
       )}
 
-      {/* Trial → paid (#2556) — only for a tenant whose stage set has a trial
-          stage; the route returns null for everyone else. */}
-      {kpi?.trialConversion && <TrialConversionCard data={kpi.trialConversion} />}
-
-      {/* Go-live week (#2578) — MARKETING only: the route sends these keys for
-          no other vertical. */}
-      {kpi && kpi.medianFirstContactHours !== undefined && kpi.firstContact && kpi.trialEndCoverage && (
-        <GoLiveMetricsCard
-          data={{ medianFirstContactHours: kpi.medianFirstContactHours, firstContact: kpi.firstContact, trialEndCoverage: kpi.trialEndCoverage }}
-        />
-      )}
-
-      {/* The estimated value of won deals (#2422) — MARKETING only: the route
-          answers `enabled: false` for any other vertical and the card then
-          draws nothing, so INTERNSHIP's page is unchanged. */}
-      <DealValueCard query={rangeQuery(range)} />
-
       {/* One column when the mentor card is not drawn (#2423), so the funnel
           does not sit next to an empty half of the row. */}
       <div className={`grid grid-cols-1 gap-6${showMentorship ? ' lg:grid-cols-2' : ''}`}>
@@ -735,8 +775,8 @@ export default function AdminAnalyticsPage() {
           <div className="space-y-1.5">
             {stages.map((s) => {
               const n = data.funnel[s.key] || 0;
-              return (
-                <div key={s.key} className="flex items-center gap-2 text-sm">
+              const row = (
+                <>
                   {/* Half the row on a phone, a fixed 192px from `sm` up — the
                       fixed width left the bar a few pixels wide (#1305). */}
                   <span className="w-1/2 sm:w-48 truncate text-gray-600 flex-shrink-0">{s.label}</span>
@@ -744,7 +784,16 @@ export default function AdminAnalyticsPage() {
                     <div className="bg-blue-500 h-full" style={{ width: `${(n / maxFunnel) * 100}%` }} />
                   </div>
                   <span className="w-8 text-right text-gray-700 flex-shrink-0">{n}</span>
-                </div>
+                </>
+              );
+              // The people behind the bar, as on the dashboard. The list has no
+              // programme filter, so a filtered bar leads nowhere.
+              return program === 'all' ? (
+                <Link key={s.key} href={`/admin/candidates?status=${encodeURIComponent(s.key)}`} className="flex items-center gap-2 rounded text-sm transition-colors hover:bg-blue-50" data-testid={`funnel-bar-${s.key}`}>
+                  {row}
+                </Link>
+              ) : (
+                <div key={s.key} className="flex items-center gap-2 text-sm">{row}</div>
               );
             })}
           </div>
@@ -773,42 +822,15 @@ export default function AdminAnalyticsPage() {
         )}
       </div>
 
-      {showProjects && data.projectWorkload && data.projectWorkload.length > 0 && (
-        <Card className="mt-6" data-testid="projects-card">
-          <CardHeader><CardTitle>{t.analytics.projects}</CardTitle></CardHeader>
-          <div className="divide-y divide-gray-50">
-            {data.projectWorkload.map((p) => (
-              <div key={p.name} className="flex items-center justify-between py-2 text-sm">
-                <span className="truncate">{p.name}</span>
-                <span className="text-gray-500 flex-shrink-0">{p.interns} {t.analytics.interns}</span>
-              </div>
-            ))}
-          </div>
-        </Card>
-      )}
+      </section>
 
-      {data.trends && data.trends.months.length > 0 && (
-        <Card className="mt-6">
-          <CardHeader><CardTitle>{t.analytics.trends}</CardTitle></CardHeader>
-          {/* SVG bars sized from a measured width (#1890). The hand-rolled
-              track this replaces sized its bars with CSS percentages, which
-              only resolve against a DEFINITE parent height — it collapsed to
-              0px once (#1425) and needed a pinned pixel row to stay up. */}
-          <BarChart
-            testId="analytics-trend-chart"
-            ariaLabel={t.analytics.trends}
-            height={176}
-            categories={data.trends.months.map((m) => m.slice(5))}
-            series={[
-              { key: 'new', label: t.analytics.trendNewRelations, color: 'var(--chart-1)', values: data.trends.newRelations, testIdPrefix: 'trend-bar-new-' },
-              { key: 'interactions', label: t.analytics.trendInteractions, color: 'var(--chart-2)', values: data.trends.interactions, testIdPrefix: 'trend-bar-interactions-' },
-            ]}
-          />
-        </Card>
-      )}
+      <section {...sectionProps('speed')}>
+      {sectionHeading('speed')}
+      {/* Stage-SLA compliance (#1723) — free core, never behind premiumAnalytics. */}
+      <div className="mb-6 empty:mb-0"><SlaComplianceCard /></div>
 
       {aging && (
-        <div className={`grid grid-cols-1 gap-6 mt-6${showMentorship && aging.candidateLists !== false ? ' lg:grid-cols-2' : ''}`}>
+        <div className={`grid grid-cols-1 gap-6${showMentorship && aging.candidateLists !== false ? ' lg:grid-cols-2' : ''}`}>
           <Card data-testid="stage-aging-card">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -926,6 +948,40 @@ export default function AdminAnalyticsPage() {
         </Card>
       )}
 
+      </section>
+
+      {sections.includes('people') && (
+      <section {...sectionProps('people')}>
+      {sectionHeading('people')}
+      {/* Who actually met, and on the promised rhythm (#2014). */}
+      {showMentorship && <MeetingAttendanceCard />}
+      {showProjects && data.projectWorkload && data.projectWorkload.length > 0 && (
+        <Card className="mb-6" data-testid="projects-card">
+          <CardHeader><CardTitle>{t.analytics.projects}</CardTitle></CardHeader>
+          <div className="divide-y divide-gray-50">
+            {data.projectWorkload.map((p) => (
+              <div key={p.name} className="flex items-center justify-between py-2 text-sm">
+                <span className="truncate">{p.name}</span>
+                <span className="text-gray-500 flex-shrink-0">{p.interns} {t.analytics.interns}</span>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+
+      {/* Match quality (#2040): how often the mentor suggestion is taken, and
+          at which rank position. Not premium-gated — it is the answer to the
+          first question every buyer asks about the matching — but it IS about
+          mentor suggestions, so a vertical without mentors does not get it
+          (#2423). */}
+      {showMentorship && <MatchQuality />}
+
+      </section>
+      )}
+
+      {sections.includes('compare') && (
+      <section {...sectionProps('compare')}>
+      {sectionHeading('compare')}
       {/* The three premium report cards and their locked state (#1442). All
           three sit behind one gate, so an unentitled tenant gets one panel that
           says so instead of three cards that each learned it from a 403. */}
@@ -936,13 +992,6 @@ export default function AdminAnalyticsPage() {
       {/* Skills gap (#1823): pool supply vs hiring demand, same premium tier
           and the same `mentorship` capability as the cohort card. */}
       {premium === true && showMentorship && <SkillsGapPanel canExport={canExport} />}
-
-      {/* Match quality (#2040): how often the mentor suggestion is taken, and
-          at which rank position. Not premium-gated — it is the answer to the
-          first question every buyer asks about the matching — but it IS about
-          mentor suggestions, so a vertical without mentors does not get it
-          (#2423). */}
-      {showMentorship && <MatchQuality />}
 
       {premium === true && (
         <>
@@ -955,6 +1004,8 @@ export default function AdminAnalyticsPage() {
             {t.reports.exportFootnote.replace('{n}', String(DEFAULT_MIN_COHORT))}
           </p>
         </>
+      )}
+      </section>
       )}
         </>
       )}

@@ -1,5 +1,6 @@
 'use client';
 
+import { NoMatches } from '@/components/ui/NoMatches';
 import { useState, useEffect, useCallback } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
@@ -14,6 +15,11 @@ import { useModalFocus } from '@/components/ui/useModalFocus';
 import { SavedViews } from '@/components/SavedViews';
 import { MentorLimitsImport } from '@/components/MentorLimitsImport';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
+import { matchesSearch } from '@/lib/searchText';
+import { useListState, useListScroll } from '@/lib/useListState';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
+import { useAdminWrite } from '@/hooks/useAdminWrite';
 
 interface MentorUser {
   id: string;
@@ -28,9 +34,13 @@ interface MentorUser {
 
 export default function MentorsPage() {
   const t = useT();
+  const write = useAdminWrite();
   const [mentors, setMentors] = useState<MentorUser[]>([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
+  const [failed, setFailed] = useState(false);
+  // In the address (docs/lists.md), so Back returns to the same rows.
+  const { values, set } = useListState({ search: '', view: 'ACTIVE' });
+  const { search } = values;
   const [editing, setEditing] = useState<MentorUser | null>(null);
   // A list, not a comma-joined string (@/lib/skills, #2314).
   const [skillsText, setSkillsText] = useState<string[]>([]);
@@ -38,18 +48,17 @@ export default function MentorsPage() {
   const [saving, setSaving] = useState(false);
   // Archived = deactivated (isActive=false). Default view hides them, mirroring
   // the Users admin page (#570).
-  const [statusView, setStatusView] = useState<'ACTIVE' | 'ARCHIVED'>('ACTIVE');
+  const statusView = values.view === 'ARCHIVED' ? 'ARCHIVED' : 'ACTIVE';
+  useListScroll(!loading);
   const [busyId, setBusyId] = useState<string | null>(null);
   const editDialogRef = useModalFocus<HTMLDivElement>(editing !== null, () => setEditing(null));
 
-  const load = useCallback(() => {
+  const load = useCallback(async () => {
     setLoading(true);
-    fetch('/api/users')
-      .then((res) => res.json())
-      .then(({ users }) => {
-        setMentors((users ?? []).filter((u: { role: string }) => u.role === 'MENTOR'));
-        setLoading(false);
-      });
+    const got = await loadJson<{ users?: (MentorUser & { role: string })[] }>('/api/users');
+    setFailed(got.state !== 'ok');
+    if (got.state === 'ok') setMentors((got.data.users ?? []).filter((u) => u.role === 'MENTOR'));
+    setLoading(false);
   }, []);
 
   useEffect(() => { load(); }, [load]);
@@ -66,7 +75,7 @@ export default function MentorsPage() {
   const toggleActive = async (m: MentorUser) => {
     setBusyId(m.id);
     try {
-      const res = await fetch(`/api/users/${m.id}`, {
+      const res = await write(`/api/users/${m.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ isActive: !m.isActive }),
@@ -85,11 +94,13 @@ export default function MentorsPage() {
     try {
       const skills = skillsText;
       const mentorCapacity = capacityText.trim() === '' ? null : Number(capacityText);
-      await fetch(`/api/users/${editing.id}`, {
+      const res = await write(`/api/users/${editing.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ skills, mentorCapacity }),
       });
+      // Refused: the dialog stays open with what was typed.
+      if (!res.ok) return;
       setEditing(null);
       load();
     } finally {
@@ -97,15 +108,13 @@ export default function MentorsPage() {
     }
   };
 
-  const q = search.trim().toLowerCase();
+  const q = search.trim();
   const archivedCount = mentors.filter((m) => !m.isActive).length;
   const shown = mentors.filter(
     (m) =>
       (statusView === 'ACTIVE' ? m.isActive : !m.isActive) &&
       (!q ||
-        m.fullName.toLowerCase().includes(q) ||
-        m.email.toLowerCase().includes(q) ||
-        (m.skills ?? []).some((s) => s.toLowerCase().includes(q)))
+        matchesSearch(q, [m.fullName, m.email, ...(m.skills ?? [])]))
   );
 
   // WCAG 4.1.3 (#2864): the list is rewritten in place without moving focus,
@@ -123,19 +132,17 @@ export default function MentorsPage() {
         type="search"
         data-testid="mentors-search"
         value={search}
-        onChange={(e) => setSearch(e.target.value)}
+        onChange={(e) => set({ search: e.target.value })}
+        aria-label={t.mentors.searchPlaceholder}
         placeholder={t.mentors.searchPlaceholder}
-        className="mb-4 w-full sm:w-80 rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400"
+        className="mb-4 w-full sm:w-80 rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
       />
       <div className="mb-4">
         <SavedViews
           storageKey="mentors-views"
           surface="mentors"
           current={{ search, statusView }}
-          onApply={(f) => {
-            setSearch(f.search || '');
-            setStatusView(f.statusView === 'ARCHIVED' ? 'ARCHIVED' : 'ACTIVE');
-          }}
+          onApply={(f) => set({ search: f.search || '', view: f.statusView === 'ARCHIVED' ? 'ARCHIVED' : 'ACTIVE' })}
         />
       </div>
 
@@ -143,7 +150,7 @@ export default function MentorsPage() {
         {(['ACTIVE', 'ARCHIVED'] as const).map((s) => (
           <button
             key={s}
-            onClick={() => setStatusView(s)}
+            onClick={() => set({ view: s })}
             className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
               statusView === s
                 ? 'bg-blue-600 text-white'
@@ -162,8 +169,14 @@ export default function MentorsPage() {
 
         {loading ? (
           <SkeletonRows rows={6} />
+        ) : failed ? (
+          <LoadErrorLine onRetry={() => void load()} />
         ) : shown.length === 0 ? (
-          <p className="text-center py-12 text-gray-400">{t.mentors.none}</p>
+          mentors.length === 0 ? (
+            <p className="text-center py-12 text-gray-400">{t.mentors.none}</p>
+          ) : (
+            <NoMatches onClear={values.search ? () => set({ search: '' }) : undefined} />
+          )
         ) : (
           <div className="divide-y divide-gray-50 dark:divide-gray-800">
             {shown.map((m) => {

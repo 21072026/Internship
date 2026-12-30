@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **Daily screens on a phone** (#4216). Every field is at least 16 px below `sm` (Safari zoomed the page into smaller ones), the account page's channel table fits 360 px, the mentor and sales dashboards show their three numbers in one row (`ui/StatTiles`), a skill's remove button is 24×24, visible labels are tied to their fields, and a long e-mail address no longer pushes the admin dashboard's recent candidates out of their card.",
-  "notes": {
-    "en": ["On an iPhone the page no longer zooms in when you tap a field.", "On a phone the notification table in your account fits the screen, and the numbers on the dashboard take one row."],
-    "tr": ["iPhone'da bir alana dokunduğunuzda sayfa artık yakınlaşmıyor.", "Telefonda hesabınızdaki bildirim tablosu ekrana sığıyor, panodaki sayılar tek satırda duruyor."],
-    "de": ["Auf dem iPhone zoomt die Seite nicht mehr hinein, wenn Sie ein Feld antippen.", "Auf dem Handy passt die Benachrichtigungstabelle im Konto auf den Bildschirm, und die Zahlen der Übersicht stehen in einer Zeile."]
-  }
-}

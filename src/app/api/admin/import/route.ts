@@ -7,13 +7,16 @@ import { randomBytes } from 'crypto';
 import { logActivity } from '@/lib/activity';
 import { resolveOrgId } from '@/lib/orgScope';
 import { withTenantScope } from '@/lib/orgContext';
-import { loadDuplicatePool, rankDuplicates } from '@/lib/duplicateDetection';
+import { duplicateLookup, loadDuplicatePool } from '@/lib/duplicateDetection';
 import { normalizeEmail, worldOfOrg, worldUserWhere } from '@/lib/userWorld';
 import { candidateTable, planCandidates, validateCandidate, type CandidatePlan, type ImportRow } from '@/lib/csvImport';
 import { runImport, type RowResult, type RowStatus } from '@/lib/importPreview';
 import { requirePermission } from '@/lib/authz';
+import { logger } from '@/lib/logger';
 
-const schema = z.object({ csv: z.string().min(1).max(200_000), dryRun: z.boolean().optional() });
+// The check reads the whole list; the screen writes it in parts of 500 (#4371).
+const MAX_ROWS = 5_000;
+const schema = z.object({ csv: z.string().min(1).max(2_000_000), dryRun: z.boolean().optional() });
 
 // POST — bulk-create MENTEE accounts from CSV text.
 // Columns: fullName,email[,phone,university,department]. A header row with
@@ -44,6 +47,10 @@ export async function POST(request: Request) {
   if (!parsed.success) return NextResponse.json({ error: 'Validation failed' }, { status: 400 });
 
   const dryRun = parsed.data.dryRun === true;
+  const table = candidateTable(parsed.data.csv);
+  if (table.rows.length > MAX_ROWS) {
+    return NextResponse.json({ error: `At most ${MAX_ROWS} rows per file`, code: 'too_many_rows', maxRows: MAX_ROWS }, { status: 413 });
+  }
   const orgId = resolveOrgId(session);
   // The importing admin's world, resolved once: the organization's product
   // does not change mid-import.
@@ -56,7 +63,7 @@ export async function POST(request: Request) {
 
   const report = await runImport<ImportRow, CandidatePlan>({
     dryRun,
-    parse: () => candidateTable(parsed.data.csv),
+    parse: () => table,
     validate: (row) => validateCandidate(row),
     resolve: async (rows) => {
       // "Already exists" is decided IN THE IMPORTING ADMIN'S WORLD (#2590): a
@@ -76,10 +83,10 @@ export async function POST(request: Request) {
       // Duplicate pre-flight (#841): report-only — the import proceeds either
       // way, the row just carries the matches. The org's candidates are read
       // once for the whole file.
-      const pool = await loadDuplicatePool(orgId);
+      const lookalikes = duplicateLookup(await loadDuplicatePool(orgId));
       for (const p of plan) {
         if (p.status !== 'CREATE') continue;
-        const matches = rankDuplicates({ fullName: p.value.data.fullName, phone: p.value.data.phone, university: p.value.data.university }, pool);
+        const matches = lookalikes({ fullName: p.value.data.fullName, phone: p.value.data.phone, university: p.value.data.university });
         if (matches.length > 0) p.value.possibleDuplicates = matches.map((m) => ({ id: m.id, fullName: m.fullName, matchedOn: m.signals }));
       }
       return { plan, absent: [] };
@@ -110,7 +117,7 @@ export async function POST(request: Request) {
         } catch (error) {
           // Another request took the address between the check and the write.
           const raced = (error as { code?: string }).code === 'P2002';
-          if (!raced) console.error('[admin/import] row', p.row, error);
+          if (!raced) logger.error('Import row failed', { row: p.row, error });
           out.push({ ...result, status: raced ? 'SKIP' : 'ERROR', reason: raced ? 'already exists' : 'could not be saved' });
         }
       }

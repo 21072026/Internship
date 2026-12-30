@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **Refusals in the reader's language, no silent past meetings** (#4188). About forty daily screens printed the server's English `error` (or `'Failed'`, or the browser's \"Failed to fetch\"). They now go through `apiFailure()` / `shownMessage()` (`src/lib/apiFailure.ts`), which word the response `code` and status from `apiErrors` in EN/TR/DE; routes whose refusal a person can act on (e-mail taken, file too large, wrong 2FA code, used invitation, …) answer a `code`. `localized-refusals.unit.spec.ts` keeps raw server text out of the non-admin screens. Planning or moving a meeting to a time that is over shows a notice at the field; a meeting request for such a time answers `400 slot_in_past`, and a company cannot propose one as an interview slot.",
-  "notes": {
-    "en": ["Error messages now appear in your language and say what to do, for example when a file is too large or an email is already in use.", "Planning a meeting for a time that has already passed now shows a notice before the invitation goes out."],
-    "tr": ["Hata mesajları artık kendi dilinde ve ne yapman gerektiğini söylüyor; örneğin dosya çok büyükse veya e-posta zaten kullanılıyorsa.", "Geçmiş bir saate toplantı planlarsan, davet gitmeden önce uyarı görürsün."],
-    "de": ["Fehlermeldungen erscheinen jetzt in deiner Sprache und sagen, was zu tun ist, zum Beispiel wenn eine Datei zu groß ist oder eine E-Mail-Adresse schon verwendet wird.", "Planst du ein Meeting für einen Zeitpunkt, der schon vorbei ist, siehst du vor dem Versand der Einladung einen Hinweis."]
-  }
-}

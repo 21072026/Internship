@@ -1,0 +1,15 @@
+{
+  "bump": "minor",
+  "changelog": "- **A mentor sees how their meetings are rated** (#4370): on `/mentor/feedback`, in half points and as of the start of the month; the response floor now counts people, not answers.",
+  "notes": {
+    "en": [
+      "Mentors see on their feedback page how helpful their meetings were rated, without single answers being recognisable."
+    ],
+    "tr": [
+      "Mentorlar değerlendirme sayfasında toplantılarının ne kadar faydalı bulunduğunu görür; tek tek yanıtlar anlaşılmaz."
+    ],
+    "de": [
+      "Mentoren sehen auf ihrer Feedback-Seite, wie hilfreich ihre Meetings bewertet wurden, ohne dass einzelne Antworten erkennbar sind."
+    ]
+  }
+}

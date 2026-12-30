@@ -142,7 +142,7 @@ export default function NewMenteePage() {
 
       <Card className="max-w-2xl">
         <CardHeader><CardTitle>{t.mentor.addMentee}</CardTitle></CardHeader>
-        {error && <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>}
+        {error && <div role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>}
         {gate && <UpgradePrompt gate={gate} viewer="staff" className="mb-4" />}
         {duplicates.length > 0 && (
           <div data-testid="possible-duplicates" className="mb-4 p-3 bg-amber-50 border border-amber-200 rounded-lg text-sm">
@@ -170,7 +170,7 @@ export default function NewMenteePage() {
         )}
         <form onSubmit={submit} className="space-y-4">
           <Input label={t.mentor.fullName} required value={form.fullName} onChange={(e) => set('fullName', e.target.value)} />
-          <Input label={t.mentor.emailOptional} type="email" value={form.email} onChange={(e) => set('email', e.target.value)} />
+          <Input label={t.mentor.emailOptional} type="email" autoComplete="off" value={form.email} onChange={(e) => set('email', e.target.value)} />
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input label={t.mentor.phone} value={form.phone} onChange={(e) => set('phone', e.target.value)} />
             <Input label={t.mentor.whatsapp} value={form.whatsapp} onChange={(e) => set('whatsapp', e.target.value)} />

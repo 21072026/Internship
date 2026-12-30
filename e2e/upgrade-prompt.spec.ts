@@ -82,7 +82,7 @@ test('a full FREE org: Turkish admin prompt, commerce-free /apply', async ({ pag
     const prompt = dialog.getByTestId('upgrade-prompt');
     await expect(prompt).toBeVisible({ timeout: 20_000 });
     await expect(prompt).toHaveAttribute('data-gate', 'plan_limit_reached');
-    await expect(prompt).toContainText('Paketinizin sınırına ulaştınız');
+    await expect(prompt).toContainText('Planınızın sınırına ulaştınız');
     await expect(prompt.getByTestId('upgrade-prompt-body')).toContainText(`${cap} aktif mentorluktan ${cap}`);
     await expect(prompt.getByTestId('upgrade-prompt-price')).toContainText('Program');
     await expect(prompt.getByTestId('upgrade-prompt-price')).toContainText('yıllık');

@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { prisma, cleanupByEmail, uniqueEmail, setDefaultOrgSetting } from './helpers/db';
+import { linkTokenFor } from './helpers/mailedToken';
 
 test.afterAll(async () => {
   await prisma.$disconnect();
@@ -42,7 +43,7 @@ test('self-registration opens the account once the email is verified', { tag: '@
       orderBy: { createdAt: 'desc' },
     });
     expect(token).not.toBeNull();
-    const res = await page.request.post('/api/auth/verify-email', { data: { token: token!.token } });
+    const res = await page.request.post('/api/auth/verify-email', { data: { token: await linkTokenFor('emailVerificationToken', token!.id) } });
     expect(res.ok()).toBeTruthy();
 
     const verified = await prisma.user.findFirst({ where: { email } });
@@ -86,7 +87,7 @@ test('manual mode parks a self-registration for an admin', async ({ page }) => {
       where: { userId: user!.id, used: false },
       orderBy: { createdAt: 'desc' },
     });
-    const res = await page.request.post('/api/auth/verify-email', { data: { token: token!.token } });
+    const res = await page.request.post('/api/auth/verify-email', { data: { token: await linkTokenFor('emailVerificationToken', token!.id) } });
     expect(res.ok()).toBeTruthy();
 
     // Verified, but still waiting on a human — the email click cannot override it.
@@ -111,7 +112,8 @@ test('the register form hides the invitation field unless you arrived with one',
   await toggle.click();
   await expect(page.locator('input[name="token"]')).toBeVisible();
 
-  // Arriving through an invitation link unfolds it without a click.
+  // A link whose token opens nothing keeps the field, so it can be corrected.
+  // (A live invitation shows who invites instead: e2e/invited-first-day.spec.ts.)
   await page.goto('/auth/register?token=e2e-not-a-real-token');
   await expect(page.locator('input[name="token"]')).toBeVisible();
 });

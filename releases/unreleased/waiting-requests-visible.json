@@ -1,9 +1,0 @@
-{
-  "bump": "minor",
-  "changelog": "**A customer waiting for an answer is visible.** `/admin` shows how many public requests are unanswered and how long the oldest has waited (own tenant, `company.read`); `/admin/company-inquiries` gains a Reply button, a clickable phone number and the sender's language (#4147).",
-  "notes": {
-    "en": ["The admin dashboard now shows requests that still wait for an answer, and you can reply or call straight from the list."],
-    "tr": ["Yönetim panosu artık cevap bekleyen talepleri gösteriyor; listeden doğrudan yanıtlayabilir veya arayabilirsiniz."],
-    "de": ["Das Admin-Dashboard zeigt jetzt Anfragen, die noch auf eine Antwort warten; aus der Liste können Sie direkt antworten oder anrufen."]
-  }
-}

@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { getServerSession } from 'next-auth';
-import { Building2, Columns3, AlertTriangle, Trophy } from 'lucide-react';
+import { AlertTriangle, BarChart3, Building2, Columns3, Trophy } from 'lucide-react';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
@@ -27,6 +27,8 @@ import { LeadPoolCard } from '@/components/sales/LeadPoolCard';
 import { SalesTodayCard } from '@/components/SalesTodayCard';
 import { AssignedToYouCard } from '@/components/sales/AssignedToYouCard';
 import { StatTiles } from '@/components/ui/StatTiles';
+import { I18nScope } from '@/i18n/scope';
+import { signInHere } from '@/lib/signInHere';
 
 // The sales rep's dashboard (#2580): their own attention queue and their own
 // records. Every read is the rep's rows only (`mentorId = self`) AND the rep's
@@ -37,10 +39,10 @@ import { StatTiles } from '@/components/ui/StatTiles';
  *  board lists everything. */
 const RECORD_LIMIT = 100;
 
-export default async function SalesDashboard() {
+async function SalesDashboard() {
   const session = await getServerSession(authOptions);
   // The layout gates this, but a session can be revoked between the two.
-  if (!session?.user?.id) redirect('/auth/signin');
+  if (!session?.user?.id) redirect(await signInHere());
   // The second door, like the detail pages: Next renders a layout and its page
   // in parallel, so the layout's redirect is not what stops these queries.
   const capabilities = await shellCapabilities(session.user.orgId);
@@ -124,19 +126,26 @@ export default async function SalesDashboard() {
 
       {targetView && <SalesTargetCards view={targetView} t={t} viewerId={session.user.id} />}
 
-      {/* The team page (#3779): one card, the numbers live on /sales/team. */}
+      {/* The team page (#3779) and the sales report (#4273): one card each, the numbers live there. */}
       {targetView && (
-        <Card className="mb-8">
-          <Link href="/sales/team" className="flex items-center gap-4" data-testid="sales-team-card">
-            <div className="w-12 h-12 shrink-0 bg-amber-100 rounded-xl flex items-center justify-center">
-              <Trophy className="h-6 w-6 text-amber-600" aria-hidden="true" />
-            </div>
-            <div className="min-w-0">
-              <p className="font-semibold text-gray-900">{s.team.cardTitle}</p>
-              <p className="text-sm text-gray-500">{s.team.cardHint}</p>
-            </div>
-          </Link>
-        </Card>
+        <div className="mb-8 grid grid-cols-1 gap-6 md:grid-cols-2">
+          {[
+            { href: '/sales/team', testId: 'sales-team-card', icon: Trophy, title: s.team.cardTitle, hint: s.team.cardHint },
+            { href: '/sales/reports', testId: 'sales-reports-card', icon: BarChart3, title: s.reports.cardTitle, hint: s.reports.cardHint },
+          ].map(({ href, testId, icon: Icon, title, hint }) => (
+            <Card key={href}>
+              <Link href={href} className="flex items-center gap-4" data-testid={testId}>
+                <div className="w-12 h-12 shrink-0 bg-amber-100 rounded-xl flex items-center justify-center">
+                  <Icon className="h-6 w-6 text-amber-600" aria-hidden="true" />
+                </div>
+                <div className="min-w-0">
+                  <p className="font-semibold text-gray-900">{title}</p>
+                  <p className="text-sm text-gray-500">{hint}</p>
+                </div>
+              </Link>
+            </Card>
+          ))}
+        </div>
       )}
 
       <Card>
@@ -205,5 +214,15 @@ export default async function SalesDashboard() {
         )}
       </Card>
     </div>
+  );
+}
+
+// The home screen's own dictionary namespaces (#4445): the sales layout ships
+// only its chrome, and this page has no directory of its own to put a layout in.
+export default function ScopedSalesDashboard() {
+  return (
+    <I18nScope scope="sales/index">
+      <SalesDashboard />
+    </I18nScope>
   );
 }

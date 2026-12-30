@@ -64,9 +64,9 @@ export interface StarterCriterion {
 }
 
 /** One rubric per scope. The first keys are the built-in ones (src/lib/evaluation.ts), so history reads alike. */
-export const STARTER_EVALUATION: Record<'MENTEE' | 'MENTOR', { name: string; criteria: StarterCriterion[] }> = {
+export const STARTER_EVALUATION: Record<'MENTEE' | 'MENTOR', { name: LocalizedLabel; criteria: StarterCriterion[] }> = {
   MENTEE: {
-    name: 'Starter rubric — mentee',
+    name: { en: 'Starter rubric — mentee', tr: 'Başlangıç ölçütleri — mentee', de: 'Bewertungsrahmen zum Start — Mentee' },
     criteria: [
       { key: 'technical', labels: { en: 'Technical skills', tr: 'Teknik beceriler', de: 'Fachliche Fähigkeiten' } },
       { key: 'communication', labels: { en: 'Communication', tr: 'İletişim', de: 'Kommunikation' } },
@@ -77,7 +77,7 @@ export const STARTER_EVALUATION: Record<'MENTEE' | 'MENTOR', { name: string; cri
     ],
   },
   MENTOR: {
-    name: 'Starter rubric — mentor',
+    name: { en: 'Starter rubric — mentor', tr: 'Başlangıç ölçütleri — mentor', de: 'Bewertungsrahmen zum Start — Mentor/in' },
     criteria: [
       { key: 'guidance', labels: { en: 'Guidance', tr: 'Yol göstericilik', de: 'Orientierung' } },
       { key: 'availability', labels: { en: 'Availability', tr: 'Ulaşılabilirlik', de: 'Erreichbarkeit' } },
@@ -164,7 +164,7 @@ async function apply(tx: Tx, orgId: string, locale: Locale, sampleProgram: boole
     if (await tx.evaluationTemplate.count({ where: { orgId, scope } })) continue;
     const spec = STARTER_EVALUATION[scope];
     await tx.evaluationTemplate.create({
-      data: { orgId, scope, name: spec.name, criteria: { create: spec.criteria.map((c, order) => ({ key: c.key, labels: c.labels, order })) } },
+      data: { orgId, scope, name: spec.name[locale], criteria: { create: spec.criteria.map((c, order) => ({ key: c.key, labels: c.labels, order })) } },
     });
     evalCreated++;
   }
@@ -183,7 +183,7 @@ async function apply(tx: Tx, orgId: string, locale: Locale, sampleProgram: boole
   // this module (and its unit test) has no other reason to load.
   if (sampleProgram) {
     const { createSampleProgram } = await import('@/lib/orgSampleProgram');
-    summary.sampleProgram = await createSampleProgram(tx, orgId);
+    summary.sampleProgram = await createSampleProgram(tx, orgId, locale);
   }
 
   return summary;

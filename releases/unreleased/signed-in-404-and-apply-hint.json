@@ -1,0 +1,9 @@
+{
+  "bump": "patch",
+  "changelog": "**Dead link and job application, for somebody who is signed in** (#4532). The 404 page offered registration and \"Become a mentor\" to people who already have an account; it now leads them back to their own dashboard. The job application form tells a mentee when the CV or the skills are missing from the profile the company will open, with a link straight to the field (`applicationProfileGaps()`, on the completeness meter's rule); applying stays possible.",
+  "notes": {
+    "en": ["Before you apply for a job, the form tells you if your CV or your skills are missing from your profile, and a broken link now leads you back to your dashboard."],
+    "tr": ["Bir ilana başvurmadan önce form, profilinde CV’nin veya yetkinliklerinin eksik olduğunu söylüyor; bozuk bir link de seni artık kendi paneline geri götürüyor."],
+    "de": ["Vor einer Bewerbung sagt dir das Formular, ob in deinem Profil der Lebenslauf oder die Kompetenzen fehlen, und ein kaputter Link führt dich jetzt zurück zu deinem Bereich."]
+  }
+}

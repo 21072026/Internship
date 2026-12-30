@@ -9,6 +9,7 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { shellCapabilities } from '@/lib/shellCapabilities';
 import { canonicalContract, contractChanged, contractStateFor, parseContractTexts, type ContractState, type ContractTexts } from '@/lib/affiliateContractRule';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 
 export type AffiliateContractErrorCode =
   | 'conflict' // another save changed the contract between our read and our write
@@ -24,8 +25,6 @@ export class AffiliateContractError extends Error {
     this.code = code;
   }
 }
-
-const isUniqueViolation = (e: unknown) => e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002';
 
 /**
  * Publishes the contract texts. An unchanged text (compared locale by locale)

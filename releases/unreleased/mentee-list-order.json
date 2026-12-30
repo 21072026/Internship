@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "- **The mentee list says who is waiting** — `/mentor/mentees` sorts by newest, name, longest without contact or next step due, and an active card shows the last contact (`GET /api/mentorship?lastContact=1`, the rule of docs/last-contact.md) and the follow-up. Filters, order and the dormant toggle live in the address (#4330).",
+  "notes": {
+    "en": ["Your list of mentees can be sorted: by name, by who has waited longest for contact, or by the next step that is due. Each card shows the last contact and the next step."],
+    "tr": ["Kendi listenizi artık sıralayabilirsiniz: ada göre, en uzun süredir temas edilmeyene göre veya yaklaşan sıradaki adıma göre. Her kartta son temas ve sıradaki adım görünüyor."],
+    "de": ["Ihre Liste lässt sich jetzt sortieren: nach Name, nach der längsten Zeit ohne Kontakt oder nach dem nächsten fälligen Schritt. Jede Karte zeigt den letzten Kontakt und den nächsten Schritt."]
+  }
+}

@@ -1,10 +1,12 @@
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
+import type { Prisma } from '@prisma/client';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { z } from 'zod';
 import { locales } from '@/i18n/config';
 import { logActivity } from '@/lib/activity';
+import { lockUserPrefs, prefsBlob } from '@/lib/notificationPrefsStore';
 import { withTenantScope } from '@/lib/orgContext';
 import { getMentorAvailability } from '@/lib/mentorAvailability';
 import { selfSelectedCount } from '@/lib/selfMatchSeats';
@@ -12,10 +14,12 @@ import { blockingSkillIssue, parseSkills, skillErrorBody } from '@/lib/skills';
 import { syncUserSkillLevels, syncUserSkills } from '@/lib/skillsResolve';
 import { verifiedLevelsByTerm } from '@/lib/skillLevels';
 import { resolveOrgId } from '@/lib/orgScope';
+import { httpUrl } from '@/lib/httpUrl';
 import { TEXT_LIMITS } from '@/lib/textLimits';
 import { ACCENT_COLORS } from '@/lib/accent';
 import { BRAND_ACCENT } from '@/lib/brandRule';
 import { checkPastedMeetingLink } from '@/lib/meetingRoom';
+import { logger } from '@/lib/logger';
 
 // Allows only +, digits, spaces, hyphens and parentheses, and requires 7-15 digits.
 function isValidPhone(v: string): boolean {
@@ -70,9 +74,9 @@ const updateProfileSchema = z.object({
     },
     { error: 'Invalid IANA timezone' }
   ),
-  linkedinUrl: z.url().max(TEXT_LIMITS.profileUrl).or(z.literal('')).optional(),
-  githubUrl: z.url().max(TEXT_LIMITS.profileUrl).or(z.literal('')).optional(),
-  portfolioUrl: z.url().max(TEXT_LIMITS.profileUrl).or(z.literal('')).optional(),
+  linkedinUrl: httpUrl().max(TEXT_LIMITS.profileUrl).or(z.literal('')).optional(),
+  githubUrl: httpUrl().max(TEXT_LIMITS.profileUrl).or(z.literal('')).optional(),
+  portfolioUrl: httpUrl().max(TEXT_LIMITS.profileUrl).or(z.literal('')).optional(),
   // The saved personal video room (#2007). Shape here, meaning below: the
   // https / no-credentials / not-our-host rule is checkPastedMeetingLink, the
   // same door every pasted meeting link goes through.
@@ -92,9 +96,9 @@ const updateProfileSchema = z.object({
   // null clears the preference (falls back to a capacity-derived guess).
   acceptingMentees: z.boolean().nullable().optional(),
   emailNotifications: z.boolean().optional(),
-  // The page PUTs back the blob it read, which may carry the channel matrix and
-  // quiet hours (#1714); those two keys are not this route's to write — they are
-  // dropped here and carried over from the stored row below.
+  // The switches to change; the rest of the stored JSON is kept. An older client
+  // sends back the whole blob it read, which may carry the channel matrix and
+  // quiet hours (#1714) — not this route's to write, so they are dropped here.
   notificationPrefs: z
     .preprocess(
       (v) =>
@@ -209,13 +213,11 @@ interface NotificationState {
   notificationPrefs: unknown;
 }
 
-// Which switches went off, which went on, and which keys the write dropped
-// altogether (a PUT replaces the whole column, so a key can vanish and fall
-// back to its group default — that is a change too, and a silent one).
+// Which switches went off and which went on. The write merges, so no key can
+// vanish from the stored preferences.
 function notificationDelta(before: NotificationState, after: NotificationState) {
   const off: string[] = [];
   const on: string[] = [];
-  const cleared: string[] = [];
   if (before.emailNotifications !== after.emailNotifications) {
     (after.emailNotifications ? on : off).push('emailNotifications');
   }
@@ -225,10 +227,7 @@ function notificationDelta(before: NotificationState, after: NotificationState) 
     if (b[key] === value) continue;
     (value ? on : off).push(key);
   }
-  for (const key of Object.keys(b)) {
-    if (!(key in a)) cleared.push(key);
-  }
-  return { off, on, cleared };
+  return { off, on };
 }
 
 function renderDelta(lists: Array<[string, string[]]>, keep: number): string {
@@ -251,7 +250,6 @@ function notificationDetail(delta: ReturnType<typeof notificationDelta>): string
   const lists: Array<[string, string[]]> = [
     ['off', delta.off],
     ['on', delta.on],
-    ['cleared', delta.cleared],
   ];
   const total = lists.reduce((n, [, keys]) => n + keys.length, 0);
   if (total === 0) return null;
@@ -313,7 +311,7 @@ export async function GET() {
       return NextResponse.json({ user: { ...user, activeMenteeCount, selfSelectedCount: selfSelected, availability } });
     });
   } catch (error) {
-    console.error('Get profile error:', error);
+    logger.error('Get profile error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
@@ -376,43 +374,46 @@ export async function PUT(request: Request) {
         }
       }
 
+      const data = {
+        ...rest,
+        ...(cvUrl !== undefined ? { cvUrl: cvUrl || null } : {}),
+        ...(birthDate !== undefined
+          ? { birthDate: birthDate ? new Date(birthDate) : null }
+          : {}),
+      };
       // Read the switches back only when this write touches them; every other
       // profile save keeps its single query.
       const touchesNotifications =
         parsed.data.notificationPrefs !== undefined || parsed.data.emailNotifications !== undefined;
-      const before = touchesNotifications
-        ? await prisma.user.findUnique({
-            where: { id: session.user.id },
-            select: { emailNotifications: true, notificationPrefs: true },
+      // The switches sent are MERGED into the stored JSON under the row's lock,
+      // never written over it: a tab opened last week, or a second switch flipped
+      // while the first is saving, sends what it knew then — replacing the column
+      // with that silently re-subscribed people who had left through a mail's
+      // footer link in the meantime. The channel matrix and quiet hours (#1714)
+      // share the JSON and survive for the same reason.
+      const { before, user } = touchesNotifications
+        ? await prisma.$transaction(async (tx) => {
+            await lockUserPrefs(tx, session.user.id);
+            const stored = await tx.user.findUnique({
+              where: { id: session.user.id },
+              select: { emailNotifications: true, notificationPrefs: true },
+            });
+            const saved = await tx.user.update({
+              where: { id: session.user.id },
+              data: {
+                ...data,
+                ...(rest.notificationPrefs !== undefined
+                  ? { notificationPrefs: { ...prefsBlob(stored?.notificationPrefs), ...rest.notificationPrefs } as Prisma.InputJsonValue }
+                  : {}),
+              },
+              select: PROFILE_SELECT,
+            });
+            return { before: stored, user: saved };
           })
-        : null;
-
-      // The account page sends the category switches as a flat boolean map and
-      // this PUT replaces the column; the channel matrix and the quiet hours
-      // (#1714) live in the same JSON under their own keys and are written only
-      // by /api/account/notification-channels — carry them over untouched.
-      if (rest.notificationPrefs !== undefined && before) {
-        const prev = before.notificationPrefs;
-        const kept =
-          prev && typeof prev === 'object' && !Array.isArray(prev)
-            ? Object.fromEntries(
-                Object.entries(prev as Record<string, unknown>).filter(([k]) => k === 'channels' || k === 'quietHours'),
-              )
-            : {};
-        (rest as Record<string, unknown>).notificationPrefs = { ...rest.notificationPrefs, ...kept };
-      }
-
-      const user = await prisma.user.update({
-        where: { id: session.user.id },
-        data: {
-          ...rest,
-          ...(cvUrl !== undefined ? { cvUrl: cvUrl || null } : {}),
-          ...(birthDate !== undefined
-            ? { birthDate: birthDate ? new Date(birthDate) : null }
-            : {}),
-        },
-        select: PROFILE_SELECT,
-      });
+        : {
+            before: null,
+            user: await prisma.user.update({ where: { id: session.user.id }, data, select: PROFILE_SELECT }),
+          };
       // Dual-write the canonical twin of the list just saved (#1818).
       if (rest.skills !== undefined) await syncUserSkills(session.user.id, resolveOrgId(session), rest.skills);
       // …and the self-assessment onto those rows, with its history (#1822).
@@ -427,8 +428,7 @@ export async function PUT(request: Request) {
         // query across all four opt-out surfaces. A single /account toggle sends
         // one changed key, so a mixed on+off write is a bulk client, not a human
         // clicking; it lands under 'email.unsubscribe' because the opt-out is the
-        // half somebody will come asking about. A `cleared=` key is a fall back
-        // to the group default, which for a dropped opt-out means back ON.
+        // half somebody will come asking about.
         await logActivity({
           action: delta.off.length > 0 ? 'email.unsubscribe' : 'email.resubscribe',
           actorId: session.user.id,
@@ -450,7 +450,7 @@ export async function PUT(request: Request) {
       return NextResponse.json({ user });
     });
   } catch (error) {
-    console.error('Update profile error:', error);
+    logger.error('Update profile error', { error });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

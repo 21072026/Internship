@@ -125,6 +125,28 @@ test('the portal shows Jobs in the sidebar, lists the open role, never the draft
   await expect(page.getByTestId('portal-job-not-found')).toBeVisible();
 });
 
+test('the apply form says what the company will not find in the profile, and lets the mentee apply anyway', async ({ page }) => {
+  const gapsOf = async (client: APIRequestContext) => (await (await client.get(`/api/portal/requisitions/${ids.open}`)).json()).profileGaps;
+  expect(await gapsOf(mentee)).toEqual(['skills', 'cv']);
+  await signInAsFreshUser(page, emails.mentee, PW, '/portal');
+  await gotoSettled(page, `/portal/jobs/${ids.open}`);
+  await expect(page.getByTestId('portal-job-gap-cv')).toHaveAttribute('href', '/portal/profile#profile-field-cv');
+  await expect(page.getByTestId('portal-job-apply-submit')).toBeEnabled();
+  await page.getByTestId('portal-job-gap-skills').click();
+  await page.waitForURL('**/portal/profile#profile-field-skills');
+  await expect(page.locator('#profile-field-skills input').first()).toBeFocused();
+
+  await prisma.user.update({ where: { id: users.mentee }, data: { skills: ['React'], cvUrl: 'https://cv.example/me.pdf' } });
+  try {
+    expect(await gapsOf(mentee)).toEqual([]);
+    await gotoSettled(page, `/portal/jobs/${ids.open}`);
+    await expect(page.getByTestId('portal-job-apply')).toBeVisible();
+    await expect(page.getByTestId('portal-job-profile-gaps')).toHaveCount(0);
+  } finally {
+    await prisma.user.update({ where: { id: users.mentee }, data: { skills: [], cvUrl: null } });
+  }
+});
+
 test('apply checks the answers on the server, a second application is a 409, and withdraw is final', { tag: '@smoke' }, async () => {
   const blank = await mentee.post('/api/applications', { data: { requisitionId: ids.open, screeningAnswers: {} } });
   expect(blank.status()).toBe(400);

@@ -4,13 +4,14 @@
 // Split from src/lib/contactPermission.ts (the writer) so that the import CLI,
 // which writes through that file, does not load the mail service.
 
-import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 import { logActivity } from '@/lib/activity';
 import { refuseConfirmation, type DoiRefusal } from '@/lib/contactPermissionRule';
 import { revokeContactPermission, writeContactPermission } from '@/lib/contactPermission';
 import { contactPermissionUrl, doiMailCapKey as capKey } from '@/lib/contactPermissionTokens';
 import { sendContactPermissionConfirmationEmail } from '@/services/emailService';
+import { logger } from '@/lib/logger';
 
 export type DoiMailOutcome = 'sent' | 'capped' | 'failed';
 
@@ -42,7 +43,7 @@ export async function sendDoiConfirmation(input: {
   try {
     await prisma.contactConfirmationMailCap.create({ data: { key } });
   } catch (e) {
-    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') return 'capped';
+    if (isUniqueViolation(e)) return 'capped';
     throw e;
   }
   let delivered: Awaited<ReturnType<typeof sendContactPermissionConfirmationEmail>>;
@@ -58,7 +59,7 @@ export async function sendDoiConfirmation(input: {
     });
   } catch (e) {
     delivered = 'FAILED';
-    console.error('Contact permission confirmation mail failed:', e);
+    logger.error('Contact permission confirmation mail failed', { error: e });
   }
   // "Did not throw" is not "was sent" (#1431): with SMTP unconfigured or in
   // demo mode sendEmail returns SKIPPED. Not sent, so not spent — give the
@@ -67,7 +68,7 @@ export async function sendDoiConfirmation(input: {
   // BLOCKED (#3771): the org switched lead mail off entirely — not sent either,
   // so the same: slot back, no evidence stamp, the request stays at NONE.
   if (delivered === 'SKIPPED' || delivered === 'BLOCKED' || delivered === 'FAILED') {
-    await prisma.contactConfirmationMailCap.delete({ where: { key } }).catch(() => {});
+    await prisma.contactConfirmationMailCap.delete({ where: { key } }).catch((e) => logger.error('Confirmation mail slot could not be given back', { error: e }));
     return 'failed';
   }
   // QUEUED (#2944): a temporary refusal put the mail on the queue, which

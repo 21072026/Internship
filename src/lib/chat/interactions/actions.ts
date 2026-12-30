@@ -10,12 +10,13 @@ import { suggestedTimesFor } from '@/lib/suggestedTimesFor';
 import { createMeetingRequest } from '@/lib/meetingRequestCreate';
 import { decideMeetingRequest } from '@/lib/meetingRequestDecision';
 import { recordMeetingRsvp } from '@/lib/meetingRsvp';
+import { meetingClosed } from '@/lib/meetingClosed';
 import { decideInterviewRequest } from '@/lib/interviewRequestDecision';
 import { INTERVIEW_DECLINE_REASON_CODES, isInterviewDeclineReasonCode } from '@/lib/interviewDeclineReasons';
 import { submitSurveyResponse, SurveyAnswerInvalid, SurveyConflict, surveyAcceptsAnswers } from '@/lib/surveys';
 import { mintInvitationReminderToken, surveyInviteUrl } from '@/lib/surveyTokens';
 import { pickLocalized } from '@/lib/surveySchema';
-import { actorFromSession, can } from '@/lib/authz';
+import { sessionCan } from '@/lib/authz';
 import { andScope, scopeForRole } from '@/lib/authzScope';
 import { orgScoped } from '@/lib/orgScope';
 import { resolvePipelineStages } from '@/lib/pipelineStages';
@@ -196,10 +197,10 @@ for (const answer of ['yes', 'no'] as const) {
     if (!value || !SAFE_ID.test(value)) return { text: t.unavailable };
     const meeting = await prisma.meeting.findFirst({
       where: { id: value, relation: { is: { menteeId: user.id } } },
-      select: { id: true, title: true, createdById: true, projectId: true, conversationId: true, status: true, endedAt: true, relation: { select: { menteeId: true } } },
+      select: { id: true, title: true, createdById: true, projectId: true, conversationId: true, status: true, endedAt: true, scheduledAt: true, durationMinutes: true, relation: { select: { menteeId: true } } },
     });
     if (!meeting) return { text: t.unavailable };
-    if (meeting.status !== 'SCHEDULED' || meeting.endedAt) return { text: t.rsvpClosed, replaceOriginal: true };
+    if (meetingClosed(meeting)) return { text: t.rsvpClosed, replaceOriginal: true };
     await recordMeetingRsvp(meeting, answer === 'yes' ? 'ACCEPTED' : 'DECLINED');
     return { text: answer === 'yes' ? t.rsvpYesDone : t.rsvpNoDone, replaceOriginal: true };
   });
@@ -363,8 +364,7 @@ registerChatAction('survey.answer', async ({ user, value }) => {
 async function editableInteraction(user: ChatActor, id: string | null) {
   if (!id || !SAFE_ID.test(id)) return null;
   const session = await sessionFor(user);
-  const actor = await actorFromSession(session);
-  const isAdmin = !!actor && (await can(actor, 'relation.write', undefined, session));
+  const isAdmin = await sessionCan(session, 'relation.write');
   const { interaction, authorized } = await interactionAccess(id, user.id, isAdmin, user.orgId);
   return interaction && authorized ? interaction : null;
 }

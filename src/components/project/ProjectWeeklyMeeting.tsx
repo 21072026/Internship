@@ -155,7 +155,8 @@ export function ProjectWeeklyMeeting({
           title: form.title,
           daysOfWeek: form.days,
           timeOfDay: form.timeOfDay,
-          meetLink: form.meetLink || undefined,
+          // Emptying the field on an edit removes the link; undefined would keep it (#4347).
+          meetLink: form.meetLink || (editing ? '' : undefined),
           durationMinutes: form.durationMinutes,
         }),
       });
@@ -262,6 +263,7 @@ export function ProjectWeeklyMeeting({
           <input
             value={form.title}
             onChange={(e) => setForm({ ...form, title: e.target.value })}
+            aria-label={t.projects.meetingTitle}
             placeholder={t.projects.meetingTitle}
             className="w-full rounded-lg border border-gray-300 px-2.5 py-1.5 text-sm dark:border-gray-700 dark:bg-gray-900"
           />
@@ -303,6 +305,7 @@ export function ProjectWeeklyMeeting({
               type="url"
               value={form.meetLink}
               onChange={(e) => setForm({ ...form, meetLink: e.target.value })}
+              aria-label={t.projects.meetingLinkPlaceholder}
               placeholder={t.projects.meetingLinkPlaceholder}
               className="w-full min-w-0 rounded-lg border border-gray-300 px-2.5 py-1.5 text-sm dark:border-gray-700 dark:bg-gray-900 sm:flex-1"
             />
@@ -314,7 +317,7 @@ export function ProjectWeeklyMeeting({
               people={team.map((m) => ({ name: m.fullName, timezone: m.timezone }))}
             />
           )}
-          {error && <p className="text-xs text-red-600">{error}</p>}
+          {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
           <div className="flex gap-2">
             <Button type="button" size="sm" loading={saving} onClick={save} data-testid="save-weekly-meeting">{t.projects.save}</Button>
             <Button type="button" size="sm" variant="outline" onClick={() => { setShowForm(false); setEditing(null); }}>{t.common.cancel}</Button>

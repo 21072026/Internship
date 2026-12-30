@@ -32,6 +32,14 @@ The page shows:
 **Never** shown: `contactEmail`, `address` or any other internal field. The
 select in `loadPublicEmployer()` is the whole public surface.
 
+## How it is found
+
+- `/sitemap.xml` lists every published page of the host's tenant, in all three
+  languages (`/tr/employers/<slug>`, `/de/employers/<slug>`).
+- The page carries `Organization` structured data built from the public fields
+  above, and its share card names the employer.
+- Unpublishing removes it from the sitemap and turns the address into a 404.
+
 ## The slug
 
 - **Per tenant:** the constraint is `@@unique([orgId, slug])`, never global. A

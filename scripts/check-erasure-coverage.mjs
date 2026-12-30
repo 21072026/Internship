@@ -87,6 +87,7 @@ const DECISIONS = new Map([
   ['MentorQuestion.answer', ERASED],
   ['PersonalNote.body', ERASED],
   ['RelationNote.body', ERASED],
+  ['AccountNote.body', ERASED], // on an account whose contact they are (#4162)
   ['Kudo.reason', ERASED],
   ['SessionNote.body', ERASED],
   ['SessionNoteRevision.body', ERASED],
@@ -137,6 +138,7 @@ const DECISIONS = new Map([
 
   // ── Kept, by decision (accountErasure.ts COVERAGE, docs/pii-access-lifecycle.md) ──
   ['AuditLog.detail', 'the audit trail is kept by decision (Art. 17(3)(b)/(e)); bounded by activityLogRetentionDays'],
+  ['ActivityLog.detail', 'the audit trail is kept by decision (Art. 17(3)(b)/(e)); bounded by activityLogRetentionDays'],
   ['ActivityLog.userAgent', 'the audit trail is kept by decision (Art. 17(3)(b)/(e)); bounded by activityLogRetentionDays'],
   ['SettingChange.oldValue', "an org's configuration history (#1623), not about a person: a key carrying personal data is flagged `redact` in SETTING_SCHEMA and stored as [redacted]; the actor is an id, read live"],
   ['SettingChange.newValue', 'see SettingChange.oldValue'],
@@ -215,6 +217,8 @@ const DECISIONS = new Map([
   ['ChatWorkspace.lastError', OPS],
   ['ChatDelivery.error', OPS],
   ['JobRun.error', OPS],
+  // The error ledger's stack: function names and file positions of our own code, masked.
+  ['ErrorGroup.stack', OPS],
   // A failed automation action's message (#1703): codes and driver errors, never text about a person.
   ['AutomationRun.error', OPS],
   // An admin-authored nudge's message (#1684): programme copy written for an

@@ -27,6 +27,7 @@
 //      StatusChange) and a refused one must leave none of them behind while the
 //      other ninety-nine still land.
 
+import { locales } from '@/i18n/config';
 import type { Prisma } from '@prisma/client';
 import { prisma } from './prisma';
 import { inTransaction, type Db } from './dbHandle';
@@ -68,6 +69,7 @@ import {
   leadContactKey,
   leadStandInEmail,
   makeMarketingValidator,
+  stageNamesOf,
   parseHeaderAliases,
   manualAccountTable,
   manualAccountsTable,
@@ -743,10 +745,11 @@ async function runMarketingRows(core: MarketingRunCore) {
   return runWithOrg(orgId, async () => {
     const stages = await resolvePipelineStages(orgId);
     const stageKeys = stages.map((s) => s.key);
+    const stageNames = stageNamesOf(await Promise.all(locales.map((locale) => resolvePipelineStages(orgId, locale))));
     const offPathStages = new Set(stages.filter((s) => s.isOffPath).map((s) => s.key));
 
     const externalIdAliases = parseHeaderAliases(await resolveSettingRaw('importExternalIdAliases', { orgId }));
-    const validate = makeMarketingValidator({ stageKeys, externalIdAliases });
+    const validate = makeMarketingValidator({ stageKeys, stageNames, externalIdAliases });
     const trialLengthDays = await trialLengthDaysFor(orgId);
     const database = databaseWriter({
       orgId,

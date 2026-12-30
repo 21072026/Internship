@@ -62,3 +62,38 @@ test('invitation lifecycle is stamped and shown in Recent Invitations', async ({
     await cleanupByEmail(email);
   }
 });
+
+// The address arrives a moment after the page. If the invitee is already in the
+// field it must not appear under their typing: "a@b.c" + "a@b.c" is refused by
+// the browser and nothing is sent.
+test('the invited address never lands in a field the invitee is typing in', async ({ page }) => {
+  const email = uniqueEmail('inv-typing');
+  const token = await seedInvite(email, 'MENTEE');
+  const field = page.locator('input[name="email"]');
+  // Opens the page and lets the address arrive only once the field has the cursor.
+  const openWithCursorInField = async () => {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    await page.route('**/api/invite/opened', async (route) => { await held; await route.continue(); }, { times: 1 });
+    await page.goto(`/auth/register?token=${token}`);
+    await field.focus();
+    const answered = page.waitForResponse('**/api/invite/opened');
+    release();
+    await (await answered).finished();
+    await page.waitForTimeout(200); // time for the answer to be applied, wrongly
+    await expect(field).toHaveValue('');
+  };
+  try {
+    await openWithCursorInField();
+    await page.keyboard.type(email);
+    await page.keyboard.press('Tab');
+    await expect(field).toHaveValue(email);
+
+    // Left empty, it is filled as soon as the invitee moves on.
+    await openWithCursorInField();
+    await page.keyboard.press('Tab');
+    await expect(field).toHaveValue(email);
+  } finally {
+    await prisma.invitationToken.deleteMany({ where: { token } });
+  }
+});

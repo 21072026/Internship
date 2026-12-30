@@ -1,5 +1,6 @@
 'use client';
 
+import { NoMatches } from '@/components/ui/NoMatches';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { AlarmClock } from 'lucide-react';
@@ -16,6 +17,8 @@ import { useResolvedStages, useStageLabel } from '@/lib/pipelineStagesClient';
 import { formatDate } from '@/lib/relativeTime';
 import { useLocale, useT } from '@/i18n/client';
 import { useLatestRequest } from '@/lib/useLatestRequest';
+import { useListState, useListScroll } from '@/lib/useListState';
+import { useAdminWrite } from '@/hooks/useAdminWrite';
 
 // /admin/sla (#1723) — the work queue of stage deadlines that passed and were
 // not yet resolved by a stage move (SlaBreach, #1722), and the compliance rate
@@ -52,17 +55,15 @@ const DAY = 24 * 60 * 60 * 1000;
 
 export default function AdminSlaPage() {
   const t = useT();
+  const write = useAdminWrite();
   const S = t.slaQueue;
   const locale = useLocale();
   const stages = useResolvedStages();
   const stageLabel = useStageLabel();
 
-  const [q, setQ] = useState('');
-  const [stage, setStage] = useState('');
-  const [level, setLevel] = useState('');
-  const [owner, setOwner] = useState('');
-  const [ack, setAck] = useState('');
-  const [page, setPage] = useState(1);
+  // In the address (docs/lists.md): Back from a record returns to the same queue.
+  const { values, set, page, setPage } = useListState({ q: '', stage: '', level: '', owner: '', ack: '', page: '1' });
+  const { q, stage, level, owner, ack } = values;
   const [data, setData] = useState<QueueBody | null>(null);
   const [failed, setFailed] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -104,7 +105,7 @@ export default function AdminSlaPage() {
     if (ids.length === 0) return;
     setBusy(true);
     try {
-      await fetch('/api/admin/sla/acknowledge', {
+      await write('/api/admin/sla/acknowledge', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ids }),
@@ -120,11 +121,12 @@ export default function AdminSlaPage() {
     if (!snoozeReason.trim() || !Number.isFinite(days) || days < 1) return;
     setBusy(true);
     try {
-      await fetch(`/api/admin/sla/${id}/snooze`, {
+      const res = await write(`/api/admin/sla/${id}/snooze`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ until: new Date(Date.now() + days * DAY).toISOString(), reason: snoozeReason.trim() }),
       });
+      if (!res.ok) return;
       setSnoozing(null);
       setSnoozeReason('');
       await load();
@@ -133,12 +135,8 @@ export default function AdminSlaPage() {
     }
   };
 
+  useListScroll(data !== null);
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
-  const resetPage = <T,>(set: (v: T) => void) => (v: T) => {
-    set(v);
-    setPage(1);
-  };
-
   return (
     <div className="space-y-6">
       <div>
@@ -159,20 +157,20 @@ export default function AdminSlaPage() {
             placeholder={S.filterPlaceholder}
             aria-label={S.filterPlaceholder}
             data-testid="sla-filter"
-            onChange={(e) => resetPage(setQ)(e.target.value)}
+            onChange={(e) => set({ q: e.target.value })}
           />
           <Select
             aria-label={S.colStage}
             data-testid="sla-filter-stage"
             value={stage}
-            onChange={(e) => resetPage(setStage)(e.target.value)}
+            onChange={(e) => set({ stage: e.target.value })}
             options={[{ value: '', label: S.allStages }, ...stages.map((s) => ({ value: s.key, label: s.label }))]}
           />
           <Select
             aria-label={S.colLevel}
             data-testid="sla-filter-level"
             value={level}
-            onChange={(e) => resetPage(setLevel)(e.target.value)}
+            onChange={(e) => set({ level: e.target.value })}
             options={[
               { value: '', label: S.allLevels },
               { value: '1', label: S.levelMentor },
@@ -183,14 +181,14 @@ export default function AdminSlaPage() {
             aria-label={S.colOwner}
             data-testid="sla-filter-owner"
             value={owner}
-            onChange={(e) => resetPage(setOwner)(e.target.value)}
+            onChange={(e) => set({ owner: e.target.value })}
             options={[{ value: '', label: S.allOwners }, ...(data?.owners ?? []).map((o) => ({ value: o.id, label: o.fullName }))]}
           />
           <Select
             aria-label={S.colState}
             data-testid="sla-filter-ack"
             value={ack}
-            onChange={(e) => resetPage(setAck)(e.target.value)}
+            onChange={(e) => set({ ack: e.target.value })}
             options={[
               { value: '', label: S.ackAny },
               { value: 'no', label: S.ackNo },
@@ -212,22 +210,26 @@ export default function AdminSlaPage() {
         ) : !data ? (
           <SkeletonRows />
         ) : data.items.length === 0 ? (
-          <p className="text-sm text-gray-500 py-6 text-center" data-testid="sla-empty">
-            {S.empty}
-          </p>
+          q || stage || level || owner || ack ? (
+            <NoMatches onClear={() => set({ q: '', stage: '', level: '', owner: '', ack: '' })} />
+          ) : (
+            <p className="text-sm text-gray-500 py-6 text-center" data-testid="sla-empty">
+              {S.empty}
+            </p>
+          )
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm" data-testid="sla-table">
               <thead>
                 <tr className="text-left text-xs text-gray-500 border-b border-gray-200 dark:border-gray-700">
-                  <th className="py-2 pr-2 w-8" />
+                  <td className="py-2 pr-2 w-8" />
                   <th className="py-2 pr-3">{S.colName}</th>
                   <th className="py-2 pr-3">{S.colStage}</th>
                   <th className="py-2 pr-3">{S.colPastDue}</th>
                   <th className="py-2 pr-3">{S.colLevel}</th>
                   <th className="py-2 pr-3">{S.colOwner}</th>
                   <th className="py-2 pr-3">{S.colState}</th>
-                  <th className="py-2" />
+                  <td className="py-2" />
                 </tr>
               </thead>
               <tbody>

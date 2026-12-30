@@ -9,12 +9,14 @@ import { useToast } from '@/components/ui/Toast';
 import { LEAD_NOTE_MAX } from '@/lib/leadNoteRule';
 import { AddInteractionForm, type CurrentFollowUp, type InteractionFormDraft } from '@/components/AddInteractionForm';
 import { InteractionTypeBadge } from '@/components/InteractionTypeBadge';
+import { CallDetailsLine } from '@/components/CallDetailsLine';
 import { Badge } from '@/components/ui/Badge';
 import { isAttempt } from '@/lib/interactionOutcome';
 import { useT } from '@/i18n/client';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { contentLang } from '@/lib/contentLanguage';
 import { INTERACTION_DRAFT_EVENT, isTypingTarget, type InteractionDraftRequest } from './interactionDraft';
+import { InteractionEditForm } from './InteractionEditForm';
 import { FollowUpImageThumbs } from '@/components/FollowUpImages';
 
 // The lead page's interactions (#3737/#3738): what already happened, next to
@@ -64,6 +66,9 @@ export interface LeadInteraction {
   notes: string;
   /** REACHED, or NOT_REACHED for an attempt nobody answered (#3902). */
   outcome?: string;
+  /** A call's direction and length (#4162), when noted. */
+  callDirection?: string | null;
+  callMinutes?: number | null;
 }
 
 /** A follow-up history line (#3819), already worded by the page in the viewer's language. */
@@ -120,8 +125,13 @@ function writeEarlierOpen(open: boolean) {
 // and a click on either opens the row. Open, the whole text is plain, wrapping
 // and SELECTABLE — a button's text cannot be selected for copying — and only the
 // chevron closes it, so selecting a phrase never collapses the row.
-function InteractionRow({ row, open, onToggle }: { row: LeadInteraction; open: boolean; onToggle: () => void }) {
+//
+// `onChanged` makes an open row correctable (#4273): the record's writer may fix
+// or delete what they logged. Absent on a read-only record and on an earlier
+// owner's period.
+function InteractionRow({ row, open, onToggle, onChanged }: { row: LeadInteraction; open: boolean; onToggle: () => void; onChanged?: () => void }) {
   const t = useT();
+  const [editing, setEditing] = useState(false);
   const attempt = isAttempt(row);
   // Without a subject the note is the headline, and there is no second line.
   const headline = row.subject || row.notes;
@@ -137,6 +147,7 @@ function InteractionRow({ row, open, onToggle }: { row: LeadInteraction; open: b
             {t.sales.lead.attemptBadge}
           </Badge>
         )}
+        <CallDetailsLine row={row} />
         {open ? (
           <span lang={headlineLang} className="min-w-0 flex-1 select-text whitespace-pre-line break-words font-medium text-gray-900 dark:text-gray-100" data-testid="sales-lead-interaction-headline">
             {headline}
@@ -184,6 +195,21 @@ function InteractionRow({ row, open, onToggle }: { row: LeadInteraction; open: b
             {detail}
           </button>
         ))}
+      {open && onChanged && !editing && (
+        <button type="button" onClick={() => setEditing(true)} className="mt-1 text-xs font-medium text-blue-600 hover:underline dark:text-blue-400" data-testid="sales-lead-interaction-edit">
+          {t.logInteraction.edit}
+        </button>
+      )}
+      {open && onChanged && editing && (
+        <InteractionEditForm
+          row={row}
+          onCancel={() => setEditing(false)}
+          onDone={() => {
+            setEditing(false);
+            onChanged();
+          }}
+        />
+      )}
     </li>
   );
 }
@@ -270,7 +296,7 @@ function LeadNoteForm({ relationId, recipients, onAdded }: { relationId: string;
         maxLength={LEAD_NOTE_MAX + 20}
         autoFocus
         placeholder={n.placeholder}
-        className="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+        className="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
         data-testid="sales-lead-note-input"
       />
       {recipients.length > 0 && (
@@ -375,6 +401,16 @@ function writeFilter(f: Filter) {
   } catch {
     /* private window or blocked storage: the filter simply starts at All */
   }
+}
+
+const entryKey = (e: Entry) => (e.kind === 'interaction' ? e.row.id : e.row.source === 'note' ? `n-${e.row.id}` : `s-${e.row.id}`);
+
+/** One line of the list, whichever kind it is — the open period's and an earlier owner's alike. */
+function EntryRow({ entry, ...interaction }: { entry: Entry; open: boolean; onToggle: () => void; onChanged?: () => void }) {
+  const s = useT().sales.lead;
+  if (entry.kind === 'interaction') return <InteractionRow row={entry.row} {...interaction} />;
+  if (entry.row.source === 'note') return <NoteRow row={entry.row} label={s.followUpEvent.note} />;
+  return <SystemRow row={entry.row} badge={s.followUpEvent.badge} />;
 }
 
 export function SalesInteractionsCard({
@@ -533,17 +569,9 @@ export function SalesInteractionsCard({
       ) : (
         <>
           <ul className="mt-3 divide-y divide-gray-100 dark:divide-gray-800" data-testid="sales-lead-interactions">
-            {rows.map((e) =>
-              e.kind === 'system' ? (
-                e.row.source === 'note' ? (
-                  <NoteRow key={`n-${e.row.id}`} row={e.row} label={s.followUpEvent.note} />
-                ) : (
-                  <SystemRow key={`s-${e.row.id}`} row={e.row} badge={s.followUpEvent.badge} />
-                )
-              ) : (
-                <InteractionRow key={e.row.id} row={e.row} open={opened.has(e.row.id)} onToggle={() => toggle(e.row.id)} />
-              ),
-            )}
+            {rows.map((e) => (
+              <EntryRow key={entryKey(e)} entry={e} open={opened.has(e.row.id)} onToggle={() => toggle(e.row.id)} onChanged={canLog ? () => router.refresh() : undefined} />
+            ))}
           </ul>
           {entries.length > FIRST_ROWS && (
             <button
@@ -586,17 +614,9 @@ export function SalesInteractionsCard({
                   ...(period.events ?? []).map((row): Entry => ({ kind: 'system', at: Date.parse(row.at), row })),
                 ]
                   .sort((a, b) => b.at - a.at)
-                  .map((e) =>
-                    e.kind === 'system' ? (
-                      e.row.source === 'note' ? (
-                        <NoteRow key={`n-${e.row.id}`} row={e.row} label={s.followUpEvent.note} />
-                      ) : (
-                        <SystemRow key={`s-${e.row.id}`} row={e.row} badge={s.followUpEvent.badge} />
-                      )
-                    ) : (
-                      <InteractionRow key={e.row.id} row={e.row} open={opened.has(e.row.id)} onToggle={() => toggle(e.row.id)} />
-                    ),
-                  )}
+                  .map((e) => (
+                    <EntryRow key={entryKey(e)} entry={e} open={opened.has(e.row.id)} onToggle={() => toggle(e.row.id)} />
+                  ))}
               </ul>
             ))}
         </section>

@@ -41,6 +41,9 @@ async function dashboardLinks(page: Page): Promise<string[]> {
   await gotoSettled(page, '/admin');
   await expect(page.getByTestId('onboarding-checklist')).toBeVisible();
   await expect(page.getByTestId('dashboard-overdue')).toBeVisible();
+  // Completed steps are folded away; their links have to work as well.
+  const done = page.getByTestId('onboarding-toggle-done');
+  if (await done.count()) await done.click();
   const hrefs = await page.locator('main a[href]').evaluateAll((as) => as.map((a) => a.getAttribute('href') ?? ''));
   return [...new Set(hrefs.filter((h) => h.startsWith('/')))].sort();
 }

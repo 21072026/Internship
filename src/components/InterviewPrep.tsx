@@ -79,6 +79,7 @@ export function InterviewPrep({ defaultPosition }: { defaultPosition?: string | 
           type="text"
           value={position}
           onChange={(e) => setPosition(e.target.value)}
+          aria-label={c.positionPlaceholder}
           placeholder={c.positionPlaceholder}
           className="flex-1 rounded-lg border border-gray-300 dark:border-gray-700 dark:bg-gray-800 px-3 py-2 text-sm"
         />
@@ -86,6 +87,7 @@ export function InterviewPrep({ defaultPosition }: { defaultPosition?: string | 
           type="text"
           value={focus}
           onChange={(e) => setFocus(e.target.value)}
+          aria-label={c.focusPlaceholder}
           placeholder={c.focusPlaceholder}
           className="flex-1 rounded-lg border border-gray-300 dark:border-gray-700 dark:bg-gray-800 px-3 py-2 text-sm"
         />
@@ -93,7 +95,7 @@ export function InterviewPrep({ defaultPosition }: { defaultPosition?: string | 
           <Sparkles className="h-4 w-4 mr-1" /> {c.button}
         </Button>
       </div>
-      {notice && <p className="text-xs text-amber-600 dark:text-amber-400">{notice}</p>}
+      {notice && <p role="status" className="text-xs text-amber-600 dark:text-amber-400">{notice}</p>}
       {prep && (
         <div className="mt-3 rounded-lg bg-blue-50 dark:bg-blue-900/10 border border-blue-100 dark:border-blue-900 p-4 text-sm text-gray-800 dark:text-gray-200">
           {/* Generated questions read like a checklist; the marker says who

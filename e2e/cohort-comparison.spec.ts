@@ -44,16 +44,16 @@ test('cohort comparison is locked by default and returns metrics once enabled', 
     await page.waitForURL((u) => u.pathname.startsWith('/admin'), { timeout: 20_000 });
 
     // Locked by default (setting off) — basic analytics stay reachable.
-    const locked = await page.request.get('/api/admin/analytics/cohorts');
+    const locked = await page.request.get('/api/admin/analytics/programs');
     expect(locked.status()).toBe(403);
     expect((await page.request.get('/api/admin/analytics')).ok()).toBeTruthy();
 
     // Enable the premium tier via settings.
     await setOrgFeatureFor(page, 'ADVANCED_ANALYTICS', true);
 
-    const res = await page.request.get('/api/admin/analytics/cohorts');
+    const res = await page.request.get('/api/admin/analytics/programs');
     expect(res.ok()).toBeTruthy();
-    const rows = (await res.json()).cohorts as {
+    const rows = (await res.json()).programs as {
       id: string; total: number; hired: number; inProgress: number;
       conversionToHired: number; avgDaysToHired: number | null;
     }[];

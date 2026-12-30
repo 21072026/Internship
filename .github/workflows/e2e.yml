@@ -17,7 +17,7 @@ on:
   # check on `main`, and a workflow skipped by a path filter reports nothing at
   # all — so a docs-only PR sat BLOCKED with every check green, and only an
   # admin bypass could merge it (#2608, #2670, #2626). The workflow now always
-  # runs; the `changes` job below decides whether the smoke job has anything
+  # runs; the first step of the `build` job below decides whether the smoke job has anything
   # to test, and a job skipped by its `if:` reports Success to branch
   # protection.
   # Branch protection on main enforces this check (and `Forbidden terms (PR)`).
@@ -34,21 +34,56 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # Does this PR change anything the smoke suite could notice? The paths that
-  # don't count are the ones the old `paths-ignore` listed: docs/**,
-  # releases/unreleased/**, any *.md, and root .HANDOFF-* notes. A rename counts
-  # by BOTH names, so moving code into docs/ is still a code change. Every
-  # event other than a PR (push to main, a manual dispatch) always tests.
-  changes:
-    name: Detect code changes
+  # ONE production build per run (#3509), shared with every job below.
+  #
+  # Each of the four test jobs used to run its own `next build` of the same
+  # commit with the same environment: four times the 2.5-8 min build, each
+  # needing a 7 GiB heap. This job builds once, with the test jobs' env block
+  # and `npm ci` (and therefore `prisma generate`) - no database since #3710 -
+  # and with lint/tsc skipped (ci.yml runs both), and hands `.next` - without the webpack
+  # cache, ~24 MB compressed - to the shards as an artifact named after the
+  # run's commit. Each consumer checks the sha stamped into the archive before
+  # it starts the server, so a test job can never run against another commit's
+  # build. The only env difference between the old builds was the isolation
+  # job's NEXTAUTH_URL (port 3010); its server still gets that value at RUNTIME
+  # from playwright.config.ts, which is where NextAuth reads it.
+  build:
+    name: Build app for E2E
     runs-on: ubuntu-latest
     permissions:
       contents: read
       pull-requests: read
     outputs:
+      # 'false' only for a docs-only PR: every step after `detect` is skipped,
+      # and so are the jobs that need this one. FAILS CLOSED: an empty value is
+      # not 'false'.
       code: ${{ steps.detect.outputs.code }}
+
+    # No MySQL service (#3710): `next build` never connects — the production
+    # image is built the same way, against a placeholder URL (Dockerfile) — so
+    # the service container, `db push` and the seed only cost ~1 min here.
+    # DATABASE_URL stays because Prisma wants a well-formed one at build time.
+    env:
+      DATABASE_URL: "mysql://root:root@127.0.0.1:3306/internship_test"
+      NODE_OPTIONS: --max-old-space-size=8192
+      NEXTAUTH_SECRET: "ci-test-secret-not-for-production"
+      NEXTAUTH_URL: "http://localhost:3000"
+      SEED_ADMIN_EMAIL: "admin@example.com"
+      SEED_ADMIN_PASSWORD: "ChangeMe123!"
+      ADMIN_EMAIL: "admin@example.com"
+      ADMIN_PASSWORD: "ChangeMe123!"
+
     steps:
-      - id: detect
+      # Does this PR change anything the smoke suite could notice? The paths that
+      # don't count are the ones the old `paths-ignore` listed: docs/**,
+      # releases/unreleased/**, any *.md, and root .HANDOFF-* notes. A rename counts
+      # by BOTH names, so moving code into docs/ is still a code change. Every
+      # event other than a PR (push to main, a manual dispatch) always tests.
+      #
+      # A step here and not a job of its own (#4349): a job waits for a hosted
+      # runner, and the required check already stands in that queue three times.
+      - name: Detect code changes
+        id: detect
         env:
           GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
@@ -81,51 +116,19 @@ jobs:
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "$count path(s) examined; code=$code"
 
-  # ONE production build per run (#3509), shared with every job below.
-  #
-  # Each of the four test jobs used to run its own `next build` of the same
-  # commit with the same environment: four times the 2.5-8 min build, each
-  # needing a 7 GiB heap. This job builds once, with the test jobs' env block
-  # and `npm ci` (and therefore `prisma generate`) - no database since #3710 -
-  # and with lint/tsc skipped (ci.yml runs both), and hands `.next` - without the webpack
-  # cache, ~24 MB compressed - to the shards as an artifact named after the
-  # run's commit. Each consumer checks the sha stamped into the archive before
-  # it starts the server, so a test job can never run against another commit's
-  # build. The only env difference between the old builds was the isolation
-  # job's NEXTAUTH_URL (port 3010); its server still gets that value at RUNTIME
-  # from playwright.config.ts, which is where NextAuth reads it.
-  build:
-    name: Build app for E2E
-    needs: changes
-    # Same docs-only skip and fail-closed condition as the jobs that need it.
-    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
-    runs-on: ubuntu-latest
-
-    # No MySQL service (#3710): `next build` never connects — the production
-    # image is built the same way, against a placeholder URL (Dockerfile) — so
-    # the service container, `db push` and the seed only cost ~1 min here.
-    # DATABASE_URL stays because Prisma wants a well-formed one at build time.
-    env:
-      DATABASE_URL: "mysql://root:root@127.0.0.1:3306/internship_test"
-      NODE_OPTIONS: --max-old-space-size=8192
-      NEXTAUTH_SECRET: "ci-test-secret-not-for-production"
-      NEXTAUTH_URL: "http://localhost:3000"
-      SEED_ADMIN_EMAIL: "admin@example.com"
-      SEED_ADMIN_PASSWORD: "ChangeMe123!"
-      ADMIN_EMAIL: "admin@example.com"
-      ADMIN_PASSWORD: "ChangeMe123!"
-
-    steps:
       - name: Checkout
+        if: ${{ steps.detect.outputs.code != 'false' }}
         uses: actions/checkout@v7
 
       - name: Setup Node
+        if: ${{ steps.detect.outputs.code != 'false' }}
         uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
 
       - name: Install dependencies
+        if: ${{ steps.detect.outputs.code != 'false' }}
         run: npm ci
 
       # Next's webpack cache. Restored on every run, SAVED only by the push to
@@ -133,6 +136,7 @@ jobs:
       # branch's caches) without each PR push adding a few hundred MB to the
       # repo's 10 GB cache budget and evicting the npm/Playwright caches.
       - name: Restore Next.js build cache
+        if: ${{ steps.detect.outputs.code != 'false' }}
         uses: actions/cache/restore@v6
         with:
           path: .next/cache
@@ -140,6 +144,7 @@ jobs:
           restore-keys: nextjs-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
 
       - name: Build app
+        if: ${{ steps.detect.outputs.code != 'false' }}
         run: npm run build
         # Keep the Next.js build worker above its default ~2 GiB heap limit.
         # 4 GiB stopped being enough on 2026-10-30 (both smoke shards OOM'd in
@@ -150,7 +155,7 @@ jobs:
           NEXT_SKIP_BUILD_CHECKS: '1'
 
       - name: Save Next.js build cache
-        if: ${{ github.event_name == 'push' }}
+        if: ${{ github.event_name == 'push' && steps.detect.outputs.code != 'false' }}
         uses: actions/cache/save@v6
         with:
           path: .next/cache
@@ -159,6 +164,7 @@ jobs:
       # A tarball, not the directory: upload-artifact drops hidden paths such
       # as `.next` by default, and a tar keeps modes and layout exactly.
       - name: Pack the build
+        if: ${{ steps.detect.outputs.code != 'false' }}
         run: |
           set -euo pipefail
           echo "$GITHUB_SHA" > .next/E2E_BUILD_SHA
@@ -166,6 +172,7 @@ jobs:
           ls -lh next-build.tgz
 
       - name: Upload the build
+        if: ${{ steps.detect.outputs.code != 'false' }}
         uses: actions/upload-artifact@v7
         with:
           name: next-build-${{ github.sha }}
@@ -195,14 +202,14 @@ jobs:
   # matrix job is named `Playwright smoke (…)`, never `Playwright smoke`.
   e2e:
     name: Playwright smoke (${{ matrix.label }})
-    needs: [changes, build]
-    # Runs unless the PR is docs-only. FAILS CLOSED: if `changes` errors, its
+    needs: build
+    # Runs unless the PR is docs-only. FAILS CLOSED: if that step errors, its
     # output is empty, which is not 'false', so the smoke runs instead of the
-    # gate quietly passing. `!cancelled()` keeps a failed `changes` from
+    # gate quietly passing. `!cancelled()` keeps a failed `build` from
     # skipping this job the way an implicit `success()` would. A build that did
     # not succeed skips it, and the aggregator below reads that skip (with
     # code=true) as a failure.
-    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' && needs.build.result == 'success' }}
+    if: ${{ !cancelled() && needs.build.outputs.code != 'false' && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
     strategy:
       # One red shard should not cancel the others: the report of every shard
@@ -242,11 +249,14 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          # Two commits: the affected specs are read from the diff to main.
+          fetch-depth: 2
 
       - name: Setup Node
         uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
 
       - name: Install dependencies
@@ -311,6 +321,7 @@ jobs:
         env:
           E2E_GREP: ${{ inputs.grep || '@smoke' }}
           E2E_SHARD: ${{ matrix.shard }}
+          PLAYWRIGHT_JSON_OUTPUT_NAME: e2e-json/smoke-${{ strategy.job-index }}.json
           E2E_SCOPE: ${{ github.event_name == 'pull_request' && (vars.E2E_SMOKE_SCOPE || 'core') || 'full' }}
         run: |
           set -euo pipefail
@@ -320,11 +331,35 @@ jobs:
               e2e/smoke.spec.ts e2e/auth.spec.ts e2e/health.spec.ts
               e2e/authz-matrix.spec.ts e2e/role-scoping.spec.ts
               e2e/invite.spec.ts e2e/pipeline.spec.ts e2e/free-core-regression.spec.ts
+              e2e/web-vitals-budget.spec.ts
               e2e/*.unit.spec.ts
             )
           fi
           echo "Smoke scope: $E2E_SCOPE (${#files[@]} file filter(s))"
-          npx playwright test "${files[@]}" --grep "$E2E_GREP" --shard="$E2E_SHARD" --pass-with-no-tests
+          npx playwright test "${files[@]}" --grep "$E2E_GREP" --shard="$E2E_SHARD" --pass-with-no-tests --reporter=list,html,json
+
+      # The specs a PR's own diff touches (#4312, scripts/affected-specs.mjs). The
+      # core files above cannot see a change that breaks the spec of the very
+      # screen it changes, so those merged green and went red on main (#4251,
+      # #4264). At most 80 files, tagged @smoke or not; a small PR gets a
+      # handful. The checkout is the PR's merge commit, so its first parent is
+      # main and the diff between them is exactly what the PR adds.
+      # A step of the smoke shards, not a job: the setup is paid already, and one
+      # more job would wait for a runner once more. It also runs after a red step
+      # above, so one push reports everything it broke.
+      - name: Run the specs this PR affects
+        if: ${{ !cancelled() && matrix.suite == 'smoke' && github.event_name == 'pull_request' }}
+        env:
+          E2E_SHARD: ${{ matrix.shard }}
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/affected
+        run: |
+          set -euo pipefail
+          node scripts/affected-specs.mjs --base HEAD^1 > affected.txt
+          mapfile -t files < affected.txt
+          echo "${#files[@]} affected spec file(s)"
+          if [ "${#files[@]}" -gt 0 ]; then
+            npx playwright test "${files[@]}" --shard="$E2E_SHARD" --pass-with-no-tests
+          fi
 
       # The accessibility regression gate, run OUTSIDE the grep (#826).
       #
@@ -340,7 +375,9 @@ jobs:
       # run is targeting something else on purpose.
       - name: Accessibility regression gate
         if: ${{ matrix.suite == 'a11y' && !inputs.grep }}
-        run: npx playwright test e2e/a11y-scan.spec.ts
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: e2e-json/a11y.json
+        run: npx playwright test e2e/a11y-scan.spec.ts --reporter=list,html,json
 
       - name: Upload Playwright report
         if: always()
@@ -349,6 +386,16 @@ jobs:
           name: playwright-report-${{ strategy.job-index }}-${{ matrix.suite }}
           path: playwright-report/
           retention-days: 7
+
+      # Read by `main-alert` below, so the issue names the failing tests.
+      - name: Upload JSON result
+        if: ${{ !cancelled() && github.event_name == 'push' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-json-${{ strategy.job-index }}-${{ matrix.suite }}
+          path: e2e-json/
+          retention-days: 7
+          if-no-files-found: ignore
 
   # The tenant leak gate (#1568): the `isolation` Playwright project —
   # e2e/isolation/**, including the leak matrix (leak-matrix.spec.ts) and the
@@ -363,10 +410,13 @@ jobs:
   # path filter (#2719) — this check is meant to become required.
   # Not (yet) a required check: branch protection is the maintainer's switch.
   # The scheduled e2e-full.yml `isolation` job still runs the same project 4×/day.
+  # A pass on the second attempt fails here (and in the flag-off job): a leak
+  # that shows once is a leak. Retries had also hidden 47 cases that failed
+  # their first attempt in every run (#4464).
   isolation-gate:
     name: Playwright tenant isolation gate
-    needs: [changes, build]
-    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' && needs.build.result == 'success' }}
+    needs: build
+    if: ${{ !cancelled() && needs.build.outputs.code != 'false' && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
 
     services:
@@ -402,7 +452,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
 
       - name: Install dependencies
@@ -442,7 +492,9 @@ jobs:
         run: npx playwright install chromium
 
       - name: Run the isolation project
-        run: npx playwright test --project=isolation
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: e2e-json/isolation.json
+        run: npx playwright test --project=isolation --fail-on-flaky-tests --reporter=list,html,json
 
       - name: Upload Playwright report
         if: always()
@@ -451,6 +503,15 @@ jobs:
           name: playwright-report-isolation-gate
           path: playwright-report/
           retention-days: 7
+
+      - name: Upload JSON result
+        if: ${{ !cancelled() && github.event_name == 'push' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-json-isolation-gate
+          path: e2e-json/
+          retention-days: 7
+          if-no-files-found: ignore
 
   # The leak matrix again, against a server with MT_ENFORCE_ISOLATION=false —
   # the way every deployment runs today (#3588). The gate above proves the
@@ -461,8 +522,8 @@ jobs:
   # and not a required check: branch protection is the maintainer's switch.
   leak-matrix-flag-off:
     name: Leak matrix (flag off)
-    needs: [changes, build]
-    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' && needs.build.result == 'success' }}
+    needs: build
+    if: ${{ !cancelled() && needs.build.outputs.code != 'false' && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
 
     services:
@@ -498,7 +559,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
 
       - name: Install dependencies
@@ -541,7 +602,7 @@ jobs:
       # playwright.config.ts) — the leak matrix only, since the other isolation
       # specs assert the flag-on behaviour itself.
       - name: Run the leak matrix with the flag off
-        run: npm run test:e2e:leak-matrix:flag-off
+        run: npm run test:e2e:leak-matrix:flag-off -- --fail-on-flaky-tests
 
       - name: Upload Playwright report
         if: always()
@@ -552,19 +613,19 @@ jobs:
           retention-days: 7
 
   # The REQUIRED check. Green when every shard above is green, and when the PR
-  # is docs-only and the shards were skipped on purpose (`changes` said
+  # is docs-only and the shards were skipped on purpose (`build` said
   # code=false) — the same outcome the single skipped job used to report.
   # Anything else is red: a failed or cancelled shard, and a shard skipped for
   # any OTHER reason (fails closed, like the `if:` above).
   smoke:
     name: Playwright smoke
-    needs: [changes, e2e]
+    needs: [build, e2e]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
       - env:
           RESULT: ${{ needs.e2e.result }}
-          CODE: ${{ needs.changes.outputs.code }}
+          CODE: ${{ needs.build.outputs.code }}
         run: |
           echo "shards: $RESULT, code change: ${CODE:-unknown}"
           if [ "$RESULT" = "success" ]; then exit 0; fi
@@ -572,3 +633,47 @@ jobs:
             echo "Docs-only PR: nothing for the smoke suite to test."; exit 0
           fi
           exit 1
+
+  # A red run on `main` reaches a person (docs/testing.md § Scheduled full E2E
+  # summary email). A PR runs only the CORE smoke files, so the first run of the
+  # rest of @smoke is the push after auto-merge — and nobody opens the Actions
+  # tab for a merged PR. Same `ci-alert` issue as every other net: opened by a
+  # red push, closed by the next green one. Pushes to main are serialised by the
+  # concurrency group above, so a green run is always the newer commit. A run
+  # that was cancelled says nothing and touches nothing.
+  main-alert:
+    name: Record a red main as an issue
+    needs: [build, e2e, isolation-gate, leak-matrix-flag-off]
+    if: ${{ !cancelled() && github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Download JSON results
+        uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          pattern: e2e-json-*
+          path: e2e-json-reports
+          merge-multiple: true
+      - name: List the failing tests
+        id: failing
+        continue-on-error: true
+        run: node scripts/e2e-failing-list.mjs e2e-json-reports
+      - name: Record the result as an issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ALERT_KEY: e2e-main
+          ALERT_SIGNATURE: ${{ github.sha }}
+          ALERT_TITLE: '🚨 e2e smoke on main is red'
+          ALERT_SUMMARY: |
+            Commit `${{ github.sha }}`. Build: **${{ needs.build.result }}**, smoke + a11y: **${{ needs.e2e.result }}**, tenant isolation: **${{ needs.isolation-gate.result }}**, leak matrix (flag off): **${{ needs.leak-matrix-flag-off.result }}**.
+            ${{ steps.failing.outputs.list }}
+            Errors and traces are in the run's `playwright-report-*` artifacts. A PR runs only the core `@smoke` files, so this can be the first run that saw the change.
+        run: node scripts/ci-alert-issue.mjs ${{ (needs.build.result == 'success' && needs.e2e.result == 'success' && needs.isolation-gate.result == 'success' && needs.leak-matrix-flag-off.result == 'success') && 'green' || 'red' }}

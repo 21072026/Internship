@@ -165,6 +165,8 @@ test('the form: the amount only without a price list; with one, the count with a
   await page.context().setExtraHTTPHeaders(host);
   await signInAndSettle(page, email, PW, '/admin');
   await gotoSettled(page, '/admin/affiliates/payments');
+  // The entry form sits behind its button (#4272).
+  await page.getByTestId('affiliate-payment-open').click();
 
   // No price list: counting is off, the amount is the mode, and the screen says where to set one.
   await expect(page.getByTestId('affiliate-payment-mode-count')).toBeDisabled();
@@ -201,6 +203,7 @@ test('the form: the amount only without a price list; with one, the count with a
   expect((await setPriceList(PRICE_LIST)).status()).toBe(200);
   try {
     await gotoSettled(page, '/admin/affiliates/payments');
+    await page.getByTestId('affiliate-payment-open').click();
     await expect(page.getByTestId('affiliate-payment-mode-count')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByTestId('affiliate-payment-base-hint')).toContainText('Gross, VAT included');
     // A new customer number needs its partner.

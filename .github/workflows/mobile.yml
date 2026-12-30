@@ -4,9 +4,9 @@ name: Mobile app
 # with a path filter: none of these checks is a required one, so a PR that does
 # not touch the app is not left waiting on it (contrast e2e.yml, #2719).
 #
-#   checks — typecheck, the app's unit tests, and a full Android JS bundle
-#            (`expo export`), which is what catches a broken import or a
-#            route that no longer resolves. No secrets, so it runs on forks.
+#   checks — typecheck and the app's unit tests. No secrets, so it runs on forks.
+#   bundle — a full JS bundle per platform (`expo export`), which is what
+#            catches a broken import or a route that no longer resolves.
 #   eas    — workflow_dispatch only: queue an EAS cloud build. Needs the
 #            EXPO_TOKEN secret and an EAS project id (apps/mobile/README.md),
 #            plus the publisher of the app (#2926): the secrets EXPO_OWNER,
@@ -20,10 +20,28 @@ on:
     paths:
       - 'apps/mobile/**'
       - '.github/workflows/mobile.yml'
+      # What the app's tests compare its copies with.
+      - 'src/lib/navLinks.ts'
+      - 'src/lib/partnerNavLinks.ts'
+      - 'src/lib/roleHome.ts'
+      - 'src/lib/messagePage.ts'
+      - 'src/lib/textLimits.ts'
+      - 'src/lib/documentFileRule.ts'
+      - 'src/lib/download.ts'
+      - 'src/app/api/messages/*/reactions/route.ts'
   push:
     branches: [main]
     paths:
       - 'apps/mobile/**'
+      # What the app's tests compare its copies with.
+      - 'src/lib/navLinks.ts'
+      - 'src/lib/partnerNavLinks.ts'
+      - 'src/lib/roleHome.ts'
+      - 'src/lib/messagePage.ts'
+      - 'src/lib/textLimits.ts'
+      - 'src/lib/documentFileRule.ts'
+      - 'src/lib/download.ts'
+      - 'src/app/api/messages/*/reactions/route.ts'
   workflow_dispatch:
     inputs:
       profile:
@@ -65,8 +83,25 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run typecheck
       - run: npm test
-      - name: Bundle for Android
-        run: npx expo export --platform android --output-dir "$RUNNER_TEMP/export"
+
+  bundle:
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [android, ios]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/mobile/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Bundle for ${{ matrix.platform }}
+        run: npx expo export --platform ${{ matrix.platform }} --output-dir "$RUNNER_TEMP/export"
 
   eas:
     if: github.event_name == 'workflow_dispatch'

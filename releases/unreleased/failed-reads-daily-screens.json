@@ -1,9 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "- **A failed read on a daily screen says so instead of looking empty** (#4208). The onboarding wizards and the admin-defined questions wait for the stored values, because saving sends every field; the availability editor, talent pool, targeted e-mail, interview panels and the company's candidate page show `LoadErrorLine`/`LoadErrorCard` with a retry. A refused interest or note on the candidate page is reported. Cancelling the \"Login as\" reason no longer logs in.",
-  "notes": {
-    "en": ["When a page cannot load your data, it now says so and offers a retry, instead of showing an empty form or an empty list.", "Companies see at once when a note or an interest on a candidate could not be saved.", "Cancelling \"Login as\" now really cancels."],
-    "tr": ["Bir sayfa verilerinizi yükleyemediğinde artık boş form ya da boş liste göstermek yerine bunu söylüyor ve yeniden denemenizi öneriyor.", "Şirketler, bir adaya yazdıkları not ya da ilgi durumu kaydedilemediğinde bunu hemen görüyor.", "\"Bu kullanıcı gibi gir\" penceresinde İptal artık gerçekten iptal ediyor."],
-    "de": ["Kann eine Seite Ihre Daten nicht laden, sagt sie das jetzt und bietet einen neuen Versuch an, statt ein leeres Formular oder eine leere Liste zu zeigen.", "Unternehmen sehen sofort, wenn eine Notiz oder ihr Interesse an einer Person nicht gespeichert werden konnte.", "Abbrechen bei „Anmelden als“ bricht jetzt wirklich ab."]
-  }
-}

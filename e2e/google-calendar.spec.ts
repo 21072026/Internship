@@ -2,6 +2,10 @@ import { test, expect } from '@playwright/test';
 import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
 import { signInAndSettle } from './helpers/auth';
 import { E2E_GOOGLE_MOCK_PORT } from '../playwright.config';
+import { freshIp } from './helpers/rateLimit';
+
+// Scheduling is limited to 20 a minute per address: this file spends its own.
+test.use({ extraHTTPHeaders: freshIp('google-calendar') });
 
 /**
  * User-consented Google Calendar integration (#709).

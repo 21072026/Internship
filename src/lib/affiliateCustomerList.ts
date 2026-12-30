@@ -11,8 +11,10 @@
 // windows of the page's partners (src/lib/affiliateCustomerWindows.ts — the
 // engine's own value, never a second calculation).
 
+import type { Prisma } from '@prisma/client';
 import { customerLabel } from '@/lib/affiliateCustomerNameRule';
 import { prisma } from '@/lib/prisma';
+import { searchWhere } from '@/lib/searchText';
 import { customerWindowsByPartner, windowView, type WindowView } from '@/lib/affiliateCustomerWindows';
 
 export const ADMIN_CUSTOMERS_PER_PAGE = 50;
@@ -35,13 +37,19 @@ export interface AdminCustomerRow {
 
 export async function listAdminCustomers(
   orgId: string,
-  opts: { partnerId?: string | null; page?: number; archived?: boolean } = {},
+  opts: { partnerId?: string | null; q?: string | null; page?: number; archived?: boolean } = {},
 ): Promise<{ rows: AdminCustomerRow[]; total: number; page: number; perPage: number; showWindow: boolean }> {
   // Bounded: a huge or non-finite page would overflow Prisma's `skip`.
   const raw = Math.floor(opts.page ?? 1);
   const page = Number.isFinite(raw) ? Math.min(10_000, Math.max(1, raw)) : 1;
   // The list shows the customers in use; `archived` shows the archived ones instead (#4013).
-  const where = { orgId, ...(opts.partnerId ? { partnerId: opts.partnerId } : {}), archivedAt: opts.archived ? { not: null } : null };
+  // `q` reads what the row shows: the reference, the admin's label, the source's name.
+  const where = {
+    orgId,
+    ...(opts.partnerId ? { partnerId: opts.partnerId } : {}),
+    ...searchWhere<Prisma.AffiliateCustomerWhereInput>(opts.q ?? '', (text) => [{ externalRef: text }, { partnerLabel: text }, { sourceName: text }]),
+    archivedAt: opts.archived ? { not: null } : null,
+  };
   const [customers, total] = await Promise.all([
     prisma.affiliateCustomer.findMany({
       where,

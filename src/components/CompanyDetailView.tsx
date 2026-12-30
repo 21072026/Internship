@@ -12,6 +12,9 @@ import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { InteractionTypeBadge } from '@/components/InteractionTypeBadge';
 import { CompanyExternalIdForm } from '@/components/admin/CompanyExternalIdForm';
+import { AccountOwnerForm } from '@/components/sales/AccountOwnerForm';
+import { AccountNotesCard } from '@/components/sales/AccountNotesCard';
+import type { AccountNoteView } from '@/lib/accountNotes';
 import { ContactPermissionEditor } from '@/components/admin/ContactPermissionEditor';
 import { CompanyContactsEditor } from '@/components/admin/CompanyContactsEditor';
 import { CompanyChannelsEditor } from '@/components/admin/CompanyChannelsEditor';
@@ -83,6 +86,8 @@ export function CompanyDetailView({
   backLabel,
   personHref,
   showAdminEditors,
+  accountOwner,
+  accountNotes,
 }: {
   data: CompanyDetailData;
   role: string;
@@ -94,6 +99,13 @@ export function CompanyDetailView({
   personHref: (relation: Relation) => string;
   /** The external-id editor writes through an ADMIN-only route. */
   showAdminEditors: boolean;
+  /**
+   * Who looks after the account (#4162). Absent where the product has no sales
+   * surface; `candidates` only for a viewer the owner route accepts.
+   */
+  accountOwner?: { candidates: { id: string; fullName: string }[] | null };
+  /** What happened with the account itself (#4162); null for a viewer who may not read it. */
+  accountNotes?: { canWrite: boolean; notes: AccountNoteView[] } | null;
 }) {
   const d = t.companyDetail;
   const company = redactCompanyForReader(data.company, role) as typeof data.company;
@@ -144,6 +156,9 @@ export function CompanyDetailView({
             <CardTitle>{d.sections.account}</CardTitle>
           </CardHeader>
           <dl className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {accountOwner && (
+              <Field label={d.owner.label} value={data.accountOwner?.fullName ?? d.owner.none} testId="company-detail-owner" />
+            )}
             <Field label={d.fields.industry} value={company.industry} />
             <Field label={d.fields.size} value={company.size} />
             <Field label={d.fields.country} value={company.country} />
@@ -158,6 +173,14 @@ export function CompanyDetailView({
               <p className="whitespace-pre-line text-sm text-gray-600">{company.description}</p>
             </div>
           )}
+          {accountOwner?.candidates && (
+            <AccountOwnerForm
+              companyId={company.id}
+              current={data.accountOwner}
+              candidates={accountOwner.candidates}
+              labels={d.owner}
+            />
+          )}
           {showAdminEditors && (
             <CompanyExternalIdForm companyId={company.id} initial={company.externalId} labels={d.externalId} />
           )}
@@ -171,22 +194,22 @@ export function CompanyDetailView({
             <Field label={d.fields.contactName} value={company.contactName} testId="company-detail-contact-name" />
             <Field label={d.fields.contactEmail} value={
               company.contactEmail && (
-                <a href={`mailto:${company.contactEmail}`} className={linkClass}>{company.contactEmail}</a>
+                <>
+                  <a href={`mailto:${company.contactEmail}`} className={linkClass}>{company.contactEmail}</a>
+                  <p
+                    data-testid="company-detail-email-permission"
+                    data-permitted={emailPermitted ? 'true' : 'false'}
+                    className={
+                      emailPermitted
+                        ? 'mt-4 rounded-lg bg-green-50 px-3 py-2 text-xs text-green-800'
+                        : 'mt-4 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800'
+                    }
+                  >
+                    {emailPermitted ? p.emailAllowed : p.emailWarning}
+                  </p>
+                </>
               )
             } />
-            {company.contactEmail && (
-              <p
-                data-testid="company-detail-email-permission"
-                data-permitted={emailPermitted ? 'true' : 'false'}
-                className={
-                  emailPermitted
-                    ? 'rounded-lg bg-green-50 px-3 py-2 text-xs text-green-800'
-                    : 'rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800'
-                }
-              >
-                {emailPermitted ? p.emailAllowed : p.emailWarning}
-              </p>
-            )}
             <Field label={d.fields.contactPhone} testId="company-detail-contact-phone" value={
               company.contactPhone && telHref(company.contactPhone) ? (
                 <a href={telHref(company.contactPhone)} className={linkClass}>{company.contactPhone}</a>
@@ -278,6 +301,8 @@ export function CompanyDetailView({
           </div>
         )}
       </Card>
+
+      {accountNotes && <AccountNotesCard companyId={company.id} {...accountNotes} labels={d.accountNotes} />}
 
       <div className={`mb-6 grid grid-cols-1 gap-6 ${showNeeds ? 'lg:grid-cols-2' : ''}`}>
         <Card>

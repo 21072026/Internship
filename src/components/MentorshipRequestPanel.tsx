@@ -1,7 +1,8 @@
 'use client';
 
 import { daysUntilExpiry, isLivePending } from '@/lib/requestExpiryRule';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useSession } from 'next-auth/react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Send, Clock, CheckCircle2, XCircle, ListChecks, Repeat2, ShieldCheck } from 'lucide-react';
@@ -15,6 +16,7 @@ import { END_REASON_CODES } from '@/lib/relationLifecycle';
 import { useT } from '@/i18n/client';
 import { DynamicFields, useDynamicFields } from '@/components/forms/DynamicFields';
 import { apiFailure } from '@/lib/apiFailure';
+import { askedMentor, forgetAskedMentor, keepAskedMentor } from '@/lib/askedMentor';
 import { loadJson } from '@/lib/loadJson';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 
@@ -71,6 +73,16 @@ export function MentorshipRequestPanel({ rematchRelationId }: { rematchRelationI
   // and that server rule is the only thing that decides.
   const searchParams = useSearchParams();
   const requestedMentorId = searchParams.get('mentor') ?? '';
+  // Without the parameter: the mentor picked before the profile was complete.
+  const userId = useSession().data?.user?.id ?? '';
+  const [keptMentorId, setKeptMentorId] = useState('');
+  useEffect(() => {
+    if (!userId || isRematch) return;
+    if (requestedMentorId) keepAskedMentor(userId, requestedMentorId);
+    else setKeptMentorId(askedMentor(userId));
+  }, [userId, requestedMentorId, isRematch]);
+  const wantedMentorId = requestedMentorId || keptMentorId;
+  const panelRef = useRef<HTMLDivElement>(null);
   const [requests, setRequests] = useState<RequestRow[] | null>(null);
   const [gate, setGate] = useState<Gate | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -120,9 +132,9 @@ export function MentorshipRequestPanel({ rematchRelationId }: { rematchRelationI
   // `checked` flag is set ONLY on a successful response, so a 401/500/offline
   // falls back to silence rather than to a wrong answer.
   useEffect(() => {
-    if (!requestedMentorId) return;
+    if (!wantedMentorId) return;
     let cancelled = false;
-    fetch(`/api/mentors?mentorId=${encodeURIComponent(requestedMentorId)}&pageSize=1`)
+    fetch(`/api/mentors?mentorId=${encodeURIComponent(wantedMentorId)}&pageSize=1`)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error('mentor lookup failed'))))
       .then((d: { mentors?: DirectoryMentor[] }) => {
         if (cancelled) return;
@@ -131,7 +143,7 @@ export function MentorshipRequestPanel({ rematchRelationId }: { rematchRelationI
       })
       .catch(() => {});
     return () => { cancelled = true; };
-  }, [requestedMentorId]);
+  }, [wantedMentorId]);
 
   // Seed the picker once the id has resolved to a real, directory-visible
   // mentor. The picker stays editable — a later manual choice is never
@@ -140,6 +152,16 @@ export function MentorshipRequestPanel({ rematchRelationId }: { rematchRelationI
     if (!requestedMentor) return;
     setPreferredMentorId((current) => current || requestedMentor.id);
   }, [requestedMentor]);
+
+  // The form sits far below the first steps on a phone: whoever came to ask for
+  // a mentor is taken to it, once, unless they have already scrolled.
+  const loaded = requests !== null;
+  const shown = useRef(false);
+  useEffect(() => {
+    if (!loaded || !requestedMentorId || isRematch || shown.current) return;
+    shown.current = true;
+    if (window.scrollY < 50) panelRef.current?.scrollIntoView({ block: 'start' });
+  }, [loaded, requestedMentorId, isRematch]);
 
   if (!requests || loadFailed) return loadFailed ? <LoadErrorLine onRetry={() => void load()} testId="mentorship-request-load-error" /> : null;
   // The resolved mentor may sit past the picker's first page, so it is merged
@@ -233,6 +255,8 @@ export function MentorshipRequestPanel({ rematchRelationId }: { rematchRelationI
         setPreferredField('');
         setPreferredLanguages('');
         setPreferredMentorId('');
+        setKeptMentorId('');
+        forgetAskedMentor();
         await load();
       } else {
         const d = await res.json().catch(() => ({}));
@@ -309,6 +333,7 @@ export function MentorshipRequestPanel({ rematchRelationId }: { rematchRelationI
             <Textarea
               value={note}
               onChange={(e) => setNote(e.target.value)}
+              aria-label={rm.notePlaceholder}
               placeholder={rm.notePlaceholder}
               rows={3}
               maxLength={2000}
@@ -317,7 +342,7 @@ export function MentorshipRequestPanel({ rematchRelationId }: { rematchRelationI
               data-testid="rematch-note"
             />
             <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">{rm.staysLive}</p>
-            {err && <p className="text-xs text-red-600 mb-2" data-testid="rematch-error">{err}</p>}
+            {err && <p role="alert" className="text-xs text-red-600 mb-2" data-testid="rematch-error">{err}</p>}
             <div className="flex flex-wrap items-center gap-2">
               <Button type="button" loading={busy} disabled={!reason} onClick={submitRematch} data-testid="rematch-submit">
                 <Send className="h-4 w-4 mr-1" /> {rm.submit}
@@ -333,7 +358,7 @@ export function MentorshipRequestPanel({ rematchRelationId }: { rematchRelationI
   }
 
   return (
-    <Card className="mb-6" data-testid="mentorship-request">
+    <Card ref={panelRef} className="mb-6 scroll-mt-20" data-testid="mentorship-request">
       <CardHeader><CardTitle>{q.title}</CardTitle></CardHeader>
       {pending ? (
         <>
@@ -402,6 +427,7 @@ export function MentorshipRequestPanel({ rematchRelationId }: { rematchRelationI
           <Textarea
             value={message}
             onChange={(e) => setMessage(e.target.value)}
+            aria-label={q.messagePlaceholder}
             placeholder={q.messagePlaceholder}
             rows={3}
             maxLength={TEXT_LIMITS.mentorshipRequestMessage}
@@ -427,7 +453,7 @@ export function MentorshipRequestPanel({ rematchRelationId }: { rematchRelationI
             <Select
               label={q.preferredMentorLabel}
               value={preferredMentorId}
-              onChange={(e) => setPreferredMentorId(e.target.value)}
+              onChange={(e) => { setPreferredMentorId(e.target.value); forgetAskedMentor(); }}
               options={[
                 { value: '', label: q.preferredMentorNone },
                 ...mentorOptions.map((m) => ({ value: m.id, label: m.displayName || m.fullName })),
@@ -439,7 +465,7 @@ export function MentorshipRequestPanel({ rematchRelationId }: { rematchRelationI
           <div className="mb-3">
             <DynamicFields state={customFields} />
           </div>
-          {err && <p className="text-xs text-red-600 mb-2">{err}</p>}
+          {err && <p role="alert" className="text-xs text-red-600 mb-2">{err}</p>}
           {gate && !gate.complete && (
             <div className="mb-2 rounded-lg bg-amber-50 dark:bg-amber-900/10 border border-amber-200 dark:border-amber-800 p-3" data-testid="request-gate">
               <p className="text-xs font-medium text-amber-800 dark:text-amber-300 flex items-center gap-1.5 mb-1">
@@ -451,7 +477,7 @@ export function MentorshipRequestPanel({ rematchRelationId }: { rematchRelationI
                   each side lands at 28px rather than exactly 24, so rounding
                   cannot put it back under. The spacing keeps the two adjacent
                   targets from colliding, which is the other half of that SC. */}
-              <ul className="text-xs text-amber-700 dark:text-amber-400 list-disc list-inside space-y-1">
+              <ul className="text-xs text-amber-700 dark:text-amber-400 list-disc pl-4 space-y-1">
                 {gate.missing.includes('profile') && (
                   <li><Link href="/portal/profile" className="underline inline-block py-1.5">{q.gateProfile}</Link></li>
                 )}

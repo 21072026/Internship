@@ -17,6 +17,10 @@ import { FORM_KEY_RE, liveVersion } from '@/lib/forms/definitionRule';
 import { diffFields, missingLocales, proxyWarnings } from '@/lib/forms/builderRule';
 import { locales as FORM_LOCALES } from '@/i18n/config';
 import { FormFieldInput, type RenderedField } from '@/components/forms/FormFieldInput';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
+import { sendRequest } from '@/lib/sendRequest';
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 
 // The form builder (#1802). Fields in order, EN/TR/DE side by side, options for
 // choice types, the required and matchable toggles, and a live preview that
@@ -57,6 +61,8 @@ export default function FormBuilderPage() {
   const router = useRouter();
   const { id } = useParams<{ id: string }>();
   const [form, setForm] = useState<FormDef | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [missing, setMissing] = useState(false);
   const [fields, setFields] = useState<Field[]>([]);
   const [published, setPublished] = useState<Field[] | null>(null);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
@@ -66,18 +72,27 @@ export default function FormBuilderPage() {
   const [showErrors, setShowErrors] = useState(false);
   const [answers, setAnswers] = useState<Record<string, unknown>>({});
 
+  const markSaved = useUnsavedChanges(form ? fields : null);
+
   const load = useCallback(async () => {
-    const res = await fetch(`/api/admin/forms/${id}`);
-    if (!res.ok) return;
-    const def: FormDef = (await res.json()).form;
+    const got = await loadJson<{ form: FormDef }>(`/api/admin/forms/${id}`);
+    setFailed(got.state === 'failed');
+    setMissing(got.state === 'closed');
+    if (got.state !== 'ok') return;
+    const def = got.data.form;
     setForm(def);
     setFields(def.fields.filter((f) => !f.archivedAt).map((f) => ({ ...f, helpText: f.helpText ?? {}, options: f.options ?? [] })));
+    markSaved();
     // The live version to diff a publish against, when it is another one.
-    const list = await (await fetch('/api/admin/forms')).json();
-    const live = liveVersion((list.forms as FormDef[]).filter((x) => x.key === def.key));
-    if (live && live.id !== def.id) setPublished((await (await fetch(`/api/admin/forms/${live.id}`)).json()).form.fields);
-    else setPublished(null);
-  }, [id]);
+    const list = await loadJson<{ forms: FormDef[] }>('/api/admin/forms');
+    // Without the live version the publish question could not say what changes.
+    if (list.state !== 'ok') { setForm(null); setFailed(true); return; }
+    const live = liveVersion(list.data.forms.filter((x) => x.key === def.key));
+    if (!live || live.id === def.id) { setPublished(null); return; }
+    const published = await loadJson<{ form: FormDef }>(`/api/admin/forms/${live.id}`);
+    if (published.state !== 'ok') { setForm(null); setFailed(true); return; }
+    setPublished(published.data.form.fields);
+  }, [id, markSaved]);
   useEffect(() => { load(); }, [load]);
 
   const errorText = (body: { code?: string; key?: string; fields?: { key: string }[] }) => {
@@ -113,7 +128,7 @@ export default function FormBuilderPage() {
     setSaving(true);
     setMessage(null);
     try {
-      const res = await fetch(`/api/admin/forms/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload()) });
+      const res = await sendRequest(`/api/admin/forms/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload()) });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) { setMessage({ ok: false, text: errorText(body) }); return null; }
       if (body.newVersion) {
@@ -133,7 +148,7 @@ export default function FormBuilderPage() {
     setConfirm(false);
     const target = await save();
     if (!target) return;
-    const res = await fetch(`/api/admin/forms/${target}/publish`, { method: 'POST' });
+    const res = await sendRequest(`/api/admin/forms/${target}/publish`, { method: 'POST' });
     const body = await res.json().catch(() => ({}));
     if (!res.ok) { setMessage({ ok: false, text: errorText(body) }); return; }
     setMessage({ ok: true, text: `${F.live} ${F.version.replace('{n}', String(body.form.version))}` });
@@ -150,6 +165,8 @@ export default function FormBuilderPage() {
   // The same list the server refuses a publish over (missing_locales).
   const untranslated = useMemo(() => missingLocales(payload().fields), [fields]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  if (failed && !form) return <LoadErrorCard onRetry={() => void load()} />;
+  if (missing) return <Card><p className="py-8 text-center text-gray-500">{t.common.notFound}</p></Card>;
   if (!form) return <Card><SkeletonRows rows={4} /></Card>;
   const isPublished = !!form.publishedAt;
 

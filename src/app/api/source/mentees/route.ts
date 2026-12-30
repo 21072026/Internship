@@ -16,12 +16,8 @@ import { capSkills } from '@/lib/skills';
 import { syncUserSkills } from '@/lib/skillsResolve';
 import { emailTakenInOrgWorld } from '@/lib/userWorld';
 import { requireCapability } from '@/lib/capabilityGate';
-
-// The source a SOURCE user represents (their own sourceId).
-async function ownSourceId(userId: string): Promise<string | null> {
-  const u = await prisma.user.findUnique({ where: { id: userId }, select: { sourceId: true, role: true } });
-  return u?.role === 'SOURCE' ? u.sourceId : null;
-}
+import { ownSourceId } from '@/lib/ownSource';
+import { logger } from '@/lib/logger';
 
 // GET — mentees this source has submitted, with their current assignment (if any).
 export async function GET() {
@@ -129,7 +125,7 @@ export async function POST(request: Request) {
       // The mentee's own org's admins only (#2542).
       const adminIds = await tenantAdminIds(mentee.orgId);
       await Promise.all(adminIds.map((id) => notify(id, 'duplicate.suspected', { name: fullName }, '/admin/duplicates')));
-    })().catch((e) => console.error('Duplicate post-check failed:', e));
+    })().catch((e) => logger.error('Duplicate post-check failed', { error: e }));
 
     return NextResponse.json({ mentee: { id: mentee.id, fullName: mentee.fullName, email: mentee.email } }, { status: 201 });
   });

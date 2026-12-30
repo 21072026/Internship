@@ -130,6 +130,42 @@ test.describe('report registry', () => {
     await expect(page.getByTestId('report-floor-footnote')).toContainText('5');
   });
 
+  // #4326: a day range, and only the reports this product has.
+  test('a report covers the chosen days and says so in the file name', async ({ page }) => {
+    await setOrgFeature(orgId, 'ADVANCED_ANALYTICS', true);
+    await setOrgFeature(orgId, 'REPORT_EXPORT', true);
+    const old = await prisma.mentorshipRelation.findFirstOrThrow({ where: { orgId }, orderBy: { id: 'asc' } });
+    await prisma.mentorshipRelation.update({ where: { id: old.id }, data: { startDate: new Date('2020-03-31T22:00:00Z') } });
+    await signInAndSettle(page, admin, PW, '/admin');
+    const total = async (query: string) => {
+      const { rows } = await (await page.request.get(`/api/admin/reports/pipeline-funnel?${query}`)).json();
+      return (rows as { count: number }[]).reduce((n, r) => n + r.count, 0);
+    };
+    expect(await total('')).toBe(9);
+    expect(await total('from=2020-03-01&to=2020-03-31')).toBe(1);
+    expect(await total('from=2020-04-01')).toBe(8);
+    for (const key of ['source-conversion', 'placement-outcomes', 'invitation-funnel', 'announcement-reach']) {
+      expect((await page.request.get(`/api/admin/reports/${key}?from=2020-01-01&to=2020-12-31`)).status(), key).toBe(200);
+    }
+    for (const bad of ['from=nonsense', 'from=2020-04-01&to=2020-03-01']) {
+      expect((await page.request.get(`/api/admin/reports/pipeline-funnel?${bad}`)).status(), bad).toBe(400);
+    }
+    const csv = await page.request.get('/api/admin/reports/pipeline-funnel?format=csv&from=2020-03-01&to=2020-03-31');
+    expect(csv.headers()['content-disposition']).toContain('pipeline-funnel-2020-03-01_2020-03-31.csv');
+
+    await page.goto('/admin/reports');
+    await expect(page.getByTestId('report-table')).toBeVisible();
+    await page.getByTestId('report-from').fill('2020-03-01');
+    const answered = page.waitForResponse((r) => r.url().includes('to=2020-03-31'));
+    await page.getByTestId('report-to').fill('2020-03-31');
+    await answered;
+    await expect(page.getByTestId('report-row').filter({ hasText: /\D1$/ })).toHaveCount(1);
+    await expect(page.getByTestId('report-export-csv')).toHaveAttribute('href', /from=2020-03-01&to=2020-03-31&format=csv/);
+    // A report about a fixed period takes no range.
+    await page.getByTestId('report-picker').selectOption('cohort-comparison');
+    await expect(page.getByTestId('report-from')).toBeDisabled();
+  });
+
   test('a mentor cannot read the registry', async ({ page }) => {
     await signInAndSettle(page, mentor, PW, '/mentor');
     expect((await page.request.get('/api/admin/reports/cohort-comparison')).status()).toBe(403);

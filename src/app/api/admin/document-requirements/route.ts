@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server';
 import { type Session } from 'next-auth';
-import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { reviewChainSchema, storedReviewerRoles } from '@/lib/documentReview';
 import { prisma } from '@/lib/prisma';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 import { logActivity } from '@/lib/activity';
 import { resolvePipelineStages } from '@/lib/pipelineStages';
 import { mayManageOrgRequirements } from '@/lib/documentRequirementAccess';
@@ -84,8 +84,8 @@ export async function POST(request: Request) {
     await logActivity({ action: 'document_requirement.create', actorId: session.user.id, actorEmail: session.user.email ?? null, targetType: 'document_requirement', targetId: requirement.id, detail: requirement.key, request });
     return NextResponse.json({ requirement }, { status: 201 });
   } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-      return NextResponse.json({ error: 'A requirement with this key already exists' }, { status: 409 });
+    if (isUniqueViolation(error)) {
+      return NextResponse.json({ error: 'A requirement with this key already exists', code: 'duplicate_keys' }, { status: 409 });
     }
     throw error;
   }

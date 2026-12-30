@@ -52,6 +52,24 @@ test.describe('status page', { tag: '@smoke' }, () => {
     expect(text).not.toMatch(/localhost|127\.0\.0\.1|:\d{4}\b/); // a host or port
   });
 
+  test('/api/health?scheduler=1 answers 503 once sampling has stopped, without saying more than that', async ({ request }) => {
+    expect((await request.get('/api/health?scheduler=1')).status()).toBe(200);
+
+    const old = new Date(slots[0].getTime() - 60 * 60_000);
+    await prisma.statusSample.deleteMany({ where: { at: { in: slots } } });
+    await prisma.statusSample.upsert({ where: { at: old }, create: { at: old, mail: 'ok', jobs: 'ok' }, update: {} });
+    try {
+      const res = await request.get('/api/health?scheduler=1');
+      expect(res.status()).toBe(503);
+      expect(Object.keys(await res.json()).sort()).toEqual(['status', 'timestamp']);
+      // Opt-in: plain liveness is not judged by it.
+      expect((await request.get('/api/health')).status()).toBe(200);
+    } finally {
+      await prisma.statusSample.deleteMany({ where: { at: old } });
+      await prisma.statusSample.createMany({ data: slots.map((at) => ({ at, mail: 'ok', jobs: 'ok' })) });
+    }
+  });
+
   for (const [locale, heading] of [['tr', 'Sistem durumu'], ['de', 'Systemstatus']] as const) {
     test(`renders in ${locale}`, async ({ page }) => {
       await setLocale(page, locale);

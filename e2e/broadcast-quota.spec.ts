@@ -219,6 +219,8 @@ test('a tenant over its band holds only its own newsletter issues, visibly (#233
         content: { en: { subject, intro: 'Hold intro.', tips: [{ emoji: '💡', title: 'Tip', body: 'One line.' }] } },
         scheduledAt,
         createdById: admin.id,
+        // A run that died: nobody has touched the issue for a while (#4506).
+        ...(status === 'SENDING' ? { updatedAt: new Date(Date.now() - 10 * 60_000) } : {}),
       },
       select: { id: true },
     });
@@ -310,7 +312,7 @@ test('a tenant over its band holds only its own newsletter issues, visibly (#233
     expect(hold).toMatchObject({ limit: 0, used: 0, requested: 1, remaining: 0 });
     expect(typeof hold?.resetsAt).toBe('string');
 
-    await gotoSettled(page, '/admin/newsletters');
+    await gotoSettled(page, '/admin/newsletters?tab=issues');
     await expect(page.getByTestId(`newsletter-quota-hold-${heldIds[0]}`)).toContainText('On hold');
 
     // ── 4. …and only to its own tenant ──────────────────────────────────────

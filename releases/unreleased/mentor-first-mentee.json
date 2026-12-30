@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "**A mentor without mentees can start** — the empty mentee list on the mentor's home page and the empty board offer \"Add mentee\" instead of saying there is nothing to do (`/api/mentor/mentees` has allowed it all along).",
+  "notes": {
+    "en": [
+      "No mentees yet? You can add the first one straight from your home page or the board."
+    ],
+    "tr": [
+      "Henüz mentee’n yoksa ilkini ana sayfandan veya panodan doğrudan ekleyebilirsin."
+    ],
+    "de": [
+      "Noch keine Mentees? Den ersten fügst du direkt auf der Startseite oder im Board hinzu."
+    ]
+  }
+}

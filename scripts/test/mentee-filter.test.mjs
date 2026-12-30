@@ -12,13 +12,17 @@
 //     canonical defaults.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import {
+import { register } from 'node:module';
+
+register(new URL('./ts-extensionless-resolve.mjs', import.meta.url));
+const {
   EMPTY_MENTEE_FILTERS,
   filterMenteeRows,
-  foldSearchText,
   hasActiveMenteeFilters,
   matchesMenteeQuery,
-} from '../../src/lib/menteeFilter.ts';
+  sortMenteeRows,
+} = await import('../../src/lib/menteeFilter.ts');
+import { foldSearchText } from '../../src/lib/searchText.ts';
 
 const row = (over = {}) => ({
   status: 'ACTIVE',
@@ -46,10 +50,10 @@ test('accents fold both ways: typing ASCII finds the accented name', () => {
   assert.equal(foldSearchText('Işık'), 'isik');
   assert.equal(foldSearchText('İTÜ'), 'itu');
 
-  // Matching is one plain substring over the folded field, so a full name typed
-  // in ASCII works, but the words cannot be reordered.
+  // Every word has to be there, in any order (docs/search.md).
   assert.equal(filterMenteeRows(ROWS, { ...EMPTY_MENTEE_FILTERS, search: 'sevval isik' }).length, 1);
-  assert.equal(filterMenteeRows(ROWS, { ...EMPTY_MENTEE_FILTERS, search: 'isik sevval' }).length, 0);
+  assert.equal(filterMenteeRows(ROWS, { ...EMPTY_MENTEE_FILTERS, search: 'isik sevval' }).length, 1);
+  assert.equal(filterMenteeRows(ROWS, { ...EMPTY_MENTEE_FILTERS, search: 'isik muller' }).length, 0);
 
   assert.deepEqual(
     filterMenteeRows(ROWS, { ...EMPTY_MENTEE_FILTERS, search: 'Isik' }).map((r) => r.mentee.fullName),
@@ -111,4 +115,19 @@ test('the account behind a record is searchable, and a record without one is not
   ];
   const found = filterMenteeRows(rows, { ...EMPTY_MENTEE_FILTERS, search: 'kohler' });
   assert.deepEqual(found.map((r) => r.mentee.fullName), ['Ada']);
+});
+
+test('sorting: longest without contact first, soonest next step first, missing ones at the honest end', () => {
+  const at = (fullName, lastContactAt, nextActionAt) => ({ mentee: { fullName }, lastContactAt, nextActionAt });
+  const rows = [
+    at('Zeynep', '2026-05-10T00:00:00Z', null),
+    at('Çağla', null, '2026-06-02T00:00:00Z'),
+    at('Cem', '2026-05-01T00:00:00Z', '2026-06-01T00:00:00Z'),
+  ];
+  const names = (sort) => sortMenteeRows(rows, sort, 'tr').map((r) => r.mentee.fullName);
+  assert.equal(sortMenteeRows(rows, 'newest'), rows);
+  assert.deepEqual(names('name'), ['Cem', 'Çağla', 'Zeynep']);
+  assert.deepEqual(names('contact'), ['Çağla', 'Cem', 'Zeynep']);
+  assert.deepEqual(names('next'), ['Cem', 'Çağla', 'Zeynep']);
+  assert.equal(rows[0].mentee.fullName, 'Zeynep', 'the input is not reordered');
 });

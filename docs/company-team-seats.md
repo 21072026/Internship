@@ -60,7 +60,9 @@ permissions (`src/lib/authz.ts`) already decided, so seats are a refinement
 **An INTERVIEWER reads only its panels' candidates.** `seatScopedActor()` adds
 the mentee ids of the panels the user sits on (`InterviewPanelMember`) to the
 actor, and `visibleApplicationsWhere()` applies them in the WHERE. Counts and
-pages therefore stay right.
+pages therefore stay right. The role's board, `GET /api/company/applications`,
+the application count on the requisition list and an applicant's page
+(`GET /api/company/candidates/[id]`) all read it.
 
 **Seat roles and entitlements are orthogonal.** Talent-pool search needs both
 the seat and `hasFeature('TALENT_POOL_SEARCH')`.

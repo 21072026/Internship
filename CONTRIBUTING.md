@@ -74,7 +74,7 @@ npm run test:e2e      # Playwright (starts the app; needs a DB)
 ## Conventions
 
 - Match the surrounding code's style; keep components small.
-- User-facing strings go through the i18n dictionary (`src/i18n/dictionaries.ts`)
+- User-facing strings go through the i18n dictionary (`src/i18n/messages/<locale>/<area>.ts`)
   via `useT()` (client) or `getServerDictionary()` (server).
 - Co-author trailer on commits when pairing with an assistant.
 

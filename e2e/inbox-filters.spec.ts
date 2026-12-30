@@ -1,6 +1,7 @@
 import { test, expect, type APIRequestContext } from '@playwright/test';
 import { cleanupMenteeWithRelation, prisma, seedMenteeWithRelation, type SeededRelation } from './helpers/db';
 import { gotoSettled, signInAsFreshUser, signInViaApi } from './helpers/auth';
+import { notify } from '@/lib/notify';
 import { sendUnreadMessageDigests } from '@/services/emailService';
 
 // Per-viewer inbox state (#1609): pin, archive, mute — and what a mute
@@ -150,4 +151,46 @@ test('a muted thread rings no bell, sends no mail mirror and drops out of the di
   const again = new Date();
   expect((await quietMentor.post('/api/messages', { data: { conversationId: quietConversationId, body: 'Unmuted ping' } })).status()).toBe(201);
   await expect.poll(() => prisma.notification.count({ where: { userId: quiet.menteeId, createdAt: { gte: again } } })).toBeGreaterThan(0);
+});
+
+test('the channel table and quiet hours hold for the bell, the mail mirror and the digest (#4516)', async () => {
+  const to = pair.menteeId;
+  const setPrefs = (notificationPrefs: object) => prisma.user.update({ where: { id: to }, data: { notificationPrefs } });
+  const write = async (body: string) => {
+    const res = await mentor.post('/api/messages', { data: { conversationId, body } });
+    expect(res.status()).toBe(201);
+    const id = (await res.json()).message.id as string;
+    const mail = await prisma.notificationDelivery.findFirst({ where: { userId: to, channel: 'email', eventKey: 'message.new' }, orderBy: { createdAt: 'desc' } });
+    return { id, mail };
+  };
+  const bells = () => prisma.notification.count({ where: { userId: to } });
+
+  // Both boxes off: no bell row, and the mail is a recorded skip.
+  await setPrefs({ channels: { messages: { inApp: false, email: false } } });
+  const before = await bells();
+  expect((await write('Boxes off')).mail).toMatchObject({ status: 'SKIPPED', skipReason: 'channel_off' });
+  expect(await bells()).toBe(before);
+  // A security notice reaches the bell whatever is switched off.
+  await notify(to, 'security.accountUnlocked', {});
+  expect(await bells()).toBe(before + 1);
+
+  // Quiet hours: the bell rings, the mail waits in the deferred queue.
+  const hhmm = (d: Date) => d.toISOString().slice(11, 16);
+  const hour = 60 * 60 * 1000;
+  await setPrefs({ quietHours: { start: hhmm(new Date(Date.now() - hour)), end: hhmm(new Date(Date.now() + hour)), tz: 'UTC' } });
+  const quietMail = (await write('In the night')).mail;
+  expect(quietMail).toMatchObject({ status: 'QUEUED' });
+  expect(await bells()).toBe(before + 2);
+  const held = await prisma.job.findFirst({ where: { idempotencyKey: `notify-deferred:${quietMail!.dedupeKey}` } });
+  expect(held).not.toBeNull();
+  await prisma.job.delete({ where: { id: held!.id } });
+
+  // The digest leaves the line for the run after the window.
+  const line = await prisma.message.create({ data: { relationId: pair.relationId, senderId: pair.mentorId, body: 'Night line', createdAt: new Date(Date.now() - 3 * hour) } });
+  const digested = async () => (await prisma.message.findUniqueOrThrow({ where: { id: line.id } })).digestedAt;
+  await sendUnreadMessageDigests();
+  expect(await digested()).toBeNull();
+  await setPrefs({});
+  await sendUnreadMessageDigests();
+  expect(await digested()).not.toBeNull();
 });

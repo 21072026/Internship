@@ -8,12 +8,15 @@ import { useT } from '@/i18n/client';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { showBrowserNotification } from '@/lib/browserNotifications';
 import { NotificationTypeIcon } from '@/components/NotificationTypeIcon';
-import { markAllReadLocally, useNotificationFeed, wantDisplay, type FeedNote } from '@/components/notificationFeed';
+import { markSeen, useNotificationFeed, wantDisplay, type FeedNote } from '@/components/notificationFeed';
 
 export function NotificationBell() {
   const t = useT();
   const { status } = useSession();
   const [open, setOpen] = useState(false);
+  // What was unread when the bell was opened. Opening marks everything read, so
+  // without this the reader could not tell the new rows from the old ones.
+  const [fresh, setFresh] = useState<ReadonlySet<string>>(new Set());
   const ref = useRef<HTMLDivElement>(null);
   // One feed for every bell on the page (#3573): the shell mounts two (mobile
   // bar + desktop strip), which used to mean two fetches, two pollers and two
@@ -42,13 +45,12 @@ export function NotificationBell() {
 
   if (status !== 'authenticated') return null;
 
-  const toggle = async () => {
+  const toggle = () => {
     const next = !open;
     setOpen(next);
-    if (next && unread > 0) {
-      await fetch('/api/notifications', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
-      markAllReadLocally();
-    }
+    if (!next) return;
+    setFresh(new Set(items.filter((n) => !n.read).map((n) => n.id)));
+    if (unread > 0) void markSeen();
   };
 
   return (
@@ -79,22 +81,24 @@ export function NotificationBell() {
             <p className="px-4 py-6 text-sm text-gray-400 text-center">{t.notificationBell.none}</p>
           ) : (
             items.map((n) => {
+              const seen = n.read && !fresh.has(n.id);
               const inner = (
                 <div
+                  data-unread={seen ? undefined : ''}
                   className={`min-h-11 flex items-start gap-2.5 px-4 py-3 border-b border-gray-50 text-sm transition-colors hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-400 ${
-                    n.read ? 'text-gray-500' : 'text-gray-900 bg-blue-50/40'
+                    seen ? 'text-gray-500' : 'text-gray-900 bg-blue-50/40'
                   }`}
                 >
                   <div
                     className={`flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center ${
-                      n.read ? 'bg-gray-100 text-gray-400' : 'bg-blue-100 text-blue-600'
+                      seen ? 'bg-gray-100 text-gray-400' : 'bg-blue-100 text-blue-600'
                     }`}
                   >
                     <NotificationTypeIcon type={n.type} className="h-3.5 w-3.5" />
                   </div>
                   <div className="min-w-0 flex-1">
                     {n.display !== undefined || n.text ? (
-                      <p className={n.read ? '' : 'font-medium'}>{n.display ?? n.text}</p>
+                      <p className={seen ? '' : 'font-medium'}>{n.display ?? n.text}</p>
                     ) : (
                       <p data-testid="notification-text-loading">
                         <span className="sr-only">{t.notificationBell.loading}</span>

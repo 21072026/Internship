@@ -1,4 +1,0 @@
-{
-  "bump": "patch",
-  "changelog": "**Links to `/pricing` and `/signup` show their own title and text when shared** (#4156) instead of the landing's, through `pageMetadata()`; `/for-companies` has a page title short enough for search results (`landing.audCompanyMetaTitle`, EN/TR/DE)."
-}

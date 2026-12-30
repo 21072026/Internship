@@ -414,6 +414,13 @@ button and opens a dialog with the address-only invitation; the code form stays
 under Advanced inside it. The header menus sit on the viewport (`position: fixed`)
 so the table's scroll box cannot clip them.
 
+- **CSV export (#4363, `src/lib/affiliateAdminExport.ts`)** — commissions, customer
+  payments and partner payouts as `/api/admin/export/affiliate-commissions` /
+  `affiliate-payments` / `affiliate-payouts`, with the list's own query parameters:
+  the whole filtered list, not one page (cut at 10 000 rows, `X-Export-Truncated`).
+  Gates: `audit.export`, the `REPORT_EXPORT` entitlement, `affiliate.read` and the
+  `affiliate` capability. The format is the partner export's
+  (`affiliateExportRule.ts`); no file carries an IBAN.
 - **Customer list** (`/admin/affiliates/customers`, `/api/admin/affiliate/customers`,
   `src/lib/affiliateCustomerList.ts`, #3538) — one row per referred customer, newest
   first, paged: its partner, first and last payment day, number of payments, the end
@@ -423,6 +430,8 @@ so the table's scroll box cannot clip them.
   admin and partner see the same date; the column is hidden when the plan has no
   percent phase. `affiliate.read` (OBSERVER included). `?partnerId=` of
   another organisation answers 404. Five queries per page whatever its size.
+  The partner filter and the search (`q`: reference, label, source name) are
+  `CUSTOMER_LIST` in `affiliateListQueryRule.ts`, kept in the URL like the other lists.
   **Delete or archive (#4013, `src/lib/affiliateCustomerRemoval.ts`):** a customer
   with no payment and no commission is deleted (`DELETE
   /api/admin/affiliate/customers/[id]`, under the customer's row lock with the
@@ -901,7 +910,11 @@ same partner with 409 `contract_not_accepted`, so the page is a convenience, not
 the check.
 
 - **Home:** the referral link, the customer count and the totals per commission
-  status, and a notice while the partnership is suspended or ending.
+  status, and a notice while the partnership is suspended or ending. While commissions
+  are open and no bank details are stored, a notice links to the bank details page; the
+  approved tile names the first due day as long as it is not in the past (#4329).
+  On the admin side, the overview names approved commissions past their due day and those
+  of partners without bank details, each linking to the filtered list.
 - **Funnel and threshold (#3543):** under the totals, the partner's own
   [funnel](#the-funnel-35433544) for this month, the last 12 months or all time
   (`?period=month|year|all`), and — when the plan has a switch to a percent — the
@@ -932,6 +945,13 @@ the check.
   customers' opaque references, payment amounts and dates, commissions and payouts
   (with the transfer reference) — never a payment's own reference, who entered a
   row, or another partner's rows. Another partner's payout page is 404.
+- **CSV for the partner's bookkeeping (#4319):** the commissions page (with its status
+  filter) and the payouts page link to `GET /api/affiliate/export/commissions|payouts`,
+  behind the same `affiliatePartnerGate()` as every partner API and built from the same
+  reads as the pages, so a file never shows more than its screen. The file rules are pure
+  in `src/lib/affiliateExportRule.ts`: semicolon and decimal comma for German and Turkish,
+  comma and point for English, no cell that a spreadsheet would run as a formula. At most
+  10,000 rows; a cut file says so in `X-Export-Truncated`.
 - **Bank details:** entered on `/affiliate/payout-details` through the existing
   partner API (2FA policy, impersonation refusal, sealed, audited, announced); the
   stored IBAN is shown masked and never read back into the form.
@@ -1277,8 +1297,8 @@ end, so it knows when that customer's commissions stop.
   label, else its reference) and the end day, in the partner's language
   (`emailDictionary`), with a link to `/affiliate/customers` on the org's own host.
   No amount, nothing about the customer as a person. It goes through
-  `notifyEvent(…, 'affiliate.windowEnding', …)` with the prerendered mail, e-mail
-  only (the portal has no bell), category `affiliate-window-ending` in the
+  `notifyEvent(…, 'affiliate.windowEnding', …)` with the prerendered mail, and
+  one line in the portal's bell (#4375), category `affiliate-window-ending` in the
   `task_reminders` group; under outbound approval it is held like the other
   deadline reminders.
 - **The first run** needs no backfill: only ends still ahead and within the lead
@@ -1309,6 +1329,22 @@ over the engine's evaluation of the partner's whole payment history
   passes. Notice off (`windowNoticeDays` 0): no warning; the column stays.
 - Read-only and scoped like every other portal read: the partner from the
   session, its own customers only.
+
+## Payout notice (#4286)
+
+Recording a payout (`POST /api/admin/affiliate/payouts`) tells the partner with one line in
+the portal's bell and one e-mail: the amount, how many commissions it covers, the transfer
+day, the reference and a link to `/affiliate/payouts/[id]`. `sendAffiliatePayoutNotice()` (`src/lib/affiliatePayoutNotice.ts`) runs
+after the response (`after()`) and never throws: a failed notice does not undo a recorded
+transfer.
+
+- One line per payout: the router's dedupe key is the payout id. In-app only, no e-mail.
+- No portal account or an erased one: nobody is told. A suspended or terminated partner
+  still is, because the money was sent.
+- Payouts taken over by the migration or the data import tell nobody.
+- E-mail category `affiliate-payout`, group `pipeline_updates`: the partner can switch it
+  off, and the organisation's outbound approval holds or blocks it like any other partner mail.
+- Never in the line or the mail: bank details, customers, payments.
 
 ## Moving the settings (#3622)
 

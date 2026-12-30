@@ -6,6 +6,7 @@ import { Select } from '@/components/ui/Select';
 import { formatDate } from '@/lib/relativeTime';
 import type { AcceptanceStatus } from '@/lib/contributorTermsReport';
 import { useAnalyticsEntitlements } from '@/lib/analyticsEntitlementsClient';
+import { sendRequest } from '@/lib/sendRequest';
 
 export interface ReportRowDTO {
   userId: string;
@@ -82,7 +83,7 @@ export function ContributorTermsReport({
   // screen was rendered with — the server is where the gate lives.
   const download = async () => {
     setExportError(null);
-    const res = await fetch('/api/admin/export/contributor-terms');
+    const res = await sendRequest('/api/admin/export/contributor-terms');
     if (!res.ok) {
       setExportError(res.status === 403 ? labels.exportLocked : labels.exportFailed);
       return;
@@ -160,7 +161,7 @@ export function ContributorTermsReport({
           {labels.none}
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900">
+        <div tabIndex={0} role="region" aria-label={labels.title} className="overflow-x-auto rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900">
           <table className="w-full text-sm" data-testid="terms-report-table">
             <thead>
               <tr className="border-b border-gray-200 dark:border-gray-800 text-left text-gray-500">

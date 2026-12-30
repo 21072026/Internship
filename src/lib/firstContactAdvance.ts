@@ -9,10 +9,10 @@
 // meeting auto-log. History imports and sample data do not — a migrated past
 // is not a contact made now.
 //
-// HOW IT MOVES. stageMoveData() for the columns, a guarded updateMany whose
-// WHERE names the expected first stage and an active relation, then
-// recordStageMove() — the StatusChange row, the `pipeline.stage_change`
-// activity and its effects, exactly what a drag on the board produces. The
+// HOW IT MOVES. moveStage() (src/lib/stageMove.ts): a guarded updateMany whose
+// WHERE names the expected first stage and an active relation, the StatusChange
+// row and the event in the same transaction, then the activity line and the
+// effects, exactly what a drag on the board produces. The
 // guard is what makes it idempotent: the same interaction handled twice, or two
 // interactions logged at once, move the lead once; the loser matches no row.
 // actor is null (a move the system made, #2527) and the activity line names the
@@ -32,7 +32,7 @@ import { resolveSettingRaw } from '@/lib/settingsResolver';
 import { resolvePipelineStages } from '@/lib/pipelineStages';
 import { startStageKey } from '@/lib/pipeline';
 import { activeRelationWhere } from '@/lib/relationLifecycle';
-import { recordStageMove, stageMoveData } from '@/lib/stageMove';
+import { moveStage } from '@/lib/stageMove';
 import { decideFirstContactAdvance, firstContactAdvanceApplies, isFirstContactType } from '@/lib/firstContactAdvanceRule';
 
 /** What the caller may tell the person who logged the interaction (a toast with "Undo"). */
@@ -85,19 +85,15 @@ export async function advanceOnFirstContact(input: {
   });
   if (!decision.move) return null;
 
-  const data = await stageMoveData(relation, decision.to);
-  const claimed = await prisma.mentorshipRelation.updateMany({
-    // The expected first stage in the WHERE: a concurrent move, a second log of
-    // the same contact or a hand move in between all leave this matching nothing.
-    where: { id: relation.id, pipelineStatus: decision.from, ...active },
-    data,
-  });
-  if (claimed.count === 0) return null;
-  await recordStageMove({
+  // Guarded on the stage just read (decision.from): a concurrent move, a second
+  // log of the same contact or a hand move in between all leave this matching nothing.
+  const moved = await moveStage({
     relation,
     toStatus: decision.to,
     actor: null,
     cause: `automatic: first contact — ${input.type} interaction ${input.interactionId}`,
+    where: active,
   });
+  if (!moved) return null;
   return { relationId: relation.id, from: decision.from, to: decision.to };
 }

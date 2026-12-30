@@ -105,7 +105,6 @@ export const ACQUISITION_SOURCES = [
   'advertisement',
   'other',
 ] as const;
-export type AcquisitionSource = (typeof ACQUISITION_SOURCES)[number];
 
 /** The longest Source name any writer produces (the admin form's own limit). */
 export const SOURCE_NAME_MAX = 120;
@@ -132,7 +131,6 @@ export type LeadSourceResult =
   | { kind: 'affiliate' | 'utm' | 'referrer' | 'vendor' | 'channel'; name: string }
   | { kind: 'unknown' };
 
-// eslint-disable-next-line no-control-regex
 const CONTROL = /[\u0000-\u001f\u007f]/g;
 
 function clean(value: unknown, max: number): string | null {

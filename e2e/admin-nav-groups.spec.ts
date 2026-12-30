@@ -133,3 +133,28 @@ test('MARKETING: no Mentoring group, no empty group, no internship tab', async (
     await cleanup(org, email);
   }
 });
+
+test('imports are one row with tabs, meetings and calendar another; settings points to the import page', async ({ page }) => {
+  const { org, email } = await makeAdmin('INTERNSHIP');
+  try {
+    await signInAndSettle(page, email, PW, '/admin');
+    const nav = page.locator('aside nav').first();
+    const tabs = page.getByTestId('admin-section-tabs');
+
+    await nav.getByTestId('nav-family-meetings').click();
+    await page.waitForURL('**/admin/meetings');
+    await tabs.getByRole('link', { name: 'Calendar', exact: true }).click();
+    await page.waitForURL('**/admin/calendar');
+    await expect(nav.getByTestId('nav-family-meetings')).toHaveAttribute('aria-current', 'true');
+
+    await gotoSettled(page, '/admin/settings?tab=data');
+    await page.getByTestId('settings-import-link').click();
+    await page.waitForURL('**/admin/import');
+    await expect(page.getByTestId('import-csv')).toBeVisible();
+    await expect(tabs.getByRole('link', { name: 'Roster feeds', exact: true })).toBeVisible();
+    await expect(tabs.getByRole('link', { name: 'Migrate a programme', exact: true })).toBeVisible();
+    await expect(page.getByTestId('import-bulk-invite-link')).toHaveAttribute('href', '/admin/invite/bulk');
+  } finally {
+    await cleanup(org, email);
+  }
+});

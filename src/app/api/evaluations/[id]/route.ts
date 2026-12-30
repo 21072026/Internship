@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { requireCapability } from '@/lib/capabilityGate';
 import { authOptions } from '@/lib/auth';
-import { actorFromSession, can } from '@/lib/authz';
+import { sessionCan } from '@/lib/authz';
 import { prisma } from '@/lib/prisma';
 import { withTenantScope } from '@/lib/orgContext';
 import { requireOrg, resolveOrgId } from '@/lib/orgScope';
@@ -29,6 +29,8 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
         id: true,
         authorId: true,
         relationId: true,
+        panelId: true,
+        submittedAt: true,
         type: true,
         relation: { select: { orgId: true } },
         panel: { select: { orgId: true } },
@@ -44,10 +46,14 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
 
     if (evaluation.authorId !== session.user.id) {
       // Someone else's record is an admin's write — the permission layer's answer (#1571).
-      const actor = await actorFromSession(session);
-      if (!actor || !(await can(actor, 'relation.write', undefined, session))) {
+      if (!(await sessionCan(session, 'relation.write'))) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
       }
+    } else if (evaluation.panelId && evaluation.submittedAt) {
+      // A submitted interview scorecard is final for its author (#824): deleting
+      // it would let them score again after reading the panel. Taking a mistaken
+      // one off the record is another admin's call, and it is logged below.
+      return NextResponse.json({ error: 'Scorecards cannot be deleted by their author', code: 'panel_scorecard' }, { status: 409 });
     }
 
     await prisma.evaluation.delete({ where: { id } });
@@ -57,7 +63,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
       actorEmail: session.user.email,
       targetType: 'Evaluation',
       targetId: evaluation.id,
-      detail: `relation=${evaluation.relationId} type=${evaluation.type}`,
+      detail: `relation=${evaluation.relationId} type=${evaluation.type}${evaluation.panelId ? ` panel=${evaluation.panelId}` : ''}`,
       request,
     });
 
@@ -129,8 +135,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
     if (evaluation.authorId !== session.user.id) {
       // Someone else's record is an admin's write — the permission layer's answer (#1571).
-      const actor = await actorFromSession(session);
-      if (!actor || !(await can(actor, 'relation.write', undefined, session))) {
+      if (!(await sessionCan(session, 'relation.write'))) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
       }
     }

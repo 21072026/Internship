@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useState } from 'react';
 import { Archive, ArchiveRestore, Trash2 } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
@@ -10,6 +10,8 @@ import { SkeletonRows } from '@/components/ui/Skeleton';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useToast } from '@/components/ui/Toast';
 import { CustomerName } from '@/components/affiliate/CustomerName';
+import { AffiliateListToolbar, useAffiliateListQuery } from '@/components/affiliate/AffiliateListControls';
+import { CUSTOMER_LIST, hasListFilter, listQueryParams } from '@/lib/affiliateListQueryRule';
 import { useLocale, useT } from '@/i18n/client';
 import { formatMinorAmount } from '@/lib/money';
 import { formatDate } from '@/lib/relativeTime';
@@ -18,11 +20,16 @@ import { AffiliateTabs } from '../AffiliateTabs';
 import { useLatestRequest } from '@/lib/useLatestRequest';
 import { HelpTip } from '@/components/guidance/HelpTip';
 import { affiliateGuideHref } from '@/lib/affiliateGuide';
+import { sendRequest } from '@/lib/sendRequest';
+import { adminFailure } from '@/lib/adminFailure';
+import { LoadErrorCard } from '@/components/ui/LoadErrorCard';
 
 // The programme's referred customers, one row each (docs/affiliate-module.md
 // § Customers, #3538). Payments are recorded, and the partner-facing label edited,
 // on the customer payments screen. A customer with no money on it is deleted; one
-// with payments is archived — off this list, its books kept (#4013).
+// with payments is archived — off this list, its books kept (#4013). The partner
+// filter and the search live in the URL and are applied on the server, like the
+// other affiliate lists (#3539).
 
 type Window = { kind: 'none' } | { kind: 'unlimited' } | { kind: 'ends'; endsAt: string; ended: boolean };
 interface Row {
@@ -48,11 +55,22 @@ interface Data {
 }
 
 export default function AffiliateCustomersPage() {
+  return (
+    <Suspense fallback={<SkeletonRows rows={5} />}>
+      <AffiliateCustomers />
+    </Suspense>
+  );
+}
+
+function AffiliateCustomers() {
   const t = useT();
   const L = t.affiliateCustomers;
   const locale = useLocale();
   const [data, setData] = useState<Data | null>(null);
-  const [page, setPage] = useState(1);
+  const { query, set } = useAffiliateListQuery(CUSTOMER_LIST);
+  const page = query.page;
+  const qs = listQueryParams(CUSTOMER_LIST, query).toString();
+  const [partners, setPartners] = useState<{ id: string; code: string; displayName: string }[]>([]);
   const [failed, setFailed] = useState(false);
   const [forbidden, setForbidden] = useState(false);
   const [archived, setArchived] = useState(false);
@@ -63,19 +81,29 @@ export default function AffiliateCustomersPage() {
   const beginRequest = useLatestRequest();
   const load = useCallback(async () => {
     const isLatest = beginRequest();
-    const res = await fetch(`/api/admin/affiliate/customers?page=${page}${archived ? '&archived=1' : ''}`).catch(() => null);
+    const res = await fetch(`/api/admin/affiliate/customers?${qs}${archived ? '&archived=1' : ''}`).catch(() => null);
     if (!isLatest()) return;
     if (!res) return setFailed(true);
     if (res.status === 403) return setForbidden(true);
+    // A link naming a partner that is gone (or not ours): drop that filter, keep the screen.
+    if (res.status === 404 && query.partnerId) return set({ partnerId: null });
     if (!res.ok) return setFailed(true);
     const body = await res.json();
     if (!isLatest()) return;
     setData(body);
-  }, [page, archived, beginRequest]);
+  }, [qs, archived, beginRequest, query.partnerId, set]);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  // The partner filter's choices; a failure leaves the rest of the screen working.
+  useEffect(() => {
+    void fetch('/api/admin/affiliate/partners')
+      .then((r) => (r.ok ? r.json() : { partners: [] }))
+      .then((b) => setPartners(b.partners ?? []))
+      .catch(() => {});
+  }, []);
 
   async function apply() {
     if (!pending) return;
@@ -84,15 +112,15 @@ export default function AffiliateCustomersPage() {
     try {
       const res =
         action === 'delete'
-          ? await fetch(`/api/admin/affiliate/customers/${row.id}`, { method: 'DELETE' })
-          : await fetch(`/api/admin/affiliate/customers/${row.id}`, {
+          ? await sendRequest(`/api/admin/affiliate/customers/${row.id}`, { method: 'DELETE' })
+          : await sendRequest(`/api/admin/affiliate/customers/${row.id}`, {
               method: 'PATCH',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ archived: action === 'archive' }),
             });
       const body = await res.json().catch(() => ({}));
       if (res.ok) toast(action === 'delete' ? L.deleted : action === 'archive' ? L.archivedDone : L.restored);
-      else toast(body.code === 'has_payments' ? L.hasPayments : L.actionFailed, 'error');
+      else toast(body.code === 'has_payments' ? L.hasPayments : adminFailure(res, body, t, { fallback: L.actionFailed }), 'error');
       setPending(null);
       await load();
     } finally {
@@ -101,7 +129,7 @@ export default function AffiliateCustomersPage() {
   }
 
   if (forbidden) return <p className="text-sm text-gray-600 dark:text-gray-400">{t.affiliateAdmin.noAccess}</p>;
-  if (failed) return <p className="text-sm text-red-600" role="alert">{L.failed}</p>;
+  if (failed) return <LoadErrorCard onRetry={() => { setFailed(false); void load(); }} />;
   const pages = data ? Math.max(1, Math.ceil(data.total / data.perPage)) : 1;
   // Payment days are calendar days (UTC midnight), like the payments screen.
   const day = (iso: string | null) => (iso ? formatDate(iso, locale, { timeZone: 'UTC' }) : <span className="text-gray-500 dark:text-gray-400">{L.noPayment}</span>);
@@ -114,7 +142,15 @@ export default function AffiliateCustomersPage() {
       </h1>
       <AffiliateTabs />
       <p className="text-sm text-gray-600 dark:text-gray-400">{L.intro}</p>
-      <div className="flex justify-end">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <AffiliateListToolbar
+          spec={CUSTOMER_LIST}
+          query={query}
+          set={set}
+          partners={partners}
+          searchLabel={t.affiliateList.searchCustomers}
+          resultCount={data?.total ?? null}
+        />
         <Button
           type="button"
           size="sm"
@@ -123,7 +159,7 @@ export default function AffiliateCustomersPage() {
           aria-pressed={archived}
           onClick={() => {
             setArchived(!archived);
-            setPage(1);
+            set({ page: 1 });
             setData(null);
           }}
         >
@@ -134,10 +170,11 @@ export default function AffiliateCustomersPage() {
       {!data ? (
         <SkeletonRows rows={5} />
       ) : data.rows.length === 0 ? (
-        <EmptyState testId="affiliate-customers" title={archived ? L.emptyArchived : L.empty} />
+        <EmptyState testId="affiliate-customers" title={hasListFilter(query) ? t.affiliateList.noMatch : archived ? L.emptyArchived : L.empty} />
       ) : (
         <Card padding="none">
-          <div className="overflow-x-auto">
+          {/* relative: the actions column's sr-only label is absolutely placed and would widen the page on a phone. */}
+          <div className="relative overflow-x-auto">
             <table className="w-full text-sm" data-testid="affiliate-customer-table">
               <thead className="text-left text-gray-500 dark:text-gray-400">
                 <tr>
@@ -148,7 +185,7 @@ export default function AffiliateCustomersPage() {
                   <th className="px-4 py-2 text-right">{L.colPayments}</th>
                   {data.showWindow && <th className="px-4 py-2">{L.colWindow}</th>}
                   <th className="px-4 py-2 text-right">{L.colEarned}</th>
-                  <th className="px-4 py-2 text-right"><span className="sr-only">{L.colActions}</span></th>
+                  <th className="relative px-4 py-2 text-right"><span className="sr-only">{L.colActions}</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -202,9 +239,9 @@ export default function AffiliateCustomersPage() {
           </div>
           {pages > 1 && (
             <div className="flex items-center justify-between px-4 py-2 text-sm">
-              <Button type="button" size="sm" variant="ghost" disabled={page <= 1} onClick={() => setPage(page - 1)}>{L.prev}</Button>
+              <Button type="button" size="sm" variant="ghost" disabled={page <= 1} onClick={() => set({ page: page - 1 })}>{L.prev}</Button>
               <span>{interpolate(L.page, { page: String(page), pages: String(pages) })}</span>
-              <Button type="button" size="sm" variant="ghost" disabled={page >= pages} onClick={() => setPage(page + 1)}>{L.next}</Button>
+              <Button type="button" size="sm" variant="ghost" disabled={page >= pages} onClick={() => set({ page: page + 1 })}>{L.next}</Button>
             </div>
           )}
         </Card>

@@ -11,6 +11,9 @@ import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useT, useLocale } from '@/i18n/client';
 import { formatDateTime } from '@/lib/relativeTime';
 import type { AuditDrainFormat } from '@/lib/auditDrainRule';
+import { useAdminWrite } from '@/hooks/useAdminWrite';
+import { useConfirm } from '@/components/ui/ConfirmProvider';
+import { sendRequest } from '@/lib/sendRequest';
 
 // Type-only import above: auditDrainRule.ts imports node:crypto for the
 // signature, which has no place in a client bundle. The catalogue is repeated
@@ -38,6 +41,8 @@ interface Drain {
 
 export function AuditDrainsCard({ onLocked }: { onLocked?: () => void }) {
   const t = useT();
+  const write = useAdminWrite();
+  const confirm = useConfirm();
   const locale = useLocale();
   const [drains, setDrains] = useState<Drain[]>([]);
   const [auditRows, setAuditRows] = useState<number | null>(null);
@@ -49,7 +54,7 @@ export function AuditDrainsCard({ onLocked }: { onLocked?: () => void }) {
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
-    const res = await fetch('/api/admin/audit-drains');
+    const res = await sendRequest('/api/admin/audit-drains');
     if (!res.ok) return;
     const d = await res.json();
     setDrains(d.drains ?? []);
@@ -68,7 +73,7 @@ export function AuditDrainsCard({ onLocked }: { onLocked?: () => void }) {
     if (!url) return;
     setBusy(true);
     setError('');
-    const res = await fetch('/api/admin/audit-drains', {
+    const res = await sendRequest('/api/admin/audit-drains', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url, format }),
     });
     setBusy(false);
@@ -83,23 +88,24 @@ export function AuditDrainsCard({ onLocked }: { onLocked?: () => void }) {
     }
   };
   const patch = async (id: string, body: Record<string, unknown>) => {
-    const res = await fetch(`/api/admin/audit-drains?id=${id}`, {
+    const res = await sendRequest(`/api/admin/audit-drains?id=${id}`, {
       method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
     });
     await noteLocked(res);
     await load();
   };
   const remove = async (id: string) => {
-    await fetch(`/api/admin/audit-drains?id=${id}`, { method: 'DELETE' });
+    if (!(await confirm({ message: t.common.confirmDelete, confirmLabel: t.common.delete, danger: true }))) return;
+    await write(`/api/admin/audit-drains?id=${id}`, { method: 'DELETE' });
     await load();
   };
   const rotate = async (id: string) => {
-    if (!confirm(t.integrations.rotateSecretConfirm)) return;
-    const res = await fetch(`/api/admin/audit-drains/rotate-secret?id=${id}`, { method: 'POST' });
+    if (!(await confirm({ message: t.integrations.rotateSecretConfirm, confirmLabel: t.integrations.rotateSecret, danger: true }))) return;
+    const res = await write(`/api/admin/audit-drains/rotate-secret?id=${id}`, { method: 'POST' });
     if (res.ok) setSecret((await res.json()).secret);
   };
   const sendTest = async (id: string) => {
-    const res = await fetch(`/api/admin/audit-drains/test?id=${id}`, { method: 'POST' });
+    const res = await sendRequest(`/api/admin/audit-drains/test?id=${id}`, { method: 'POST' });
     const d = await res.json().catch(() => ({}));
     const message = res.status === 429
       ? t.integrations.auditStreamTestRateLimited
@@ -128,6 +134,7 @@ export function AuditDrainsCard({ onLocked }: { onLocked?: () => void }) {
       )}
       <form onSubmit={add} className="space-y-2 mb-4" data-testid="audit-drain-form">
         <Input
+          label={t.integrations.auditStreamUrl}
           placeholder={t.integrations.auditStreamUrlPlaceholder}
           value={url}
           onChange={(e) => setUrl(e.target.value)}

@@ -74,7 +74,7 @@ export async function operationsView(scope: QueueScope, now: Date = new Date()):
   const runsVisible = scope.kind === 'world' && scope.includeOrgless;
   const jobNames = [...new Set(QUEUE_SCHEDULES.map((s) => s.job))];
 
-  const [states, lastRuns, lastOks, failedHour, failedDay, deadLetter, leases] = await Promise.all([
+  const [states, lastRuns, failedHour, failedDay, deadLetter, leases] = await Promise.all([
     runUnscoped(() => prisma.scheduleState.findMany({ select: { name: true, lastEnqueuedSlot: true } })),
     Promise.all(
       jobNames.map((name) =>
@@ -83,17 +83,6 @@ export async function operationsView(scope: QueueScope, now: Date = new Date()):
             where: { job: { AND: [{ name }, jobWhere] } },
             orderBy: { startedAt: 'desc' },
             select: RUN_SELECT,
-          }),
-        ),
-      ),
-    ),
-    Promise.all(
-      jobNames.map((name) =>
-        runUnscoped(() =>
-          prisma.jobRun.findFirst({
-            where: { ok: true, job: { AND: [{ name }, jobWhere] } },
-            orderBy: { startedAt: 'desc' },
-            select: { startedAt: true },
           }),
         ),
       ),
@@ -111,6 +100,21 @@ export async function operationsView(scope: QueueScope, now: Date = new Date()):
     runUnscoped(() => prisma.job.count({ where: { AND: [{ status: 'DEAD_LETTER' }, jobWhere] } })),
     scope.kind === 'world' ? leaseSnapshot().catch(() => []) : Promise.resolve(undefined),
   ]);
+
+  // A job whose last run succeeded has its answer already; only the others need a look further back.
+  const lastOks = await Promise.all(
+    jobNames.map((name, i) => {
+      const last = lastRuns[i];
+      if (!last || last.ok) return last;
+      return runUnscoped(() =>
+        prisma.jobRun.findFirst({
+          where: { ok: true, job: { AND: [{ name }, jobWhere] } },
+          orderBy: { startedAt: 'desc' },
+          select: { startedAt: true },
+        }),
+      );
+    }),
+  );
 
   const tracker = trackerOrigin(process.env.ERROR_TRACKING_DSN);
   const stateByKey = new Map(states.map((s) => [s.name, s.lastEnqueuedSlot]));

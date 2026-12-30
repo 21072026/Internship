@@ -130,7 +130,7 @@ export async function PATCH(request: Request) {
 
     if (action === 'saveExcerpt') {
       const text = excerpt?.trim();
-      if (!text) return NextResponse.json({ error: 'Excerpt is required' }, { status: 400 });
+      if (!text) return NextResponse.json({ error: 'Excerpt is required', code: 'no_excerpt' }, { status: 400 });
       // Every edit invalidates a previous approval — the author approves an
       // exact wording, not the idea of one.
       await prisma.evaluation.update({

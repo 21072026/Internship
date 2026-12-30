@@ -14,6 +14,8 @@ import { filterPartnerRows, sortPartnerRows, type ListQuery } from '@/lib/affili
 // The code's shape is one rule for every path (#3550).
 export { PARTNER_CODE_RE } from '@/lib/affiliateCodeRule';
 import { PARTNER_CODE_RE } from '@/lib/affiliateCodeRule';
+import { searchWhere } from '@/lib/searchText';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 
 export type PartnerInputIssue = 'code' | 'displayName' | 'contactEmail';
 
@@ -78,7 +80,7 @@ export async function createPartner(orgId: string, input: PartnerInput, actorId:
     });
   } catch (e) {
     // The code is unique per organisation; case-insensitively, like every reference (collation).
-    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') throw new PartnerCodeTakenError();
+    if (isUniqueViolation(e)) throw new PartnerCodeTakenError();
     throw e;
   }
 }
@@ -117,7 +119,7 @@ export async function listPartners(
   const where = {
     orgId,
     ...(opts.status ? { status: opts.status } : {}),
-    ...(opts.q ? { OR: [{ displayName: { contains: opts.q } }, { code: { contains: opts.q } }, { contactEmail: { contains: opts.q } }] } : {}),
+    ...searchWhere<Prisma.AffiliatePartnerWhereInput>(opts.q ?? '', (text) => [{ displayName: text }, { code: text }, { contactEmail: text }]),
   };
   const [partners, customers, sums, invitations] = await Promise.all([
     prisma.affiliatePartner.findMany({

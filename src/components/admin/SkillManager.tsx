@@ -1,9 +1,14 @@
 'use client';
 
+import { tabKeys } from '@/components/ui/rovingKeys';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { useCallback, useEffect, useState } from 'react';
 import { Check, GitMerge, Link2, Loader2, Pencil, Plus, X } from 'lucide-react';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
 import { useT } from '@/i18n/client';
+import { useNumberFormat } from '@/lib/useNumberFormat';
+import { interpolate } from '@/lib/interpolate';
+import { sendRequest } from '@/lib/sendRequest';
 
 interface Edge {
   id: string;
@@ -41,11 +46,6 @@ type Panel = { id: string; kind: 'edit' | 'merge' | 'alias' | 'edges' } | null;
 const PAGE = 25;
 const STATUS_FILTERS = ['ACTIVE', 'RETIRED', 'MERGED', 'ALL'] as const;
 
-/** `{slot}` substitution for plain-text copy (counts, names). */
-function fmt(template: string, slots: Record<string, string>): string {
-  return template.replace(/\{(\w+)\}/g, (whole, key: string) => slots[key] ?? whole);
-}
-
 /**
  * /admin/skills (#1817): the org's canonical skill vocabulary, as something an
  * admin can repair — relabel in three languages, add spellings, merge two
@@ -63,13 +63,14 @@ export function SkillManager() {
 
   return (
     <div>
-      <div role="tablist" aria-label={m.title} className="mb-4 flex gap-1 border-b border-gray-200 dark:border-gray-800">
+      <div role="tablist" onKeyDown={tabKeys} aria-label={m.title} className="mb-4 flex gap-1 border-b border-gray-200 dark:border-gray-800">
         {(['vocabulary', 'queue'] as const).map((key) => (
           <button
             key={key}
             type="button"
             role="tab"
             aria-selected={tab === key}
+            tabIndex={tab === key ? 0 : -1}
             data-testid={`skill-admin-tab-${key}`}
             onClick={() => setTab(key)}
             className={`-mb-px border-b-2 px-4 py-2 text-sm font-medium ${
@@ -103,6 +104,7 @@ function errorText(m: ReturnType<typeof useT>['skillAdmin'], code: string | unde
 
 function Vocabulary() {
   const t = useT();
+  const nf = useNumberFormat();
   const m = t.skillAdmin;
   const [rows, setRows] = useState<SkillRow[]>([]);
   const [total, setTotal] = useState(0);
@@ -128,18 +130,20 @@ function Vocabulary() {
   // Another filter is another list: start at its top.
   useEffect(() => setVisible(PAGE), [q, status]);
 
+  const [failed, setFailed] = useState(false);
   const load = useCallback(() => {
     setLoading(true);
     const params = new URLSearchParams({ q, status });
     fetch(`/api/admin/skills?${params}`)
-      .then((r) => (r.ok ? r.json() : { skills: [], total: 0 }))
+      .then((r) => { if (!r.ok) throw new Error('load'); return r.json(); })
       .then((d) => {
+        setFailed(false);
         setRows(d.skills ?? []);
         setTotal(d.total ?? 0);
         setOrgTotal(d.orgTotal ?? 0);
         setLimit(d.limit ?? 0);
       })
-      .catch(() => {})
+      .catch(() => setFailed(true))
       .finally(() => setLoading(false));
   }, [q, status]);
   // WCAG 4.1.3 (#2864): the list is rewritten in place without moving focus,
@@ -163,7 +167,7 @@ function Vocabulary() {
     setBusy(id);
     setError('');
     try {
-      const res = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...init });
+      const res = await sendRequest(url, { headers: { 'Content-Type': 'application/json' }, ...init });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
         setError(errorText(m, body?.code));
@@ -198,7 +202,7 @@ function Vocabulary() {
     setMergeTarget(targetId);
     setMergeInfo(null);
     if (!targetId) return;
-    const res = await fetch(`/api/admin/skills/${row.id}/merge?targetId=${encodeURIComponent(targetId)}`);
+    const res = await sendRequest(`/api/admin/skills/${row.id}/merge?targetId=${encodeURIComponent(targetId)}`);
     if (res.ok) setMergeInfo(await res.json());
   };
 
@@ -213,7 +217,7 @@ function Vocabulary() {
     }
   };
 
-  const counter = fmt(m.count, { n: String(orgTotal), max: String(limit) });
+  const counter = interpolate(m.count, { n: String(orgTotal), max: String(limit) });
 
   return (
     <div>
@@ -265,38 +269,40 @@ function Vocabulary() {
       </div>
 
       <p className="mb-3 text-xs text-gray-500 dark:text-gray-400" data-testid="skill-admin-count">
-        {counter} · {fmt(m.showing, { n: String(total) })}
+        {counter} · {interpolate(m.showing, { n: String(total) })}
       </p>
       {error && (
-        <p data-testid="skill-admin-error" className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">
+        <p role="alert" data-testid="skill-admin-error" className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">
           {error}
         </p>
       )}
 
       {loading && rows.length === 0 ? (
         <p className="text-sm text-gray-400">{m.loading}</p>
+      ) : failed ? (
+        <LoadErrorLine onRetry={load} />
       ) : rows.length === 0 ? (
         <p data-testid="skill-admin-empty" className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-10 text-center text-gray-500">
           {m.none}
         </p>
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900">
-          <table className="w-full text-sm" data-testid="skill-admin-table">
-            <thead>
-              <tr className="border-b border-gray-200 dark:border-gray-800 text-left text-gray-500 dark:text-gray-400">
-                <th className="px-4 py-3 font-medium">{m.colSkill}</th>
-                <th className="px-4 py-3 font-medium">{m.colAliases}</th>
-                <th className="px-4 py-3 font-medium">{m.colNeighbours}</th>
-                <th className="px-4 py-3 font-medium">{m.colUsage}</th>
-                <th className="px-4 py-3" />
+          <table role="table" className="stack-table w-full text-sm" data-testid="skill-admin-table">
+            <thead role="rowgroup">
+              <tr role="row" className="border-b border-gray-200 dark:border-gray-800 text-left text-gray-500 dark:text-gray-400">
+                <th role="columnheader" className="px-4 py-3 font-medium">{m.colSkill}</th>
+                <th role="columnheader" className="px-4 py-3 font-medium">{m.colAliases}</th>
+                <th role="columnheader" className="px-4 py-3 font-medium">{m.colNeighbours}</th>
+                <th role="columnheader" className="px-4 py-3 font-medium">{m.colUsage}</th>
+                <td role="cell" className="px-4 py-3" />
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {rows.slice(0, visible).map((row) => {
                 const merged = !!row.mergedIntoId;
                 return (
-                  <tr key={row.id} data-testid={`skill-row-${row.key}`} className="border-b border-gray-100 dark:border-gray-800/60 last:border-0 align-top">
-                    <td className="px-4 py-3">
+                  <tr role="row" key={row.id} data-testid={`skill-row-${row.key}`} className="border-b border-gray-100 dark:border-gray-800/60 last:border-0 align-top">
+                    <td role="cell" className="px-4 py-3">
                       <div lang="en" className="font-medium text-gray-900 dark:text-gray-100">{row.labelEn}</div>
                       <div className="text-xs text-gray-500 dark:text-gray-400">
                         <span lang="tr">{row.labelTr}</span> · <span lang="de">{row.labelDe}</span>
@@ -304,7 +310,7 @@ function Vocabulary() {
                       </div>
                       {merged ? (
                         <span data-testid="skill-merged-badge" className="mt-1 inline-block rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-700 dark:bg-gray-800 dark:text-gray-300">
-                          {fmt(m.mergedInto, { name: row.mergedIntoLabel ?? '' })}
+                          {interpolate(m.mergedInto, { name: row.mergedIntoLabel ?? '' })}
                         </span>
                       ) : row.status === 'RETIRED' ? (
                         <span data-testid="skill-retired-badge" className="mt-1 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">
@@ -374,7 +380,7 @@ function Vocabulary() {
                           </select>
                           {mergeInfo && (
                             <p data-testid="skill-merge-preview" className="text-xs text-gray-700 dark:text-gray-300">
-                              {fmt(m.mergePreview, {
+                              {interpolate(m.mergePreview, {
                                 users: String(mergeInfo.users),
                                 requisitions: String(mergeInfo.requisitions),
                                 both: String(mergeInfo.alreadyBoth),
@@ -401,7 +407,7 @@ function Vocabulary() {
                       )}
                     </td>
 
-                    <td className="px-4 py-3">
+                    <td role="cell" data-label={m.colAliases} className="px-4 py-3">
                       <div className="flex max-w-xs flex-wrap gap-1">
                         {row.aliases.map((a) => (
                           <span key={a.id} data-testid="skill-alias-chip" className="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-700 dark:bg-gray-800 dark:text-gray-300">
@@ -447,7 +453,7 @@ function Vocabulary() {
                       )}
                     </td>
 
-                    <td className="px-4 py-3">
+                    <td role="cell" data-label={m.colNeighbours} className="px-4 py-3">
                       {panel?.id === row.id && panel.kind === 'edges' ? (
                         <div className="max-w-sm space-y-2" data-testid="skill-edges-panel">
                           {edgeDraft.map((e, i) => (
@@ -527,18 +533,18 @@ function Vocabulary() {
                         <div className="flex max-w-xs flex-wrap gap-1">
                           {row.edges.map((e) => (
                             <span key={e.id} className="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-700 dark:bg-gray-800 dark:text-gray-300">
-                              {e.label} <span className="text-gray-400">{e.weight.toFixed(1)}</span>
+                              {e.label} <span className="text-gray-400">{nf.score(e.weight)}</span>
                             </span>
                           ))}
                         </div>
                       )}
                     </td>
 
-                    <td className="px-4 py-3 text-gray-600 dark:text-gray-300" data-testid={`skill-usage-${row.key}`}>
-                      {fmt(m.usage, { users: String(row.usageUsers), requisitions: String(row.usageRequisitions) })}
+                    <td role="cell" data-label={m.colUsage} className="px-4 py-3 text-gray-600 dark:text-gray-300" data-testid={`skill-usage-${row.key}`}>
+                      {interpolate(m.usage, { users: String(row.usageUsers), requisitions: String(row.usageRequisitions) })}
                     </td>
 
-                    <td className="px-4 py-3">
+                    <td role="cell" className="px-4 py-3">
                       {!merged && (
                         <div className="flex justify-end gap-1">
                           {busy === row.id && <Loader2 className="h-4 w-4 animate-spin text-gray-400" />}
@@ -583,7 +589,7 @@ function Vocabulary() {
                 data-testid="skill-admin-more"
                 className="min-h-11 rounded-lg px-4 py-2 text-sm font-medium text-blue-600 hover:bg-gray-50 dark:text-blue-400 dark:hover:bg-gray-800"
               >
-                {fmt(m.showMore, { shown: String(visible), total: String(rows.length) })}
+                {interpolate(m.showMore, { shown: String(visible), total: String(rows.length) })}
               </button>
             </div>
           )}
@@ -605,12 +611,13 @@ function Queue() {
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
 
+  const [failed, setFailed] = useState(false);
   const load = useCallback(() => {
     setLoading(true);
     fetch('/api/admin/skills/unmapped')
-      .then((r) => (r.ok ? r.json() : { terms: [] }))
-      .then((d) => setTerms(d.terms ?? []))
-      .catch(() => {})
+      .then((r) => { if (!r.ok) throw new Error('load'); return r.json(); })
+      .then((d) => { setTerms(d.terms ?? []); setFailed(false); })
+      .catch(() => setFailed(true))
       .finally(() => setLoading(false));
   }, []);
   useEffect(load, [load]);
@@ -620,7 +627,7 @@ function Queue() {
     setError('');
     setNotice('');
     try {
-      const res = await fetch(`/api/admin/skills/unmapped/${term.id}`, {
+      const res = await sendRequest(`/api/admin/skills/unmapped/${term.id}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
@@ -628,7 +635,7 @@ function Queue() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) return setError(errorText(m, data?.code));
       setAliasFor(null);
-      setNotice(fmt(m.queueDone, { term: term.term, n: String(data.linkedUsers ?? 0) }));
+      setNotice(interpolate(m.queueDone, { term: term.term, n: String(data.linkedUsers ?? 0) }));
       load();
     } finally {
       setBusy(null);
@@ -651,9 +658,11 @@ function Queue() {
   return (
     <div>
       <p className="mb-3 max-w-3xl text-sm text-gray-500 dark:text-gray-400">{m.queueHint}</p>
-      {notice && <p data-testid="skill-queue-notice" className="mb-3 text-sm text-green-700 dark:text-green-300">{notice}</p>}
-      {error && <p data-testid="skill-queue-error" className="mb-3 text-sm text-red-700 dark:text-red-300">{error}</p>}
-      {terms.length === 0 ? (
+      {notice && <p role="status" data-testid="skill-queue-notice" className="mb-3 text-sm text-green-700 dark:text-green-300">{notice}</p>}
+      {error && <p role="alert" data-testid="skill-queue-error" className="mb-3 text-sm text-red-700 dark:text-red-300">{error}</p>}
+      {failed ? (
+        <LoadErrorLine onRetry={load} />
+      ) : terms.length === 0 ? (
         <p data-testid="skill-queue-empty" className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-10 text-center text-gray-500">
           {m.queueNone}
         </p>
@@ -664,7 +673,7 @@ function Queue() {
               <tr className="border-b border-gray-200 dark:border-gray-800 text-left text-gray-500 dark:text-gray-400">
                 <th className="px-4 py-3 font-medium">{m.colTerm}</th>
                 <th className="px-4 py-3 font-medium">{m.colOccurrences}</th>
-                <th className="px-4 py-3" />
+                <td className="px-4 py-3" />
               </tr>
             </thead>
             <tbody>

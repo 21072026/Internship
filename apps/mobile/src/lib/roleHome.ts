@@ -6,12 +6,12 @@ export function roleHome(role?: string | null): string {
   if (role === 'MENTOR') return '/mentor';
   if (role === 'COMPANY') return '/company';
   if (role === 'SOURCE') return '/source';
+  // Named explicitly: a partner of the affiliate programme never lands on the portal.
+  if (role === 'AFFILIATE') return '/affiliate';
   return '/portal';
 }
 
-/** Where a role's own calendar and profile live on the web; null when it has none. */
-export function roleSection(role: string | null | undefined, page: 'calendar' | 'profile'): string | null {
-  if (role === 'MENTOR') return `/mentor/${page}`;
-  if (role === 'MENTEE') return `/portal/${page}`;
-  return null;
+/** The roles GET /api/meetings lists a person's own meetings for. An ADMIN gets everybody's, which is no "next meeting". */
+export function hasMeetings(role: string | null | undefined): boolean {
+  return role === 'MENTOR' || role === 'MENTEE';
 }

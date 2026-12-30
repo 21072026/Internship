@@ -123,7 +123,7 @@ export function ProjectQuickActions({
               <option key={fr} value={fr}>{(t.projects.functionalRoles as Record<string, string>)[fr]}</option>
             ))}
           </select>
-          <Textarea rows={3} maxLength={2000} value={message} placeholder={t.projects.joinMessage} onChange={(e) => setMessage(e.target.value)} />
+          <Textarea rows={3} maxLength={2000} value={message} aria-label={t.projects.joinMessage} placeholder={t.projects.joinMessage} onChange={(e) => setMessage(e.target.value)} />
           <div className="flex gap-2">
             <Button type="button" size="sm" loading={busy === 'join'} onClick={requestToJoin} data-testid="submit-join-request">
               {t.projects.sendRequest}
@@ -133,7 +133,7 @@ export function ProjectQuickActions({
         </div>
       )}
 
-      {error && <p className="text-xs text-red-600">{error}</p>}
+      {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
     </div>
   );
 }

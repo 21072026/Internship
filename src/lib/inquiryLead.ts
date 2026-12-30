@@ -36,6 +36,7 @@ import {
 import { leadSourceName } from '@/lib/leadSourceName';
 import { servedHosts } from '@/lib/servedHosts';
 import { announceLeadAssigned } from '@/lib/leadAssignedNotice';
+import { logger } from '@/lib/logger';
 
 export const CLAIM_STALE_MS = 10 * 60 * 1000;
 
@@ -182,7 +183,7 @@ export async function convertInquiryToMarketingLead(input: {
     try {
       await applyInquiryPermission({ inquiryId, orgId, companyId: outcome.companyId });
     } catch (error) {
-      console.error('Inquiry contact permission failed:', error);
+      logger.error('Inquiry contact permission failed', { error });
     }
     await logActivity({
       action: 'company.inquiry.converted',

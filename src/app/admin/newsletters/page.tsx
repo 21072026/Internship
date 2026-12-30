@@ -1,5 +1,7 @@
 'use client';
 
+import { TabStrip, useUrlTab } from '@/components/ui/UrlTabs';
+import { tabKeys } from '@/components/ui/rovingKeys';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ImagePlus, Plus, Send, Trash2, X } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -37,6 +39,9 @@ import {
 } from '@/lib/newsletter';
 import { loadJson, type LoadState } from '@/lib/loadJson';
 import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { adminFailure } from '@/lib/adminFailure';
+import { sendRequest } from '@/lib/sendRequest';
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 
 /**
  * The newsletter composer and the issue history (#1469).
@@ -90,7 +95,10 @@ const emptyIssue = (): NewsletterIssueContent => ({ subject: '', intro: '', tips
 const isFilled = (c: NewsletterIssueContent | undefined): boolean =>
   !!c && !!c.subject.trim() && !!c.intro.trim() && c.tips.some((t) => t.title.trim());
 
+const SECTIONS = ['compose', 'issues', 'schedule'] as const;
+
 export default function AdminNewslettersPage() {
+  const [section, setSection] = useUrlTab(SECTIONS);
   const t = useT();
   const locale = useLocale();
   const n = t.newsletter;
@@ -115,6 +123,7 @@ export default function AdminNewslettersPage() {
   const [previewHtml, setPreviewHtml] = useState<string | null>(null);
 
   const [history, setHistory] = useState<IssueRecord[]>([]);
+  const [historyFailed, setHistoryFailed] = useState(false);
   const [historyLoading, setHistoryLoading] = useState(true);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [rowBusy, setRowBusy] = useState(false);
@@ -137,9 +146,9 @@ export default function AdminNewslettersPage() {
   const fetchHistory = useCallback(async () => {
     setHistoryLoading(true);
     try {
-      const res = await fetch('/api/admin/newsletters');
-      const data = await res.json();
-      setHistory(data.newsletters ?? []);
+      const got = await loadJson<{ newsletters?: IssueRecord[] }>('/api/admin/newsletters');
+      setHistoryFailed(got.state !== 'ok');
+      if (got.state === 'ok') setHistory(got.data.newsletters ?? []);
     } finally {
       setHistoryLoading(false);
     }
@@ -165,6 +174,7 @@ export default function AdminNewslettersPage() {
     void loadCadence();
   }, [fetchHistory, loadCadence]);
 
+  const markSaved = useUnsavedChanges(bodies);
   const patch = (changes: Partial<NewsletterIssueContent>) =>
     setBodies((prev) => ({ ...prev, [tab]: { ...(prev[tab] ?? emptyIssue()), ...changes } }));
 
@@ -178,6 +188,7 @@ export default function AdminNewslettersPage() {
     // All three languages at once — the point of the library is that the issue
     // is already written for every reader.
     setBodies({ ...template.content });
+    markSaved(); // a library issue is not the reader's own typing
     setAudience(template.audience);
     setTemplateKey(template.key);
     setPreviewHtml(null);
@@ -202,7 +213,7 @@ export default function AdminNewslettersPage() {
 
   const loadPreview = async () => {
     setError(null);
-    const res = await fetch('/api/admin/newsletters/preview', {
+    const res = await sendRequest('/api/admin/newsletters/preview', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ content: bodies, audience, locale: tab, asRole: previewAs }),
@@ -241,11 +252,12 @@ export default function AdminNewslettersPage() {
         // unattended after we said it had not been sent. The refusal sentence
         // says so (`status` in the 403 body), and the history refresh below
         // shows the draft.
-        setError(quotaMessage(data) ?? data?.details?.formErrors?.[0] ?? data?.error ?? n.errorGeneric);
+        setError(quotaMessage(data) ?? adminFailure(res, data, t, { fallback: n.errorGeneric }));
         await Promise.all([fetchHistory(), refreshQuota()]);
         return null;
       }
 
+      markSaved();
       if (action === 'draft') setResult(n.savedDraft);
       else if (action === 'schedule') setResult(n.scheduled.replace('{when}', formatDateTime(scheduleAt, locale)));
       else if (data.dispatch) {
@@ -282,14 +294,14 @@ export default function AdminNewslettersPage() {
     if (!id) return;
     setBusy(true);
     try {
-      const res = await fetch(`/api/admin/newsletters/${id}/send`, {
+      const res = await sendRequest(`/api/admin/newsletters/${id}/send`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ mode: 'test' }),
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok) setResult(n.sendTestDone.replace('{email}', data.to ?? ''));
-      else setError(data?.error ?? n.errorGeneric);
+      else setError(adminFailure(res, data, t, { fallback: n.errorGeneric }));
     } finally {
       setBusy(false);
     }
@@ -298,12 +310,12 @@ export default function AdminNewslettersPage() {
   const rowAction = async (id: string, body: object, method: 'PATCH' | 'POST' | 'DELETE', path = '') => {
     setRowBusy(true);
     try {
-      const res = await fetch(`/api/admin/newsletters/${id}${path}`, {
+      const res = await sendRequest(`/api/admin/newsletters/${id}${path}`, {
         method,
         ...(method === 'DELETE' ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) setError(quotaMessage(data) ?? data?.error ?? n.errorGeneric);
+      if (!res.ok) setError(quotaMessage(data) ?? adminFailure(res, data, t, { fallback: n.errorGeneric }));
       else {
         // A send from the history row: say how much waits on the mail queue (#2951).
         const queuedLine = mailQueueNoticeText(data?.mailQueue, t.mailQueue);
@@ -318,7 +330,7 @@ export default function AdminNewslettersPage() {
 
   const saveCadence = async () => {
     setCadenceSaved(false);
-    const res = await fetch('/api/admin/settings', {
+    const res = await sendRequest('/api/admin/settings', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -359,6 +371,15 @@ export default function AdminNewslettersPage() {
         <p className="text-gray-500 mt-1">{n.subtitle}</p>
       </div>
 
+      <TabStrip
+        label={n.title}
+        tabs={SECTIONS.map((key) => ({ key, label: n.tabs[key] }))}
+        active={section}
+        onSelect={setSection}
+        idPrefix="newsletter-page-tab"
+      />
+      {/* Hidden, not unmounted: the issue being written survives a look at the record. */}
+      <div role="tabpanel" aria-labelledby="newsletter-page-tab-compose" hidden={section !== 'compose'} className="space-y-6">
       {/* ── The curated library ─────────────────────────────────────────── */}
       <Card>
         <CardHeader>
@@ -416,6 +437,7 @@ export default function AdminNewslettersPage() {
               <span className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">{n.preview}</span>
               <div className="flex gap-2">
                 <Select
+                  aria-label={n.previewAs}
                   options={[
                     { value: 'MENTEE', label: n.previewAsMentee },
                     { value: 'MENTOR', label: n.previewAsMentor },
@@ -432,13 +454,14 @@ export default function AdminNewslettersPage() {
 
           {/* One tab per language, with a written/empty marker so a half-done
               issue is visible rather than silently sent in one language. */}
-          <div className="flex flex-wrap gap-2" role="tablist">
+          <div className="flex flex-wrap gap-2" role="tablist" onKeyDown={tabKeys}>
             {locales.map((l) => (
               <button
                 key={l}
                 type="button"
                 role="tab"
                 aria-selected={tab === l}
+                tabIndex={tab === l ? 0 : -1}
                 onClick={() => setTab(l)}
                 data-testid={`newsletter-tab-${l}`}
                 className={`rounded-lg px-3 py-1.5 text-sm font-medium ${
@@ -471,6 +494,7 @@ export default function AdminNewslettersPage() {
             <span className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">{n.intro}</span>
             <Textarea
               rows={3}
+              aria-label={n.introPlaceholder}
               placeholder={n.introPlaceholder}
               maxLength={TEXT_LIMITS.newsletterIntro}
               showCounter
@@ -496,6 +520,7 @@ export default function AdminNewslettersPage() {
                       className="w-14 rounded-lg border border-gray-300 px-2 py-2 text-center text-lg dark:border-gray-600 dark:bg-gray-800"
                     />
                     <input
+                      aria-label={n.tipTitlePlaceholder}
                       placeholder={n.tipTitlePlaceholder}
                       maxLength={TEXT_LIMITS.newsletterTipTitle}
                       value={tip.title}
@@ -520,6 +545,7 @@ export default function AdminNewslettersPage() {
                   </div>
                   <Textarea
                     rows={2}
+                    aria-label={n.tipBodyPlaceholder}
                     placeholder={n.tipBodyPlaceholder}
                     maxLength={TEXT_LIMITS.newsletterTipBody}
                     value={tip.body}
@@ -541,6 +567,7 @@ export default function AdminNewslettersPage() {
             <span className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">{n.action}</span>
             <Textarea
               rows={2}
+              aria-label={n.actionPlaceholder}
               placeholder={n.actionPlaceholder}
               maxLength={TEXT_LIMITS.newsletterAction}
               value={current.action ?? ''}
@@ -558,6 +585,7 @@ export default function AdminNewslettersPage() {
               </div>
               <Textarea
                 rows={2}
+                aria-label={n.mentorNotePlaceholder}
                 placeholder={n.mentorNotePlaceholder}
                 maxLength={TEXT_LIMITS.newsletterMentorNote}
                 value={current.mentorNote ?? ''}
@@ -673,8 +701,8 @@ export default function AdminNewslettersPage() {
               e-mail box is ticked. */}
           <BroadcastQuotaLine quota={quota} />
 
-          {result && <p className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800 dark:bg-green-950/40 dark:text-green-200" data-testid="newsletter-result">{result}</p>}
-          {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800 dark:bg-red-950/40 dark:text-red-200" data-testid="newsletter-error">{error}</p>}
+          {result && <p role="status" className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800 dark:bg-green-950/40 dark:text-green-200" data-testid="newsletter-result">{result}</p>}
+          {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800 dark:bg-red-950/40 dark:text-red-200" data-testid="newsletter-error">{error}</p>}
 
           {previewHtml && (
             <iframe
@@ -698,49 +726,9 @@ export default function AdminNewslettersPage() {
           )}
         </div>
       </Card>
+      </div>
 
-      {/* ── The automatic cadence ───────────────────────────────────────── */}
-      <Card>
-        <CardHeader>
-          <CardTitle>{n.cadenceTitle}</CardTitle>
-          <p className="text-sm text-gray-500 mt-1">{n.cadenceHint}</p>
-        </CardHeader>
-        {cadenceState === 'failed' && <div className="px-4"><LoadErrorLine onRetry={() => void loadCadence()} testId="cadence-load-error" /></div>}
-        <div className="grid gap-4 p-4 pt-0 sm:grid-cols-4">
-          <Select
-            options={[
-              { value: 'off', label: n.cadenceOff },
-              { value: 'weekly', label: n.cadenceWeekly },
-              { value: 'biweekly', label: n.cadenceBiweekly },
-              { value: 'monthly', label: n.cadenceMonthly },
-            ]}
-            value={cadence}
-            onChange={(e) => setCadence(e.target.value)}
-            data-testid="newsletter-cadence"
-          />
-          <Select
-            label={n.cadenceAudience}
-            options={audienceOptions}
-            value={cadenceAudience}
-            onChange={(e) => setCadenceAudience(e.target.value as NewsletterAudience)}
-          />
-          <Input
-            label={n.cadenceHour}
-            type="number"
-            min={0}
-            max={23}
-            value={cadenceHour}
-            onChange={(e) => setCadenceHour(e.target.value)}
-          />
-          <div className="flex items-end gap-2">
-            <Button type="button" variant="secondary" disabled={cadenceState !== 'ready'} onClick={saveCadence} data-testid="newsletter-cadence-save">
-              {n.cadenceSave}
-            </Button>
-            {cadenceSaved && <span className="pb-2 text-sm text-green-700 dark:text-green-300">{n.cadenceSaved}</span>}
-          </div>
-        </div>
-      </Card>
-
+      <div role="tabpanel" aria-labelledby="newsletter-page-tab-issues" hidden={section !== 'issues'} className="space-y-6">
       {/* ── The record ──────────────────────────────────────────────────── */}
       <Card>
         <CardHeader>
@@ -749,6 +737,8 @@ export default function AdminNewslettersPage() {
         <div className="p-4 pt-0">
           {historyLoading ? (
             <SkeletonRows rows={3} />
+          ) : historyFailed ? (
+            <LoadErrorLine onRetry={() => void fetchHistory()} />
           ) : history.length === 0 ? (
             <p className="text-sm text-gray-500">{n.historyEmpty}</p>
           ) : (
@@ -813,6 +803,52 @@ export default function AdminNewslettersPage() {
           )}
         </div>
       </Card>
+      </div>
+
+      <div role="tabpanel" aria-labelledby="newsletter-page-tab-schedule" hidden={section !== 'schedule'} className="space-y-6">
+      {/* ── The automatic cadence ───────────────────────────────────────── */}
+      <Card>
+        <CardHeader>
+          <CardTitle>{n.cadenceTitle}</CardTitle>
+          <p className="text-sm text-gray-500 mt-1">{n.cadenceHint}</p>
+        </CardHeader>
+        {cadenceState === 'failed' && <div className="px-4"><LoadErrorLine onRetry={() => void loadCadence()} testId="cadence-load-error" /></div>}
+        <div className="grid gap-4 p-4 pt-0 sm:grid-cols-4">
+          <Select
+            label={n.cadenceTitle}
+            options={[
+              { value: 'off', label: n.cadenceOff },
+              { value: 'weekly', label: n.cadenceWeekly },
+              { value: 'biweekly', label: n.cadenceBiweekly },
+              { value: 'monthly', label: n.cadenceMonthly },
+            ]}
+            value={cadence}
+            onChange={(e) => setCadence(e.target.value)}
+            data-testid="newsletter-cadence"
+          />
+          <Select
+            label={n.cadenceAudience}
+            options={audienceOptions}
+            value={cadenceAudience}
+            onChange={(e) => setCadenceAudience(e.target.value as NewsletterAudience)}
+          />
+          <Input
+            label={n.cadenceHour}
+            type="number"
+            min={0}
+            max={23}
+            value={cadenceHour}
+            onChange={(e) => setCadenceHour(e.target.value)}
+          />
+          <div className="flex items-end gap-2">
+            <Button type="button" variant="secondary" disabled={cadenceState !== 'ready'} onClick={saveCadence} data-testid="newsletter-cadence-save">
+              {n.cadenceSave}
+            </Button>
+            {cadenceSaved && <span className="pb-2 text-sm text-green-700 dark:text-green-300">{n.cadenceSaved}</span>}
+          </div>
+        </div>
+      </Card>
+      </div>
 
       <ConfirmDialog
         open={!!deleteId}

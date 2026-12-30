@@ -201,7 +201,8 @@ export type ProspectEraseResult =
  *   3. its enquiries — the ones it was converted from, and unconverted ones
  *      its contact sent — get `inquiryErasureData`;
  *   4. its address-book entries go (an entry is nothing but the person);
- *   5. its letter snapshots: `recipientName` null, `addressBlock` the marker.
+ *   5. its letter snapshots: `recipientName` null, `addressBlock` the marker;
+ *   6. the notes on the account itself (#4162) go.
  * Confined to the account on purpose (Varsayım): the same address on ANOTHER
  * account of the org — a customer, say — has its own basis and is not this
  * prospect's data to erase. The block list (`ContactSuppression`) is not
@@ -239,6 +240,8 @@ export async function eraseProspectContact(
     }),
     prisma.companyContact.deleteMany({ where: { companyId } }),
     prisma.postCampaignRecipient.updateMany({ where: { companyId, ...liveSnapshot }, data: letterSnapshotErasureData() }),
+    // What was written about the account (#4162) is prose about its contact.
+    prisma.accountNote.deleteMany({ where: { companyId } }),
   ]);
   // The privileged-action trail, with the org stamped so the tenant's audit
   // drain carries it. Counts and dates only — the erased data never lands here.

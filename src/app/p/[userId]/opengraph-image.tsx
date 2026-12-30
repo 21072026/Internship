@@ -160,7 +160,6 @@ export default async function OpengraphImage({
           {/* Avatar */}
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
             {avatarSrc ? (
-              // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={avatarSrc}
                 alt={user.fullName}

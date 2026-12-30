@@ -128,7 +128,7 @@ export function ProjectMembersPanel({
       <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100">
         <UserPlus className="h-4 w-4 text-gray-400" /> {t.projects.manageOwners}
       </h2>
-      {error && <p className="mb-2 text-xs text-red-600">{error}</p>}
+      {error && <p role="alert" className="mb-2 text-xs text-red-600">{error}</p>}
 
       {loadFailed && <LoadErrorLine onRetry={() => void load()} testId="project-members-load-error" />}
       <div className="mb-3 space-y-1" data-testid="owners-members">
@@ -161,7 +161,7 @@ export function ProjectMembersPanel({
               onClick={() => call('DELETE', { userId: m.user.id })}
               aria-label={t.common.delete}
               data-testid={`member-remove-${m.user.id}`}
-              className="text-gray-300 hover:text-red-600"
+              className="-m-1 p-1.5 text-gray-400 hover:text-red-600"
             >
               <Trash2 className="h-3.5 w-3.5" />
             </button>

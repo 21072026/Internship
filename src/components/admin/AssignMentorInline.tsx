@@ -301,6 +301,7 @@ export function AssignMentorInline({
           <button
             type="button"
             onClick={() => setDismissing((v) => !v)}
+            aria-expanded={dismissing}
             aria-label={f.dismiss}
             title={f.dismiss}
             data-testid="dismiss-suggestion"
@@ -349,7 +350,7 @@ export function AssignMentorInline({
           {f.noMore}
         </p>
       )}
-      {err && <p className="text-xs text-red-600 mt-1.5">{err}</p>}
+      {err && <p role="alert" className="text-xs text-red-600 mt-1.5">{err}</p>}
       {gate && <UpgradePrompt gate={gate} viewer="admin" className="mt-2" />}
       <ConfirmDialog
         open={pendingAssign !== null}

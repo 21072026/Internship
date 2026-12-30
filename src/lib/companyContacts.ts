@@ -28,6 +28,7 @@ import {
   type ContactFields,
   type PrimaryColumns,
 } from '@/lib/companyContactsRule';
+import { isUniqueViolation } from '@/lib/prismaErrors';
 
 /** The address is already in this account's address book. */
 export class ContactEmailTaken extends Error {
@@ -80,7 +81,7 @@ async function bookOf(tx: Tx, companyId: string) {
 
 /** A unique-index race the read above could not see is the same answer. */
 function rethrowDuplicate(e: unknown): never {
-  if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') throw new ContactEmailTaken();
+  if (isUniqueViolation(e)) throw new ContactEmailTaken();
   throw e;
 }
 

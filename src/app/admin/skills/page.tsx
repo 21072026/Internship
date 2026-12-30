@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { getServerDictionary } from '@/i18n/server';
 import { SkillManager } from '@/components/admin/SkillManager';
+import { signInHere } from '@/lib/signInHere';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,7 +11,7 @@ export const dynamic = 'force-dynamic';
 // Admin-only here AND in every route it calls — hiding the page is not the check.
 export default async function AdminSkillsPage() {
   const session = await getServerSession(authOptions);
-  if (!session) redirect('/auth/signin');
+  if (!session) redirect(await signInHere());
   if (session.user.role !== 'ADMIN') redirect('/');
 
   const { t } = await getServerDictionary();

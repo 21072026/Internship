@@ -8,6 +8,9 @@ import { Badge } from '@/components/ui/Badge';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { useLocale, useT } from '@/i18n/client';
 import { intlLocaleFor } from '@/lib/intlLocale';
+import { LoadErrorLine } from '@/components/ui/LoadErrorCard';
+import { loadJson } from '@/lib/loadJson';
+import { sendRequest } from '@/lib/sendRequest';
 
 // The mentoring agreement editor (#1790). Every save publishes a NEW version
 // (the server numbers it); there is no edit control because there is no edit
@@ -30,6 +33,8 @@ export default function AdminAgreementsPage() {
   const locale = useLocale();
   const [versions, setVersions] = useState<Version[]>([]);
   const [report, setReport] = useState<{ version: string | null; relations: PairRow[] } | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [show, setShow] = useState<'all' | 'incomplete'>('all');
   const [bodies, setBodies] = useState<Record<Loc, string>>({ en: '', tr: '', de: '' });
   const [authoritative, setAuthoritative] = useState<Loc>('en');
   const [effectiveFrom, setEffectiveFrom] = useState('');
@@ -37,9 +42,10 @@ export default function AdminAgreementsPage() {
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
   const load = useCallback(async () => {
-    const res = await fetch('/api/admin/agreements');
-    if (!res.ok) return;
-    const body = await res.json();
+    setFailed(false);
+    const got = await loadJson<{ versions: Version[]; report: { version: string | null; relations: PairRow[] } }>('/api/admin/agreements');
+    if (got.state !== 'ok') { setFailed(true); return; }
+    const body = got.data;
     setVersions(body.versions);
     setReport(body.report);
     // The editor starts from the newest version's text, so a change is an edit of what is in force.
@@ -61,7 +67,7 @@ export default function AdminAgreementsPage() {
     setSaving(true);
     setMessage(null);
     try {
-      const res = await fetch('/api/admin/agreements', {
+      const res = await sendRequest('/api/admin/agreements', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ bodies, authoritativeLocale: authoritative, ...(effectiveFrom ? { effectiveFrom: new Date(`${effectiveFrom}T00:00:00Z`).toISOString() } : {}) }),
@@ -78,6 +84,9 @@ export default function AdminAgreementsPage() {
       setSaving(false);
     }
   };
+
+  const signed = report?.relations.filter((r) => r.mentorAcceptedAt && r.menteeAcceptedAt).length ?? 0;
+  const pairs = report?.relations.filter((r) => show === 'all' || !r.mentorAcceptedAt || !r.menteeAcceptedAt) ?? [];
 
   return (
     <div className="space-y-6">
@@ -100,7 +109,7 @@ export default function AdminAgreementsPage() {
                 onChange={(e) => setBodies((b) => ({ ...b, [l]: e.target.value }))}
                 rows={8}
                 maxLength={20000}
-                className="w-full rounded-lg border border-gray-300 px-3 py-2 font-mono text-sm focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100"
+                className="w-full rounded-lg border border-gray-300 px-3 py-2 font-mono text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
               />
             </label>
           ))}
@@ -112,18 +121,19 @@ export default function AdminAgreementsPage() {
             </label>
           </div>
           {message && <p role={message.ok ? 'status' : 'alert'} className={message.ok ? 'text-sm text-green-700' : 'text-sm text-red-600'} data-testid="agreement-message">{message.text}</p>}
-          <Button type="submit" loading={saving} data-testid="agreement-save">{A.newVersion}</Button>
+          <Button type="submit" loading={saving} disabled={failed} data-testid="agreement-save">{A.newVersion}</Button>
         </form>
       </Card>
 
       <Card>
         <CardHeader><CardTitle>{A.versions} ({versions.length})</CardTitle></CardHeader>
-        {versions.length === 0 ? <SkeletonRows rows={2} /> : (
+        {failed ? <LoadErrorLine onRetry={() => void load()} /> : versions.length === 0 ? <SkeletonRows rows={2} /> : (
           <ul className="divide-y divide-gray-100" data-testid="agreement-versions">
             {versions.map((v) => (
               <li key={v.version} className="flex flex-wrap items-center gap-2 py-2 text-sm" data-testid={`agreement-version-${v.version}`}>
                 <span className="font-medium text-gray-900 dark:text-gray-100">{A.version.replace('{version}', v.version)}</span>
-                <span className="text-gray-500">{fmt(v.effectiveFrom)}</span>
+                {/* The built-in template carries the epoch: in force from the start, no date to show. */}
+                {new Date(v.effectiveFrom).getTime() > 0 && <span className="text-gray-500">{fmt(v.effectiveFrom)}</span>}
                 {v.texts.map((x) => <Badge key={x.locale} variant={x.isAuthoritative ? 'info' : 'default'}>{x.locale.toUpperCase()}{x.isAuthoritative ? ` · ${A.binding}` : ''}</Badge>)}
                 <span className="text-gray-500">{A.acceptances.replace('{n}', String(v.acceptances))}</span>
               </li>
@@ -134,7 +144,15 @@ export default function AdminAgreementsPage() {
 
       <Card>
         <CardHeader><CardTitle>{A.pairings}</CardTitle></CardHeader>
-        {!report ? <SkeletonRows rows={3} /> : report.relations.length === 0 ? <p className="text-sm text-gray-400">{A.noPairings}</p> : (
+        {failed ? <LoadErrorLine onRetry={() => void load()} /> : !report ? <SkeletonRows rows={3} /> : report.relations.length === 0 ? <p className="text-sm text-gray-400">{A.noPairings}</p> : (
+          <>
+          <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
+            <p className="text-sm text-gray-600 dark:text-gray-300" data-testid="agreement-summary">{A.signedCount.replace('{n}', String(signed)).replace('{total}', String(report.relations.length))}</p>
+            <div className="w-56">
+              <Select id="agreement-show" aria-label={A.show} value={show} onChange={(e) => setShow(e.target.value as typeof show)} options={[{ value: 'all', label: A.showAll }, { value: 'incomplete', label: A.showIncomplete }]} data-testid="agreement-show" />
+            </div>
+          </div>
+          {pairs.length === 0 ? <p className="text-sm text-gray-500">{A.allSigned}</p> : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm" data-testid="agreement-report">
               <thead>
@@ -144,7 +162,7 @@ export default function AdminAgreementsPage() {
                 </tr>
               </thead>
               <tbody>
-                {report.relations.map((r) => (
+                {pairs.map((r) => (
                   <tr key={r.relationId} className="border-b border-gray-50">
                     <td className="py-2 pr-4">{r.menteeName} · <span className={r.menteeAcceptedAt ? 'text-green-700' : 'text-gray-500'}>{r.menteeAcceptedAt ? `${A.accepted} ${fmt(r.menteeAcceptedAt)}` : A.notYet}</span></td>
                     <td className="py-2 pr-4">{r.mentorName} · <span className={r.mentorAcceptedAt ? 'text-green-700' : 'text-gray-500'}>{r.mentorAcceptedAt ? `${A.accepted} ${fmt(r.mentorAcceptedAt)}` : A.notYet}</span></td>
@@ -153,6 +171,8 @@ export default function AdminAgreementsPage() {
               </tbody>
             </table>
           </div>
+          )}
+          </>
         )}
       </Card>
     </div>

@@ -64,7 +64,7 @@ export default async function AffiliateCustomersPage({ searchParams }: { searchP
         <EmptyState testId="affiliate-customers" icon={Users} title={L.customersEmpty} />
       ) : (
         <Card>
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full text-sm" data-testid="affiliate-customers-table">
               <thead className="text-left text-gray-500">
                 <tr>
@@ -78,7 +78,7 @@ export default async function AffiliateCustomersPage({ searchParams }: { searchP
                       {L.colWindowEnd}
                     </th>
                   )}
-                  <th className="px-4 py-2"><span className="sr-only">{L.ask}</span></th>
+                  <th className="relative px-4 py-2"><span className="sr-only">{L.ask}</span></th>
                 </tr>
               </thead>
               <tbody>

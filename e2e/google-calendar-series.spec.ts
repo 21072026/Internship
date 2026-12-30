@@ -94,17 +94,15 @@ test('a series is ONE recurring event per connected member: created, moved in pl
       .poll(async () => (await eventsNamed(title)).map((e) => [e.id, e.summary, e.recurrence?.[0]]), { timeout: 15_000 })
       .toEqual([[event.id, `${title} moved`, 'RRULE:FREQ=WEEKLY;BYDAY=TU']]);
 
-    // A member who leaves the project loses the event on the next sync.
-    await prisma.projectMember.deleteMany({ where: { projectId: project.id, userId: mentor.id } });
-    expect((await request.put('/api/meeting-series', { data: { id: seriesId, title: `${title} renamed` } })).ok()).toBeTruthy();
+    // A member who leaves the project loses the event, without a save of the series (#4347).
+    expect((await request.delete(`/api/projects/${project.id}/members`, { data: { userId: mentor.id } })).ok()).toBeTruthy();
     await expect.poll(async () => (await eventsNamed(title)).length, { timeout: 15_000 }).toBe(0);
     // The background sync deletes the provider's event first and its link row
     // after it, so the mock can read empty a moment before the row is gone.
     await expect.poll(() => prisma.calendarEventLink.count({ where: { seriesId } }), { timeout: 15_000 }).toBe(0);
 
     // Back on the team, then the series is deleted: withdrawn before the DELETE answers.
-    await prisma.projectMember.create({ data: { projectId: project.id, userId: mentor.id, role: 'MENTOR' } });
-    expect((await request.put('/api/meeting-series', { data: { id: seriesId, title: `${title} again` } })).ok()).toBeTruthy();
+    expect((await request.post(`/api/projects/${project.id}/members`, { data: { userId: mentor.id, role: 'MENTOR' } })).status()).toBe(201);
     await expect.poll(async () => (await eventsNamed(title)).length, { timeout: 15_000 }).toBe(1);
     const deleted = await request.delete('/api/meeting-series', { data: { id: seriesId } });
     expect(deleted.ok()).toBeTruthy();
@@ -154,10 +152,10 @@ test('a standing 1:1 is on both of its people’s calendars with its interval, a
     for (const e of await eventsNamed(title)) expect(e.recurrence).toEqual(['RRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=WE']);
     expect(await prisma.calendarEventLink.count({ where: { seriesId } })).toBe(2);
 
-    // The pairing completes: the next sync withdraws it from both calendars.
-    await prisma.mentorshipRelation.update({ where: { id: relation.id }, data: { status: 'COMPLETED' } });
-    expect((await request.put('/api/meeting-series', { data: { id: seriesId, title: `${title} renamed` } })).ok()).toBeTruthy();
-    await expect.poll(async () => (await eventsNamed(title)).length, { timeout: 15_000 }).toBe(0);
+    // The pairing ends: nobody touches the series, and it leaves both calendars (#4347).
+    const ended = await request.post(`/api/mentorship/${relation.id}/lifecycle`, { data: { to: 'ENDED_EARLY', reasonCode: 'mentor_unavailable' } });
+    expect(ended.status()).toBe(200);
+    await expect.poll(async () => (await eventsNamed(title)).length, { timeout: 45_000 }).toBe(0);
     // The background sync deletes the provider's event first and its link row
     // after it, so the mock can read empty a moment before the row is gone.
     await expect.poll(() => prisma.calendarEventLink.count({ where: { seriesId } }), { timeout: 15_000 }).toBe(0);

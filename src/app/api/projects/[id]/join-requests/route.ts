@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { Prisma } from '@prisma/client';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { syncProjectSeriesInBackground } from '@/lib/googleCalendarSeriesSync';
 import { logActivity } from '@/lib/activity';
 import { notify } from '@/lib/notify';
 import { tenantAdminWhere } from '@/lib/tenantAdmins';
@@ -12,6 +13,7 @@ import { requireCapability } from '@/lib/capabilityGate';
 import { isProjectOwner, projectInCallerTenant } from '@/lib/projectAccess';
 import { createOrGetProjectConversation } from '@/lib/conversations';
 import { sendProjectJoinRequestEmail } from '@/services/emailService';
+import { logger } from '@/lib/logger';
 
 // Requests to join a project (#51). Only *public* projects accept them — a
 // private project is not advertised, so asking to join one is meaningless. The
@@ -114,11 +116,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const [owners, admins] = await Promise.all([
       prisma.projectMember.findMany({
         where: { projectId: id, role: 'OWNER' },
-        select: { user: { select: { id: true, email: true, fullName: true, emailNotifications: true, notificationPrefs: true } } },
+        select: { user: { select: { id: true, fullName: true } } },
       }),
       prisma.user.findMany({
         where: await tenantAdminWhere(project.orgId),
-        select: { id: true, email: true, fullName: true, emailNotifications: true, notificationPrefs: true },
+        select: { id: true, fullName: true },
       }),
     ]);
     const recipients = [...owners.map((o) => o.user), ...admins].filter(
@@ -132,22 +134,19 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     for (const r of recipients) {
       try {
         await sendProjectJoinRequestEmail({
-          to: r.email,
           fullName: r.fullName,
           projectId: id,
           projectName: project.name,
           requesterName: joinRequest.user.fullName,
           message: joinRequest.message,
-          recipient: r,
           orgId: project.orgId,
           // The owner/admin being told about the request. `joinRequest.user` is
           // the applicant and is filtered out of `recipients` above precisely
-          // because they are not one. The wrapper's own guard already reads `r`
-          // via `recipient`, so this id must name the same person.
+          // because they are not one.
           userId: r.id,
         });
       } catch (e) {
-        console.error('Join request email failed:', e);
+        logger.error('Join request email failed', { error: e });
       }
     }
 
@@ -205,6 +204,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         },
       });
       await createOrGetProjectConversation(id);
+      syncProjectSeriesInBackground(id);
     }
 
     // A double-clicked Approve (or a request withdrawn in between) would

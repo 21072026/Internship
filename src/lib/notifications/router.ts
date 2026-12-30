@@ -18,7 +18,8 @@
 //   one of their two allowed mails on a message that was never sent — the quota
 //   was consumed by nothing. Here a suppressed delivery is written as SKIPPED
 //   with its reason and never claims the send identity, so a later retry with
-//   the same dedupe key is still free to deliver if the preference changed.
+//   the same dedupe key is still free to deliver if the preference changed
+//   (`claimDelivery()` takes such a row over).
 //
 // NEVER THROWS, NEVER BLOCKS THE CALLER'S TRANSACTION
 //   Every step is wrapped. A failed preference read, a failed ledger write, a
@@ -47,12 +48,17 @@ import { prisma } from '@/lib/prisma';
 import { logger } from '@/lib/logger';
 import type { NotificationParams } from '@/lib/notify';
 import { notificationCategoryAllowed } from '@/lib/notificationPrefs';
-import { emailGroupAllowed, isEssentialGroup } from '@/lib/emailGroups';
+import { emailGroupAllowed, emailGroupOptedIn, isBulkGroup, isEssentialGroup } from '@/lib/emailGroups';
+import { SWITCHED_OFF_SELECT, switchedOffRefuses, type SwitchedOffInput } from '@/lib/switchedOffAccount';
 import { notificationLink, type NotificationRole } from '@/lib/notificationLink';
 import { capabilitiesMemo } from '@/lib/shellCapabilities';
 import { chatCapableUsers, deliverChat } from '@/lib/notifications/adapters/chat';
 import { CHANNEL_ADAPTERS } from '@/lib/notifications/adapters';
 import type { PrerenderedEmail, SkipReason } from '@/lib/notifications/adapters/types';
+import { MESSAGE_NOTIFICATION_TYPES } from '@/lib/messageNotifications';
+import { SUPPORT_PUSH_EVENTS } from '@/lib/supportPushRule';
+import { heldMessageSkip, heldSupportSkip } from '@/lib/notifications/heldMessage';
+import { heldReminderSkip, type ReminderOf } from '@/lib/notifications/heldReminder';
 import { claimDelivery, recordSkipped, settleDelivery, type LedgerRow } from '@/lib/notifications/ledger';
 import { openEmail, sealEmail } from '@/lib/notifications/sealedEmail';
 import { resolveSettingRaw } from '@/lib/settingsResolver';
@@ -98,7 +104,7 @@ import type { ChatCard } from '@/lib/notifications/adapters/types';
  * gating decision reads, so passing one saves a query without widening any
  * `select`.
  */
-export interface NotifyRecipient {
+export interface NotifyRecipient extends SwitchedOffInput {
   id: string;
   role?: NotificationRole | string | null;
   email?: string | null;
@@ -135,6 +141,20 @@ export interface NotifyOptions {
    * of the event's catalogue template, once the router has said yes.
    */
   email?: PrerenderedEmail | null;
+  /**
+   * The meeting or session this reminds of (#4510). A delivery held by quiet
+   * hours looks at it again before it leaves.
+   */
+  reminderOf?: ReminderOf;
+  /**
+   * The message a push or mail is about (#4513); its `dedupeKey` is
+   * `message:<id>`. Held by quiet hours, it looks at the thread again before it leaves.
+   */
+  messageId?: string;
+  /** The same for a support message (#4525); its `dedupeKey` is `support:<id>`. */
+  supportMessageId?: string;
+  /** The tray entry a push replaces, when it is not the thread's (#4525). */
+  pushTag?: string;
 }
 
 export interface NotifyResult {
@@ -190,10 +210,11 @@ const RECIPIENT_SELECT = {
   notificationPrefs: true,
   orgId: true,
   timezone: true,
+  ...SWITCHED_OFF_SELECT,
 } as const;
 
 function needsHydration(r: NotifyRecipient): boolean {
-  return r.notificationPrefs === undefined || r.emailNotifications === undefined || r.role === undefined || r.timezone === undefined;
+  return r.notificationPrefs === undefined || r.emailNotifications === undefined || r.role === undefined || r.timezone === undefined || r.isActive === undefined;
 }
 
 async function hydrate(recipients: NotifyRecipient[]): Promise<Map<string, NotifyRecipient>> {
@@ -237,11 +258,19 @@ export function channelAllowed(
   // twin. See MANDATORY EVENTS at the top of the file.
   if (isEssentialGroup(def.emailGroup)) return channel === 'email' && !user.email ? 'no_address' : null;
 
+  // A switched-off account (#4498) is not reminded: the person cannot sign in.
+  // The bell stays, unread, for an account that is switched on again.
+  if (channel !== 'inApp' && switchedOffRefuses(user, { bulkGroup: isBulkGroup(def.emailGroup) })) return 'account_off';
+
   // The category switch outranks everything below it: one /account toggle
   // silences an event on every channel (#886). Then the per-category channel
   // matrix (#1714): a channel the person switched off for this category stays
   // off even when a caller pinned it.
-  if (!notificationCategoryAllowed({ notificationPrefs: user.notificationPrefs }, def.category)) return 'category_off';
+  // The mail's own group switch, set to ON by hand, is newer and more specific
+  // than the category: the settings page shows that mail as on, so the router
+  // may not drop it behind the page's back (rule 3 of emailGroupAllowed()).
+  const mailOptIn = channel === 'email' && emailGroupOptedIn(user, def.emailGroup);
+  if (!mailOptIn && !notificationCategoryAllowed({ notificationPrefs: user.notificationPrefs }, def.category)) return 'category_off';
   if (channelOffInMatrix(readChannelMap(user.notificationPrefs, NOTIFICATION_CATEGORIES), def.category, channel)) return 'channel_off';
 
   // Push (#1715) answers to the same switches as the bell.
@@ -287,6 +316,19 @@ async function calendarFor(user: NotifyRecipient, orgId: string | null, blackout
   return { quiet, tz, blackoutDates: b.dates, blackoutWeekends: b.weekends };
 }
 
+/**
+ * Is this person's calendar closed right now? For a sweep that builds its own
+ * mail (#4516) and can simply leave the person to its next run.
+ */
+export async function closedNow(user: Pick<NotifyRecipient, 'id' | 'notificationPrefs' | 'timezone'>, orgId: string | null, now: Date = new Date()): Promise<boolean> {
+  return (await opensAt(user, orgId, now)) !== null;
+}
+
+/** When a closed calendar opens again; null while it is open. */
+export async function opensAt(user: Pick<NotifyRecipient, 'id' | 'notificationPrefs' | 'timezone'>, orgId: string | null, now: Date = new Date()): Promise<Date | null> {
+  return nextOpenInstant(now, await calendarFor(user, orgId, blackoutMemo()));
+}
+
 export interface DeferredDelivery {
   deliveryId: string;
   channel: NotificationChannel;
@@ -300,6 +342,10 @@ export interface DeferredDelivery {
   /** A pre-rendered mail (#1711), sealed — the queue row never holds it clear. */
   sealedEmail?: string;
   card?: ChatCard | null;
+  reminderOf?: ReminderOf;
+  messageId?: string;
+  supportMessageId?: string;
+  pushTag?: string;
 }
 
 /** Hold one claimed delivery until `openAt`. Keyed per delivery: held once, sent once. */
@@ -330,21 +376,34 @@ export async function runDeferredDelivery(d: DeferredDelivery): Promise<'sent' |
   const def = eventDef(d.eventKey as NotificationEventKey);
   const row = await prisma.notificationDelivery.findUnique({ where: { id: d.deliveryId }, select: { status: true } });
   if (!def || !row || row.status !== 'QUEUED') return 'gone';
+  // Kept on a skipped row too: it says this delivery was claimed once and had its
+  // try, so the ledger does not hand its identity out again (ledger.ts).
+  const templateId = `notifications.events.${def.key}`;
   const user = await prisma.user.findUnique({ where: { id: d.userId }, select: RECIPIENT_SELECT });
   if (!user) {
-    await settleDelivery(d.deliveryId, 'SKIPPED', { skipReason: 'no_address' });
+    await settleDelivery(d.deliveryId, 'SKIPPED', { skipReason: 'no_address', templateId });
     return 'skipped';
   }
   const skip = channelAllowed(def, d.channel, user);
   if (skip) {
-    await settleDelivery(d.deliveryId, 'SKIPPED', { skipReason: skip });
+    await settleDelivery(d.deliveryId, 'SKIPPED', { skipReason: skip, templateId });
+    return 'skipped';
+  }
+  const stale = d.reminderOf
+    ? await heldReminderSkip(d.reminderOf)
+    : d.messageId
+      ? await heldMessageSkip(d.messageId, d.userId, d.channel, (id) => MESSAGE_NOTIFICATION_TYPES.map((k) => deliveryDedupeKey(k, d.userId, d.channel, `message:${id}`)))
+      : d.supportMessageId
+        ? await heldSupportSkip(d.supportMessageId, d.userId, (id) => SUPPORT_PUSH_EVENTS.map((k) => deliveryDedupeKey(k, d.userId, d.channel, `support:${id}`)))
+        : null;
+  if (stale) {
+    await settleDelivery(d.deliveryId, 'SKIPPED', { skipReason: stale, templateId });
     return 'skipped';
   }
   const adapter = CHANNEL_ADAPTERS[d.channel];
   const outcome = await adapter
-    .deliver({ deliveryId: d.deliveryId, def, userId: d.userId, orgId: d.orgId, locale: d.locale, params: d.params, link: d.link, dedupeKey: d.dedupeKey, card: d.card ?? null, email: d.sealedEmail ? openEmail(d.sealedEmail) : null })
+    .deliver({ deliveryId: d.deliveryId, def, userId: d.userId, orgId: d.orgId, locale: d.locale, params: d.params, link: d.link, dedupeKey: d.dedupeKey, card: d.card ?? null, pushTag: d.pushTag, email: d.sealedEmail ? openEmail(d.sealedEmail) : null })
     .catch((e: unknown) => ({ status: 'FAILED' as const, error: String(e) }));
-  const templateId = `notifications.events.${def.key}`;
   if (outcome.status === 'SENT') {
     await settleDelivery(d.deliveryId, 'SENT', { templateId });
     return 'sent';
@@ -520,7 +579,9 @@ export async function notifyEvent<K extends NotificationEventKey>(
         if (DEFERRABLE_CHANNELS.includes(channel) && !isEssentialGroup(def.emailGroup)) {
           const openAt = nextOpenInstant(new Date(), await calendarFor(user, orgId, blackoutOf));
           if (openAt) {
-            const held = await deferDelivery({ deliveryId, channel, eventKey: def.key, userId: rec.id, orgId, locale, params, link, dedupeKey: row.dedupeKey, card: opts?.chatCard ?? null, ...(channel === 'email' && opts?.email ? { sealedEmail: sealEmail(opts.email) } : {}) }, openAt);
+            // A rendered mail (#1711) is held sealed; its params are never read again, so they stay out.
+            const sealed = channel === 'email' && opts?.email ? { params: {}, sealedEmail: sealEmail(opts.email) } : { params };
+            const held = await deferDelivery({ deliveryId, channel, eventKey: def.key, userId: rec.id, orgId, locale, link, dedupeKey: row.dedupeKey, card: opts?.chatCard ?? null, ...(opts?.reminderOf ? { reminderOf: opts.reminderOf } : {}), ...(opts?.messageId ? { messageId: opts.messageId } : {}), ...(opts?.supportMessageId ? { supportMessageId: opts.supportMessageId } : {}), ...(opts?.pushTag ? { pushTag: opts.pushTag } : {}), ...sealed }, openAt);
             if (held) {
               result.queued += 1;
               await settleDelivery(deliveryId, 'QUEUED', { templateId: `notifications.events.${def.key}` });
@@ -541,7 +602,7 @@ export async function notifyEvent<K extends NotificationEventKey>(
           continue;
         }
         const outcome = await adapter
-          .deliver({ deliveryId, def, userId: rec.id, orgId, locale, params, link, dedupeKey: row.dedupeKey, card: opts?.chatCard ?? null, preview: opts?.preview ?? null, email: opts?.email ?? null })
+          .deliver({ deliveryId, def, userId: rec.id, orgId, locale, params, link, dedupeKey: row.dedupeKey, card: opts?.chatCard ?? null, preview: opts?.preview ?? null, pushTag: opts?.pushTag, email: opts?.email ?? null })
           .catch((e: unknown) => ({ status: 'FAILED' as const, error: String(e) }));
         const templateId = `notifications.events.${def.key}`;
         if (outcome.status === 'SENT') {

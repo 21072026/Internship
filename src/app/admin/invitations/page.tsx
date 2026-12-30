@@ -15,6 +15,7 @@ import {
 } from '@/lib/invitationStatus';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
 import { InvitationFunnelCard } from '@/components/admin/InvitationFunnelCard';
+import { sendRequest } from '@/lib/sendRequest';
 
 // The invitation status board (#2071).
 //
@@ -173,7 +174,7 @@ export default function AdminInvitationsPage() {
   };
 
   const exportCsv = async () => {
-    const res = await fetch(`/api/admin/invitations?${params.toString()}&format=csv`);
+    const res = await sendRequest(`/api/admin/invitations?${params.toString()}&format=csv`);
     if (!res.ok) {
       setError(v.failed);
       return;
@@ -370,7 +371,7 @@ export default function AdminInvitationsPage() {
       </div>
 
       {error && (
-        <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700" data-testid="invitations-error">
+        <div role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700" data-testid="invitations-error">
           {error}
         </div>
       )}

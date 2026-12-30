@@ -25,6 +25,10 @@
       "count": 1,
       "reason": "Operator alert to ALERT_EMAIL_TO — an address from the server env, not a person with a User row, preferences or a catalogue event."
     },
+    "src/lib/jobs/errorAlert.ts": {
+      "count": 1,
+      "reason": "Operator alert to ALERT_EMAIL_TO — an address from the server env, not a person with a User row, preferences or a catalogue event."
+    },
     "src/lib/mailOpsAlert.ts": {
       "count": 1,
       "reason": "Operator alert to ALERT_EMAIL_TO — an address from the server env, not a person with a User row, preferences or a catalogue event."
@@ -48,14 +52,20 @@
   },
   "pending": {
     "src/app/api/admin/newsletters/[id]/send/route.ts": 1,
-    "src/app/api/messages/route.ts": 1,
     "src/app/api/public/signup/org/route.ts": 1,
     "src/lib/announcementMail.ts": 1,
     "src/lib/announcementSend.ts": 1,
     "src/lib/jobs/reportSubscriptions.ts": 1,
-    "src/lib/messagePush.ts": 1,
     "src/lib/surveyCampaigns.ts": 1,
     "src/lib/surveyReminders.ts": 1,
-    "src/services/emailService.ts": 37
+    "src/services/email/accountMails.ts": 7,
+    "src/services/email/adminSweeps.ts": 2,
+    "src/services/email/applicationMails.ts": 4,
+    "src/services/email/contactMails.ts": 4,
+    "src/services/email/digestSweeps.ts": 1,
+    "src/services/email/meetingMails.ts": 3,
+    "src/services/email/meetingSweeps.ts": 1,
+    "src/services/email/relationMails.ts": 2,
+    "src/services/email/send.ts": 1
   }
 }

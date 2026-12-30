@@ -2,14 +2,16 @@
 import { track, ANALYTICS_EVENTS } from '@/lib/track';
 
 import { useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
+import { PublicClientLink as Link, usePublicHref } from '@/components/landing/PublicClientLink';
 import { Send, Check } from 'lucide-react';
 import { Input } from '@/components/ui/Input';
+import { Select } from '@/components/ui/Select';
 import { Textarea } from '@/components/ui/Textarea';
 import { Button } from '@/components/ui/Button';
 import { useT, useLocale } from '@/i18n/client';
 import { landingAttribution } from '@/lib/landingAttribution';
-import { inquiryPlan, type InquiryPlan } from '@/lib/inquiryPlan';
+import { useFormTimer } from '@/lib/useFormTimer';
+import { INQUIRY_REACH, inquiryPlan, type InquiryPlan, type InquiryReach } from '@/lib/inquiryPlan';
 
 // Demo/contact form for companies (#1104). Anti-spam is server-side (honeypot +
 // minimum render-to-submit time + rate limit); here we only capture the honeypot
@@ -26,13 +28,15 @@ export function CompanyInquiryForm({ variant = 'internship' }: { variant?: 'inte
   const isMarketing = variant === 'marketing';
   const isProgram = variant === 'program';
   const t = useT();
+  const demoHref = usePublicHref('/demo');
   const locale = useLocale();
   const c = t.forCompanies;
-  const renderedAt = useRef(Date.now());
+  const timer = useFormTimer();
   const [companyName, setCompanyName] = useState('');
   const [contactName, setContactName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
+  const [reach, setReach] = useState<InquiryReach>('email');
   const [openRoles, setOpenRoles] = useState('');
   const [marketplaces, setMarketplaces] = useState('');
   const [marketingOptIn, setMarketingOptIn] = useState(false);
@@ -53,6 +57,14 @@ export function CompanyInquiryForm({ variant = 'internship' }: { variant?: 'inte
   const [website, setWebsite] = useState(''); // honeypot
   const [status, setStatus] = useState<'idle' | 'sending' | 'sent'>('idle');
   const [error, setError] = useState('');
+  const [emailInvalid, setEmailInvalid] = useState(false);
+  const emailField = useRef<HTMLInputElement>(null);
+  // The form is replaced by a much shorter card: without this the visitor is
+  // left looking at whatever came after the form.
+  const success = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (status === 'sent') success.current?.focus();
+  }, [status]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -62,6 +74,7 @@ export function CompanyInquiryForm({ variant = 'internship' }: { variant?: 'inte
     }
     setStatus('sending');
     setError('');
+    setEmailInvalid(false);
     try {
       const res = await fetch('/api/company-inquiry', {
         method: 'POST',
@@ -71,6 +84,7 @@ export function CompanyInquiryForm({ variant = 'internship' }: { variant?: 'inte
           contactName,
           email,
           phone: phone || undefined,
+          reach,
           utm: attribution.current.utm,
           referrer: attribution.current.referrer || undefined,
           plan: plan?.key,
@@ -84,12 +98,19 @@ export function CompanyInquiryForm({ variant = 'internship' }: { variant?: 'inte
           consent,
           locale,
           website,
-          renderedAt: renderedAt.current,
+          elapsedMs: timer.elapsedMs(),
         }),
       });
       if (res.ok) {
         track(ANALYTICS_EVENTS.COMPANY_INQUIRY_SUBMITTED);
         setStatus('sent');
+        return;
+      }
+      const code = res.status === 400 ? ((await res.json().catch(() => null)) as { code?: string } | null)?.code : undefined;
+      if (code === 'invalid_email') {
+        setEmailInvalid(true);
+        setStatus('idle');
+        emailField.current?.focus();
         return;
       }
       // Never fail silently (#679): 429 gets its own wording, everything else
@@ -104,17 +125,29 @@ export function CompanyInquiryForm({ variant = 'internship' }: { variant?: 'inte
     }
   };
 
+  const nextLink = 'inline-flex min-h-[44px] items-center text-blue-600 hover:underline';
+
   if (status === 'sent') {
     return (
       <div
+        ref={success}
+        tabIndex={-1}
+        role="status"
         data-testid="company-inquiry-success"
-        className="rounded-2xl border border-green-200 bg-green-50 p-8 text-center"
+        className="scroll-mt-24 rounded-2xl border border-green-200 bg-green-50 p-8 text-center focus:outline-none"
       >
         <div className="w-12 h-12 rounded-full bg-green-100 text-green-700 flex items-center justify-center mx-auto mb-4">
           <Check className="h-6 w-6" />
         </div>
         <h3 className="text-lg font-semibold text-gray-900 mb-2">{c.successTitle}</h3>
-        <p className="text-sm text-gray-600 leading-relaxed max-w-md mx-auto">{c.successBody}</p>
+        <p className="text-sm text-gray-600 leading-relaxed max-w-md mx-auto">{reach === 'email' ? c.successBody : c.successBodyPhone}</p>
+        {/* Something to do while they wait. /demo leads to the live demo. */}
+        <p className="mt-5 text-sm font-medium text-gray-900">{c.nextTitle}</p>
+        <p className="mt-1 flex flex-wrap justify-center gap-x-5 text-sm">
+          {!isMarketing && <a href={demoHref} className={nextLink}>{c.nextDemo}</a>}
+          <Link href="/features" className={nextLink}>{c.nextFeatures}</Link>
+          <Link href="/pricing" className={nextLink}>{c.nextPricing}</Link>
+        </p>
       </div>
     );
   }
@@ -122,7 +155,7 @@ export function CompanyInquiryForm({ variant = 'internship' }: { variant?: 'inte
   return (
     <form onSubmit={submit} data-testid="company-inquiry-form" className="rounded-2xl border border-gray-200 bg-white p-6 sm:p-8 space-y-4">
       {error && (
-        <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>
+        <div role="alert" className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>
       )}
       {plan && (
         <p className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-700" data-testid="inquiry-plan">
@@ -130,10 +163,27 @@ export function CompanyInquiryForm({ variant = 'internship' }: { variant?: 'inte
         </p>
       )}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <Input label={isProgram ? c.fieldOrganization : c.fieldCompany} required value={companyName} onChange={(e) => setCompanyName(e.target.value)} />
-        <Input label={c.fieldContact} required value={contactName} onChange={(e) => setContactName(e.target.value)} />
-        <Input label={c.fieldEmail} type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-        <Input label={c.fieldPhone} value={phone} onChange={(e) => setPhone(e.target.value)} />
+        <Input id="company" label={isProgram ? c.fieldOrganization : c.fieldCompany} required autoComplete="organization" maxLength={160} value={companyName} onChange={(e) => setCompanyName(e.target.value)} />
+        <Input id="your-name" label={c.fieldContact} required autoComplete="name" maxLength={120} value={contactName} onChange={(e) => setContactName(e.target.value)} />
+        <Input id="work-email" label={c.fieldEmail} ref={emailField} type="email" required autoComplete="email" maxLength={191} value={email} onChange={(e) => { setEmail(e.target.value); setEmailInvalid(false); }} error={emailInvalid ? c.errorEmail : undefined} />
+        <Select
+          label={c.fieldReach}
+          value={reach}
+          onChange={(e) => setReach(e.target.value as InquiryReach)}
+          options={INQUIRY_REACH.map((value) => ({ value, label: { email: c.reachEmail, morning: c.reachMorning, afternoon: c.reachAfternoon }[value] }))}
+          data-testid="inquiry-reach"
+        />
+        {/* A call needs a number; an e-mail answer does not. */}
+        <Input
+          label={reach === 'email' ? c.fieldPhone : c.fieldPhoneRequired}
+          type="tel"
+          autoComplete="tel"
+          maxLength={40}
+          required={reach !== 'email'}
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+          data-testid="inquiry-phone"
+        />
       </div>
       {isMarketing ? (
         <Input
@@ -145,7 +195,7 @@ export function CompanyInquiryForm({ variant = 'internship' }: { variant?: 'inte
           data-testid="inquiry-marketplaces"
         />
       ) : isProgram ? null : (
-        <Input label={c.fieldRoles} value={openRoles} onChange={(e) => setOpenRoles(e.target.value)} />
+        <Input label={c.fieldRoles} maxLength={300} value={openRoles} onChange={(e) => setOpenRoles(e.target.value)} />
       )}
       <div>
         <label htmlFor="inquiry-message" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
@@ -177,7 +227,7 @@ export function CompanyInquiryForm({ variant = 'internship' }: { variant?: 'inte
         <input type="checkbox" className="mt-0.5" checked={consent} onChange={(e) => setConsent(e.target.checked)} data-testid="inquiry-consent" />
         <span>
           {c.consent}{' '}
-          <Link href="/privacy" className="text-blue-600 hover:underline">{c.consentLink}</Link>
+          <Link href="/privacy" className="text-blue-600 underline">{c.consentLink}</Link>
         </span>
       </label>
 

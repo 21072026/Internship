@@ -13,6 +13,8 @@ import { Button } from '@/components/ui/Button';
 import { Clock } from 'lucide-react';
 import { useT } from '@/i18n/client';
 import { DEFAULT_BOARD_WIP_LIMIT } from '@/lib/boardWip';
+import { adminFailure } from '@/lib/adminFailure';
+import { ShownError, shownMessage } from '@/lib/apiFailure';
 
 interface StageRow {
   key: string;
@@ -93,11 +95,11 @@ export function StageSlaEditor() {
         }),
       });
       const body = await res.json();
-      if (!res.ok) throw new Error(body.details?.formErrors?.[0] || body.error || 'Failed');
+      if (!res.ok) throw new ShownError(adminFailure(res, body, t));
       setFlash(t.stageSla.saved);
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed');
+      setError(shownMessage(e, t.common.error));
     } finally {
       setSaving(false);
     }
@@ -160,8 +162,8 @@ export function StageSlaEditor() {
           {isOverride && <p className="basis-full text-xs text-gray-500">{t.stageSla.overrideHint}</p>}
         </div>
       )}
-      {flash && <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm">{flash}</div>}
-      {error && <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>}
+      {flash && <div role="status" className="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm">{flash}</div>}
+      {error && <div role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>}
 
       {/* Two numbers per stage since #1439 — the waiting rule and the board's
           column depth. Column headings rather than a unit label per input:

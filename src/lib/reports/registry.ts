@@ -20,6 +20,7 @@ import { orgWhere, withinTenant } from '@/lib/tenantFilter';
 import { shellCapabilities } from '@/lib/shellCapabilities';
 import { COMPLIANCE_RELATION_SELECT, INTERNED_WHERE, complianceRows } from '@/lib/weeklyReportComplianceQuery';
 import { cohortComparison, mentorWorkload, sourceConversion, type AnalyticsScope } from '@/lib/analyticsReports';
+import { CURRENT_LINK_WHERE, FIRST_LINK_WHERE } from '@/lib/dealChainWhere';
 import { slaCompliance } from '@/lib/slaQueue';
 import { loadInvitationFunnel } from '@/lib/invitationFunnel';
 import { funnelRate } from '@/lib/invitationFunnelRule';
@@ -58,6 +59,13 @@ export interface ReportContext {
    * registry route — their numbers do not change.
    */
   relation?: Prisma.MentorshipRelationWhereInput;
+  /** Only what arrived in these days, for a report that says `dateRange`; ignored by the others. */
+  range?: DayRange | null;
+}
+
+export interface DayRange {
+  from: Date | null;
+  to: Date | null;
 }
 
 /** What a loader receives: the context plus, when sliced, the subject-person filter. */
@@ -92,14 +100,21 @@ export class ReportUnavailable extends Error {
   }
 }
 
+/** The range as a Prisma date filter; null when there is none. */
+function within(range: DayRange | null | undefined): { gte?: Date; lte?: Date } | null {
+  if (!range || (!range.from && !range.to)) return null;
+  return { ...(range.from ? { gte: range.from } : {}), ...(range.to ? { lte: range.to } : {}) };
+}
+
 const pct = (part: number, whole: number) => (whole ? Math.round((part / whole) * 100) : null);
 
 const LOADERS: Record<string, (ctx: LoaderContext) => Promise<Row[]>> = {
   async 'pipeline-funnel'(ctx) {
     const { tenant, stageOrgId } = await scopeOf(ctx);
+    const started = within(ctx.range);
     const [stages, counts] = await Promise.all([
       resolvePipelineStages(stageOrgId, ctx.locale),
-      prisma.mentorshipRelation.groupBy({ by: ['pipelineStatus'], where: withinTenant(menteeIn(ctx), tenant), _count: { _all: true } }),
+      prisma.mentorshipRelation.groupBy({ by: ['pipelineStatus'], where: withinTenant<Prisma.MentorshipRelationWhereInput>({ AND: [menteeIn(ctx), CURRENT_LINK_WHERE, ...(started ? [{ startDate: started }] : [])] }, tenant), _count: { _all: true } }),
     ]);
     const byKey = new Map(counts.map((c) => [c.pipelineStatus, c._count._all]));
     return stages.map((s) => ({ stage: s.label, count: byKey.get(s.key) ?? 0 }));
@@ -110,8 +125,8 @@ const LOADERS: Record<string, (ctx: LoaderContext) => Promise<Row[]>> = {
     const weekAgo = new Date(Date.now() - 7 * 86_400_000);
     const [stages, counts, newRelations, interactions] = await Promise.all([
       resolvePipelineStages(stageOrgId, ctx.locale),
-      prisma.mentorshipRelation.groupBy({ by: ['pipelineStatus'], where: withinTenant(menteeIn(ctx), tenant), _count: { _all: true } }),
-      prisma.mentorshipRelation.count({ where: withinTenant({ startDate: { gte: weekAgo }, ...menteeIn(ctx) }, tenant) }),
+      prisma.mentorshipRelation.groupBy({ by: ['pipelineStatus'], where: withinTenant<Prisma.MentorshipRelationWhereInput>({ AND: [menteeIn(ctx), CURRENT_LINK_WHERE] }, tenant), _count: { _all: true } }),
+      prisma.mentorshipRelation.count({ where: withinTenant<Prisma.MentorshipRelationWhereInput>({ AND: [{ startDate: { gte: weekAgo } }, menteeIn(ctx), FIRST_LINK_WHERE] }, tenant) }),
       prisma.interactionLog.count({
         where: { date: { gte: weekAgo }, ...CONTACT_INTERACTION_WHERE, ...interactionInTenant(tenant), ...(ctx.person || ctx.relation ? { AND: [{ relation: { is: menteeIn(ctx) } }] } : {}) },
       }),
@@ -161,7 +176,9 @@ const LOADERS: Record<string, (ctx: LoaderContext) => Promise<Row[]>> = {
   },
 
   async 'source-conversion'(ctx) {
-    const { rows } = await sourceConversion(await scopeOf(ctx));
+    const joined = within(ctx.range);
+    const person: Prisma.UserWhereInput | undefined = joined ? { AND: [...(ctx.person ? [ctx.person] : []), { createdAt: joined }] } : ctx.person;
+    const { rows } = await sourceConversion(await scopeOf({ ...ctx, person }));
     return rows.map((s) => ({
       source: s.name,
       total: s.mentees,
@@ -181,10 +198,11 @@ const LOADERS: Record<string, (ctx: LoaderContext) => Promise<Row[]>> = {
 
   async 'placement-outcomes'(ctx) {
     const { tenant } = await scopeOf(ctx);
+    const placed = within(ctx.range);
     const groups = await prisma.placement.groupBy({
       by: ['companyId'],
       // A reversed placement (#1765) is a hire that was undone.
-      where: withinTenant({ reversedAt: null, ...(ctx.person ? { mentee: { is: ctx.person } } : {}) }, tenant),
+      where: withinTenant({ reversedAt: null, ...(placed ? { placedAt: placed } : {}), ...(ctx.person ? { mentee: { is: ctx.person } } : {}) }, tenant),
       _count: { _all: true, valueMinor: true },
     });
     const ids = groups.map((g) => g.companyId).filter((id): id is string => !!id);
@@ -219,7 +237,7 @@ const LOADERS: Record<string, (ctx: LoaderContext) => Promise<Row[]>> = {
   async 'invitation-funnel'(ctx) {
     const { tenant } = await scopeOf(ctx);
     const roles = getDictionary(ctx.locale).reports.role as Record<string, string>;
-    return (await loadInvitationFunnel(tenant)).byRole.map((r) => ({
+    return (await loadInvitationFunnel(tenant, ctx.range ?? {})).byRole.map((r) => ({
       role: roles[r.role] ?? r.role,
       sent: r.sent,
       opened: r.opened,
@@ -231,8 +249,10 @@ const LOADERS: Record<string, (ctx: LoaderContext) => Promise<Row[]>> = {
 
   async 'announcement-reach'(ctx) {
     const { tenant } = await scopeOf(ctx);
+    const sent = within(ctx.range);
     const rows = await prisma.announcement.findMany({
-      where: withinTenant({ status: 'SENT' as const }, tenant),
+      // Sent = its scheduled time, else when it was written (announcementSentAt).
+      where: withinTenant({ status: 'SENT' as const, ...(sent ? { AND: [{ OR: [{ scheduledAt: sent }, { scheduledAt: null, createdAt: sent }] }] } : {}) }, tenant),
       orderBy: { createdAt: 'desc' },
       take: ANNOUNCEMENT_REACH_ROWS,
       select: { id: true, status: true, scheduledAt: true, createdAt: true, text: true, translations: true, targeted: true, recipientCount: true, emailedCount: true },

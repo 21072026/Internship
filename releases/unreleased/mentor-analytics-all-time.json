@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **Mentor analytics: \"All time\" is all time** — `GET /api/mentor/analytics?from=all` reaches back to the mentor's first record instead of falling back to six months (#4387).",
+  "notes": {
+    "en": [
+      "Mentor analytics: “All time” now covers everything since your first record, not just the last six months."
+    ],
+    "tr": [
+      "Mentor analitiği: “Tüm zamanlar” artık son altı ayı değil, ilk kaydınızdan bu yana her şeyi kapsıyor."
+    ],
+    "de": [
+      "Mentor-Analyse: „Gesamter Zeitraum“ umfasst jetzt alles seit Ihrem ersten Eintrag, nicht nur die letzten sechs Monate."
+    ]
+  }
+}

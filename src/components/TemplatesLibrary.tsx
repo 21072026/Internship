@@ -140,7 +140,7 @@ export function TemplatesLibrary() {
               </button>
             </div>
 
-            <div className="overflow-y-auto p-6">
+            <div tabIndex={0} role="region" aria-label={active.title[lang]} className="overflow-y-auto p-6">
               <div
                 className="tpl-preview text-sm text-gray-800 dark:text-gray-200 leading-relaxed [&_h1]:text-xl [&_h1]:font-bold [&_h1]:mb-2 [&_h2]:text-base [&_h2]:font-semibold [&_h2]:mt-5 [&_h2]:mb-1 [&_h2]:border-b [&_h2]:border-gray-100 dark:[&_h2]:border-gray-800 [&_h2]:pb-1 [&_h3]:font-semibold [&_h3]:mt-3 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:my-1.5 [&_li]:my-0.5 [&_li.task]:list-none [&_li.task]:-ml-6 [&_p]:my-1.5"
                 dangerouslySetInnerHTML={{ __html: templateToHtml(active.body[lang]) }}

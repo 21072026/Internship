@@ -123,7 +123,7 @@ test('aging: INTERNSHIP lists only its own candidates; MARKETING gets no candida
   expect(Array.isArray(b.stageAging)).toBe(true);
 
   // The other internship-only reports are refused outright for MARKETING.
-  for (const path of ['/api/cohorts', '/api/admin/analytics/match-quality', '/api/admin/analytics/cohorts']) {
+  for (const path of ['/api/cohorts', '/api/admin/analytics/match-quality', '/api/admin/analytics/programs']) {
     const res = await page.request.get(path);
     expect(res.status(), `${path} must be gated for MARKETING`).toBe(403);
     expect((await res.json()).code).toBe('capability_unavailable');

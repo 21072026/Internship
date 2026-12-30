@@ -73,6 +73,9 @@ const COMPARISON_RELATION_SELECT = (finishedKeys: string[]) =>
     employmentAttribution: true,
     startDate: true,
     funnelEnteredAt: true,
+    lifecycleState: true,
+    // Has a hand-over successor: the same deal, counted there (dealChainWhere.ts).
+    nextRelations: { select: { id: true }, take: 1 },
     // Contacts only (#3902).
     _count: { select: { interactions: { where: CONTACT_INTERACTION_WHERE } } },
     statusChanges: {
@@ -89,6 +92,8 @@ type ComparisonRelation = {
   pipelineStatus: string;
   employmentAttribution: string | null;
   startDate: Date;
+  lifecycleState: string | null;
+  nextRelations: { id: string }[];
   _count: { interactions: number };
   statusChanges: { createdAt: Date }[];
 };
@@ -101,13 +106,17 @@ function comparisonRow(
 ): CohortComparisonRow {
   const finished = new Set(outcome.finished);
   const offPath = new Set(outcome.offPath);
-  const total = relations.length;
+  // One row per deal (#4274): the counts read each hand-over chain's newest
+  // link. Interactions and the days to the outcome stay on the link they were
+  // recorded on, so those two still read every relation.
+  const current = relations.filter((r) => r.nextRelations.length === 0 || r.lifecycleState === 'ENDED_CHURNED');
+  const total = current.length;
   // Callers pass PLACEMENT relations only (#1504). A finished relation whose
   // hire is not ours is neither a hire nor still in progress: it finished.
   const placed = relations.filter((r) => countsAsPlacement(r, finished));
-  const hired = placed.length;
-  const dropped = relations.filter((r) => offPath.has(r.pipelineStatus)).length;
-  const inProgress = relations.filter((r) => !finished.has(r.pipelineStatus) && !offPath.has(r.pipelineStatus)).length;
+  const hired = current.filter((r) => countsAsPlacement(r, finished)).length;
+  const dropped = current.filter((r) => offPath.has(r.pipelineStatus)).length;
+  const inProgress = current.filter((r) => !finished.has(r.pipelineStatus) && !offPath.has(r.pipelineStatus)).length;
   const interactions = relations.reduce((n, r) => n + r._count.interactions, 0);
 
   // Average days from FUNNEL ENTRY to the first transition INTO a finished

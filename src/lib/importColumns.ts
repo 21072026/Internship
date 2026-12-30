@@ -1,0 +1,60 @@
+// Which column of somebody's file is which field (#4371). A declared list of
+// fields with the names they go by, a match on the header row, and — after the
+// admin corrected it — the same table with the names the engine reads. Pure:
+// the browser maps before it sends, the server matches a pasted list itself.
+import { parseDelimited, type ParsedTable } from './importPreview';
+import { transliterate } from './transliterate';
+import { toCsv } from './importFile';
+
+export interface ImportColumn {
+  field: string;
+  /** The name the import engine reads. */
+  header: string;
+  aliases: readonly string[];
+  required?: boolean;
+}
+
+/** `field` → position in the file, or null when no column carries it. */
+export type ColumnMapping = Record<string, number | null>;
+
+/** "E-Mail-Adresse", "e mail adresse" and "E_MAIL_ADRESSE" are one name. */
+export const headerKey = (name: string) => transliterate(name.replace(/ß/g, 'ss')).toLowerCase().replace(/[^a-z0-9]+/g, '');
+
+/** The columns recognised by name: the exact header first, then the other spellings. One column is one field. */
+export function matchColumns(header: readonly string[], columns: readonly ImportColumn[]): ColumnMapping {
+  const keys = header.map(headerKey);
+  const used = new Set<number>();
+  const mapping: ColumnMapping = Object.fromEntries(columns.map((c) => [c.field, null]));
+  const claim = (column: ImportColumn, name: string) => {
+    const at = keys.findIndex((k, i) => k === headerKey(name) && !used.has(i));
+    if (at < 0 || mapping[column.field] !== null) return;
+    mapping[column.field] = at;
+    used.add(at);
+  };
+  for (const column of columns) claim(column, column.header);
+  for (const column of columns) for (const alias of column.aliases) claim(column, alias);
+  return mapping;
+}
+
+/**
+ * The table with the engine's own names on the mapped columns. Every other
+ * column keeps its name — the engine may know it by a spelling only this
+ * organization uses — unless that name now belongs to a mapped one or to a field
+ * the admin switched off.
+ */
+export function applyMapping(text: string, columns: readonly ImportColumn[], mapping: ColumnMapping): string {
+  const table = parseDelimited(text);
+  const known = new Set(columns.flatMap((c) => [c.header, ...c.aliases]).map(headerKey));
+  const names = table.header.map((h) => (known.has(headerKey(h)) ? '' : h));
+  for (const column of columns) {
+    const at = mapping[column.field];
+    if (at !== null && at !== undefined && at < names.length) names[at] = column.header;
+  }
+  const width = names.length;
+  return toCsv([names, ...table.rows.map((r) => Array.from({ length: width }, (_, i) => r.values[i] ?? ''))]);
+}
+
+/** Does the first line name columns? A line with an address or without any known name is data. */
+export function hasHeaderRow(table: Pick<ParsedTable, 'header'>, columns: readonly ImportColumn[]): boolean {
+  return !table.header.some((h) => /\S@\S/.test(h)) && Object.values(matchColumns(table.header, columns)).some((at) => at !== null);
+}

@@ -1,6 +1,7 @@
 'use client';
 
 import { DocumentReviewQueue } from '@/components/DocumentReviewQueue';
+import { CompanyNewApplicationsCard } from '@/components/CompanyNewApplicationsCard';
 import { CompanyOnboardingCard } from '@/components/CompanyOnboardingCard';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -14,6 +15,7 @@ import { SkeletonRows } from '@/components/ui/Skeleton';
 import { useResolvedStages, useStageLabel } from '@/lib/pipelineStagesClient';
 import { useT } from '@/i18n/client';
 import { useFilterAnnouncement, resultCountMessage } from '@/hooks/useFilterAnnouncement';
+import { matchesSearch } from '@/lib/searchText';
 
 interface Relation {
   id: string;
@@ -51,11 +53,11 @@ export default function CompanyOverviewPage() {
   }, []);
   useEffect(() => { load(); }, [load]);
 
-  const q = search.trim().toLowerCase();
+  const q = search.trim();
   const shown = relations.filter(
     (r) =>
       (!stage || r.pipelineStatus === stage) &&
-      (!q || r.mentee.fullName.toLowerCase().includes(q) || (r.mentee.university?.toLowerCase().includes(q) ?? false))
+      matchesSearch(q, [r.mentee.fullName, r.mentee.university])
   );
 
   // WCAG 4.1.3 (#2864): the list is rewritten in place without moving focus,
@@ -70,6 +72,7 @@ export default function CompanyOverviewPage() {
       </div>
       {/* Verification state and the first-hour checklist (#1865); gone once complete. */}
       <CompanyOnboardingCard />
+      <CompanyNewApplicationsCard />
       {/* Documents waiting on this company's review step (#1859); silent when none. */}
       <DocumentReviewQueue hideWhenEmpty />
 
@@ -82,7 +85,7 @@ export default function CompanyOverviewPage() {
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t.company.searchPlaceholder}
             aria-label={t.company.searchPlaceholder}
-            className="min-h-11 flex-1 min-w-[180px] rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400"
+            className="min-h-11 flex-1 min-w-[180px] rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
           />
           <div className="w-56">
             <Select aria-label={t.company.allStages} value={stage} onChange={(e) => setStage(e.target.value)}
@@ -98,7 +101,7 @@ export default function CompanyOverviewPage() {
         {loading ? (
           <SkeletonRows rows={6} />
         ) : shown.length === 0 ? (
-          <p className="text-center py-12 text-gray-600 dark:text-gray-400">{t.company.none}</p>
+          <p className="text-center py-12 text-gray-600 dark:text-gray-400">{relations.length === 0 ? t.company.none : t.common.noMatches}</p>
         ) : (
           <div className="divide-y divide-gray-50 dark:divide-gray-800">
             {shown.map((r) => (

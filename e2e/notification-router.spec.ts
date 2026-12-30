@@ -1,7 +1,10 @@
 import { test, expect } from '@playwright/test';
-import { prisma, seedUser, cleanupByEmail, uniqueEmail } from './helpers/db';
+import { prisma, seedUser, cleanupByEmail, uniqueEmail, seedMenteeWithRelation, cleanupMenteeWithRelation } from './helpers/db';
 import { notifyEvent, runDeferredDelivery, type DeferredDelivery } from '@/lib/notifications/router';
 import { runNotificationEmail } from '@/lib/notifications/emailJob';
+import { eventDef } from '@/lib/notifications/catalog';
+import { sendSupportPush } from '@/lib/messagePush';
+import { inAppAdapter } from '@/lib/notifications/adapters/inApp';
 import type { JobRecord } from '@/lib/jobs/queue';
 
 /**
@@ -172,10 +175,21 @@ test.describe('notification router', () => {
         expect(row.skipReason).toBe('category_off');
       }
 
+      // A mail group switched ON by hand still mails: the settings page shows
+      // that switch as on, whatever the older category says.
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { notificationPrefs: { deadlines: false, 'email:task_reminders': true } },
+      });
+      expect(
+        await notifyEvent(user.id, 'deadline.stagePassed', { menteeName: 'Aylin', relationId: 'rel-1' }, { dedupeKey: 'opted-in-mail' }),
+      ).toMatchObject({ sent: 0, queued: 1, skipped: 1 });
+      await prisma.job.deleteMany({ where: { id: { in: (await mailJobsFor(user.id)).map((j) => j.id) } } });
+      await prisma.notificationDelivery.deleteMany({ where: { userId: user.id, status: 'QUEUED' } });
+
       // THE POINT: the suppressed attempt did not burn the identity. Turn the
       // category back on and the same call — same dedupe key — still delivers.
       await prisma.user.update({ where: { id: user.id }, data: { notificationPrefs: {} } });
-      await prisma.notificationDelivery.deleteMany({ where: { userId: user.id } });
 
       const delivered = await notifyEvent(
         user.id,
@@ -185,9 +199,26 @@ test.describe('notification router', () => {
       );
       expect(delivered).toMatchObject({ sent: 1, skipped: 0 });
       expect(await prisma.notification.count({ where: { userId: user.id } })).toBe(1);
+      // The same ledger row, now SENT — and from here on it is a send like any other.
+      expect((await ledgerFor(user.id)).find((r) => r.channel === 'inApp')).toMatchObject({ status: 'SENT', skipReason: null });
+      const again = await notifyEvent(
+        user.id,
+        'deadline.stagePassed',
+        { menteeName: 'Aylin', relationId: 'rel-1' },
+        { dedupeKey: 'relation-1-2026-09-07', channels: ['inApp'] }
+      );
+      expect(again).toMatchObject({ sent: 0, deduped: 1 });
     } finally {
       await cleanup(email);
     }
+  });
+
+  test('a bell row that could not be written is a failure, not a send', async () => {
+    const def = eventDef('impersonation.accessed')!;
+    const outcome = await inAppAdapter.deliver({
+      deliveryId: 'none', def, userId: 'no-such-user', orgId: null, locale: 'en', params: {}, link: '/account', dedupeKey: 'none', card: null, email: null,
+    });
+    expect(outcome.status).toBe('FAILED');
   });
 
   test('a security disclosure ignores every switch', async () => {
@@ -287,6 +318,130 @@ test.describe('notification router', () => {
     }
   });
 
+  test('a held reminder looks at its meeting again before it leaves (#4510)', async () => {
+    const pair = await seedMenteeWithRelation(`held-${Date.now()}`, PW);
+    const hour = 60 * 60 * 1000;
+    const startsAt = new Date(Date.now() + 3 * hour);
+    const meeting = await prisma.meeting.create({ data: { relationId: pair.relationId, title: 'Held', scheduledAt: startsAt, createdById: pair.mentorId, rsvpToken: `held-${Date.now()}` } });
+    let n = 0;
+    // One held mail per call; the stored job payload is what the worker would run.
+    const hold = async (at: Date) => {
+      await notifyEvent(pair.mentorId, 'meeting_reminder.startingSoon', { title: 'Held', minutes: 60, when: 'x' }, {
+        channels: ['email'],
+        dedupeKey: `held-${++n}-${meeting.id}`,
+        reminderOf: { kind: 'meeting', id: meeting.id, startsAt: at.toISOString() },
+        email: { subject: 'Held', html: '<p>Held</p>', category: 'meeting-reminder' },
+      });
+      const jobs = (await mailJobsFor(pair.mentorId)).filter((j) => j.name === 'notification.deferred');
+      return jobs.map((j) => j.payload as unknown as DeferredDelivery).find((p) => p.reminderOf?.startsAt === at.toISOString() && !run.has(p.deliveryId))!;
+    };
+    const run = new Set<string>();
+    const release = async (d: DeferredDelivery) => {
+      run.add(d.deliveryId);
+      const outcome = await runDeferredDelivery(d);
+      return [outcome, (await prisma.notificationDelivery.findUniqueOrThrow({ where: { id: d.deliveryId } })).skipReason];
+    };
+    try {
+      await prisma.user.update({ where: { id: pair.mentorId }, data: { notificationPrefs: { quietHours: quietAroundNow() } } });
+      // Unchanged: it goes out.
+      expect(await release(await hold(startsAt))).toEqual(['queued', null]);
+      // Begun while it waited.
+      expect(await release(await hold(new Date(Date.now() - hour)))).toEqual(['skipped', 'expired']);
+      // Moved, then called off.
+      const moved = await hold(startsAt);
+      const later = new Date(startsAt.getTime() + hour);
+      await prisma.meeting.update({ where: { id: meeting.id }, data: { scheduledAt: later } });
+      expect(await release(moved)).toEqual(['skipped', 'superseded']);
+      const cancelled = await hold(later);
+      await prisma.meeting.update({ where: { id: meeting.id }, data: { status: 'CANCELLED' } });
+      expect(await release(cancelled)).toEqual(['skipped', 'superseded']);
+    } finally {
+      await prisma.job.deleteMany({ where: { id: { in: (await mailJobsFor(pair.mentorId)).map((j) => j.id) } } });
+      await prisma.notificationDelivery.deleteMany({ where: { userId: pair.mentorId } });
+      await prisma.meeting.deleteMany({ where: { id: meeting.id } });
+      await cleanupMenteeWithRelation(pair);
+    }
+  });
+
+  test('a night of messages is one push per thread, and none once it was read (#4513)', async () => {
+    const pair = await seedMenteeWithRelation(`night-${Date.now()}`, PW);
+    const conversation = await prisma.conversation.create({
+      data: { type: 'DIRECT', participants: { create: [{ userId: pair.mentorId }, { userId: pair.menteeId }] } },
+    });
+    const seat = { conversationId_userId: { conversationId: conversation.id, userId: pair.mentorId } };
+    let at = Date.now() - 60 * 60 * 1000;
+    // One held push per message, returned as the payload the worker would run.
+    const write = async () => {
+      at += 1000;
+      const m = await prisma.message.create({ data: { conversationId: conversation.id, senderId: pair.menteeId, body: 'hi', createdAt: new Date(at) } });
+      const r = await notifyEvent(pair.mentorId, 'message.new', { from: 'Aylin', conversationId: conversation.id }, { channels: ['push'], dedupeKey: `message:${m.id}`, messageId: m.id });
+      expect(r).toMatchObject({ queued: 1 });
+      const held = (await mailJobsFor(pair.mentorId)).map((j) => j.payload as unknown as DeferredDelivery).find((p) => p.messageId === m.id)!;
+      return { id: m.id, held };
+    };
+    const release = async (d: DeferredDelivery) => {
+      await runDeferredDelivery(d);
+      return (await prisma.notificationDelivery.findUniqueOrThrow({ where: { id: d.deliveryId } })).skipReason;
+    };
+    try {
+      await prisma.user.update({ where: { id: pair.mentorId }, data: { notificationPrefs: { quietHours: quietAroundNow() } } });
+      // Three in a night, the last one deleted: the second is the one that
+      // leaves (and finds no device here).
+      const [a, b, c] = [await write(), await write(), await write()];
+      await prisma.message.update({ where: { id: c.id }, data: { deletedForEveryoneAt: new Date() } });
+      expect(await release(a.held)).toBe('superseded');
+      expect(await release(b.held)).toBe('no_device');
+      expect(await release(c.held)).toBe('superseded');
+      // Read in the app before the window opened.
+      const read = await write();
+      await prisma.conversationParticipant.update({ where: seat, data: { lastReadAt: new Date() } });
+      expect(await release(read.held)).toBe('already_read');
+      // Muted meanwhile.
+      await prisma.conversationParticipant.update({ where: seat, data: { lastReadAt: null, mutedUntil: new Date(Date.now() + 60 * 60 * 1000) } });
+      expect(await release((await write()).held)).toBe('muted');
+    } finally {
+      await prisma.job.deleteMany({ where: { id: { in: (await mailJobsFor(pair.mentorId)).map((j) => j.id) } } });
+      await prisma.notificationDelivery.deleteMany({ where: { userId: pair.mentorId } });
+      await prisma.message.deleteMany({ where: { conversationId: conversation.id } });
+      await prisma.conversation.delete({ where: { id: conversation.id } });
+      await cleanupMenteeWithRelation(pair);
+    }
+  });
+
+  test('a support push obeys quiet hours: one per ticket, none once it was read (#4525)', async () => {
+    const adminEmail = uniqueEmail('sup-push-admin');
+    const userEmail = uniqueEmail('sup-push-user');
+    const admin = await seedUser(adminEmail, PW, 'ADMIN', 'Support Push Admin');
+    const user = await seedUser(userEmail, PW, 'MENTEE', 'Support Push User');
+    const ticket = await prisma.supportTicket.create({ data: { requesterId: user.id } });
+    let at = Date.now() - 60 * 60 * 1000;
+    const write = async () => {
+      at += 1000;
+      const m = await prisma.supportMessage.create({ data: { ticketId: ticket.id, senderId: user.id, body: 'help', createdAt: new Date(at) } });
+      await sendSupportPush(admin.id, { type: 'support.newMessage', params: { from: 'Aylin' }, preview: 'help', ticketId: ticket.id, messageId: m.id });
+      return (await mailJobsFor(admin.id)).map((j) => j.payload as unknown as DeferredDelivery).find((p) => p.supportMessageId === m.id)!;
+    };
+    const release = async (d: DeferredDelivery) => {
+      await runDeferredDelivery(d);
+      return (await prisma.notificationDelivery.findUniqueOrThrow({ where: { id: d.deliveryId } })).skipReason;
+    };
+    try {
+      await prisma.user.update({ where: { id: admin.id }, data: { notificationPrefs: { quietHours: quietAroundNow() } } });
+      const [a, b] = [await write(), await write()];
+      expect(a).toMatchObject({ link: '/admin/support', pushTag: `support:${ticket.id}` });
+      expect(await release(a)).toBe('superseded');
+      expect(await release(b)).toBe('no_device');
+      const c = await write();
+      await prisma.supportMessage.updateMany({ where: { ticketId: ticket.id }, data: { readAt: new Date() } });
+      expect(await release(c)).toBe('already_read');
+    } finally {
+      await prisma.job.deleteMany({ where: { id: { in: (await mailJobsFor(admin.id)).map((j) => j.id) } } });
+      await prisma.supportTicket.delete({ where: { id: ticket.id } });
+      await cleanup(userEmail);
+      await cleanup(adminEmail);
+    }
+  });
+
   test('account_security ignores the matrix and the quiet hours (#1714)', async () => {
     const email = uniqueEmail('notify-quiet-essential');
     const user = await seedUser(email, PW, 'MENTEE', 'Notify Quiet Essential');
@@ -311,18 +466,19 @@ test.describe('notification router', () => {
     }
   });
 
-  test('a recipient with no address gets the in-app row and no mail, and nothing throws', async () => {
+  test('an id that is nobody gets no mail and no bell row, says so, and nothing throws', async () => {
     // The contract every existing call site depends on: notify() has always
     // swallowed its own failures so a notification cannot break the action that
     // triggered it, and the router keeps that promise. An id that resolves to no
     // user is the degenerate case — it has no address, so the e-mail channel is
-    // recorded as skipped for the honest reason rather than attempted.
+    // recorded as skipped for the honest reason rather than attempted, and the
+    // bell row cannot be written, which the ledger says too.
     const orphanId = `notify-orphan-${Date.now()}`;
     try {
       const result = await notifyEvent(orphanId, 'evaluation.added', {});
-      expect(result.queued).toBe(0);
-      expect(result.failed).toBe(0);
+      expect(result).toMatchObject({ sent: 0, queued: 0, failed: 1 });
       const ledger = await ledgerFor(orphanId);
+      expect(ledger.find((r) => r.channel === 'inApp')).toMatchObject({ status: 'FAILED' });
       expect(ledger.find((r) => r.channel === 'email')).toMatchObject({
         status: 'SKIPPED',
         skipReason: 'no_address',

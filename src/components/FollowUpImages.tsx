@@ -20,11 +20,6 @@ export interface FollowUpImageItem {
 
 export const followUpImageSrc = (id: string) => `/api/follow-up-images/${id}`;
 
-/** The image files on a paste, if any. */
-export function pastedImageFiles(e: React.ClipboardEvent): File[] {
-  return Array.from(e.clipboardData?.files ?? []).filter((f) => f.type.startsWith('image/'));
-}
-
 /**
  * The images a follow-up form holds: the ones already on the follow-up (seeded
  * by `reset`) plus drafts uploaded from this form. Uploads go to `relationId`.

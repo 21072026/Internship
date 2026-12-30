@@ -27,12 +27,15 @@ const LOOKS_LIKE_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export function GuestInviteField({
   guests,
   onChange,
+  taken = [],
   max,
   disabled,
   testIdPrefix = 'guest',
 }: {
   guests: PendingGuest[];
   onChange: (next: PendingGuest[]) => void;
+  /** Addresses already invited to this meeting. */
+  taken?: string[];
   max: number;
   disabled?: boolean;
   /** Distinguishes the two panels that render this on the same page. */
@@ -49,7 +52,7 @@ export function GuestInviteField({
       setError(t.meetings.guests.invalid);
       return;
     }
-    if (guests.some((g) => g.email === email)) {
+    if (taken.includes(email) || guests.some((g) => g.email === email)) {
       setError(t.meetings.guests.duplicate);
       return;
     }
@@ -129,7 +132,7 @@ export function GuestInviteField({
           onBlur={commit}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${testIdPrefix}-email-error` : `${testIdPrefix}-email-hint`}
-          className="block min-h-11 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3.5 py-2.5 text-sm text-gray-900 dark:text-gray-100 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:border-blue-400 focus:ring-blue-100"
+          className="block min-h-11 w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 px-3.5 py-2.5 text-sm text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-1 focus:border-blue-500 focus:ring-blue-500"
         />
         <button
           type="button"

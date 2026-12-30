@@ -4,8 +4,8 @@
 // from its `useEffect` instead of a bare `console.error`, so that wiring the
 // real error tracker (#1600) is one edit here rather than one edit per
 // boundary. It stays a structured console line, and since #1600 the same error
-// also goes to the tracker relay (`browserErrorReporter.ts`, inert unless the
-// build has NEXT_PUBLIC_ERROR_TRACKING=1).
+// also goes to the tracker relay (`browserErrorReporter.ts`, inert when the
+// build has NEXT_PUBLIC_ERROR_TRACKING=0).
 //
 // Client-side module on purpose: `lib/logger.ts` reads `process.env.LOG_LEVEL`,
 // which the browser bundle has no value for.
@@ -26,6 +26,7 @@ export function reportBoundaryError(error: unknown, context: BoundaryErrorContex
   // The message and stack stay in the console and the server log; none of this
   // is rendered to the user — RouteErrorBoundary shows the digest and nothing
   // else, so a stack trace can never end up on a mentee's screen.
+  // eslint-disable-next-line no-console -- runs in the browser and reports by itself
   console.error('[boundary] ' + context.scope, {
     scope: context.scope,
     digest: digest ?? null,

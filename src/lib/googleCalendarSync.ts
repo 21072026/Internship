@@ -3,6 +3,8 @@ import { productNameForOrg } from '@/lib/orgBrand';
 import { anyCalendarSyncEnabled, enabledSyncProviders, type CalendarSyncProvider } from '@/lib/calendar/provider';
 import type { PushableMeeting } from '@/lib/calendar/pushable';
 import { CONFERENCE_NOTE_PREFIX } from '@/lib/calendar/conferenceNote';
+import { forgetBusy } from '@/lib/calendarFreeBusy';
+import { logger } from '@/lib/logger';
 
 export { pushableSelect, type PushableMeeting } from '@/lib/calendar/pushable';
 
@@ -29,11 +31,12 @@ export { pushableSelect, type PushableMeeting } from '@/lib/calendar/pushable';
  * Create or update this meeting on each given user's calendar.
  *
  * Per user, not per meeting: everyone connected gets the event on their OWN
- * calendar, which is the only place this app is allowed to write.
+ * calendar, which is the only place this app is allowed to write. `only` narrows
+ * it to one provider, for a calendar that was just connected.
  */
-export async function pushMeeting(meeting: PushableMeeting, userIds: string[]): Promise<number> {
+export async function pushMeeting(meeting: PushableMeeting, userIds: string[], only?: CalendarSyncProvider['kind']): Promise<number> {
   if (!meeting.scheduledAt) return 0;
-  const providers = enabledSyncProviders();
+  const providers = enabledSyncProviders().filter((p) => !only || p.kind === only);
   if (providers.length === 0) return 0;
 
   let pushed = 0;
@@ -64,6 +67,7 @@ async function pushOne(
     where: { meetingId_connectionId: { meetingId: meeting.id, connectionId: auth.connectionId } },
   });
   const res = await provider.writeEvent(auth, meeting, product, link?.externalEventId ?? null).catch(() => null);
+  forgetBusy(auth.connectionId);
 
   if (!res || !res.ok) {
     await provider.noteError(auth.connectionId, res?.status ? `Calendar write failed (${res.status})` : 'Calendar write failed');
@@ -114,7 +118,10 @@ export async function removeMeeting(meetingId: string): Promise<void> {
     });
     for (const link of links) {
       const auth = await provider.accessTokenFor(link.connection.userId);
-      if (auth) await provider.deleteEvent(auth, link.connection.calendarId, link.externalEventId).catch(() => {});
+      if (auth) {
+        await provider.deleteEvent(auth, link.connection.calendarId, link.externalEventId).catch(() => {});
+        forgetBusy(auth.connectionId);
+      }
       // Drop our record either way: the meeting is gone from this app, and a
       // link pointing at an event we can no longer reach is worse than no link.
       await prisma.calendarEventLink.delete({ where: { id: link.id } }).catch(() => {});
@@ -155,5 +162,5 @@ export async function withdrawMeetings(ids: string[], timeoutMs = CALENDAR_WITHD
  */
 export function pushMeetingInBackground(meeting: PushableMeeting, userIds: string[]): void {
   if (!anyCalendarSyncEnabled()) return;
-  void pushMeeting(meeting, userIds).catch((e) => console.error('Calendar push failed:', e));
+  void pushMeeting(meeting, userIds).catch((e) => logger.error('Calendar push failed', { error: e }));
 }

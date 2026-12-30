@@ -66,7 +66,7 @@ test('public projects show with role and task count; a private project leaks not
   await page.goto(`/p/${menteeId}`);
   const section = page.getByTestId('public-projects');
   await expect(section).toBeVisible();
-  await expect(section.getByText(PUBLIC_PROJECT)).toBeVisible();
+  await expect(section.getByRole('link', { name: PUBLIC_PROJECT })).toHaveAttribute('href', `/projects/${projectIds[0]}`);
   await expect(section.getByText('Developer')).toBeVisible();
   await expect(section.getByText('React')).toBeVisible();
   // Only the two PUBLIC done tasks count — the private one never contributes.

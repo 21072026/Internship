@@ -235,7 +235,7 @@ imports `emailService` — never the reverse.
 
 | Cron | Job |
 |------|-----|
-| `*/15 * * * *` | dispatch every `SCHEDULED` issue whose time has come, and resume anything stuck in `SENDING` |
+| `*/15 * * * *` | dispatch every `SCHEDULED` issue whose time has come, and resume anything stuck in `SENDING`: untouched for five minutes, while a running send touches its issue every minute (#4506) |
 | `0 6 * * *` | the cadence: queue the next unused library issue when enough time has passed |
 
 The cadence **schedules, never sends** — for `newsletterSendHour` (default 09:00)

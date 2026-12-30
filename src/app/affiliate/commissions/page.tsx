@@ -58,7 +58,17 @@ export default async function AffiliateCommissionsPage({ searchParams }: { searc
         <EmptyState testId="affiliate-commissions" icon={Receipt} title={L.commissionsEmpty} />
       ) : (
         <Card>
-          <div className="overflow-x-auto">
+          <p className="mb-2 text-right">
+            <a
+              href={`/api/affiliate/export/commissions${data.status ? `?status=${data.status}` : ''}`}
+              download
+              className="text-sm font-medium text-blue-600 hover:underline"
+              data-testid="affiliate-commissions-csv"
+            >
+              {L.downloadCsv}
+            </a>
+          </p>
+          <div className="relative overflow-x-auto">
             <table className="w-full text-sm" data-testid="affiliate-commissions-table">
               <thead className="text-left text-gray-500">
                 <tr>
@@ -69,7 +79,7 @@ export default async function AffiliateCommissionsPage({ searchParams }: { searc
                   <th className="px-4 py-2 text-right">{L.colCommission}</th>
                   <th className="px-4 py-2">{L.colDue}</th>
                   <th className="px-4 py-2">{L.colStatus}</th>
-                  <th className="px-4 py-2"><span className="sr-only">{L.ask}</span></th>
+                  <th className="relative px-4 py-2"><span className="sr-only">{L.ask}</span></th>
                 </tr>
               </thead>
               <tbody>

@@ -154,9 +154,9 @@ test('the admin directory switches it, and the board neither offers nor accepts 
 
   // Reopened from the directory: the confirm, then the badge is gone.
   await gotoSettled(page, '/admin/users');
-  page.once('dialog', (d) => d.accept());
   await page.getByTestId(`user-actions-${ids.rep2}`).click();
   await page.getByTestId(`lead-handoffs-toggle-${ids.rep2}`).click();
+  await page.getByTestId('confirm-dialog-confirm').click();
   await expect(page.getByTestId(`lead-handoffs-closed-badge-${ids.rep2}`)).toHaveCount(0);
   await page.getByTestId(`user-actions-${ids.rep2}`).click();
   await expect(page.getByTestId(`lead-handoffs-toggle-${ids.rep2}`)).toHaveText('Close lead hand-offs');

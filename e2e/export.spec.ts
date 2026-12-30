@@ -68,3 +68,33 @@ test('analytics page offers print and Excel export', async ({ page }) => {
     await cleanupByEmail(adminEmail);
   }
 });
+
+test('the company list exports what the filters match', async ({ page }) => {
+  const adminEmail = uniqueEmail('xls-co-admin');
+  await seedUser(adminEmail, 'AdminPass123', 'ADMIN', 'Xls Co Admin');
+  const tag = `XlsCo${Date.now()}`;
+  // The admin of these specs has no org of its own; its rows live in the default one.
+  const org = await prisma.organization.findFirst({ where: { slug: 'default' }, select: { id: true } });
+  const ids: string[] = [];
+  for (const [name, industry] of [[`${tag} B`, 'Handel'], [`${tag} A`, 'IT'], [`Other ${Date.now()}`, 'IT']]) {
+    ids.push((await prisma.company.create({ data: { name, industry, orgId: org?.id ?? null, contactName: 'Ada' } })).id);
+  }
+  try {
+    await adminLogin(page, adminEmail, 'AdminPass123');
+    await setOrgFeatureFor(page, 'REPORT_EXPORT', true);
+    await page.goto('/admin/companies');
+    await page.getByTestId('companies-search').fill(tag);
+    await expect(page.getByText(`${tag} A`)).toBeVisible();
+    const [response] = await Promise.all([
+      page.waitForResponse((r) => r.url().includes('/api/admin/export/companies')),
+      page.waitForEvent('download'),
+      page.getByTestId('companies-export').click(),
+    ]);
+    const { sheets } = await response.json();
+    expect(sheets[0].columns.slice(0, 3)).toEqual(['Company', 'Industry', 'Size']);
+    expect(sheets[0].rows.map((r: string[]) => r.slice(0, 2)).sort()).toEqual([[`${tag} A`, 'IT'], [`${tag} B`, 'Handel']]);
+  } finally {
+    await prisma.company.deleteMany({ where: { id: { in: ids } } });
+    await cleanupByEmail(adminEmail);
+  }
+});

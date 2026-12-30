@@ -1,22 +1,25 @@
+import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
-import { isGoogleCalendarEnabled } from '@/lib/googleCalendar';
-import { accessTokenFor, calendarFetch, noteError } from '@/lib/googleCalendarClient';
+import { anyCalendarSyncEnabled, CALENDAR_SYNC_PROVIDERS, enabledSyncProviders, type SeriesEvent } from '@/lib/calendar/provider';
 import { CALENDAR_WITHDRAW_MS } from '@/lib/googleCalendarSync';
-import { meetingEnd } from '@/lib/meetingDuration';
 import { nextRuleOccurrence, parseDaysOfWeek } from '@/lib/meetingSeriesOccurrences';
 import { lastMeetingDay, type SeriesCadence } from '@/lib/seriesRule';
 import { resolveTimeZone } from '@/lib/timezone';
-import { weeklyRrule } from '@/lib/seriesRrule';
+import { weekdays } from '@/lib/seriesRrule';
 import { productNameForOrg } from '@/lib/orgBrand';
+import { forgetBusy } from '@/lib/calendarFreeBusy';
+import { logger } from '@/lib/logger';
 
 /**
- * A recurring project meeting on its members' own Google Calendars (#2654).
+ * A recurring meeting on its people's own calendars (#2654) — Google, and since
+ * #4362 Microsoft 365, through the CalendarSyncProvider interface. The file keeps
+ * its historical name, like googleCalendarSync.ts.
  *
  * A `MeetingSeries` is a rule, not rows (#1110): its occurrences are expanded on
  * the fly and have no `Meeting` row, so `pushMeeting()` had nothing to push and
  * a weekly project call never reached anybody's calendar. The mirror is ONE
- * recurring event per connected member, carrying an RRULE, and it is keyed by
- * `GoogleCalendarEventLink.seriesId`. Occurrences are NEVER materialised to
+ * recurring event per connected calendar, and it is keyed by
+ * `CalendarEventLink.seriesId`. Occurrences are NEVER materialised to
  * make this work, because that is the ghost-row bug #1110 removed.
  *
  * `syncSeries()` reconciles, it does not just push. The audience is the
@@ -44,18 +47,22 @@ export interface SyncableSeries extends SeriesCadence {
   active: boolean;
 }
 
-function eventBody(series: SyncableSeries, first: Date, rrule: string, product: string) {
-  // Google requires a zone on a recurring event: BYDAY and the wall clock are
-  // read in it, which is what keeps 09:00 at 09:00 across a DST change.
-  const timeZone = resolveTimeZone(series.timeZone);
+/** The series as one event, or null when it has nothing left to repeat. */
+function eventOf(series: SyncableSeries): SeriesEvent | null {
+  const days = weekdays(series.daysOfWeek);
+  // The next REAL occurrence (#2013): a meeting week of the cadence, before its
+  // end — or none, and the calendars are withdrawn below.
+  const first = series.active && days.length > 0 ? nextRuleOccurrence(series) : null;
+  if (!first) return null;
   return {
-    summary: series.title,
-    description: series.fixedLink ? `Join: ${series.fixedLink}` : undefined,
-    location: series.fixedLink ?? undefined,
-    start: { dateTime: first.toISOString(), timeZone },
-    end: { dateTime: meetingEnd(first, series).toISOString(), timeZone },
-    recurrence: [rrule],
-    source: { title: product, url: series.fixedLink ?? undefined },
+    title: series.title,
+    first,
+    durationMinutes: series.durationMinutes,
+    timeZone: resolveTimeZone(series.timeZone),
+    link: series.fixedLink,
+    days,
+    intervalWeeks: Math.max(1, Math.trunc(Number(series.intervalWeeks ?? 1)) || 1),
+    lastDay: lastMeetingDay(parseDaysOfWeek(series.daysOfWeek), series),
   };
 }
 
@@ -77,14 +84,14 @@ async function audienceOf(series: SyncableSeries): Promise<string[]> {
   return [...new Set(members.map((m) => m.userId))];
 }
 
-async function deleteLink(link: { id: string; externalEventId: string; connection: { userId: string; calendarId: string } }) {
-  const auth = await accessTokenFor(link.connection.userId);
-  if (auth) {
-    await calendarFetch(
-      auth.token,
-      `/calendars/${encodeURIComponent(link.connection.calendarId)}/events/${encodeURIComponent(link.externalEventId)}`,
-      { method: 'DELETE' },
-    ).catch(() => null);
+type StaleLink = { id: string; externalEventId: string; connection: { userId: string; calendarId: string; provider: string } };
+
+async function deleteLink(link: StaleLink) {
+  const provider = CALENDAR_SYNC_PROVIDERS.find((p) => p.kind === link.connection.provider);
+  const auth = await provider?.accessTokenFor(link.connection.userId);
+  if (provider && auth) {
+    await provider.deleteEvent(auth, link.connection.calendarId, link.externalEventId).catch(() => {});
+    forgetBusy(auth.connectionId);
   }
   // Dropped either way, for the reason removeMeeting() gives: a link to an
   // event we can no longer reach is worse than no link.
@@ -92,70 +99,74 @@ async function deleteLink(link: { id: string; externalEventId: string; connectio
 }
 
 /**
- * Bring every connected member's calendar to the series' current state. Returns
- * how many events were written (created or updated).
+ * Bring every connected calendar to the series' current state. Returns how many
+ * events were written (created or updated). `only` writes one person's calendar at
+ * one provider and withdraws nothing: a calendar that was just connected.
  */
-export async function syncSeries(series: SyncableSeries): Promise<number> {
-  if (!isGoogleCalendarEnabled()) return 0;
+export async function syncSeries(series: SyncableSeries, only?: { userId: string; kind: string }): Promise<number> {
+  const providers = enabledSyncProviders().filter((p) => !only || p.kind === only.kind);
+  if (providers.length === 0) return 0;
 
-  const rrule = weeklyRrule(series.daysOfWeek, {
-    intervalWeeks: series.intervalWeeks,
-    lastDay: lastMeetingDay(parseDaysOfWeek(series.daysOfWeek), series),
-  });
-  // The next REAL occurrence (#2013): a meeting week of the cadence, before its
-  // end — or none, and the calendars are withdrawn below.
-  const first = series.active && rrule ? nextRuleOccurrence(series) : null;
-  const audience = first ? await audienceOf(series) : [];
+  const event = eventOf(series);
+  const audience = (event ? await audienceOf(series) : []).filter((id) => !only || id === only.userId);
 
   let pushed = 0;
   const kept = new Set<string>();
   for (const userId of audience) {
-    const auth = await accessTokenFor(userId);
-    if (!auth) continue;
-    kept.add(auth.connectionId);
-
-    const link = await prisma.calendarEventLink.findUnique({
-      where: { seriesId_connectionId: { seriesId: series.id, connectionId: auth.connectionId } },
-    });
     // Named per RECIPIENT: the event lands in that person's calendar and must
     // name the product their account lives in (docs/worlds.md).
-    const owner = await prisma.user.findUnique({ where: { id: userId }, select: { orgId: true } });
-    const product = await productNameForOrg(owner?.orgId);
-    const path = `/calendars/${encodeURIComponent(auth.calendarId)}/events${link ? `/${encodeURIComponent(link.externalEventId)}` : ''}`;
-    const res = await calendarFetch(auth.token, path, {
-      method: link ? 'PATCH' : 'POST',
-      body: JSON.stringify(eventBody(series, first!, rrule!, product)),
-    }).catch(() => null);
-
-    if (!res || !res.ok) {
-      await noteError(auth.connectionId, res ? `Calendar write failed (${res.status})` : 'Calendar write failed');
-      // A remembered event Google no longer has: forget it, so the next sync
-      // creates a fresh one instead of patching a ghost.
-      if (res?.status === 404 && link) {
-        await prisma.calendarEventLink.delete({ where: { id: link.id } }).catch(() => {});
+    let product: string | null = null;
+    for (const provider of providers) {
+      const auth = await provider.accessTokenFor(userId);
+      if (!auth) continue;
+      kept.add(auth.connectionId);
+      if (product === null) {
+        const owner = await prisma.user.findUnique({ where: { id: userId }, select: { orgId: true } });
+        product = await productNameForOrg(owner?.orgId);
       }
-      continue;
-    }
 
-    const eventId = typeof res.body.id === 'string' ? res.body.id : link?.externalEventId;
-    if (eventId) {
-      await prisma.calendarEventLink.upsert({
+      const link = await prisma.calendarEventLink.findUnique({
         where: { seriesId_connectionId: { seriesId: series.id, connectionId: auth.connectionId } },
-        update: { externalEventId: eventId, pushedAt: new Date() },
-        create: { seriesId: series.id, connectionId: auth.connectionId, externalEventId: eventId },
       });
+      const res = await provider.writeSeries(auth, event!, product, link?.externalEventId ?? null).catch(() => null);
+      forgetBusy(auth.connectionId);
+      if (!res || !res.ok) {
+        await provider.noteError(auth.connectionId, res?.status ? `Calendar write failed (${res.status})` : 'Calendar write failed');
+        // A remembered event the provider no longer has: forget it, so the next
+        // sync creates a fresh one instead of patching a ghost.
+        if (res?.status === 404 && link) {
+          await prisma.calendarEventLink.delete({ where: { id: link.id } }).catch(() => {});
+        }
+        continue;
+      }
+
+      const eventId = res.eventId ?? link?.externalEventId;
+      if (eventId) {
+        await prisma.calendarEventLink.upsert({
+          where: { seriesId_connectionId: { seriesId: series.id, connectionId: auth.connectionId } },
+          update: { externalEventId: eventId, pushedAt: new Date() },
+          create: { seriesId: series.id, connectionId: auth.connectionId, externalEventId: eventId },
+        });
+      }
+      await prisma.calendarConnection
+        .update({ where: { id: auth.connectionId }, data: { lastSyncAt: new Date(), lastError: null } })
+        .catch(() => {});
+      pushed++;
     }
-    await prisma.calendarConnection
-      .update({ where: { id: auth.connectionId }, data: { lastSyncAt: new Date(), lastError: null } })
-      .catch(() => {});
-    pushed++;
   }
 
+  if (only) return pushed;
+
   // Everyone the series no longer reaches: cancelled, moved to another project,
-  // removed from this one, or a rule with no weekday left.
+  // removed from this one, or a rule with no weekday left. Only of a provider
+  // that is switched on — the others could not be told.
   const stale = await prisma.calendarEventLink.findMany({
-    where: { seriesId: series.id, connection: { provider: 'GOOGLE' }, ...(kept.size > 0 ? { connectionId: { notIn: [...kept] } } : {}) },
-    include: { connection: { select: { userId: true, calendarId: true } } },
+    where: {
+      seriesId: series.id,
+      connection: { provider: { in: providers.map((p) => p.kind) } },
+      ...(kept.size > 0 ? { connectionId: { notIn: [...kept] } } : {}),
+    },
+    include: { connection: { select: { userId: true, calendarId: true, provider: true } } },
   });
   for (const link of stale) await deleteLink(link);
 
@@ -169,8 +180,8 @@ export async function syncSeries(series: SyncableSeries): Promise<number> {
  * does. A calendar that does not answer never makes a save hang.
  */
 export async function syncSeriesBounded(series: SyncableSeries, timeoutMs = CALENDAR_WITHDRAW_MS): Promise<void> {
-  if (!isGoogleCalendarEnabled()) return;
-  const work = syncSeries(series).catch((e) => console.error('Google Calendar series sync failed:', e));
+  if (!anyCalendarSyncEnabled()) return;
+  const work = syncSeries(series).catch((e) => logger.error('Calendar series sync failed', { error: e }));
   let timer: ReturnType<typeof setTimeout> | undefined;
   const deadline = new Promise<void>((resolve) => {
     timer = setTimeout(resolve, timeoutMs);
@@ -179,8 +190,23 @@ export async function syncSeriesBounded(series: SyncableSeries, timeoutMs = CALE
   if (timer) clearTimeout(timer);
 }
 
-/** Fire-and-forget, for a create or a schedule change: the save never waits on Google. */
+/** Fire-and-forget, for a create or a schedule change: the save never waits on a provider. */
 export function syncSeriesInBackground(series: SyncableSeries): void {
-  if (!isGoogleCalendarEnabled()) return;
-  void syncSeries(series).catch((e) => console.error('Google Calendar series sync failed:', e));
+  if (!anyCalendarSyncEnabled()) return;
+  void syncSeries(series).catch((e) => logger.error('Calendar series sync failed', { error: e }));
+}
+
+/**
+ * Reconcile the active series of a relation or a project after its PEOPLE
+ * changed (#4347): the audience is read live, so a leaver's event is withdrawn
+ * and a joiner gets one.
+ */
+export async function syncSeriesOf(where: Pick<Prisma.MeetingSeriesWhereInput, 'relationId' | 'projectId'>): Promise<void> {
+  if (!anyCalendarSyncEnabled()) return;
+  for (const series of await prisma.meetingSeries.findMany({ where: { ...where, active: true } })) await syncSeries(series);
+}
+
+/** The same for a project's member change; the request never waits on a provider. */
+export function syncProjectSeriesInBackground(projectId: string): void {
+  void syncSeriesOf({ projectId }).catch((e) => logger.error('Calendar series sync failed', { error: e }));
 }

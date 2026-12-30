@@ -5,8 +5,9 @@
 //
 // The instrument is the `outcome_destination` template (src/lib/surveyTemplates.ts),
 // sent by an ordinary campaign with the DAYS_AFTER_END trigger. This file owns
-// the codes, the survey input that instantiates it, and the aggregation; the
-// rows are read in src/lib/outcomesData.ts.
+// the codes and the aggregation; src/lib/outcomeSurvey.ts holds the survey input
+// that instantiates it (server only: it carries every language), and the rows
+// are read in src/lib/outcomesData.ts.
 //
 // THREE RULES THE REPORT KEEPS
 //   • Its knowledge rate stands next to it. A destination table without
@@ -17,8 +18,7 @@
 //   • The response floor applies per bucket. A cohort with three answers shows
 //     its knowledge rate and nothing else — three answers name three people.
 
-import { getDictionary } from '@/i18n/dictionaries';
-import { surveyInputFromTemplate } from '@/lib/surveyTemplateInput';
+import type { Dictionary } from '@/i18n/dictionaries';
 import { applyResponseFloor, SURVEY_MIN_RESPONSES } from '@/lib/surveyPrivacy';
 
 export const OUTCOME_TEMPLATE_KEY = 'outcome_destination';
@@ -37,20 +37,9 @@ export const OUTCOME_DEFAULT_OFFSET = 90;
 /** Destinations that count as "placed" in a headline rate. */
 export const PLACED: readonly Destination[] = ['EMPLOYED_HERE', 'EMPLOYED_ELSEWHERE', 'CONTINUING_STUDY'];
 
-/**
- * The `createSurvey` input for the destination instrument: every label in all
- * three languages and the choice values as codes, so the stored answer is
- * `EMPLOYED_ELSEWHERE` whatever language it was given in.
- */
-export function outcomeSurveyInput() {
-  // The generic instantiation (src/lib/surveyTemplateInput.ts), pinned to the
-  // audience and the mode this report's rules depend on.
-  return surveyInputFromTemplate(OUTCOME_TEMPLATE_KEY, { audience: 'MENTEE', anonymity: 'IDENTIFIED' })!;
-}
-
-/** The destination labels in one language, for a report. */
-export function destinationLabels(locale: 'en' | 'tr' | 'de'): Record<Destination, string> {
-  const o = getDictionary(locale).surveyTemplates.outcomeDestination.options;
+/** The destination labels for a report, from the `surveyTemplates` texts of its language. */
+export function destinationLabels(texts: Dictionary['surveyTemplates']): Record<Destination, string> {
+  const o = texts.outcomeDestination.options;
   return {
     EMPLOYED_HERE: o.employedHere,
     EMPLOYED_ELSEWHERE: o.employedElsewhere,

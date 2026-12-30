@@ -30,6 +30,7 @@ import {
 } from '@/lib/interviewRequests';
 import { isPastTime } from '@/lib/pastTime';
 import { z } from 'zod';
+import { logger } from '@/lib/logger';
 
 class NotApproved extends Error {}
 
@@ -240,7 +241,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
       try {
         await sendMeetingInviteEmail({
-          to: current.mentee.email,
+          attendeeEmail: current.mentee.email,
           fullName: current.mentee.fullName,
           title,
           scheduledAt: when,
@@ -256,7 +257,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
           durationMinutes: meeting.durationMinutes,
         });
       } catch (e) {
-        console.error('Interview invite email failed:', e);
+        logger.error('Interview invite email failed', { error: e });
       }
 
       // Everyone hears the CONFIRMED time, on their own clock (#1422).

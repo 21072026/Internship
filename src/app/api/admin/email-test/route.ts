@@ -14,12 +14,9 @@ import { logActivity } from '@/lib/activity';
 import { resolveOrgId } from '@/lib/orgScope';
 import { DEFAULT_VERTICAL } from '@/lib/verticals';
 import { inboundEmailDomain } from '@/lib/replyToken';
+import { escapeHtmlStrict as esc } from '@/lib/escapeHtml';
 
 const schema = z.object({ to: z.email() });
-
-// The brand name is tenant-supplied text going into markup.
-const esc = (s: string) =>
-  s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
 
 // GET — SMTP connectivity + the addresses the app sends from, so an admin can
 // confirm configuration at a glance before sending a probe.

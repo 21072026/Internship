@@ -7,7 +7,7 @@ test.afterAll(async () => {
 
 test('a fresh mentee sees the first-run checklist on the dashboard', async ({ page }) => {
   const email = uniqueEmail('checklist');
-  await seedUser(email, 'CheckPass123', 'MENTEE', 'Checklist Mentee');
+  const mentee = await seedUser(email, 'CheckPass123', 'MENTEE', 'Checklist Mentee');
 
   try {
     await page.goto('/auth/signin');
@@ -22,7 +22,23 @@ test('a fresh mentee sees the first-run checklist on the dashboard', async ({ pa
     const checklist = page.getByTestId('onboarding-checklist');
     await expect(checklist.getByText('Upload your CV')).toBeVisible();
     await expect(checklist.getByText('Make your profile public')).toBeVisible();
+
+    // The list leads to the mentor request, and so do the pages that stay
+    // empty without a mentor.
+    await checklist.getByTestId('onboarding-step-requestMentor').click();
+    await expect(page.getByTestId('mentorship-request')).toBeInViewport();
+    await page.goto('/portal/requests');
+    await page.getByTestId('empty-portal-requests').getByRole('link').click();
+    await page.waitForURL((u) => u.pathname === '/portal' && u.hash === '#mentor-request');
+    await page.goto('/portal/journey');
+    await expect(page.getByTestId('no-mentor-request')).toHaveAttribute('href', '/portal#mentor-request');
+
+    // A waiting request ticks the step off.
+    await prisma.mentorshipRequest.create({ data: { menteeId: mentee.id } });
+    const { steps } = (await (await page.request.get('/api/onboarding')).json()) as { steps: { key: string; done: boolean }[] };
+    expect(steps.find((s) => s.key === 'requestMentor')?.done).toBe(true);
   } finally {
+    await prisma.mentorshipRequest.deleteMany({ where: { menteeId: mentee.id } });
     await cleanupByEmail(email);
   }
 });
@@ -44,6 +60,24 @@ test('a fresh mentor sees the profile/availability checklist on the dashboard (#
     await expect(checklist.getByTestId('onboarding-step-interestsOrSkills')).toBeVisible();
     await expect(checklist.getByTestId('onboarding-step-mentorCapacity')).toBeVisible();
     await expect(checklist.getByTestId('onboarding-step-availability')).toBeVisible();
+  } finally {
+    await cleanupByEmail(email);
+  }
+});
+
+test('a completed step is folded away until it is asked for', async ({ page }) => {
+  const email = uniqueEmail('checklist-folded');
+  const mentor = await seedUser(email, 'CheckPass123', 'MENTOR', 'Folded Mentor');
+  await prisma.user.update({ where: { id: mentor.id }, data: { bio: 'I love mentoring.' } });
+  try {
+    await signIn(page, email, 'CheckPass123', '/mentor');
+    const checklist = page.getByTestId('onboarding-checklist');
+    await expect(checklist.getByTestId('onboarding-step-availability')).toBeVisible({ timeout: 10_000 });
+    await expect(checklist.getByTestId('onboarding-step-bio')).toHaveCount(0);
+    await checklist.getByRole('button', { name: 'Show completed steps (1)' }).click();
+    await expect(checklist.getByTestId('onboarding-step-bio')).toBeVisible();
+    await checklist.getByRole('button', { name: 'Hide completed steps (1)' }).click();
+    await expect(checklist.getByTestId('onboarding-step-bio')).toHaveCount(0);
   } finally {
     await cleanupByEmail(email);
   }
@@ -92,6 +126,14 @@ test('a fresh admin sees the whole launch list, with a guide behind each step (#
     await signIn(page, email, 'CheckPass123', '/admin');
     const checklist = page.getByTestId('onboarding-checklist');
     await expect(checklist).toBeVisible({ timeout: 10_000 });
+    // Other rows in this database may have completed steps already: those are
+    // folded until asked for, and only the open ones are listed at first.
+    const { steps } = (await (await page.request.get('/api/onboarding')).json()) as { steps: { key: string; done: boolean }[] };
+    const done = steps.filter((s) => s.done);
+    await expect(checklist.locator('[data-testid^="onboarding-step-"]')).toHaveCount(steps.length - done.length);
+    const toggle = checklist.getByTestId('onboarding-toggle-done');
+    await expect(toggle).toHaveCount(done.length ? 1 : 0);
+    if (done.length) await toggle.click();
     for (const key of [
       'configurePipeline',
       'setStageSlas',

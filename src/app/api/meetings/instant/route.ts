@@ -8,11 +8,14 @@ import { sendMeetingInviteEmail } from '@/services/emailService';
 import { emit } from '@/lib/events/emit';
 import { withTenantScope } from '@/lib/orgContext';
 import { enforceRateLimit } from '@/lib/rateLimit';
-import { emailGroupAllowedForCategory } from '@/lib/emailGroups';
 import { notify } from '@/lib/notify';
+import { dictionaryFor, emailDictionary } from '@/i18n/emailDictionary';
+import { defaultLocale, isLocale, type Locale } from '@/i18n/config';
+import { interpolate } from '@/lib/interpolate';
 import { resolveMeetingContext, resolveMeetingLink, type Invitee } from '@/lib/meetingContext';
 import { meetingLinkRefusal } from '@/lib/meetingRoom';
 import { requireCapability } from '@/lib/capabilityGate';
+import { logger } from '@/lib/logger';
 
 // "Start a meeting now" (#1052).
 //
@@ -124,12 +127,17 @@ export async function POST(request: Request) {
       // notification. Posted as the organizer, not as a faceless system row —
       // Message has no system flag, and "who called us in" is worth knowing.
       if (ctx.conversationId) {
-        const who = session.user.name ?? 'Someone';
+        // Written as the organizer, so in the organizer's language: one row is
+        // read by everybody in the thread.
+        const me = await prisma.user.findUnique({ where: { id: session.user.id }, select: { preferredLanguage: true } });
+        const loc: Locale = isLocale(me?.preferredLanguage ?? undefined) ? (me!.preferredLanguage as Locale) : defaultLocale;
+        const copy = (await emailDictionary(loc, session.user.orgId).catch(() => dictionaryFor(loc, null))).personMail;
+        const line = interpolate(copy.instantMeeting.chat, { name: session.user.name ?? copy.message.someone, title });
         await prisma.message.create({
           data: {
             conversationId: ctx.conversationId,
             senderId: session.user.id,
-            body: `📹 ${who} started a meeting: ${title}\n${meetLink}`,
+            body: `${line}\n${meetLink}`,
             channel: 'IN_APP',
           },
         });
@@ -171,21 +179,17 @@ async function inviteAll(
         organizer ? { organizer, title } : { title },
         meetLink
       );
-      // One check, on this mail's own group. The `emailAllowed(inv,
-      // 'meetingReminders')` conjunct that used to stand in front of it reads a
-      // key mapping to meeting_reminders, so an opt-out from the automated
-      // reminder blast killed the invitation too — invisibly, because the
-      // preference surfaces showed meeting_invites as ON. That key is now in
-      // meeting_invites.legacy, so the opt-out survives where it is displayed
-      // and an explicit opt-in can override it.
-      if (!emailGroupAllowedForCategory(inv, 'meeting-invite')) return;
+      // The mail's switches (group meeting_invites, the channel matrix, quiet
+      // hours) are asked by the router inside sendMeetingInviteEmail().
       // For a relation invite, use that relation's own token; otherwise any row
       // works (a project/chat meeting has exactly one).
       const row = inv.relationId ? rows.find((r) => r.relationId === inv.relationId) : rows[0];
       if (!row) return;
       try {
         await sendMeetingInviteEmail({
-          to: inv.email,
+          attendeeEmail: inv.email,
+          startedNow: true,
+          organizerName: organizer,
           fullName: inv.fullName,
           title,
           scheduledAt: null,
@@ -200,7 +204,7 @@ async function inviteAll(
           orgId,
         });
       } catch (e) {
-        console.error('Instant meeting invite email failed:', e);
+        logger.error('Instant meeting invite email failed', { error: e });
       }
     })
   );

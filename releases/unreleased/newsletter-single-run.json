@@ -1,0 +1,15 @@
+{
+  "bump": "patch",
+  "changelog": "- **A newsletter that is still being sent is not sent a second time** (#4506). The quarter-hour tick resumed every issue in `SENDING`, a run still in progress included, which mailed people twice (bulk mail inline) or counted them twice (bulk mail queued). A run now touches its issue every minute and only one that has been quiet for five minutes is resumed.",
+  "notes": {
+    "en": [
+      "A newsletter whose sending takes longer than a few minutes no longer reaches the same person twice or shows doubled figures."
+    ],
+    "tr": [
+      "Gönderimi birkaç dakikadan uzun süren bülten artık aynı kişiye iki kez gitmiyor ve sayıları ikiye katlanmıyor."
+    ],
+    "de": [
+      "Ein Newsletter, dessen Versand länger als ein paar Minuten dauert, erreicht niemanden mehr doppelt und zeigt keine verdoppelten Zahlen."
+    ]
+  }
+}

@@ -11,6 +11,7 @@ import { Card, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Select } from '@/components/ui/Select';
 import { useT } from '@/i18n/client';
 import { APPLICATION_STAGES, DISPOSITION_CODES, canTransition, type ApplicationStage } from '@/lib/applications';
+import { sendRequest } from '@/lib/sendRequest';
 
 // The admin's requisition detail (#1401): who is on this role (the applicant
 // board's rows, flattened), and who would fit it (the matching-candidates list,
@@ -73,7 +74,7 @@ export default function AdminRequisitionDetailPage() {
 
   const shortlist = async (menteeId: string) => {
     setError(''); setBusy(menteeId);
-    const res = await fetch(`/api/requisitions/${id}/shortlist`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ menteeId }) });
+    const res = await sendRequest(`/api/requisitions/${id}/shortlist`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ menteeId }) });
     setBusy(null);
     if (!res.ok) {
       const code = (await res.json().catch(() => ({}))).code;
@@ -84,7 +85,7 @@ export default function AdminRequisitionDetailPage() {
 
   const remove = async (applicant: Applicant, dispositionCode: string) => {
     setError(''); setBusy(applicant.id);
-    const res = await fetch(`/api/applications/${applicant.id}/stage`, {
+    const res = await sendRequest(`/api/applications/${applicant.id}/stage`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ toStage: 'REJECTED', expectedStage: applicant.stage, dispositionCode }),

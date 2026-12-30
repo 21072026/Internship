@@ -18,8 +18,9 @@
 // minted by one list is refused by another. A cursor that fails to decode is
 // a `400 validation_failed` — never a silent fall-back to page one (the #831
 // lesson: an unrecognised input is rejected, not given everything).
-import { createHmac, timingSafeEqual } from 'crypto';
+import { createHmac } from 'crypto';
 import { NextResponse } from 'next/server';
+import { safeEqual } from '@/lib/secretBox';
 import { requireServerSecret } from '@/lib/serverSecret';
 
 export const API_ERROR_TYPES = [
@@ -54,6 +55,8 @@ export const API_ERROR_TYPES = [
   // The row changed between the read and the guarded write (#3972: the
   // feedback review's triage while an admin edits the same report).
   'conflict',
+  // An unexpected failure on our side (#4275), with `requestId` in the body.
+  'internal_error',
 ] as const;
 export type ApiErrorType = (typeof API_ERROR_TYPES)[number];
 
@@ -120,7 +123,7 @@ export function decodeCursor(resource: string, raw: string): CursorPosition | nu
   const payload = raw.slice(0, dot);
   const sig = raw.slice(dot + 1);
   const expected = sign(resource, payload);
-  if (sig.length !== expected.length || !timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
+  if (!safeEqual(sig, expected)) return null;
   try {
     const parsed: unknown = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
     if (!Array.isArray(parsed) || parsed.length !== 2) return null;

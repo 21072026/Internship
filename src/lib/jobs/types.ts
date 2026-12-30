@@ -56,6 +56,8 @@ export interface JobPayloadMap {
   /// off its own `cron.schedule` today; giving it a name here is what lets
   /// #1676 move it onto the queue without inventing one.
   'jobs.deadLetterAlert': Record<string, never>;
+  /// One mail about the errors that are new in the ledger (`src/lib/jobs/errorAlert.ts`).
+  'errors.alert': Record<string, never>;
   /// One tick of the audit stream (#2012, `src/lib/auditDrain.ts`): ship the
   /// due drains' next batches. Runs off its own `cron.schedule` today, like
   /// the dead-letter alert; the name is here so #1673's worker can take it
@@ -157,6 +159,9 @@ export interface JobPayloadMap {
   /// Names only — the event is read from its `DomainEvent` row and the handler
   /// is resolved by `subscriber` name when the job runs, never serialised.
   'event.deliver': { eventId: string; subscriber: string };
+  /// The outbox safety net (#1680, src/lib/events/emit.ts): finish the fan-out
+  /// of `DomainEvent` rows still PENDING.
+  'outbox.relay': Record<string, never>;
   /// One (event × webhook subscription) delivery (#1695, src/lib/webhookDelivery.ts).
   /// Each attempt writes a `WebhookDelivery` row; the queue's backoff spaces retries.
   'webhook.deliver': { eventId: string; webhookId: string };
@@ -209,6 +214,14 @@ export interface JobPayloadMap {
     sealedEmail?: string;
     /** The chat card (#1942), carried so a held reminder keeps its join button. */
     card?: { subjectKey: string; actionUrl: string | null; supersede: boolean } | null;
+    /** The meeting a held reminder is about (#4510): asked again when the window opens. */
+    reminderOf?: { kind: 'meeting' | 'event'; id: string; startsAt: string };
+    /** The message a held push is about (#4513). */
+    messageId?: string;
+    /** The same for a support message (#4525). */
+    supportMessageId?: string;
+    /** The tray entry the push replaces. */
+    pushTag?: string;
   };
 }
 
@@ -220,11 +233,10 @@ export interface ScopedPayload {
 
 export type JobName = keyof JobPayloadMap;
 
-export type JobPayload<N extends JobName = JobName> = JobPayloadMap[N];
-
 export const JOB_NAMES: readonly JobName[] = [
   'jobs.pruneRuns',
   'jobs.deadLetterAlert',
+  'errors.alert',
   'audit.drain',
   'roster.sweep',
   'email.send',
@@ -268,6 +280,7 @@ export const JOB_NAMES: readonly JobName[] = [
   'evaluations.reminders',
   'programJourney.run',
   'event.deliver',
+  'outbox.relay',
   'automation.run',
   'webhook.deliver',
   'nudge.evaluate',
@@ -284,7 +297,3 @@ export function isJobName(value: unknown): value is JobName {
 /// `Job.name` is `@db.VarChar(64)`. Kept here as a constant so a future name
 /// that does not fit fails a test rather than a MySQL insert at 03:00.
 export const JOB_NAME_MAX_LENGTH = 64;
-
-/// `Job.lockedBy` is `@db.VarChar(64)` — a worker id longer than this would be
-/// truncated by MySQL, and a truncated id can collide with another worker's.
-export const WORKER_ID_MAX_LENGTH = 64;

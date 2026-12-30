@@ -15,10 +15,6 @@
 export const SOCIAL_PROVIDERS = ['google', 'microsoft', 'linkedin'] as const;
 export type SocialProvider = (typeof SOCIAL_PROVIDERS)[number];
 
-export function isSocialProvider(v: unknown): v is SocialProvider {
-  return typeof v === 'string' && (SOCIAL_PROVIDERS as readonly string[]).includes(v);
-}
-
 export interface SocialProviderSpec {
   label: string;
   issuer: string;

@@ -2,6 +2,7 @@
 
 import { signOut } from 'next-auth/react';
 import { absoluteHere } from '@/lib/safeRedirect';
+import { releasePushSubscription } from '@/lib/pushNotifications';
 
 // How long the sign-out waits for the service worker to confirm it emptied its
 // caches before giving up and doing the deletion from the page itself. Short on
@@ -68,8 +69,8 @@ async function askWorkerToPurge(): Promise<boolean> {
 }
 
 /**
- * Sign out of this browser — session, remembered device (#1495) AND the
- * service-worker cache (#1550).
+ * Sign out of this browser — session, remembered device (#1495), push
+ * subscription (#4487) AND the service-worker cache (#1550).
  *
  * A plain `signOut()` only drops the session cookie. With "remember me" that is
  * not a sign-out at all: the next page load would present the device cookie and
@@ -89,6 +90,9 @@ async function askWorkerToPurge(): Promise<boolean> {
 // ordinary local sign-out, and if the IdP is unreachable the person is already
 // signed out here.
 export async function signOutEverywhere(callbackUrl = '/auth/signin'): Promise<void> {
+  // First, while the session still exists: a signed-out browser must not keep
+  // showing this account's messages in its tray.
+  await releasePushSubscription();
   try {
     await fetch('/api/auth/remember', { method: 'DELETE' });
   } catch {

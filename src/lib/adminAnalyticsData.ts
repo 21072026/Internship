@@ -5,7 +5,8 @@
 // recomputed on the server, never taken from the client.
 //
 // Time-scoped metrics (trends, engagement counts, RSVP) honour an optional
-// from/to window (YYYY-MM-DD). Defaults to the last 6 calendar months. The
+// from/to window (YYYY-MM-DD). Defaults to the last 6 calendar months;
+// `from=all` reaches back to the first record (#4274). The
 // funnel / mentor / project distributions are current pipeline state, so they
 // are intentionally NOT date-filtered. The caller binds the tenant scope.
 
@@ -23,6 +24,7 @@ import { mentorWorkload as mentorWorkloadRows } from '@/lib/analyticsReports';
 import { relationProgramWhere, type ProgramFilter } from '@/lib/programFilterRule';
 import { programPeopleWhere, programRelationWhere, type GrantLike } from '@/lib/programScopeRule';
 import type { Prisma } from '@prisma/client';
+import { CURRENT_LINK_WHERE, FIRST_LINK_WHERE } from '@/lib/dealChainWhere';
 import { countsAsPlacement, PLACEMENT_RELATION_WHERE } from '@/lib/placement';
 
 export async function loadAdminAnalytics(
@@ -49,22 +51,6 @@ export async function loadAdminAnalytics(
   // `lte` bound used to exclude everything that happened on the day the admin
   // picked — including today, on the default view (#1501).
   const to = rangeEnd(params.to) ?? now;
-  const defaultFrom = new Date(to.getFullYear(), to.getMonth() - 5, 1);
-  let from = rangeStart(params.from) ?? defaultFrom;
-  if (from.getTime() > to.getTime()) from = defaultFrom;
-
-  // Monthly buckets spanning [from, to], oldest first, as YYYY-MM keys.
-  // Capped at 24 buckets so a huge range can't produce an unwieldy chart.
-  const monthKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-  const months: string[] = [];
-  const cursor = new Date(from.getFullYear(), from.getMonth(), 1);
-  const end = new Date(to.getFullYear(), to.getMonth(), 1);
-  while (cursor.getTime() <= end.getTime() && months.length < 24) {
-    months.push(monthKey(cursor));
-    cursor.setMonth(cursor.getMonth() + 1);
-  }
-  const inRange = { gte: from, lte: to };
-
   // The caller's tenant, by hand: `withTenantScope` is a passthrough with
   // MT_ENFORCE_ISOLATION off, so every count below used to sum every
   // organization on the database — a MARKETING admin's funnel, meeting and
@@ -89,8 +75,37 @@ export async function loadAdminAnalytics(
     : relationProgramWhere(program);
   const filtered = program.kind !== 'all' || scope !== null;
   const relationInScope = { relation: { is: { ...tenant, ...relWhere } } };
-  const interactionWhere = { date: inRange, ...(filtered ? relationInScope : interactionInTenant(tenant)) };
-  const meetingWhere = { scheduledAt: inRange, ...(filtered ? relationInScope : meetingInTenant(tenant)) };
+  const interactionScope = { ...CONTACT_INTERACTION_WHERE, ...(filtered ? relationInScope : interactionInTenant(tenant)) };
+  const meetingScope = filtered ? relationInScope : meetingInTenant(tenant);
+
+  const defaultFrom = new Date(to.getFullYear(), to.getMonth() - 5, 1);
+  // `from=all` ("All time"): back to the oldest thing this screen counts. A
+  // missing or malformed bound stays the six-month default.
+  const first =
+    params.from === 'all'
+      ? await Promise.all([
+          prisma.mentorshipRelation.aggregate({ where: withinTenant(relWhere, tenant), _min: { startDate: true } }),
+          prisma.interactionLog.aggregate({ where: interactionScope, _min: { date: true } }),
+          prisma.meeting.aggregate({ where: meetingScope, _min: { scheduledAt: true } }),
+        ]).then(([r, i, m]) => [r._min.startDate, i._min.date, m._min.scheduledAt].filter((d): d is Date => d !== null))
+      : [];
+  let from = first.length > 0 ? new Date(Math.min(...first.map((d) => d.getTime()))) : rangeStart(params.from) ?? defaultFrom;
+  if (from.getTime() > to.getTime()) from = defaultFrom;
+  const inRange = { gte: from, lte: to };
+  const interactionWhere = { date: inRange, ...interactionScope };
+  const meetingWhere = { scheduledAt: inRange, ...meetingScope };
+
+  // Monthly buckets spanning [from, to], oldest first, as YYYY-MM keys. At most
+  // 24, the NEWEST ones, so a huge range can't produce an unwieldy chart and
+  // the current month never drops out of it.
+  const monthKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  const months: string[] = [];
+  const cursor = new Date(to.getFullYear(), to.getMonth(), 1);
+  const start = new Date(from.getFullYear(), from.getMonth(), 1);
+  while (cursor.getTime() >= start.getTime() && months.length < 24) {
+    months.unshift(monthKey(cursor));
+    cursor.setMonth(cursor.getMonth() - 1);
+  }
 
   const [byStage, interactions, meetings, rsvpGroups, projectRows, relDates, interactionDates] = await Promise.all([
     // The funnel is the PLACEMENT funnel (#1504): a COACHING relation's stage
@@ -98,17 +113,17 @@ export async function loadAdminAnalytics(
     // can leave out the hires that are not ours without a second query.
     prisma.mentorshipRelation.groupBy({
       by: ['pipelineStatus', 'employmentAttribution'],
-      where: withinTenant({ ...relWhere, ...PLACEMENT_RELATION_WHERE }, tenant),
+      where: withinTenant<Prisma.MentorshipRelationWhereInput>({ AND: [relWhere, PLACEMENT_RELATION_WHERE, CURRENT_LINK_WHERE] }, tenant),
       _count: { _all: true },
     }),
-    prisma.interactionLog.count({ where: { ...interactionWhere, ...CONTACT_INTERACTION_WHERE } }),
+    prisma.interactionLog.count({ where: interactionWhere }),
     prisma.meeting.count({ where: meetingWhere }),
     prisma.meeting.groupBy({ by: ['rsvp'], where: meetingWhere, _count: { _all: true } }),
     prisma.project.findMany({
       where: withinTenant({}, tenant),
       select: { name: true, _count: { select: { relations: filtered ? { where: relWhere } : true } } },
     }),
-    prisma.mentorshipRelation.findMany({ where: withinTenant({ startDate: inRange, ...relWhere }, tenant), select: { startDate: true } }),
+    prisma.mentorshipRelation.findMany({ where: withinTenant<Prisma.MentorshipRelationWhereInput>({ AND: [{ startDate: inRange }, relWhere, FIRST_LINK_WHERE] }, tenant), select: { startDate: true } }),
     prisma.interactionLog.findMany({ where: interactionWhere, select: { date: true } }),
   ]);
 
@@ -159,7 +174,7 @@ export async function loadAdminAnalytics(
   // which a customer that renamed its pipeline does not have, so the headline
   // conversion and every mentor's outcome count read zero. For an org on the
   // built-in catalogue `finished` is exactly those two keys.
-  const orgId = (session.user as { orgId?: string | null }).orgId ?? null;
+  const orgId = session.user.orgId ?? null;
   const [outcome, capabilities] = await Promise.all([
     outcomeStageKeys(orgId, locale),
     // The tenant's module set (#2423), resolved through the SAME path the

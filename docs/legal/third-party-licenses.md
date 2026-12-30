@@ -2,7 +2,7 @@
 
 <!-- GENERATED FILE — do not edit by hand.
      Regenerate with: npm run check:licenses -- --write
-     license-inventory-signature: 96779d49882a6c3f -->
+     license-inventory-signature: 54d9b4fbc68347e9 -->
 
 > Not legal advice. This is the machine-checked inventory a procurement
 > questionnaire asks for, and the input to a lawyer’s review — not a
@@ -18,11 +18,11 @@ commercial grant impossible. Both questions are checked separately, per
 package, by `npm run check:licenses` on every pull request.
 
 **Scope**: the production dependency tree read from `package-lock.json`
-— 285 packages over 306 installation paths, the same set
+— 286 packages over 308 installation paths, the same set
 described by that build’s CycloneDX SBOM at `/sbom.cdx.json` (both read this
 one source, so the two documents cannot disagree).
 
-**Development dependencies** (370 packages) are not listed here and do not
+**Development dependencies** (368 packages) are not listed here and do not
 gate the build: nothing imports them at runtime, so no licence obligation
 attaches to them through this application. Worth stating plainly rather than
 waving through, though — the container image does physically contain them,
@@ -35,7 +35,7 @@ generation — so the exclusion changes no answer today.
 
 | Verdict | Packages | What it means |
 |---|---:|---|
-| ok | 268 | Permissive. No obligation beyond keeping the copyright notice. |
+| ok | 269 | Permissive. No obligation beyond keeping the copyright notice. |
 | ok · attribution | 1 | Permissive with an explicit attribution requirement (usually a data set rather than code). Satisfied by this inventory plus the notice shipped inside the package. |
 | ok · weak copyleft | 15 | File- or library-level copyleft (LGPL, MPL, EPL). Compatible with both the AGPL distribution and the commercial grant as long as the package is shipped unmodified and its own source stays available. Modifying one of these in place is what would change the answer. |
 | ok · allowlisted | 1 | The declared string is not a resolvable SPDX expression, and the real licence was established by hand. Every entry carries its reason in scripts/license-policy.mjs. |
@@ -48,7 +48,7 @@ licence being granted on top of it.
 
 | Declared licence | Packages | Verdict |
 |---|---:|---|
-| `MIT` | 186 | ok |
+| `MIT` | 187 | ok |
 | `Apache-2.0` | 31 | ok |
 | `ISC` | 30 | ok |
 | `LGPL-3.0-or-later` | 10 | ok · weak copyleft |
@@ -145,11 +145,11 @@ Declares the bare, non-SPDX string "BSD", which by itself is unresolvable — "B
 | `@pdf-lib/upng` | 1.0.1 | `MIT` | ok |
 | `@pinojs/redact` | 0.4.0 | `MIT` | ok |
 | `@prisma/client` | 5.22.0 | `Apache-2.0` | ok |
-| `@rrweb/packer` | 2.4.0 | `MIT` | ok |
-| `@rrweb/record` | 2.4.0 | `MIT` | ok |
-| `@rrweb/replay` | 2.4.0 | `MIT` | ok |
-| `@rrweb/types` | 2.4.0 | `MIT` | ok |
-| `@rrweb/utils` | 2.4.0 | `MIT` | ok |
+| `@rrweb/packer` | 2.4.2 | `MIT` | ok |
+| `@rrweb/record` | 2.4.2 | `MIT` | ok |
+| `@rrweb/replay` | 2.4.2 | `MIT` | ok |
+| `@rrweb/types` | 2.4.2 | `MIT` | ok |
+| `@rrweb/utils` | 2.4.2 | `MIT` | ok |
 | `@scarf/scarf` | 1.4.0 | `Apache-2.0` | ok |
 | `@selderee/plugin-htmlparser2` | 0.12.0 | `MIT` | ok |
 | `@stablelib/base64` | 1.0.1 | `MIT` | ok |
@@ -182,7 +182,7 @@ Declares the bare, non-SPDX string "BSD", which by itself is unresolvable — "B
 | `@xmldom/is-dom-node` | 1.0.1 | `MIT` | ok |
 | `@xmldom/xmldom` | 0.8.15, 0.9.12 | `MIT` | ok |
 | `@xstate/fsm` | 1.6.5 | `MIT` | ok |
-| `@zone-eu/mailsplit` | 5.4.16, 5.4.31 | `(MIT OR EUPL-1.1+)` | ok |
+| `@zone-eu/mailsplit` | 5.4.16, 5.4.33 | `(MIT OR EUPL-1.1+)` | ok |
 | `adler-32` | 1.3.1 | `Apache-2.0` | ok |
 | `agent-base` | 7.1.4 | `MIT` | ok |
 | `ansi-regex` | 5.0.1 | `MIT` | ok |
@@ -240,6 +240,7 @@ Declares the bare, non-SPDX string "BSD", which by itself is unresolvable — "B
 | `fflate` | 0.4.9 | `MIT` | ok |
 | `find-up` | 4.1.0 | `MIT` | ok |
 | `frac` | 1.1.2 | `Apache-2.0` | ok |
+| `fsevents` | 2.3.3 | `MIT` | ok |
 | `get-caller-file` | 2.0.5 | `ISC` | ok |
 | `he` | 1.2.0 | `MIT` | ok |
 | `html-to-text` | 10.0.1 | `MIT` | ok |
@@ -264,12 +265,12 @@ Declares the bare, non-SPDX string "BSD", which by itself is unresolvable — "B
 | `libmime` | 5.4.3, 5.6.5 | `MIT` | ok |
 | `libqp` | 2.1.1, 3.0.2 | `MIT` | ok |
 | `lie` | 3.3.0 | `MIT` | ok |
-| `linkify-it` | 6.1.1 | `MIT` | ok |
+| `linkify-it` | 6.1.2 | `MIT` | ok |
 | `locate-path` | 5.0.0 | `MIT` | ok |
 | `lop` | 0.4.2 | `BSD-2-Clause` | ok |
 | `lru-cache` | 6.0.0 | `ISC` | ok |
 | `lucide-react` | 0.577.0 | `ISC` | ok |
-| `mailparser` | 3.15.5 | `MIT` | ok |
+| `mailparser` | 3.15.10 | `MIT` | ok |
 | `mammoth` | 1.13.1 | `BSD-2-Clause` | ok |
 | `minimalistic-assert` | 1.0.1 | `ISC` | ok |
 | `minimist` | 1.2.8 | `MIT` | ok |
@@ -280,7 +281,7 @@ Declares the bare, non-SPDX string "BSD", which by itself is unresolvable — "B
 | `next` | 15.5.31 | `MIT` | ok |
 | `next-auth` | 4.24.15 | `ISC` | ok |
 | `node-cron` | 3.0.3 | `ISC` | ok |
-| `nodemailer` | 10.6.7 | `MIT-0` | ok |
+| `nodemailer` | 10.6.11, 11.1.0 | `MIT-0` | ok |
 | `oauth` | 0.9.15 | `MIT` | ok |
 | `object-hash` | 2.2.0 | `MIT` | ok |
 | `oidc-token-hash` | 5.2.0 | `MIT` | ok |
@@ -313,16 +314,16 @@ Declares the bare, non-SPDX string "BSD", which by itself is unresolvable — "B
 | `quick-format-unescaped` | 4.0.4 | `MIT` | ok |
 | `react` | 19.3.1 | `MIT` | ok |
 | `react-dom` | 19.3.1 | `MIT` | ok |
-| `react-hook-form` | 7.93.0 | `MIT` | ok |
+| `react-hook-form` | 7.94.0 | `MIT` | ok |
 | `readable-stream` | 2.3.8 | `MIT` | ok |
 | `real-require` | 0.2.0, 1.0.0 | `MIT` | ok |
 | `require-directory` | 2.1.1 | `MIT` | ok |
 | `require-main-filename` | 2.0.0 | `ISC` | ok |
 | `robust-predicates` | 3.0.3 | `Unlicense` | ok |
-| `rrdom` | 2.4.0 | `MIT` | ok |
-| `rrweb` | 2.4.0 | `MIT` | ok |
-| `rrweb-player` | 2.4.0 | `MIT` | ok |
-| `rrweb-snapshot` | 2.4.0 | `MIT` | ok |
+| `rrdom` | 2.4.2 | `MIT` | ok |
+| `rrweb` | 2.4.2 | `MIT` | ok |
+| `rrweb-player` | 2.4.2 | `MIT` | ok |
+| `rrweb-snapshot` | 2.4.2 | `MIT` | ok |
 | `safe-buffer` | 5.1.2 | `MIT` | ok |
 | `safe-stable-stringify` | 2.5.0 | `MIT` | ok |
 | `safer-buffer` | 2.1.2 | `MIT` | ok |

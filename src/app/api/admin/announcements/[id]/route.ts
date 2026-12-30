@@ -12,6 +12,7 @@ import {
   announcementImageUrl,
   ANNOUNCEMENT_IMAGE_MAX_BYTES,
   CONTENT_MISMATCH_ERROR,
+  imageRefusal,
 } from '@/lib/announcementImage';
 import {
   normalizeAnnouncementTranslations,
@@ -19,6 +20,7 @@ import {
   resolveAnnouncementText,
 } from '@/lib/announcementText';
 import { requirePermission } from '@/lib/authz';
+import { safeJson } from '@/lib/multipartJson';
 
 // Editing and deleting a published announcement (#1162). Until this existed a
 // typo in a broadcast was permanent and a superseded one stayed on everyone's
@@ -50,16 +52,6 @@ const schema = z.object({
   // The image's description (#3388). Absent = leave it alone; '' = decorative.
   imageAlt: z.string().max(TEXT_LIMITS.imageAltText).optional(),
 });
-
-/** A multipart field carrying JSON; an unparseable one is dropped, not thrown. */
-function safeJson(value: FormDataEntryValue | null): unknown {
-  if (typeof value !== 'string') return undefined;
-  try {
-    return JSON.parse(value);
-  } catch {
-    return undefined;
-  }
-}
 
 // Same two body shapes POST accepts: JSON when there is no file, multipart when
 // the admin swaps the image.
@@ -112,7 +104,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     const translations = normalizeAnnouncementTranslations(parsed.data.translations);
     const text = canonicalAnnouncementText(translations, parsed.data.text);
     if (!text) {
-      return NextResponse.json({ error: 'Validation failed', details: { formErrors: ['text required'] } }, { status: 400 });
+      return NextResponse.json({ error: 'Validation failed', code: 'text_required', details: { formErrors: ['text required'] } }, { status: 400 });
     }
 
     // Validated before anything is written, exactly as on POST: a rejected image
@@ -120,7 +112,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     let imageData: Buffer | null = null;
     if (image) {
       const invalid = await validateAnnouncementImage(image);
-      if (invalid) return NextResponse.json({ error: IMAGE_ERROR[invalid] }, { status: 400 });
+      if (invalid) return NextResponse.json({ error: IMAGE_ERROR[invalid], ...imageRefusal(invalid) }, { status: 400 });
       imageData = Buffer.from(await image.arrayBuffer());
     }
 

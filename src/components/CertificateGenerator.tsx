@@ -199,8 +199,8 @@ export function CertificateGenerator({
                 />
               </div>
 
-              {error && <p className="text-sm text-red-600">{error}</p>}
-              {success && <p className="text-sm text-green-600" data-testid="certificate-generated">{c.success}</p>}
+              {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+              {success && <p role="status" className="text-sm text-green-600" data-testid="certificate-generated">{c.success}</p>}
             </div>
 
             <div className="flex justify-end gap-2 border-t border-gray-100 dark:border-gray-800 p-4">

@@ -27,7 +27,7 @@ import { runWithOrg } from './orgContext';
 import { runUnscoped } from './tenantAmbient';
 import { findUsersInWorld, worldOfOrg } from './userWorld';
 import type { VerticalKey } from './verticals';
-import { countRows, type RowStatus } from './importPreview';
+import type { RowStatus } from './importPreview';
 import {
   applyPlannedRows,
   fetchFeedFile,
@@ -38,7 +38,6 @@ import {
   type RosterIngestOptions,
   type RosterIngestResult,
   type RosterPlannedRow,
-  type RosterRowResultData,
   type RosterRowWriter,
   type RosterRunRecord,
   type RosterRunStatus,
@@ -661,38 +660,6 @@ export async function runRosterFeed(
     if (!options.dryRun) await alertRosterRun({ id: row.id, orgId: row.orgId, name: row.name }, result);
     return result;
   });
-}
-
-/**
- * Run every enabled feed, one tenant at a time. The scheduled caller (a cron
- * tick or `/api/cron`) is expected to log the result; one feed failing must not
- * stop the others.
- */
-export async function sweepRosterFeeds(
-  options: RosterIngestOptions = {},
-): Promise<{ feedId: string; outcome: string; error?: string }[]> {
-  const feeds = await runWithOrg(null, () =>
-    prisma.rosterFeed.findMany({ where: { enabled: true }, select: { id: true } }),
-  );
-  const out: { feedId: string; outcome: string; error?: string }[] = [];
-  for (const feed of feeds) {
-    try {
-      const result = await runRosterFeed(feed.id, options);
-      out.push({ feedId: feed.id, outcome: result.outcome });
-    } catch (error) {
-      out.push({
-        feedId: feed.id,
-        outcome: 'ERROR',
-        error: error instanceof Error ? error.message : String(error),
-      });
-    }
-  }
-  return out;
-}
-
-/** Totals for a finished run, in the shape the report uses. */
-export function runTotals(rows: RosterRowResultData[]): Record<RowStatus, number> {
-  return countRows(rows);
 }
 
 export type { RosterPlannedRow };

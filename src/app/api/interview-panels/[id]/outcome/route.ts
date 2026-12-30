@@ -18,9 +18,10 @@ import { moveApplicationStage } from '@/lib/applicationStage';
 import { stageTransaction } from '@/lib/applicationStageEvents';
 import { isInterviewOutcome, outcomeMayAdvancePipeline, outcomeNotificationKey, outcomeTargetStage } from '@/lib/interviewOutcome';
 import { resolvePipelineStages } from '@/lib/pipelineStages';
-import { onPathKeys } from '@/lib/pipeline';
+import { onPathKeys, stageLabel } from '@/lib/pipeline';
+import { getLocale } from '@/i18n/server';
 import { validateDropoffReason } from '@/lib/stageChange';
-import { recordStageMove, stageMoveData } from '@/lib/stageMove';
+import { moveStage } from '@/lib/stageMove';
 
 const bodySchema = z.strictObject({
   decision: z.string().trim().min(1).max(16),
@@ -37,7 +38,7 @@ class Refused extends Error {
   }
 }
 
-type PipelineResult = { moved: boolean; from: string; to: string | null; reason?: string };
+type PipelineResult = { moved: boolean; from: string; to: string | null; toLabel?: string; reason?: string };
 
 // The relation's pipeline stage, moved ONE on-path step through the shared
 // stage write path — only when the actor asked for it. Every skip is named.
@@ -48,19 +49,16 @@ async function advanceRelationStage(relationId: string, actor: { id: string; ema
   });
   if (!relation) return { moved: false, from: '', to: null, reason: 'not_active' };
   if (relation.status !== 'ACTIVE') return { moved: false, from: relation.pipelineStatus, to: null, reason: 'not_active' };
-  const path = onPathKeys(await resolvePipelineStages(relation.orgId));
+  const stages = await resolvePipelineStages(relation.orgId);
+  const path = onPathKeys(stages);
   const index = path.indexOf(relation.pipelineStatus);
   const to = index >= 0 && index + 1 < path.length ? path[index + 1] : null;
   if (!to) return { moved: false, from: relation.pipelineStatus, to: null, reason: 'no_next_stage' };
   const reasonCheck = await validateDropoffReason({ orgId: relation.orgId, toStatus: to });
   if (!reasonCheck.ok) return { moved: false, from: relation.pipelineStatus, to, reason: 'reason_required' };
-  const moved = await prisma.mentorshipRelation.updateMany({
-    where: { id: relation.id, pipelineStatus: relation.pipelineStatus, status: 'ACTIVE' },
-    data: await stageMoveData(relation, to),
-  });
-  if (moved.count === 0) return { moved: false, from: relation.pipelineStatus, to, reason: 'changed_meanwhile' };
-  await recordStageMove({ relation, toStatus: to, actor, cause });
-  return { moved: true, from: relation.pipelineStatus, to };
+  const moved = await moveStage({ relation, toStatus: to, actor, cause, where: { status: 'ACTIVE' } });
+  if (!moved) return { moved: false, from: relation.pipelineStatus, to, reason: 'changed_meanwhile' };
+  return { moved: true, from: relation.pipelineStatus, to, toLabel: stageLabel(stages, to, await getLocale()) };
 }
 
 // POST — the decision a CLOSED panel produced (#1846): ADVANCE, REJECT or

@@ -13,8 +13,16 @@
 //      `<eventId>:<subscriber>`, so a retried enqueue never makes a second row.
 //   4. Everything else never throws, in any environment: like `logActivity`,
 //      an event that cannot be recorded must not break the request that raised
-//      it. A failed row write is logged and the event is lost (the
-//      transactional outbox, #1680, is what closes that gap).
+//      it. A failed row write is logged and the event is lost; a producer that
+//      cannot accept that writes it through its own transaction
+//      (`emitInTransaction`), where row and change commit together.
+//
+// THE OUTBOX (#1680)
+//   A row with subscribers is written PENDING and marked RELAYED once every
+//   delivery job exists. A process killed in between, or a queue that refused
+//   the insert, leaves it PENDING, and `relayPendingEvents()` (the
+//   `outbox.relay` job) finishes the fan-out. The job key makes the overlap
+//   harmless: a delivery that was already queued is found, not repeated.
 //
 // DELIVERY
 //   `deliverEvent()` loads the row, RE-PARSES its payload through the same
@@ -49,6 +57,8 @@ export interface NewDomainEvent {
   subjectType: string | null;
   subjectId: string | null;
   correlationId: string | null;
+  /** PENDING while deliveries are owed; RELAYED at once when nobody subscribes. */
+  status: 'PENDING' | 'RELAYED';
 }
 
 export interface EmitterLogger {
@@ -56,17 +66,29 @@ export interface EmitterLogger {
   error(message: string, context?: Record<string, unknown>): void;
 }
 
-export interface EmitterDeps {
+interface FanOutDeps {
   registry: SubscriberRegistry;
-  insertEvent(row: NewDomainEvent): Promise<{ id: string }>;
   enqueueDelivery(job: { eventId: string; subscriber: string; orgId: string | null; idempotencyKey: string }): Promise<unknown>;
+  /** PENDING → RELAYED. */
+  markRelayed(eventId: string): Promise<unknown>;
+  logger: EmitterLogger;
+}
+
+export interface EmitterDeps extends FanOutDeps {
+  insertEvent(row: NewDomainEvent): Promise<{ id: string }>;
   /** The ambient org when the caller did not pass one (`currentOrgId()`). */
   ambientOrgId?: () => string | null | undefined;
   /** The ambient correlation id (`ambientRequestId()`). */
   ambientCorrelationId?: () => string | null | undefined;
   /** True in production: an invalid event is logged and dropped instead of thrown. */
   production: boolean;
-  logger: EmitterLogger;
+  /**
+   * True inside a caller's transaction (#1680): a failed insert or enqueue is
+   * rethrown, so the whole unit rolls back. Swallowing it there could commit
+   * the change without its event, and after a deadlock MySQL has already
+   * dropped the earlier statements while a later COMMIT still "succeeds".
+   */
+  strict?: boolean;
 }
 
 // Plain fields, not TypeScript parameter properties: the operator CLIs load
@@ -88,6 +110,33 @@ export class InvalidDomainEventError extends Error {
 /** Resolves to the new event's id, or null when nothing was recorded. */
 export type EmitFn = (name: string, payload: Record<string, unknown>, ctx?: EmitContext) => Promise<string | null>;
 
+/**
+ * One keyed job per interested subscriber, then RELAYED. False when a job could
+ * not be queued: the row stays PENDING for the relay. Never throws, unless
+ * `strict`.
+ */
+async function fanOut(deps: FanOutDeps & { strict?: boolean }, event: { id: string; name: string; orgId: string | null }): Promise<boolean> {
+  let complete = true;
+  for (const subscriber of deps.registry.interestedIn(event.name)) {
+    try {
+      await deps.enqueueDelivery({ eventId: event.id, subscriber, orgId: event.orgId, idempotencyKey: deliveryKey(event.id, subscriber) });
+    } catch (e) {
+      if (deps.strict) throw e;
+      complete = false;
+      deps.logger.error('Domain event delivery could not be queued', { event: event.name, eventId: event.id, subscriber, error: String(e) });
+    }
+  }
+  if (!complete) return false;
+  try {
+    await deps.markRelayed(event.id);
+  } catch (e) {
+    if (deps.strict) throw e;
+    // The jobs exist; the relay finds them by key and marks the row.
+    deps.logger.warning('Domain event could not be marked relayed', { event: event.name, eventId: event.id, error: String(e) });
+  }
+  return true;
+}
+
 export function createEmitter(deps: EmitterDeps): EmitFn {
   return async function emit(name, payload, ctx = {}) {
     const check = validateEventPayload(name, payload);
@@ -99,6 +148,7 @@ export function createEmitter(deps: EmitterDeps): EmitFn {
     }
 
     const orgId = ctx.orgId !== undefined ? ctx.orgId : (deps.ambientOrgId?.() ?? null);
+    const subscribed = deps.registry.interestedIn(name).length > 0;
     let eventId: string;
     try {
       const row = await deps.insertEvent({
@@ -111,22 +161,65 @@ export function createEmitter(deps: EmitterDeps): EmitFn {
         subjectType: check.definition.subjectType,
         subjectId: eventSubjectId(check.definition, check.payload),
         correlationId: ctx.correlationId !== undefined ? ctx.correlationId : (deps.ambientCorrelationId?.() ?? null),
+        status: subscribed ? 'PENDING' : 'RELAYED',
       });
       eventId = row.id;
     } catch (e) {
       deps.logger.error('Domain event could not be recorded', { event: name, error: String(e) });
+      if (deps.strict) throw e;
       return null;
     }
 
-    for (const subscriber of deps.registry.interestedIn(name)) {
-      try {
-        await deps.enqueueDelivery({ eventId, subscriber, orgId, idempotencyKey: deliveryKey(eventId, subscriber) });
-      } catch (e) {
-        deps.logger.error('Domain event delivery could not be queued', { event: name, eventId, subscriber, error: String(e) });
-      }
-    }
+    if (subscribed) await fanOut(deps, { id: eventId, name, orgId });
     return eventId;
   };
+}
+
+export interface PendingEvent {
+  id: string;
+  name: string;
+  orgId: string | null;
+  subjectType: string | null;
+  subjectId: string | null;
+  attempts: number;
+}
+
+export interface RelayDeps extends FanOutDeps {
+  /** PENDING rows old enough that their own emit is no longer running, oldest first. */
+  loadPending(take: number): Promise<PendingEvent[]>;
+  /** One failed pass: count it, and give the row up (FAILED) when `giveUp`. */
+  recordFailure(eventId: string, giveUp: boolean): Promise<unknown>;
+}
+
+export const RELAY_BATCH = 200;
+/** Passes before a row is given up as FAILED: about eight hours of the 5-minute schedule. */
+export const RELAY_MAX_ATTEMPTS = 100;
+
+/**
+ * Finish the fan-out of events whose emit did not (#1680). In recorded order;
+ * once an event fails, later events about the same subject wait for the next
+ * pass, so two moves of one record are never queued out of order.
+ */
+export async function relayPendingEvents(deps: RelayDeps): Promise<{ relayed: number; failed: number; held: number }> {
+  const result = { relayed: 0, failed: 0, held: 0 };
+  const blocked = new Set<string>();
+  for (const event of await deps.loadPending(RELAY_BATCH)) {
+    const subject = event.subjectId ? `${event.subjectType}:${event.subjectId}` : null;
+    if (subject && blocked.has(subject)) {
+      result.held += 1;
+      continue;
+    }
+    if (await fanOut(deps, event)) {
+      result.relayed += 1;
+      continue;
+    }
+    result.failed += 1;
+    const giveUp = event.attempts + 1 >= RELAY_MAX_ATTEMPTS;
+    if (giveUp) deps.logger.error('Domain event given up by the relay', { event: event.name, eventId: event.id });
+    else if (subject) blocked.add(subject);
+    await deps.recordFailure(event.id, giveUp);
+  }
+  return result;
 }
 
 export interface StoredDomainEvent extends Omit<DeliveredEvent, 'createdAt' | 'actorType'> {

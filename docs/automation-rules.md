@@ -24,7 +24,7 @@ Pure and client-safe (zod only). It holds:
   | action | parameters | what it does |
   |---|---|---|
   | `notifyRole` | `role`: mentor · mentee · company · admins | in-app notification through `notifyIfAllowed()` |
-  | `sendTemplateEmail` | `template`: `menteeNextStep` · `mentorCheckIn` | a catalogued mail through `sendEmail()` (`stage-update`, pipeline_updates) |
+  | `sendTemplateEmail` | `template`: `menteeNextStep` · `mentorCheckIn` | a catalogued mail through `notifyEvent()` (`stage-update`, pipeline_updates) |
   | `setStageDeadline` | `days` 1–365 | `stageDeadline` = now + days, re-arms the reminder |
   | `assignGoalFromTemplate` | `templateId` (org's `ProjectTaskTemplate`) | one PAIR `Goal`, worded in the mentee's language |
   | `requireDocument` | `requirementId` (org's active `DocumentRequirement`) | tells the mentee to upload it, unless already satisfied |

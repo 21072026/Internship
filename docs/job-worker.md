@@ -9,7 +9,7 @@ specialised drain for `email.send` rows and is not touched by this worker.
 | File | Role |
 |---|---|
 | `src/lib/jobs/workerRule.ts` | Pure rules: backoff (30 s · 2^(n−1), cap 1 h, jitter ×0.75–1.25), dead-letter decision, error text, timeout error |
-| `src/lib/jobs/registry.ts` | name → handler (`registerJob`, `getHandler`), per-name `timeoutMs` and `backoff`; `unhandledJobNames()` |
+| `src/lib/jobs/registry.ts` | name → handler (`registerJob`), per-name `timeoutMs` and `backoff`; `unhandledJobNames()` |
 | `src/lib/jobs/worker.ts` | The loop: `createWorker({ store, registry, … })` → `tick()`, `shutdown(graceMs)`, `checkHandlers()` |
 | `src/jobs/index.ts` | Every production handler, registered once |
 | `src/app/api/jobs/worker/tick/route.ts` | One tick; the process-wide worker; SIGTERM hook; dead-letter → ActivityLog |

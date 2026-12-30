@@ -311,6 +311,7 @@ model Organization {
   slaBreaches             SlaBreach[]
   notificationTemplates   NotificationTemplate[]
   tags                    Tag[]
+  duplicateDismissals     DuplicateDismissal[]
   skills                  Skill[]
   skillAliases            SkillAlias[]
   skillEdges              SkillEdge[]
@@ -371,6 +372,7 @@ model Organization {
   integrationEvents       IntegrationEvent[]
   integrationSources      IntegrationSource[]
   companyContacts         CompanyContact[]
+  accountNotes            AccountNote[]
   postCampaigns           PostCampaign[]
   postRecipients          PostCampaignRecipient[]
   contactSuppressions     ContactSuppression[]
@@ -418,6 +420,24 @@ model Organization {
   requisitionFits         RequisitionFit[]
 
   @@index([archivedAt])
+}
+
+// "These two are not the same" (#4331): a pair an admin looked at and ruled out,
+// so the duplicate scan stops offering it. `aId` < `bId`, always, so one pair is
+// one row whichever way round it was seen. No foreign key: `kind` says which
+// table the ids belong to, and a row about a deleted record matches nothing.
+model DuplicateDismissal {
+  id            String        @id @default(cuid())
+  orgId         String?
+  org           Organization? @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  kind          String        @db.VarChar(16)
+  aId           String
+  bId           String
+  dismissedById String
+  createdAt     DateTime      @default(now())
+
+  @@unique([kind, aId, bId])
+  @@index([orgId, kind])
 }
 
 // Per-tenant customizable pipeline stages (#747, part of white-label #546).
@@ -1087,6 +1107,8 @@ model User {
   availabilityExceptions            AvailabilityException[]        @relation("AvailabilityExceptions")
   bookingPolicy                     MentorBookingPolicy?           @relation("MentorBookingPolicy")
   company                           Company?                       @relation("CompanyUsers", fields: [companyId], references: [id])
+  ownedAccounts                     Company[]                      @relation("AccountOwner")
+  accountNotes                      AccountNote[]                  @relation("AccountNoteAuthor")
   companyMemberships                CompanyMembership[]
   source                            Source?                        @relation(fields: [sourceId], references: [id])
   documents                         Document[]                     @relation("DocumentOwner")
@@ -2319,6 +2341,13 @@ model Company {
   // is also set by an event that merely moved an existing account. Nullable
   // and unbackfilled: only events ingested after it exists carry it.
   createdBySource    String?       @db.VarChar(40)
+  // Who looks after this account (#4162): an active ADMIN/MENTOR of the same
+  // org, set by an admin or the sales dispatcher. NULL = nobody named; the
+  // owners of its records are then the only answer, as before. It is separate
+  // from `MentorshipRelation.mentorId`: a lead can be handed over without the
+  // account changing hands. The one rule is src/lib/accountOwner.ts.
+  accountOwnerId     String?
+  accountOwner       User?         @relation("AccountOwner", fields: [accountOwnerId], references: [id], onDelete: SetNull)
   // Employer verification (#1865, docs/company-verification.md):
   // PENDING | VERIFIED | REJECTED | SUSPENDED. A company that is not VERIFIED
   // reaches no candidate — the job board's WHERE (src/lib/portalJobs.ts), the
@@ -2377,6 +2406,8 @@ model Company {
   // The postal campaigns this account was a recipient of (#2697).
   postRecipients     PostCampaignRecipient[]
   contacts           CompanyContact[]
+  // What happened with the account itself, outside any lead (#4162).
+  accountNotes       AccountNote[]
   // The marketplaces, shop systems and carriers it works on (#2408).
   channels           CompanyChannel[]
   // The third-party marketing profiles this account was imported from or
@@ -2901,6 +2932,32 @@ model CompanyContact {
   updatedAt DateTime      @updatedAt
 
   @@unique([companyId, email])
+  @@index([orgId])
+}
+
+// What happened with an account itself (#4162): a note, or a call, e-mail or
+// meeting that belongs to no single lead. A record's own contacts stay in
+// InteractionLog; nothing here moves a lead, counts as its last contact or is
+// billed. Rule: src/lib/accountNoteRule.ts; the only writer:
+// src/lib/accountNotes.ts. The text is scrubbed when the person the account
+// names is erased (src/lib/accountErasure.ts).
+model AccountNote {
+  // Registered in TENANT_MODELS; the writer passes the company's own orgId.
+  orgId      String?
+  org        Organization? @relation(fields: [orgId], references: [id])
+  id         String        @id @default(cuid())
+  companyId  String
+  company    Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  // NOTE | CALL | EMAIL | MEETING
+  kind       String        @default("NOTE") @db.VarChar(16)
+  body       String        @db.Text
+  happenedAt DateTime
+  // SetNull: removing an account keeps the history.
+  authorId   String?
+  author     User?         @relation("AccountNoteAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  createdAt  DateTime      @default(now())
+
+  @@index([companyId, happenedAt])
   @@index([orgId])
 }
 
@@ -3483,6 +3540,11 @@ model Webhook {
   org                 Organization?     @relation(fields: [orgId], references: [id], onDelete: Cascade)
   url                 String
   secret              String
+  // The secret the last rotation replaced and when it stops signing (#4440):
+  // until then a delivery also carries `X-Signature-Previous`. Read only through
+  // livePreviousSecret() (src/lib/webhookDeliveryRule.ts); null = never rotated.
+  previousSecret      String?
+  previousSecretUntil DateTime?
   events              Json              @default("[]")
   active              Boolean           @default(true)
   createdAt           DateTime          @default(now())
@@ -3563,6 +3625,12 @@ enum WebhookDeliveryStatus {
   DEAD
 }
 
+enum OutboxStatus {
+  PENDING
+  RELAYED
+  FAILED
+}
+
 // THE event table (#1691): one append-only row per domain event the product
 // raised. The vocabulary — which names exist, at which version, with which
 // payload — is src/lib/events/catalog.ts and nowhere else; `name` + `version`
@@ -3588,8 +3656,16 @@ model DomainEvent {
   subjectId         String?
   correlationId     String?
   createdAt         DateTime          @default(now())
+  // The outbox half (#1680): PENDING until every interested subscriber has its
+  // `event.deliver` job, then RELAYED. The default is RELAYED on purpose, so
+  // the rows that predate the column are not delivered a second time; `emit()`
+  // writes PENDING itself. src/lib/events/emitCore.ts.
+  status            OutboxStatus      @default(RELAYED)
+  relayedAt         DateTime?
+  attempts          Int               @default(0)
   webhookDeliveries WebhookDelivery[]
 
+  @@index([status, createdAt])
   @@index([orgId, createdAt])
   @@index([name, createdAt])
   @@index([subjectType, subjectId, createdAt])
@@ -5299,42 +5375,47 @@ model SessionAgendaItem {
 }
 
 model InteractionLog {
-  id         String             @id @default(cuid())
-  relationId String
-  date       DateTime
+  id            String             @id @default(cuid())
+  relationId    String
+  date          DateTime
   // Optional short topic/subject line — the free-form `notes` field carries
   // the detail; this is what a filtered list scans/displays at a glance.
-  subject    String?
+  subject       String?
   // TEXT, not the default VARCHAR(191): a meeting note is prose and overflowed
   // the 191-char default after ~three sentences, which surfaced as an opaque
   // 500 (Prisma P2000) *after* the mentor's email had already been sent.
-  notes      String             @db.Text
-  type       InteractionType
+  notes         String             @db.Text
+  type          InteractionType
   // REACHED for every contact and every row written before #3902 (the default
   // fills them on db push); NOT_REACHED marks an attempt, only on Call/WhatsApp
   // (src/lib/interactionOutcome.ts). An attempt is not contact: last contact,
   // the first-contact stage advance and the interaction counts read REACHED only.
-  outcome    InteractionOutcome @default(REACHED)
+  outcome       InteractionOutcome @default(REACHED)
+  // Which way a Call went ('IN' | 'OUT') and its length in whole minutes
+  // (#4162, src/lib/callDetails.ts). NULL = not noted, never guessed; always
+  // NULL on every other type, and an attempt has no length.
+  callDirection String?            @db.VarChar(8)
+  callMinutes   Int?
   // The /api/v1 keyset (#1990); @default(now()) so db push can add it to a table with rows.
-  updatedAt  DateTime           @default(now()) @updatedAt
+  updatedAt     DateTime           @default(now()) @updatedAt
   // Written by the system rather than typed by a mentor (#1489) — a meeting
   // that took place is logged on its own, so the interaction history is the
   // history and not "whatever anybody remembered to re-type afterwards".
   // A plain boolean and not just `meetingId != null`: the link below is
   // SetNull, so deleting the meeting must not turn its log into a hand-written
   // one retroactively.
-  autoLogged Boolean            @default(false)
+  autoLogged    Boolean            @default(false)
   // Which meeting produced this log. Also the idempotency key: @unique means
   // one meeting can never write two logs, whichever path gets there first (the
   // "end meeting" click or the sweep that catches meetings nobody ended).
   // SetNull rather than Cascade — deleting the meeting row must not delete the
   // record that the meeting happened (same reasoning as PersonalNote).
-  meetingId  String?            @unique
+  meetingId     String?            @unique
   // Idempotency key of a log written from outside (#2809): `bcc:<hash>` for a
   // mail copied to the org's CRM address — a hash of its Message-ID, so one
   // mail delivered twice is still one log per funnel record. NULL for every
   // hand-written log; MySQL lets any number of NULLs share the unique below.
-  sourceRef  String?
+  sourceRef     String?
   // Who logged it (#3818). Until this column a log had no author of its own:
   // attribution ran through `relation.mentorId`, which after a hand-off names
   // the wrong person for every earlier row (docs/mentor-transfer.md). Set by the
@@ -5344,7 +5425,7 @@ model InteractionLog {
   // it. Nullable and never backfilled: `relation.mentorId` at the time of an old
   // row is not known, so guessing it would be the very misattribution this
   // column exists to stop. SetNull: removing an account keeps the history.
-  authorId   String?
+  authorId      String?
 
   relation MentorshipRelation @relation(fields: [relationId], references: [id], onDelete: Cascade)
   meeting  Meeting?           @relation(fields: [meetingId], references: [id], onDelete: SetNull)
@@ -6389,7 +6470,7 @@ model ActivityLog {
   actorEmail String?
   targetType String?
   targetId   String?
-  detail     String?
+  detail     String?  @db.Text
   // Where the action came from (#881). Both optional: existing rows predate the
   // columns, and plenty of call sites (cron jobs, NextAuth event callbacks) have
   // no Request to read them from. An incident review can't answer "was this
@@ -7216,19 +7297,24 @@ model RelationValue {
   // Nullable orgId, like the relation it hangs off; every writer stamps the
   // relation's own orgId explicitly (the importer and the transfer run where
   // the middleware may bind none).
-  orgId       String?
-  org         Organization?      @relation(fields: [orgId], references: [id])
-  relationId  String             @id
-  relation    MentorshipRelation @relation(fields: [relationId], references: [id], onDelete: Cascade)
-  valueMinor  Int
-  currency    String             @default("EUR") @db.VarChar(3)
+  orgId           String?
+  org             Organization?      @relation(fields: [orgId], references: [id])
+  relationId      String             @id
+  relation        MentorshipRelation @relation(fields: [relationId], references: [id], onDelete: Cascade)
+  valueMinor      Int
+  currency        String             @default("EUR") @db.VarChar(3)
+  // The forecast (#4162, src/lib/dealForecast.ts): the calendar day the deal is
+  // expected to close and the chance of winning it, 0–100. Null = not said,
+  // and the forecast reports it as such instead of assuming a default.
+  expectedCloseOn DateTime?          @db.Date
+  probability     Int?
   // MANUAL (the record's owner or an ADMIN typed it) | IMPORT (the marketing
   // account import's `mrr` column). A transfer copies the predecessor's.
-  source      String             @default("MANUAL") @db.VarChar(20)
+  source          String             @default("MANUAL") @db.VarChar(20)
   // Plain id, no FK: erasing a person must not be blocked by, or cascade into,
   // a commercial figure they once typed (same reasoning as Placement.offerId).
-  updatedById String?
-  updatedAt   DateTime           @updatedAt
+  updatedById     String?
+  updatedAt       DateTime           @updatedAt
 
   @@index([orgId])
 }
@@ -8604,7 +8690,7 @@ model NotificationDelivery {
 
   status     NotificationDeliveryStatus @default(QUEUED)
   /// Why a SKIPPED row was skipped: 'category_off', 'group_off', 'email_off',
-  /// 'no_address', 'no_adapter', 'unknown_event', 'invalid_payload'.
+  /// 'no_address', 'account_off', 'no_adapter', 'unknown_event', 'invalid_payload'.
   skipReason String?                    @db.VarChar(64)
   /// What rendered it — the dictionary key for in-app, the mail template id for
   /// e-mail. Nullable: a SKIPPED row never reached a template.
@@ -10142,4 +10228,38 @@ model Subscriber {
 
   @@unique([orgId, email])
   @@index([createdAt])
+}
+
+// ── Error ledger ─────────────────────────────────────────────────────────────
+// One row per DISTINCT application error, with a count: an uncaught server
+// error, a failed job attempt or a browser error (src/lib/errorLedgerRule.ts).
+// Written only by src/lib/errorLedger.ts from an in-memory buffer, never on the
+// failing request. Deployment-wide on purpose (no orgId): an error belongs to
+// the code. Every text went through the tracker's allowlist and masking first.
+model ErrorGroup {
+  /// The first 32 hex characters of sha256(source|type|message pattern|route|job).
+  id            String    @id @db.VarChar(32)
+  /// server | browser | job | log
+  source        String    @db.VarChar(16)
+  level         String    @db.VarChar(16)
+  type          String    @db.VarChar(128)
+  /// The latest occurrence's message: first line, masked, 300 characters at most.
+  message       String    @db.VarChar(300)
+  route         String?   @db.VarChar(191)
+  job           String?   @db.VarChar(128)
+  stack         String?   @db.Text
+  count         Int       @default(1)
+  firstSeenAt   DateTime
+  lastSeenAt    DateTime
+  firstVersion  String?   @db.VarChar(128)
+  lastVersion   String?   @db.VarChar(128)
+  lastRequestId String?   @db.VarChar(128)
+  /// Set by the operator; cleared when the error is seen again.
+  resolvedAt    DateTime?
+  /// When the operator was mailed about it (`errorAlert.ts`); cleared together with
+  /// `resolvedAt`, so an error that comes back is announced again.
+  alertedAt     DateTime?
+
+  @@index([resolvedAt, lastSeenAt])
+  @@index([lastSeenAt])
 }

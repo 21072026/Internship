@@ -13,10 +13,11 @@ import { notify, notifyIfAllowed } from '@/lib/notify';
 import { sendLeadHandedOffEmail } from '@/services/emailService';
 import { getDictionary } from '@/i18n/dictionaries';
 import { defaultLocale, isLocale } from '@/i18n/config';
-import { composeHandoffNote, handoffStepText, isHandoffAction, mayReceiveHandoff, nextActionTypeFor, SALES_HANDOFF_REASON, todayIso, type HandoffAction } from '@/lib/leadHandoffRule';
+import { composeHandoffNote, handoffStepText, isHandoffAction, leadNamesLine, mayReceiveHandoff, nextActionTypeFor, SALES_HANDOFF_REASON, todayIso, type HandoffAction } from '@/lib/leadHandoffRule';
 import { handoffActionLabelsByLocale } from '@/lib/handoffLabels';
 import { channelCounts, type FollowUpChannelCounts } from '@/lib/salesTeamRule';
 import { applyImagePlan, clearCurrentImages, moveCurrentImages, planFollowUpImages } from '@/lib/followUpImages';
+import { logger } from '@/lib/logger';
 
 export interface SalesTeamMember {
   id: string;
@@ -105,8 +106,22 @@ export async function listSalesTeam(
   }));
 }
 
+/** One hand-off that happened, with what its notices need to say. */
+export interface HandedOff {
+  relationId: string;
+  leadName: string;
+  previousOwnerId: string;
+  mode: 'corrected' | 'transferred';
+  /** The step in the recipient's words, and its day. */
+  stepText: string;
+  dueOn: Date | null;
+  /** The record's state before the write: a retried click mails once. */
+  version: number;
+  recipient: { id: string; name: string; locale: string };
+}
+
 export type HandoffOutcome =
-  | { ok: true; relationId: string; mode: 'corrected' | 'transferred'; toName: string }
+  | { ok: true; relationId: string; mode: 'corrected' | 'transferred'; toName: string; handedOff: HandedOff }
   | { ok: false; status: number; code: string };
 
 /**
@@ -184,6 +199,8 @@ export async function handOffLead(opts: {
   keepFollowUp?: boolean;
   /** The new step's images (#3931): the sender's drafts on this record. A kept follow-up keeps its own. */
   imageIds?: string[];
+  /** The caller tells everybody itself, once for all its leads (salesLeadBulk.ts). */
+  batched?: boolean;
   request?: Request;
 }): Promise<HandoffOutcome> {
   const { session, orgId, relationId, toUserId, action, request } = opts;
@@ -337,41 +354,65 @@ export async function handOffLead(opts: {
       : [clearCurrentImages(relation.id, imageNow), ...applyImagePlan(imagePlan, imageNow, newId)]),
   ]);
 
-  const menteeName = relation.mentee.fullName;
+  const handedOff: HandedOff = {
+    relationId: newId,
+    leadName: relation.mentee.fullName,
+    previousOwnerId: relation.mentorId,
+    mode,
+    stepText,
+    dueOn: next.at,
+    version: (current?.updatedAt ?? new Date(0)).getTime(),
+    recipient: { id: recipient.id, name: recipientRow?.fullName ?? '', locale },
+  };
+  if (!opts.batched) await tellAboutHandoffs(session, orgId, [handedOff]);
+  return { ok: true, relationId: newId, mode, toName: handedOff.recipient.name, handedOff };
+}
+
+/**
+ * The notices of one hand-off action, to ONE recipient: one bell and one mail
+ * however many leads moved (#4273), and one bell to each previous owner whose
+ * records somebody else moved. Several leads are named together
+ * (`leadNamesLine`) and link to the lead list instead of one record.
+ */
+export async function tellAboutHandoffs(session: Session, orgId: string, moved: HandedOff[], stepText?: string): Promise<void> {
+  if (moved.length === 0) return;
+  const actorId = session.user.id;
+  const [first] = moved;
+  const { recipient } = first;
+  const single = moved.length === 1;
+  const from = session.user.name ?? '';
+  const names = leadNamesLine(moved.map((m) => m.leadName));
+  const action = stepText ?? first.stepText;
   if (recipient.id !== actorId) {
-    await notifyIfAllowed(
-      recipient.id,
-      'mentorship',
-      'lead.handedOff',
-      { menteeName, from: session.user.name ?? '', action: stepText },
-      `/sales/leads/${newId}`,
-    );
+    const href = single ? `/sales/leads/${first.relationId}` : '/sales/leads';
+    await notifyIfAllowed(recipient.id, 'mentorship', 'lead.handedOff', { menteeName: names, from, action }, href);
     // …and by mail (#3871), as the admin's direct assignment already is. Keyed on
     // the record's state before this write, so a retried click mails once.
     await sendLeadHandedOffEmail({
-      relationId: newId,
-      leadName: menteeName,
-      fromName: session.user.name ?? '',
-      action: stepText,
-      dueOn: next.at,
-      recipientName: recipientRow?.fullName ?? '',
+      relationId: first.relationId,
+      path: href,
+      leadName: names,
+      fromName: from,
+      action,
+      dueOn: moved.every((m) => m.dueOn?.getTime() === first.dueOn?.getTime()) ? first.dueOn : null,
+      recipientName: recipient.name,
       orgId,
       userId: recipient.id,
-      locale,
-      dedupeKey: `lead-handoff:${newId}:${recipient.id}:${(current?.updatedAt ?? new Date(0)).getTime()}`,
-    }).catch(() => {});
+      locale: recipient.locale,
+      dedupeKey: `lead-handoff:${first.relationId}:${recipient.id}:${first.version}`,
+    }).catch((e) => logger.error('Lead hand-off mail could not be handed over', { relationId: first.relationId, error: e }));
   }
   // An admin moved somebody else's record: its previous owner hears it left
   // their book. The MARKETING overlay says only that an admin took it (#3872):
   // never "by mistake", never who has it now.
-  if (relation.mentorId !== actorId) {
+  for (const ownerId of new Set(moved.map((m) => m.previousOwnerId))) {
+    if (ownerId === actorId) continue;
+    const theirs = moved.filter((m) => m.previousOwnerId === ownerId);
     await notify(
-      relation.mentorId,
-      mode === 'corrected' ? 'mentorship.assignmentCorrected' : 'mentorship.reassignedAway',
-      { menteeName },
+      ownerId,
+      theirs.every((m) => m.mode === 'corrected') ? 'mentorship.assignmentCorrected' : 'mentorship.reassignedAway',
+      { menteeName: leadNamesLine(theirs.map((m) => m.leadName)) },
       '/sales',
     );
   }
-
-  return { ok: true, relationId: newId, mode, toName: recipientRow?.fullName ?? '' };
 }

@@ -10,6 +10,7 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import type { FitScore } from '@/lib/matching/requisitionFit';
+import { logger } from '@/lib/logger';
 
 export interface FitRecord {
   menteeId: string;
@@ -68,6 +69,6 @@ export async function recordRequisitionFits(orgId: string, requisitionId: string
       });
     }
   } catch (error) {
-    console.error('recordRequisitionFits failed:', { orgId, requisitionId, error });
+    logger.error('recordRequisitionFits failed', { orgId, requisitionId, error });
   }
 }

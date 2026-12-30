@@ -1,8 +1,7 @@
 import { NextResponse } from 'next/server';
 import { withApiKey } from '@/lib/apiKey';
 import { withRequestScope } from '@/lib/requestContext';
-import { requireCapability } from '@/lib/capabilityGate';
-import { resolveIntegrationSource } from '@/lib/integrationSources';
+import { openEventSource } from '@/lib/accountEventDoor';
 import { accountEventSchema, type AccountEvent } from '@/lib/accountEventSchema';
 import {
   ACCOUNT_EVENT_BATCH_MAX,
@@ -46,22 +45,9 @@ import {
 export async function POST(request: Request, { params }: { params: Promise<{ source: string }> }) {
   return withRequestScope(request, () =>
     withApiKey(request, 'companies:write', async (key) => {
-      const source = await resolveIntegrationSource(key.orgId, (await params).source);
-      if (!source) {
-        return NextResponse.json(
-          { code: 'unknown_source', error: 'No integration source with this name is registered for your organization.' },
-          { status: 404 },
-        );
-      }
-      if (source.apiKeyId && source.apiKeyId !== key.id) {
-        return NextResponse.json(
-          { code: 'wrong_source_key', error: 'This integration source accepts events from a different API key.' },
-          { status: 403 },
-        );
-      }
-
-      const gated = await requireCapability(key.orgId, 'companies');
-      if (gated) return gated;
+      const door = await openEventSource(key, (await params).source);
+      if ('refusal' in door) return door.refusal;
+      const { source } = door;
 
       const body = (await request.json().catch(() => null)) as { events?: unknown; dry_run?: unknown } | null;
       if (!body || typeof body !== 'object' || !Array.isArray(body.events) || body.events.length === 0) {

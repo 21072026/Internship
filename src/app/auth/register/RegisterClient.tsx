@@ -10,6 +10,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { signIn, useSession } from 'next-auth/react';
 import Link from 'next/link';
 import { BrandTile } from '@/components/BrandMark';
 import { Input } from '@/components/ui/Input';
@@ -18,11 +19,17 @@ import { Suspense } from 'react';
 import { PRIVACY_POLICY_VERSION } from '@/lib/privacy';
 import { browserTimeZone } from '@/lib/timezone';
 import { useProductName } from '@/lib/brandClient';
+import { interpolate } from '@/lib/interpolate';
 import { useMemo } from 'react';
 import { PasswordRules } from '@/components/auth/PasswordRules';
 import { passwordPolicyError, passwordRefusalText, usePasswordPolicy, type PasswordPolicyDict } from '@/lib/passwordPolicyClient';
 import type { PasswordPolicy } from '@/lib/passwordPolicyRule';
 import { randomPartnerCode, type CodeAvailability } from '@/lib/affiliateCodeRule';
+import { roleHome } from '@/lib/roleHome';
+import { rememberSignInTarget, takeSignInTarget, withTarget } from '@/lib/signInTarget';
+import { landsOnSalesAfterSignIn, SALES_HOME } from '@/lib/salesSurface';
+import { verticalCapabilities } from '@/lib/verticals';
+import { rememberSignInEmail } from '@/lib/signInEmailHint';
 import { apiFailure, ShownError, shownMessage } from '@/lib/apiFailure';
 
 // The password rule is the org's policy (#1544), fetched once and applied with
@@ -49,10 +56,24 @@ function registerSchemaFor(policy: PasswordPolicy, dict: PasswordPolicyDict) {
 
 type RegisterData = z.infer<ReturnType<typeof registerSchemaFor>>;
 
-function RegisterForm({ social, offerDemo }: { social: { id: string; label: string }[]; offerDemo: boolean }) {
+/** What a live invitation says about itself (src/lib/invitationBrand.ts). */
+interface Invitation {
+  inviter: string;
+  role: string;
+  boundToEmail: boolean;
+}
+
+interface RegisterProps {
+  social?: { id: string; label: string }[];
+  offerDemo?: boolean;
+  invitation?: Invitation | null;
+}
+
+function RegisterForm({ social = [], offerDemo = false, invitation = null }: RegisterProps) {
   const t = useT();
   const locale = useLocale();
   const router = useRouter();
+  const { status } = useSession();
   const searchParams = useSearchParams();
   // A marketing host is invitation-only (#2501): the token field is open by
   // default and the mentor application is not offered.
@@ -71,6 +92,9 @@ function RegisterForm({ social, offerDemo }: { social: { id: string; label: stri
   // Record that the invitation link was opened (once), so admins see the invite
   // progress from "sent" to "link opened" before the invitee finishes signing up.
   const inviteToken = searchParams.get('token');
+  // The page a signed-out visitor came from ("ask this mentor", a public project).
+  const target = searchParams.get('callbackUrl');
+  useEffect(() => { rememberSignInTarget(target); }, [target]);
   // The invitation decides the account's org, and the org decides the policy.
   const pw = usePasswordPolicy(inviteToken);
   const registerSchema = useMemo(() => registerSchemaFor(pw.policy, t.passwordPolicy), [pw.policy, t.passwordPolicy]);
@@ -165,7 +189,16 @@ function RegisterForm({ social, offerDemo }: { social: { id: string; label: stri
       .then((d: { email?: string } | null) => {
         // WCAG 3.3.7: the invitation already knows the address — pre-fill it
         // (still editable) unless the person has started typing their own.
-        if (d?.email && !getValues('email')) setValue('email', d.email, { shouldValidate: false });
+        const email = d?.email;
+        if (!email) return;
+        const prefill = () => {
+          if (!getValues('email')) setValue('email', email, { shouldValidate: false });
+        };
+        // Never while the cursor is in the field: the answer would land in the
+        // middle of the first keystrokes and join the two addresses (#4517).
+        const field = document.activeElement;
+        if (field instanceof HTMLInputElement && field.name === 'email') field.addEventListener('blur', prefill, { once: true });
+        else prefill();
       })
       .catch(() => {});
   }, [inviteToken, getValues, setValue]);
@@ -228,7 +261,22 @@ function RegisterForm({ social, offerDemo }: { social: { id: string; label: stri
       // Open sign-up: the account opens itself when the emailed link is
       // clicked ('verify'), unless the org runs manual approval ('pending').
       const next = body.pending ? 'pending' : body.selfRegistered ? 'verify' : 'registered';
-      router.push(`/auth/signin?${next}=true`);
+      // An invited account is usable at once, so the person who just chose this
+      // password is not asked for it again. The credentials provider decides,
+      // exactly as on the sign-in page; a refusal (or somebody else's session in
+      // this browser, which must not be replaced) falls through to that page.
+      const signedIn =
+        next === 'registered' && status === 'unauthenticated'
+          ? await signIn('credentials', { redirect: false, email: data.email, password: data.password, totp: '' }).catch(() => null)
+          : null;
+      if (signedIn && !signedIn.error) {
+        // A full navigation: the fresh cookie accompanies the next request.
+        const role: string | undefined = body.user?.role;
+        window.location.assign(takeSignInTarget(landsOnSalesAfterSignIn(role, verticalCapabilities(vertical)) ? SALES_HOME : roleHome(role)));
+        return;
+      }
+      rememberSignInEmail(data.email);
+      router.push(withTarget(`/auth/signin?${next}=true`, target));
     } catch (err) {
       setError(shownMessage(err, t.common.error));
     } finally {
@@ -244,7 +292,14 @@ function RegisterForm({ social, offerDemo }: { social: { id: string; label: stri
             <BrandTile />
           </div>
           <h1 className="text-3xl font-bold text-gray-900">{t.auth.createAccount}</h1>
-          <p className="text-gray-500 mt-2">{t.auth.registerSubtitle}</p>
+          <p className="text-gray-500 mt-2 break-words" data-testid="register-subtitle">
+            {invitation
+              ? interpolate(t.auth.invitedSubtitle, {
+                  inviter: invitation.inviter,
+                  role: (t.auth.invitedRoles as Record<string, string>)[invitation.role] ?? invitation.role,
+                })
+              : t.auth.registerSubtitle}
+          </p>
         </div>
 
         {partnerHasAccount && inviteToken ? (
@@ -262,13 +317,13 @@ function RegisterForm({ social, offerDemo }: { social: { id: string; label: stri
         ) : (
         <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-8">
           {error && (
-            <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
+            <div role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
               {error}
             </div>
           )}
 
           <form method="post" onSubmit={onSubmit} className="space-y-4">
-            {showToken ? (
+            {invitation ? null : showToken ? (
               <Input
                 label={t.auth.invitationToken}
                 hint={t.auth.tokenHint}
@@ -286,10 +341,10 @@ function RegisterForm({ social, offerDemo }: { social: { id: string; label: stri
                 {t.auth.haveInviteToggle}
               </button>
             )}
-            {!isMarketing && (
+            {!isMarketing && !invitation && (
             <p className="text-xs text-gray-500">
               {t.auth.wantMentor}{' '}
-              <Link href="/apply-as-mentor" className="text-blue-600 hover:underline font-medium" data-testid="apply-as-mentor-link">
+              <Link href="/apply-as-mentor" className="text-blue-600 underline font-medium" data-testid="apply-as-mentor-link">
                 {t.auth.applyMentorLink}
               </Link>
             </p>
@@ -306,7 +361,7 @@ function RegisterForm({ social, offerDemo }: { social: { id: string; label: stri
               type="email"
               required
               autoComplete="email"
-              hint={showToken ? t.auth.emailMatchHint : undefined}
+              hint={(invitation ? invitation.boundToEmail : showToken) ? t.auth.emailMatchHint : undefined}
               {...register('email')}
               error={errors.email?.message}
             />
@@ -384,12 +439,12 @@ function RegisterForm({ social, offerDemo }: { social: { id: string; label: stri
               <input type="checkbox" className="mt-0.5" {...register('consent')} />
               <span>
                 {t.auth.consentNote}{' '}
-                <Link href="/privacy" className="text-blue-600 hover:underline">{t.auth.privacyLink}</Link>
+                <Link href="/privacy" className="text-blue-600 underline">{t.auth.privacyLink}</Link>
                 {' '}&{' '}
-                <Link href="/terms" className="text-blue-600 hover:underline">{t.auth.termsLink}</Link>
+                <Link href="/terms" className="text-blue-600 underline">{t.auth.termsLink}</Link>
               </span>
             </label>
-            {errors.consent && <p className="text-xs text-red-600">{t.auth.consentRequired}</p>}
+            {errors.consent && <p role="alert" className="text-xs text-red-600">{t.auth.consentRequired}</p>}
             <Button type="submit" className="w-full" size="lg" loading={loading}>
               {t.auth.createAccount}
             </Button>
@@ -401,7 +456,7 @@ function RegisterForm({ social, offerDemo }: { social: { id: string; label: stri
 
           <p className="text-center text-sm text-gray-500 mt-6">
             {t.auth.alreadyAccount}{' '}
-            <Link href="/auth/signin" className="text-blue-600 hover:underline font-medium">
+            <Link href={withTarget('/auth/signin', target)} className="text-blue-600 underline font-medium">
               {t.auth.signinLink}
             </Link>
           </p>
@@ -409,7 +464,7 @@ function RegisterForm({ social, offerDemo }: { social: { id: string; label: stri
           {offerDemo && !inviteToken && (
             <p className="text-center text-sm text-gray-500 mt-2">
               {t.auth.noInvitation}{' '}
-              <Link href="/#demo" className="text-blue-600 hover:underline font-medium" data-testid="no-invite-demo">
+              <Link href="/#demo" className="text-blue-600 underline font-medium" data-testid="no-invite-demo">
                 {t.auth.requestDemo}
               </Link>
             </p>
@@ -428,11 +483,11 @@ function RegisterForm({ social, offerDemo }: { social: { id: string; label: stri
   );
 }
 
-export default function RegisterClient({ social = [], offerDemo = false }: { social?: { id: string; label: string }[]; offerDemo?: boolean }) {
+export default function RegisterClient(props: RegisterProps) {
   const t = useT();
   return (
     <Suspense fallback={<div className="min-h-screen flex items-center justify-center">{t.common.loading}</div>}>
-      <RegisterForm social={social} offerDemo={offerDemo} />
+      <RegisterForm {...props} />
     </Suspense>
   );
 }

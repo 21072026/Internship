@@ -120,11 +120,12 @@ again updates it.
   prefetch links.
 - **"We didn't meet" is its own answer.** It counts in `happenedRate` and never
   in `avgHelpfulness`.
-- **Visibility.** A rater reads their own answer. A mentor reads only
-  `GET /api/mentor/meeting-feedback` — the aggregate of what *other* people
-  said about their meetings, `null` under the response floor, never a rating,
-  a rater or a note. `meetingQualityFor(relationId, windowDays)` is the health
-  score's input and returns `null` under the floor as well.
+- **Visibility.** A rater reads their own answer. `GET /api/mentor/meeting-feedback`
+  is the aggregate of what *other* people said about a mentor's meetings, `null`
+  until enough different **people** answered, never a rating, a rater or a note.
+  An admin reads average, count and share; the mentor (`/mentor/feedback`, #4370)
+  reads only the average in half points as of the start of the month — with a
+  live exact figure they could work out the latest answer by subtraction.
 - **Free.** No entitlement check anywhere: what is asked is the participant's
   own experience. The mail is category `meeting-feedback` in the
   *task reminders* group, so it can be switched off without silencing the

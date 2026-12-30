@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { pageMetadata } from '@/lib/pageMetadata';
-import Link from 'next/link';
+import { PublicLink as Link } from '@/components/landing/PublicLink';
 import { getServerDictionary } from '@/i18n/server';
 import { PublicShell } from '@/components/landing/PublicShell';
 import { operatorIdentityForRequest } from '@/lib/imprintRequest';
@@ -111,7 +111,7 @@ export default async function AccessibilityPage() {
                       href={repoFileUrl(e.source)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="font-mono text-xs text-blue-600 hover:underline whitespace-nowrap"
+                      className="font-mono text-xs text-blue-600 underline break-all"
                     >
                       {e.source}
                     </a>

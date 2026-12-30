@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "- **An account can have an owner of its own.** `Company.accountOwnerId`, named by an admin or the sales dispatcher on the account page (`PUT /api/companies/[id]/owner`). \"My companies\" is now the accounts a person looks after plus the ones they have records at (`myAccountsWhere()`, `src/lib/accountOwner.ts`); records keep their own owners (#4162).",
+  "notes": {
+    "en": ["Sales: an account can now have a named owner. Owners find their accounts under “My companies”, also when no lead is open there."],
+    "tr": ["Satış: bir firmanın artık sorumlusu olabilir. Sorumlu kişi, orada açık bir kayıt olmasa da firmayı “Firmalarım” altında bulur."],
+    "de": ["Vertrieb: Ein Account kann jetzt eine zuständige Person haben. Sie findet ihn unter „Meine Unternehmen“, auch wenn dort gerade kein Lead offen ist."]
+  }
+}

@@ -7,6 +7,7 @@ import { SkeletonRows } from '@/components/ui/Skeleton';
 import { RelativeTime } from '@/components/ui/RelativeTime';
 import { useT } from '@/i18n/client';
 import { PROSPECT_RETENTION_MONTHS } from '@/lib/postCampaignTemplates';
+import { useConfirm } from '@/components/ui/ConfirmProvider';
 
 interface ProspectRow {
   id: string;
@@ -30,6 +31,7 @@ interface ProspectPayload {
  */
 export function ProspectRetentionPanel() {
   const t = useT();
+  const confirm = useConfirm();
   const p = t.prospectRetention;
   const [data, setData] = useState<ProspectPayload | null>(null);
   const [failed, setFailed] = useState(false);
@@ -57,7 +59,7 @@ export function ProspectRetentionPanel() {
   }, [load]);
 
   const erase = async (row: ProspectRow) => {
-    if (!window.confirm(p.eraseConfirm.replace('{name}', row.name))) return;
+    if (!(await confirm({ message: p.eraseConfirm.replace('{name}', row.name), confirmLabel: p.erase, danger: true }))) return;
     setErasing(row.id);
     setEraseFailed(false);
     try {
@@ -126,7 +128,7 @@ export function ProspectRetentionPanel() {
                 <tr className="border-b border-gray-200 text-left text-gray-500 dark:border-gray-800">
                   <th className="px-4 py-3 font-medium">{p.colAccount}</th>
                   <th className="px-4 py-3 font-medium">{p.colLastContact}</th>
-                  <th className="px-4 py-3 font-medium"></th>
+                  <td className="px-4 py-3 font-medium" />
                 </tr>
               </thead>
               <tbody>

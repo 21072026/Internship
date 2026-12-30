@@ -10,7 +10,7 @@ import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { withRequestScope } from '@/lib/requestContext';
 import { scopeForRole, logScopeDenial, andScope } from '@/lib/authzScope';
 import { redactCompanyForReader } from '@/lib/companyVisibility';
-import { actorFromSession, can } from '@/lib/authz';
+import { sessionCan } from '@/lib/authz';
 import { CONTACT_SELECT } from '@/lib/companyContacts';
 import { transliterate } from '@/lib/transliterate';
 
@@ -74,6 +74,7 @@ import { transliterate } from '@/lib/transliterate';
  *                  only (never a whole User row)
  *   interactions   InteractionLog of those relations
  *   statusChanges  StatusChange of those relations
+ *   accountNotes   AccountNote (#4162), what happened with the account itself
  * Child rows are not filtered by their own `orgId`: the account is the tenant
  * boundary here, and a child row with a stale or missing stamp must not drop
  * out of the file silently. With the flag on, the middleware filters them all
@@ -128,8 +129,7 @@ async function handleGet(request: Request, { params }: { params: Promise<{ id: s
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const actor = await actorFromSession(session);
-    const isAdmin = !!actor && (await can(actor, 'audit.export', undefined, session));
+    const isAdmin = await sessionCan(session, 'audit.export');
     const isOperator = isAdmin && !session.user.impersonatorId;
     const scope = isOperator ? await scopeForRole(session.user, 'company') : null;
     const relationScope = scope ? await scopeForRole(session.user, 'relation') : null;
@@ -157,7 +157,7 @@ async function handleGet(request: Request, { params }: { params: Promise<{ id: s
       const relationIds = relations.map((r) => r.id);
       const throughRelations = { relationId: { in: relationIds } };
 
-      const [needs, requisitions, offers, interests, inquiries, interactions, statusChanges, contacts] = await Promise.all([
+      const [needs, requisitions, offers, interests, inquiries, interactions, statusChanges, contacts, accountNotes] = await Promise.all([
         prisma.companyNeed.findMany({ where: { companyId: company.id }, orderBy: { id: 'asc' } }),
         prisma.requisition.findMany({
           where: { companyId: company.id },
@@ -184,6 +184,7 @@ async function handleGet(request: Request, { params }: { params: Promise<{ id: s
           select: CONTACT_SELECT,
           orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
         }),
+        prisma.accountNote.findMany({ where: withinTenant({ companyId: company.id }, tenant), orderBy: [{ happenedAt: 'asc' }, { id: 'asc' }] }),
       ]);
 
       const body = JSON.stringify(
@@ -196,6 +197,7 @@ async function handleGet(request: Request, { params }: { params: Promise<{ id: s
           interests,
           inquiries,
           contacts,
+          accountNotes,
           relations,
           interactions,
           statusChanges,

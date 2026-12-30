@@ -17,6 +17,8 @@ import { parseDelimited, type ParsedTable } from '@/lib/importPreview';
 import { AffiliateTabs } from '../AffiliateTabs';
 import { HelpTip } from '@/components/guidance/HelpTip';
 import { affiliateGuideHref } from '@/lib/affiliateGuide';
+import { sendRequest } from '@/lib/sendRequest';
+import { adminFailure } from '@/lib/adminFailure';
 
 // The monthly invoice CSV (#3846, docs/affiliate-module.md § Monthly invoice
 // import): choose the file, say which column holds what (the last choice comes
@@ -93,7 +95,7 @@ export default function AffiliateInvoicesPage() {
 
   useEffect(() => {
     // An observer may not import: say so instead of offering a form that fails.
-    void fetch('/api/admin/affiliate/settings').then(async (r) => {
+    void sendRequest('/api/admin/affiliate/settings').then(async (r) => {
       if (r.status === 403) return setForbidden(true);
       if (r.ok && (await r.json()).canWrite === false) setForbidden(true);
     });
@@ -110,7 +112,7 @@ export default function AffiliateInvoicesPage() {
     setBusy(true);
     setIssues(new Set());
     try {
-      const res = await fetch('/api/admin/affiliate/invoices/import', {
+      const res = await sendRequest('/api/admin/affiliate/invoices/import', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ csv: text, dryRun, ...(chosen ? { columns: toColumns(chosen) } : {}) }),
@@ -134,7 +136,7 @@ export default function AffiliateInvoicesPage() {
           setIssues(new Set((body.issues ?? []).map((i: { field: string }) => i.field)));
           toast(L.chooseColumns, 'error');
         }
-      } else toast(L.errors[body.code as keyof typeof L.errors] ?? L.failed, 'error');
+      } else toast(L.errors[body.code as keyof typeof L.errors] ?? adminFailure(res, body, t, { fallback: L.failed }), 'error');
     } finally {
       setBusy(false);
     }

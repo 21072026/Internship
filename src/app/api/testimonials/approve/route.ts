@@ -33,6 +33,9 @@ export async function GET() {
 const schema = z.object({
   evaluationId: z.string().min(1),
   approve: z.boolean(),
+  // The wording the author was looking at. The admin can redraft it while the
+  // approval page is open, and a yes to the old text is not a yes to the new.
+  excerpt: z.string().max(1000),
 });
 
 export async function POST(request: Request) {
@@ -61,12 +64,17 @@ export async function POST(request: Request) {
   if (!evaluation.publicExcerpt?.trim()) {
     return NextResponse.json({ error: 'Nothing to approve' }, { status: 400 });
   }
+  const changed = () =>
+    NextResponse.json({ error: 'The wording has changed since you opened it', code: 'excerpt_changed' }, { status: 409 });
+  if (parsed.data.excerpt !== evaluation.publicExcerpt) return changed();
 
   if (parsed.data.approve) {
-    await prisma.evaluation.update({
-      where: { id: evaluation.id },
+    // Guarded on the wording as well: a redraft between the read and this write.
+    const approved = await prisma.evaluation.updateMany({
+      where: { id: evaluation.id, publicExcerpt: evaluation.publicExcerpt },
       data: { excerptApprovedAt: new Date() },
     });
+    if (approved.count !== 1) return changed();
   } else {
     // Declining wipes the draft — the admin redrafts rather than nagging the
     // author with the same wording again.

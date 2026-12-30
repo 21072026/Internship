@@ -21,6 +21,7 @@ test.describe('programme ROI', () => {
   const stamp = `${Date.now()}`;
   const admin = uniqueEmail('roi-admin');
   const lockedAdmin = uniqueEmail('roi-locked-admin');
+  const observer = uniqueEmail('roi-observer');
   const mentor = uniqueEmail('roi-mentor');
   const mentees = ['a', 'b', 'c'].map((k) => uniqueEmail(`roi-mentee-${k}`));
   let orgId = '';
@@ -32,6 +33,8 @@ test.describe('programme ROI', () => {
     await setOrgFeature(orgId, 'ADVANCED_ANALYTICS', true);
     await seedUser(admin, PW, 'ADMIN', `ROI Admin ${stamp}`, orgId);
     await seedUser(lockedAdmin, PW, 'ADMIN', `ROI Locked Admin ${stamp}`, lockedOrgId);
+    await seedUser(observer, PW, 'ADMIN', `ROI Observer ${stamp}`, orgId);
+    await prisma.user.updateMany({ where: { email: observer }, data: { adminLevel: 'OBSERVER' } });
     const m = await seedUser(mentor, PW, 'MENTOR', `ROI Mentor ${stamp}`, orgId);
     const [a, b, c] = await Promise.all(mentees.map((e, i) => seedUser(e, PW, 'MENTEE', `ROI Mentee ${i} ${stamp}`, orgId)));
 
@@ -61,7 +64,7 @@ test.describe('programme ROI', () => {
     await prisma.programCost.deleteMany({ where: { orgId } });
     await prisma.placement.deleteMany({ where: { orgId } });
     await prisma.mentorshipRelation.deleteMany({ where: { orgId } });
-    for (const email of [admin, lockedAdmin, mentor, ...mentees]) await cleanupByEmail(email);
+    for (const email of [admin, lockedAdmin, observer, mentor, ...mentees]) await cleanupByEmail(email);
     await prisma.orgEntitlement.deleteMany({ where: { orgId: { in: [orgId, lockedOrgId] } } });
     await prisma.organization.deleteMany({ where: { id: { in: [orgId, lockedOrgId] } } });
     await prisma.$disconnect();
@@ -109,15 +112,57 @@ test.describe('programme ROI', () => {
     expect(old.result).toMatchObject({ ok: true, totalCostMinor: 0, placementCount: 0, roiPercent: null });
   });
 
+  // Until #4364 no screen wrote a cost line. Added and removed here, so the
+  // tests around it keep their arithmetic.
+  test('a cost line is added, corrected and deleted on the report', async ({ page }) => {
+    await signInAndSettle(page, admin, PW, '/admin');
+    await page.goto('/admin/analytics/roi');
+    const panel = page.getByTestId('cost-lines');
+    await expect(panel).toContainText('Coordinator');
+    await expect(panel).not.toContainText('Old kick-off');
+
+    await page.getByTestId('cost-add').click();
+    await page.getByTestId('cost-label').fill('Summer fair');
+    await page.getByTestId('cost-category').selectOption('EVENT');
+    await page.getByTestId('cost-amount').fill('about 800');
+    await page.getByTestId('cost-save').click();
+    await expect(page.getByTestId('cost-error')).toBeVisible();
+    await page.getByTestId('cost-amount').fill('8.000,00');
+    await page.getByTestId('cost-save').click();
+    // cost 20,000 · value 38,000 → net 18,000, 90 %.
+    await expect(page.getByTestId('roi-percent')).toHaveText('90%');
+    const line = await prisma.programCost.findFirstOrThrow({ where: { orgId, label: 'Summer fair' } });
+    expect(line).toMatchObject({ category: 'EVENT', amountMinor: 800_000, currency: 'EUR', cohortId: null });
+
+    await page.getByTestId(`cost-edit-${line.id}`).click();
+    await page.getByTestId('cost-amount').fill('7000');
+    await page.getByTestId('cost-save').click();
+    await expect(page.getByTestId('roi-percent')).toHaveText('100%');
+
+    await page.getByTestId(`cost-delete-${line.id}`).click();
+    await page.getByRole('alertdialog').or(page.getByRole('dialog')).getByRole('button', { name: 'Delete' }).click();
+    await expect(page.getByTestId('roi-percent')).toHaveText('217%');
+    await expect(page.getByTestId(`cost-line-${line.id}`)).toHaveCount(0);
+  });
+
+  test('an observer reads the cost lines and is offered no way to change them', async ({ page }) => {
+    await signInAndSettle(page, observer, PW, '/admin');
+    await page.goto('/admin/analytics/roi');
+    await expect(page.getByTestId('cost-lines')).toContainText('Coordinator');
+    await expect(page.getByTestId('cost-add')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Edit: Coordinator' })).toHaveCount(0);
+  });
+
   // A sponsor prints it into a renewal deck: one A4 sheet in every language,
   // German being the longest. page.pdf() renders with the print stylesheet.
   test('prints to one A4 page in EN, TR and DE', async ({ page, browserName, baseURL }) => {
     test.skip(browserName !== 'chromium', 'page.pdf() is Chromium-only');
     await signInAndSettle(page, admin, PW, '/admin');
-    for (const locale of ['en', 'tr', 'de']) {
+    for (const locale of ['en', 'tr', 'de'] as const) {
       await page.context().addCookies([{ name: 'locale', value: locale, url: baseURL! }]);
       await page.goto('/admin/analytics/roi');
-      await expect(page.getByTestId('roi-percent')).toHaveText('217%');
+      // The reader's own notation: 217% · %217 · 217 % (a no-break space in German).
+      await expect(page.getByTestId('roi-percent')).toHaveText({ en: '217%', tr: '%217', de: /^217\s%$/ }[locale]);
       await expect(page.getByTestId('roi-assumptions')).toBeVisible();
       const pdf = await page.pdf({ format: 'A4', preferCSSPageSize: true, printBackground: true });
       const pages = (pdf.toString('latin1').match(/\/Type\s*\/Page(?!s)/g) ?? []).length;

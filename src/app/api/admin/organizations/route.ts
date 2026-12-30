@@ -13,7 +13,7 @@ import { ORG_PLAN_KEYS, planLimits, isOrgPlan, orgPlanHasFeature, planIncludingF
 import { isHexColor, isSafeBrandLogoUrl } from '@/lib/branding';
 import { VERTICAL_KEYS, isVerticalKey, toVerticalKey } from '@/lib/verticals';
 import { countVerticalMoveConflicts, VERTICAL_MOVE_EMAIL_CONFLICT } from '@/lib/verticalMove';
-import { validateSsoConfig, isSsoActive, OIDC_CLIENT_SECRET_PURPOSE } from '@/lib/sso';
+import { ssoConfigErrorCode, validateSsoConfig, isSsoActive, OIDC_CLIENT_SECRET_PURPOSE } from '@/lib/sso';
 import { spEntityId, acsUrl, metadataUrl, sloUrl } from '@/lib/ssoSaml';
 import { oidcCallbackUrl } from '@/lib/ssoOidc';
 import { certificateInfo } from '@/lib/ssoMetadata';
@@ -593,7 +593,7 @@ export async function PATCH(request: Request) {
 
   // Validate an explicitly-set (non-blank) brand color as a hex value.
   if (brandColor && brandColor.trim() && !isHexColor(brandColor)) {
-    return NextResponse.json({ error: 'Brand color must be a hex value like #2563eb' }, { status: 400 });
+    return NextResponse.json({ error: 'Brand color must be a hex value like #2563eb', code: 'invalid_color' }, { status: 400 });
   }
 
   // The per-organization brand (#2922, src/lib/brandRule.ts). The palette is
@@ -635,7 +635,7 @@ export async function PATCH(request: Request) {
   // point either at an internal address. See isSafeBrandLogoUrl.
   if (brandLogoUrl !== undefined && !isSafeBrandLogoUrl(brandLogoUrl)) {
     return NextResponse.json(
-      { error: 'Logo URL must be an https:// address, a path like /logo.svg, or an inline data:image' },
+      { error: 'Logo URL must be an https:// address, a path like /logo.svg, or an inline data:image', code: 'invalid_logo_url' },
       { status: 400 }
     );
   }
@@ -698,7 +698,7 @@ export async function PATCH(request: Request) {
     const err = validateSsoConfig(effective, {
       checkCertificate: (sc !== undefined && sc !== null) || (effective.ssoEnabled && !existing.ssoEnabled),
     });
-    if (err) return NextResponse.json({ error: err }, { status: 400 });
+    if (err) return NextResponse.json({ error: err, code: ssoConfigErrorCode(err) }, { status: 400 });
 
     // The public demo shares ONE tenant between every visitor, and enforcing
     // SSO there would sign all of them out and leave the door open only to
@@ -739,7 +739,7 @@ export async function PATCH(request: Request) {
     if (ssoEnforced !== undefined) data.ssoEnforced = ssoEnforced;
   }
 
-  if (Object.keys(data).length === 0) return NextResponse.json({ error: 'Nothing to update' }, { status: 400 });
+  if (Object.keys(data).length === 0) return NextResponse.json({ error: 'Nothing to update', code: 'nothing_to_change' }, { status: 400 });
 
   // Counted before the flip, while the sweep has not yet stamped anyone: this
   // is what the confirmation dialog promised the admin.

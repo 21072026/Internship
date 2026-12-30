@@ -1,7 +1,9 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState, useMemo } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useRef, useState, useMemo } from 'react';
+import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { ListState, StaleNotice } from '../../components/ListState';
 import { apiGet, apiPost, SessionLostError } from '../../lib/api';
+import { useBrand } from '../../lib/brand';
 import { deviceLocale, strings } from '../../lib/i18n';
 import {
   hasMore,
@@ -17,13 +19,17 @@ import { useSession } from '../../lib/session';
 import { useAppTheme, type Palette } from '../../lib/theme';
 import { useUnread } from '../../lib/unread';
 
+// A crash stays on this screen; the rest of the app keeps running.
+export { CrashScreen as ErrorBoundary } from '../../components/CrashScreen';
+
 // Native notification list (#2775). The text is rendered by the server in the
 // reader's locale (`display`); a tap marks the row read and opens its page —
 // natively when there is a native screen for it (lib/nativeRoutes.ts).
 export default function NotificationsTab() {
   const { c } = useAppTheme();
   const styles = useMemo(() => makeStyles(c), [c]);
-  const { origin, product, signOut } = useSession();
+  const { origin, sessionEnded } = useSession();
+  const { accent: tint } = useBrand();
   const { refresh: refreshBadge } = useUnread();
   const t = strings();
   const [items, setItems] = useState<NotificationItem[]>([]);
@@ -33,24 +39,35 @@ export default function NotificationsTab() {
   const [refreshing, setRefreshing] = useState(false);
   const [failed, setFailed] = useState(false);
 
+  // A fresh first page outranks whatever is still on its way; the next page is
+  // asked for once, however often the list reports its end.
+  const run = useRef(0);
+  const paging = useRef(false);
+
   const load = useCallback(
     async (nextPage: number, replace: boolean) => {
-      if (!origin) return;
+      if (!origin || (!replace && paging.current)) return;
+      const mine = replace ? ++run.current : run.current;
+      paging.current = !replace;
       try {
         const data = await apiGet<NotificationPage>(origin, notificationsPath(nextPage));
+        if (mine !== run.current) return;
         setItems((cur) => mergePage(cur, data.items, replace));
         setPage(data.page);
         setMore(hasMore(data));
         setFailed(false);
       } catch (e) {
-        if (e instanceof SessionLostError) void signOut();
-        else setFailed(true);
+        if (e instanceof SessionLostError) sessionEnded();
+        else if (mine === run.current) setFailed(true);
       } finally {
-        setLoading(false);
-        setRefreshing(false);
+        if (mine === run.current) {
+          paging.current = false;
+          setLoading(false);
+          setRefreshing(false);
+        }
       }
     },
-    [origin, signOut],
+    [origin, sessionEnded],
   );
 
   // Fresh on every visit to the tab: a notification is about "now".
@@ -76,20 +93,25 @@ export default function NotificationsTab() {
 
   const markAll = async () => {
     if (!origin) return;
+    const wasUnread = new Set(items.filter((n) => !n.read).map((n) => n.id));
     setItems((cur) => cur.map((x) => ({ ...x, read: true })));
-    await apiPost(origin, '/api/notifications', {}).catch(() => {});
+    try {
+      await apiPost(origin, '/api/notifications', {});
+      setFailed(false);
+    } catch (e) {
+      // The server still has them unread, so the list says so too.
+      setItems((cur) => cur.map((x) => (wasUnread.has(x.id) ? { ...x, read: false } : x)));
+      if (e instanceof SessionLostError) sessionEnded();
+      else setFailed(true);
+    }
     refreshBadge();
   };
 
-  if (loading) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator />
-      </View>
-    );
-  }
+  const retry = () => {
+    if (items.length === 0) setLoading(true);
+    void load(1, true);
+  };
 
-  const tint = product?.color ?? '#1D4ED8';
   const fmt = new Intl.DateTimeFormat(deviceLocale(), { dateStyle: 'medium', timeStyle: 'short' });
 
   return (
@@ -110,17 +132,17 @@ export default function NotificationsTab() {
       }}
       onEndReachedThreshold={0.4}
       ListHeaderComponent={
-        items.some((n) => !n.read) ? (
-          <Pressable accessibilityRole="button" onPress={markAll} style={styles.markAll}>
-            <Text style={[styles.markAllText, { color: tint }]}>{t.markAllRead}</Text>
-          </Pressable>
-        ) : undefined
+        <>
+          {failed && items.length > 0 && <StaleNotice onRetry={retry} />}
+          {items.some((n) => !n.read) && (
+            <Pressable accessibilityRole="button" onPress={() => void markAll()} style={styles.markAll}>
+              <Text style={[styles.markAllText, { color: tint }]}>{t.markAllRead}</Text>
+            </Pressable>
+          )}
+        </>
       }
-      ListEmptyComponent={
-        <View style={styles.center}>
-          <Text style={styles.muted}>{failed ? t.offline : t.noNotifications}</Text>
-        </View>
-      }
+      contentContainerStyle={styles.list}
+      ListEmptyComponent={<ListState loading={loading} failed={failed} empty={t.noNotifications} onRetry={retry} />}
       renderItem={({ item }) => (
         <Pressable
           accessibilityRole="button"
@@ -140,9 +162,8 @@ export default function NotificationsTab() {
 
 const makeStyles = (c: Palette) =>
   StyleSheet.create({
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32 },
-  muted: { color: c.muted, textAlign: 'center' },
-  markAll: { alignSelf: 'flex-end', paddingHorizontal: 16, paddingVertical: 10 },
+  list: { flexGrow: 1 },
+  markAll: { alignSelf: 'flex-end', minHeight: 44, justifyContent: 'center', paddingHorizontal: 16 },
   markAllText: { fontWeight: '600' },
   row: {
     flexDirection: 'row',

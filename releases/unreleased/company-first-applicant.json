@@ -1,0 +1,9 @@
+{
+  "bump": "minor",
+  "changelog": "**A company sees its new applicants on its first screen** (#4535). `/company` lists applications nobody has moved yet, with a link to the role; each requisition shows how many people applied and how many are new. The cookie banner no longer lies over the buttons of an open dialog. An INTERVIEWER seat now reads only its panels' candidates in `GET /api/company/applications` and on an applicant's page too, as `docs/company-team-seats.md` says. German and Turkish company screens use the formal address throughout.",
+  "notes": {
+    "en": ["Companies see new applications on their first screen, and each open role shows how many people have applied.", "The cookie notice no longer covers the buttons of an open window."],
+    "tr": ["Şirketler yeni başvuruları açılış ekranında görüyor; her iş talebinde kaç kişinin başvurduğu yazıyor.", "Çerez bildirimi artık açık bir pencerenin düğmelerini kapatmıyor."],
+    "de": ["Unternehmen sehen neue Bewerbungen auf ihrer Startseite, und jede Stelle zeigt, wie viele Personen sich beworben haben.", "Der Cookie-Hinweis verdeckt nicht mehr die Schaltflächen eines geöffneten Fensters."]
+  }
+}

@@ -306,7 +306,7 @@ export function GoalsPanel({ relationId, readOnly = false, starterGoals = true }
         onClick={() => !readOnly && toggle(g)}
         disabled={readOnly || editingId === g.id}
         aria-label={g.status === 'DONE' ? t.goals.markOpen : t.goals.markDone}
-        className={`mt-0.5 ${g.status === 'DONE' ? 'text-green-600' : 'text-gray-300 hover:text-gray-500'}`}
+        className={`-m-1 p-1.5 ${g.status === 'DONE' ? 'text-green-600' : 'text-gray-400 hover:text-gray-700'}`}
       >
         {g.status === 'DONE' ? <Check className="h-4 w-4" /> : <Circle className="h-4 w-4" />}
       </button>
@@ -405,12 +405,12 @@ export function GoalsPanel({ relationId, readOnly = false, starterGoals = true }
       {!readOnly && editingId !== g.id && (
         <>
           {editable && (
-            <button type="button" onClick={() => startEdit(g)} aria-label={t.common.edit} className="mt-0.5 text-gray-300 hover:text-blue-600">
+            <button type="button" onClick={() => startEdit(g)} aria-label={t.common.edit} className="-m-1 p-1.5 text-gray-400 hover:text-blue-600">
               <Pencil className="h-4 w-4" />
             </button>
           )}
         {g.canDelete !== false && (
-        <button onClick={() => remove(g)} aria-label={t.common.delete} className="mt-0.5 text-gray-300 hover:text-red-600">
+        <button onClick={() => remove(g)} aria-label={t.common.delete} className="-m-1 p-1.5 text-gray-400 hover:text-red-600">
           <Trash2 className="h-4 w-4" />
         </button>
         )}

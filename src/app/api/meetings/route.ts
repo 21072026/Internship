@@ -9,6 +9,7 @@ import { sendMeetingInviteEmail } from '@/services/emailService';
 import { emit } from '@/lib/events/emit';
 import { notifyEvent } from '@/lib/notifications/router';
 import { meetingChatCard } from '@/lib/meetingChatCard';
+import { intlLocaleFor } from '@/lib/interviewRequests';
 import { withTenantScope } from '@/lib/orgContext';
 import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import type { Prisma } from '@prisma/client';
@@ -20,11 +21,13 @@ import { adoptProviderEvent } from '@/lib/conferenceGeneration';
 import { recordPairActivity } from '@/lib/metering';
 import { pushMeetingInBackground } from '@/lib/googleCalendarSync';
 import { guestsField, inviteGuests, normalizeGuests } from '@/lib/meetingGuests';
-import { durationMinutesField, meetingEnd } from '@/lib/meetingDuration';
+import { meetingEnd } from '@/lib/meetingDuration';
+import { durationMinutesField } from '@/lib/meetingDurationField';
 import { reminderLeadField } from '@/lib/meetingReminderLeadField';
 import { bookWithoutConflict, conflictBody, recordForcedBooking } from '@/lib/busyWindows';
 import { findPolicyViolation, policyBody, policyExempt, recordPolicyOverride } from '@/lib/bookingPolicy';
 import type { PolicyViolation } from '@/lib/bookingPolicyRule';
+import { logger } from '@/lib/logger';
 
 const schema = z.object({
   relationIds: z.array(z.string().min(1)).min(1),
@@ -88,6 +91,7 @@ export async function GET(request: Request) {
         relationId: true,
         title: true,
         scheduledAt: true,
+        durationMinutes: true,
         timeZone: true,
         meetLink: true,
         rsvp: true,
@@ -173,7 +177,7 @@ export async function POST(request: Request) {
     const tenant = await tenantWhere(session);
     // `preferredLanguage` for #1720, next to `timezone` for the same reason:
     // the invite is rendered once per invitee, in their own settings.
-    const include = { mentee: { select: { id: true, email: true, fullName: true, timezone: true, preferredLanguage: true } } } as const;
+    const include = { mentee: { select: { id: true, email: true, fullName: true, timezone: true, preferredLanguage: true } }, mentor: { select: { id: true, timezone: true, preferredLanguage: true } } } as const;
     const relations = await prisma.mentorshipRelation.findMany({
       where: withinTenant(
         admin
@@ -244,6 +248,9 @@ export async function POST(request: Request) {
     // The row the guests hang off — the first one written in this batch.
     let guestHostMeetingId: string | null = null;
     const notifiedMentees = new Set<string>();
+    // Mentors whose calendar somebody ELSE just filled (#4283): an admin, or a
+    // dispatcher booking on a colleague's record. Told once per batch.
+    const bookedFor = new Map<string, { mentor: (typeof relations)[number]['mentor']; meetingId: string; names: string[] }>();
     // Per invitee, not all-or-nothing (#1995): a bulk schedule writes the rows
     // that are free and reports the ones that collide.
     // A mentor's booking rules (#2003) refuse per invitee the same way.
@@ -303,10 +310,10 @@ export async function POST(request: Request) {
       // person opted in; unconnected users keep the e-mail + .ics path exactly
       // as before. Fire-and-forget — a third party's API must never be able to
       // make scheduling a meeting fail or hang.
-      pushMeetingInBackground(meeting, [session.user.id, rel.mentee.id]);
+      pushMeetingInBackground(meeting, [...new Set([session.user.id, rel.mentorId, rel.mentee.id])]);
       try {
         await sendMeetingInviteEmail({
-          to: rel.mentee.email,
+          attendeeEmail: rel.mentee.email,
           fullName: rel.mentee.fullName,
           title,
           scheduledAt: when,
@@ -334,7 +341,7 @@ export async function POST(request: Request) {
           durationMinutes: meeting.durationMinutes,
         });
       } catch (e) {
-        console.error('Meeting invite email failed:', e);
+        logger.error('Meeting invite email failed', { error: e });
       }
       // In-app signal alongside the invite e-mail (#924). One notification per
       // PERSON: bulk scheduling passes many relations, and a mentee with two
@@ -353,7 +360,25 @@ export async function POST(request: Request) {
           await notifyEvent(rel.mentee.id, 'meeting.scheduledNoTime', { title }, { dedupeKey, chatCard });
         }
       }
+      if (rel.mentorId !== session.user.id) {
+        const booked = bookedFor.get(rel.mentorId) ?? { mentor: rel.mentor, meetingId: meeting.id, names: [] };
+        if (!booked.names.includes(rel.mentee.fullName)) booked.names.push(rel.mentee.fullName);
+        bookedFor.set(rel.mentorId, booked);
+      }
       created++;
+    }
+
+    // In-app only: they are the host, not an invitee, so there is nothing to
+    // answer and no invitation mail (#4283). The line says who it is with.
+    for (const { mentor, meetingId, names } of bookedFor.values()) {
+      const withWhom = names.length > 3 ? `${names.slice(0, 3).join(', ')} +${names.length - 3}` : names.join(', ');
+      const named = `${title} (${withWhom})`;
+      const opts = { dedupeKey: `meeting-booked:${meetingId}` };
+      if (when) {
+        await notifyEvent(mentor.id, 'meeting.scheduled', { title: named, when: formatInTimeZone(when, mentor.timezone, undefined, intlLocaleFor(mentor.preferredLanguage)) }, opts);
+      } else {
+        await notifyEvent(mentor.id, 'meeting.scheduledNoTime', { title: named }, opts);
+      }
     }
 
     // Guests are invited only once the meeting actually exists: a mail with a

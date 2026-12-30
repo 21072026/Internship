@@ -2,12 +2,16 @@
 // Pure, unit-tested (scripts/test/sales-lead-list.test.mjs); the page adds the
 // tenant and the viewer's read scope around `where`, never this file.
 
-export const LEAD_VIEWS = ['open', 'overdue', 'noNextStep', 'closed', 'all'] as const;
+import { searchWhere } from './searchText';
+
+export const LEAD_VIEWS = ['open', 'overdue', 'noNextStep', 'quiet', 'closed', 'all'] as const;
 export type LeadView = (typeof LEAD_VIEWS)[number];
 export const LEAD_SORTS = ['name', 'company', 'next', 'value', 'newest'] as const;
 export type LeadSort = (typeof LEAD_SORTS)[number];
 export const LEAD_PAGE_SIZE = 50;
 const MAX_QUERY = 100;
+/** "No contact lately": this many days without any (src/lib/lastContactRule.ts), and at least as old as that. */
+export const LEAD_QUIET_DAYS = 14;
 
 export interface LeadListState {
   view: LeadView;
@@ -16,6 +20,8 @@ export interface LeadListState {
   sort: LeadSort;
   desc: boolean;
   team: boolean;
+  /** One seller's leads in the team list; '' = everybody's. */
+  owner: string;
   page: number;
 }
 
@@ -46,6 +52,7 @@ export function parseLeadListState(params: Params, stageKeys: readonly string[],
     sort: safeSort,
     desc: one(params.dir) === 'desc',
     team,
+    owner: team ? one(params.owner).slice(0, 64) : '',
     page: Number.isFinite(page) && page > 0 ? Math.min(page, 10_000) : 1,
   };
 }
@@ -55,6 +62,7 @@ export function leadListHref(state: LeadListState, change: Partial<LeadListState
   const s = { ...state, page: 1, ...change };
   const p = new URLSearchParams();
   if (s.team) p.set('scope', 'team');
+  if (s.team && s.owner) p.set('owner', s.owner);
   if (s.view !== 'open') p.set('view', s.view);
   if (s.stage) p.set('stage', s.stage);
   if (s.q) p.set('q', s.q);
@@ -65,19 +73,38 @@ export function leadListHref(state: LeadListState, change: Partial<LeadListState
   return qs ? `/sales/leads?${qs}` : '/sales/leads';
 }
 
+export interface LeadListWhereParts {
+  /** A lead somebody was in contact with since `quietSince` (contactSinceWhere, src/lib/lastContact.ts). */
+  contactSince: Record<string, unknown>;
+  quietSince: Date;
+  /**
+   * Where the search may also match an e-mail or a phone number: {} for a
+   * viewer who reads the contact on every listed row, else their own rows only
+   * — or a search would confirm a colleague's contact by finding it.
+   */
+  contactReadable: Record<string, unknown>;
+}
+
 /** Open = an ACTIVE record at a stage that is neither final nor off the path (a won deal stays ACTIVE). */
-export function leadListWhere(state: LeadListState, closedStages: readonly string[], startOfToday: Date): Record<string, unknown> {
+export function leadListWhere(state: LeadListState, closedStages: readonly string[], startOfToday: Date, parts: LeadListWhereParts): Record<string, unknown> {
   const open = { status: 'ACTIVE', pipelineStatus: { notIn: [...closedStages] } };
   const byView: Record<LeadView, Record<string, unknown>> = {
     open,
     overdue: { ...open, nextActionAt: { lt: startOfToday } },
     noNextStep: { ...open, nextActionAt: null },
+    quiet: { ...open, startDate: { lt: parts.quietSince }, NOT: parts.contactSince },
     closed: { OR: [{ status: { not: 'ACTIVE' } }, { pipelineStatus: { in: [...closedStages] } }] },
     all: {},
   };
   const and: Record<string, unknown>[] = [byView[state.view]];
   if (state.stage) and.push({ pipelineStatus: state.stage });
-  if (state.q) and.push({ OR: [{ mentee: { fullName: { contains: state.q } } }, { company: { name: { contains: state.q } } }] });
+  if (state.owner) and.push({ mentorId: state.owner });
+  const search = searchWhere<Record<string, unknown>>(state.q, (text) => [
+    { mentee: { fullName: text } },
+    { company: { name: text } },
+    { AND: [parts.contactReadable, { OR: [{ mentee: { email: text } }, { mentee: { phone: text } }, { company: { contactEmail: text } }, { company: { contactPhone: text } }] }] },
+  ]);
+  if (search.AND) and.push(search);
   return { AND: and };
 }
 
