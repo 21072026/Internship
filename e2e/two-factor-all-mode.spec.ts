@@ -221,7 +221,7 @@ test('two orgs hold different policies, and the coverage report is org-scoped an
     expect(csv.status()).toBe(200);
     expect(csv.headers()['content-type']).toContain('text/csv');
     const lines = (await csv.text()).replace(/^﻿/, '').trim().split('\n');
-    expect(lines[0]).toBe('"name","email","role","last_sign_in"');
+    expect(lines[0]).toBe('"Name","Email","Role","Last sign-in (UTC)"');
     expect(lines).toHaveLength(3);
     expect(lines.join('\n')).toContain(adminEmail);
     expect(lines.join('\n')).not.toContain(mentorEmail);

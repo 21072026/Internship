@@ -5,7 +5,8 @@ import { adminTierFor } from '@/lib/authzRule';
 import { resolveOrgId } from '@/lib/orgScope';
 import { defaultOrgId } from '@/lib/defaultOrg';
 import { withTenantScope } from '@/lib/orgContext';
-import { getLocale } from '@/i18n/server';
+import { getServerDictionary } from '@/i18n/server';
+import { csvTime } from '@/lib/csvCell';
 import { toCsv } from '@/lib/reports/render';
 import { capRows } from '@/lib/listLimit';
 
@@ -28,9 +29,16 @@ export async function GET(request: Request) {
         consentAt: true, confirmedAt: true, unsubscribedAt: true, utmSource: true, utmCampaign: true },
     });
     if (csvWanted) {
-      const keys = ['email','role','locale','createdAt','consentAt','confirmedAt','unsubscribedAt','utmSource','utmCampaign'] as const;
-      const cell = (value: string | Date | null) => (value instanceof Date ? value.toISOString() : value ?? '');
-      const csv = toCsv({ name: 'subscribers', columns: [...keys], rows: found.map(row => keys.map(key => cell(row[key]))) }, await getLocale());
+      const { locale, t } = await getServerDictionary();
+      const h = t.fileText.subscriber;
+      const csv = toCsv({
+        name: 'subscribers',
+        columns: [t.interest.email, h.role, h.language, h.signedUp, h.consent, h.confirmed, h.withdrawn, h.source, h.campaign],
+        rows: found.map((row) => [
+          row.email, (t.interest.roles as Record<string, string>)[row.role] ?? row.role, row.locale, csvTime(row.createdAt), csvTime(row.consentAt),
+          csvTime(row.confirmedAt), csvTime(row.unsubscribedAt), row.utmSource ?? '', row.utmCampaign ?? '',
+        ]),
+      }, locale);
       return new Response(csv, { headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="subscribers.csv"', 'Cache-Control': 'no-store' } });
     }
     const { rows: items, hasMore } = capRows(found, SCREEN_ROWS);

@@ -7,6 +7,7 @@ import { buildAcceptanceReport } from '@/lib/contributorTermsReport';
 import { GET as candidatesGET } from '@/app/api/candidates/route';
 import { GET as companiesGET } from '@/app/api/companies/route';
 import { prisma } from '@/lib/prisma';
+import { verticalHasCapability } from '@/lib/verticals';
 import { verticalFor } from '@/lib/verticalContext';
 import { GET as analyticsGET } from '@/app/api/admin/analytics/route';
 import { GET as agingGET } from '@/app/api/admin/analytics/aging/route';
@@ -15,8 +16,9 @@ import { GET as dealValueGET } from '@/app/api/admin/analytics/deal-value/route'
 import { GET as skillsGapGET } from '@/app/api/admin/analytics/skills-gap/route';
 import { getServerDictionary } from '@/i18n/server';
 import { resolvePipelineStages, stageLabel } from '@/lib/pipelineStages';
+import { candidatesSheet } from '@/lib/reports/candidatesSheet';
 import { accountsSheet, companiesSheet } from '@/lib/reports/companySheets';
-import { analyticsWorkbook, candidatesSheet, fullAnalyticsWorkbook, skillsGapSheet } from '@/lib/reports/workbooks';
+import { analyticsWorkbook, fullAnalyticsWorkbook, skillsGapSheet } from '@/lib/reports/workbooks';
 import { toCsv } from '@/lib/reports/render';
 import { relationProgramWhere, resolveProgramFilter } from '@/lib/programFilter';
 import { loadSurveyOverview } from '@/lib/surveyOverview';
@@ -92,7 +94,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ data
         // Every matching candidate, every page — the screen's filters, with all=1.
         const res = await internal(candidatesGET, request, '/api/candidates', { all: '1' });
         if (!res.ok) return NextResponse.json({ error: 'Export failed' }, { status: res.status });
-        const sheet = candidatesSheet(res.body.candidates ?? [], label);
+        const sheet = candidatesSheet(res.body.candidates ?? [], label, t.fileText, verticalHasCapability(await verticalFor(orgId ?? ''), 'mentorship'));
         if (new URL(request.url).searchParams.get('format') === 'csv') {
           return new NextResponse(toCsv(sheet, locale), {
             headers: {

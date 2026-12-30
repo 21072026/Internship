@@ -549,7 +549,7 @@ const messages: typeof en = {
     "confirmed": "Bestätigt",
     "withdrawn": "Abgemeldet",
     "source": "Quelle / Kampagne",
-    "export": "CSV exportieren (letzte 1.000)",
+    "export": "CSV exportieren",
     "empty": "Keine Interessensanmeldungen.",
     "loadError": "Die Liste konnte nicht geladen werden.",
     "featureTitle": "Produktneuigkeiten abonnieren",

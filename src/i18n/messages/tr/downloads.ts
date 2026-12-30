@@ -1,0 +1,75 @@
+import type en from '../en/downloads.ts';
+
+const messages: typeof en = {
+  fileText: {
+    sheets: {
+      candidates: 'Adaylar',
+      destinations: 'Varış yerleri',
+      surveys: 'Anketler',
+      health: 'Program sağlığı',
+      funnel: 'Huni',
+      conversion: 'Dönüşüm',
+      timeToHire: 'İşe alım süresi',
+      trials: 'Denemeden ücretliye',
+      trialSources: 'Kaynağa göre deneme',
+      capacity: 'Kapasite',
+      dropReasons: 'Ayrılma nedenleri',
+      trends: 'Eğilimler',
+      mentors: 'Mentorlar',
+      cohorts: 'Kohortlar',
+      sources: 'Kaynaklar',
+    },
+    person: {
+      name: 'Ad soyad',
+      email: 'E-posta',
+      phone: 'Telefon',
+      whatsapp: 'WhatsApp',
+      city: 'Şehir',
+      university: 'Üniversite',
+      department: 'Bölüm',
+      graduation: 'Mezuniyet',
+      skills: 'Beceriler',
+      stage: 'Aşama',
+      company: 'Şirket',
+      project: 'Proje',
+      mentor: 'Mentor',
+    },
+    dropReasons: {
+      stage: 'Aşama',
+      reason: 'Neden',
+      count: 'Sayı',
+    },
+    invitation: {
+      note: 'Not',
+      expires: 'Son geçerlilik (UTC)',
+      revoked: 'İptal (UTC)',
+    },
+    subscriber: {
+      role: 'Rol',
+      language: 'Dil',
+      signedUp: 'Kayıt (UTC)',
+      consent: 'Onay (UTC)',
+      confirmed: 'Adres onayı (UTC)',
+      withdrawn: 'Abonelikten çıkış (UTC)',
+      source: 'Kaynak',
+      campaign: 'Kampanya',
+    },
+    account: {
+      role: 'Rol',
+      lastSignIn: 'Son giriş (UTC)',
+    },
+    aiCall: {
+      time: 'Zaman (UTC)',
+      result: 'Sonuç',
+      model: 'Model',
+      tokensIn: 'Token giriş',
+      tokensOut: 'Token çıkış',
+      cost: 'Maliyet (USD)',
+      duration: 'Yanıt süresi (ms)',
+      flags: 'İşaretler',
+      ok: 'Yanıtlandı',
+    },
+  },
+};
+
+export default messages;

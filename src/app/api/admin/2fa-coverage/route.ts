@@ -6,8 +6,10 @@ import { tenantWhere, withinTenant } from '@/lib/tenantFilter';
 import { settingsOrgOf } from '@/lib/settingsOrg';
 import { require2faModeOf } from '@/lib/twoFactorPolicy';
 import { coverageFor, coveragePercentage, rolesCoveredBy, TWO_FACTOR_ROLES, type RoleCoverage } from '@/lib/twoFactorPolicyRule';
+import { HAS_LOGIN_WHERE } from '@/lib/menteeAccount';
 import { toCsv } from '@/lib/reports/render';
-import { getLocale } from '@/i18n/server';
+import { getServerDictionary } from '@/i18n/server';
+import { csvTime } from '@/lib/csvCell';
 
 const PER_PAGE_DEFAULT = 25;
 const PER_PAGE_MAX = 100;
@@ -22,7 +24,8 @@ const PER_PAGE_MAX = 100;
 // and admin-only: a non-admin gets 403. `?format=csv` streams the full list of
 // accounts without 2FA; otherwise the list is paginated (`page`, `perPage`).
 // Deactivated accounts are left out of both: they cannot sign in, so the gate
-// never holds them and counting them would understate the coverage.
+// never holds them and counting them would understate the coverage. The same
+// goes for a record without a login (every marketing lead): HAS_LOGIN_WHERE.
 export async function GET(request: Request) {
   const gate = await requirePermission('analytics.read', { request });
   if ('error' in gate) return gate.error;
@@ -34,8 +37,8 @@ export async function GET(request: Request) {
     const format = url.searchParams.get('format');
 
     const [totals, enabled, mode] = await Promise.all([
-      prisma.user.groupBy({ by: ['role'], where: withinTenant({ isActive: true }, tenant), _count: { _all: true } }),
-      prisma.user.groupBy({ by: ['role'], where: withinTenant({ isActive: true, twoFactorEnabled: true }, tenant), _count: { _all: true } }),
+      prisma.user.groupBy({ by: ['role'], where: withinTenant({ isActive: true, ...HAS_LOGIN_WHERE }, tenant), _count: { _all: true } }),
+      prisma.user.groupBy({ by: ['role'], where: withinTenant({ isActive: true, twoFactorEnabled: true, ...HAS_LOGIN_WHERE }, tenant), _count: { _all: true } }),
       require2faModeOf(await settingsOrgOf(session)),
     ]);
     const count = (rows: { role: string; _count: { _all: number } }[], role: string) =>
@@ -46,7 +49,7 @@ export async function GET(request: Request) {
       return { role, total: t, enabled: e, percentage: coveragePercentage(e, t) };
     });
 
-    const missingWhere = withinTenant({ isActive: true, twoFactorEnabled: false }, tenant);
+    const missingWhere = withinTenant({ isActive: true, twoFactorEnabled: false, ...HAS_LOGIN_WHERE }, tenant);
     const missingSelect = { id: true, fullName: true, email: true, role: true, lastLoginAt: true } as const;
     // `id` last: names repeat, and without a total order LIMIT/OFFSET may split
     // a run of equal names differently per page (one person twice, another
@@ -55,11 +58,12 @@ export async function GET(request: Request) {
 
     if (format === 'csv') {
       const users = await prisma.user.findMany({ where: missingWhere, select: missingSelect, orderBy: order });
+      const { locale, t } = await getServerDictionary();
       const csv = toCsv({
         name: '2fa-coverage',
-        columns: ['name', 'email', 'role', 'last_sign_in'],
-        rows: users.map((u) => [u.fullName, u.email, u.role, u.lastLoginAt ? u.lastLoginAt.toISOString() : '']),
-      }, await getLocale());
+        columns: [t.fileText.person.name, t.fileText.person.email, t.fileText.account.role, t.fileText.account.lastSignIn],
+        rows: users.map((u) => [u.fullName, u.email, t.search.roles[u.role], csvTime(u.lastLoginAt)]),
+      }, locale);
       return new NextResponse(csv, {
         headers: {
           'Content-Type': 'text/csv; charset=utf-8',

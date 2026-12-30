@@ -554,7 +554,7 @@ const messages = {
     "confirmed": "Confirmed",
     "withdrawn": "Unsubscribed",
     "source": "Source / campaign",
-    "export": "Export CSV (latest 1,000)",
+    "export": "Export CSV",
     "empty": "No interest requests.",
     "loadError": "Could not load the list.",
     "featureTitle": "Product update opt-in",

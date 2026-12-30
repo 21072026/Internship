@@ -63,6 +63,12 @@ export function isPendingActivation(user: { password: string }) {
   return NO_LOGIN_PASSWORDS.includes(user.password);
 }
 
+/**
+ * For a Prisma `where`: accounts somebody can sign in to. A record typed in or
+ * imported (every marketing lead) carries a sentinel instead of a password hash.
+ */
+export const HAS_LOGIN_WHERE = { password: { notIn: [...NO_LOGIN_PASSWORDS, ERASED_NO_LOGIN_PASSWORD] } };
+
 /** A generated stand-in address rather than a mailbox someone actually reads. */
 export function isPlaceholderEmail(email: string) {
   return domainOf(email) === PLACEHOLDER_EMAIL_DOMAIN;

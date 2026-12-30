@@ -133,7 +133,7 @@ test('admin CSV is authenticated, tenant scoped and contains no tokens', async (
     expect(csv.status()).toBe(200);
     const text = await csv.text();
     expect(text).toContain(row.email);
-    expect(text.startsWith('\uFEFF"email","role"')).toBe(true);
+    expect(text.startsWith('\uFEFF"Email","Role"')).toBe(true);
     expect(text).not.toContain(foreign.email);
     expect((await signInViaApi(programRequest, programEmail, 'SyntheticPass123!', { headers: freshIp('interest-program-admin') })).ok).toBe(true);
     expect((await programRequest.get('/api/admin/subscribers')).status()).toBe(403);

@@ -32,3 +32,6 @@ export function csvRow(cells: readonly unknown[], locale: string): string {
     })
     .join(csvSeparator(locale));
 }
+
+/** An instant as a spreadsheet reads it as a date: "2026-12-30 21:05", in UTC (the column says so). */
+export const csvTime = (value: Date | null | undefined) => (value ? value.toISOString().slice(0, 16).replace('T', ' ') : '');

@@ -6,8 +6,8 @@ import { currentPeriod, isPeriod, previousPeriod } from '@/lib/meteringRules';
 import { getAiQuota } from '@/lib/aiGate';
 import { loadMonthRows, loadMonthUsage } from '@/lib/ai/console';
 import { toCsv } from '@/lib/reports/render';
-import { csvDecimal } from '@/lib/csvCell';
-import { getLocale } from '@/i18n/server';
+import { csvDecimal, csvTime } from '@/lib/csvCell';
+import { getServerDictionary } from '@/i18n/server';
 
 // GET — AI usage and spend for the admin's organisation (#2030): a month
 // (`?month=YYYY-MM`, default the current one) and the month before it, by
@@ -28,12 +28,15 @@ export async function GET(request: Request) {
     const orgId = await settingsOrgOf(session);
     if (params.get('format') === 'csv') {
       const rows = await loadMonthRows(orgId, month);
-      const locale = await getLocale();
+      const { locale, t } = await getServerDictionary();
+      const h = t.fileText.aiCall;
+      const tasks = t.adminAi.taskNames as Record<string, string>;
+      const results: Record<string, string> = { ok: h.ok, parse_error: t.adminAi.colParse, provider_error: t.adminAi.colProvider };
       const csv = toCsv({
         name: `ai-usage-${month}`,
-        columns: ['createdAt', 'task', 'outcome', 'model', 'inputTokens', 'outputTokens', 'costUsd', 'latencyMs', 'flags'],
+        columns: [h.time, t.adminAi.colTask, h.result, h.model, h.tokensIn, h.tokensOut, h.cost, h.duration, h.flags],
         rows: rows.map((r) => [
-          r.createdAt.toISOString(), r.scope, r.outcome, r.model ?? '', r.inputTokens ?? '', r.outputTokens ?? '',
+          csvTime(r.createdAt), tasks[r.scope] ?? r.scope, results[r.outcome] ?? r.outcome, r.model ?? '', r.inputTokens ?? '', r.outputTokens ?? '',
           r.costMicros === null ? '' : csvDecimal((r.costMicros / 1_000_000).toFixed(6), locale), r.latencyMs ?? '', r.flags ?? '',
         ]),
       }, locale);
