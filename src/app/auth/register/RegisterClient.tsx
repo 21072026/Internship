@@ -70,9 +70,11 @@ interface RegisterProps {
   social?: { id: string; label: string }[];
   offerDemo?: boolean;
   invitation?: Invitation | null;
+  /** The link carries a token that registers nobody any more. */
+  deadInvitation?: boolean;
 }
 
-function RegisterForm({ social = [], offerDemo = false, invitation = null }: RegisterProps) {
+function RegisterForm({ social = [], offerDemo = false, invitation = null, deadInvitation = false }: RegisterProps) {
   const t = useT();
   const locale = useLocale();
   const router = useRouter();
@@ -131,7 +133,7 @@ function RegisterForm({ social = [], offerDemo = false, invitation = null }: Reg
   const [partnerName, setPartnerName] = useState('');
   const [codeStatus, setCodeStatus] = useState<CodeAvailability | 'checking' | null>(null);
   useEffect(() => {
-    if (!inviteToken) return;
+    if (!inviteToken || deadInvitation) return;
     fetch('/api/invite/partner-code', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -147,7 +149,7 @@ function RegisterForm({ social = [], offerDemo = false, invitation = null }: Reg
         setCodeStatus('current');
       })
       .catch(() => {});
-  }, [inviteToken]);
+  }, [inviteToken, deadInvitation]);
   // Availability while typing, debounced. Only the answer for the code still in
   // the field is kept, so a slow reply cannot overwrite a newer one.
   useEffect(() => {
@@ -294,7 +296,7 @@ function RegisterForm({ social = [], offerDemo = false, invitation = null }: Reg
           <div className="flex justify-center mb-3">
             <BrandTile />
           </div>
-          <h1 className="text-3xl font-bold text-gray-900">{t.auth.createAccount}</h1>
+          <h1 className="text-3xl font-bold text-gray-900">{deadInvitation ? t.auth.invitationDeadTitle : t.auth.createAccount}</h1>
           <p className="text-gray-500 mt-2 break-words" data-testid="register-subtitle">
             {invitation?.company
               ? interpolate(t.auth.invitedToCompany, { inviter: invitation.inviter, company: invitation.company })
@@ -303,11 +305,35 @@ function RegisterForm({ social = [], offerDemo = false, invitation = null }: Reg
                   inviter: invitation.inviter,
                   role: (t.auth.invitedRoles as Record<string, string>)[invitation.role] ?? invitation.role,
                 })
-              : t.auth.registerSubtitle}
+              : deadInvitation ? null : t.auth.registerSubtitle}
           </p>
         </div>
 
-        {partnerHasAccount && inviteToken ? (
+        {deadInvitation ? (
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-8 space-y-4" data-testid="invitation-dead">
+            <p className="text-sm text-gray-700">{t.auth.invitationDeadBody}</p>
+            <Link
+              href={withTarget('/auth/signin', target)}
+              className="block w-full rounded-lg bg-blue-600 px-4 py-3 text-center text-base font-medium text-white hover:bg-blue-700"
+            >
+              {t.auth.signinLink}
+            </Link>
+            {isMarketing ? (
+              offerDemo && (
+                <p className="text-center text-sm">
+                  <Link href="/#demo" className="text-blue-600 underline font-medium">{t.auth.requestDemo}</Link>
+                </p>
+              )
+            ) : (
+              <p className="text-center text-sm">
+                {/* A full load: the form reads its token once, from the address. */}
+                <a href="/auth/register" className="text-blue-600 underline font-medium" data-testid="register-without-invitation">
+                  {t.auth.registerWithoutInvitation}
+                </a>
+              </p>
+            )}
+          </div>
+        ) : partnerHasAccount && inviteToken ? (
           <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-8 space-y-4" data-testid="partner-existing-account">
             <p className="font-medium text-gray-900">{t.auth.partnerExistingTitle}</p>
             <p className="text-sm text-gray-600">{t.auth.partnerExistingBody}</p>

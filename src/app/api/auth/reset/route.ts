@@ -32,7 +32,8 @@ export async function GET(request: Request) {
   if (valid && (await isPasswordLoginBlockedForUserId(record!.userId))) {
     return NextResponse.json({ valid: false, code: SSO_REQUIRED_CODE, error: SSO_REQUIRED_MESSAGE });
   }
-  return NextResponse.json({ valid });
+  // `initial`: an account somebody else opened, whose owner is here for the first time.
+  return NextResponse.json({ valid, initial: valid && record!.purpose === 'SET_INITIAL' });
 }
 
 export async function POST(request: Request) {
@@ -76,7 +77,7 @@ export async function POST(request: Request) {
 
     // The account's org decides the policy (#1544): the row this link was
     // minted for, never the address's other world.
-    const owner = await prisma.user.findUnique({ where: { id: record.userId }, select: { orgId: true } });
+    const owner = await prisma.user.findUnique({ where: { id: record.userId }, select: { orgId: true, isActive: true } });
     const verdict = await checkPassword(password, owner?.orgId);
     if (!verdict.ok) return passwordRefusal(verdict);
 
@@ -92,8 +93,11 @@ export async function POST(request: Request) {
     // across a person's worlds); it is not touched from this route.
     //
     // Set the new password and consume the token atomically. Following the
-    // emailed link proves ownership of the address, so a SET_INITIAL flow also
-    // marks the email verified.
+    // emailed link proves ownership of the address, so it marks the email of an
+    // active account verified. Not only for SET_INITIAL: that link lives 7 days,
+    // and whoever came later asked for a RESET one, chose a password and was then
+    // refused at sign-in as unverified. A self-registered account is inactive
+    // until /api/auth/verify-email admits it, and stays that route's business.
     await prisma.$transaction([
       prisma.user.update({
         where: { id: record.userId },
@@ -103,7 +107,7 @@ export async function POST(request: Request) {
           // when they think an account is compromised; leaving the attacker's
           // 12-hour JWT alive defeated the exercise.
           sessionsValidFrom: new Date(),
-          ...(record.purpose === 'SET_INITIAL' ? { emailVerified: true } : {}),
+          ...(record.purpose === 'SET_INITIAL' || owner?.isActive ? { emailVerified: true } : {}),
         },
       }),
       // Consume this token and every other one outstanding for the account, so

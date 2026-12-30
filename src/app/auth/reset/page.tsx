@@ -21,6 +21,7 @@ function ResetForm() {
   const token = useSearchParams().get('token') || '';
 
   const [valid, setValid] = useState<boolean | null>(null);
+  const [initial, setInitial] = useState(false);
   const [checkFailed, setCheckFailed] = useState(false);
   const [password, setPassword] = useState('');
   // The account's org decides the rule; the form shows and checks the same one
@@ -36,11 +37,14 @@ function ResetForm() {
       return;
     }
     setCheckFailed(false);
-    const got = await loadJson<{ valid?: boolean }>(`/api/auth/reset?token=${encodeURIComponent(token)}`);
+    const got = await loadJson<{ valid?: boolean; initial?: boolean }>(`/api/auth/reset?token=${encodeURIComponent(token)}`);
     // No answer is not "this link is invalid": it would send someone with a
     // good link back to ask for another.
     if (got.state === 'failed') setCheckFailed(true);
-    else setValid(got.state === 'ok' && !!got.data.valid);
+    else {
+      setValid(got.state === 'ok' && !!got.data.valid);
+      setInitial(got.state === 'ok' && !!got.data.initial);
+    }
   }, [token]);
   useEffect(() => { void check(); }, [check]);
 
@@ -79,8 +83,8 @@ function ResetForm() {
           <div className="flex justify-center mb-3">
             <BrandTile />
           </div>
-          <h1 className="text-3xl font-bold text-gray-900">{t.auth.resetTitle}</h1>
-          <p className="text-gray-500 mt-2">{t.auth.resetSubtitle}</p>
+          <h1 className="text-3xl font-bold text-gray-900">{initial ? t.auth.setInitialTitle : t.auth.resetTitle}</h1>
+          <p className="text-gray-500 mt-2">{initial ? t.auth.setInitialSubtitle : t.auth.resetSubtitle}</p>
         </div>
 
         <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-8">
@@ -126,7 +130,7 @@ function ResetForm() {
                 onChange={(e) => setConfirm(e.target.value)}
               />
               <Button type="submit" className="w-full" size="lg" loading={loading}>
-                {t.auth.resetSubmit}
+                {initial ? t.auth.setInitialSubmit : t.auth.resetSubmit}
               </Button>
             </form>
           )}

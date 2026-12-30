@@ -43,7 +43,7 @@ test('adding a mentee with an email yields a set-password link the mentee can us
     const done = page.waitForResponse(
       (r) => r.url().includes('/api/auth/reset') && r.request().method() === 'POST'
     );
-    await page.getByRole('button', { name: /Update password/ }).click();
+    await page.getByRole('button', { name: 'Save password' }).click();
     await done;
     await page.waitForURL((u) => u.pathname.startsWith('/auth/signin'), { timeout: 20_000 });
 
