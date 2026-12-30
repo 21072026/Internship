@@ -19,6 +19,7 @@ import { ProjectMembersPanel } from '@/components/project/ProjectMembersPanel';
 import { BrandWordmark } from '@/components/BrandWordmark';
 import { PersonHoverCard } from '@/components/PersonHoverCard';
 import { JoinHint } from '@/components/landing/JoinHint';
+import { publicOrgWhere } from '@/lib/publicScope';
 import { snippet } from '@/lib/snippet';
 import { roleHome } from '@/lib/roleHome';
 import { projectTermsState } from '@/lib/contributorTerms';
@@ -48,7 +49,7 @@ const STATUS_VARIANT: Record<string, 'success' | 'info' | 'default' | 'warning'>
 // they may not see it. Everything else gets the showcase's title.
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
-  const project = await prisma.project.findFirst({ where: { id, isPublic: true }, select: { name: true, description: true } });
+  const project = await prisma.project.findFirst({ where: { id, isPublic: true, ...(await publicOrgWhere()) }, select: { name: true, description: true } });
   return pageMetadata((t) =>
     project
       ? { title: project.name, description: snippet(project.description) ?? t.seo.projectDescription.replace('{name}', project.name) }
@@ -106,6 +107,9 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
   // A PROGRAM_ADMIN is such a visitor for a project of another programme (#1577).
   const viewer =
     session && (await inCallerTenant(p.orgId, session.user.orgId)) && !(await outsideProgram(session.user, { projectId: id })) ? session : null;
+  // On a tenant's own domain the showcase is the tenant's, like the list it comes from.
+  const shown = viewer ? {} : await publicOrgWhere();
+  if (shown.orgId && shown.orgId !== p.orgId) notFound();
   const role = viewer?.user.role;
   const team = mergeTeam(p.members, p.relations);
   const interns = internCount(team);

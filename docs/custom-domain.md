@@ -74,6 +74,11 @@ The plumbing is in place; the claim/verify screens are #1662.
   3. otherwise `null`, so the product's own hosts are unchanged.
   Answers are cached for 60 s per process; `invalidateHostOrgCache()` is called
   by every write that changes a mapping.
+- **Which address a page names as its own** (`pageSiteUrl()`, `src/lib/siteUrl.ts`):
+  on a verified tenant domain the tenant's employers, projects, stories and mentor
+  application (`isTenantPagePath()`) are canonical there, and `/sitemap.xml` lists
+  only those and the welcome page. Our product pages open on the domain too, but
+  keep naming our address, so tenants never publish a second copy of them.
 - **What a resolved host may decide:** branding, SSO discovery, pre-login copy.
   **Never data scope** — a signed-in request's org is its session's
   (`resolveOrgId`, which reads no header). `e2e/host-org.spec.ts` pins that a

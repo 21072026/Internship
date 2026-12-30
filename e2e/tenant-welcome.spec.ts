@@ -168,6 +168,59 @@ test('the project showcase on a tenant host lists that tenant\'s projects only',
   }
 });
 
+test('what a tenant publishes names the tenant\'s address, and our own pages keep naming ours', async ({ request, baseURL }) => {
+  const { org, host } = await seedTenant('welcome-seo', { verified: true, title: 'Found at Acme' });
+  const email = uniqueEmail('welcome-seo');
+  emails.push(email);
+  const owner = await seedUser(email, PASSWORD, 'MENTOR', 'Welcome Seo', org.id);
+  const slug = `seo-${org.slug}`.slice(0, 60);
+  const company = await prisma.company.create({
+    data: { orgId: org.id, name: 'Acme Works', slug, country: 'DE', about: 'We build things.', isPublicProfile: true, publicRoles: true, verificationStatus: 'VERIFIED' },
+  });
+  const role = await prisma.requisition.create({
+    data: { orgId: org.id, companyId: company.id, title: 'Acme intern', description: 'Learn the trade.', city: 'Köln', status: 'OPEN', openings: 1 },
+  });
+  const [mine, theirs] = await Promise.all(
+    [org.id, null].map((orgId) =>
+      prisma.project.create({ data: { orgId, name: `Seo ${org.slug}`, description: 'Showcase', isPublic: true, status: 'ACTIVE', ownerType: 'MENTOR', ownerUserId: owner.id } })),
+  );
+  const get = (path: string) => request.get(path, { headers: { 'x-forwarded-host': host } });
+  const canonical = async (path: string) => {
+    const html = await (await get(path)).text();
+    return { html, url: new URL(/<link rel="canonical" href="([^"]*)"/.exec(html)?.[1] ?? 'none:') };
+  };
+  try {
+    const ours = new URL(baseURL!).hostname;
+    const job = `/employers/${slug}/jobs/${role.id}`;
+    for (const path of ['/employers', `/employers/${slug}`, job, `/de${job}`, `/projects/${mine.id}`]) {
+      const { url } = await canonical(path);
+      expect([url.hostname, url.pathname], path).toEqual([host, path]);
+    }
+    // The posting a job search reads leads to the same address.
+    expect((await canonical(job)).html).toMatch(new RegExp(`"url":"https?://${host}[:0-9]*${job}"`));
+    for (const path of ['/pricing', '/features']) expect((await canonical(path)).url.hostname, path).not.toBe(host);
+
+    // Its sitemap is a list of its own pages, on its own address.
+    const urls = [...(await (await get('/sitemap.xml')).text()).matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => new URL(m[1]));
+    expect([...new Set(urls.map((u) => u.hostname))]).toEqual([host]);
+    const paths = urls.map((u) => u.pathname);
+    expect(paths).toEqual(expect.arrayContaining(['/', '/employers', `/employers/${slug}`, job, `/projects/${mine.id}`, '/apply-as-mentor']));
+    for (const path of ['/pricing', '/signup', '/imprint', `/projects/${theirs.id}`]) expect(paths).not.toContain(path);
+    // Another organization's project is not shown there either; on our host it is.
+    expect((await get(`/projects/${theirs.id}`)).status()).toBe(404);
+    expect((await request.get(`/projects/${theirs.id}`)).status()).toBe(200);
+
+    // Our own host is untouched.
+    const own = [...(await (await request.get('/sitemap.xml')).text()).matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => new URL(m[1]));
+    expect(own.map((u) => u.pathname)).toContain('/pricing');
+    expect([...new Set(own.map((u) => u.hostname))]).toEqual([ours]);
+  } finally {
+    await prisma.project.deleteMany({ where: { id: { in: [mine.id, theirs.id] } } });
+    await prisma.requisition.deleteMany({ where: { orgId: org.id } });
+    await prisma.company.deleteMany({ where: { orgId: org.id } });
+  }
+});
+
 test('every other host keeps the landing page', async ({ request }) => {
   const unverified = await seedTenant('welcome-unverified', { verified: false, title: 'Not proven yet' });
   const untitled = await seedTenant('welcome-untitled', { verified: true, title: null, body: 'Body without a headline' });

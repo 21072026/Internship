@@ -13,7 +13,7 @@ import { employerOrgId, loadPublicRole } from '@/lib/employerPageStore';
 import { jobPostingJsonLd } from '@/lib/jobPosting';
 import { socialMetadata } from '@/lib/pageMetadata';
 import { formatDate } from '@/lib/relativeTime';
-import { requestOrigin } from '@/lib/servedHosts';
+import { pageSiteUrl } from '@/lib/siteUrl';
 import { hasSessionCookie } from '@/lib/sessionCookie';
 import { snippet } from '@/lib/snippet';
 
@@ -44,10 +44,10 @@ export default async function PublicRolePage({ params }: Props) {
   const { slug, id } = await params;
   const role = await roleFor({ slug, id });
   if (!role) notFound();
-  const [{ t, locale }, requestHeaders, signedIn] = await Promise.all([getServerDictionary(), headers(), hasSessionCookie()]);
+  const [{ t, locale }, signedIn] = await Promise.all([getServerDictionary(), hasSessionCookie()]);
   const e = t.employerPage;
   const { employer } = role;
-  const origin = requestOrigin((name) => requestHeaders.get(name));
+  const origin = await pageSiteUrl();
   const path = `/employers/${slug}/jobs/${id}`;
   const posting = jobPostingJsonLd({
     ...role,

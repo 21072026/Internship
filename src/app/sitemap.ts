@@ -6,10 +6,12 @@ import { IS_DEMO_MODE } from '@/lib/demoMode';
 import { getAllReleaseNotes } from '@/lib/releaseNotes';
 import { listPublishedStories } from '@/lib/testimonials';
 import { employerOrgId, hasEmployerDirectory, listPublicEmployers, listPublicRoles } from '@/lib/employerPageStore';
-import { requestSiteUrl } from '@/lib/siteUrl';
+import { requestSiteUrl, tenantSiteUrl } from '@/lib/siteUrl';
 import { hostVertical } from '@/lib/hostVertical';
 import { DEFAULT_VERTICAL } from '@/lib/verticals';
-import { PUBLIC_ROUTES, routeListedFor } from '@/lib/publicRoutes';
+import { tenantWelcomeFor } from '@/lib/tenantWelcome';
+import { requestHostHeader } from '@/lib/publicHostOrg';
+import { PUBLIC_ROUTES, isTenantPagePath, routeListedFor } from '@/lib/publicRoutes';
 import { languageAlternates } from '@/lib/localePath';
 import { locales } from '@/i18n/config';
 
@@ -55,11 +57,14 @@ function inEveryLanguage(base: string, path: string, rest: Omit<Entry, 'url' | '
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const base = await requestSiteUrl();
+  // A tenant's own domain lists what is the tenant's there. Our product pages
+  // open on it too, but name our address as theirs (siteUrl.ts).
+  const tenant = await tenantSiteUrl();
+  const base = tenant ?? (await requestSiteUrl());
   const vertical = await hostVertical();
   const shipped = lastShipped();
 
-  const entries: MetadataRoute.Sitemap = PUBLIC_ROUTES.filter((r) => routeListedFor(vertical, r.needs)).flatMap((r) =>
+  const entries: MetadataRoute.Sitemap = PUBLIC_ROUTES.filter((r) => routeListedFor(vertical, r.needs) && (!tenant || isTenantPagePath(r.path))).flatMap((r) =>
     inEveryLanguage(base, r.path, { lastModified: shipped, changeFrequency: r.changeFrequency, priority: r.priority })
   );
 
@@ -67,8 +72,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // (app/demo/page.tsx), and a sitemap that lists 404s is worse than a short
   // one. Note that the demo's own robots.txt closes the whole site, so this is
   // belt-and-braces rather than an invitation.
-  if (IS_DEMO_MODE && vertical === DEFAULT_VERTICAL) {
+  if (!tenant && IS_DEMO_MODE && vertical === DEFAULT_VERTICAL) {
     entries.push(...inEveryLanguage(base, '/demo', { lastModified: shipped, changeFrequency: 'monthly', priority: 0.6 }));
+  }
+
+  if (tenant && (await tenantWelcomeFor(requestHostHeader(await headers())))) {
+    entries.unshift(...inEveryLanguage(base, '/', { changeFrequency: 'weekly', priority: 1 }));
   }
 
   // The database-backed public surfaces. A sitemap must not fail the whole

@@ -1,7 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { APP_ENV } from '@/lib/appEnv';
 import { IS_DEMO_MODE } from '@/lib/demoMode';
-import { requestSiteUrl } from '@/lib/siteUrl';
+import { requestSiteUrl, tenantSiteUrl } from '@/lib/siteUrl';
 
 // /robots.txt (#1380). Same file convention as manifest.ts — Next serves this
 // at /robots.txt, so no route handler is needed.
@@ -79,6 +79,6 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
       disallow: [...PROTECTED_PATHS.flatMap((p) => [`${p}$`, `${p}/`]), ...PROTECTED_PREFIXES],
     },
     // The sitemap of the host being crawled, not of NEXTAUTH_URL's (#2495).
-    sitemap: `${await requestSiteUrl()}/sitemap.xml`,
+    sitemap: `${(await tenantSiteUrl()) ?? (await requestSiteUrl())}/sitemap.xml`,
   };
 }

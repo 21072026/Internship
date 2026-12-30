@@ -11,7 +11,7 @@ import { resolveRequestVertical } from '@/i18n/server';
 import { AnalyticsScripts } from '@/components/AnalyticsScripts';
 import { JsonLd } from '@/components/JsonLd';
 import { getServerDictionary, urlLocale } from '@/i18n/server';
-import { requestSiteUrl } from '@/lib/siteUrl';
+import { pageSiteUrl, requestSiteUrl } from '@/lib/siteUrl';
 import { UrlLocaleProvider } from '@/components/landing/PublicClientLink';
 import { localizeHref } from '@/lib/localePath';
 import { hostBrand, requestProductName } from '@/lib/hostBrand';
@@ -85,6 +85,7 @@ export async function PublicShell({
   // IP), so no company is named here. Absolute URLs from the request host
   // (#2488) — a crawler resolves nothing relative.
   const origin = await requestSiteUrl();
+  const pageOrigin = breadcrumb ? await pageSiteUrl() : origin;
   const { t } = await getServerDictionary();
   // A trail on a language URL names that language's addresses, like the canonical (#1386).
   const lang = await urlLocale();
@@ -105,8 +106,8 @@ export async function PublicShell({
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: [
-      { '@type': 'ListItem', position: 1, name: t.publicNav.home, item: `${origin}${localizeHref('/', lang)}` },
-      { '@type': 'ListItem', position: 2, name: breadcrumb.name, item: `${origin}${localizeHref(breadcrumb.path, lang)}` },
+      { '@type': 'ListItem', position: 1, name: t.publicNav.home, item: `${pageOrigin}${localizeHref('/', lang)}` },
+      { '@type': 'ListItem', position: 2, name: breadcrumb.name, item: `${pageOrigin}${localizeHref(breadcrumb.path, lang)}` },
     ],
   };
 
